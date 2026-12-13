@@ -1,6 +1,7 @@
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { ForbiddenError } from '@/common/errors/domain-error';
 import { ActorContext } from '@api/_utils/auth/actor';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { HaciendaService } from './hacienda.service';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 
@@ -63,6 +64,7 @@ function build() {
       }
       return { ...multa };
     }),
+    listMultas: jest.fn(async () => ({ items: [], total: 0 })),
     createMulta: jest.fn().mockRejectedValue(new Error(REACHED)),
     updateMulta: jest.fn().mockRejectedValue(new Error(REACHED)),
   };
@@ -202,5 +204,109 @@ describe('HaciendaService — actor without a linked Minecraft account', () => {
     await expect(
       service.updateMulta(7, updateDto as any, SERVER),
     ).rejects.toThrow(REACHED);
+  });
+});
+
+// ---- Issuer from the session, cap, cancel rules, self-scope ----
+
+describe('HaciendaService — rank rules', () => {
+  const officerActor: ActorContext = { serverAuthed: false, mcUuid: OFFICER };
+  const base = { playerUuid: PLAYER, amount: 100, reason: 'speeding' };
+
+  it('createMulta over the 5000 cap is 400 and writes nothing', async () => {
+    const { service, repo } = build();
+    const err = await service
+      .createMulta({ ...base, amount: 5001 } as any, officerActor)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.createMulta).not.toHaveBeenCalled();
+  });
+
+  it('createMulta at exactly 5000 reaches the write', async () => {
+    const { service, repo } = build();
+    await expect(
+      service.createMulta({ ...base, amount: 5000 } as any, officerActor),
+    ).rejects.toThrow(REACHED);
+    expect(repo.createMulta).toHaveBeenCalledTimes(1);
+  });
+
+  it('createMulta records the session officer as issuer when the body omits it', async () => {
+    const { service, repo } = build();
+    await expect(
+      service.createMulta(base as any, officerActor),
+    ).rejects.toThrow(REACHED);
+    expect(repo.createMulta.mock.calls[0][0].issuedBy).toBe(OFFICER);
+  });
+
+  it('createMulta with another officer in issuedBy is 403 and writes nothing', async () => {
+    const { service, repo } = build();
+    const err = await service
+      .createMulta({ ...base, issuedBy: 'someone-else' } as any, officerActor)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    expect((err as any).getResponse().code).toBe(ApiErrorCode.ACTOR_NOT_SELF);
+    expect(repo.createMulta).not.toHaveBeenCalled();
+  });
+
+  it('cancelMulta needs a written reason of 6 or more characters', async () => {
+    const { service, repo } = build();
+    const err = await service
+      .cancelMulta(7, { reason: 'corto' } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.findMulta).not.toHaveBeenCalled();
+  });
+
+  it('cancelMulta refuses a paid fine (refunds go through an upheld appeal)', async () => {
+    const { service, multa } = build();
+    multa.status = 'paid';
+    const err = await service
+      .cancelMulta(7, { reason: 'motivo largo' } as any, OFFICER)
+      .catch((e: any) => e);
+    expect(err.getStatus()).toBe(400);
+  });
+
+  it('cancelMulta with another officer in actorUuid is 403', async () => {
+    const { service } = build();
+    const err = await service
+      .cancelMulta(
+        7,
+        { reason: 'motivo largo', actorUuid: 'someone-else' } as any,
+        OFFICER,
+      )
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+  });
+
+  it('listMultas: a citizen must ask for their own fines', async () => {
+    const { service, repo } = build();
+    const viewer = { mcUuid: PLAYER, roles: [] as string[] };
+    const err = await service
+      .listMultas({ player: 'other-player' } as any, viewer)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    const noFilter = await service
+      .listMultas({} as any, viewer)
+      .catch((e: unknown) => e);
+    expect((noFilter as any).getStatus()).toBe(403);
+    expect(repo.listMultas).not.toHaveBeenCalled();
+  });
+
+  it('listMultas: a citizen reading their own fines is allowed', async () => {
+    const { service, repo } = build();
+    await service.listMultas({ player: PLAYER } as any, {
+      mcUuid: PLAYER,
+      roles: [],
+    });
+    expect(repo.listMultas).toHaveBeenCalledTimes(1);
+  });
+
+  it('listMultas: an Agente reads any fine list', async () => {
+    const { service, repo } = build();
+    await service.listMultas({} as any, {
+      mcUuid: OFFICER,
+      roles: [USER_ROLES.GOBIERNO],
+    });
+    expect(repo.listMultas).toHaveBeenCalledTimes(1);
   });
 });

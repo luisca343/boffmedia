@@ -4,10 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { Logger } from 'nestjs-pino';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
+import { GOB_RULES, officerOf } from '../_shared/ranks';
 import { TreasuryService } from '../_shared/treasury.service';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
@@ -53,7 +55,10 @@ type Plot = {
  * listing. Classification is now a stored column in Teras, so a name this cannot parse costs a
  * label on one unregistered plot instead of hiding it.
  */
-function labelFromRegionId(regionId: string): { town: string; number: number } {
+export function labelFromRegionId(regionId: string): {
+  town: string;
+  number: number;
+} {
   const [town, tail] = regionId.split('__');
   const parsed = Number.parseInt(tail?.split('_')[1] ?? '', 10);
   return { town: town ?? regionId, number: Number.isNaN(parsed) ? 0 : parsed };
@@ -82,10 +87,14 @@ export class UrbanismoService {
     return zona;
   }
 
-  async createZona(dto: CreateZonaDto): Promise<GobiernoZonaEntity> {
+  async createZona(
+    dto: CreateZonaDto,
+    officerUuid: string,
+  ): Promise<GobiernoZonaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const zona = await this.urbanismoRepository.createZona(dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'create',
       target: `zona "${zona.name}" (${zona.town})`,
       dep: 'urbanismo',
@@ -96,11 +105,13 @@ export class UrbanismoService {
   async updateZona(
     id: number,
     dto: UpdateZonaDto,
+    officerUuid: string,
   ): Promise<GobiernoZonaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     await this.getZona(id);
     const zona = await this.urbanismoRepository.updateZona(id, dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'update',
       target: `zona #${id}`,
       dep: 'urbanismo',
@@ -110,12 +121,14 @@ export class UrbanismoService {
 
   async deleteZona(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
+    const actor = officerOf(officerUuid, claimedActor);
     await this.getZona(id);
     await this.urbanismoRepository.deleteZona(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid: actor,
       action: 'delete',
       target: `zona #${id}`,
       dep: 'urbanismo',
@@ -228,7 +241,11 @@ export class UrbanismoService {
     return this.toParcelaEntity(plot, names, meta);
   }
 
-  async createParcela(dto: CreateParcelaDto): Promise<GobiernoParcelaEntity> {
+  async createParcela(
+    dto: CreateParcelaDto,
+    officerUuid: string,
+  ): Promise<GobiernoParcelaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const plots = await this.getPlots();
     const plot = plots.find((p) => p.regionId === dto.regionId);
     if (!plot) {
@@ -260,7 +277,7 @@ export class UrbanismoService {
     }
 
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'create',
       target: `parcela ${dto.regionId}`,
       dep: 'urbanismo',
@@ -272,7 +289,9 @@ export class UrbanismoService {
   async updateParcela(
     regionId: string,
     dto: UpdateParcelaDto,
+    officerUuid: string,
   ): Promise<GobiernoParcelaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const existing =
       await this.urbanismoRepository.findParcelaByRegion(regionId);
     if (!existing) {
@@ -290,7 +309,7 @@ export class UrbanismoService {
     });
 
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'update',
       target: `parcela ${regionId}`,
       dep: 'urbanismo',
@@ -359,10 +378,14 @@ export class UrbanismoService {
     };
   }
 
-  async appendHistorial(regionId: string, dto: CreateParcelaHistorialDto) {
+  async appendHistorial(
+    regionId: string,
+    dto: CreateParcelaHistorialDto,
+    officerUuid: string,
+  ) {
     await this.urbanismoRepository.appendHistorial(regionId, dto);
     await this.auditoriaService.log({
-      actorUuid: dto.newOwnerUuid || dto.previousOwnerUuid || 'system',
+      actorUuid: officerUuid,
       action: 'update',
       target: `historial de parcela ${regionId}`,
       dep: 'urbanismo',
@@ -435,17 +458,21 @@ export class UrbanismoService {
     return this.toSubastaEntity(subasta, true);
   }
 
-  async createSubasta(dto: CreateSubastaDto): Promise<GobiernoSubastaEntity> {
+  async createSubasta(
+    dto: CreateSubastaDto,
+    officerUuid: string,
+  ): Promise<GobiernoSubastaEntity> {
+    const creator = officerOf(officerUuid, dto.createdBy);
     const code = generateGobCode('SUB');
     const subasta = await this.urbanismoRepository.createSubasta({
       ...dto,
       // The payload names the actor `createdBy` (it is a person to the client);
       // the column is `created_by_uuid` because it holds a player uuid.
-      createdByUuid: dto.createdBy,
+      createdByUuid: creator,
       code,
     });
     await this.auditoriaService.log({
-      actorUuid: dto.createdBy,
+      actorUuid: creator,
       action: 'create',
       target: `subasta ${code}`,
       dep: 'urbanismo',
@@ -456,6 +483,7 @@ export class UrbanismoService {
   async updateSubasta(
     id: number,
     dto: UpdateSubastaDto,
+    officerUuid: string,
   ): Promise<GobiernoSubastaEntity> {
     const existing = await this.urbanismoRepository.findSubasta(id);
     if (!existing) throw new NotFoundException(`Subasta ${id} not found`);
@@ -467,7 +495,7 @@ export class UrbanismoService {
       status: dto.status,
     });
     await this.auditoriaService.log({
-      actorUuid: 'system',
+      actorUuid: officerUuid,
       action: 'update',
       target: `subasta ${existing.code}`,
       dep: 'urbanismo',
@@ -477,13 +505,14 @@ export class UrbanismoService {
 
   async deleteSubasta(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.urbanismoRepository.findSubasta(id);
     if (!existing) throw new NotFoundException(`Subasta ${id} not found`);
     await this.urbanismoRepository.deleteSubasta(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `subasta ${existing.code}`,
       dep: 'urbanismo',
@@ -502,10 +531,31 @@ export class UrbanismoService {
     if (existing.status !== 'live') {
       throw new BadRequestException(`Auction ${existing.code} is not live`);
     }
-    if (dto.amount <= existing.currentBid) {
-      throw new BadRequestException(
-        `Bid must be greater than the current bid (${existing.currentBid})`,
-      );
+    // The leader cannot outbid themselves.
+    if (existing.bidderUuid && existing.bidderUuid === dto.uuid) {
+      throw new BadRequestException({
+        message: 'The bidder already leads this auction',
+        userMessage: 'Ya vas ganando esta subasta.',
+      });
+    }
+    // First bid: at least the start price. Later bids: the current bid plus the step.
+    const minimum = existing.bidderUuid
+      ? existing.currentBid + GOB_RULES.bidStep
+      : existing.startBid;
+    if (dto.amount < minimum) {
+      throw new BadRequestException({
+        message: `Bid must be at least ${minimum}`,
+        userMessage: `La puja mínima es ${minimum} ₽.`,
+      });
+    }
+    // Funds are not held; the bid is refused if the bidder could not cover it right now.
+    const balance = await this.treasuryService.playerBalance(dto.uuid);
+    if (balance < dto.amount) {
+      throw new BadRequestException({
+        message: 'Insufficient funds to cover the bid',
+        code: ApiErrorCode.BANK_INSUFFICIENT_FUNDS,
+        userMessage: `Te faltan ${dto.amount - balance} ₽.`,
+      });
     }
 
     const updated = await this.urbanismoRepository.placeBid(
@@ -524,7 +574,8 @@ export class UrbanismoService {
 
   async closeSubasta(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<GobiernoSubastaEntity> {
     const existing = await this.urbanismoRepository.findSubasta(id);
     if (!existing) throw new NotFoundException(`Subasta ${id} not found`);
@@ -546,7 +597,7 @@ export class UrbanismoService {
 
     const closed = await this.urbanismoRepository.closeSubasta(id, settledTxId);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.bidderUuid || 'system',
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'close',
       target: `subasta ${existing.code}`,
       dep: 'urbanismo',

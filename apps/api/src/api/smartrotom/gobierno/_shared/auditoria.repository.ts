@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, like, lte, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { gobiernoAuditoria } from '@/_db/schema/SmartRotomGobierno';
 import { ListAuditoriaQueryDto } from './dto/list-auditoria-query.dto';
@@ -47,6 +47,13 @@ export class AuditoriaRepository {
         ? eq(gobiernoAuditoria.actorUuid, query.actorUuid)
         : undefined,
       query.source ? eq(gobiernoAuditoria.source, query.source) : undefined,
+      // A case code (DEN-4F2A9C) appears inside the target text; wildcards in the code are literal.
+      query.ref
+        ? like(
+            gobiernoAuditoria.target,
+            `%${query.ref.replace(/[\\%_]/g, '\\$&')}%`,
+          )
+        : undefined,
       query.dateFrom
         ? gte(gobiernoAuditoria.createdAt, new Date(query.dateFrom))
         : undefined,

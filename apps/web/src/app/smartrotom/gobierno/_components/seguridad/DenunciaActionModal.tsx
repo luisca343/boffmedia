@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { Modal, Button, Field, TextArea, Select } from "../ui"
 import { useCreateMulta, useCreateBuscado, useResolveDenuncia } from "../../_hooks/queries"
-import { useOfficer } from "../../_hooks/useOfficer"
 import { DENUNCIA_CATEGORY, DENUNCIA_STATUS } from "../../_utils/tones"
 import { townName } from "../../_utils/format"
 import { SEVERITY_CREATE_OPTIONS } from "./severity"
@@ -23,7 +22,6 @@ export function DenunciaActionModal({
   onClose: () => void
 }) {
   const t = useTranslations("gobierno")
-  const officer = useOfficer()
   const router = useRouter()
   const createMulta = useCreateMulta()
   const createBuscado = useCreateBuscado()
@@ -65,7 +63,7 @@ export function DenunciaActionModal({
   const busy = createMulta.isPending || createBuscado.isPending || resolveDenuncia.isPending
 
   const resolve = (resolutionText: string) => {
-    const payload = { id: denuncia.id, status: "resolved" as const, resolution: resolutionText, resolvedBy: officer.uuid }
+    const payload = { id: denuncia.id, status: "resolved" as const, resolution: resolutionText }
     resolveDenuncia.mutate(payload)
   }
 
@@ -73,7 +71,7 @@ export function DenunciaActionModal({
     if (!accused) return
     const value = Math.max(0, Math.round(Number(amount) || 0))
     createMulta.mutate(
-      { playerUuid: accused.uuid, amount: value, reason, issuedBy: officer.uuid, denunciaId: denuncia.id },
+      { playerUuid: accused.uuid, amount: value, reason, denunciaId: denuncia.id },
       {
         onSuccess: (multa) => {
           const code = (multa as { code?: string } | undefined)?.code
@@ -88,7 +86,7 @@ export function DenunciaActionModal({
     if (!accused) return
     const value = Math.max(0, Math.round(Number(bounty) || 0))
     createBuscado.mutate(
-      { playerUuid: accused.uuid, severity, bounty: value, offense, reportedBy: officer.uuid, lastSeen: lastSeen || undefined },
+      { playerUuid: accused.uuid, severity, bounty: value, offense, lastSeen: lastSeen || undefined },
       {
         onSuccess: (buscado) => {
           const code = (buscado as { code?: string } | undefined)?.code
@@ -102,7 +100,7 @@ export function DenunciaActionModal({
 
   const submitResolver = () => {
     if (!resolution.trim()) return
-    const payload = { id: denuncia.id, status, resolution, resolvedBy: officer.uuid }
+    const payload = { id: denuncia.id, status, resolution }
     resolveDenuncia.mutate(payload, { onSuccess: () => onClose() })
   }
 

@@ -21,9 +21,9 @@ import {
 } from '@nestjs/swagger';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { RolesGuard } from '@api/_utils/guards/roles.guard';
-import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { GobRank } from '../_shared/gob-rank.decorator';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { ListAuditoriaQueryDto } from '../_shared/dto/list-auditoria-query.dto';
 import { GobiernoAuditoriaListEntity } from '../_shared/entities/auditoria.entity';
@@ -68,21 +68,22 @@ export class GeneralController {
   }
 
   @Post('anuncios')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('publicar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Publish an anuncio' })
   @ApiBody({ type: CreateAnuncioDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoAnuncioEntity })
   async createAnuncio(
     @Body() dto: CreateAnuncioDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoAnuncioEntity> {
-    return this.generalService.createAnuncio(dto);
+    return this.generalService.createAnuncio(dto, officer);
   }
 
   @Patch('anuncios/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('publicar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update an anuncio' })
   @ApiParam({ name: 'id', type: Number })
@@ -91,13 +92,14 @@ export class GeneralController {
   async updateAnuncio(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateAnuncioDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoAnuncioEntity> {
-    return this.generalService.updateAnuncio(id, dto);
+    return this.generalService.updateAnuncio(id, dto, officer);
   }
 
   @Delete('anuncios/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('publicar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an anuncio' })
   @ApiParam({ name: 'id', type: Number })
@@ -106,18 +108,18 @@ export class GeneralController {
   async deleteAnuncio(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.generalService.deleteAnuncio(id, dto.actorUuid);
+    return this.generalService.deleteAnuncio(id, officer, dto.actorUuid);
   }
 
   // ==================== AUDITORIA ====================
 
   // Was @Public(): the whole government audit trail was readable with no session
-  // at all. It stays open to any officer because /gobierno/auditoria (AuditoriaBoard)
-  // is a non-restricted page — only the anonymous access is closed here.
+  // at all. It is staff-only (rank 1+); `ref` narrows it to one case's timeline.
   @Get('auditoria')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'List the append-only audit log' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoAuditoriaListEntity })

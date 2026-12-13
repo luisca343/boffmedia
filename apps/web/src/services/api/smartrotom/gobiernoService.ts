@@ -1,12 +1,13 @@
 import {
-  rotomGETOrThrow as rotomGET,
+  rotomAuthedGETOrThrow as rotomGET,
   rotomAuthedPOSTOrThrow as rotomPOST,
   rotomAuthedPATCHOrThrow as rotomPATCH,
   rotomAuthedDELETEOrThrow as rotomDELETE,
 } from "@/services/boffAPI"
 
-// Transport for /smartrotom/gobierno. Every write here carries @UseGuards(JwtAuthGuard,
-// RolesGuard), so it MUST go out authed — the plain rotom* helpers send no Bearer and 401.
+// Transport for /smartrotom/gobierno. Every read AND write is authed (staff and self reads
+// need a login, writes carry @UseGuards(JwtAuthGuard, RolesGuard)) — the plain rotom*
+// helpers send no Bearer and 401. The officer on a write comes from the session, never the body.
 // Gobierno writes are on the MinecraftMiddleware exclude list, but `server` rides along
 // harmlessly since the DTOs extend BaseDto.
 //
@@ -33,6 +34,11 @@ type Query = Record<string, string | number | boolean | undefined | null>
 const rid = (regionId: string) => encodeURIComponent(regionId)
 
 export class GobiernoService {
+  /** The signed-in citizen's own gobierno profile (shape: server me/entities/me.entity.ts). */
+  static me = () => rotomGET<unknown>("/gobierno/me")
+  /** The signed-in citizen's own pending tramites. */
+  static tramites = () => rotomGET<unknown>("/gobierno/me/tramites")
+
   /** The four pending-work counts the sidebar badges read, in one call. */
   static counters = () => rotomGET<unknown>("/gobierno/counters")
 
@@ -82,8 +88,8 @@ export class GobiernoService {
   static createMulta = (body: unknown) => rotomPOST<unknown>(`${HAC}/multas`, body)
   /** Debits the citizen's StarBank account into the treasury. */
   static payMulta = (id: number) => rotomPOST<unknown>(`${HAC}/multas/${id}/pay`, {})
-  static cancelMulta = (id: number, actorUuid: string) =>
-    rotomPATCH<unknown>(`${HAC}/multas/${id}/cancel`, { actorUuid })
+  static cancelMulta = (id: number, body: { reason?: string } = {}) =>
+    rotomPATCH<unknown>(`${HAC}/multas/${id}/cancel`, body)
 
   static tasas = () => rotomGET<unknown>(`${HAC}/tasas`)
   static createTasa = (body: unknown) => rotomPOST<unknown>(`${HAC}/tasas`, body)

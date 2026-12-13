@@ -54,3 +54,102 @@ describe('SeguridadService.createDenuncia — actor identity', () => {
     ).rejects.toThrow(REACHED);
   });
 });
+
+// ---- Staff identity comes from the session ----
+
+const OFFICER = 'cccccccc-3333-4333-8333-cccccccccccc';
+const IMPOSTOR = 'dddddddd-4444-4444-8444-dddddddddddd';
+
+function buildStaff() {
+  const repo = {
+    createBuscado: jest.fn().mockResolvedValue({ id: 1, code: 'BUS-1' }),
+    findBuscado: jest.fn().mockResolvedValue({
+      id: 1,
+      code: 'BUS-1',
+      status: 'active',
+      bounty: 400,
+    }),
+    captureBuscado: jest.fn().mockResolvedValue(undefined),
+    findDenuncia: jest
+      .fn()
+      .mockResolvedValue({ id: 2, code: 'DEN-1', status: 'pending' }),
+    resolveDenuncia: jest.fn().mockResolvedValue(undefined),
+  };
+  const treasury = { debit: jest.fn().mockResolvedValue(11) };
+  const service = new SeguridadService(
+    { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+    repo as any,
+    { findUsernames: jest.fn() } as any,
+    { log: jest.fn() } as any,
+    treasury as any,
+    { emit: jest.fn() } as any,
+  );
+  // The success paths end in a re-read that is not under test.
+  jest.spyOn(service, 'getBuscado').mockResolvedValue({ id: 1 } as any);
+  jest.spyOn(service, 'getDenuncia').mockResolvedValue({ id: 2 } as any);
+  return { service, repo, treasury };
+}
+
+describe('SeguridadService — officer identity from the session', () => {
+  it('createBuscado records the session officer as reporter', async () => {
+    const { service, repo } = buildStaff();
+    await service.createBuscado({ playerUuid: PLAYER } as any, OFFICER);
+    expect(repo.createBuscado.mock.calls[0][0].reportedBy).toBe(OFFICER);
+  });
+
+  it('createBuscado with a different reportedBy in the body is 403 and writes nothing', async () => {
+    const { service, repo } = buildStaff();
+    const err = await service
+      .createBuscado({ reportedBy: IMPOSTOR } as any, OFFICER)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    expect((err as any).getResponse().code).toBe(ApiErrorCode.ACTOR_NOT_SELF);
+    expect(repo.createBuscado).not.toHaveBeenCalled();
+  });
+
+  it('a reportedBy equal to the session is accepted', async () => {
+    const { service, repo } = buildStaff();
+    await service.createBuscado({ reportedBy: OFFICER } as any, OFFICER);
+    expect(repo.createBuscado).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolveDenuncia resolves as the session officer', async () => {
+    const { service, repo } = buildStaff();
+    await service.resolveDenuncia(
+      2,
+      { status: 'resolved', resolution: 'ok' } as any,
+      OFFICER,
+    );
+    expect(repo.resolveDenuncia).toHaveBeenCalledWith(
+      2,
+      'resolved',
+      'ok',
+      OFFICER,
+    );
+  });
+
+  it('resolveDenuncia with a different resolvedBy is 403', async () => {
+    const { service, repo } = buildStaff();
+    const err = await service
+      .resolveDenuncia(2, { resolvedBy: IMPOSTOR } as any, OFFICER)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    expect(repo.resolveDenuncia).not.toHaveBeenCalled();
+  });
+
+  it('captureBuscado pays the bounty to the session officer', async () => {
+    const { service, treasury, repo } = buildStaff();
+    await service.captureBuscado(1, {} as any, OFFICER);
+    expect(treasury.debit.mock.calls[0][0]).toBe(OFFICER);
+    expect(repo.captureBuscado).toHaveBeenCalledWith(1, OFFICER, 11);
+  });
+
+  it('captureBuscado naming someone else as captor is 403 and pays nothing', async () => {
+    const { service, treasury } = buildStaff();
+    const err = await service
+      .captureBuscado(1, { capturedBy: IMPOSTOR } as any, OFFICER)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    expect(treasury.debit).not.toHaveBeenCalled();
+  });
+});

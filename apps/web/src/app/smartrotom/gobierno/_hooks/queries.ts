@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import { userMessageFrom } from "@/services/boffAPI"
 import { toast } from "../_components/ui"
-import { useOfficer } from "./useOfficer"
 import type {
   Anuncio,
   Apelacion,
@@ -286,13 +285,11 @@ export const usePayMulta = () => {
   })
 }
 
-// CancelMultaDto requires actorUuid — inject it here rather than at the call site so a
-// page can't omit it (which is exactly how this shipped 400ing).
+// The officer comes from the session on the server; the body carries no uuid.
 export const useCancelMulta = () => {
   const t = useTranslations("gobierno")
-  const officer = useOfficer()
   return useGobMutation<number, Multa>(
-    (id) => GobiernoService.cancelMulta(id, officer.uuid).then(normalizeMulta),
+    (id) => GobiernoService.cancelMulta(id).then(normalizeMulta),
     { keys: [["gob", "multas"]], success: (m) => t("toast.multaAnulada", { code: m.code }) },
   )
 }
@@ -307,7 +304,7 @@ export const useCreateBuscado = () => {
 
 export const useCaptureBuscado = () => {
   const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number; capturedBy: string }, Buscado>(
+  return useGobMutation<{ id: number }, Buscado>(
     ({ id, ...b }) => GobiernoService.captureBuscado(id, b).then(normalizeBuscado),
     {
       keys: [["gob", "buscados"]],

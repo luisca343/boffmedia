@@ -181,7 +181,9 @@ export class SeguridadRepository {
     return rows[0] ?? null;
   }
 
-  async createBuscado(data: CreateBuscadoDto): Promise<GobiernoBuscado> {
+  async createBuscado(
+    data: CreateBuscadoDto & { reportedBy: string },
+  ): Promise<GobiernoBuscado> {
     const code = generateGobCode('BUS');
     const result = await this.db.insert(gobiernoBuscados).values({
       code,

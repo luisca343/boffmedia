@@ -61,7 +61,9 @@ export class HaciendaRepository {
     return rows[0] ?? null;
   }
 
-  async createMulta(data: CreateMultaDto): Promise<GobiernoMulta> {
+  async createMulta(
+    data: CreateMultaDto & { issuedBy: string },
+  ): Promise<GobiernoMulta> {
     const code = generateGobCode('MUL');
     const result = await this.db.insert(gobiernoMultas).values({
       code,

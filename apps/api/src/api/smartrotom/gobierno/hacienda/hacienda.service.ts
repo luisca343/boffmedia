@@ -9,11 +9,13 @@ import {
   ActorContext,
   assertActorHasIdentity,
   assertActsAsSelfStrict,
+  assertSelfOrServer,
 } from '@api/_utils/auth/actor';
 import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import { GobiernoSocketsService } from '../_shared/gobierno-sockets.service';
+import { GOB_RULES, officerOf, rankOf } from '../_shared/ranks';
 import { TreasuryService } from '../_shared/treasury.service';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
@@ -65,6 +67,13 @@ const TX_DEP: Record<string, string> = {
   TRANSFERENCIA: 'gobierno',
 };
 
+// Who is reading: the session's roles and Minecraft uuid.
+type Viewer = { mcUuid?: string; roles?: string[] };
+
+// No viewer = an internal call that already ran its own checks (payMulta re-reads the fine).
+const ownFinesOnly = (viewer: Viewer | undefined) =>
+  viewer !== undefined && rankOf(viewer.roles) < 1;
+
 @Injectable()
 export class HaciendaService {
   constructor(
@@ -101,7 +110,15 @@ export class HaciendaService {
 
   async listMultas(
     query: ListMultasQueryDto,
+    viewer?: Viewer,
   ): Promise<GobiernoMultaListEntity> {
+    // Below rank 1 a caller sees only their own fines, and has to say so.
+    if (ownFinesOnly(viewer)) {
+      assertSelfOrServer(query.player ?? '', {
+        serverAuthed: false,
+        mcUuid: viewer?.mcUuid,
+      });
+    }
     const page = query.page ?? 1;
     const limit = resolvePageSize(query);
     const { items, total } = await this.haciendaRepository.listMultas(
@@ -120,9 +137,15 @@ export class HaciendaService {
     };
   }
 
-  async getMulta(id: number): Promise<GobiernoMultaEntity> {
+  async getMulta(id: number, viewer?: Viewer): Promise<GobiernoMultaEntity> {
     const m = await this.haciendaRepository.findMulta(id);
     if (!m) throw new NotFoundException(`Multa ${id} not found`);
+    if (ownFinesOnly(viewer)) {
+      assertSelfOrServer(m.playerUuid, {
+        serverAuthed: false,
+        mcUuid: viewer?.mcUuid,
+      });
+    }
     const names = await this.peopleRepository.findUsernames([
       m.playerUuid,
       m.issuedByUuid,
@@ -134,23 +157,31 @@ export class HaciendaService {
     dto: CreateMultaDto,
     actor?: ActorContext,
   ): Promise<GobiernoMultaEntity> {
-    // Authorization: an officer can only issue a fine as themselves. ROTOM_ADMIN can
-    // issue on behalf of any officer (authorization is enforced at the controller
-    // guard level; here we just confirm for non-admin users). A session with no linked
-    // mcUuid has nothing to compare `issuedBy` against, so it is refused, not waved through.
+    // The issuer is the session's officer; an `issuedBy` still sent by an older page must match
+    // it. A session with no linked mcUuid has no identity to issue as, so it is refused.
     assertActorHasIdentity(actor);
-    if (actor && !actor.serverAuthed && actor.mcUuid) {
-      if (actor.mcUuid !== dto.issuedBy) {
-        throw new BadRequestException({
-          message: 'Officers may only issue fines as themselves',
-          userMessage: 'Solo puedes emitir multas a tu nombre.',
-        });
-      }
+    const issuer = actor?.mcUuid
+      ? officerOf(actor.mcUuid, dto.issuedBy)
+      : dto.issuedBy;
+    if (!issuer) {
+      throw new BadRequestException({
+        message: 'An issuing officer is required',
+        userMessage: 'Falta el oficial que emite la multa.',
+      });
+    }
+    if (dto.amount > GOB_RULES.multaMax) {
+      throw new BadRequestException({
+        message: `A fine cannot exceed ${GOB_RULES.multaMax}`,
+        userMessage: `Una multa no puede superar los ${GOB_RULES.multaMax} ₽.`,
+      });
     }
 
-    const m = await this.haciendaRepository.createMulta(dto);
+    const m = await this.haciendaRepository.createMulta({
+      ...dto,
+      issuedBy: issuer,
+    });
     await this.auditoriaService.log({
-      actorUuid: actor?.mcUuid || dto.issuedBy,
+      actorUuid: issuer,
       action: 'create',
       target: `multa ${m.code} (${m.amount})`,
       dep: 'hacienda',
@@ -188,6 +219,13 @@ export class HaciendaService {
       }
     }
 
+    if (dto.amount !== undefined && dto.amount > GOB_RULES.multaMax) {
+      throw new BadRequestException({
+        message: `A fine cannot exceed ${GOB_RULES.multaMax}`,
+        userMessage: `Una multa no puede superar los ${GOB_RULES.multaMax} ₽.`,
+      });
+    }
+
     const oldAmount = existing.amount;
     await this.haciendaRepository.updateMulta(id, {
       amount: dto.amount,
@@ -205,13 +243,22 @@ export class HaciendaService {
 
   async deleteMulta(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
+    const actor = officerOf(officerUuid, claimedActor);
     const existing = await this.haciendaRepository.findMulta(id);
     if (!existing) throw new NotFoundException(`Multa ${id} not found`);
+    // A paid fine is never erased: only an upheld appeal refunds it.
+    if (existing.status === 'paid') {
+      throw new BadRequestException({
+        message: `Multa ${existing.code} is already paid — use the apelaciones flow to refund it`,
+        userMessage: 'Una multa pagada solo se devuelve con una apelación.',
+      });
+    }
     await this.haciendaRepository.deleteMulta(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.issuedByUuid,
+      actorUuid: actor,
       action: 'delete',
       target: `multa ${existing.code}`,
       dep: 'hacienda',
@@ -260,7 +307,16 @@ export class HaciendaService {
   async cancelMulta(
     id: number,
     dto: CancelMultaDto,
+    officerUuid: string,
   ): Promise<GobiernoMultaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
+    const reason = dto.reason?.trim() ?? '';
+    if (reason.length < 6) {
+      throw new BadRequestException({
+        message: 'A written reason of at least 6 characters is required',
+        userMessage: 'Escribe el motivo de la anulación (mínimo 6 caracteres).',
+      });
+    }
     const existing = await this.haciendaRepository.findMulta(id);
     if (!existing) throw new NotFoundException(`Multa ${id} not found`);
     if (existing.status === 'paid') {
@@ -276,9 +332,9 @@ export class HaciendaService {
 
     await this.haciendaRepository.cancelMulta(id);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid,
+      actorUuid: actor,
       action: 'cancel',
-      target: `multa ${existing.code}${dto.reason ? ` (${dto.reason})` : ''}`,
+      target: `multa ${existing.code} (${reason})`,
       dep: 'hacienda',
     });
     // Emit socket event so gobierno staff UIs refresh without F5

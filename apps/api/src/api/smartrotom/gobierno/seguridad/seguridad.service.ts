@@ -11,6 +11,7 @@ import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import { GobiernoSocketsService } from '../_shared/gobierno-sockets.service';
 import { TreasuryService } from '../_shared/treasury.service';
+import { officerOf } from '../_shared/ranks';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
 import { resolvePageSize } from '../_shared/dto/paged-query.dto';
@@ -132,6 +133,7 @@ export class SeguridadService {
   async updateDenuncia(
     id: number,
     dto: UpdateDenunciaDto,
+    officerUuid: string,
   ): Promise<GobiernoDenunciaEntity> {
     const existing = await this.seguridadRepository.findDenuncia(id);
     if (!existing) throw new NotFoundException(`Denuncia ${id} not found`);
@@ -144,7 +146,7 @@ export class SeguridadService {
       status: dto.status,
     });
     await this.auditoriaService.log({
-      actorUuid: existing.reporterUuid,
+      actorUuid: officerUuid,
       action: dto.status === 'reviewing' ? 'review' : 'update',
       target: `denuncia ${existing.code}`,
       dep: 'seguridad',
@@ -155,7 +157,9 @@ export class SeguridadService {
   async resolveDenuncia(
     id: number,
     dto: ResolveDenunciaDto,
+    officerUuid: string,
   ): Promise<GobiernoDenunciaEntity> {
+    const resolver = officerOf(officerUuid, dto.resolvedBy);
     const existing = await this.seguridadRepository.findDenuncia(id);
     if (!existing) throw new NotFoundException(`Denuncia ${id} not found`);
     if (existing.status !== 'pending' && existing.status !== 'reviewing') {
@@ -167,10 +171,10 @@ export class SeguridadService {
       id,
       dto.status,
       dto.resolution,
-      dto.resolvedBy,
+      resolver,
     );
     await this.auditoriaService.log({
-      actorUuid: dto.resolvedBy,
+      actorUuid: resolver,
       action: 'resolve',
       target: `denuncia ${existing.code}`,
       dep: 'seguridad',
@@ -185,13 +189,14 @@ export class SeguridadService {
 
   async deleteDenuncia(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.seguridadRepository.findDenuncia(id);
     if (!existing) throw new NotFoundException(`Denuncia ${id} not found`);
     await this.seguridadRepository.deleteDenuncia(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.reporterUuid,
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `denuncia ${existing.code}`,
       dep: 'seguridad',
@@ -258,10 +263,17 @@ export class SeguridadService {
     return this.toBuscadoEntity(b, names);
   }
 
-  async createBuscado(dto: CreateBuscadoDto): Promise<GobiernoBuscadoEntity> {
-    const b = await this.seguridadRepository.createBuscado(dto);
+  async createBuscado(
+    dto: CreateBuscadoDto,
+    officerUuid: string,
+  ): Promise<GobiernoBuscadoEntity> {
+    const reporter = officerOf(officerUuid, dto.reportedBy);
+    const b = await this.seguridadRepository.createBuscado({
+      ...dto,
+      reportedBy: reporter,
+    });
     await this.auditoriaService.log({
-      actorUuid: dto.reportedBy,
+      actorUuid: reporter,
       action: 'create',
       target: `buscado ${b.code}`,
       dep: 'seguridad',
@@ -272,6 +284,7 @@ export class SeguridadService {
   async updateBuscado(
     id: number,
     dto: UpdateBuscadoDto,
+    officerUuid: string,
   ): Promise<GobiernoBuscadoEntity> {
     const existing = await this.seguridadRepository.findBuscado(id);
     if (!existing) throw new NotFoundException(`Buscado ${id} not found`);
@@ -283,7 +296,7 @@ export class SeguridadService {
       notes: dto.notes,
     });
     await this.auditoriaService.log({
-      actorUuid: existing.reportedByUuid,
+      actorUuid: officerUuid,
       action: 'update',
       target: `buscado ${existing.code}`,
       dep: 'seguridad',
@@ -293,13 +306,14 @@ export class SeguridadService {
 
   async deleteBuscado(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.seguridadRepository.findBuscado(id);
     if (!existing) throw new NotFoundException(`Buscado ${id} not found`);
     await this.seguridadRepository.deleteBuscado(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.reportedByUuid,
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `buscado ${existing.code}`,
       dep: 'seguridad',
@@ -310,7 +324,9 @@ export class SeguridadService {
   async captureBuscado(
     id: number,
     dto: CaptureBuscadoDto,
+    officerUuid: string,
   ): Promise<GobiernoBuscadoEntity> {
+    const captor = officerOf(officerUuid, dto.capturedBy);
     const existing = await this.seguridadRepository.findBuscado(id);
     if (!existing) throw new NotFoundException(`Buscado ${id} not found`);
     if (existing.status !== 'active') {
@@ -322,20 +338,16 @@ export class SeguridadService {
     let payoutTxId: number | null = null;
     if (existing.bounty > 0) {
       payoutTxId = await this.treasuryService.debit(
-        dto.capturedBy,
+        captor,
         existing.bounty,
         TransactionType.RECOMPENSA,
         `Recompensa por captura de ${existing.code}`,
       );
     }
 
-    await this.seguridadRepository.captureBuscado(
-      id,
-      dto.capturedBy,
-      payoutTxId,
-    );
+    await this.seguridadRepository.captureBuscado(id, captor, payoutTxId);
     await this.auditoriaService.log({
-      actorUuid: dto.capturedBy,
+      actorUuid: captor,
       action: 'capture',
       target: `buscado ${existing.code}`,
       dep: 'seguridad',
@@ -393,10 +405,12 @@ export class SeguridadService {
 
   async createPatrulla(
     dto: CreatePatrullaDto,
+    officerUuid: string,
   ): Promise<GobiernoPatrullaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const p = await this.seguridadRepository.createPatrulla(dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'create',
       target: `patrulla "${p.label}"`,
       dep: 'seguridad',
@@ -407,7 +421,9 @@ export class SeguridadService {
   async updatePatrulla(
     id: number,
     dto: UpdatePatrullaDto,
+    officerUuid: string,
   ): Promise<GobiernoPatrullaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const existing = await this.seguridadRepository.findPatrulla(id);
     if (!existing) throw new NotFoundException(`Patrulla ${id} not found`);
     await this.seguridadRepository.updatePatrulla(
@@ -422,7 +438,7 @@ export class SeguridadService {
       dto.officers,
     );
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'update',
       target: `patrulla "${existing.label}"`,
       dep: 'seguridad',
@@ -432,13 +448,14 @@ export class SeguridadService {
 
   async deletePatrulla(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.seguridadRepository.findPatrulla(id);
     if (!existing) throw new NotFoundException(`Patrulla ${id} not found`);
     await this.seguridadRepository.deletePatrulla(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `patrulla "${existing.label}"`,
       dep: 'seguridad',
@@ -467,10 +484,12 @@ export class SeguridadService {
 
   async appendBitacora(
     dto: CreateBitacoraDto,
+    officerUuid: string,
   ): Promise<GobiernoBitacoraEntity[]> {
-    await this.seguridadRepository.appendBitacora(dto);
+    const author = officerOf(officerUuid, dto.uuid);
+    await this.seguridadRepository.appendBitacora({ ...dto, uuid: author });
     await this.auditoriaService.log({
-      actorUuid: dto.uuid,
+      actorUuid: author,
       action: 'create',
       target: `entrada de bitácora${dto.patrullaId ? ` (patrulla #${dto.patrullaId})` : ''}`,
       dep: 'seguridad',

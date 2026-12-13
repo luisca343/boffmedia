@@ -19,6 +19,7 @@ import { CountersRepository } from './_shared/counters.repository';
 import { CountersService } from './_shared/counters.service';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { TreasuryService } from './_shared/treasury.service';
+import { GobRankGuard } from './_shared/gob-rank.guard';
 import { GobiernoSocketsService } from './_shared/gobierno-sockets.service';
 
 // Urbanismo
@@ -56,6 +57,10 @@ import { EventosRepository } from './eventos/eventos.repository';
 import { EventosService } from './eventos/eventos.service';
 import { EventosController } from './eventos/eventos.controller';
 
+// Me (caller identity, rank, own paperwork)
+import { MeService } from './me/me.service';
+import { MeController } from './me/me.controller';
+
 // Administracion
 import { AdministracionRepository } from './administracion/administracion.repository';
 import { AdministracionService } from './administracion/administracion.service';
@@ -72,6 +77,7 @@ import { AdministracionController } from './administracion/administracion.contro
     GeneralController,
     EventosController,
     AdministracionController,
+    MeController,
   ],
   providers: [
     // Unified audit service across all domains
@@ -96,6 +102,7 @@ import { AdministracionController } from './administracion/administracion.contro
     StarbankHouseAccountService,
     TreasuryService,
     GobiernoSocketsService,
+    GobRankGuard,
 
     UrbanismoRepository,
     UrbanismoService,
@@ -120,6 +127,8 @@ import { AdministracionController } from './administracion/administracion.contro
 
     AdministracionRepository,
     AdministracionService,
+
+    MeService,
   ],
   // EventosService is read by Furret Today's server feed.
   exports: [EventosService],

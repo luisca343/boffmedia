@@ -34,7 +34,6 @@ export function NuevaDenunciaModal({ open, onClose }: { open: boolean; onClose: 
         town: town.trim() || undefined,
         plotNumber: plotNumber.trim() ? Math.round(Number(plotNumber)) : undefined,
         description,
-        reporterUuid: officer.uuid,
       },
       {
         onSuccess: () => {

@@ -59,7 +59,9 @@ export class EventosRepository {
     return rows[0] ?? null;
   }
 
-  async createEvento(data: CreateEventoDto): Promise<GobiernoEvento> {
+  async createEvento(
+    data: CreateEventoDto & { createdBy: string },
+  ): Promise<GobiernoEvento> {
     const code = generateGobCode('EVT');
     const result = await this.db.insert(gobiernoEventos).values({
       code,

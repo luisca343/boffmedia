@@ -26,9 +26,9 @@ import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { RolesGuard } from '@api/_utils/guards/roles.guard';
-import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { GobRank } from '../_shared/gob-rank.decorator';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { UrbanismoService } from './urbanismo.service';
 import {
@@ -84,19 +84,22 @@ export class UrbanismoController {
   }
 
   @Post('zonas')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('zona')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a zona' })
   @ApiBody({ type: CreateZonaDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoZonaEntity })
-  async createZona(@Body() dto: CreateZonaDto): Promise<GobiernoZonaEntity> {
-    return this.urbanismoService.createZona(dto);
+  async createZona(
+    @Body() dto: CreateZonaDto,
+    @CurrentMcUuid() officer: string,
+  ): Promise<GobiernoZonaEntity> {
+    return this.urbanismoService.createZona(dto, officer);
   }
 
   @Patch('zonas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('zona')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a zona' })
   @ApiParam({ name: 'id', type: Number })
@@ -105,13 +108,14 @@ export class UrbanismoController {
   async updateZona(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateZonaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoZonaEntity> {
-    return this.urbanismoService.updateZona(id, dto);
+    return this.urbanismoService.updateZona(id, dto, officer);
   }
 
   @Delete('zonas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('zona')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a zona' })
   @ApiParam({ name: 'id', type: Number })
@@ -120,8 +124,9 @@ export class UrbanismoController {
   async deleteZona(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.urbanismoService.deleteZona(id, dto.actorUuid);
+    return this.urbanismoService.deleteZona(id, officer, dto.actorUuid);
   }
 
   // ==================== HISTORIAL (aggregate, all plots) ====================
@@ -168,8 +173,8 @@ export class UrbanismoController {
   }
 
   @Post('parcelas')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('parcela')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Register or replace gobierno metadata for a Teras plot',
@@ -178,13 +183,14 @@ export class UrbanismoController {
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoParcelaEntity })
   async createParcela(
     @Body() dto: CreateParcelaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoParcelaEntity> {
-    return this.urbanismoService.createParcela(dto);
+    return this.urbanismoService.createParcela(dto, officer);
   }
 
   @Patch('parcelas/:regionId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('parcela')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update gobierno metadata for a parcela' })
   @ApiParam({ name: 'regionId', type: String })
@@ -193,8 +199,9 @@ export class UrbanismoController {
   async updateParcela(
     @Param('regionId') regionId: string,
     @Body() dto: UpdateParcelaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoParcelaEntity> {
-    return this.urbanismoService.updateParcela(regionId, dto);
+    return this.urbanismoService.updateParcela(regionId, dto, officer);
   }
 
   @Get('parcelas/:regionId/historial')
@@ -222,8 +229,8 @@ export class UrbanismoController {
   }
 
   @Post('parcelas/:regionId/historial')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('parcela')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Append a historial entry for a parcela' })
   @ApiParam({ name: 'regionId', type: String })
@@ -235,8 +242,9 @@ export class UrbanismoController {
   async appendHistorial(
     @Param('regionId') regionId: string,
     @Body() dto: CreateParcelaHistorialDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoParcelaHistorialListEntity> {
-    return this.urbanismoService.appendHistorial(regionId, dto);
+    return this.urbanismoService.appendHistorial(regionId, dto, officer);
   }
 
   // ==================== SUBASTAS ====================
@@ -263,21 +271,22 @@ export class UrbanismoController {
   }
 
   @Post('subastas')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('subasta')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a subasta' })
   @ApiBody({ type: CreateSubastaDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoSubastaEntity })
   async createSubasta(
     @Body() dto: CreateSubastaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoSubastaEntity> {
-    return this.urbanismoService.createSubasta(dto);
+    return this.urbanismoService.createSubasta(dto, officer);
   }
 
   @Patch('subastas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('subasta')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a subasta' })
   @ApiParam({ name: 'id', type: Number })
@@ -286,13 +295,14 @@ export class UrbanismoController {
   async updateSubasta(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateSubastaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoSubastaEntity> {
-    return this.urbanismoService.updateSubasta(id, dto);
+    return this.urbanismoService.updateSubasta(id, dto, officer);
   }
 
   @Delete('subastas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('subasta')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a subasta' })
   @ApiParam({ name: 'id', type: Number })
@@ -301,8 +311,9 @@ export class UrbanismoController {
   async deleteSubasta(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.urbanismoService.deleteSubasta(id, dto.actorUuid);
+    return this.urbanismoService.deleteSubasta(id, officer, dto.actorUuid);
   }
 
   @Post('subastas/:id/puja')
@@ -324,8 +335,8 @@ export class UrbanismoController {
   }
 
   @Post('subastas/:id/close')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('subasta')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Close a subasta and settle it into the treasury' })
   @ApiParam({ name: 'id', type: Number })
@@ -334,7 +345,8 @@ export class UrbanismoController {
   async closeSubasta(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CloseSubastaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoSubastaEntity> {
-    return this.urbanismoService.closeSubasta(id, dto.actorUuid);
+    return this.urbanismoService.closeSubasta(id, officer, dto.actorUuid);
   }
 }

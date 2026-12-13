@@ -22,6 +22,8 @@ function build() {
     repo as any,
     { findUsernames: jest.fn() } as any,
     { log: jest.fn() } as any,
+    {} as any,
+    {} as any,
   );
   return { service, repo };
 }
@@ -76,5 +78,115 @@ describe('EventosService — actor without a linked Minecraft account', () => {
     await expect(
       service.registerCaptura(1, captura as any, SERVER),
     ).rejects.toThrow(REACHED);
+  });
+});
+
+// ---- Vote window and own-town rule ----
+
+const HOUR = 60 * 60 * 1000;
+
+function buildVote(evento: Record<string, unknown>, ownedTowns: string[] = []) {
+  const repo = {
+    findObra: jest.fn().mockResolvedValue({
+      id: 1,
+      eventoId: 5,
+      town: 'Ciudad Azul',
+      buildName: 'Torre',
+    }),
+    findEvento: jest.fn().mockResolvedValue({
+      code: 'EVT-1',
+      type: 'construccion',
+      status: 'live',
+      ratingOpensAt: null,
+      ratingClosesAt: null,
+      ...evento,
+    }),
+    voteObra: jest.fn().mockResolvedValue(undefined),
+  };
+  const wingull = {
+    getPlayersOwnedRegions: jest
+      .fn()
+      .mockResolvedValue(ownedTowns.map((t) => ({ regionId: t }))),
+  };
+  const urbanismo = {
+    findParcelaByRegion: jest.fn().mockImplementation(async (r: string) => ({
+      town: r,
+    })),
+  };
+  const service = new EventosService(
+    { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+    repo as any,
+    { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
+    { log: jest.fn() } as any,
+    wingull as any,
+    urbanismo as any,
+  );
+  // The success path ends in getObra, which is not under test.
+  jest.spyOn(service, 'getObra').mockResolvedValue({ id: 1 } as any);
+  return { service, repo };
+}
+
+describe('EventosService.voteObra — window and own town', () => {
+  const now = () => Date.now();
+
+  it('before ratingOpensAt is 400 and records nothing', async () => {
+    const { service, repo } = buildVote({
+      ratingOpensAt: new Date(now() + HOUR),
+      ratingClosesAt: new Date(now() + 2 * HOUR),
+    });
+    const err = await service.voteObra(1, voto as any, SELF).catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.voteObra).not.toHaveBeenCalled();
+  });
+
+  it('after ratingClosesAt is 400', async () => {
+    const { service, repo } = buildVote({
+      ratingOpensAt: new Date(now() - 2 * HOUR),
+      ratingClosesAt: new Date(now() - HOUR),
+    });
+    const err = await service.voteObra(1, voto as any, SELF).catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.voteObra).not.toHaveBeenCalled();
+  });
+
+  it('an event whose valoración was never opened (no times) is 400', async () => {
+    const { service } = buildVote({});
+    const err = await service.voteObra(1, voto as any, SELF).catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+  });
+
+  it('a closed event is 400 even inside the window', async () => {
+    const { service } = buildVote({
+      status: 'closed',
+      ratingOpensAt: new Date(now() - HOUR),
+      ratingClosesAt: new Date(now() + HOUR),
+    });
+    const err = await service.voteObra(1, voto as any, SELF).catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+  });
+
+  it('inside the window a voter from the obra town is 403', async () => {
+    const { service, repo } = buildVote(
+      {
+        ratingOpensAt: new Date(now() - HOUR),
+        ratingClosesAt: new Date(now() + HOUR),
+      },
+      ['ciudad-azul'],
+    );
+    const err = await service.voteObra(1, voto as any, SELF).catch((e) => e);
+    expect(err.getStatus()).toBe(403);
+    expect(repo.voteObra).not.toHaveBeenCalled();
+  });
+
+  it('inside the window a voter from another town votes', async () => {
+    const { service, repo } = buildVote(
+      {
+        ratingOpensAt: new Date(now() - HOUR),
+        ratingClosesAt: new Date(now() + HOUR),
+      },
+      ['otro-pueblo'],
+    );
+    await service.voteObra(1, voto as any, SELF);
+    expect(repo.voteObra).toHaveBeenCalledWith(1, PLAYER, 5, 5, 5);
   });
 });

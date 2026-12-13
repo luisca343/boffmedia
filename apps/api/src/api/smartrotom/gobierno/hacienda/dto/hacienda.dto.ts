@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
+import { GOB_RULES } from '../../_shared/ranks';
 
 // ==================== MULTAS ====================
 
@@ -25,9 +26,10 @@ export class CreateMultaDto extends BaseDto {
   @IsUUID()
   playerUuid: string;
 
-  @ApiProperty({ example: 500 })
+  @ApiProperty({ example: 500, maximum: GOB_RULES.multaMax })
   @IsInt()
   @Min(1)
+  @Max(GOB_RULES.multaMax)
   amount: number;
 
   @ApiProperty({ example: 'Vandalismo en zona pública' })
@@ -35,9 +37,15 @@ export class CreateMultaDto extends BaseDto {
   @MaxLength(255)
   reason: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  issuedBy: string;
+  issuedBy?: string;
 
   @ApiPropertyOptional({
     type: Number,
@@ -55,9 +63,15 @@ export class UpdateMultaDto extends PartialType(
 export class PayMultaDto extends BaseDto {}
 
 export class CancelMultaDto extends BaseDto {
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  actorUuid: string;
+  actorUuid?: string;
 
   @ApiPropertyOptional({ example: 'Multa anulada por error administrativo' })
   @IsOptional()

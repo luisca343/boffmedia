@@ -39,9 +39,15 @@ export class CreateExpedienteDto extends BaseDto {
   @IsEnum(SEVERITY_LEVELS)
   severity?: (typeof SEVERITY_LEVELS)[number] = 'medium';
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  leadUuid: string;
+  leadUuid?: string;
 }
 
 export class UpdateExpedienteDto extends PartialType(
@@ -136,9 +142,15 @@ export class ResolveApelacionDto extends BaseDto {
   @IsString()
   decision: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  reviewerUuid: string;
+  reviewerUuid?: string;
 }
 
 export class ListApelacionesQueryDto extends PagedQueryDto {

@@ -24,10 +24,10 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { RolesGuard } from '@api/_utils/guards/roles.guard';
-import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { GobRank } from '../_shared/gob-rank.decorator';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { SeguridadService } from './seguridad.service';
 import {
@@ -62,7 +62,9 @@ export class SeguridadController {
   // ==================== DENUNCIAS ====================
 
   @Get('denuncias')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List denuncias' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoDenunciaListEntity })
   async listDenuncias(
@@ -72,7 +74,9 @@ export class SeguridadController {
   }
 
   @Get('denuncias/:id')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get a denuncia by id' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoDenunciaEntity })
@@ -97,8 +101,8 @@ export class SeguridadController {
   }
 
   @Patch('denuncias/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('revisar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a denuncia' })
   @ApiParam({ name: 'id', type: Number })
@@ -107,13 +111,14 @@ export class SeguridadController {
   async updateDenuncia(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateDenunciaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoDenunciaEntity> {
-    return this.seguridadService.updateDenuncia(id, dto);
+    return this.seguridadService.updateDenuncia(id, dto, officer);
   }
 
   @Patch('denuncias/:id/resolve')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('resolver')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Resolve or dismiss a denuncia' })
   @ApiParam({ name: 'id', type: Number })
@@ -122,13 +127,14 @@ export class SeguridadController {
   async resolveDenuncia(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ResolveDenunciaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoDenunciaEntity> {
-    return this.seguridadService.resolveDenuncia(id, dto);
+    return this.seguridadService.resolveDenuncia(id, dto, officer);
   }
 
   @Delete('denuncias/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('cerrarCaso')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a denuncia' })
   @ApiParam({ name: 'id', type: Number })
@@ -137,8 +143,9 @@ export class SeguridadController {
   async deleteDenuncia(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.seguridadService.deleteDenuncia(id, dto.actorUuid);
+    return this.seguridadService.deleteDenuncia(id, officer, dto.actorUuid);
   }
 
   // ==================== BUSCADOS ====================
@@ -165,21 +172,22 @@ export class SeguridadController {
   }
 
   @Post('buscados')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('buscar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Issue a wanted notice' })
   @ApiBody({ type: CreateBuscadoDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoBuscadoEntity })
   async createBuscado(
     @Body() dto: CreateBuscadoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBuscadoEntity> {
-    return this.seguridadService.createBuscado(dto);
+    return this.seguridadService.createBuscado(dto, officer);
   }
 
   @Patch('buscados/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('buscar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a buscado' })
   @ApiParam({ name: 'id', type: Number })
@@ -188,13 +196,14 @@ export class SeguridadController {
   async updateBuscado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateBuscadoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBuscadoEntity> {
-    return this.seguridadService.updateBuscado(id, dto);
+    return this.seguridadService.updateBuscado(id, dto, officer);
   }
 
   @Delete('buscados/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('cerrarCaso')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a buscado' })
   @ApiParam({ name: 'id', type: Number })
@@ -203,13 +212,14 @@ export class SeguridadController {
   async deleteBuscado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.seguridadService.deleteBuscado(id, dto.actorUuid);
+    return this.seguridadService.deleteBuscado(id, officer, dto.actorUuid);
   }
 
   @Post('buscados/:id/capture')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('capturar')
   @ApiBearerAuth()
   @ApiOperation({
     summary:
@@ -221,14 +231,17 @@ export class SeguridadController {
   async captureBuscado(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CaptureBuscadoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBuscadoEntity> {
-    return this.seguridadService.captureBuscado(id, dto);
+    return this.seguridadService.captureBuscado(id, dto, officer);
   }
 
   // ==================== PATRULLAS ====================
 
   @Get('patrullas')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List patrullas, with their officers' })
   @ApiResponse({ status: HttpStatus.OK, type: [GobiernoPatrullaEntity] })
   async listPatrullas(
@@ -238,7 +251,9 @@ export class SeguridadController {
   }
 
   @Get('patrullas/:id')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get a patrulla by id, with its officers' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoPatrullaEntity })
@@ -249,21 +264,22 @@ export class SeguridadController {
   }
 
   @Post('patrullas')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('bitacora')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a patrulla' })
   @ApiBody({ type: CreatePatrullaDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoPatrullaEntity })
   async createPatrulla(
     @Body() dto: CreatePatrullaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoPatrullaEntity> {
-    return this.seguridadService.createPatrulla(dto);
+    return this.seguridadService.createPatrulla(dto, officer);
   }
 
   @Patch('patrullas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('bitacora')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Update a patrulla (officers array replaces the roster)',
@@ -274,13 +290,14 @@ export class SeguridadController {
   async updatePatrulla(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePatrullaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoPatrullaEntity> {
-    return this.seguridadService.updatePatrulla(id, dto);
+    return this.seguridadService.updatePatrulla(id, dto, officer);
   }
 
   @Delete('patrullas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('bitacora')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a patrulla' })
   @ApiParam({ name: 'id', type: Number })
@@ -289,14 +306,17 @@ export class SeguridadController {
   async deletePatrulla(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.seguridadService.deletePatrulla(id, dto.actorUuid);
+    return this.seguridadService.deletePatrulla(id, officer, dto.actorUuid);
   }
 
   // ==================== BITACORA ====================
 
   @Get('bitacora')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List bitácora entries' })
   @ApiResponse({ status: HttpStatus.OK, type: [GobiernoBitacoraEntity] })
   async listBitacora(
@@ -306,15 +326,16 @@ export class SeguridadController {
   }
 
   @Post('bitacora')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('bitacora')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Append a bitácora entry' })
   @ApiBody({ type: CreateBitacoraDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: [GobiernoBitacoraEntity] })
   async appendBitacora(
     @Body() dto: CreateBitacoraDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBitacoraEntity[]> {
-    return this.seguridadService.appendBitacora(dto);
+    return this.seguridadService.appendBitacora(dto, officer);
   }
 }

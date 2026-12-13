@@ -25,9 +25,10 @@ import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { RolesGuard } from '@api/_utils/guards/roles.guard';
-import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { CurrentGobRank, GobRank } from '../_shared/gob-rank.decorator';
+import type { GobRankLevel } from '../_shared/ranks';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { JusticiaService } from './justicia.service';
 import {
@@ -56,7 +57,9 @@ export class JusticiaController {
   // ==================== EXPEDIENTES ====================
 
   @Get('expedientes')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List expedientes' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoExpedienteListEntity })
   async listExpedientes(
@@ -66,7 +69,9 @@ export class JusticiaController {
   }
 
   @Get('expedientes/:id')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get an expediente by id, with its timeline' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoExpedienteEntity })
@@ -77,21 +82,22 @@ export class JusticiaController {
   }
 
   @Post('expedientes')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('expediente')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Open an expediente' })
   @ApiBody({ type: CreateExpedienteDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoExpedienteEntity })
   async createExpediente(
     @Body() dto: CreateExpedienteDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoExpedienteEntity> {
-    return this.justiciaService.createExpediente(dto);
+    return this.justiciaService.createExpediente(dto, officer);
   }
 
   @Patch('expedientes/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('expediente')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update an expediente' })
   @ApiParam({ name: 'id', type: Number })
@@ -100,13 +106,15 @@ export class JusticiaController {
   async updateExpediente(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateExpedienteDto,
+    @CurrentMcUuid() officer: string,
+    @CurrentGobRank() rank: GobRankLevel,
   ): Promise<GobiernoExpedienteEntity> {
-    return this.justiciaService.updateExpediente(id, dto);
+    return this.justiciaService.updateExpediente(id, dto, officer, rank);
   }
 
   @Delete('expedientes/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('cerrarCaso')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an expediente' })
   @ApiParam({ name: 'id', type: Number })
@@ -115,12 +123,15 @@ export class JusticiaController {
   async deleteExpediente(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.justiciaService.deleteExpediente(id, dto.actorUuid);
+    return this.justiciaService.deleteExpediente(id, officer, dto.actorUuid);
   }
 
   @Get('expedientes/:id/eventos')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List timeline events for an expediente' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({
@@ -141,8 +152,8 @@ export class JusticiaController {
   }
 
   @Post('expedientes/:id/eventos')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('nota')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Append a timeline event to an expediente' })
   @ApiParam({ name: 'id', type: Number })
@@ -154,14 +165,17 @@ export class JusticiaController {
   async appendTimeline(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateExpedienteEventoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoExpedienteEventoListEntity> {
-    return this.justiciaService.appendTimeline(id, dto);
+    return this.justiciaService.appendTimeline(id, dto, officer);
   }
 
   // ==================== APELACIONES ====================
 
   @Get('apelaciones')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List apelaciones' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoApelacionListEntity })
   async listApelaciones(
@@ -171,7 +185,9 @@ export class JusticiaController {
   }
 
   @Get('apelaciones/:id')
-  @Public()
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get an apelacion by id' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoApelacionEntity })
@@ -196,8 +212,8 @@ export class JusticiaController {
   }
 
   @Patch('apelaciones/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('apelacion')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update an unresolved apelacion' })
   @ApiParam({ name: 'id', type: Number })
@@ -206,13 +222,14 @@ export class JusticiaController {
   async updateApelacion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateApelacionDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoApelacionEntity> {
-    return this.justiciaService.updateApelacion(id, dto);
+    return this.justiciaService.updateApelacion(id, dto, officer);
   }
 
   @Delete('apelaciones/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('apelacion')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an apelacion' })
   @ApiParam({ name: 'id', type: Number })
@@ -221,13 +238,14 @@ export class JusticiaController {
   async deleteApelacion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.justiciaService.deleteApelacion(id, dto.actorUuid);
+    return this.justiciaService.deleteApelacion(id, officer, dto.actorUuid);
   }
 
   @Post('apelaciones/:id/resolve')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('apelacion')
   @ApiBearerAuth()
   @ApiOperation({
     summary:
@@ -239,7 +257,8 @@ export class JusticiaController {
   async resolveApelacion(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ResolveApelacionDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoApelacionEntity> {
-    return this.justiciaService.resolveApelacion(id, dto);
+    return this.justiciaService.resolveApelacion(id, dto, officer);
   }
 }

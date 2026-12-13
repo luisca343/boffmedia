@@ -54,3 +54,95 @@ describe('UrbanismoService.placeBid — actor identity', () => {
     );
   });
 });
+
+// ---- Bid rules ----
+
+const LEADER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+
+function buildBid(subasta: Record<string, unknown>, balance: number) {
+  const repo = {
+    findSubasta: jest.fn().mockResolvedValue({
+      id: 1,
+      code: 'SUB-1',
+      status: 'live',
+      startBid: 1000,
+      currentBid: 0,
+      bidderUuid: null,
+      ...subasta,
+    }),
+    placeBid: jest.fn().mockResolvedValue({
+      id: 1,
+      code: 'SUB-1',
+      status: 'live',
+      bids: 1,
+      startBid: 1000,
+      currentBid: 5000,
+    }),
+    listPujas: jest.fn().mockResolvedValue([]),
+  };
+  const treasury = { playerBalance: jest.fn().mockResolvedValue(balance) };
+  const service = new UrbanismoService(
+    { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+    repo as any,
+    {} as any,
+    { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
+    { log: jest.fn() } as any,
+    treasury as any,
+  );
+  return { service, repo, treasury };
+}
+
+describe('UrbanismoService.placeBid — rules', () => {
+  it('a first bid below the start price is 400 and records nothing', async () => {
+    const { service, repo } = buildBid({}, 10000);
+    const err = await service
+      .placeBid(1, { uuid: PLAYER, amount: 999 } as any, SELF)
+      .catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.placeBid).not.toHaveBeenCalled();
+  });
+
+  it('a later bid under current + 200 is 400', async () => {
+    const { service, repo } = buildBid(
+      { currentBid: 2000, bidderUuid: LEADER },
+      10000,
+    );
+    const err = await service
+      .placeBid(1, { uuid: PLAYER, amount: 2199 } as any, SELF)
+      .catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.placeBid).not.toHaveBeenCalled();
+  });
+
+  it('exactly current + 200 is accepted', async () => {
+    const { service, repo } = buildBid(
+      { currentBid: 2000, bidderUuid: LEADER },
+      10000,
+    );
+    await service.placeBid(1, { uuid: PLAYER, amount: 2200 } as any, SELF);
+    expect(repo.placeBid).toHaveBeenCalledWith(1, PLAYER, 2200);
+  });
+
+  it('a bid over the balance is 400 BANK_INSUFFICIENT_FUNDS with the missing amount', async () => {
+    const { service, repo } = buildBid({}, 1200);
+    const err = await service
+      .placeBid(1, { uuid: PLAYER, amount: 2000 } as any, SELF)
+      .catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(err.getResponse().code).toBe(ApiErrorCode.BANK_INSUFFICIENT_FUNDS);
+    expect(err.getResponse().userMessage).toContain('800');
+    expect(repo.placeBid).not.toHaveBeenCalled();
+  });
+
+  it('the current leader cannot outbid themselves', async () => {
+    const { service, repo } = buildBid(
+      { currentBid: 2000, bidderUuid: PLAYER },
+      10000,
+    );
+    const err = await service
+      .placeBid(1, { uuid: PLAYER, amount: 5000 } as any, SELF)
+      .catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(repo.placeBid).not.toHaveBeenCalled();
+  });
+});

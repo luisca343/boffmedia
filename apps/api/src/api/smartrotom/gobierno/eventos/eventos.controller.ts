@@ -26,9 +26,8 @@ import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
-import { RolesGuard } from '@api/_utils/guards/roles.guard';
-import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { GobRank } from '../_shared/gob-rank.decorator';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { resolvePageSize } from '../_shared/dto/paged-query.dto';
 import { EventosService } from './eventos.service';
@@ -83,21 +82,22 @@ export class EventosController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create an evento (construccion or caza)' })
   @ApiBody({ type: CreateEventoDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoEventoEntity })
   async createEvento(
     @Body() dto: CreateEventoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoEntity> {
-    return this.eventosService.createEvento(dto);
+    return this.eventosService.createEvento(dto, officer);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update an evento' })
   @ApiParam({ name: 'id', type: Number })
@@ -106,13 +106,14 @@ export class EventosController {
   async updateEvento(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateEventoDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoEntity> {
-    return this.eventosService.updateEvento(id, dto);
+    return this.eventosService.updateEvento(id, dto, officer);
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an evento' })
   @ApiParam({ name: 'id', type: Number })
@@ -121,8 +122,9 @@ export class EventosController {
   async deleteEvento(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.eventosService.deleteEvento(id, dto.actorUuid);
+    return this.eventosService.deleteEvento(id, officer, dto.actorUuid);
   }
 
   // ==================== OBRAS (construccion) ====================
@@ -149,8 +151,8 @@ export class EventosController {
   }
 
   @Post(':id/obras')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit an obra to a construccion evento' })
   @ApiParam({ name: 'id', type: Number })
@@ -159,8 +161,9 @@ export class EventosController {
   async createObra(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateObraDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoObraEntity> {
-    return this.eventosService.createObra(id, dto);
+    return this.eventosService.createObra(id, dto, officer);
   }
 
   @Get('obras/:obraId')
@@ -175,8 +178,8 @@ export class EventosController {
   }
 
   @Patch('obras/:obraId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update an obra' })
   @ApiParam({ name: 'obraId', type: Number })
@@ -185,13 +188,14 @@ export class EventosController {
   async updateObra(
     @Param('obraId', ParseIntPipe) obraId: number,
     @Body() dto: UpdateObraDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoObraEntity> {
-    return this.eventosService.updateObra(obraId, dto);
+    return this.eventosService.updateObra(obraId, dto, officer);
   }
 
   @Delete('obras/:obraId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an obra' })
   @ApiParam({ name: 'obraId', type: Number })
@@ -200,8 +204,9 @@ export class EventosController {
   async deleteObra(
     @Param('obraId', ParseIntPipe) obraId: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.eventosService.deleteObra(obraId, dto.actorUuid);
+    return this.eventosService.deleteObra(obraId, officer, dto.actorUuid);
   }
 
   @Post('obras/:obraId/voto')
@@ -245,8 +250,8 @@ export class EventosController {
   }
 
   @Post(':id/especies')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Add a species to a caza evento' })
   @ApiParam({ name: 'id', type: Number })
@@ -258,13 +263,14 @@ export class EventosController {
   async createEspecie(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateEspecieDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoEspecieEntity> {
-    return this.eventosService.createEspecie(id, dto);
+    return this.eventosService.createEspecie(id, dto, officer);
   }
 
   @Patch('especies/:especieId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a species' })
   @ApiParam({ name: 'especieId', type: Number })
@@ -273,13 +279,14 @@ export class EventosController {
   async updateEspecie(
     @Param('especieId', ParseIntPipe) especieId: number,
     @Body() dto: UpdateEspecieDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoEventoEspecieEntity> {
-    return this.eventosService.updateEspecie(especieId, dto);
+    return this.eventosService.updateEspecie(especieId, dto, officer);
   }
 
   @Delete('especies/:especieId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('evento')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a species' })
   @ApiParam({ name: 'especieId', type: Number })
@@ -288,8 +295,9 @@ export class EventosController {
   async deleteEspecie(
     @Param('especieId', ParseIntPipe) especieId: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.eventosService.deleteEspecie(especieId, dto.actorUuid);
+    return this.eventosService.deleteEspecie(especieId, officer, dto.actorUuid);
   }
 
   // ==================== CAPTURAS (caza) ====================

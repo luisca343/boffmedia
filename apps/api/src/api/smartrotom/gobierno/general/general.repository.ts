@@ -63,7 +63,9 @@ export class GeneralRepository {
     return rows[0] ?? null;
   }
 
-  async createAnuncio(data: CreateAnuncioDto): Promise<GobiernoAnuncio> {
+  async createAnuncio(
+    data: CreateAnuncioDto & { authorUuid: string },
+  ): Promise<GobiernoAnuncio> {
     const result = await this.db.insert(gobiernoAnuncios).values({
       kind: data.kind ?? 'anuncio',
       title: data.title,

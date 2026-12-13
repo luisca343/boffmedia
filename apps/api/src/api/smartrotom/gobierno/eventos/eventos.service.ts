@@ -1,13 +1,18 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
 import { Logger } from 'nestjs-pino';
+import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
+import { officerOf } from '../_shared/ranks';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
+import { UrbanismoRepository } from '../urbanismo/urbanismo.repository';
+import { labelFromRegionId } from '../urbanismo/urbanismo.service';
 import { EventosRepository } from './eventos.repository';
 import {
   CreateEventoDto,
@@ -37,6 +42,8 @@ export class EventosService {
     private readonly eventosRepository: EventosRepository,
     private readonly peopleRepository: PeopleRepository,
     private readonly auditoriaService: AuditoriaService,
+    private readonly wingullFacadeService: WingullFacadeService,
+    private readonly urbanismoRepository: UrbanismoRepository,
   ) {}
 
   // ==================== EVENTOS ====================
@@ -69,10 +76,17 @@ export class EventosService {
     return this.toEventoEntity(e, names);
   }
 
-  async createEvento(dto: CreateEventoDto): Promise<GobiernoEventoEntity> {
-    const e = await this.eventosRepository.createEvento(dto);
+  async createEvento(
+    dto: CreateEventoDto,
+    officerUuid: string,
+  ): Promise<GobiernoEventoEntity> {
+    const creator = officerOf(officerUuid, dto.createdBy);
+    const e = await this.eventosRepository.createEvento({
+      ...dto,
+      createdBy: creator,
+    });
     await this.auditoriaService.log({
-      actorUuid: dto.createdBy,
+      actorUuid: creator,
       action: 'create',
       target: `evento ${e.code} (${e.type})`,
       dep: 'eventos',
@@ -83,6 +97,7 @@ export class EventosService {
   async updateEvento(
     id: number,
     dto: UpdateEventoDto,
+    officerUuid: string,
   ): Promise<GobiernoEventoEntity> {
     const existing = await this.eventosRepository.findEvento(id);
     if (!existing) throw new NotFoundException(`Evento ${id} not found`);
@@ -106,7 +121,7 @@ export class EventosService {
       status: dto.status,
     });
     await this.auditoriaService.log({
-      actorUuid: existing.createdByUuid,
+      actorUuid: officerUuid,
       action: 'update',
       target: `evento ${existing.code}`,
       dep: 'eventos',
@@ -116,13 +131,14 @@ export class EventosService {
 
   async deleteEvento(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.eventosRepository.findEvento(id);
     if (!existing) throw new NotFoundException(`Evento ${id} not found`);
     await this.eventosRepository.deleteEvento(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.createdByUuid,
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `evento ${existing.code}`,
       dep: 'eventos',
@@ -199,7 +215,9 @@ export class EventosService {
   async createObra(
     eventoId: number,
     dto: CreateObraDto,
+    officerUuid: string,
   ): Promise<GobiernoEventoObraEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const evento = await this.eventosRepository.findEvento(eventoId);
     if (!evento) throw new NotFoundException(`Evento ${eventoId} not found`);
     if (evento.type !== 'construccion') {
@@ -210,7 +228,7 @@ export class EventosService {
 
     const o = await this.eventosRepository.createObra(eventoId, dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || evento.createdByUuid,
+      actorUuid: actor,
       action: 'create',
       target: `obra "${o.buildName}" (evento ${evento.code})`,
       dep: 'eventos',
@@ -221,7 +239,9 @@ export class EventosService {
   async updateObra(
     id: number,
     dto: UpdateObraDto,
+    officerUuid: string,
   ): Promise<GobiernoEventoObraEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const existing = await this.eventosRepository.findObra(id);
     if (!existing) throw new NotFoundException(`Obra ${id} not found`);
     await this.eventosRepository.updateObra(id, {
@@ -231,7 +251,7 @@ export class EventosService {
       builders: dto.builders,
     });
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'update',
       target: `obra "${existing.buildName}"`,
       dep: 'eventos',
@@ -241,18 +261,63 @@ export class EventosService {
 
   async deleteObra(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.eventosRepository.findObra(id);
     if (!existing) throw new NotFoundException(`Obra ${id} not found`);
     await this.eventosRepository.deleteObra(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `obra "${existing.buildName}"`,
       dep: 'eventos',
     });
     return { success: true };
+  }
+
+  // A vote counts only while the evento is a construcción in its rating window, and never from a
+  // builder's own town (a player who owns a plot there).
+  private async assertCanRate(
+    obra: { eventoId: number; town: string; buildName: string },
+    voterUuid: string,
+  ): Promise<void> {
+    const evento = await this.eventosRepository.findEvento(obra.eventoId);
+    if (!evento)
+      throw new NotFoundException(`Evento ${obra.eventoId} not found`);
+    const now = Date.now();
+    const opens = evento.ratingOpensAt?.getTime();
+    const closes = evento.ratingClosesAt?.getTime();
+    // Events have no 'rating' status: valoración is open exactly between ratingOpensAt and
+    // ratingClosesAt (Publicar «Abrir valoración» sets them). Never opened means closed.
+    const open =
+      evento.type === 'construccion' &&
+      evento.status !== 'closed' &&
+      opens !== undefined &&
+      now >= opens &&
+      (closes === undefined || now <= closes);
+    if (!open) {
+      throw new BadRequestException({
+        message: `Evento ${evento.code} is not open for ratings`,
+        userMessage: 'Las valoraciones de este evento no están abiertas.',
+      });
+    }
+
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const regions =
+      await this.wingullFacadeService.getPlayersOwnedRegions(voterUuid);
+    for (const r of regions) {
+      const meta = await this.urbanismoRepository.findParcelaByRegion(
+        r.regionId,
+      );
+      const town = meta?.town ?? labelFromRegionId(r.regionId).town;
+      if (norm(town) === norm(obra.town)) {
+        throw new ForbiddenException({
+          message: 'Voters cannot rate a build from their own town',
+          userMessage: 'No puedes valorar obras de tu propio pueblo.',
+        });
+      }
+    }
   }
 
   async voteObra(
@@ -263,6 +328,7 @@ export class EventosService {
     assertActsAsSelfStrict(dto.voterUuid, actor);
     const existing = await this.eventosRepository.findObra(id);
     if (!existing) throw new NotFoundException(`Obra ${id} not found`);
+    await this.assertCanRate(existing, dto.voterUuid);
     await this.eventosRepository.voteObra(
       id,
       dto.voterUuid,
@@ -326,7 +392,9 @@ export class EventosService {
   async createEspecie(
     eventoId: number,
     dto: CreateEspecieDto,
+    officerUuid: string,
   ): Promise<GobiernoEventoEspecieEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const evento = await this.eventosRepository.findEvento(eventoId);
     if (!evento) throw new NotFoundException(`Evento ${eventoId} not found`);
     if (evento.type !== 'caza') {
@@ -337,7 +405,7 @@ export class EventosService {
 
     const e = await this.eventosRepository.createEspecie(eventoId, dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || evento.createdByUuid,
+      actorUuid: actor,
       action: 'create',
       target: `especie "${e.name}" (evento ${evento.code})`,
       dep: 'eventos',
@@ -348,7 +416,9 @@ export class EventosService {
   async updateEspecie(
     id: number,
     dto: UpdateEspecieDto,
+    officerUuid: string,
   ): Promise<GobiernoEventoEspecieEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const existing = await this.eventosRepository.findEspecie(id);
     if (!existing) throw new NotFoundException(`Especie ${id} not found`);
     const e = await this.eventosRepository.updateEspecie(id, {
@@ -361,7 +431,7 @@ export class EventosService {
       lvlMax: dto.lvlMax,
     });
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'update',
       target: `especie "${existing.name}"`,
       dep: 'eventos',
@@ -371,13 +441,14 @@ export class EventosService {
 
   async deleteEspecie(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.eventosRepository.findEspecie(id);
     if (!existing) throw new NotFoundException(`Especie ${id} not found`);
     await this.eventosRepository.deleteEspecie(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `especie "${existing.name}"`,
       dep: 'eventos',

@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PagedQueryDto } from './paged-query.dto';
 
 export class ListAuditoriaQueryDto extends PagedQueryDto {
@@ -19,6 +19,15 @@ export class ListAuditoriaQueryDto extends PagedQueryDto {
   @IsOptional()
   @IsString()
   source?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter by case code: rows whose target mentions it (a case timeline)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  ref?: string;
 
   @ApiPropertyOptional({ description: 'ISO date, inclusive lower bound' })
   @IsOptional()

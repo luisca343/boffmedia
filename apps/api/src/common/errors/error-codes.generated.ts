@@ -112,6 +112,7 @@ export const ApiErrorCode = {
   MODERATION_NOT_HIDDEN: 'MODERATION_NOT_HIDDEN',
   MODERATION_REPORT_NOT_FOUND: 'MODERATION_REPORT_NOT_FOUND',
   MODERATION_SELF_REPORT: 'MODERATION_SELF_REPORT',
+  RANK_INSUFFICIENT: 'RANK_INSUFFICIENT',
   SERVICE_DATABASE_UNAVAILABLE: 'SERVICE_DATABASE_UNAVAILABLE',
   TAXI_INSUFFICIENT_FUNDS: 'TAXI_INSUFFICIENT_FUNDS',
   TAXI_IN_DUNGEON_RUN: 'TAXI_IN_DUNGEON_RUN',
@@ -302,6 +303,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   MODERATION_REPORT_NOT_FOUND:
     'No hay ningún reporte abierto sobre este contenido.',
   MODERATION_SELF_REPORT: 'No puedes reportar tu propio contenido.',
+  RANK_INSUFFICIENT: 'Reservado a un rango superior.',
   SERVICE_DATABASE_UNAVAILABLE:
     'El servicio no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.',
   TAXI_INSUFFICIENT_FUNDS: 'No tienes saldo suficiente para este viaje.',

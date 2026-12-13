@@ -78,9 +78,15 @@ export class ResolveDenunciaDto extends BaseDto {
   @IsString()
   resolution: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  resolvedBy: string;
+  resolvedBy?: string;
 }
 
 export class ListDenunciasQueryDto extends PagedQueryDto {
@@ -142,9 +148,15 @@ export class CreateBuscadoDto extends BaseDto {
   @MaxLength(255)
   offense: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  reportedBy: string;
+  reportedBy?: string;
 
   @ApiPropertyOptional({ example: 'pueblo_mizu, cerca del puerto' })
   @IsOptional()
@@ -163,9 +175,15 @@ export class UpdateBuscadoDto extends PartialType(
 ) {}
 
 export class CaptureBuscadoDto extends BaseDto {
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  capturedBy: string;
+  capturedBy?: string;
 }
 
 export class ListBuscadosQueryDto extends PagedQueryDto {
@@ -227,7 +245,9 @@ export class CreatePatrullaDto extends BaseDto {
 
   @ApiPropertyOptional({
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
-    description: 'Officer performing the action, for the audit log',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
   })
   @IsOptional()
   @IsUUID()
@@ -251,9 +271,15 @@ export class CreateBitacoraDto extends BaseDto {
   @IsInt()
   patrullaId?: number;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  uuid: string;
+  uuid?: string;
 
   @ApiProperty({ example: 'Ronda completada sin incidencias' })
   @IsString()

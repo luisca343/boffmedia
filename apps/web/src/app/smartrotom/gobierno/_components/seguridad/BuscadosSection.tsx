@@ -47,7 +47,7 @@ export function BuscadosSection() {
 
   const confirmCapture = () => {
     if (!confirming) return
-    captureBuscado.mutate({ id: confirming.id, capturedBy: officer.uuid }, { onSuccess: () => setConfirming(null) })
+    captureBuscado.mutate({ id: confirming.id }, { onSuccess: () => setConfirming(null) })
   }
 
   return (

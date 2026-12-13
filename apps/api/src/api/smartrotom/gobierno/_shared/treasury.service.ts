@@ -41,12 +41,16 @@ export class TreasuryService {
     );
   }
 
-  /** Pays money FROM the treasury TO a player's main account. Returns the ledger tx id. */
+  /**
+   * Pays money FROM the treasury TO a player's main account. Returns the ledger tx id.
+   * With an `idempotencyKey` a repeat of the same payment returns the first tx id and pays nothing.
+   */
   async debit(
     toUuid: string,
     amount: number,
     type: TransactionType,
     reason: string,
+    idempotencyKey?: string,
   ): Promise<number> {
     return this.houseAccounts.debit(
       TREASURY_ACCOUNT,
@@ -54,6 +58,12 @@ export class TreasuryService {
       amount,
       type,
       reason,
+      idempotencyKey,
     );
+  }
+
+  /** A player's main StarBank balance (0 when they have no account). */
+  async playerBalance(uuid: string): Promise<number> {
+    return this.houseAccounts.playerMainBalance(uuid);
   }
 }

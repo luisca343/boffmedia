@@ -40,8 +40,9 @@ export class CreateZonaDto extends BaseDto {
 
   @ApiPropertyOptional({
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
     description:
-      'Officer performing the action, for the audit log (zonas has no owner column)',
+      'Deprecated: the officer is taken from the session; a value here must match it',
   })
   @IsOptional()
   @IsUUID()
@@ -106,7 +107,9 @@ export class CreateParcelaDto extends BaseDto {
 
   @ApiPropertyOptional({
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
-    description: 'Officer performing the action, for the audit log',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
   })
   @IsOptional()
   @IsUUID()
@@ -214,9 +217,15 @@ export class CreateSubastaDto extends BaseDto {
   @IsDateString()
   endsAt: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  createdBy: string;
+  createdBy?: string;
 }
 
 export class UpdateSubastaDto extends PartialType(
@@ -264,7 +273,9 @@ export class PlaceBidDto extends BaseDto {
 export class CloseSubastaDto extends BaseDto {
   @ApiPropertyOptional({
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
-    description: 'Officer closing the auction, for the audit log',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
   })
   @IsOptional()
   @IsUUID()

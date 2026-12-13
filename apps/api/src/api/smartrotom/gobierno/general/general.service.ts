@@ -3,6 +3,7 @@ import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import { CountersService } from '../_shared/counters.service';
+import { officerOf } from '../_shared/ranks';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
 import { ListAuditoriaQueryDto } from '../_shared/dto/list-auditoria-query.dto';
 import { GobiernoAuditoriaListEntity } from '../_shared/entities/auditoria.entity';
@@ -80,10 +81,18 @@ export class GeneralService {
     return this.toAnuncioEntity(a, names);
   }
 
-  async createAnuncio(dto: CreateAnuncioDto): Promise<GobiernoAnuncioEntity> {
-    const a = await this.generalRepository.createAnuncio(dto);
+  async createAnuncio(
+    dto: CreateAnuncioDto,
+    officerUuid: string,
+  ): Promise<GobiernoAnuncioEntity> {
+    // The author is the session's officer; an `authorUuid` still sent by an older page must match.
+    const author = officerOf(officerUuid, dto.authorUuid);
+    const a = await this.generalRepository.createAnuncio({
+      ...dto,
+      authorUuid: author,
+    });
     await this.auditoriaService.log({
-      actorUuid: dto.authorUuid,
+      actorUuid: author,
       action: 'create',
       target: `anuncio "${a.title}"`,
       dep: 'gobierno',
@@ -94,6 +103,7 @@ export class GeneralService {
   async updateAnuncio(
     id: number,
     dto: UpdateAnuncioDto,
+    officerUuid: string,
   ): Promise<GobiernoAnuncioEntity> {
     const existing = await this.generalRepository.findAnuncio(id);
     if (!existing) throw new NotFoundException(`Anuncio ${id} not found`);
@@ -106,7 +116,7 @@ export class GeneralService {
       audience: dto.audience,
     });
     await this.auditoriaService.log({
-      actorUuid: existing.authorUuid,
+      actorUuid: officerUuid,
       action: 'update',
       target: `anuncio "${existing.title}"`,
       dep: 'gobierno',
@@ -116,13 +126,14 @@ export class GeneralService {
 
   async deleteAnuncio(
     id: number,
-    actorUuid?: string,
+    officerUuid: string,
+    claimedActor?: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.generalRepository.findAnuncio(id);
     if (!existing) throw new NotFoundException(`Anuncio ${id} not found`);
     await this.generalRepository.deleteAnuncio(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.authorUuid,
+      actorUuid: officerOf(officerUuid, claimedActor),
       action: 'delete',
       target: `anuncio "${existing.title}"`,
       dep: 'gobierno',

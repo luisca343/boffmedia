@@ -61,7 +61,7 @@ export class JusticiaRepository {
   }
 
   async createExpediente(
-    data: CreateExpedienteDto,
+    data: CreateExpedienteDto & { leadUuid: string },
   ): Promise<GobiernoExpediente> {
     const code = generateGobCode('EXP');
     const result = await this.db.insert(gobiernoExpedientes).values({
@@ -167,6 +167,18 @@ export class JusticiaRepository {
       .select()
       .from(gobiernoApelaciones)
       .where(eq(gobiernoApelaciones.id, id));
+    return rows[0] ?? null;
+  }
+
+  // An appeal already filed against this fine, whatever its outcome (one appeal per fine).
+  async findApelacionByMulta(
+    multaId: number,
+  ): Promise<GobiernoApelacion | null> {
+    const rows = await this.db
+      .select()
+      .from(gobiernoApelaciones)
+      .where(eq(gobiernoApelaciones.multaId, multaId))
+      .limit(1);
     return rows[0] ?? null;
   }
 

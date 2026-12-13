@@ -24,7 +24,14 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
+import {
+  AuthPrincipal,
+  CurrentMcUuid,
+  CurrentUser,
+} from '@api/_utils/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
+import { GobRank } from '../_shared/gob-rank.decorator';
+import { GobRankGuard } from '../_shared/gob-rank.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
@@ -56,30 +63,35 @@ export class HaciendaController {
 
   // ==================== MULTAS ====================
 
+  // Staff see every fine; any other session only its own (player must equal its mcUuid).
   @Get('multas')
-  @Public()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'List multas' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoMultaListEntity })
   async listMultas(
     @Query() query: ListMultasQueryDto,
+    @CurrentUser() user: AuthPrincipal,
   ): Promise<GobiernoMultaListEntity> {
-    return this.haciendaService.listMultas(query);
+    return this.haciendaService.listMultas(query, user);
   }
 
   @Get('multas/:id')
-  @Public()
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get a multa by id' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoMultaEntity })
   async getMulta(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: AuthPrincipal,
   ): Promise<GobiernoMultaEntity> {
-    return this.haciendaService.getMulta(id);
+    return this.haciendaService.getMulta(id, user);
   }
 
   @Post('multas')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('multar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Issue a multa' })
   @ApiBody({ type: CreateMultaDto })
@@ -92,8 +104,8 @@ export class HaciendaController {
   }
 
   @Patch('multas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('multar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a pending multa' })
   @ApiParam({ name: 'id', type: Number })
@@ -108,8 +120,8 @@ export class HaciendaController {
   }
 
   @Delete('multas/:id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('anularMulta')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a multa' })
   @ApiParam({ name: 'id', type: Number })
@@ -118,8 +130,9 @@ export class HaciendaController {
   async deleteMulta(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ActorBodyDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<{ success: boolean }> {
-    return this.haciendaService.deleteMulta(id, dto.actorUuid);
+    return this.haciendaService.deleteMulta(id, officer, dto.actorUuid);
   }
 
   @Post('multas/:id/pay')
@@ -141,8 +154,8 @@ export class HaciendaController {
   }
 
   @Patch('multas/:id/cancel')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('anularMulta')
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Cancel a pending multa (paid fines are refunded via apelaciones)',
@@ -153,8 +166,9 @@ export class HaciendaController {
   async cancelMulta(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CancelMultaDto,
+    @CurrentMcUuid() officer: string,
   ): Promise<GobiernoMultaEntity> {
-    return this.haciendaService.cancelMulta(id, dto);
+    return this.haciendaService.cancelMulta(id, dto, officer);
   }
 
   // ==================== TASAS ====================

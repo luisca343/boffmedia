@@ -39,9 +39,15 @@ export class CreateAnuncioDto extends BaseDto {
   @MaxLength(64)
   town?: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
   @IsUUID()
-  authorUuid: string;
+  authorUuid?: string;
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()

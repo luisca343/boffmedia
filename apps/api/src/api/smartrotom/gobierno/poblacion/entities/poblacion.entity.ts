@@ -7,12 +7,12 @@ export class GobiernoCensoEntity {
   @ApiProperty({ example: 'TrainerAsh' })
   username: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     enum: ['bueno', 'observado', 'sancionado'],
     description:
       'sancionado = active buscado · observado = pending multa · bueno = neither',
   })
-  standing: 'bueno' | 'observado' | 'sancionado';
+  standing?: 'bueno' | 'observado' | 'sancionado';
 
   @ApiProperty({
     example: 2,
@@ -27,8 +27,11 @@ export class GobiernoCensoEntity {
   })
   towns: string[];
 
-  @ApiProperty({ example: 0, description: 'Count of pending multas' })
-  multasPendientes: number;
+  @ApiPropertyOptional({
+    example: 0,
+    description: 'Count of pending multas (omitted below rank 1)',
+  })
+  multasPendientes?: number;
 
   @ApiProperty({ example: false, description: 'Has an active buscado notice' })
   buscado: boolean;

@@ -100,6 +100,7 @@ export class StarbankHouseAccountService {
     amount: number,
     type: TransactionType,
     reason: string,
+    idempotencyKey?: string,
   ): Promise<number> {
     const from = await this.resolveAccountId(account);
     return this.move(
@@ -109,6 +110,14 @@ export class StarbankHouseAccountService {
       type,
       reason,
       [toUuid],
+      idempotencyKey,
+    );
+  }
+
+  /** A player's main account balance; 0 when they have none. */
+  async playerMainBalance(uuid: string): Promise<number> {
+    return (
+      (await this.accountRepository.findUserMainAccount(uuid))?.balance ?? 0
     );
   }
 

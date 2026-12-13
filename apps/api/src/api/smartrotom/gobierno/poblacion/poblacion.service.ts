@@ -7,6 +7,7 @@ import { Logger } from 'nestjs-pino';
 import { GOBIERNO_RANKS } from '@api/_utils/auth/roles.constants';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { AuditoriaService } from '../_shared/auditoria.service';
+import { officerOf, rankOf } from '../_shared/ranks';
 import { PoblacionRepository } from './poblacion.repository';
 import {
   ListCensoQueryDto,
@@ -76,7 +77,14 @@ export class PoblacionService {
     return multasPendientes > 0 ? 'observado' : 'bueno';
   }
 
-  async listCenso(query: ListCensoQueryDto): Promise<GobiernoCensoListEntity> {
+  async listCenso(
+    q: ListCensoQueryDto,
+    viewer?: { roles?: string[] },
+  ): Promise<GobiernoCensoListEntity> {
+    // Standing and pending fines are for staff; below rank 1 they are left out, and so is
+    // filtering by them (a filter would give the standing away).
+    const staff = rankOf(viewer?.roles) >= 1;
+    const query = staff ? q : { ...q, standing: undefined };
     const page = query.page ?? 1;
     const limit = query.pageSize ?? query.limit ?? 20;
 
@@ -94,10 +102,14 @@ export class PoblacionService {
       return {
         uuid: u.uuid,
         username: u.username,
-        standing: this.standingOf(buscado, multasPendientes),
+        ...(staff
+          ? {
+              standing: this.standingOf(buscado, multasPendientes),
+              multasPendientes,
+            }
+          : {}),
         parcelas: owned?.count ?? 0,
         towns: Array.from(owned?.towns ?? []),
-        multasPendientes,
         buscado,
       };
     };
@@ -132,7 +144,11 @@ export class PoblacionService {
    * One citizen, same derivation. The dossier drawer opens from any name anywhere in the
    * app, so it asks for exactly the person it has — never the whole register.
    */
-  async getCiudadano(uuid: string): Promise<GobiernoCensoEntity> {
+  async getCiudadano(
+    uuid: string,
+    viewer?: { roles?: string[] },
+  ): Promise<GobiernoCensoEntity> {
+    const staff = rankOf(viewer?.roles) >= 1;
     const user = await this.poblacionRepository.findUserByUuid(uuid);
     if (!user) throw new NotFoundException(`No citizen with uuid ${uuid}`);
 
@@ -146,10 +162,14 @@ export class PoblacionService {
     return {
       uuid: user.uuid,
       username: user.username,
-      standing: this.standingOf(buscado, multasPendientes),
+      ...(staff
+        ? {
+            standing: this.standingOf(buscado, multasPendientes),
+            multasPendientes,
+          }
+        : {}),
       parcelas: owned?.count ?? 0,
       towns: Array.from(owned?.towns ?? []),
-      multasPendientes,
       buscado,
     };
   }
@@ -200,7 +220,9 @@ export class PoblacionService {
   async grantRole(
     uuid: string,
     dto: GrantRoleDto,
+    officerUuid: string,
   ): Promise<GobiernoOficialEntity[]> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     const user = await this.poblacionRepository.findBoffmediaUserByUuid(uuid);
     if (!user) {
       throw new BadRequestException(
@@ -216,7 +238,7 @@ export class PoblacionService {
 
     await this.poblacionRepository.grantRole(user.id, role.id);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'grant',
       target: `rol ${dto.role} → ${uuid}`,
       dep: 'poblacion',
@@ -228,7 +250,9 @@ export class PoblacionService {
     uuid: string,
     role: string,
     dto: RevokeRoleDto,
+    officerUuid: string,
   ): Promise<GobiernoOficialEntity[]> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
     if (!(GOBIERNO_ROLE_NAMES as readonly string[]).includes(role)) {
       throw new BadRequestException(`${role} is not a gobierno role`);
     }
@@ -245,7 +269,7 @@ export class PoblacionService {
 
     await this.poblacionRepository.revokeRole(user.id, roleRow.id);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid: actor,
       action: 'revoke',
       target: `rol ${role} → ${uuid}`,
       dep: 'poblacion',

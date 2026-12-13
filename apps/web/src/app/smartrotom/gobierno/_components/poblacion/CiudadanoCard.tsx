@@ -55,7 +55,7 @@ export function CiudadanoCard({ citizen }: { citizen: Ciudadano }) {
                 {t("poblacion.parcelasUnit")}
               </span>
             </span>
-            {citizen.multasPendientes > 0 && (
+            {(citizen.multasPendientes ?? 0) > 0 && (
               <span className="flex items-baseline gap-1">
                 <span className="font-gt-display text-sm font-bold tabular-nums text-gt-warn-ink">
                   {citizen.multasPendientes}
