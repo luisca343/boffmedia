@@ -65,3 +65,78 @@ test("recovers the passport after a stale session, opens the book and reads the 
   if ((await trainerId.count()) === 0) await page.keyboard.press("ArrowRight")
   await expect(trainerId).toBeVisible()
 })
+
+test("Temporada lists the season battles and highlights the trainer in the ranking", async ({ page }) => {
+  await mockGet(page, "**/smartrotom/pokemon/sprites/manifest", apiOk({ sprites: {} }))
+  await mockGet(page, "**/api/auth/csrf", { csrfToken: "test-csrf" })
+  await page.route("**/api/auth/session*", (route) =>
+    route.fulfill({
+      json: {
+        user: { id: 1, name: "Trainer", roles: [], smartRotomUser: { uuid, username: "Trainer" }, accessToken: token },
+        expires: "2099-01-01T00:00:00Z",
+      },
+    }),
+  )
+  await page.route(`**/smartrotom/pasaporte/profile/${uuid}`, (route) =>
+    route.fulfill({
+      json: apiOk({
+        uuid, username: "Trainer", trainerId: "TR-12345", region: "Teras",
+        memberSince: "2026-01-01T00:00:00Z", rank: 0, title: "Trainer", titleKey: "novato",
+        classLadder: [{ key: "novato", min: 0 }], completionPct: 0,
+      }),
+    }),
+  )
+  await page.route("**/smartrotom/player/stats", (route) => route.fulfill({ status: 503 }))
+
+  // 30 battles, newest first, alternating results; lpAfter is only decoration here.
+  const battles = Array.from({ length: 30 }, (_, i) => ({
+    replayId: 900 - i,
+    win: i % 2 === 0,
+    opponent: `Rival${i + 1}`,
+    createdAt: new Date(Date.UTC(2026, 11, 12, 12, 0) - i * 3_600_000).toISOString(),
+    delta: i % 2 === 0 ? 20 : -12,
+    lpAfter: 400 - i * 4,
+  }))
+  const ranking = [
+    ...Array.from({ length: 8 }, (_, i) => ({
+      position: i + 1, username: `Top${i + 1}`, tierKey: "oro", tier: "Oro", lp: 900 - i * 20, wins: 40 - i, losses: i, isTrainer: false,
+    })),
+    { position: 11, username: "Pinar", tierKey: "plata", tier: "Plata", lp: 420, wins: 20, losses: 5, isTrainer: false },
+    { position: 12, username: "Trainer", tierKey: "plata", tier: "Plata", lp: 400, wins: 18, losses: 6, isTrainer: true },
+    { position: 13, username: "Nilo", tierKey: "plata", tier: "Plata", lp: 380, wins: 17, losses: 6, isTrainer: false },
+  ]
+  await page.route(`**/smartrotom/pasaporte/season/${uuid}`, (route) =>
+    route.fulfill({
+      json: apiOk({
+        season: { id: 1, number: 7, name: "Ciclo de Otoño", startsAt: "2026-10-01T00:00:00Z", endsAt: "2027-01-18T00:00:00Z" },
+        standing: {
+          battles: 30, wins: 15, losses: 15, streak: 1, lp: 400, peakLp: 440, tierKey: "plata", tier: "Plata",
+          division: "II", nextAt: 500, regionRank: 12,
+        },
+        ladder: [
+          { key: "bronce", name: "Bronce", minLp: 0 },
+          { key: "plata", name: "Plata", minLp: 300 },
+          { key: "oro", name: "Oro", minLp: 500 },
+        ],
+        battles,
+        ranking,
+      }),
+    }),
+  )
+
+  await page.goto("/smartrotom/pasaporte")
+  const book = page.getByRole("region", { name: "Pasaporte de Trainer" })
+  await expect(book).toBeVisible()
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("6")
+  const bar = book.getByRole("list", { name: "Capítulos" })
+  await expect(bar.getByRole("button", { name: "Temporada" })).toHaveAttribute("aria-current", "true")
+
+  // Seal and figures first, then the battles facing the ranking.
+  await page.keyboard.press("ArrowRight")
+  await expect(page.getByRole("button", { name: "Ver la repetición contra Rival1" }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByText("vs. Rival1", { exact: true }).filter({ visible: true })).toBeVisible()
+  const mine = page.locator('li[aria-current="true"]').filter({ hasText: "Trainer" }).filter({ visible: true })
+  await expect(mine).toBeVisible()
+  await expect(mine).toContainText("#12")
+})

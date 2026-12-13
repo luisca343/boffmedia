@@ -148,6 +148,24 @@
         "position": "Season standing",
         "positionSub": "Season ranking",
         "streak": "Current streak"
+      },
+      "forma": "Latest battles",
+      "combates": {
+        "heading": "Battles",
+        "win": "Win",
+        "loss": "Loss",
+        "winLetter": "W",
+        "lossLetter": "L",
+        "vs": "vs. {name}",
+        "unknown": "Unknown opponent",
+        "lp": "{lp} LP",
+        "play": "Watch the replay against {name}",
+        "footer": "{from}–{to} of {total} · newest first"
+      },
+      "ranking": {
+        "title": "Season ranking",
+        "you": "(you)",
+        "footer": "The top eight and this passport's corner of the table. Updates when each battle ends."
       }
     },
     "logros": {
@@ -212,6 +230,10 @@
       "error": {
         "title": "The replay could not be opened",
         "body": "The replay is not available or the player failed. You can try again."
+      },
+      "notFound": {
+        "title": "No replay for this battle",
+        "body": "The replay is no longer stored. Try another battle."
       }
     },
     "passportPhoto": {

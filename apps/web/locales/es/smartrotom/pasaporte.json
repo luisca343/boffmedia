@@ -148,6 +148,24 @@
         "position": "Puesto en la temporada",
         "positionSub": "Clasificación de la temporada",
         "streak": "Racha actual"
+      },
+      "forma": "Últimos combates",
+      "combates": {
+        "heading": "Combates",
+        "win": "Victoria",
+        "loss": "Derrota",
+        "winLetter": "V",
+        "lossLetter": "D",
+        "vs": "vs. {name}",
+        "unknown": "Rival desconocido",
+        "lp": "{lp} LP",
+        "play": "Ver la repetición contra {name}",
+        "footer": "{from}–{to} de {total} · los más recientes primero"
+      },
+      "ranking": {
+        "title": "Clasificación de la temporada",
+        "you": "(tú)",
+        "footer": "Los ocho primeros y la zona de la tabla de este pasaporte. Se actualiza al terminar cada combate."
       }
     },
     "logros": {
@@ -212,6 +230,10 @@
       "error": {
         "title": "No se ha podido abrir la repetición",
         "body": "La repetición no está disponible o el reproductor ha fallado. Puedes volver a intentarlo."
+      },
+      "notFound": {
+        "title": "No hay repetición de este combate",
+        "body": "La repetición ya no está guardada. Prueba con otro combate."
       }
     },
     "passportPhoto": {

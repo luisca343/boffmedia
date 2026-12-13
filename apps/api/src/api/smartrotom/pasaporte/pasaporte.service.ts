@@ -5,8 +5,13 @@ import {
   ClassKey,
   DEFAULT_REGION,
   LogroView,
+  LeaderboardRow,
   ProfileView,
+  RANKING_TOP,
+  SEASON_BATTLES_CAP,
   SeasonBattle,
+  SeasonBattleRow,
+  SeasonRankingRow,
   SeasonStanding,
   SeasonView,
 } from './types/pasaporte.types';
@@ -181,6 +186,8 @@ export class PasaporteService {
         season: null,
         standing: this.emptyStanding(),
         ladder: SEASON_LADDER,
+        battles: [],
+        ranking: [],
       };
     }
 
@@ -210,6 +217,8 @@ export class PasaporteService {
         regionRank: position >= 0 ? position + 1 : 0,
       },
       ladder: SEASON_LADDER,
+      battles: this.battleRowsFrom(battles),
+      ranking: this.rankingWindow(leaderboard, uuid),
     };
   }
 
@@ -254,6 +263,66 @@ export class PasaporteService {
       division: this.divisionFor(lp, rung.index),
       nextAt: next ? next.minLp : null,
     };
+  }
+
+  // Chronological battles -> the newest SEASON_BATTLES_CAP, newest first. lpAfter is the
+  // cumulative derived LP (so the newest row equals standing.lp); delta is the exact
+  // difference from the step before, so near the 0 floor a win can be less than +20.
+  private battleRowsFrom(battles: SeasonBattle[]): SeasonBattleRow[] {
+    let wins = 0;
+    let losses = 0;
+    let before = 0;
+    const rows: SeasonBattleRow[] = [];
+
+    for (const battle of battles) {
+      if (battle.win) wins++;
+      else losses++;
+      const lpAfter = this.lpOf(wins, losses);
+      rows.push({
+        replayId: battle.replayId,
+        win: battle.win,
+        opponent: battle.opponent,
+        createdAt: battle.createdAt,
+        delta: lpAfter - before,
+        lpAfter,
+      });
+      before = lpAfter;
+    }
+
+    return rows.reverse().slice(0, SEASON_BATTLES_CAP);
+  }
+
+  // Top RANKING_TOP plus, when the trainer is below them, the trainer and one neighbour
+  // each side. Positions are 1-based; the uuid is used to find the trainer and dropped.
+  private rankingWindow(
+    board: LeaderboardRow[],
+    uuid: string,
+  ): SeasonRankingRow[] {
+    const at = board.findIndex((r) => r.uuid === uuid);
+    const keep = new Set<number>();
+    for (let i = 0; i < Math.min(RANKING_TOP, board.length); i++) keep.add(i);
+    if (at >= RANKING_TOP) {
+      for (let i = at - 1; i <= at + 1; i++) {
+        if (i >= 0 && i < board.length) keep.add(i);
+      }
+    }
+
+    return [...keep]
+      .sort((a, b) => a - b)
+      .map((i) => {
+        const row = board[i];
+        const rung = this.rungFor(row.lp);
+        return {
+          position: i + 1,
+          username: row.username,
+          tierKey: rung.key,
+          tier: rung.name,
+          lp: row.lp,
+          wins: row.wins,
+          losses: row.losses,
+          isTrainer: i === at,
+        };
+      });
   }
 
   // Derived score — NOT stored, NOT awarded. Deterministic in the season's results.

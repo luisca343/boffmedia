@@ -1,12 +1,13 @@
 "use client"
 
-// PAPER. The season, as two leaves: the season medal with its ladder (left) and the figures
-// (right). Everything is derived from the trainer's real battles; a season with no battles is a
-// chapter state `Leaf` draws, so a standing is always present here.
+// PAPER. The season: the medal with its ladder and the figures (with the last twelve battles as a
+// strip), then the trainer's battles and the server-wide ranking window. Everything is derived from
+// real battles; a season with no battles is a chapter state `Leaf` draws, so a standing is always
+// present on the first two leaves.
 
 import { useFormatter, useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { StandingTier } from "../../_types"
+import type { RankingRow, SeasonBattle, StandingTier } from "../../_types"
 import { docDate } from "../../_utils/dates"
 import { LP_PER_WIN, seasonProgress } from "../../_utils/ladder"
 import { roman } from "../../_utils/roman"
@@ -14,6 +15,27 @@ import { TIER_BG } from "../../_utils/tiers"
 import type { ChapterProps } from "../Leaf"
 import { Bar, Icon } from "../ui"
 import { LeafHead } from "./Indice"
+
+/** Deterministic colour tile per name: the ink pairs of the passport, never random. */
+const TILES = ["#9c3b36", "#2f6f7e", "#6e4a86", "#6a7838", "#2b4a72", "#a8892c", "#b06028", "#705848"] as const
+
+function tileColor(name: string): string {
+  let h = 2166136261
+  for (let i = 0; i < name.length; i++) {
+    h ^= name.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return TILES[(h >>> 0) % TILES.length]
+}
+
+const RESULT = {
+  v: "bg-ps-olive/15 text-ps-olive-deep shadow-[inset_0_0_0_1px_rgb(var(--ps-olive)/.5)]",
+  d: "bg-ps-oxblood/10 text-ps-oxblood-deep shadow-[inset_0_0_0_1px_rgb(var(--ps-oxblood)/.4)]",
+} as const
+
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `\u2212${Math.abs(n)}` : "0"
+}
 
 export function TemporadaSello({ book }: ChapterProps) {
   const t = useTranslations("pasaporte")
@@ -148,6 +170,7 @@ export function Cifras({ book }: ChapterProps) {
   const standing = book.data.season.data?.standing
   if (!standing) return null
 
+  const battles: SeasonBattle[] = Array.isArray(book.data.season.data?.battles) ? book.data.season.data.battles : []
   const total = standing.wins + standing.losses
   const winRate = total > 0 ? Math.round((standing.wins / total) * 100) : 0
 
@@ -177,6 +200,28 @@ export function Cifras({ book }: ChapterProps) {
         />
       </dl>
 
+      {battles.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-4 font-ps-ceremony text-[0.9375rem] text-ps-ink group-data-[mode=compact]/book:mb-1 group-data-[mode=compact]/book:mt-2">
+            {t("temporada.forma")}
+          </h3>
+          <ol className="flex flex-wrap gap-[5px]">
+            {[...battles.slice(0, 12)].reverse().map((b) => (
+              <li
+                key={b.replayId}
+                className={cn(
+                  "grid h-[26px] w-[26px] flex-none place-items-center rounded-md font-ps-mono text-[0.71875rem] font-bold group-data-[mode=compact]/book:h-[22px] group-data-[mode=compact]/book:w-[22px]",
+                  b.win ? RESULT.v : RESULT.d,
+                )}
+              >
+                <span aria-hidden="true">{b.win ? t("temporada.combates.winLetter") : t("temporada.combates.lossLetter")}</span>
+                <span className="sr-only">{b.win ? t("temporada.combates.win") : t("temporada.combates.loss")}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
       {standing.streak ? (
         <p className="mt-3 flex items-baseline justify-between gap-2 border-b border-ps-ink/22 pb-2 text-[0.8125rem]">
           <span className="text-ps-ink-soft">{t("temporada.cells.streak")}</span>
@@ -186,6 +231,136 @@ export function Cifras({ book }: ChapterProps) {
 
       <p className="mt-auto pt-3 text-[0.71875rem] leading-[1.4] text-ps-ink-soft group-data-[mode=compact]/book:hidden">
         {t("temporada.onlyRanked")}
+      </p>
+    </>
+  )
+}
+
+/** The trainer's battles, newest first: result, rival, day, LP change, LP after, and the replay. */
+export function Combates({ leaf, book }: ChapterProps) {
+  const t = useTranslations("pasaporte")
+  const locale = useLocale()
+  const format = useFormatter()
+  const all = book.data.season.data?.battles ?? []
+  const byId = new Map(all.map((b) => [String(b.replayId), b]))
+  const rows = (leaf.ids ?? []).map((id) => byId.get(id)).filter((b): b is SeasonBattle => !!b)
+  const from = leaf.from ?? 1
+
+  return (
+    <>
+      <LeafHead>{t("temporada.combates.heading")}</LeafHead>
+      <ol className="flex min-h-0 flex-1 flex-col">
+        {rows.map((b) => {
+          const rival = b.opponent ?? t("temporada.combates.unknown")
+          return (
+            <li
+              key={b.replayId}
+              className="flex items-center gap-2.5 border-b border-dashed border-ps-ink/22 px-0.5 py-1.5 group-data-[mode=compact]/book:gap-2 group-data-[mode=compact]/book:py-[3px]"
+            >
+              <span
+                className={cn(
+                  "grid h-[26px] w-[26px] flex-none place-items-center rounded-md font-ps-mono text-[0.71875rem] font-bold group-data-[mode=compact]/book:h-[22px] group-data-[mode=compact]/book:w-[22px]",
+                  b.win ? RESULT.v : RESULT.d,
+                )}
+              >
+                <span aria-hidden="true">{b.win ? t("temporada.combates.winLetter") : t("temporada.combates.lossLetter")}</span>
+                <span className="sr-only">{b.win ? t("temporada.combates.win") : t("temporada.combates.loss")}</span>
+              </span>
+              <span className="grid min-w-0 flex-1 font-ps-ceremony text-[0.9375rem] leading-[1.15] group-data-[mode=compact]/book:text-[0.84375rem]">
+                <span className="truncate">{t("temporada.combates.vs", { name: rival })}</span>
+                <small className="ps-num font-ps-mono text-[0.6875rem] font-medium text-ps-ink-faint">{docDate(b.createdAt, locale)}</small>
+              </span>
+              <span
+                className={cn(
+                  "ps-num w-[34px] flex-none text-right font-ps-mono text-[0.75rem] font-bold",
+                  b.win ? "text-ps-olive-deep" : "text-ps-oxblood-deep",
+                )}
+              >
+                {signed(b.delta)}
+              </span>
+              <span className="ps-num w-[58px] flex-none text-right font-ps-mono text-[0.71875rem] font-medium text-ps-ink-soft group-data-[mode=phone]/book:hidden">
+                {t("temporada.combates.lp", { lp: format.number(b.lpAfter) })}
+              </span>
+              <button
+                type="button"
+                onClick={() => book.replayBattle(b.replayId, t("replayModal.title", { name: rival }))}
+                aria-label={t("temporada.combates.play", { name: rival })}
+                className="grid h-8 w-8 flex-none place-items-center rounded-lg border border-ps-ink/35 bg-white/40 text-ps-ink hover:bg-white group-data-[mode=compact]/book:h-7 group-data-[mode=compact]/book:w-7"
+              >
+                <Icon name="play" className="h-4 w-4" />
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="ps-num mt-auto pt-2 text-[0.71875rem] leading-[1.4] text-ps-ink-soft group-data-[mode=compact]/book:hidden">
+        {t("temporada.combates.footer", {
+          from: format.number(from),
+          to: format.number(from + rows.length - 1),
+          total: format.number(leaf.total ?? all.length),
+        })}
+      </p>
+    </>
+  )
+}
+
+/** The server-wide season board: the top eight, then the trainer's own corner when they are lower. */
+export function Tabla({ book }: ChapterProps) {
+  const t = useTranslations("pasaporte")
+  const format = useFormatter()
+  const rows: RankingRow[] = book.data.season.data?.ranking ?? []
+
+  return (
+    <>
+      <LeafHead className="group-data-[mode=compact]/book:text-[1.3125rem] group-data-[mode=narrow]/book:text-[1.5rem]">{t("temporada.ranking.title")}</LeafHead>
+      <ol className="flex flex-col">
+        {rows.map((r, i) => {
+          const gap = i > 0 && r.position !== rows[i - 1].position + 1
+          return (
+            <li
+              key={r.position}
+              aria-current={r.isTrainer ? "true" : undefined}
+              className={cn(
+                "relative flex items-center gap-2.5 rounded-[7px] border-b border-dashed border-ps-ink/22 px-2 py-[7px] group-data-[mode=compact]/book:gap-[7px] group-data-[mode=compact]/book:px-1.5 group-data-[mode=compact]/book:py-0.5",
+                gap && "mt-[18px] group-data-[mode=compact]/book:mt-3",
+                r.isTrainer && "border-b-transparent bg-white/80 shadow-[inset_0_0_0_1.5px_rgb(var(--ps-chapter-deep))]",
+              )}
+            >
+              {gap && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 -top-[17px] text-center font-ps-mono text-[0.6875rem] font-bold text-ps-ink-faint group-data-[mode=compact]/book:-top-[13px]"
+                >
+                  {"\u00b7 \u00b7 \u00b7"}
+                </span>
+              )}
+              <span className="ps-num w-[30px] flex-none font-ps-mono text-[0.75rem] font-bold text-ps-ink-soft">
+                #{format.number(r.position)}
+              </span>
+              <span
+                aria-hidden="true"
+                style={{ background: tileColor(r.username) }}
+                className="h-6 w-6 flex-none rounded shadow-[inset_0_-8px_0_rgba(0,0,0,.18),inset_0_0_0_1px_rgba(0,0,0,.2)] group-data-[mode=compact]/book:h-[18px] group-data-[mode=compact]/book:w-[18px]"
+              />
+              <span className="min-w-0 flex-1 truncate font-ps-ceremony text-[0.9375rem] group-data-[mode=compact]/book:text-[0.8125rem]">
+                {r.username}
+                {r.isTrainer && <span className="ml-1.5 font-ps-mono text-[0.6875rem] text-ps-ink-faint">{t("temporada.ranking.you")}</span>}
+              </span>
+              <span className="flex-none rounded-full border border-ps-ink/22 px-[7px] py-0.5 font-ps-mono text-[0.6875rem] font-semibold text-ps-ink-soft group-data-[mode=compact]/book:hidden group-data-[mode=narrow]/book:hidden group-data-[mode=phone]/book:hidden">
+                {r.tier}
+              </span>
+              <span className="ps-num w-[70px] flex-none text-right font-ps-mono text-[0.75rem] font-semibold">
+                {t("temporada.combates.lp", { lp: format.number(r.lp) })}
+              </span>
+              <span className="ps-num w-[44px] flex-none text-right font-ps-mono text-[0.71875rem] font-medium text-ps-ink-faint group-data-[mode=compact]/book:hidden">
+                {r.wins}–{r.losses}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+      <p className="mt-auto pt-2 text-[0.71875rem] leading-[1.4] text-ps-ink-soft group-data-[mode=compact]/book:hidden">
+        {t("temporada.ranking.footer")}
       </p>
     </>
   )

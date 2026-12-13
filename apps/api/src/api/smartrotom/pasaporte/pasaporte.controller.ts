@@ -62,13 +62,15 @@ export class PasaporteController {
   }
 
   // ownership-ok: public by design - derived entirely from replays, which are
-  // themselves public.
+  // themselves public. Opponent and ranking usernames are public through those
+  // replays; the ranking carries no uuid.
   @Public()
   @Get('season/:uuid')
   @ApiOperation({
     summary:
-      'The active cycle plus this trainer’s standing, derived entirely from rotom_replays inside the season ' +
-      'window — there is no LP table. Returns season:null and a zeroed standing between cycles.',
+      'The active cycle plus this trainer’s standing, battles (100 newest, newest first) and a ranking ' +
+      'window, derived entirely from rotom_replays inside the season window — there is no LP table. ' +
+      'Returns season:null, a zeroed standing and empty battles/ranking between cycles.',
   })
   @ApiParam({ name: 'uuid', description: "The trainer's UUID" })
   @ApiResponse({ status: HttpStatus.OK, type: PasaporteSeasonEntity })

@@ -4,7 +4,6 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
 import type {
   PasaporteLogroEntity,
-  PasaporteSeasonEntity,
   PokemonW,
   Replay,
   StarBankAccount,
@@ -14,7 +13,7 @@ import type {
 import { PasaporteService } from "@/services/api/smartrotom/pasaporteService"
 import { type MinecraftStats } from "@/services/api/smartrotom/playerService"
 import { ApiError, rotomAuthedGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
-import type { Passport } from "../_types"
+import type { Passport, Season } from "../_types"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 
 /** The SmartRotom uuid every passport route is keyed by. `null` until signed in. */
@@ -194,7 +193,7 @@ export interface PassportData {
   team: Source<PokemonW[]>
   achievements: Source<UserAchievement[]>
   logros: Source<PasaporteLogroEntity[]>
-  season: Source<PasaporteSeasonEntity>
+  season: Source<Season>
   ledger: Source<{ accountIds: StarBankAccount["id"][]; transactions: StarBankTransaction[] }>
 }
 
@@ -222,7 +221,8 @@ export function usePassportData(
     team: source(team),
     achievements: source(achievements),
     logros: source(logros),
-    season: source(season),
+    // TODO(SL1-T05/SL2-T07): the cast goes once @boffmedia/shared carries battles + ranking.
+    season: source(season as unknown as UseQueryResult<Season>),
     ledger: source(ledger, visitor),
   }
 }

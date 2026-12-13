@@ -1,6 +1,7 @@
 import type {
   PasaporteLogroEntity,
   PasaporteProfileEntity,
+  PasaporteSeasonEntity,
   PasaporteStandingEntity,
 } from "@boffmedia/shared"
 
@@ -14,7 +15,6 @@ import type {
 export type {
   PasaporteLadderRungEntity as LadderRung,
   PasaporteLogroEntity as Logro,
-  PasaporteSeasonEntity as Season,
   PasaporteSeasonInfoEntity as SeasonInfo,
   PasaporteStandingEntity as Standing,
 } from "@boffmedia/shared"
@@ -40,6 +40,50 @@ export interface ClassRung {
 export type Passport = PasaporteProfileEntity & {
   titleKey: ClassKey
   classLadder: ClassRung[]
+}
+
+/**
+ * One battle of the season as `GET season/:uuid` ships it (newest first, at most 100).
+ * `delta` is the exact LP change (near the 0 floor a win can be less than +20); `lpAfter`
+ * the cumulative LP right after it.
+ *
+ * TODO(SL1-T05/SL2-T07): collapses to `PasaporteSeasonBattleEntity as SeasonBattle` once
+ * @boffmedia/shared is regenerated.
+ */
+export interface SeasonBattle {
+  replayId: number
+  win: boolean
+  opponent: string | null
+  createdAt: string | null
+  delta: number
+  lpAfter: number
+}
+
+/**
+ * One row of the server-wide season board window (top 8, plus the trainer and a neighbour each
+ * side). No uuid: `isTrainer` marks the row of the trainer whose book this is.
+ *
+ * TODO(SL1-T05/SL2-T07): collapses to `PasaporteRankingRowEntity as RankingRow` once regenerated.
+ */
+export interface RankingRow {
+  position: number
+  username: string
+  tierKey: PasaporteStandingEntity["tierKey"]
+  tier: string
+  lp: number
+  wins: number
+  losses: number
+  isTrainer: boolean
+}
+
+/**
+ * The season payload: the generated entity plus the two fields SL2 added.
+ *
+ * TODO(SL1-T05/SL2-T07): collapses to `PasaporteSeasonEntity as Season` once regenerated.
+ */
+export type Season = PasaporteSeasonEntity & {
+  battles: SeasonBattle[]
+  ranking: RankingRow[]
 }
 
 /** The four medal metals. The enum's own type, so it can never fall out of step with it. */

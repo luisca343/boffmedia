@@ -42,6 +42,8 @@ function view(over: Partial<BookView> = {}): BookView {
     logros: ids("l", 20).map((id) => ({ id, category: "Combates" })),
     stamps: ids("s", 20),
     milestones: ids("m", 41),
+    battles: ids("b", 25),
+    ranking: 11,
     ...over,
   }
 }
@@ -81,10 +83,49 @@ describe("buildSpreads — shape of the book", () => {
     expect(last.right).toBeNull()
   })
 
-  it("Temporada is the seal and the figures in SL1", () => {
+  it("Temporada opens with the seal and the figures", () => {
     const [t] = of(buildSpreads(view(), "wide"), "temporada")
     expect(t.left?.kind).toBe("temporadaSello")
     expect(t.right?.kind).toBe("cifras")
+  })
+
+  it("Temporada: the first Combates leaf faces the Tabla, then Combates pairs by POR.combates", () => {
+    const t = of(buildSpreads(view({ battles: ids("b", 25) }), "wide"), "temporada")
+    expect(t.map((s) => [s.left?.kind, s.right?.kind])).toEqual([
+      ["temporadaSello", "cifras"],
+      ["combates", "tabla"],
+      ["combates", "combates"],
+    ])
+    expect(t[1].left?.ids).toHaveLength(10)
+    expect(t[2].left?.ids).toHaveLength(10)
+    expect(t[2].right?.ids).toHaveLength(5)
+    expect(t[2].right?.from).toBe(21)
+    expect(t[2].right?.total).toBe(25)
+  })
+
+  it("Temporada: an odd last Combates leaf faces an empty page; compact holds 7 per leaf", () => {
+    const wide = of(buildSpreads(view({ battles: ids("b", 20) }), "wide"), "temporada")
+    expect(wide.at(-1)?.right?.kind).toBe("vacia")
+    const compact = of(buildSpreads(view({ battles: ids("b", 7) }), "compact"), "temporada")
+    expect(compact).toHaveLength(2)
+    expect(compact[1].left?.ids).toHaveLength(7)
+  })
+
+  it("Temporada with no battle yet: the state leaf faces the Tabla when there is a ranking, else a blank", () => {
+    const withTable = of(buildSpreads(view({ status: { ...okStatus(), temporada: "empty" }, ranking: 8 }), "wide"), "temporada")
+    expect(withTable).toHaveLength(1)
+    expect([withTable[0].left?.kind, withTable[0].left?.status, withTable[0].right?.kind]).toEqual(["estado", "empty", "tabla"])
+    const none = of(buildSpreads(view({ status: { ...okStatus(), temporada: "empty" }, ranking: 0 }), "wide"), "temporada")
+    expect([none[0].left?.kind, none[0].right?.kind]).toEqual(["estado", "vacia"])
+  })
+
+  it("Temporada: battles or ranking that are not lists keep the seal and figures and turn the rest into the error state", () => {
+    for (const over of [{ battles: null }, { ranking: null }]) {
+      const t = of(buildSpreads(view(over), "wide"), "temporada")
+      expect(t).toHaveLength(2)
+      expect(t[0].left?.kind).toBe("temporadaSello")
+      expect([t[1].left?.kind, t[1].left?.status]).toEqual(["estado", "error"])
+    }
   })
 })
 
@@ -307,7 +348,7 @@ describe("buildSpreads — states collapse to one spread", () => {
   })
 
   it("an empty temporada is a state spread, not a zeroed ladder", () => {
-    const [t] = of(buildSpreads(withStatus("temporada", "empty"), "wide"), "temporada")
+    const [t] = of(buildSpreads(view({ status: { ...okStatus(), temporada: "empty" }, ranking: 0 }), "wide"), "temporada")
     expect(t.left).toMatchObject({ kind: "estado", status: "empty" })
     expect(t.right?.kind).toBe("vacia")
   })

@@ -18,6 +18,7 @@ import {
 } from '@/_db/schema/SmartRotomPasaporte';
 import {
   BADGE_CATEGORY,
+  LeaderboardRow,
   LogroView,
   SeasonBattle,
 } from './types/pasaporte.types';
@@ -239,6 +240,8 @@ export class PasaporteRepository {
       .select({
         replayId: rotomReplays.id,
         winner: rotomReplays.winner,
+        side1: rotomReplays.side1,
+        side2: rotomReplays.side2,
         createdAt: rotomReplays.createdAt,
       })
       .from(rotomUserReplays)
@@ -254,6 +257,7 @@ export class PasaporteRepository {
     return rows.map((r) => ({
       replayId: r.replayId,
       win: r.winner !== null && r.winner === username,
+      opponent: r.side1 === username ? r.side2 : r.side1,
       createdAt: r.createdAt ?? null,
     }));
   }
@@ -264,20 +268,32 @@ export class PasaporteRepository {
   async seasonLeaderboard(
     startsAt: Date,
     endsAt: Date,
-  ): Promise<{ uuid: string; lp: number }[]> {
+  ): Promise<LeaderboardRow[]> {
     const wins = sql<number>`sum(case when ${rotomReplays.winner} = ${rotomUsers.username} then 1 else 0 end)`;
     const losses = sql<number>`sum(case when ${rotomReplays.winner} is null or ${rotomReplays.winner} <> ${rotomUsers.username} then 1 else 0 end)`;
     const lp = sql<number>`greatest(0, (${wins}) * 20 - (${losses}) * 12)`;
 
     const rows = await this.db
-      .select({ uuid: rotomUserReplays.uuid, lp })
+      .select({
+        uuid: rotomUserReplays.uuid,
+        username: rotomUsers.username,
+        lp,
+        wins,
+        losses,
+      })
       .from(rotomUserReplays)
       .innerJoin(rotomReplays, eq(rotomReplays.id, rotomUserReplays.replayId))
       .innerJoin(rotomUsers, eq(rotomUsers.uuid, rotomUserReplays.uuid))
       .where(between(rotomReplays.createdAt, startsAt, endsAt))
-      .groupBy(rotomUserReplays.uuid)
+      .groupBy(rotomUserReplays.uuid, rotomUsers.username)
       .orderBy(desc(lp), asc(rotomUserReplays.uuid));
 
-    return rows.map((r) => ({ uuid: r.uuid, lp: Number(r.lp ?? 0) }));
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      username: r.username,
+      lp: Number(r.lp ?? 0),
+      wins: Number(r.wins ?? 0),
+      losses: Number(r.losses ?? 0),
+    }));
   }
 }

@@ -129,6 +129,8 @@ export type LeafKind =
   | "ficha"
   | "temporadaSello"
   | "cifras"
+  | "combates"
+  | "tabla"
   | "resumen"
   | "destacados"
   | "lista"
@@ -192,6 +194,10 @@ export interface BookView {
   stamps: string[]
   /** Milestone ids, oldest first. */
   milestones: string[]
+  /** Season battle ids (the replay id as text), newest first. `null` = the payload was not a list. */
+  battles: string[] | null
+  /** How many rows the season ranking window has. `null` = the payload was not a list. */
+  ranking: number | null
 }
 
 /** Split into pieces of `n`; an empty list still yields ONE empty piece (the leaf is drawn empty). */
@@ -366,8 +372,17 @@ export function buildSpreads(view: BookView, mode: LayoutMode): Spread[] {
     })
   }
 
-  // temporada — SL1: the seal and the figures. No season, or no battle yet, is its own state.
-  if (st.temporada !== "ok") push(stateSpread("temporada", st.temporada))
+  // temporada — the seal and the figures, then the battles facing the ranking. No season, or no
+  // battle yet, is its own state (the ranking still faces it when there is one to show); a payload
+  // without a battles/ranking LIST keeps the seal and figures and turns the rest into the error state.
+  if (st.temporada === "empty") {
+    push({
+      chapter: "temporada",
+      left: leaf("estado", "temporada", { status: "empty" }),
+      right: view.ranking ? leaf("tabla", "temporada") : leaf("vacia", "temporada", { mute: true }),
+      ficha: false,
+    })
+  } else if (st.temporada !== "ok") push(stateSpread("temporada", st.temporada))
   else {
     push({
       chapter: "temporada",
@@ -375,6 +390,28 @@ export function buildSpreads(view: BookView, mode: LayoutMode): Spread[] {
       right: leaf("cifras", "temporada"),
       ficha: false,
     })
+    if (view.battles === null || view.ranking === null) push(stateSpread("temporada", "error"))
+    else {
+      const pages = chunk(view.battles, n.combates)
+      const mk = (idx: number): Leaf =>
+        pages[idx] === undefined
+          ? leaf("vacia", "temporada")
+          : leaf("combates", "temporada", {
+              ids: pages[idx],
+              first: idx === 0,
+              from: idx * n.combates + 1,
+              total: view.battles?.length ?? 0,
+            })
+      push({
+        chapter: "temporada",
+        left: mk(0),
+        right: view.ranking > 0 ? leaf("tabla", "temporada") : leaf("vacia", "temporada"),
+        ficha: false,
+      })
+      for (let i = 1; i < pages.length; i += 2) {
+        push({ chapter: "temporada", left: mk(i), right: mk(i + 1), ficha: false })
+      }
+    }
   }
 
   // logros — summary + highlights, then the list leaves with a ficha facing each

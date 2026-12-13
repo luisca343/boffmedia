@@ -128,6 +128,8 @@ export function PassportBook() {
     logros: (logrosList ?? []).map((l) => ({ id: l.id, category: l.category ?? "" })),
     stamps: stamps.map((s) => s.id),
     milestones: milestones.map((m) => m.id),
+    battles: Array.isArray(season?.battles) ? season.battles.map((b) => String(b.replayId)) : null,
+    ranking: Array.isArray(season?.ranking) ? season.ranking.length : null,
   }
 
   const spreads = buildSpreads(view, layout.mode)
@@ -148,7 +150,7 @@ export function PassportBook() {
   const [selection, setSelection] = useState<BookSelection>(EMPTY_SELECTION)
   const [panel, setPanel] = useState<PanelKind | null>(null)
   const [menu, setMenu] = useState(false)
-  const [replay, setReplay] = useState<{ data: ReplayData | null; title: string } | null>(null)
+  const [replay, setReplay] = useState<{ data: ReplayData | null; title: string; battleId?: number } | null>(null)
   const [uv, setUv] = useState(false)
   const [turn, setTurn] = useState<{ dir: "next" | "prev"; n: number } | null>(null)
   const [announce, setAnnounce] = useState("")
@@ -269,6 +271,7 @@ export function PassportBook() {
     },
     open: () => goChapter("indice"),
     replay: (data, title) => setReplay({ data, title }),
+    replayBattle: (replayId, title) => setReplay({ data: null, title, battleId: replayId }),
     retry: (key) => retrySources[key].forEach((s) => s.refetch()),
   }
 
@@ -408,7 +411,14 @@ export function PassportBook() {
         onChapter={goChapter}
       />
 
-      {replay && <ReplayModal replayData={replay.data} title={replay.title} onClose={() => setReplay(null)} />}
+      {replay && (
+        <ReplayModal
+          replayData={replay.data}
+          battle={replay.battleId !== undefined && uuid ? { uuid, replayId: replay.battleId } : undefined}
+          title={replay.title}
+          onClose={() => setReplay(null)}
+        />
+      )}
     </section>
   )
 }

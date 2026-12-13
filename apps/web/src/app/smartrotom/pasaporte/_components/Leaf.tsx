@@ -22,7 +22,7 @@ import { Carne } from "./chapters/Carne"
 import { Equipo, FichaMon } from "./chapters/Equipo"
 import { Sellos } from "./chapters/Medallas"
 import { Ficha } from "./chapters/Ficha"
-import { Cifras, TemporadaSello } from "./chapters/Temporada"
+import { Cifras, Combates, TemporadaSello, Tabla } from "./chapters/Temporada"
 import { Destacados, Lista, Resumen } from "./chapters/Logros"
 import { Visados } from "./chapters/Bitacora"
 import { Cronica } from "./chapters/Cronica"
@@ -99,6 +99,8 @@ export interface BookApi {
   open: () => void
   /** Open the replay dialog. `title` is the ficha's name. */
   replay: (replay: ReplayData, title: string) => void
+  /** Open the replay dialog on one of the trainer's season battles; the dialog fetches it. */
+  replayBattle: (replayId: number, title: string) => void
   /** Refetch every read behind a chapter. */
   retry: (chapter: ChapterKey) => void
 }
@@ -179,6 +181,8 @@ const SellosView: Slot = (p) => <Sellos {...p} />
 export const FichaView: ComponentType<FichaProps> = (p) => <Ficha {...p} />
 const TemporadaSelloView: Slot = (p) => <TemporadaSello {...p} />
 const CifrasView: Slot = (p) => <Cifras {...p} />
+const CombatesView: Slot = (p) => <Combates {...p} />
+const TablaView: Slot = (p) => <Tabla {...p} />
 const ResumenView: Slot = (p) => <Resumen {...p} />
 const DestacadosView: Slot = (p) => <Destacados {...p} />
 const ListaView: Slot = (p) => <Lista {...p} />
@@ -347,6 +351,10 @@ function Body({ leaf, facing, side, book }: ChapterProps) {
       return <TemporadaSelloView leaf={leaf} facing={facing} side={side} book={book} />
     case "cifras":
       return <CifrasView leaf={leaf} facing={facing} side={side} book={book} />
+    case "combates":
+      return <CombatesView leaf={leaf} facing={facing} side={side} book={book} />
+    case "tabla":
+      return <TablaView leaf={leaf} facing={facing} side={side} book={book} />
     case "resumen":
       return <ResumenView leaf={leaf} facing={facing} side={side} book={book} />
     case "destacados":

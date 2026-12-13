@@ -5,7 +5,8 @@
 import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
 import { Component, useState, type ErrorInfo, type ReactNode } from "react"
-import type { ReplayData } from "../_utils/replay"
+import { useReplay } from "../_hooks/queries"
+import { replayFromRow, type ReplayData } from "../_utils/replay"
 import { Button, Icon, Modal } from "./ui"
 
 /**
@@ -50,14 +51,15 @@ const Game = dynamic(() => import("@boffmedia/tools-battlesim").then((m) => m.Ga
 })
 
 /** What the dialog says when there is no replay to play, or the player fell over. */
-function ReplayError({ onRetry }: { onRetry?: () => void }) {
+function ReplayError({ onRetry, missing = false }: { onRetry?: () => void; missing?: boolean }) {
   const t = useTranslations("pasaporte")
+  const copy = missing ? "replayModal.notFound" : "replayModal.error"
   return (
     <div role="alert" className="grid h-[min(50dvh,20rem)] place-items-center p-6 text-center">
       <div className="grid max-w-sm justify-items-center gap-2">
         <Icon name="alert" className="h-8 w-8 text-ps-gild-hi" />
-        <h3 className="font-ps-ceremony text-[1.25rem] text-ps-chrome-fg">{t("replayModal.error.title")}</h3>
-        <p className="text-[0.8125rem] text-ps-chrome-muted">{t("replayModal.error.body")}</p>
+        <h3 className="font-ps-ceremony text-[1.25rem] text-ps-chrome-fg">{t(`${copy}.title`)}</h3>
+        <p className="text-[0.8125rem] text-ps-chrome-muted">{t(`${copy}.body`)}</p>
         {onRetry && (
           <Button variant="accent" className="mt-2" onClick={onRetry}>
             {t("states.retry")}
@@ -85,6 +87,39 @@ class PlayerBoundary extends Component<
   }
 }
 
+/** The player itself, behind its own boundary so a throw becomes the error state, never a blank. */
+function Player({ replayData, onRetry }: { replayData: ReplayData; onRetry: () => void }) {
+  return (
+    <PlayerBoundary fallback={<ReplayError onRetry={onRetry} />}>
+      {/* `--tool-vh` is the box a tool is given, and the player is that box
+          exactly (bar · field · transport · log rail). Inside a tool page the
+          host sets it; here there is no host, so the sheet states it — without
+          this the shell would fall back to a full `100dvh` inside the modal. */}
+      <div className="bg-ps-desk-lo p-3" style={{ ["--tool-vh" as string]: "min(80dvh, 44rem)" }}>
+        <Game replayData={replayData} />
+      </div>
+    </PlayerBoundary>
+  )
+}
+
+/**
+ * A season battle: the replay is read by id (only now that the dialog is open), then handed to
+ * the same player. Loading, a missing replay and a failed read all render INSIDE the dialog.
+ */
+function BattleReplay({ uuid, replayId }: { uuid: string; replayId: number }) {
+  const query = useReplay(uuid, replayId)
+  const [attempt, setAttempt] = useState(0)
+
+  if (query.isPending) return <ReplayLoading />
+  if (query.isError) {
+    const status = (query.error as { statusCode?: unknown } | null)?.statusCode
+    return status === 404 ? <ReplayError missing /> : <ReplayError onRetry={() => void query.refetch()} />
+  }
+  const replayData = replayFromRow(query.data ?? {})
+  if (!replayData) return <ReplayError missing />
+  return <Player key={attempt} replayData={replayData} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
 /**
  * The battle a ficha was won with.
  *
@@ -95,13 +130,16 @@ class PlayerBoundary extends Component<
  */
 export function ReplayModal({
   replayData,
+  battle,
   title,
   onClose,
   closeOnEscape = true,
 }: {
   /** `null` = there is no replay to play (the dialog says so instead of opening empty). */
   replayData: ReplayData | null
-  /** The ficha's name. */
+  /** Instead of `replayData`: one of the trainer's battles, fetched by id once the dialog is open. */
+  battle?: { uuid: string; replayId: number }
+  /** The ficha's name (or «Repetición · rival»). */
   title: string
   onClose: () => void
   closeOnEscape?: boolean
@@ -112,16 +150,10 @@ export function ReplayModal({
 
   return (
     <Modal title={title} eyebrow={t("replayModal.eyebrow")} onClose={onClose} closeOnEscape={closeOnEscape}>
-      {replayData ? (
-        <PlayerBoundary key={attempt} fallback={<ReplayError onRetry={() => setAttempt((n) => n + 1)} />}>
-          {/* `--tool-vh` is the box a tool is given, and the player is that box
-              exactly (bar · field · transport · log rail). Inside a tool page the
-              host sets it; here there is no host, so the sheet states it — without
-              this the shell would fall back to a full `100dvh` inside the modal. */}
-          <div className="bg-ps-desk-lo p-3" style={{ ["--tool-vh" as string]: "min(80dvh, 44rem)" }}>
-            <Game replayData={replayData} />
-          </div>
-        </PlayerBoundary>
+      {battle ? (
+        <BattleReplay uuid={battle.uuid} replayId={battle.replayId} />
+      ) : replayData ? (
+        <Player key={attempt} replayData={replayData} onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <ReplayError />
       )}

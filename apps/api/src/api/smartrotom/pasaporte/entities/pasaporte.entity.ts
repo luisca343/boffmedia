@@ -183,6 +183,55 @@ export class PasaporteLadderRungEntity {
   @ApiProperty({ example: 500 }) minLp: number;
 }
 
+export class PasaporteSeasonBattleEntity {
+  @ApiProperty({ example: 4812 }) replayId: number;
+  @ApiProperty({ example: true }) win: boolean;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Brock',
+    description: 'The other side of the battle; null when unknown.',
+  })
+  opponent: string | null;
+
+  @ApiProperty({ type: Date, nullable: true }) createdAt: Date | null;
+
+  @ApiProperty({
+    example: 20,
+    description:
+      'LP change of this battle. Exact difference: near the 0 floor a win can be less than +20.',
+  })
+  delta: number;
+
+  @ApiProperty({
+    example: 148,
+    description: 'Cumulative derived LP right after this battle.',
+  })
+  lpAfter: number;
+}
+
+export class PasaporteRankingRowEntity {
+  @ApiProperty({
+    example: 1,
+    description: '1-based position on the season board.',
+  })
+  position: number;
+
+  @ApiProperty({ example: 'Misty' }) username: string;
+  @ApiProperty({ enum: TIER_KEYS, example: 'plata' }) tierKey: string;
+  @ApiProperty({ example: 'Plata' }) tier: string;
+  @ApiProperty({ example: 240 }) lp: number;
+  @ApiProperty({ example: 15 }) wins: number;
+  @ApiProperty({ example: 5 }) losses: number;
+
+  @ApiProperty({
+    example: false,
+    description: 'True for the row of the trainer this request is about.',
+  })
+  isTrainer: boolean;
+}
+
 export class PasaporteSeasonEntity {
   @ApiPropertyOptional({
     type: PasaporteSeasonInfoEntity,
@@ -201,4 +250,18 @@ export class PasaporteSeasonEntity {
       'Shipped so the client never duplicates the ladder definition.',
   })
   ladder: PasaporteLadderRungEntity[];
+
+  @ApiProperty({
+    type: [PasaporteSeasonBattleEntity],
+    description:
+      'The trainer’s battles this season, newest first, capped at 100.',
+  })
+  battles: PasaporteSeasonBattleEntity[];
+
+  @ApiProperty({
+    type: [PasaporteRankingRowEntity],
+    description:
+      'Server-wide season board window: top 8, plus the trainer and one neighbour each side when outside the top 8. No uuids.',
+  })
+  ranking: PasaporteRankingRowEntity[];
 }
