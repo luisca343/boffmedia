@@ -70,6 +70,8 @@ export class GobiernoService {
   static createDenuncia = (body: unknown) => rotomPOST<unknown>(`${SEG}/denuncias`, body)
   static updateDenuncia = (id: number, body: unknown) => rotomPATCH<unknown>(`${SEG}/denuncias/${id}`, body)
   static resolveDenuncia = (id: number, body: unknown) => rotomPATCH<unknown>(`${SEG}/denuncias/${id}/resolve`, body)
+  /** The reporter closes their own pending or in-review report; there is no undo. */
+  static withdrawDenuncia = (id: number) => rotomPOST<unknown>(`${SEG}/denuncias/${id}/withdraw`, {})
 
   static buscados = (q?: Query) => rotomGET<unknown>(`${SEG}/buscados${qs(q)}`)
   static createBuscado = (body: unknown) => rotomPOST<unknown>(`${SEG}/buscados`, body)
@@ -89,6 +91,8 @@ export class GobiernoService {
   static createMulta = (body: unknown) => rotomPOST<unknown>(`${HAC}/multas`, body)
   /** Debits the citizen's StarBank account into the treasury. */
   static payMulta = (id: number) => rotomPOST<unknown>(`${HAC}/multas/${id}/pay`, {})
+  /** An Agente or higher reminds the sanctioned player; the server allows one an hour. */
+  static remindMulta = (id: number) => rotomPOST<unknown>(`${HAC}/multas/${id}/recordatorio`, {})
   static cancelMulta = (id: number, body: { reason?: string } = {}) =>
     rotomPATCH<unknown>(`${HAC}/multas/${id}/cancel`, body)
 
@@ -118,6 +122,12 @@ export class GobiernoService {
   static oficiales = () => rotomGET<unknown>(`${POB}/oficiales`)
   static grantRole = (uuid: string, body: unknown) => rotomPOST<unknown>(`${POB}/oficiales/${uuid}/roles`, body)
   static revokeRole = (uuid: string, role: string) => rotomDELETE<unknown>(`${POB}/oficiales/${uuid}/roles/${role}`)
+
+  // ── Notas de caso ──────────────────────────────────────────────────────────
+  /** Notes on one case, oldest first. Staff read any case; a citizen only their own. */
+  static notas = (kind: string, id: number) => rotomGET<unknown>(`/gobierno/notas${qs({ kind, id })}`)
+  static addNota = (kind: string, id: number, text: string) =>
+    rotomPOST<unknown>(`/gobierno/notas${qs({ kind, id })}`, { text })
 
   // ── Gobierno (cross-department reads live at the root) ──────────────────────
   static anuncios = (q?: Query) => rotomGET<unknown>(`/gobierno/anuncios${qs(q)}`)

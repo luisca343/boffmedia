@@ -9,7 +9,20 @@
       "skipToContent": "Skip to content",
       "mainNav": "Section navigation",
       "areaNav": "Government areas",
-      "noIdentityName": "No Minecraft account"
+      "noIdentityName": "No Minecraft account",
+      "bell": {
+        "title": "Notices",
+        "unread": "Notices: {count} unread",
+        "unreadMark": "Unread:",
+        "close": "Close the notices",
+        "markAll": "Mark all as read",
+        "markFailed": "The notices could not be marked as read.",
+        "loading": "Loading notices…",
+        "loadFailed": "The notices could not be loaded.",
+        "retry": "Retry",
+        "emptyTitle": "No notices",
+        "emptyBody": "Fines, decisions and auction notices arrive here."
+      }
     },
     "areas": {
       "sede": "Sede",
@@ -146,7 +159,8 @@
           "anuncio": "Announcement",
           "alerta": "Alert",
           "evento": "Event"
-        }
+        },
+        "matterFineNoDue": "{code} · no due date"
       },
       "tramites": {
         "title": "My filings",
@@ -180,7 +194,8 @@
           "lateOn": "Was due {date}",
           "dueOn": "Due {date}",
           "filedOn": "Filed on {date}",
-          "fine": "Fine {code}"
+          "fine": "Fine {code}",
+          "noDue": "No due date"
         },
         "facts": "Facts",
         "amount": "Amount",
@@ -218,7 +233,8 @@
           "appealPending": "An Inspector is reviewing it, and it cannot be whoever issued the fine.",
           "appealOverturned": "Appeal upheld: the fine is voided.",
           "appealOverturnedPaid": "Appeal upheld: the fine is voided and the amount has been refunded to you.",
-          "appealUpheld": "Appeal rejected: the fine stands."
+          "appealUpheld": "Appeal rejected: the fine stands.",
+          "multaPendingNoDue": "This fine predates payment deadlines and has no due date. If you think it is wrong, appeal it before paying or up to seven days after. Whoever reported never appears on the fine."
         },
         "log": {
           "title": "Proceedings",
@@ -232,12 +248,35 @@
         "actions": {
           "pay": "Pay {amount}",
           "appeal": "Appeal the fine",
-          "appealClosed": "This fine can no longer be appealed."
+          "appealClosed": "This fine can no longer be appealed.",
+          "addInfo": "Add information",
+          "withdraw": "Withdraw the report"
         },
         "flash": {
           "reported": "Report {code} filed. An officer will review it.",
           "paid": "Fine {code} paid. Receipt saved in My filings.",
-          "appealed": "Appeal filed. Follow it in My filings."
+          "appealed": "Appeal filed. Follow it in My filings.",
+          "infoAdded": "Information added to your report.",
+          "withdrawn": "Report {code} withdrawn."
+        },
+        "noDue": "No due date",
+        "info": {
+          "kicker": "{code} · Your report",
+          "title": "Add information",
+          "intro": "It is added to your report and the officers handling it will read it. The person you reported does not see your name.",
+          "label": "What do you want to add",
+          "placeholder": "A new detail, a witness, a screenshot…",
+          "ok": "Add",
+          "short": "Write at least {min} characters so it is useful.",
+          "failed": "The information could not be added. Nothing was changed."
+        },
+        "withdraw": {
+          "kicker": "{code} · Your report",
+          "title": "Withdraw the report",
+          "intro": "The report is archived with the resolution «Withdrawn by whoever filed it». This cannot be undone.",
+          "body": "If anything new comes up later, you can file another report.",
+          "ok": "Withdraw the report",
+          "failed": "The report could not be withdrawn. Nothing was changed."
         }
       },
       "report": {
@@ -356,7 +395,8 @@
           "subastaBid": "Highest bid {amount} · closes on {date}",
           "subastaNone": "No bids · starts at {amount}",
           "buscado": "{offense} · reward {amount}",
-          "expediente": "Led by {name}"
+          "expediente": "Led by {name}",
+          "multaNoDue": "{name} · no due date"
         },
         "parties": {
           "reporter": "Reporter",
@@ -458,7 +498,9 @@
           "close": "Closed",
           "send": "Sent",
           "grant": "Granted",
-          "revoke": "Revoked"
+          "revoke": "Revoked",
+          "remind": "Payment reminder sent",
+          "withdraw": "Withdrawn by whoever filed it"
         },
         "system": "System",
         "reserved": "Withheld",
@@ -483,12 +525,24 @@
           "addNote": "Add a note",
           "closeFile": "Close the file",
           "openAuctions": "Manage in Auctions (previous)",
-          "openWanted": "Confirm capture in Wanted (previous)"
+          "openWanted": "Confirm capture in Wanted (previous)",
+          "remind": "Send reminder"
         },
         "locks": {
           "noAccused": "The accused still has to be identified.",
           "issuer": "You cannot review a fine you issued.",
-          "fineMissing": "The fine this appeal is about could not be found."
+          "fineMissing": "The fine this appeal is about could not be found.",
+          "reminded": "A reminder for this fine was already sent: you can send another in {minutes} min."
+        },
+        "noDue": "No due date",
+        "diligencia": {
+          "kicker": "{code} · Note",
+          "title": "Add a note",
+          "intro": "It is kept in the case history under your name and in the Audit log. The citizen sees it in their filings.",
+          "label": "What was done or checked",
+          "ok": "Add",
+          "short": "Write at least {min} characters.",
+          "failed": "The note could not be added. Nothing was changed."
         }
       },
       "deps": {
@@ -621,7 +675,9 @@
         "noteAdded": "Note added to {code}.",
         "fileClosed": "File {code} closed.",
         "fileOpened": "File {code} opened on {name}.",
-        "reviewFailed": "The report could not be taken into review."
+        "reviewFailed": "The report could not be taken into review.",
+        "reminded": "Reminder sent to {name} for fine {code}.",
+        "remindFailed": "The reminder could not be sent."
       }
     },
     "dialogs": {

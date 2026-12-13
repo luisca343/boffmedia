@@ -7,13 +7,13 @@ import { useBoffSession } from "@/services/useBoffSession"
 import { intlLocale } from "@boffmedia/ui/locale"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { ADMIN_ITEMS, areaHref, areaOf, type Area } from "../../_utils/boletinNav"
-import { NotifBell } from "../chrome/NotifBell"
 import { Head } from "../boletin"
+import { BellPanel } from "./BellPanel"
 
 /**
  * Seal, title, edition line, the area switch and the person. There is no search button: the
  * search palette ships in the last slice (owner Qd1), and a control with no action is not drawn.
- * The bell is the existing chrome bell until the Boletín gets its own panel.
+ * The bell opens the Boletín notices panel (the legacy pages keep their own header and bell).
  */
 export function Masthead() {
   const t = useTranslations("boletin.shell")
@@ -60,10 +60,7 @@ export function Masthead() {
       ) : (
         <span className="right" />
       )}
-      {/* The chrome bell is styled with the old `gt` tokens, which live on `.gt-app`. */}
-      <span className="gt-app">
-        <NotifBell />
-      </span>
+      <BellPanel />
       <div className="me">
         <Head name={username} size={32} />
         <span className="who2">

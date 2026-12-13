@@ -9,7 +9,20 @@
       "skipToContent": "Saltar al contenido",
       "mainNav": "Navegación de la sección",
       "areaNav": "Áreas del Gobierno",
-      "noIdentityName": "Sin cuenta de Minecraft"
+      "noIdentityName": "Sin cuenta de Minecraft",
+      "bell": {
+        "title": "Avisos",
+        "unread": "Avisos: {count} sin leer",
+        "unreadMark": "Sin leer:",
+        "close": "Cerrar los avisos",
+        "markAll": "Marcar todo como leído",
+        "markFailed": "No se han podido marcar los avisos como leídos.",
+        "loading": "Cargando los avisos…",
+        "loadFailed": "No se han podido cargar los avisos.",
+        "retry": "Reintentar",
+        "emptyTitle": "Sin avisos",
+        "emptyBody": "Aquí llegan las multas, las resoluciones y los avisos de subastas."
+      }
     },
     "areas": {
       "sede": "Sede",
@@ -146,7 +159,8 @@
           "anuncio": "Anuncio",
           "alerta": "Alerta",
           "evento": "Evento"
-        }
+        },
+        "matterFineNoDue": "{code} · sin plazo fijado"
       },
       "tramites": {
         "title": "Mis trámites",
@@ -180,7 +194,8 @@
           "lateOn": "Venció el {date}",
           "dueOn": "Vence el {date}",
           "filedOn": "Registrada el {date}",
-          "fine": "Multa {code}"
+          "fine": "Multa {code}",
+          "noDue": "Sin plazo fijado"
         },
         "facts": "Hechos",
         "amount": "Importe",
@@ -218,7 +233,8 @@
           "appealPending": "La revisa un Inspector, que no puede ser quien emitió la multa.",
           "appealOverturned": "Apelación estimada: la multa queda anulada.",
           "appealOverturnedPaid": "Apelación estimada: la multa queda anulada y se te ha devuelto el importe.",
-          "appealUpheld": "Apelación desestimada: la multa se mantiene."
+          "appealUpheld": "Apelación desestimada: la multa se mantiene.",
+          "multaPendingNoDue": "Esta multa es anterior a los plazos de pago y no tiene fecha de vencimiento. Si crees que no procede, apélala antes de pagar o hasta siete días después. Quien denuncia nunca aparece en la multa."
         },
         "log": {
           "title": "Diligencias",
@@ -232,12 +248,35 @@
         "actions": {
           "pay": "Pagar {amount}",
           "appeal": "Apelar la multa",
-          "appealClosed": "Esta multa ya no se puede apelar."
+          "appealClosed": "Esta multa ya no se puede apelar.",
+          "addInfo": "Añadir información",
+          "withdraw": "Retirar la denuncia"
         },
         "flash": {
           "reported": "Denuncia {code} registrada. Un oficial la revisará.",
           "paid": "Multa {code} pagada. Recibo guardado en Mis trámites.",
-          "appealed": "Apelación presentada. Síguela en Mis trámites."
+          "appealed": "Apelación presentada. Síguela en Mis trámites.",
+          "infoAdded": "Información añadida a tu denuncia.",
+          "withdrawn": "Denuncia {code} retirada."
+        },
+        "noDue": "Sin plazo",
+        "info": {
+          "kicker": "{code} · Tu denuncia",
+          "title": "Añadir información",
+          "intro": "Se suma a tu denuncia y la verán los oficiales que la lleven. La persona denunciada no ve tu nombre.",
+          "label": "Qué quieres añadir",
+          "placeholder": "Un detalle nuevo, un testigo, una captura…",
+          "ok": "Añadir",
+          "short": "Escribe al menos {min} caracteres para que sirva de algo.",
+          "failed": "No se ha podido añadir la información. No se ha cambiado nada."
+        },
+        "withdraw": {
+          "kicker": "{code} · Tu denuncia",
+          "title": "Retirar la denuncia",
+          "intro": "La denuncia se archiva con la resolución «Retirada por quien la presentó». No se puede deshacer.",
+          "body": "Si más adelante hay novedades, podrás presentar otra denuncia.",
+          "ok": "Retirar la denuncia",
+          "failed": "No se ha podido retirar la denuncia. No se ha cambiado nada."
         }
       },
       "report": {
@@ -356,7 +395,8 @@
           "subastaBid": "Puja más alta {amount} · cierra el {date}",
           "subastaNone": "Sin pujas · salida {amount}",
           "buscado": "{offense} · recompensa {amount}",
-          "expediente": "Lo lleva {name}"
+          "expediente": "Lo lleva {name}",
+          "multaNoDue": "{name} · sin plazo fijado"
         },
         "parties": {
           "reporter": "Denunciante",
@@ -458,7 +498,9 @@
           "close": "Cerró",
           "send": "Envió",
           "grant": "Concedió",
-          "revoke": "Retiró"
+          "revoke": "Retiró",
+          "remind": "Recordatorio de pago enviado",
+          "withdraw": "Retirada por quien la presentó"
         },
         "system": "Sistema",
         "reserved": "Reservado",
@@ -483,12 +525,24 @@
           "addNote": "Añadir diligencia",
           "closeFile": "Cerrar el expediente",
           "openAuctions": "Gestionar en Subastas (anterior)",
-          "openWanted": "Confirmar captura en Buscados (anterior)"
+          "openWanted": "Confirmar captura en Buscados (anterior)",
+          "remind": "Enviar recordatorio"
         },
         "locks": {
           "noAccused": "Falta identificar al denunciado.",
           "issuer": "No puedes revisar una multa que emitiste.",
-          "fineMissing": "No se encuentra la multa de esta apelación."
+          "fineMissing": "No se encuentra la multa de esta apelación.",
+          "reminded": "Ya se envió un recordatorio de esta multa: podrás enviar otro en {minutes} min."
+        },
+        "noDue": "Sin plazo",
+        "diligencia": {
+          "kicker": "{code} · Diligencia",
+          "title": "Añadir diligencia",
+          "intro": "Queda en el historial del caso con tu nombre y en la Auditoría. El ciudadano la ve en sus trámites.",
+          "label": "Qué se ha hecho o comprobado",
+          "ok": "Añadir",
+          "short": "Escribe al menos {min} caracteres.",
+          "failed": "No se ha podido añadir la diligencia. No se ha cambiado nada."
         }
       },
       "deps": {
@@ -621,7 +675,9 @@
         "noteAdded": "Diligencia añadida a {code}.",
         "fileClosed": "Expediente {code} cerrado.",
         "fileOpened": "Expediente {code} abierto sobre {name}.",
-        "reviewFailed": "No se ha podido tomar la denuncia en revisión."
+        "reviewFailed": "No se ha podido tomar la denuncia en revisión.",
+        "reminded": "Recordatorio enviado a {name} por la multa {code}.",
+        "remindFailed": "No se ha podido enviar el recordatorio."
       }
     },
     "dialogs": {

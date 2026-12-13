@@ -3,6 +3,9 @@ import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
+  gobiernoApelaciones,
+  gobiernoAuditoria,
+  gobiernoCasoNotas,
   gobiernoMultas,
   gobiernoTasas,
   GobiernoMulta,
@@ -62,7 +65,7 @@ export class HaciendaRepository {
   }
 
   async createMulta(
-    data: CreateMultaDto & { issuedBy: string },
+    data: CreateMultaDto & { issuedBy: string; expiresAt: Date },
   ): Promise<GobiernoMulta> {
     const code = generateGobCode('MUL');
     const result = await this.db.insert(gobiernoMultas).values({
@@ -72,8 +75,55 @@ export class HaciendaRepository {
       reason: data.reason,
       issuedByUuid: data.issuedBy,
       denunciaId: data.denunciaId,
+      expiresAt: data.expiresAt,
     });
     return (await this.findMulta(result[0].insertId)) as GobiernoMulta;
+  }
+
+  /** Which of these fines have an OPEN appeal, pending or reviewing (those are never «Vencida»). */
+  async appealedMultaIds(ids: number[]): Promise<Set<number>> {
+    if (ids.length === 0) return new Set();
+    const rows = await this.db
+      .select({ multaId: gobiernoApelaciones.multaId })
+      .from(gobiernoApelaciones)
+      .where(
+        and(
+          inArray(gobiernoApelaciones.multaId, ids),
+          inArray(gobiernoApelaciones.status, ['pending', 'reviewing']),
+        ),
+      );
+    return new Set(rows.map((r) => r.multaId));
+  }
+
+  /** When the last payment reminder for this fine was recorded in the audit log, if ever. */
+  async lastReminderAt(code: string): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ createdAt: gobiernoAuditoria.createdAt })
+      .from(gobiernoAuditoria)
+      .where(
+        and(
+          eq(gobiernoAuditoria.action, 'remind'),
+          eq(gobiernoAuditoria.dep, 'hacienda'),
+          eq(gobiernoAuditoria.target, `multa ${code}`),
+        ),
+      )
+      .orderBy(desc(gobiernoAuditoria.createdAt))
+      .limit(1);
+    return row?.createdAt ?? null;
+  }
+
+  /** A line on the fine's case timeline (a note authored by the officer). */
+  async appendTimelineNote(
+    multaId: number,
+    authorUuid: string,
+    text: string,
+  ): Promise<void> {
+    await this.db.insert(gobiernoCasoNotas).values({
+      caseKind: 'multa',
+      caseId: multaId,
+      authorUuid,
+      text,
+    });
   }
 
   async updateMulta(

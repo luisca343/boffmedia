@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
 import { NotificationsModule } from '@api/boffmedia/notifications/notifications.module';
+import { NotificationsModule as RotomNotificationsModule } from '../notifications/notifications.module';
 import {
   STARBANK_ACCOUNT_REPOSITORY_TOKEN,
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
@@ -21,6 +22,12 @@ import { StarbankHouseAccountService } from '../starbank/services/starbank-house
 import { TreasuryService } from './_shared/treasury.service';
 import { GobRankGuard } from './_shared/gob-rank.guard';
 import { GobiernoSocketsService } from './_shared/gobierno-sockets.service';
+import { GobiernoNoticesService } from './_shared/gobierno-notices.service';
+
+// Notas
+import { NotasRepository } from './notas/notas.repository';
+import { NotasService } from './notas/notas.service';
+import { NotasController } from './notas/notas.controller';
 
 // Urbanismo
 import { UrbanismoRepository } from './urbanismo/urbanismo.repository';
@@ -67,7 +74,13 @@ import { AdministracionService } from './administracion/administracion.service';
 import { AdministracionController } from './administracion/administracion.controller';
 
 @Module({
-  imports: [DrizzleModule, WingullModule, SocketsModule, NotificationsModule],
+  imports: [
+    DrizzleModule,
+    WingullModule,
+    SocketsModule,
+    NotificationsModule,
+    RotomNotificationsModule,
+  ],
   controllers: [
     UrbanismoController,
     SeguridadController,
@@ -78,6 +91,7 @@ import { AdministracionController } from './administracion/administracion.contro
     EventosController,
     AdministracionController,
     MeController,
+    NotasController,
   ],
   providers: [
     // Unified audit service across all domains
@@ -103,6 +117,10 @@ import { AdministracionController } from './administracion/administracion.contro
     TreasuryService,
     GobiernoSocketsService,
     GobRankGuard,
+    GobiernoNoticesService,
+
+    NotasRepository,
+    NotasService,
 
     UrbanismoRepository,
     UrbanismoService,

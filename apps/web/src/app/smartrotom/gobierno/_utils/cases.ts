@@ -14,7 +14,7 @@ import { fineStatus, isAppealOpen, withFineStatus } from "./appeal"
 // Pure view model behind Despacho › Bandeja and Casos. There is no case table: each kind keeps its
 // own endpoint and this file flattens the rows into one list. No React, no fetching, no copy.
 
-/** Days a citizen has to pay a fine. Mirrors GOB_RULES.payDays on the server. */
+/** Days a citizen has to pay a fine. Mirrors GOB_RULES.payDays on the server; the due date itself is stored on the fine (`expiresAt`). */
 export const PAY_DAYS = 7
 /** Rows a list shows before «Cargar más». */
 export const CASE_PAGE_SIZE = 25
@@ -74,12 +74,13 @@ function make(
 
 /**
  * What a fine reads: `appealed` while an appeal on it is open (it does not expire meanwhile), else
- * a pending fine older than the payment window reads as `late`. `appealStatus` is the status of the
- * appeal on this fine, when there is one.
+ * a pending fine past its stored due date reads as `late`. A fine with no `expiresAt` (issued before
+ * due dates) is never late. `appealStatus` is the status of the appeal on this fine, when there is one.
  */
-export function multaStatus(m: Pick<Multa, "status" | "createdAt">, now: number, appealStatus?: string | null): string {
+export function multaStatus(m: Pick<Multa, "status" | "expiresAt">, now: number, appealStatus?: string | null): string {
   const status = fineStatus(m.status, appealStatus)
-  if (status === "pending" && now - time(iso(m.createdAt)) > PAY_DAYS * DAY_MS) return "late"
+  const due = m.expiresAt ? time(iso(m.expiresAt)) : 0
+  if (status === "pending" && due > 0 && now > due) return "late"
   return status
 }
 

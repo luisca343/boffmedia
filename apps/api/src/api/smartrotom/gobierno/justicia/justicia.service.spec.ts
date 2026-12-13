@@ -24,6 +24,7 @@ function build() {
     { log: jest.fn() } as any,
     {} as any,
     { emit: jest.fn() } as any,
+    { notify: jest.fn() } as any,
   );
   return { service, hacienda };
 }
@@ -103,6 +104,7 @@ function buildFull(multa: unknown, existingAppeal: unknown = null) {
     updatedAt: new Date(),
   };
   justicia.findApelacion.mockResolvedValue(appealRow);
+  const notices = { notify: jest.fn() };
   const service = new JusticiaService(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
     justicia as any,
@@ -111,8 +113,9 @@ function buildFull(multa: unknown, existingAppeal: unknown = null) {
     auditoria as any,
     treasury as any,
     { emit: jest.fn() } as any,
+    notices as any,
   );
-  return { service, justicia, hacienda, treasury };
+  return { service, justicia, hacienda, treasury, notices };
 }
 
 describe('JusticiaService.createApelacion — rules', () => {

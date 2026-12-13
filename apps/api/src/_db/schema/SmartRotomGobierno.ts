@@ -7,6 +7,7 @@ import {
   index,
   int,
   json,
+  mysqlEnum,
   mysqlTable,
   text,
   timestamp,
@@ -287,6 +288,9 @@ export const gobiernoMultas = mysqlTable(
     // 64-char identifier limit.
     paidTxId: int('paid_tx_id'),
     paidAt: timestamp('paid_at'),
+    // Payment deadline (issue + 7 days, Art. 4.1). NULL on fines issued before it existed:
+    // those are never overdue. "Vencida" is derived (pending + past this), never stored.
+    expiresAt: timestamp('expires_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
   },
@@ -302,6 +306,40 @@ export const gobiernoMultas = mysqlTable(
 );
 
 export type GobiernoMulta = typeof gobiernoMultas.$inferSelect;
+
+// ─── Notas de caso ────────────────────────────────────────────────────────────
+
+// Kinds of case a note can hang on. case_id points at the table of that kind, which is why
+// there is no FK: one column cannot reference six tables.
+export const GOB_CASO_KINDS = [
+  'denuncia',
+  'multa',
+  'apelacion',
+  'subasta',
+  'buscado',
+  'expediente',
+] as const;
+export type GobCasoKind = (typeof GOB_CASO_KINDS)[number];
+
+// Citizen "añadir información" and officer "añadir diligencia" are the same row; which one
+// it is derives from author_uuid vs the case's citizen party, so there is no role column.
+export const gobiernoCasoNotas = mysqlTable(
+  'rotom_gobierno_caso_notas',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    caseKind: mysqlEnum('case_kind', GOB_CASO_KINDS).notNull(),
+    caseId: int('case_id').notNull(),
+    authorUuid: playerUuid('author_uuid').notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    caseIdx: index('gob_notas_case_idx').on(t.caseKind, t.caseId),
+  }),
+);
+
+export type GobiernoCasoNota = typeof gobiernoCasoNotas.$inferSelect;
+export type NewGobiernoCasoNota = typeof gobiernoCasoNotas.$inferInsert;
 
 // Rate card only. What was actually collected derives from the StarBank ledger
 // (transactions of type TASA into the treasury) — never stored here.

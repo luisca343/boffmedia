@@ -21,8 +21,12 @@ const person = (username: string) => ({ uuid: `u-${username}`, username })
 // The fixtures only fill what the view model reads.
 const denuncia = (over: Partial<Denuncia> = {}) =>
   ({ id: 1, code: "DEN-1", description: "Griefing en Mizu", status: "pending", accused: person("Lirael_"), createdAt: ago(1), ...over }) as unknown as Denuncia
-const multa = (over: Partial<Multa> = {}) =>
-  ({ id: 2, code: "MUL-2", reason: "Ruido", status: "pending", player: person("Vela_"), createdAt: ago(1), ...over }) as unknown as Multa
+// A fine is due seven days after it was issued, as the server stores it (`expiresAt`); a test sets it to null for an old fine.
+const multa = (over: Partial<Multa> = {}) => {
+  const createdAt = (over.createdAt as unknown as string | undefined) ?? ago(1)
+  const expiresAt = new Date(Date.parse(createdAt) + 7 * DAY).toISOString()
+  return { id: 2, code: "MUL-2", reason: "Ruido", status: "pending", player: person("Vela_"), createdAt, expiresAt, ...over } as unknown as Multa
+}
 const apelacion = (over: Partial<Apelacion> = {}) =>
   ({ id: 3, code: "APE-3", grounds: "Sin evidencia", status: "pending", player: person("Vela_"), createdAt: ago(2), ...over }) as unknown as Apelacion
 const subasta = (over: Partial<Subasta> = {}) =>
@@ -69,6 +73,16 @@ describe("fine status", () => {
   it("turns a pending fine older than seven days into late", () => {
     expect(toMultaCase(multa({ createdAt: ago(8) }), NOW)).toMatchObject({ status: "late", open: true })
     expect(toMultaCase(multa({ createdAt: ago(6) }), NOW).status).toBe("pending")
+  })
+
+  it("never marks a fine without a due date as late, however old it is", () => {
+    expect(toMultaCase(multa({ createdAt: ago(30), expiresAt: null }), NOW)).toMatchObject({ status: "pending", open: true })
+    expect(inBandeja(toMultaCase(multa({ createdAt: ago(30), expiresAt: null }), NOW), NOW)).toBe(false)
+  })
+
+  it("reads the stored due date, not the issue date", () => {
+    expect(toMultaCase(multa({ createdAt: ago(8), expiresAt: ahead(24) }), NOW).status).toBe("pending")
+    expect(toMultaCase(multa({ createdAt: ago(1), expiresAt: ago(0.5) }), NOW).status).toBe("late")
   })
 
   it("leaves a paid fine alone however old it is", () => {

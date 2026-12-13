@@ -11,6 +11,7 @@ vi.mock("./queries", () => ({
     me: ["gobierno", "me"],
     tramites: ["gobierno", "tramites"],
     cases: ["gob", "cases"],
+    bell: ["gobierno", "bell"],
   },
 }))
 
@@ -81,18 +82,24 @@ describe("subscribeGobierno", () => {
     expect(invalidated).toEqual(["multas", "apelaciones", "cases", "tramites", "me"])
   })
 
+  it("refreshes the bell, tramites and me when a notice arrives", () => {
+    const { socket, invalidated } = wired()
+    socket.emit("notification:new")
+    expect(invalidated).toEqual(["bell", "tramites", "me"])
+  })
+
   // A reconnect has a hole behind it: whatever was emitted while the tab was
   // offline is gone for good, so a targeted invalidation would leave the staff
   // list confidently stale — the exact failure S2 is about.
   it("refetches everything on reconnect", () => {
     const { socket, invalidated } = wired()
     socket.emit("connect")
-    expect(invalidated).toEqual(["denuncias", "expedientes", "multas", "apelaciones", "cases", "tramites", "me"])
+    expect(invalidated).toEqual(["denuncias", "expedientes", "multas", "apelaciones", "bell", "cases", "tramites", "me"])
   })
 
   it("removes every listener it added", () => {
     const { socket, stop } = wired()
-    expect(socket.listenerCount).toBe(7)
+    expect(socket.listenerCount).toBe(8)
 
     stop()
     expect(socket.listenerCount).toBe(0)

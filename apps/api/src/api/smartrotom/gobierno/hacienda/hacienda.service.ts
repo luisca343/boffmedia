@@ -17,6 +17,10 @@ import { AuditoriaService } from '../_shared/auditoria.service';
 import { GobiernoSocketsService } from '../_shared/gobierno-sockets.service';
 import { GOB_RULES, officerOf, rankOf } from '../_shared/ranks';
 import { TreasuryService } from '../_shared/treasury.service';
+import {
+  GobiernoNoticesService,
+  noticeLink,
+} from '../_shared/gobierno-notices.service';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
 import { resolvePageSize } from '../_shared/dto/paged-query.dto';
@@ -67,6 +71,9 @@ const TX_DEP: Record<string, string> = {
   TRANSFERENCIA: 'gobierno',
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REMINDER_COOLDOWN_MS = 60 * 60 * 1000;
+
 // Who is reading: the session's roles and Minecraft uuid.
 type Viewer = { mcUuid?: string; roles?: string[] };
 
@@ -84,6 +91,7 @@ export class HaciendaService {
     private readonly treasuryService: TreasuryService,
     @Inject(forwardRef(() => GobiernoSocketsService))
     private readonly gobiernoSocketsService: GobiernoSocketsService,
+    private readonly noticesService: GobiernoNoticesService,
   ) {}
 
   // ==================== MULTAS ====================
@@ -91,6 +99,7 @@ export class HaciendaService {
   private async toMultaEntity(
     m: NonNullable<Awaited<ReturnType<HaciendaRepository['findMulta']>>>,
     names: Map<string, string>,
+    appealed: Set<number>,
   ): Promise<GobiernoMultaEntity> {
     return {
       id: m.id,
@@ -103,6 +112,13 @@ export class HaciendaService {
       denunciaId: m.denunciaId,
       paidTxId: m.paidTxId,
       paidAt: m.paidAt,
+      expiresAt: m.expiresAt,
+      // Derived on read, never stored. Fines issued before due dates have none and never expire.
+      overdue:
+        m.status === 'pending' &&
+        !!m.expiresAt &&
+        m.expiresAt.getTime() < Date.now() &&
+        !appealed.has(m.id),
       createdAt: m.createdAt,
       updatedAt: m.updatedAt,
     };
@@ -129,8 +145,13 @@ export class HaciendaService {
     const names = await this.peopleRepository.findUsernames(
       items.flatMap((m) => [m.playerUuid, m.issuedByUuid]),
     );
+    const appealed = await this.haciendaRepository.appealedMultaIds(
+      items.map((m) => m.id),
+    );
     return {
-      items: await Promise.all(items.map((m) => this.toMultaEntity(m, names))),
+      items: await Promise.all(
+        items.map((m) => this.toMultaEntity(m, names, appealed)),
+      ),
       total,
       page,
       pageSize: limit,
@@ -150,7 +171,8 @@ export class HaciendaService {
       m.playerUuid,
       m.issuedByUuid,
     ]);
-    return this.toMultaEntity(m, names);
+    const appealed = await this.haciendaRepository.appealedMultaIds([m.id]);
+    return this.toMultaEntity(m, names, appealed);
   }
 
   async createMulta(
@@ -179,6 +201,8 @@ export class HaciendaService {
     const m = await this.haciendaRepository.createMulta({
       ...dto,
       issuedBy: issuer,
+      // Art. 4.1: seven days to pay, counted from issue.
+      expiresAt: new Date(Date.now() + GOB_RULES.payDays * DAY_MS),
     });
     await this.auditoriaService.log({
       actorUuid: issuer,
@@ -188,6 +212,11 @@ export class HaciendaService {
     });
     // Emit socket event so gobierno staff UIs refresh without F5
     this.gobiernoSocketsService.emit({ type: 'multa:created', multaId: m.id });
+    await this.noticesService.notify(m.playerUuid, {
+      title: 'Te han impuesto una multa',
+      body: `Multa ${m.code} de ${m.amount} ₽. Tienes ${GOB_RULES.payDays} días para pagarla o apelarla.`,
+      link: noticeLink.tramite(m.code),
+    });
     return this.getMulta(m.id);
   }
 
@@ -341,6 +370,54 @@ export class HaciendaService {
     this.gobiernoSocketsService.emit({
       type: 'multa:status_changed',
       multaId: id,
+    });
+    await this.noticesService.notify(existing.playerUuid, {
+      title: 'Tu multa se ha anulado',
+      body: `La multa ${existing.code} ha sido anulada. No tienes que pagarla.`,
+      link: noticeLink.tramite(existing.code),
+    });
+    return this.getMulta(id);
+  }
+
+  /**
+   * Nudges the sanctioned player to pay. Refused while the fine is not pending and within an
+   * hour of the previous reminder (read from the audit log, so it holds across restarts).
+   */
+  async remindMulta(
+    id: number,
+    officerUuid: string,
+  ): Promise<GobiernoMultaEntity> {
+    const existing = await this.haciendaRepository.findMulta(id);
+    if (!existing) throw new NotFoundException(`Multa ${id} not found`);
+    if (existing.status !== 'pending') {
+      throw new BadRequestException({
+        message: `Multa ${existing.code} is already ${existing.status}`,
+        userMessage: 'Esta multa ya no está pendiente de pago.',
+      });
+    }
+    const last = await this.haciendaRepository.lastReminderAt(existing.code);
+    if (last && Date.now() - last.getTime() < REMINDER_COOLDOWN_MS) {
+      throw new BadRequestException({
+        message: `A reminder for ${existing.code} was already sent within the last hour`,
+        userMessage:
+          'Ya se envió un recordatorio de esta multa hace menos de una hora.',
+      });
+    }
+    await this.auditoriaService.log({
+      actorUuid: officerUuid,
+      action: 'remind',
+      target: `multa ${existing.code}`,
+      dep: 'hacienda',
+    });
+    await this.haciendaRepository.appendTimelineNote(
+      id,
+      officerUuid,
+      'Recordatorio de pago enviado',
+    );
+    await this.noticesService.notify(existing.playerUuid, {
+      title: 'Recordatorio de pago',
+      body: `Tienes pendiente la multa ${existing.code} de ${existing.amount} ₽.`,
+      link: noticeLink.tramite(existing.code),
     });
     return this.getMulta(id);
   }

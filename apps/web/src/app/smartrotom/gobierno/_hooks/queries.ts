@@ -13,6 +13,7 @@ import type {
   Buscado,
   Cartel,
   Ciudadano,
+  CasoNota,
   Counters,
   Denuncia,
   Evento,
@@ -47,6 +48,7 @@ import {
   normalizeParcelaHistorial,
   normalizePatrulla,
   normalizeSubasta,
+  toPlayerRef,
 } from "../_utils/personRef"
 
 type Query = Record<string, string | number | boolean | undefined | null>
@@ -58,6 +60,10 @@ export const gobKeys = {
   /** Prefix of every key useCases reads, so one invalidation refetches the whole aggregate. */
   cases: ["gob", "cases"] as const,
   counters: ["gob", "counters"] as const,
+  /** Prefix of the masthead bell's two reads (unread count, newest notices). */
+  bell: ["gobierno", "bell"] as const,
+  bellUnread: (uuid: string | null) => ["gobierno", "bell", "unread", uuid] as const,
+  bellList: (uuid: string | null) => ["gobierno", "bell", "list", uuid] as const,
   zonas: (q?: Query) => ["gob", "zonas", q ?? {}] as const,
   parcelas: (q?: Query) => ["gob", "parcelas", q ?? {}] as const,
   historial: (q?: Query) => ["gob", "historial", q ?? {}] as const,
@@ -82,6 +88,8 @@ export const gobKeys = {
   npcSkins: ["gob", "npc-skins"] as const,
   megafonia: (q?: Query) => ["gob", "megafonia", q ?? {}] as const,
   carteles: ["gob", "carteles"] as const,
+  /** Notes of one case; `["gob","notas"]` is the prefix every mutation invalidates. */
+  notas: (kind: string, id: number) => ["gob", "notas", kind, id] as const,
 }
 
 // ─── Reads ────────────────────────────────────────────────────────────────────
@@ -241,6 +249,17 @@ export const useMegafonia = (q?: Query) =>
 
 export const useCarteles = () =>
   useQuery({ queryKey: gobKeys.carteles, queryFn: () => GobiernoService.carteles() as Promise<Cartel[]> })
+
+/** Notes on one case, oldest first. A citizen's read of someone else's case is refused by the server. */
+export const useNotas = (kind: string, id: number, enabled = true) =>
+  useQuery({
+    queryKey: gobKeys.notas(kind, id),
+    queryFn: () =>
+      GobiernoService.notas(kind, id).then((d) =>
+        Array.isArray(d) ? d.map((n) => ({ ...n, author: toPlayerRef(n.author) })) : d,
+      ) as Promise<CasoNota[]>,
+    enabled,
+  })
 
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
@@ -622,3 +641,28 @@ export const useDeleteCartel = () => {
     success: () => t("toast.cartelEliminado"),
   })
 }
+
+/**
+ * A note on a case: the citizen's «Añadir información» (own open report, 10+ characters) or an
+ * officer's «Añadir diligencia» (6+). The server decides which from the session; the web only
+ * offers the one the caller may use. A diligencia also lands in the audit log, so `auditoria` refetches.
+ */
+export const useAddNota = () =>
+  useGobMutation<{ kind: string; id: number; text: string }, CasoNota>(
+    ({ kind, id, text }) => GobiernoService.addNota(kind, id, text).then((n) => n as CasoNota),
+    { keys: [["gob", "notas"]], scope: "citizen" },
+  )
+
+/** The reporter withdraws their own pending or in-review report (no undo, Q7). */
+export const useWithdrawDenuncia = () =>
+  useGobMutation<number, Denuncia>((id) => GobiernoService.withdrawDenuncia(id).then(normalizeDenuncia), {
+    keys: [["gob", "denuncias"], ["gob", "notas"]],
+    scope: "citizen",
+  })
+
+/** An Agente or higher reminds a player of an unpaid fine; refused inside the hour by the server. */
+export const useRemindMulta = () =>
+  useGobMutation<number, Multa>((id) => GobiernoService.remindMulta(id).then(normalizeMulta), {
+    keys: [["gob", "multas"]],
+    scope: "officer",
+  })

@@ -3,11 +3,11 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
-import { useAuditoria, useCiudadano, useExpediente } from "../../_hooks/queries"
+import { useAuditoria, useCiudadano, useExpediente, useNotas } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Apelacion, Buscado, Case, CaseDep, Denuncia, Expediente, Multa, PlayerRef, Subasta } from "../../_types"
 import { hrefOf } from "../../_utils/boletinNav"
-import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
+import { casesOfPerson } from "../../_utils/cases"
 import { townName } from "../../_utils/format"
 import { BackButton, Button, DetailPane, Facts, Parties, Section, Stamp, Tag, Timeline, Why, type Party, type TimelineEntry, type Tone } from "../boletin"
 import { useLockText } from "../shell/ShellContext"
@@ -21,8 +21,6 @@ export const DEP_INK: Record<CaseDep, string> = {
   hacienda: "#1D6B47",
   poblacion: "#476579",
 }
-
-const DAY_MS = 86_400_000
 
 const TONE: Record<string, Tone> = {
   pending: "pend",
@@ -109,10 +107,11 @@ export function useCaseText(cases: readonly Case[]) {
       case "multa": {
         const m = c.raw as Multa
         const name = m.player.username
-        const due = new Date(ms(m.createdAt) + PAY_DAYS * DAY_MS)
+        const due = m.expiresAt ? new Date(m.expiresAt) : null
         if (m.status === "paid") return t("meta.multaPaid", { name, date: day(m.paidAt ?? m.createdAt) })
         if (m.status === "cancelled") return t("meta.multaCancelled", { name })
         if (m.status === "appealed") return t("meta.multaAppealed", { name })
+        if (!due) return t("meta.multaNoDue", { name })
         return t(c.status === "late" ? "meta.multaLate" : "meta.multaDue", { name, date: day(due) })
       }
       case "apelacion": {
@@ -182,6 +181,8 @@ export function CaseDetail({
 
   const file = useExpediente(item.kind === "expediente" ? item.id : null)
   const audit = useAuditoria({ ref: item.code, pageSize: 50 })
+  // An expediente keeps its own diligencias as events; an «aviso» has no source yet.
+  const notas = useNotas(item.kind, item.id, item.kind !== "expediente" && item.kind !== "aviso")
   const { actions, note } = useCaseActions(item, cases)
 
   const statusKey = statusKeyOf(item)
@@ -220,18 +221,20 @@ export function CaseDetail({
     body = d.description
     decision = d.resolution ?? null
     add(d.createdAt, hidden ? t("reserved") : d.reporter.username, t("log.reported"))
-    add(d.resolvedAt, d.resolvedBy?.username ?? sys, t(d.status === "dismissed" ? "log.dismissed" : "log.resolved"))
+    // A withdrawal has no resolver on the server; any resolver that is the reporter stays reserved too.
+    const resolver = d.resolvedBy && hidden && d.resolvedBy.uuid === d.reporter.uuid ? t("reserved") : (d.resolvedBy?.username ?? sys)
+    add(d.resolvedAt, resolver, t(d.status === "dismissed" ? "log.dismissed" : "log.resolved"))
     for (const c of cases) if (c.kind === "multa" && (c.raw as Multa).denunciaId === d.id) link(c)
   } else if (item.kind === "multa") {
     const m = item.raw as Multa
-    const due = new Date(ms(m.createdAt) + PAY_DAYS * DAY_MS)
+    const due = m.expiresAt ? new Date(m.expiresAt) : null
     people = [
       { role: t("parties.sanctioned"), ref: m.player, standing: true },
       { role: t("parties.issuer"), ref: m.issuedBy },
     ]
     facts = [
       { label: t("facts.amount"), value: money(m.amount) },
-      m.paidAt ? { label: t("facts.paid"), value: day(m.paidAt) } : { label: t(item.status === "late" ? "facts.wasDue" : "facts.due"), value: day(due) },
+      m.paidAt ? { label: t("facts.paid"), value: day(m.paidAt) } : { label: t(item.status === "late" ? "facts.wasDue" : "facts.due"), value: due ? day(due) : t("noDue") },
       { label: t("facts.issued"), value: day(m.createdAt) },
     ]
     body = m.reason
@@ -311,11 +314,22 @@ export function CaseDetail({
 
   // Audit rows that name this code. Creation, resolution, payment and capture already read from the
   // record's own timestamps above, so only the rest (review, voiding, closing) comes from here.
-  const COVERED = new Set(["create", "resolve", "pay", "capture"])
+  const COVERED = new Set(["create", "resolve", "pay", "capture", "note"])
+  // The accused never learns who reported: an audit row by the reporter (a withdrawal) reads «Reservado».
+  const hiddenReporter = item.kind === "denuncia" && text.reporterHidden(item.raw as Denuncia) ? (item.raw as Denuncia).reporter?.uuid : undefined
   for (const a of audit.data?.items ?? []) {
     if (COVERED.has(a.action)) continue
     const verb = t.has(`audit.${a.action}`) ? t(`audit.${a.action}`) : a.action
-    add(a.createdAt, a.actor?.username ?? sys, `${verb} · ${a.target}`)
+    const byReporter = a.action === "withdraw" || (!!hiddenReporter && a.actor?.uuid === hiddenReporter)
+    const who = hiddenReporter && byReporter ? t("reserved") : (a.actor?.username ?? sys)
+    add(a.createdAt, who, `${verb} · ${a.target}`)
+  }
+
+  // Notes: the citizen's added information and the officers' diligencias, in the same log. When the
+  // viewer is the accused, the reporter's name stays reserved here too, as in the parties block.
+  const hideCitizen = item.kind === "denuncia" && text.reporterHidden(item.raw as Denuncia)
+  for (const n of notas.data ?? []) {
+    add(n.createdAt, n.byCitizen && hideCitizen ? t("reserved") : n.author.username, n.text)
   }
 
   // Standing is for staff only and comes with the census record; two lookups at most per case.

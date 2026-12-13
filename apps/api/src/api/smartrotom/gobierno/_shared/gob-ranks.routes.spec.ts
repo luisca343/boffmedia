@@ -9,6 +9,7 @@ import { GeneralController } from '../general/general.controller';
 import { HaciendaController } from '../hacienda/hacienda.controller';
 import { JusticiaController } from '../justicia/justicia.controller';
 import { MeController } from '../me/me.controller';
+import { NotasController } from '../notas/notas.controller';
 import { PoblacionController } from '../poblacion/poblacion.controller';
 import { SeguridadController } from '../seguridad/seguridad.controller';
 import { UrbanismoController } from '../urbanismo/urbanismo.controller';
@@ -24,6 +25,7 @@ const CONTROLLERS: Ctor[] = [
   HaciendaController,
   JusticiaController,
   MeController,
+  NotasController,
   PoblacionController,
   SeguridadController,
   UrbanismoController,
@@ -54,6 +56,7 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     updateMulta: 'multar',
     deleteMulta: 'anularMulta',
     cancelMulta: 'anularMulta',
+    remindMulta: 'recordar',
   },
   JusticiaController: {
     listExpedientes: 'ver',
@@ -108,6 +111,9 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
 // Their identity comes from the session, checked in the service.
 const CITIZEN_WRITES = new Set([
   'SeguridadController.createDenuncia',
+  'SeguridadController.withdrawDenuncia',
+  // Notes: a citizen on their own report, or an officer; the service decides per case and rank.
+  'NotasController.create',
   'JusticiaController.createApelacion',
   'HaciendaController.payMulta',
   'UrbanismoController.placeBid',

@@ -148,6 +148,13 @@
       "when": 1797107076936,
       "tag": "0020_pc_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "5",
+      "when": 1797184280637,
+      "tag": "0021_gobierno_caso_notas",
+      "breakpoints": true
     }
   ]
 }

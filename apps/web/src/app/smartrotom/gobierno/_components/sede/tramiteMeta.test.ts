@@ -6,6 +6,8 @@ import { canPay, dueAt, isLate, lookOf, matchesFilter, headline } from "./tramit
 const DAY = 86_400_000
 const NOW = Date.parse("2026-12-11T12:00:00Z")
 
+const due = (created: string) => new Date(Date.parse(created) + 7 * DAY).toISOString()
+
 const multa = (over: Partial<TramiteMulta> = {}, toAct = true): TramiteItem => ({
   key: "multa:1",
   kind: "multa",
@@ -13,19 +15,34 @@ const multa = (over: Partial<TramiteMulta> = {}, toAct = true): TramiteItem => (
   status: "pending",
   createdAt: new Date(NOW - 2 * DAY).toISOString(),
   toAct,
-  raw: { id: 1, code: "M-0001", amount: 240, status: "pending", reason: "x", createdAt: new Date(NOW - 2 * DAY).toISOString(), canAppeal: true, ...over } as TramiteMulta,
+  raw: { id: 1, code: "M-0001", amount: 240, status: "pending", reason: "x", createdAt: new Date(NOW - 2 * DAY).toISOString(), expiresAt: due(over.createdAt ?? new Date(NOW - 2 * DAY).toISOString()), canAppeal: true, ...over } as TramiteMulta,
 })
 
 describe("tramiteMeta", () => {
-  it("gives a fine seven days to pay", () => {
-    expect(dueAt({ createdAt: "2026-12-01T00:00:00Z" }).toISOString()).toBe("2026-12-08T00:00:00.000Z")
+  it("reads the due date the server stored, and none for an old fine", () => {
+    expect(dueAt({ expiresAt: "2026-12-08T00:00:00.000Z" })?.toISOString()).toBe("2026-12-08T00:00:00.000Z")
+    expect(dueAt({ expiresAt: null })).toBeNull()
+    expect(dueAt({})).toBeNull()
   })
 
-  it("marks only unpaid fines past the window as late", () => {
-    const old = new Date(NOW - 8 * DAY).toISOString()
-    expect(isLate({ status: "pending", createdAt: old }, NOW)).toBe(true)
-    expect(isLate({ status: "paid", createdAt: old }, NOW)).toBe(false)
-    expect(isLate({ status: "pending", createdAt: new Date(NOW - DAY).toISOString() }, NOW)).toBe(false)
+  it("marks only unpaid fines past their due date as late; no due date, never", () => {
+    const past = new Date(NOW - DAY).toISOString()
+    expect(isLate({ status: "pending", expiresAt: past }, NOW)).toBe(true)
+    expect(isLate({ status: "paid", expiresAt: past }, NOW)).toBe(false)
+    expect(isLate({ status: "pending", expiresAt: new Date(NOW + DAY).toISOString() }, NOW)).toBe(false)
+    expect(isLate({ status: "pending", expiresAt: null }, NOW)).toBe(false)
+  })
+
+  it("puts an overdue fine first among the things to do, and an old fine without a due date never rises", () => {
+    const row = (id: number, ageDays: number, expiresAt: string | null) => ({
+      id, code: `M-${id}`, amount: 100, status: "pending", reason: "x", createdAt: new Date(NOW - ageDays * DAY).toISOString(), expiresAt, canAppeal: true,
+    })
+    const items = toTramiteItems(
+      { multas: [row(1, 1, due(new Date(NOW - DAY).toISOString())), row(2, 20, null), row(3, 9, new Date(NOW - 2 * DAY).toISOString())], denuncias: [], apelaciones: [] },
+      NOW,
+    )
+    expect(items.map((i) => i.code)).toEqual(["M-3", "M-1", "M-2"])
+    expect(lookOf(items[2]!, NOW)).toMatchObject({ statusKey: "toPay", tone: "pend" })
   })
 
   it("lets a fine be paid only while pending, never under appeal", () => {
@@ -37,7 +54,7 @@ describe("tramiteMeta", () => {
 
   it("derives «En apelación» from an open appeal: not to act, not late, no payment", () => {
     const old = new Date(NOW - 9 * DAY).toISOString()
-    const fine = { id: 1, code: "M-0001", amount: 240, status: "pending", reason: "x", createdAt: old, canAppeal: false, appealId: 5 }
+    const fine = { id: 1, code: "M-0001", amount: 240, status: "pending", reason: "x", createdAt: old, expiresAt: due(old), canAppeal: false, appealId: 5 }
     const apelacion = (status: string) => ({ id: 5, code: "A-0005", multaId: 1, multaCode: "M-0001", status, grounds: "g", createdAt: old })
     const open = toTramiteItems({ multas: [fine], denuncias: [], apelaciones: [apelacion("pending")] })
     expect(open[0]).toMatchObject({ kind: "multa", status: "appealed", toAct: false })

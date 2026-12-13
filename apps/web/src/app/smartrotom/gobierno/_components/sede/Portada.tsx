@@ -74,10 +74,11 @@ export function Portada() {
   }
   for (const i of tramites.items) {
     if (i.kind === "multa" && i.toAct) {
+      const due = dueAt(i.raw)
       matters.push({
         key: i.key,
         title: t("matterFine", { amount: money(i.raw.amount) }),
-        meta: t(isLate(i.raw) ? "matterFineLate" : "matterFineDue", { code: i.code, date: day(dueAt(i.raw)) }),
+        meta: due ? t(isLate(i.raw) ? "matterFineLate" : "matterFineDue", { code: i.code, date: day(due) }) : t("matterFineNoDue", { code: i.code }),
         cta: t("pay"),
         civ: true,
         go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`),

@@ -95,6 +95,7 @@ import {
   gobiernoAuditoria,
   gobiernoBitacora,
   gobiernoBuscados,
+  gobiernoCasoNotas,
   gobiernoCarteles,
   gobiernoDenuncias,
   gobiernoEventoCapturas,
@@ -1223,6 +1224,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: gobiernoBitacora,
     ownedBy: [{ column: gobiernoBitacora.uuid, key: 'mcUuid' }],
     meaning: 'Patrol log entries you wrote.',
+  },
+  {
+    table: 'rotom_gobierno_caso_notas',
+    section: 'government',
+    drizzle: gobiernoCasoNotas,
+    ownedBy: [{ column: gobiernoCasoNotas.authorUuid, key: 'mcUuid' }],
+    meaning:
+      'Notes you added to cases: extra information on your own reports, or case notes you wrote as an officer.',
   },
   {
     table: 'rotom_gobierno_patrulla_oficiales',

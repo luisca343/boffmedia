@@ -70,7 +70,9 @@ export function Tramites() {
       if (m.status === "paid") return t("meta.paidOn", { date: day(m.paidAt ?? m.createdAt) })
       if (m.status === "appealed") return t("meta.appealed")
       if (m.status === "cancelled") return t("meta.cancelled")
-      return t(isLate(m) ? "meta.lateOn" : "meta.dueOn", { date: day(dueAt(m)) })
+      const due = dueAt(m)
+      if (!due) return t("meta.noDue")
+      return t(isLate(m) ? "meta.lateOn" : "meta.dueOn", { date: day(due) })
     }
     if (i.kind === "denuncia") return t("meta.filedOn", { date: day(i.raw.createdAt) })
     return t("meta.fine", { code: i.raw.multaCode })

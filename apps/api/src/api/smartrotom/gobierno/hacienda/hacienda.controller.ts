@@ -171,6 +171,22 @@ export class HaciendaController {
     return this.haciendaService.cancelMulta(id, dto, officer);
   }
 
+  @Post('multas/:id/recordatorio')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('recordar')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Send the sanctioned player a payment reminder (once per hour)',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoMultaEntity })
+  async remindMulta(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() officer: string,
+  ): Promise<GobiernoMultaEntity> {
+    return this.haciendaService.remindMulta(id, officer);
+  }
+
   // ==================== TASAS ====================
 
   @Get('tasas')

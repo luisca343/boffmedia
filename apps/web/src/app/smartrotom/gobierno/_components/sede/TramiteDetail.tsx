@@ -1,19 +1,24 @@
 "use client"
 
-import { Fragment, type ReactNode } from "react"
+import { Fragment, useState, type ReactNode } from "react"
 import { useFormatter, useTranslations } from "next-intl"
+import { userMessageFrom } from "@/services/boffAPI"
+import { useAddNota, useNotas, useWithdrawDenuncia } from "../../_hooks/queries"
 import type { TramiteItem } from "../../_hooks/useTramites"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { isAppealOpen } from "../../_utils/appeal"
 import { townName } from "../../_utils/format"
 import type { TramiteApelacion, TramiteDenuncia, TramiteMulta } from "../../_types"
-import { BackButton, Button, DetailPane, Facts, Section, Stamp, Tag, Timeline, Why, type TimelineEntry } from "../boletin"
+import { BackButton, Button, Dialog, DetailPane, Facts, WrittenNoteDialog, Section, Stamp, Tag, Timeline, Why, type TimelineEntry } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { AppealDialog } from "./AppealDialog"
 import { PayFineDialog } from "./PayFineDialog"
 import { apelacionOfMulta, canPay, dueAt, headline, isLate, lookOf, multaOfApelacion } from "./tramiteMeta"
 
 type Entry = Omit<TimelineEntry, "id"> & { at: number }
+
+/** The shortest information a citizen can add to their own report. Mirrors the server (NOTA_MIN_CITIZEN). */
+const INFO_MIN = 10
 
 /**
  * One of the citizen's own records, read from top to bottom: what happens now, the facts, what they
@@ -39,7 +44,9 @@ export function TramiteDetail({
   const format = useFormatter()
   const lockText = useLockText()
   const shell = useShell()
+  const addNota = useAddNota()
   const { me } = useGobMe()
+  const notas = useNotas(item.kind, item.raw.id)
 
   const look = lookOf(item)
   const money = (n: number) => `${format.number(n)} ₽`
@@ -61,13 +68,14 @@ export function TramiteDetail({
   if (item.kind === "multa") {
     const m: TramiteMulta = item.raw
     const late = isLate(m)
+    const due = dueAt(m)
     const appeal = apelacionOfMulta(items, m)
     title = m.reason
     bodyLabel = t("facts")
     body = m.reason
     facts = [
       { label: t("amount"), value: money(m.amount) },
-      m.paidAt ? { label: t("paid"), value: day(m.paidAt) } : { label: t("due"), value: day(dueAt(m)) },
+      m.paidAt ? { label: t("paid"), value: day(m.paidAt) } : { label: t("due"), value: due ? day(due) : t("noDue") },
       { label: t("issued"), value: day(m.createdAt) },
     ]
     // `withFineStatus` already marked an unpaid fine under appeal; a paid one keeps `paid` but still waits on its appeal.
@@ -81,7 +89,9 @@ export function TramiteDetail({
             ? t("next.multaCancelled")
             : late
               ? t("next.multaLate")
-              : t("next.multaPending", { date: day(dueAt(m)) })
+              : due
+                ? t("next.multaPending", { date: day(due) })
+                : t("next.multaPendingNoDue")
     entries.push({ at: Date.parse(m.createdAt), when: stamp(m.createdAt), who: gov, text: t("log.multaIssued") })
     if (m.paidAt) entries.push({ at: Date.parse(m.paidAt), when: stamp(m.paidAt), who: you, text: t("log.multaPaid") })
     if (appeal) {
@@ -154,6 +164,61 @@ export function TramiteDetail({
     ]
     next = t(`next.denuncia.${d.status}`)
     entries.push({ at: Date.parse(d.createdAt), when: stamp(d.createdAt), who: you, text: t("log.denunciaFiled") })
+    // Only the reporter sees their own list, so every report here is theirs. Both actions end with the report: a closed one offers neither.
+    const reportOpen = d.status === "pending" || d.status === "reviewing"
+    if (reportOpen) {
+      const lock = citizenLock(me, { offline: shell.offline, money: true })
+      actions.push({
+        key: "info",
+        lock,
+        node: (describedBy) => (
+          <Button
+            disabled={lock.off}
+            aria-describedby={describedBy}
+            onClick={() =>
+              shell.openDialog((close) => (
+                <WrittenNoteDialog
+                  kicker={t("info.kicker", { code: d.code })}
+                  title={t("info.title")}
+                  intro={t("info.intro")}
+                  label={t("info.label")}
+                  placeholder={t("info.placeholder")}
+                  okLabel={t("info.ok")}
+                  min={INFO_MIN}
+                  shortText={t("info.short", { min: INFO_MIN })}
+                  failedText={(e) => userMessageFrom(e, t("info.failed"))}
+                  onSubmit={async (text) => {
+                    await addNota.mutateAsync({ kind: "denuncia", id: d.id, text })
+                    shell.flash(t("flash.infoAdded"))
+                  }}
+                  onClose={close}
+                />
+              ))
+            }
+          >
+            {t("actions.addInfo")}
+          </Button>
+        ),
+      })
+      actions.push({
+        key: "withdraw",
+        lock,
+        node: (describedBy) => (
+          <Button
+            tone="dan"
+            disabled={lock.off}
+            aria-describedby={describedBy}
+            onClick={() =>
+              shell.openDialog((close) => (
+                <WithdrawDialog code={d.code} id={d.id} onClose={close} onDone={() => shell.flash(t("flash.withdrawn", { code: d.code }))} />
+              ))
+            }
+          >
+            {t("actions.withdraw")}
+          </Button>
+        ),
+      })
+    }
     if (d.resolvedAt) entries.push({ at: Date.parse(d.resolvedAt), when: stamp(d.resolvedAt), who: gov, text: t("log.denunciaClosed", { status: ts(d.status) }) })
   } else {
     const a: TramiteApelacion = item.raw
@@ -180,6 +245,11 @@ export function TramiteDetail({
       const l = lookOf(row)
       links.push({ code: m.code, title: m.reason, ink: l.ink, status: ts(l.statusKey), tone: l.tone, open: () => onSelect(m.code) })
     }
+  }
+
+  // Notes join the log in time order. A citizen's own are «Tú»; an officer's diligencia carries the officer's name.
+  for (const n of notas.data ?? []) {
+    entries.push({ at: Date.parse(n.createdAt as string), when: stamp(n.createdAt), who: n.byCitizen ? you : n.author.username, text: <span className="whitespace-pre-line">{n.text}</span> })
   }
 
   const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))
@@ -248,5 +318,29 @@ export function TramiteDetail({
         <Timeline entries={log} />
       </Section>
     </DetailPane>
+  )
+}
+
+/** Confirm withdrawing one's own report. It closes the report for good (no undo), so the dialog says so. */
+function WithdrawDialog({ code, id, onClose, onDone }: { code: string; id: number; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("boletin.sede.tramites.withdraw")
+  const withdraw = useWithdrawDenuncia()
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    try {
+      await withdraw.mutateAsync(id)
+      onDone()
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog kicker={t("kicker", { code })} title={t("title")} intro={t("intro")} okLabel={t("ok")} okTone="dan" busy={withdraw.isPending} blockError={error} onOk={() => void submit()} onClose={onClose}>
+      <p className="mut">{t("body")}</p>
+    </Dialog>
   )
 }

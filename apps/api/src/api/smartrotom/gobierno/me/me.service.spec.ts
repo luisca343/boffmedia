@@ -163,7 +163,71 @@ describe('MeService.tramites', () => {
       expect(m).not.toHaveProperty('issuedBy');
       expect(m).not.toHaveProperty('denunciaId');
     }
+    expect(out.multas.map((m) => m.overdue)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
     expect(out.apelaciones).toHaveLength(1);
     expect(out.apelaciones[0].multaCode).toBe('MUL-3');
+  });
+
+  it('derives overdue from expiresAt: past due and unappealed only', async () => {
+    const fine = (id: number, over: Record<string, unknown>) => ({
+      id,
+      code: `MUL-${id}`,
+      playerUuid: UUID,
+      amount: 100,
+      status: 'pending',
+      reason: 'r',
+      paidAt: null,
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() - DAY),
+      ...over,
+    });
+    const { service } = build({
+      fines: [
+        fine(1, {}),
+        fine(2, { expiresAt: new Date(Date.now() + DAY) }),
+        fine(3, { expiresAt: null }),
+        fine(4, {}),
+        fine(5, { status: 'paid', paidAt: new Date() }),
+        fine(6, {}),
+      ],
+      appeals: [
+        {
+          id: 71,
+          code: 'APE-2',
+          multaId: 4,
+          status: 'pending',
+          grounds: 'g',
+          decision: null,
+          createdAt: new Date(),
+          resolvedAt: null,
+        },
+        {
+          id: 72,
+          code: 'APE-3',
+          multaId: 6,
+          status: 'overturned',
+          grounds: 'g',
+          decision: 'no',
+          createdAt: new Date(),
+          resolvedAt: new Date(),
+        },
+      ],
+    });
+    const out = await service.tramites(user([]));
+    // Only an OPEN appeal (pending/reviewing) lifts «Vencida»; a decided one does not.
+    expect(out.multas.map((m) => m.overdue)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(out.multas[2].expiresAt).toBeNull();
   });
 });

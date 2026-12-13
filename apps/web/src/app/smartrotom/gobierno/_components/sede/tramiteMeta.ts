@@ -1,12 +1,9 @@
 import type { Tone } from "../boletin"
-import { PAY_DAYS } from "../../_utils/cases"
 import type { TramiteApelacion, TramiteDenuncia, TramiteMulta } from "../../_types"
 import type { TramiteItem } from "../../_hooks/useTramites"
 
 // What the citizen's Mis trámites needs to say about a record, as data: which status word and tone,
 // which department ink, and when a fine is due. No React, no copy: the screens turn keys into text.
-
-const DAY_MS = 86_400_000
 
 /** Department inks, the same hexes the kit uses for its code colours. */
 export const INK = { hacienda: "#1D6B47", seguridad: "#2B5599", justicia: "#862F4E" } as const
@@ -14,14 +11,20 @@ export const INK = { hacienda: "#1D6B47", seguridad: "#2B5599", justicia: "#862F
 export type TramiteKind = TramiteItem["kind"]
 export type TramiteGroup = "multas" | "denuncias"
 
-/** A fine's payment deadline: the payment window after it was issued (the same rule the server applies). */
-export function dueAt(m: Pick<TramiteMulta, "createdAt">): Date {
-  return new Date(Date.parse(m.createdAt) + PAY_DAYS * DAY_MS)
+/**
+ * A fine's payment deadline, as the server stored it (issue + 7 days). Fines issued before due
+ * dates existed have none: they show no deadline and are never late.
+ */
+export function dueAt(m: Pick<TramiteMulta, "expiresAt">): Date | null {
+  if (!m.expiresAt) return null
+  const ms = Date.parse(m.expiresAt)
+  return Number.isNaN(ms) ? null : new Date(ms)
 }
 
-/** Whether an unpaid, un-appealed fine is past its deadline. */
-export function isLate(m: Pick<TramiteMulta, "status" | "createdAt">, now: number = Date.now()): boolean {
-  return m.status === "pending" && now > dueAt(m).getTime()
+/** Whether an unpaid, un-appealed fine is past its deadline. No deadline, never late. */
+export function isLate(m: Pick<TramiteMulta, "status" | "expiresAt">, now: number = Date.now()): boolean {
+  const due = dueAt(m)
+  return m.status === "pending" && due !== null && now > due.getTime()
 }
 
 /** A fine the citizen can pay: pending. Under appeal (`appealed`, derived by `withFineStatus`) it waits for the decision. */

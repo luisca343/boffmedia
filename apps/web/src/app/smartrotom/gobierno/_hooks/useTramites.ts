@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import type { TramiteApelacion, TramiteDenuncia, TramiteMulta, Tramites } from "../_types"
 import { withFineStatus } from "../_utils/appeal"
+import { isLate } from "../_components/sede/tramiteMeta"
 import { useTramitesQuery } from "./queries"
 
 export type TramiteItem =
@@ -16,8 +17,8 @@ export const isToPay = (m: Pick<TramiteMulta, "status">) => m.status === "pendin
 const stamp = (value: unknown) => (typeof value === "string" ? value : "")
 const byNewest = (a: TramiteItem, b: TramiteItem) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
 
-/** One list: fines to pay first, then everything else, newest first inside each group. */
-export function toTramiteItems(data: Tramites | undefined): TramiteItem[] {
+/** One list: fines to pay first (overdue ones on top), then everything else, newest first inside each group. */
+export function toTramiteItems(data: Tramites | undefined, now: number = Date.now()): TramiteItem[] {
   if (!data) return []
   const appealOf = new Map(data.apelaciones.map((a) => [a.multaId, a.status]))
   const multas = data.multas.map((m) => withFineStatus(m, appealOf.get(m.id)))
@@ -26,7 +27,8 @@ export function toTramiteItems(data: Tramites | undefined): TramiteItem[] {
     ...data.denuncias.map((raw): TramiteItem => ({ key: `denuncia:${raw.id}`, kind: "denuncia", code: raw.code, status: raw.status, createdAt: stamp(raw.createdAt), toAct: false, raw })),
     ...data.apelaciones.map((raw): TramiteItem => ({ key: `apelacion:${raw.id}`, kind: "apelacion", code: raw.code, status: raw.status, createdAt: stamp(raw.createdAt), toAct: false, raw })),
   ]
-  const toAct = items.filter((i) => i.toAct).sort(byNewest)
+  const overdue = (i: TramiteItem) => i.kind === "multa" && isLate(i.raw, now)
+  const toAct = items.filter((i) => i.toAct).sort((a, b) => Number(overdue(b)) - Number(overdue(a)) || byNewest(a, b))
   const rest = items.filter((i) => !i.toAct).sort(byNewest)
   return [...toAct, ...rest]
 }

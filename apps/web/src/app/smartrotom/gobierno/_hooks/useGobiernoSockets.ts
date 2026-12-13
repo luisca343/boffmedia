@@ -64,6 +64,7 @@ export function subscribeGobierno(
     invalidate(gobKeys.expedientes({}))
     invalidate(gobKeys.multas({}))
     invalidate(gobKeys.apelaciones({}))
+    invalidate(gobKeys.bell)
     own()
   }
 
@@ -109,6 +110,15 @@ export function subscribeGobierno(
         invalidate(gobKeys.multas({}))
         invalidate(gobKeys.apelaciones({}))
         own()
+      },
+    ],
+    // A notice reached this player: the bell, and whatever the notice is about (a fine, a report, the balance).
+    [
+      "notification:new",
+      () => {
+        invalidate(gobKeys.bell)
+        invalidate(gobKeys.tramites)
+        invalidate(gobKeys.me)
       },
     ],
     // Events emitted while the tab was offline are gone, so a reconnect refetches

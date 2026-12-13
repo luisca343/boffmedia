@@ -67,10 +67,14 @@ function build() {
     listMultas: jest.fn(async () => ({ items: [], total: 0 })),
     createMulta: jest.fn().mockRejectedValue(new Error(REACHED)),
     updateMulta: jest.fn().mockRejectedValue(new Error(REACHED)),
+    appealedMultaIds: jest.fn(async () => new Set<number>()),
+    lastReminderAt: jest.fn(async (): Promise<Date | null> => null),
+    appendTimelineNote: jest.fn(async () => undefined),
   };
   const people = { findUsernames: jest.fn(async () => new Map()) };
   const auditoria = { log: jest.fn(async () => undefined) };
   const sockets = { emit: jest.fn() };
+  const notices = { notify: jest.fn() };
 
   const service = new HaciendaService(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -79,8 +83,17 @@ function build() {
     auditoria as any,
     treasury as any,
     sockets as any,
+    notices as any,
   );
-  return { service, treasury, repo, balance: () => balance, multa };
+  return {
+    service,
+    treasury,
+    repo,
+    auditoria,
+    notices,
+    balance: () => balance,
+    multa,
+  };
 }
 
 describe('HaciendaService.payMulta', () => {
@@ -308,5 +321,76 @@ describe('HaciendaService — rank rules', () => {
       roles: [USER_ROLES.GOBIERNO],
     });
     expect(repo.listMultas).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('HaciendaService — due dates (RF-37)', () => {
+  it('createMulta stores expiresAt seven days after issue and notices the player', async () => {
+    const { service, repo, notices, multa } = build();
+    repo.createMulta.mockReset();
+    repo.createMulta.mockResolvedValue({ ...multa, id: 7 } as never);
+    const before = Date.now();
+    await service.createMulta(
+      { playerUuid: PLAYER, amount: 100, reason: 'x' } as any,
+      { serverAuthed: false, mcUuid: OFFICER },
+    );
+    const sent = (repo.createMulta.mock.calls[0] as any[])[0].expiresAt as Date;
+    const week = 7 * 24 * 60 * 60 * 1000;
+    expect(sent.getTime()).toBeGreaterThanOrEqual(before + week);
+    expect(sent.getTime()).toBeLessThanOrEqual(Date.now() + week);
+    expect(notices.notify).toHaveBeenCalledWith(
+      PLAYER,
+      expect.objectContaining({ link: expect.stringContaining('?id=') }),
+    );
+  });
+
+  it('a pending fine past its due date is overdue; appealed or undated ones are not', async () => {
+    const past = new Date(Date.now() - 1000);
+    const a = build();
+    (a.multa as any).expiresAt = past;
+    expect((await a.service.getMulta(7)).overdue).toBe(true);
+
+    const b = build();
+    (b.multa as any).expiresAt = past;
+    b.repo.appealedMultaIds.mockResolvedValue(new Set([7]));
+    expect((await b.service.getMulta(7)).overdue).toBe(false);
+
+    const c = build();
+    expect((await c.service.getMulta(7)).overdue).toBe(false);
+  });
+});
+
+describe('HaciendaService.remindMulta (RF-38)', () => {
+  it('records the reminder, a timeline line and a notice to the player', async () => {
+    const { service, repo, auditoria, notices } = build();
+    await service.remindMulta(7, OFFICER);
+    expect(auditoria.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'remind', target: 'multa M-7' }),
+    );
+    expect(repo.appendTimelineNote).toHaveBeenCalledWith(
+      7,
+      OFFICER,
+      'Recordatorio de pago enviado',
+    );
+    expect(notices.notify).toHaveBeenCalledWith(PLAYER, expect.anything());
+  });
+
+  it('is refused within one hour of the last reminder and allowed after', async () => {
+    const { service, repo, notices } = build();
+    repo.lastReminderAt.mockResolvedValue(new Date(Date.now() - 30 * 60_000));
+    await expect(service.remindMulta(7, OFFICER)).rejects.toThrow(
+      'within the last hour',
+    );
+    expect(notices.notify).not.toHaveBeenCalled();
+    repo.lastReminderAt.mockResolvedValue(new Date(Date.now() - 61 * 60_000));
+    await expect(service.remindMulta(7, OFFICER)).resolves.toBeDefined();
+  });
+
+  it('is refused once the fine is no longer pending', async () => {
+    const { service, multa } = build();
+    multa.status = 'paid';
+    await expect(service.remindMulta(7, OFFICER)).rejects.toThrow(
+      'already paid',
+    );
   });
 });

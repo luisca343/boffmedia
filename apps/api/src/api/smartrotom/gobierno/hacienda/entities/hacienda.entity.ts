@@ -32,6 +32,19 @@ export class GobiernoMultaEntity {
   @ApiPropertyOptional({ nullable: true })
   paidAt?: Date | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Pay-by date (issue + 7 days). Null on fines issued before due dates existed',
+  })
+  expiresAt?: Date | null;
+
+  @ApiProperty({
+    description:
+      'Derived, never stored: unpaid, not appealed and past its due date',
+  })
+  overdue: boolean;
+
   @ApiProperty()
   createdAt: Date;
 

@@ -123,7 +123,7 @@ export class SeguridadRepository {
     id: number,
     status: 'resolved' | 'dismissed',
     resolution: string,
-    resolvedByUuid: string,
+    resolvedByUuid: string | null,
   ): Promise<GobiernoDenuncia> {
     await this.db
       .update(gobiernoDenuncias)

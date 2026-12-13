@@ -369,6 +369,10 @@ export type TramiteMulta = {
   reason: string
   createdAt: string
   paidAt?: string | null
+  /** Pay-by date; null on fines issued before due dates existed (those never expire). */
+  expiresAt?: string | null
+  /** Derived by the server: unpaid, past its due date and not appealed. */
+  overdue?: boolean
   canAppeal: boolean
   /** Why the fine cannot be appealed, when `canAppeal` is false. */
   appealWhy?: string
@@ -435,4 +439,16 @@ export type Case = {
   /** ISO timestamp the record was created, for ordering and the waiting time. */
   createdAt: string
   raw: Denuncia | Multa | Apelacion | Subasta | Buscado | Expediente
+}
+
+/** One note on a case: a citizen's added information or an officer's diligencia. */
+export type CasoNota = {
+  id: number
+  caseKind: string
+  caseId: number
+  author: PlayerRef
+  /** True when the author is the case's citizen (information added), false for an officer's diligencia. */
+  byCitizen: boolean
+  text: string
+  createdAt: string
 }

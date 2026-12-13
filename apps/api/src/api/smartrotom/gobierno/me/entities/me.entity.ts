@@ -63,6 +63,14 @@ export class GobiernoTramiteMultaEntity {
   @ApiPropertyOptional({ type: Date, nullable: true })
   paidAt?: Date | null;
 
+  @ApiPropertyOptional({ type: Date, nullable: true })
+  expiresAt?: Date | null;
+
+  @ApiProperty({
+    description: 'Derived: unpaid, past its due date and not appealed',
+  })
+  overdue: boolean;
+
   @ApiProperty()
   canAppeal: boolean;
 

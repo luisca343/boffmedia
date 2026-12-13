@@ -14,6 +14,10 @@ import { AuditoriaService } from '../_shared/auditoria.service';
 import { GobiernoSocketsService } from '../_shared/gobierno-sockets.service';
 import { GOB_NEEDS, GOB_RULES, officerOf, rankWhy } from '../_shared/ranks';
 import { TreasuryService } from '../_shared/treasury.service';
+import {
+  GobiernoNoticesService,
+  noticeLink,
+} from '../_shared/gobierno-notices.service';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
 import { resolvePageSize } from '../_shared/dto/paged-query.dto';
@@ -48,6 +52,7 @@ export class JusticiaService {
     private readonly treasuryService: TreasuryService,
     @Inject(forwardRef(() => GobiernoSocketsService))
     private readonly gobiernoSocketsService: GobiernoSocketsService,
+    private readonly noticesService: GobiernoNoticesService,
   ) {}
 
   // ==================== EXPEDIENTES ====================
@@ -418,6 +423,17 @@ export class JusticiaService {
       action: 'resolve',
       target: `apelación ${existing.code} (${dto.outcome})`,
       dep: 'justicia',
+    });
+    await this.noticesService.notify(existing.playerUuid, {
+      title:
+        dto.outcome === 'overturned'
+          ? 'Tu apelación se ha estimado'
+          : 'Tu apelación se ha desestimado',
+      body:
+        dto.outcome === 'overturned'
+          ? `La apelación ${existing.code} prospera: la multa queda anulada${refundTxId ? ' y se te ha devuelto el importe' : ''}.`
+          : `La apelación ${existing.code} no prospera: la multa se mantiene.`,
+      link: noticeLink.tramite(existing.code),
     });
     return this.getApelacion(id);
   }

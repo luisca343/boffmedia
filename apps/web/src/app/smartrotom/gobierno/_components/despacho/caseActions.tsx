@@ -9,6 +9,8 @@ import { userMessageFrom } from "@/services/boffAPI"
 import {
   gobKeys,
   useAddExpedienteEvento,
+  useAddNota,
+  useAuditoria,
   useCancelMulta,
   useCloseExpediente,
   useCreateBuscado,
@@ -16,6 +18,7 @@ import {
   useCreateMulta,
   useResolveApelacion,
   useResolveDenuncia,
+  useRemindMulta,
   useReviewDenuncia,
   useTesoreria,
 } from "../../_hooks/queries"
@@ -24,7 +27,7 @@ import type { Apelacion, Case, Ciudadano, Denuncia, Multa, Paged } from "../../_
 import { hrefOf } from "../../_utils/boletinNav"
 import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
 import { gate, type Lock } from "../../_utils/locks"
-import { AreaField, Dialog, InfoField, MoneyField, PersonField, SegField, TextField, type ButtonTone } from "../boletin"
+import { AreaField, Dialog, InfoField, MoneyField, WrittenNoteDialog, PersonField, SegField, TextField, type ButtonTone } from "../boletin"
 import { useLockText, useShell } from "../shell/ShellContext"
 
 /** The Normativa's fine cap and the shortest written reasons the server accepts. Mirrors GOB_RULES. */
@@ -33,6 +36,8 @@ const MIN_FINE_REASON = 6
 const MIN_WANTED_OFFENSE = 6
 const MIN_VOID_REASON = 6
 const MIN_NOTE = 6
+/** A reminder for one fine is allowed once an hour (the server refuses sooner). */
+const REMIND_COOLDOWN_MS = 3_600_000
 const MIN_DECISION = 10
 const MIN_CONCLUSION = 10
 const MIN_FILE_TITLE = 6
@@ -70,6 +75,11 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
   const shell = useShell()
   const { me, uuid } = useGobMe()
   const review = useReviewDenuncia()
+  const addNota = useAddNota()
+  const remind = useRemindMulta()
+  // The reminder cooldown is read from the case's own audit rows (same query CaseDetail reads), so the
+  // button stays locked with its reason after a reload as well as right after sending.
+  const audit = useAuditoria({ ref: c.code, pageSize: 50 })
   const closed = t("closedNote")
 
   // Every officer action files or moves something, so it is locked offline (RF-04) unless it only navigates.
@@ -116,6 +126,26 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
   } else if (c.kind === "multa") {
     const m = c.raw as Multa
     if (m.status === "pending") {
+      const lastRemind = (audit.data?.items ?? [])
+        .filter((a) => a.action === "remind")
+        .reduce((latest, a) => Math.max(latest, Date.parse(a.createdAt as unknown as string) || 0), 0)
+      const waitMin = Math.ceil((lastRemind + REMIND_COOLDOWN_MS - Date.now()) / 60_000)
+      const cooling = lastRemind > 0 && waitMin > 0 ? t("locks.reminded", { minutes: waitMin }) : null
+      actions.push(
+        make(
+          "remind",
+          t("actions.remind"),
+          lockFor("recordar", { state: cooling }),
+          () => {
+            void remind
+              .mutateAsync(m.id)
+              .then(() => shell.flash(tf("reminded", { code: m.code, name: m.player.username })))
+              .catch((e) => shell.flash(userMessageFrom(e, tf("remindFailed"))))
+          },
+          undefined,
+          remind.isPending,
+        ),
+      )
       actions.push(make("void", t("actions.voidFine"), lockFor("anularMulta"), () => shell.openDialog((close) => <VoidFineDialog multa={m} onClose={close} />), "dan"))
     } else {
       note = m.status === "appealed" ? t("notes.multaAppealed") : m.status === "paid" ? t("notes.multaPaid") : null
@@ -142,6 +172,37 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
     const e = c.raw as { id: number; code: string }
     actions.push(make("closeFile", t("actions.closeFile"), lockFor("cerrarCaso"), () => shell.openDialog((close) => <CloseFileDialog code={e.code} id={e.id} onClose={close} />), "pri"))
     actions.push(make("note", t("actions.addNote"), lockFor("nota"), () => shell.openDialog((close) => <NoteDialog code={e.code} id={e.id} onClose={close} />), "qui"))
+  }
+
+  // A diligencia can be added to any case but an expediente (its own diligencias are its events above)
+  // and an aviso (no source until a later slice).
+  if (c.kind !== "expediente" && c.kind !== "aviso") {
+    actions.push(
+      make(
+        "diligencia",
+        t("actions.addNote"),
+        lockFor("nota"),
+        () =>
+          shell.openDialog((close) => (
+            <WrittenNoteDialog
+              kicker={t("diligencia.kicker", { code: c.code })}
+              title={t("diligencia.title")}
+              intro={t("diligencia.intro")}
+              label={t("diligencia.label")}
+              okLabel={t("diligencia.ok")}
+              min={MIN_NOTE}
+              shortText={t("diligencia.short", { min: MIN_NOTE })}
+              failedText={(e) => userMessageFrom(e, t("diligencia.failed"))}
+              onSubmit={async (text) => {
+                await addNota.mutateAsync({ kind: c.kind, id: c.id, text })
+                shell.flash(tf("noteAdded", { code: c.code }))
+              }}
+              onClose={close}
+            />
+          )),
+        "qui",
+      ),
+    )
   }
 
   if (actions.length === 0 && !note) note = t("notes.none")

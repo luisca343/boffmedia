@@ -132,6 +132,20 @@ export class SeguridadController {
     return this.seguridadService.resolveDenuncia(id, dto, officer);
   }
 
+  // Open to any signed-in reporter: ownership is checked in the service (403 for anyone else).
+  @Post('denuncias/:id/withdraw')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Withdraw your own open denuncia' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoDenunciaEntity })
+  async withdrawDenuncia(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() reporter: string,
+  ): Promise<GobiernoDenunciaEntity> {
+    return this.seguridadService.withdrawDenuncia(id, reporter);
+  }
+
   @Delete('denuncias/:id')
   @UseGuards(JwtAuthGuard, GobRankGuard)
   @GobRank('cerrarCaso')

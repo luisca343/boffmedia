@@ -6,11 +6,17 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { ForbiddenError } from '@/common/errors/domain-error';
 import { Logger } from 'nestjs-pino';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import { GobiernoSocketsService } from '../_shared/gobierno-sockets.service';
 import { TreasuryService } from '../_shared/treasury.service';
+import {
+  GobiernoNoticesService,
+  noticeLink,
+} from '../_shared/gobierno-notices.service';
 import { officerOf } from '../_shared/ranks';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
@@ -40,6 +46,8 @@ import {
   GobiernoBitacoraEntity,
 } from './entities/seguridad.entity';
 
+export const DENUNCIA_WITHDRAWN = 'Retirada por quien la presentó';
+
 @Injectable()
 export class SeguridadService {
   constructor(
@@ -50,6 +58,7 @@ export class SeguridadService {
     private readonly treasuryService: TreasuryService,
     @Inject(forwardRef(() => GobiernoSocketsService))
     private readonly gobiernoSocketsService: GobiernoSocketsService,
+    private readonly noticesService: GobiernoNoticesService,
   ) {}
 
   // ==================== DENUNCIAS ====================
@@ -151,6 +160,14 @@ export class SeguridadService {
       target: `denuncia ${existing.code}`,
       dep: 'seguridad',
     });
+    // Only the reporter hears of it; the reported player is never told a report exists.
+    if (dto.status === 'reviewing' && existing.status !== 'reviewing') {
+      await this.noticesService.notify(existing.reporterUuid, {
+        title: 'Tu denuncia está en revisión',
+        body: `Un agente ha empezado a revisar la denuncia ${existing.code}.`,
+        link: noticeLink.tramite(existing.code),
+      });
+    }
     return this.getDenuncia(id);
   }
 
@@ -180,6 +197,52 @@ export class SeguridadService {
       dep: 'seguridad',
     });
     // Emit socket event so gobierno staff UIs refresh without F5
+    this.gobiernoSocketsService.emit({
+      type: 'denuncia:resolved',
+      denunciaId: id,
+    });
+    await this.noticesService.notify(existing.reporterUuid, {
+      title:
+        dto.status === 'resolved'
+          ? 'Tu denuncia se ha resuelto'
+          : 'Tu denuncia se ha archivado',
+      body: `La denuncia ${existing.code} ha sido ${dto.status === 'resolved' ? 'resuelta' : 'archivada'}. Consulta la resolución en Mis trámites.`,
+      link: noticeLink.tramite(existing.code),
+    });
+    return this.getDenuncia(id);
+  }
+
+  /** The reporter takes their own report back while it is still open. */
+  async withdrawDenuncia(
+    id: number,
+    reporterUuid: string,
+  ): Promise<GobiernoDenunciaEntity> {
+    const existing = await this.seguridadRepository.findDenuncia(id);
+    if (!existing) throw new NotFoundException(`Denuncia ${id} not found`);
+    if (existing.reporterUuid !== reporterUuid) {
+      throw new ForbiddenError(
+        ApiErrorCode.ACTOR_NOT_SELF,
+        'Only the reporter can withdraw a report',
+      );
+    }
+    if (existing.status !== 'pending' && existing.status !== 'reviewing') {
+      throw new BadRequestException({
+        message: `Denuncia ${existing.code} is already ${existing.status}`,
+        userMessage: 'Esta denuncia ya está cerrada.',
+      });
+    }
+    await this.seguridadRepository.resolveDenuncia(
+      id,
+      'dismissed',
+      DENUNCIA_WITHDRAWN,
+      null,
+    );
+    await this.auditoriaService.log({
+      actorUuid: reporterUuid,
+      action: 'withdraw',
+      target: `denuncia ${existing.code}`,
+      dep: 'seguridad',
+    });
     this.gobiernoSocketsService.emit({
       type: 'denuncia:resolved',
       denunciaId: id,
@@ -277,6 +340,13 @@ export class SeguridadService {
       action: 'create',
       target: `buscado ${b.code}`,
       dep: 'seguridad',
+    });
+    // The order is public in Se busca, so the person it names hears of it too; the notice never
+    // says who filed the report behind it.
+    await this.noticesService.notify(b.playerUuid, {
+      title: 'Hay una orden de búsqueda en tu contra',
+      body: `Se ha publicado la orden ${b.code}. Revisa tus trámites o habla con un agente.`,
+      link: noticeLink.portada,
     });
     return this.getBuscado(b.id);
   }
