@@ -261,14 +261,12 @@ export function usePassportData(
   const read = <T,>(query: UseQueryResult<T>): Source<T> => (visitor ? gated(query, profile) : source(query))
 
   return {
-    // TODO(SL1-T05): the cast goes once @boffmedia/shared carries titleKey + classLadder.
-    profile: source(profile as unknown as UseQueryResult<Passport>),
+    profile: source(profile),
     stats: read(stats),
     team: read(team),
     achievements: read(achievements),
     logros: read(logros),
-    // TODO(SL1-T05/SL2-T07): the cast goes once @boffmedia/shared carries battles + ranking.
-    season: read(season as unknown as UseQueryResult<Season>),
+    season: read(season),
     ledger: source(ledger, visitor),
   }
 }

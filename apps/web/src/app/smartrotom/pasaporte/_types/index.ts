@@ -1,6 +1,9 @@
 import type {
+  PasaporteClassRungEntity,
   PasaporteLogroEntity,
   PasaporteProfileEntity,
+  PasaporteRankingRowEntity,
+  PasaporteSeasonBattleEntity,
   PasaporteSeasonEntity,
   PasaporteStandingEntity,
 } from "@boffmedia/shared"
@@ -19,72 +22,30 @@ export type {
   PasaporteStandingEntity as Standing,
 } from "@boffmedia/shared"
 
-/** The five trainer classes, weakest first. The API's own keys: the web never re-derives them. */
-export type ClassKey = "novato" | "entrenador" | "veterano" | "elite" | "maestro"
-
-/** One rung of the class ladder as the profile payload ships it (`min` = completion %). */
-export interface ClassRung {
-  key: ClassKey
-  min: number
-}
+/**
+ * The profile payload. `titleKey` and `classLadder` come from the API's one class table: the
+ * class thresholds live ONLY there, and nothing on the web hard-codes them.
+ */
+export type Passport = PasaporteProfileEntity
 
 /**
- * The profile payload. `titleKey` and `classLadder` are additive fields the API grew for this
- * redesign; the generated entity does not carry them until `pnpm generate:shared` runs
- * (task SL1-T05), so they are added here by intersection. The class thresholds live ONLY in the
- * API's `classLadder` — nothing on the web hard-codes them.
- *
- * TODO(SL1-T05): once @boffmedia/shared is regenerated this collapses to
- * `export type { PasaporteProfileEntity as Passport } from "@boffmedia/shared"`.
+ * The five trainer classes, weakest first. The API's own keys (the generated enum's values as
+ * plain strings, so a literal like "elite" type-checks): the web never re-derives them.
  */
-export type Passport = PasaporteProfileEntity & {
-  titleKey: ClassKey
-  classLadder: ClassRung[]
-}
+export type ClassKey = `${PasaporteClassRungEntity["key"]}`
+
+/** One rung of the class ladder as the profile ships it (`min` = completion %). */
+export type ClassRung = Omit<PasaporteClassRungEntity, "key"> & { key: ClassKey }
 
 /**
- * One battle of the season as `GET season/:uuid` ships it (newest first, at most 100).
- * `delta` is the exact LP change (near the 0 floor a win can be less than +20); `lpAfter`
- * the cumulative LP right after it.
- *
- * TODO(SL1-T05/SL2-T07): collapses to `PasaporteSeasonBattleEntity as SeasonBattle` once
- * @boffmedia/shared is regenerated.
+ * The season payload. `battles` come newest first, at most 100: `delta` is the exact LP change
+ * (near the 0 floor a win can be less than +20) and `lpAfter` the LP right after it. `ranking` is
+ * the server-wide board window (top 8, plus the trainer and a neighbour each side), with no uuid:
+ * `isTrainer` marks the row of the trainer whose book this is.
  */
-export interface SeasonBattle {
-  replayId: number
-  win: boolean
-  opponent: string | null
-  createdAt: string | null
-  delta: number
-  lpAfter: number
-}
-
-/**
- * One row of the server-wide season board window (top 8, plus the trainer and a neighbour each
- * side). No uuid: `isTrainer` marks the row of the trainer whose book this is.
- *
- * TODO(SL1-T05/SL2-T07): collapses to `PasaporteRankingRowEntity as RankingRow` once regenerated.
- */
-export interface RankingRow {
-  position: number
-  username: string
-  tierKey: PasaporteStandingEntity["tierKey"]
-  tier: string
-  lp: number
-  wins: number
-  losses: number
-  isTrainer: boolean
-}
-
-/**
- * The season payload: the generated entity plus the two fields SL2 added.
- *
- * TODO(SL1-T05/SL2-T07): collapses to `PasaporteSeasonEntity as Season` once regenerated.
- */
-export type Season = PasaporteSeasonEntity & {
-  battles: SeasonBattle[]
-  ranking: RankingRow[]
-}
+export type Season = PasaporteSeasonEntity
+export type SeasonBattle = PasaporteSeasonBattleEntity
+export type RankingRow = PasaporteRankingRowEntity
 
 /** The four medal metals. The enum's own type, so it can never fall out of step with it. */
 export type LogroTier = PasaporteLogroEntity["tier"]
