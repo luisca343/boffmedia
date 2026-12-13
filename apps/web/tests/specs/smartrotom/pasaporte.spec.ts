@@ -4,9 +4,9 @@ import { apiOk, mockGet } from "../../helpers/api"
 const uuid = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"
 const token = "passport-test-token"
 
-test.use({ locale: "es-ES" })
+test.use({ locale: "es-ES", viewport: { width: 1440, height: 810 } })
 
-test("recovers the official card after a stale session and shows the portrait without statistics", async ({ page }) => {
+test("recovers the passport after a stale session, opens the book and reads the identity and the card", async ({ page }) => {
   await mockGet(page, "**/smartrotom/pokemon/sprites/manifest", apiOk({ sprites: {} }))
   await mockGet(page, "**/api/auth/csrf", { csrfToken: "test-csrf" })
   let refreshed = false
@@ -40,11 +40,28 @@ test("recovers the official card after a stale session and shows the portrait wi
   }))
 
   await page.goto("/smartrotom/pasaporte")
-  const chapters = page.getByRole("navigation", { name: "Capítulos" })
-  await chapters.getByRole("button", { name: /Identidad/ }).click()
+
+  // The closed cover shows the holder's name once the stale session has been refreshed.
+  const book = page.getByRole("region", { name: "Pasaporte de Trainer" })
+  await expect(book).toBeVisible()
+  await expect(book.getByText("Trainer", { exact: true }).filter({ visible: true }).first()).toBeVisible()
+  expect(refreshed).toBe(true)
+
+  // Right arrow opens the book on the Índice; key 2 jumps to Identidad.
+  const bar = book.getByRole("list", { name: "Capítulos" })
+  await page.keyboard.press("ArrowRight")
+  await expect(bar.getByRole("button", { name: "Índice" })).toHaveAttribute("aria-current", "true")
+  await page.keyboard.press("2")
+  await expect(bar.getByRole("button", { name: "Identidad" })).toHaveAttribute("aria-current", "true")
+
+  // The portrait loads; the statistics failed (503), so the chapter says so and offers a retry.
   const portrait = page.getByAltText("Fotografía del titular").filter({ visible: true }).first()
   await expect(portrait).toHaveJSProperty("naturalWidth", 16)
-  await chapters.getByRole("button", { name: /Carné Oficial/ }).click()
-  await expect(page.getByText("TR-12345", { exact: true }).filter({ visible: true })).toBeVisible()
-  expect(refreshed).toBe(true)
+  await expect(page.getByRole("alert").filter({ hasText: "No se ha podido leer este capítulo" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("button", { name: "Volver a intentar" })).toBeVisible()
+
+  // The card is the right leaf of Identidad on a spread, and the next sheet on a narrower layout.
+  const trainerId = page.getByText("TR-12345", { exact: true }).filter({ visible: true })
+  if ((await trainerId.count()) === 0) await page.keyboard.press("ArrowRight")
+  await expect(trainerId).toBeVisible()
 })

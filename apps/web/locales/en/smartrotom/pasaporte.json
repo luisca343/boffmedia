@@ -2,12 +2,12 @@
   "pasaporte": {
     "cover": {
       "subtitle": "Pixelmon Trainer · Official Registry",
-      "complete": "{pct}% COMPLETE",
-      "hint": "OPEN · DRAG THE CORNER",
-      "id": "ID",
-      "region": "Region",
-      "rank": "Rank",
-      "government": "Government of Teras"
+      "complete": "{pct}% complete",
+      "government": "Government of Teras",
+      "title": "Passport",
+      "unissued": "Not issued",
+      "footer": "TRS · Region of {region}",
+      "footerBare": "TRS"
     },
     "backCover": {
       "property": "— PROPERTY OF THE TRAINER —",
@@ -17,33 +17,36 @@
       "indice": "Index",
       "identidad": "Identity",
       "carne": "Trainer Card",
-      "equipo": "Current Team",
+      "equipo": "Team",
       "medallas": "Badges",
       "competiciones": "Competitions",
       "temporada": "Season",
       "logros": "Achievements",
       "insignias": "Badge",
       "bitacora": "Travel Log",
-      "cronica": "Chronicle"
+      "cronica": "Chronicle",
+      "short": {
+        "competiciones": "Comp."
+      }
     },
     "indice": {
-      "eyebrow": "Contents",
-      "title": "Index"
+      "heading": "Contents",
+      "complete": "Passport complete",
+      "maxClass": "top class",
+      "nextClass": "{name} at {at}%",
+      "summary": "{done} of {total} logros sealed · {class} class · {next}",
+      "summaryBare": "{class} class · {next}",
+      "notes": {
+        "milestones": "{count, plural, one {# milestone} other {# milestones}}",
+        "noBattles": "No battles",
+        "noSeason": "No season",
+        "ofTotal": "{done} of {total}",
+        "offline": "Offline",
+        "pokemon": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+        "stamps": "{count, plural, one {# stamp} other {# stamps}}"
+      }
     },
     "identidad": {
-      "eyebrow": "Identity",
-      "title": "Player Data",
-      "sectionMovement": "Movement Details",
-      "stat": {
-        "playtime": "Playtime",
-        "playtimeSub": "On the server",
-        "wins": "Wins",
-        "winsSub": "Enemies defeated",
-        "deaths": "Deaths",
-        "deathsSub": "Times defeated",
-        "distance": "Distance",
-        "distanceSub": "On foot, by sea and mount"
-      },
       "movement": {
         "walk": "On foot",
         "sprint": "Sprinting",
@@ -51,41 +54,59 @@
         "boat": "By boat",
         "swim": "Swimming",
         "jump": "Jumps"
-      }
+      },
+      "heading": "Holder",
+      "classLine": "Class · {name}",
+      "toNext": "{pct}% · {name} at {at}%",
+      "topClass": "{pct}% · top class",
+      "classes": {
+        "novato": "Rookie",
+        "entrenador": "Trainer",
+        "veterano": "Veteran trainer",
+        "elite": "Elite trainer",
+        "maestro": "Pokémon master"
+      },
+      "figures": {
+        "playtime": "Play time",
+        "playtimeShort": "Time",
+        "defeated": "Enemies defeated",
+        "defeatedShort": "Defeated",
+        "falls": "Falls",
+        "fallsSub": "Times defeated",
+        "distance": "Distance travelled",
+        "distanceShort": "Distance"
+      },
+      "km": "{value} km",
+      "playtime": "{h} h {m} min",
+      "ladderTitle": "Class ladder",
+      "ladderNote": "By your completion %",
+      "movementTitle": "How you move"
     },
     "carne": {
-      "loadError": "The official trainer card could not be loaded.",
-      "retry": "Try again",
-      "eyebrow": "Identity Document · Visa",
-      "title": "Official Trainer Card",
-      "bandAuthority": "GOBIERNO DE TERAS · BORDER OFFICE",
-      "bandCardTitle": "TRAINER CARD · TRAINER ID",
-      "classA": "CLASS A",
       "field": {
-        "name": "Name",
-        "docNumber": "Document No.",
         "region": "Region",
         "class": "Class",
         "issued": "Issued",
         "expires": "Expires",
         "hours": "Hours",
-        "rank": "Rank"
+        "holder": "Holder",
+        "number": "Trainer no.",
+        "medals": "Medals"
       },
-      "scanAria": "Scan the card code",
       "verified": "VERIFIED",
-      "scan": "SCAN",
-      "inspectPrompt": "Activate Inspection Mode (key I) to scan the code",
-      "verifiedToast": "✓ Code verified · GOB·TERAS · Trainer in good standing",
-      "footer": "Official document of Gobierno de Teras. Press <key>I</key> to activate <mode>Inspection Mode</mode> and scan the verification code."
+      "heading": "Trainer card",
+      "cardTitle": "Trainer card",
+      "authorityShort": "Government of Teras",
+      "authorityLong": "Border control",
+      "badge": "TRS",
+      "hoursValue": "{h} h",
+      "qrLabel": "QR code",
+      "qrAlt": "Card QR code carrying your trainer number",
+      "copy": "Copy trainer number",
+      "copied": "Copied",
+      "note": "The QR code carries your trainer number. With the UV lamp on, the card is verified."
     },
     "equipo": {
-      "eyebrow": "Team",
-      "eyebrowCount": "Team · {count}",
-      "title": "Current Team",
-      "empty": {
-        "title": "No active team",
-        "sub": "This trainer has not registered a team yet."
-      },
       "stats": {
         "hp": "HP",
         "atk": "Atk",
@@ -93,58 +114,40 @@
         "spa": "SpA",
         "spd": "SpD",
         "spe": "Spe"
+      },
+      "heading": "Team",
+      "note": "Read from the game when the passport opens.",
+      "ficha": {
+        "ability": "Ability",
+        "item": "Item",
+        "noItem": "No item",
+        "moves": "Moves",
+        "stats": "Stats"
       }
     },
     "medallas": {
-      "eyebrow": "Trainer Progress",
-      "title": "Badges",
-      "empty": {
-        "title": "No circuit registered",
-        "sub": "There are no gyms open in your region yet."
-      },
-      "badgesEarned": "Badges earned",
-      "badgesCount": "{done} of {total, plural, one {# badge} other {# badges}}",
-      "noCircuit": "No circuit",
-      "unsealedToast": "You haven't earned this badge yet",
-      "circuitBar": "{name}: {pct}%"
-    },
-    "competiciones": {
-      "eyebrow": "Leagues & Battle Frontier",
-      "title": "Competitions",
-      "empty": {
-        "title": "No competitions",
-        "sub": "Teras' competitive circuit has not opened its doors yet."
-      },
-      "intro": "The great challenges of Teras' competitive circuit. Every victory leaves its mark.",
-      "locked": "Locked"
+      "noCircuit": "No circuit"
     },
     "temporada": {
-      "eyebrow": "Competitive Ranking",
-      "title": "Season Seal",
-      "empty": {
-        "title": "No active season",
-        "sub": "The seal will be stamped when the next cycle begins."
-      },
-      "notFought": {
-        "title": "You haven't battled this season yet",
-        "sub": "{name} · ends {date}"
-      },
       "seasonLine": "Season {number} · ends {date}",
       "progressTo": "Progress to {name}",
-      "maxRank": "Maximum rank reached",
-      "nextRankAria": "Progress to next rank",
-      "remaining": "You still need <b>{n} LP</b>",
-      "atTop": "You're at the top of the ladder",
-      "streak": "current streak {n, plural, one {# win} other {# wins}}",
-      "box": {
-        "lp": "League Points",
+      "cifrasHeading": "Season figures",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "lpOf": "{lp} / {target} LP",
+      "missing": "{lp} LP to go · about {wins, plural, one {# win} other {# wins}}",
+      "top": "You are at the top of the ladder",
+      "rule": "Each win adds {win} LP and each loss takes points away.",
+      "onlyRanked": "Only ranked battles of this season count.",
+      "cells": {
+        "lp": "League points",
         "peak": "Peak {n}",
         "wins": "Wins",
         "losses": "{n, plural, one {# loss} other {# losses}}",
-        "winRate": "Win Rate",
-        "matches": "{n, plural, one {# match} other {# matches}}",
-        "regionalRank": "Regional Ranking",
-        "battles": "{n, plural, one {# battle} other {# battles}}"
+        "rate": "Win rate",
+        "battles": "{n, plural, one {# battle} other {# battles}}",
+        "position": "Season standing",
+        "positionSub": "Season ranking",
+        "streak": "Current streak"
       }
     },
     "logros": {
@@ -159,88 +162,69 @@
       "pointsSub": "of {total} possible · {own}/{all} {all, plural, one {achievement} other {achievements}}",
       "categoryProgress": "Progress by category",
       "categoryBar": "{category}: {done} of {total}",
-      "rarest": "Rarest achievement",
+      "rarest": "The rarest",
       "unlockedToast": "{name} · Unlocked · {date}",
       "progressToast": "{name} · In progress · {progress}/{target}",
-      "collectionBar": "{name}: {progress} of {target}"
+      "collectionBar": "{name}: {progress} of {target}",
+      "heading": "Logro points",
+      "pointsLine": "points of {possible} possible · {done} of {total} logros sealed",
+      "byCategory": "By category",
+      "highlights": "Highlights",
+      "latest": "Latest sealed",
+      "noneYet": "You have not sealed any logro yet.",
+      "rarityLine": "{label} · {pct}% of trainers",
+      "register": "Logro register",
+      "sealedOn": "✓ {date}"
     },
     "bitacora": {
-      "eyebrow": "Stamps · Entries and Visas",
-      "title": "Travel Log",
-      "empty": {
-        "title": "No stamps yet",
-        "sub": "Travel the regions and earn badges to stamp your travel log."
-      },
       "legend": {
-        "viaje": "Entry / Visa",
+        "viaje": "Travel",
         "gimnasio": "Gym",
-        "liga": "League",
-        "evento": "Event"
+        "liga": "League and Frontier",
+        "evento": "Logro"
       },
       "countFull": "{count, plural, one {# stamp} other {# stamps}}",
-      "countPartial": "{shown} of {count, plural, one {# stamp} other {# stamps}}",
       "stamp": {
         "gymBare": "GYM",
         "gymWithSub": "GYM · {sub}",
         "leagueChampion": "LEAGUE · CHAMPION",
         "leagueWithSub": "LEAGUE · {sub}",
         "visado": "VISA · ENTRY"
-      }
+      },
+      "slip": {
+        "originLogro": "Stamped when you earned this seal in the achievements record.",
+        "originTaxi": "First arrival by taxi · fare {fare} ₽. Later visits are not stamped again.",
+        "openFicha": "Open the record"
+      },
+      "heading": "Stamps and visas"
     },
     "cronica": {
-      "eyebrow": "Timeline · Milestones",
-      "title": "Trainer Chronicle",
-      "empty": {
-        "title": "No milestones yet",
-        "sub": "Your story will be written as you progress."
-      },
       "arrival": {
         "title": "Arrival in Teras",
         "desc": "First registered in {region}. The adventure begins."
-      }
-    },
-    "badgePage": {
-      "obtained": "Obtained · {date}",
-      "watchReplay": "Watch Replay",
-      "team": "Winning team",
-      "teamCount": "{count} Pokémon",
-      "seal": {
-        "line1": "SEAL",
-        "line2": "VALID"
-      }
+      },
+      "heading": "Timeline"
     },
     "replayModal": {
       "title": "Replay · {name}",
-      "loading": "Loading the replay"
+      "loading": "Loading the replay",
+      "eyebrow": "Replay",
+      "error": {
+        "title": "The replay could not be opened",
+        "body": "The replay is not available or the player failed. You can try again."
+      }
     },
     "passportPhoto": {
       "missing": "No<br></br>photo",
       "alt": "Photograph of the holder"
     },
-    "controls": {
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "goToPage": "Go to page {n}"
-    },
-    "chapterRail": {
-      "nav": "Chapters"
-    },
     "book": {
-      "inspectToast": "Inspection Mode activated · document verified",
-      "emptyTitle": "No passport",
-      "emptySub": "Link your Minecraft account so Gobierno de Teras can issue your document."
+      "region": "Passport of {name}",
+      "regionPlain": "Passport"
     },
     "modal": {
       "close": "Close",
       "dialog": "Dialog"
-    },
-    "holoStamp": {
-      "seal": "SEAL",
-      "valid": "VALID"
-    },
-    "verifyBadge": {
-      "verified": "VERIFIED",
-      "subtitle": "Gobierno de Teras · Border Control"
     },
     "waxSeal": {
       "unsealed": "{alt} (not sealed)"
@@ -263,11 +247,156 @@
       "common": "Common"
     },
     "common": {
-      "level": "Lv.{level}"
+      "level": "Lv.{level}",
+      "percent": "{pct}%"
     },
-    "topBar": {
-      "government": "<b>Government</b> of Teras",
-      "document": "Passport"
+    "folio": "{n} · {chapter}",
+    "bar": {
+      "prev": "Previous leaf",
+      "next": "Next leaf",
+      "cover": "Cover",
+      "backCover": "Back cover",
+      "readout": "{chapter} · {n} of {m}",
+      "sheet": "Sheet {n} of {m}",
+      "chapters": "Chapters",
+      "chaptersButton": "Open the chapter list",
+      "menu": "Settings and shortcuts",
+      "offline": "Offline",
+      "offlineTitle": "No connection to the game"
+    },
+    "lamp": {
+      "on": "UV lamp",
+      "off": "Turn the lamp off",
+      "short": "UV",
+      "banner": "UV lamp on · security marks in view",
+      "announceOn": "UV lamp on: security marks in view",
+      "announceOff": "UV lamp off"
+    },
+    "menu": {
+      "title": "Settings and shortcuts",
+      "reduceMotion": "Reduce motion",
+      "goCover": "Close on the cover",
+      "goBack": "Go to the back cover",
+      "keys": {
+        "title": "Keyboard shortcuts",
+        "turn": "Turn the page",
+        "chapter": "Go to a chapter",
+        "to": "to",
+        "ends": "Cover and back cover",
+        "home": "Home",
+        "end": "End",
+        "lamp": "UV lamp",
+        "close": "Close a panel"
+      }
+    },
+    "sheets": {
+      "ficha": "Record",
+      "mon": "Pokémon record",
+      "monEyebrow": "Current team",
+      "stamp": "Stamp details"
+    },
+    "slip": {
+      "label": "Stamp details",
+      "close": "Close the details",
+      "open": "Open the passport",
+      "drag": "Or drag the corner of the cover",
+      "error": {
+        "title": "The passport could not be read",
+        "hint": "If it keeps failing, rejoin the server."
+      },
+      "loading": "Reading the registry…",
+      "noPassport": {
+        "title": "You have no passport yet",
+        "body": "It is issued the first time this player joins Teras."
+      }
+    },
+    "states": {
+      "loading": "Reading the Teras registry…",
+      "blank": "Blank page",
+      "retry": "Try again",
+      "error": {
+        "title": "This chapter could not be read",
+        "body": "The Teras registry did not answer. Your data is safe; nothing was lost."
+      },
+      "offline": {
+        "title": "No connection to the game",
+        "body": "The team is read from the Minecraft server and it is not answering. The rest of the passport is still available."
+      },
+      "empty": {
+        "equipo": {
+          "title": "No active team",
+          "body": "This trainer has not registered a team yet."
+        },
+        "noSeason": {
+          "title": "No season under way",
+          "body": "When the next season starts, your rank will appear here."
+        },
+        "firstBattle": {
+          "title": "No battle fought this season yet",
+          "body": "Your rank and your figures will appear after the first battle."
+        },
+        "bitacora": {
+          "title": "No stamps yet",
+          "body": "Travel the regions and win badges to stamp your travel log."
+        },
+        "cronica": {
+          "title": "No milestones yet",
+          "body": "Your chronicle starts with your arrival; every badge and title will be added here."
+        },
+        "fallback": {
+          "title": "Nothing to show yet",
+          "body": "This chapter fills in as you go."
+        }
+      }
+    },
+    "steps": {
+      "title": "Next steps",
+      "circuit": "{circuit} circuit · {done} of {total}",
+      "circuitLast": "Last seal of the {circuit} circuit · {done} of {total}",
+      "classSub": "At {at}% completion",
+      "empty": "Nothing left to do: everything is sealed.",
+      "firstSub": "{name} · ends {date}",
+      "firstTitle": "Your first battle of the season",
+      "rankSub": "Season {n} · {lp} LP to go",
+      "rankSubBare": "{lp} LP to go",
+      "rankTitle": "Reach {name}"
+    },
+    "uv": {
+      "verified": "Verified · {date} · GOB·TERAS"
+    },
+    "sellos": {
+      "medalsHeading": "Gym medals",
+      "compHeading": "Leagues and Battle Frontier",
+      "sealed": "Sealed",
+      "total": "{done} of {total}",
+      "circuit": "{name} circuit",
+      "ligas": "Leagues",
+      "frente": "Battle Frontier",
+      "groupCount": "{done} of {total}",
+      "cont": "{title} (cont.)",
+      "unsealed": "Not sealed",
+      "ariaDone": "{name}, earned on {date}",
+      "ariaPending": "{name}, not sealed"
+    },
+    "ficha": {
+      "kind": {
+        "gym": "Gym · {sub}",
+        "gymBare": "Gym",
+        "liga": "League · {sub}",
+        "ligaBare": "League",
+        "frente": "Battle Frontier",
+        "logro": "Logro · {category}"
+      },
+      "sealedOn": "Sealed on {date}",
+      "pendingSeal": "Not sealed yet",
+      "points": "+{n} pts",
+      "rarityOf": "of trainers have it",
+      "progress": "Progress",
+      "missing": "{n} to go",
+      "teamTitle": "Winning team",
+      "replay": "Watch the replay",
+      "noReplay": "This logro keeps no replay.",
+      "pendingNote": "It is sealed once you complete it."
     }
   }
 }

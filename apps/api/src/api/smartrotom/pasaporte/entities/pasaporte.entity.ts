@@ -4,6 +4,17 @@ import { SEASON_LADDER } from '@/_db/schema/SmartRotomPasaporte';
 
 const TIER_KEYS = SEASON_LADDER.map((r) => r.key);
 
+const CLASS_KEYS = ['novato', 'entrenador', 'veterano', 'elite', 'maestro'];
+
+export class PasaporteClassRungEntity {
+  @ApiProperty({ enum: CLASS_KEYS, example: 'veterano' }) key: string;
+  @ApiProperty({
+    example: 40,
+    description: 'Minimum completionPct (inclusive) for this class.',
+  })
+  min: number;
+}
+
 export class PasaporteProfileEntity {
   @ApiProperty() uuid: string;
   @ApiProperty({ example: 'Luisca' }) username: string;
@@ -36,9 +47,24 @@ export class PasaporteProfileEntity {
   @ApiProperty({
     example: 'Entrenador Veterano',
     description:
-      'Derived from completionPct: 90+ / 70+ / 40+ / 15+ / else Novato.',
+      'Kept for compatibility (Spanish display string). Derived from completionPct via the class ladder; clients should render from titleKey.',
   })
   title: string;
+
+  @ApiProperty({
+    enum: CLASS_KEYS,
+    example: 'veterano',
+    description:
+      'Class key matching title; the highest rung with min <= completionPct.',
+  })
+  titleKey: string;
+
+  @ApiProperty({
+    type: [PasaporteClassRungEntity],
+    description:
+      'Class thresholds, ascending by min. Single source for clients; never duplicate it.',
+  })
+  classLadder: PasaporteClassRungEntity[];
 
   @ApiProperty({
     example: 42,

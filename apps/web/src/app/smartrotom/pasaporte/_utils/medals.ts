@@ -1,5 +1,6 @@
 import type { useTranslations } from "next-intl"
-import type { UserAchievement } from "@boffmedia/shared"
+import type { PasaporteLogroEntity, UserAchievement } from "@boffmedia/shared"
+import type { LogroTier } from "../_types"
 import type { ExtendedPokemonW } from "@/types/dto/pc-pokemon.dto"
 import { ASSET, staticAsset } from "@/lib/assets"
 
@@ -24,6 +25,27 @@ export function isGym(achievement: UserAchievement): boolean {
 export function isCompetition(achievement: UserAchievement): boolean {
   const category = fold(achievement.category)
   return category === "ligas" || category === "frente batalla"
+}
+
+export function isLiga(achievement: UserAchievement): boolean {
+  return fold(achievement.category) === "ligas"
+}
+
+export function isFrente(achievement: UserAchievement): boolean {
+  return fold(achievement.category) === "frente batalla"
+}
+
+/**
+ * The chapter whose list holds an achievement's ficha: gyms in Medallas, leagues and the
+ * Frente de Batalla in Competiciones, everything else in Logros.
+ */
+export function chapterOfAchievement(
+  achievement: Pick<UserAchievement, "category">,
+): "medallas" | "competiciones" | "logros" {
+  const category = fold(achievement.category)
+  if (category === "gimnasios") return "medallas"
+  if (category === "ligas" || category === "frente batalla") return "competiciones"
+  return "logros"
 }
 
 /** `completed` is 0/1 from the API, never a boolean. */
@@ -118,4 +140,63 @@ export function moveName(move: unknown): string | null {
     return typeof name === "string" ? name : null
   }
   return null
+}
+
+/**
+ * Everything one ficha page prints, joined by id from the two reads that describe the same row:
+ * `/achievement/get-achievements` (the date, the team, the replay) and `/pasaporte/logros`
+ * (points, tier, rarity, progress). Either side may be missing; at least one must be given.
+ */
+export interface Ficha {
+  id: string
+  name: string
+  description: string
+  category: string
+  subcategory: string | null
+  icon: string | null
+  done: boolean
+  completedAt: string | null
+  points: number | null
+  tier: LogroTier | null
+  /** Share of trainers who have it, in percent. */
+  rarity: number | null
+  progress: number
+  target: number
+  /** What is still missing: `target - progress`, never below 0. */
+  missing: number
+  team: ExtendedPokemonW[]
+  /** The achievement's own replay transcript, when it recorded one. */
+  replay: string | null
+}
+
+export function fichaOf(
+  achievement: UserAchievement | null | undefined,
+  logro: PasaporteLogroEntity | null | undefined,
+): Ficha | null {
+  const base = achievement ?? logro
+  if (!base) return null
+
+  const done = !!(achievement?.completed ?? logro?.completed)
+  const target = logro && logro.target > 0 ? logro.target : 1
+  const progress = logro ? Math.max(0, logro.progress) : done ? 1 : 0
+  const completedAt = achievement?.completedAt ?? logro?.completedAt ?? null
+
+  return {
+    id: base.id,
+    name: base.name,
+    description: base.description ?? "",
+    category: base.category ?? "",
+    subcategory: base.subcategory ?? null,
+    icon: base.icon ?? null,
+    done,
+    completedAt: completedAt ? String(completedAt) : null,
+    points: logro ? logro.points : null,
+    tier: logro ? logro.tier : null,
+    rarity: logro ? logro.rarity : null,
+    progress,
+    target,
+    missing: Math.max(0, target - progress),
+    team: parseTeam(achievement?.team),
+    replay: achievement?.replay?.trim() ? achievement.replay : null,
+  }
 }

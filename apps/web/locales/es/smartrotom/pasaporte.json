@@ -2,12 +2,12 @@
   "pasaporte": {
     "cover": {
       "subtitle": "Entrenador Pixelmon · Registro Oficial",
-      "complete": "{pct}% COMPLETO",
-      "hint": "ABRIR · ARRASTRA LA ESQUINA",
-      "id": "ID",
-      "region": "Región",
-      "rank": "Rango",
-      "government": "Gobierno de Teras"
+      "complete": "{pct} % completo",
+      "government": "Gobierno de Teras",
+      "title": "Pasaporte",
+      "unissued": "Sin emitir",
+      "footer": "TRS · Región de {region}",
+      "footerBare": "TRS"
     },
     "backCover": {
       "property": "— PROPIEDAD DEL ENTRENADOR —",
@@ -17,33 +17,36 @@
       "indice": "Índice",
       "identidad": "Identidad",
       "carne": "Carné Oficial",
-      "equipo": "Equipo Actual",
+      "equipo": "Equipo",
       "medallas": "Medallas",
       "competiciones": "Competiciones",
       "temporada": "Temporada",
       "logros": "Logros",
       "insignias": "Insignias",
       "bitacora": "Bitácora",
-      "cronica": "Crónica"
+      "cronica": "Crónica",
+      "short": {
+        "competiciones": "Compet."
+      }
     },
     "indice": {
-      "eyebrow": "Contenido",
-      "title": "Índice"
+      "heading": "Índice",
+      "complete": "Pasaporte completo",
+      "maxClass": "clase máxima",
+      "nextClass": "{name} al {at} %",
+      "summary": "{done} de {total} logros sellados · clase {class} · {next}",
+      "summaryBare": "Clase {class} · {next}",
+      "notes": {
+        "milestones": "{count, plural, one {# hito} other {# hitos}}",
+        "noBattles": "Sin combates",
+        "noSeason": "Sin temporada",
+        "ofTotal": "{done} de {total}",
+        "offline": "Sin conexión",
+        "pokemon": "{count, plural, one {# Pokémon} other {# Pokémon}}",
+        "stamps": "{count, plural, one {# sello} other {# sellos}}"
+      }
     },
     "identidad": {
-      "eyebrow": "Identidad",
-      "title": "Datos del Jugador",
-      "sectionMovement": "Detalles de Movimiento",
-      "stat": {
-        "playtime": "Tiempo de juego",
-        "playtimeSub": "En el servidor",
-        "wins": "Victorias",
-        "winsSub": "Enemigos derrotados",
-        "deaths": "Caídas",
-        "deathsSub": "Veces derrotado",
-        "distance": "Distancia",
-        "distanceSub": "A pie, mar y montura"
-      },
       "movement": {
         "walk": "A pie",
         "sprint": "Esprintando",
@@ -51,41 +54,59 @@
         "boat": "En bote",
         "swim": "Nadando",
         "jump": "Saltos"
-      }
+      },
+      "heading": "Titular",
+      "classLine": "Clase · {name}",
+      "toNext": "{pct} % · {name} al {at} %",
+      "topClass": "{pct} % · clase máxima",
+      "classes": {
+        "novato": "Novato",
+        "entrenador": "Entrenador",
+        "veterano": "Entrenador veterano",
+        "elite": "Entrenador de élite",
+        "maestro": "Maestro Pokémon"
+      },
+      "figures": {
+        "playtime": "Tiempo de juego",
+        "playtimeShort": "Tiempo",
+        "defeated": "Enemigos derrotados",
+        "defeatedShort": "Derrotados",
+        "falls": "Caídas",
+        "fallsSub": "Veces derrotado",
+        "distance": "Distancia recorrida",
+        "distanceShort": "Distancia"
+      },
+      "km": "{value} km",
+      "playtime": "{h} h {m} min",
+      "ladderTitle": "Escalera de clases",
+      "ladderNote": "Según tu % de completado",
+      "movementTitle": "Cómo te mueves"
     },
     "carne": {
-      "loadError": "No se ha podido cargar el carné oficial.",
-      "retry": "Volver a intentar",
-      "eyebrow": "Documento de Identidad · Visado",
-      "title": "Carné Oficial",
-      "bandAuthority": "GOBIERNO DE TERAS · DIRECCIÓN DE FRONTERAS",
-      "bandCardTitle": "CARNÉ DE ENTRENADOR · TRAINER ID",
-      "classA": "CLASE A",
       "field": {
-        "name": "Nombre · Name",
-        "docNumber": "N.º documento",
         "region": "Región",
         "class": "Clase",
         "issued": "Emitido",
         "expires": "Caduca",
         "hours": "Horas",
-        "rank": "Rango"
+        "holder": "Titular",
+        "number": "N.º de entrenador",
+        "medals": "Medallas"
       },
-      "scanAria": "Escanear el código del carné",
       "verified": "VERIFICADO",
-      "scan": "ESCANEAR",
-      "inspectPrompt": "Activa el Modo Inspección (tecla I) para escanear el código",
-      "verifiedToast": "✓ Código verificado · GOB·TERAS · Entrenador en regla",
-      "footer": "Documento oficial del Gobierno de Teras. Pulsa <key>I</key> para activar el <mode>Modo Inspección</mode> y escanear el código de verificación."
+      "heading": "Carné de entrenador",
+      "cardTitle": "Carné de entrenador",
+      "authorityShort": "Gobierno de Teras",
+      "authorityLong": "Control de fronteras",
+      "badge": "TRS",
+      "hoursValue": "{h} h",
+      "qrLabel": "Código QR",
+      "qrAlt": "Código QR del carné con tu número de entrenador",
+      "copy": "Copiar número de entrenador",
+      "copied": "Copiado",
+      "note": "El código QR lleva tu número de entrenador. Con la lámpara UV encendida, el carné se verifica."
     },
     "equipo": {
-      "eyebrow": "Compañeros",
-      "eyebrowCount": "Compañeros · {count}",
-      "title": "Equipo Actual",
-      "empty": {
-        "title": "Sin equipo activo",
-        "sub": "Este entrenador aún no ha registrado un equipo."
-      },
       "stats": {
         "hp": "PS",
         "atk": "At",
@@ -93,58 +114,40 @@
         "spa": "AtS",
         "spd": "DefS",
         "spe": "Vel"
+      },
+      "heading": "Equipo",
+      "note": "Leído del juego al abrir el pasaporte.",
+      "ficha": {
+        "ability": "Habilidad",
+        "item": "Objeto",
+        "noItem": "Sin objeto",
+        "moves": "Movimientos",
+        "stats": "Estadísticas"
       }
     },
     "medallas": {
-      "eyebrow": "Progreso del Entrenador",
-      "title": "Medallas",
-      "empty": {
-        "title": "Sin circuito registrado",
-        "sub": "Todavía no hay gimnasios abiertos en tu región."
-      },
-      "badgesEarned": "Insignias obtenidas",
-      "badgesCount": "{done} de {total, plural, one {# insignia} other {# insignias}}",
-      "noCircuit": "Sin circuito",
-      "unsealedToast": "Aún no has sellado esta medalla",
-      "circuitBar": "{name}: {pct}%"
-    },
-    "competiciones": {
-      "eyebrow": "Ligas & Frente Batalla",
-      "title": "Competiciones",
-      "empty": {
-        "title": "Sin competiciones",
-        "sub": "El circuito competitivo de Teras aún no ha abierto sus puertas."
-      },
-      "intro": "Los grandes desafíos del circuito competitivo de Teras. Cada victoria deja su sello.",
-      "locked": "Bloqueado"
+      "noCircuit": "Sin circuito"
     },
     "temporada": {
-      "eyebrow": "Ranking Competitivo",
-      "title": "Sello de Temporada",
-      "empty": {
-        "title": "No hay temporada activa",
-        "sub": "El sello se estampará cuando comience el próximo ciclo."
-      },
-      "notFought": {
-        "title": "Aún no has combatido esta temporada",
-        "sub": "{name} · termina {date}"
-      },
       "seasonLine": "Temporada {number} · termina {date}",
       "progressTo": "Progreso a {name}",
-      "maxRank": "Rango máximo alcanzado",
-      "nextRankAria": "Progreso al siguiente rango",
-      "remaining": "Te faltan <b>{n} LP</b>",
-      "atTop": "Estás en la cima de la escalera",
-      "streak": "racha actual {n, plural, one {# victoria} other {# victorias}}",
-      "box": {
-        "lp": "Puntos de Liga",
+      "cifrasHeading": "Cifras de la temporada",
+      "daysLeft": "{count, plural, one {queda # día} other {quedan # días}}",
+      "lpOf": "{lp} / {target} LP",
+      "missing": "Te faltan {lp} LP · unas {wins, plural, one {# victoria} other {# victorias}}",
+      "top": "Estás en la cima de la escalera",
+      "rule": "Cada victoria suma {win} LP y cada derrota resta puntos.",
+      "onlyRanked": "Solo cuentan los combates clasificatorios de esta temporada.",
+      "cells": {
+        "lp": "Puntos de liga",
         "peak": "Pico {n}",
         "wins": "Victorias",
         "losses": "{n, plural, one {# derrota} other {# derrotas}}",
-        "winRate": "Win Rate",
-        "matches": "{n, plural, one {# partida} other {# partidas}}",
-        "regionalRank": "Ranking Regional",
-        "battles": "{n, plural, one {# combate} other {# combates}}"
+        "rate": "Porcentaje",
+        "battles": "{n, plural, one {# combate} other {# combates}}",
+        "position": "Puesto en la temporada",
+        "positionSub": "Clasificación de la temporada",
+        "streak": "Racha actual"
       }
     },
     "logros": {
@@ -159,88 +162,69 @@
       "pointsSub": "de {total} posibles · {own}/{all} {all, plural, one {logro} other {logros}}",
       "categoryProgress": "Progreso por categoría",
       "categoryBar": "{category}: {done} de {total}",
-      "rarest": "Logro más raro",
+      "rarest": "El más raro",
       "unlockedToast": "{name} · Desbloqueado · {date}",
       "progressToast": "{name} · En progreso · {progress}/{target}",
-      "collectionBar": "{name}: {progress} de {target}"
+      "collectionBar": "{name}: {progress} de {target}",
+      "heading": "Puntos de logro",
+      "pointsLine": "puntos de {possible} posibles · {done} de {total} logros sellados",
+      "byCategory": "Por categoría",
+      "highlights": "Destacados",
+      "latest": "Últimos sellados",
+      "noneYet": "Todavía no has sellado ningún logro.",
+      "rarityLine": "{label} · {pct} % de los entrenadores",
+      "register": "Registro de logros",
+      "sealedOn": "✓ {date}"
     },
     "bitacora": {
-      "eyebrow": "Sellos · Entradas y Visados",
-      "title": "Bitácora de Viaje",
-      "empty": {
-        "title": "Sin sellos todavía",
-        "sub": "Viaja por las regiones y gana medallas para estampar tu bitácora."
-      },
       "legend": {
-        "viaje": "Entrada / Visado",
+        "viaje": "Viaje",
         "gimnasio": "Gimnasio",
-        "liga": "Liga",
-        "evento": "Evento"
+        "liga": "Liga y Frente",
+        "evento": "Logro"
       },
       "countFull": "{count, plural, one {# sello} other {# sellos}}",
-      "countPartial": "{shown} de {count, plural, one {# sello} other {# sellos}}",
       "stamp": {
         "gymBare": "GIMNASIO",
         "gymWithSub": "GIMNASIO · {sub}",
         "leagueChampion": "LIGA · CAMPEÓN",
         "leagueWithSub": "LIGA · {sub}",
         "visado": "VISADO · ENTRADA"
-      }
+      },
+      "slip": {
+        "originLogro": "Se estampó al conseguir este sello en el registro de logros.",
+        "originTaxi": "Primera llegada en taxi · tarifa {fare} ₽. Las visitas siguientes no vuelven a sellar.",
+        "openFicha": "Abrir la ficha"
+      },
+      "heading": "Sellos y visados"
     },
     "cronica": {
-      "eyebrow": "Línea de Tiempo · Hitos",
-      "title": "Crónica del Entrenador",
-      "empty": {
-        "title": "Aún sin hitos",
-        "sub": "Tu historia se escribirá a medida que avances."
-      },
       "arrival": {
         "title": "Llegada a Teras",
         "desc": "Primer registro en {region}. Comienza la aventura."
-      }
-    },
-    "badgePage": {
-      "obtained": "Obtenida · {date}",
-      "watchReplay": "Ver Repetición",
-      "team": "Equipo de la victoria",
-      "teamCount": "{count} Pokémon",
-      "seal": {
-        "line1": "SELLO",
-        "line2": "VÁLIDO"
-      }
+      },
+      "heading": "Línea de tiempo"
     },
     "replayModal": {
       "title": "Repetición · {name}",
-      "loading": "Cargando la repetición"
+      "loading": "Cargando la repetición",
+      "eyebrow": "Repetición",
+      "error": {
+        "title": "No se ha podido abrir la repetición",
+        "body": "La repetición no está disponible o el reproductor ha fallado. Puedes volver a intentarlo."
+      }
     },
     "passportPhoto": {
       "missing": "Sin<br></br>fotografía",
       "alt": "Fotografía del titular"
     },
-    "controls": {
-      "prevPage": "Página anterior",
-      "nextPage": "Página siguiente",
-      "goToPage": "Ir a la página {n}"
-    },
-    "chapterRail": {
-      "nav": "Capítulos"
-    },
     "book": {
-      "inspectToast": "Modo Inspección activado · documento verificado",
-      "emptyTitle": "Sin pasaporte",
-      "emptySub": "Vincula tu cuenta de Minecraft para que el Gobierno de Teras emita tu documento."
+      "region": "Pasaporte de {name}",
+      "regionPlain": "Pasaporte"
     },
     "modal": {
       "close": "Cerrar",
       "dialog": "Diálogo"
-    },
-    "holoStamp": {
-      "seal": "SELLO",
-      "valid": "VÁLIDO"
-    },
-    "verifyBadge": {
-      "verified": "VERIFICADO",
-      "subtitle": "Gobierno de Teras · Control de Fronteras"
     },
     "waxSeal": {
       "unsealed": "{alt} (sin sellar)"
@@ -263,11 +247,156 @@
       "common": "Común"
     },
     "common": {
-      "level": "Nv.{level}"
+      "level": "Nv.{level}",
+      "percent": "{pct} %"
     },
-    "topBar": {
-      "government": "<b>Gobierno</b> de Teras",
-      "document": "Pasaporte"
+    "folio": "{n} · {chapter}",
+    "bar": {
+      "prev": "Hoja anterior",
+      "next": "Hoja siguiente",
+      "cover": "Portada",
+      "backCover": "Contraportada",
+      "readout": "{chapter} · {n} de {m}",
+      "sheet": "Hoja {n} de {m}",
+      "chapters": "Capítulos",
+      "chaptersButton": "Abrir la lista de capítulos",
+      "menu": "Ajustes y atajos",
+      "offline": "Sin conexión",
+      "offlineTitle": "Sin conexión con el juego"
+    },
+    "lamp": {
+      "on": "Lámpara UV",
+      "off": "Apagar lámpara",
+      "short": "UV",
+      "banner": "Lámpara UV encendida · marcas de seguridad a la vista",
+      "announceOn": "Lámpara UV encendida: marcas de seguridad a la vista",
+      "announceOff": "Lámpara UV apagada"
+    },
+    "menu": {
+      "title": "Ajustes y atajos",
+      "reduceMotion": "Reducir movimiento",
+      "goCover": "Cerrar por la portada",
+      "goBack": "Ir a la contraportada",
+      "keys": {
+        "title": "Atajos de teclado",
+        "turn": "Pasar de hoja",
+        "chapter": "Ir a un capítulo",
+        "to": "a",
+        "ends": "Portada y contraportada",
+        "home": "Inicio",
+        "end": "Fin",
+        "lamp": "Lámpara UV",
+        "close": "Cerrar un panel"
+      }
+    },
+    "sheets": {
+      "ficha": "Ficha",
+      "mon": "Ficha del Pokémon",
+      "monEyebrow": "Equipo actual",
+      "stamp": "Detalle del sello"
+    },
+    "slip": {
+      "label": "Detalle del sello",
+      "close": "Cerrar el detalle",
+      "open": "Abrir el pasaporte",
+      "drag": "O arrastra la esquina de la portada",
+      "error": {
+        "title": "No se ha podido leer el pasaporte",
+        "hint": "Si sigue fallando, vuelve a entrar al servidor."
+      },
+      "loading": "Leyendo el registro…",
+      "noPassport": {
+        "title": "Aún no tienes pasaporte",
+        "body": "Se emite la primera vez que entras en Teras con este jugador."
+      }
+    },
+    "states": {
+      "loading": "Leyendo el registro de Teras…",
+      "blank": "Página en blanco",
+      "retry": "Volver a intentar",
+      "error": {
+        "title": "No se ha podido leer este capítulo",
+        "body": "El registro de Teras no ha respondido. Los datos siguen a salvo; no se ha perdido nada."
+      },
+      "offline": {
+        "title": "Sin conexión con el juego",
+        "body": "El equipo se lee del servidor de Minecraft y ahora no responde. El resto del pasaporte sigue disponible."
+      },
+      "empty": {
+        "equipo": {
+          "title": "Sin equipo activo",
+          "body": "Este entrenador aún no ha registrado un equipo."
+        },
+        "noSeason": {
+          "title": "Sin temporada en curso",
+          "body": "Cuando empiece la próxima temporada, aquí aparecerá tu rango."
+        },
+        "firstBattle": {
+          "title": "Aún no has combatido esta temporada",
+          "body": "Tu rango y tus cifras aparecerán después del primer combate."
+        },
+        "bitacora": {
+          "title": "Sin sellos todavía",
+          "body": "Viaja por las regiones y gana medallas para estampar tu bitácora."
+        },
+        "cronica": {
+          "title": "Sin hitos todavía",
+          "body": "Tu crónica empieza con tu llegada; cada medalla y cada título se añadirán aquí."
+        },
+        "fallback": {
+          "title": "Nada que mostrar todavía",
+          "body": "Este capítulo se llenará a medida que avances."
+        }
+      }
+    },
+    "steps": {
+      "title": "Próximos pasos",
+      "circuit": "Circuito de {circuit} · {done} de {total}",
+      "circuitLast": "Último sello del circuito de {circuit} · {done} de {total}",
+      "classSub": "Al {at} % de completado",
+      "empty": "No queda nada pendiente: lo tienes todo sellado.",
+      "firstSub": "{name} · termina el {date}",
+      "firstTitle": "Tu primer combate de la temporada",
+      "rankSub": "Temporada {n} · te faltan {lp} LP",
+      "rankSubBare": "Te faltan {lp} LP",
+      "rankTitle": "Subir a {name}"
+    },
+    "uv": {
+      "verified": "Verificado · {date} · GOB·TERAS"
+    },
+    "sellos": {
+      "medalsHeading": "Medallas de gimnasio",
+      "compHeading": "Ligas y Frente Batalla",
+      "sealed": "Selladas",
+      "total": "{done} de {total}",
+      "circuit": "Circuito de {name}",
+      "ligas": "Ligas",
+      "frente": "Frente Batalla",
+      "groupCount": "{done} de {total}",
+      "cont": "{title} (cont.)",
+      "unsealed": "Sin sellar",
+      "ariaDone": "{name}, obtenida el {date}",
+      "ariaPending": "{name}, sin sellar"
+    },
+    "ficha": {
+      "kind": {
+        "gym": "Gimnasio · {sub}",
+        "gymBare": "Gimnasio",
+        "liga": "Liga · {sub}",
+        "ligaBare": "Liga",
+        "frente": "Frente Batalla",
+        "logro": "Logro · {category}"
+      },
+      "sealedOn": "Sello del {date}",
+      "pendingSeal": "Sin sellar todavía",
+      "points": "+{n} pts",
+      "rarityOf": "de los entrenadores lo tienen",
+      "progress": "Progreso",
+      "missing": "Te faltan {n}",
+      "teamTitle": "Equipo ganador",
+      "replay": "Ver la repetición",
+      "noReplay": "Este logro no guarda repetición.",
+      "pendingNote": "Se sella cuando lo completes."
     }
   }
 }

@@ -1,4 +1,8 @@
-import type { PasaporteLogroEntity, PasaporteStandingEntity } from "@boffmedia/shared"
+import type {
+  PasaporteLogroEntity,
+  PasaporteProfileEntity,
+  PasaporteStandingEntity,
+} from "@boffmedia/shared"
 
 /**
  * The API's own shapes, re-exported under short local names. They are ALIASES, never
@@ -10,11 +14,33 @@ import type { PasaporteLogroEntity, PasaporteStandingEntity } from "@boffmedia/s
 export type {
   PasaporteLadderRungEntity as LadderRung,
   PasaporteLogroEntity as Logro,
-  PasaporteProfileEntity as Passport,
   PasaporteSeasonEntity as Season,
   PasaporteSeasonInfoEntity as SeasonInfo,
   PasaporteStandingEntity as Standing,
 } from "@boffmedia/shared"
+
+/** The five trainer classes, weakest first. The API's own keys: the web never re-derives them. */
+export type ClassKey = "novato" | "entrenador" | "veterano" | "elite" | "maestro"
+
+/** One rung of the class ladder as the profile payload ships it (`min` = completion %). */
+export interface ClassRung {
+  key: ClassKey
+  min: number
+}
+
+/**
+ * The profile payload. `titleKey` and `classLadder` are additive fields the API grew for this
+ * redesign; the generated entity does not carry them until `pnpm generate:shared` runs
+ * (task SL1-T05), so they are added here by intersection. The class thresholds live ONLY in the
+ * API's `classLadder` — nothing on the web hard-codes them.
+ *
+ * TODO(SL1-T05): once @boffmedia/shared is regenerated this collapses to
+ * `export type { PasaporteProfileEntity as Passport } from "@boffmedia/shared"`.
+ */
+export type Passport = PasaporteProfileEntity & {
+  titleKey: ClassKey
+  classLadder: ClassRung[]
+}
 
 /** The four medal metals. The enum's own type, so it can never fall out of step with it. */
 export type LogroTier = PasaporteLogroEntity["tier"]
@@ -24,24 +50,34 @@ export type StandingTier = PasaporteStandingEntity["tierKey"]
 
 // ── Everything below is DERIVED. The API owns none of it. ────────────────────
 
-/** The six security inks. A chapter picks one; every primitive inside it inherits the pair. */
-export type ChapterAccent = "oxblood" | "teal" | "plum" | "olive" | "info" | "gild"
+/** The nine security inks. A chapter picks one; every primitive inside it inherits the pair. */
+export type ChapterAccent =
+  | "oxblood"
+  | "teal"
+  | "plum"
+  | "olive"
+  | "info"
+  | "gild"
+  | "navy"
+  | "rust"
+  | "umber"
 
+/** The nine chapters, in binding order. The carné lives inside Identidad (its right leaf). */
 export type ChapterKey =
   | "indice"
   | "identidad"
-  | "carne"
   | "equipo"
   | "medallas"
   | "competiciones"
   | "temporada"
   | "logros"
-  | "insignias"
   | "bitacora"
   | "cronica"
 
 export interface Chapter {
   key: ChapterKey
+  /** The printed chapter number: "01" … "09". */
+  no: string
   /** Feed it to `chapterVars()` on the chapter's root; the pair cascades from there. */
   accent: ChapterAccent
   /**
@@ -50,23 +86,10 @@ export interface Chapter {
    * `text-ps-chapter-deep` — it needs the class spelled out.
    */
   deep: string
+  /** Literal class: the edge tab's fill (deep ink). */
   tab: string
-}
-
-/** One leaf of the book. The page list is built by the UI; this is the shape it builds. */
-export type PageKind = "cover" | "back" | "chapter" | "badge" | "pad"
-
-export interface PageDescriptor {
-  key: string
-  kind: PageKind
-  /** Absent on covers and on the blank verso that keeps spreads paired. */
-  chapter?: ChapterKey
-  accent: ChapterAccent
-  /** A stiff leaf — the covers. It does not take a folio numeral. */
-  hard?: boolean
-  folio?: string
-  /** Badge pages only: the achievement id the leaf is inked with. */
-  badgeId?: string
+  /** Literal class: the lit segment of the bottom bar (chapter ink). */
+  seg: string
 }
 
 export interface Rarity {
@@ -87,6 +110,10 @@ export interface TravelStamp {
   sub: string
   date: string
   kind: "gimnasio" | "viaje" | "liga" | "evento"
+  /** The achievement id behind an achievement stamp: the slip links to its ficha. */
+  ref?: string
+  /** The fare paid for a taxi stamp's first arrival (the slip prints it). */
+  fare?: number
   shape: "circle" | "oval" | "rect"
   /** Degrees. Deterministic in `id` — see the note in `_utils/bitacora.ts`. */
   rot: number
@@ -106,6 +133,10 @@ export interface Milestone {
   accent: ChapterAccent
   /** A crown moment: a league title, the Frente de Batalla, a platinum logro. */
   big?: boolean
+  /** The achievement id behind the entry: it jumps to that ficha. Absent on the arrival. */
+  ref?: string
+  /** Which chapter holds that ficha. */
+  refChapter?: "medallas" | "competiciones" | "logros"
 }
 
 /** A movement row on the Identidad spread: five distances and one count. */

@@ -9,6 +9,13 @@ export const BADGE_CATEGORY = 'Gimnasios';
 
 export const DEFAULT_REGION = 'Fukitsu';
 
+export type ClassKey =
+  | 'novato'
+  | 'entrenador'
+  | 'veterano'
+  | 'elite'
+  | 'maestro';
+
 export interface ProfileView {
   uuid: string;
   username: string;
@@ -18,7 +25,11 @@ export interface ProfileView {
   createdAt: Date | null;
   // Derived on every read, never stored.
   rank: number;
+  // Kept for compatibility; clients should render from titleKey.
   title: string;
+  titleKey: ClassKey;
+  // Ascending class thresholds (completion %), the single source for clients.
+  classLadder: readonly { key: ClassKey; min: number }[];
   completionPct: number;
 }
 

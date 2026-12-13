@@ -463,7 +463,7 @@ export const CHAPTERS: Chapter[] = [
       { id: "ps-superficies", label: "Dos superficies" },
       { id: "ps-tintas", label: "Tintas de seguridad" },
       { id: "ps-tipografia", label: "Tipografía" },
-      { id: "ps-materiales", label: "Materiales y ornamento" },
+      { id: "ps-materiales", label: "Materiales" },
     ],
   },
   {
@@ -477,7 +477,7 @@ export const CHAPTERS: Chapter[] = [
     dom: "Pasaporte",
     app: "ps",
     sections: [
-      { id: "ps-lacres", label: "Lacres y medallas" },
+      { id: "ps-lacres", label: "Sellos y medallas" },
       { id: "ps-visados", label: "Visados y marginalia" },
       { id: "ps-acento", label: "Acento en ejecución" },
     ],
@@ -565,6 +565,8 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
   ps: {
     campos: "ninguna pantalla lo necesita: Field de Carne solo muestra datos",
     seleccion: "ninguna pantalla lo necesita: se navega por capítulos del libro",
+    paneles: "la hoja es reglada, con filetes de tinta: las únicas cajas son objetos (el carné, la foto)",
+    avisos: "el libro no lanza avisos: los fallos se dicen en la propia hoja, con un botón de reintento",
   },
   ms: {
     variantes: "los botones son clases .ms-btn sobre el papel, sin componente propio",
@@ -644,5 +646,5 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   Gobierno: { ns: "gt-*", note: "Institución cívica · papel y sello grabado, claro" },
   Rooker: { ns: "rk-*", note: "El nido social · tres lienzos, seis acentos" },
   Wigglypop: { ns: "wp-*", note: "Mercado burbuja · rosa globo y verde azulado dinero, claro" },
-  Pasaporte: { ns: "ps-*", note: "Documento de estado · lienzo fijo: nogal y papel crema en una raíz" },
+  Pasaporte: { ns: "ps-*", note: "Documento de estado · lienzo fijo: azul noche y papel crema en una raíz" },
 }

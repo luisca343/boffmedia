@@ -1,242 +1,204 @@
 "use client"
 
 // PAPER — but a card ON the paper: the carné is its own pale-blue laminate, so its ink is
-// `ps-info-*` and `ps-ink`, never desk chrome.
+// `ps-info-*` and `ps-ink`, never desk chrome. One of the three boxed objects of the book
+// (with the photo and the paper slips); everything else on the leaf is ruled.
 
 import { useLocale, useTranslations } from "next-intl"
-import { useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
-import type { MinecraftStats } from "@/services/api/smartrotom/playerService"
-import { usePassportStore } from "../../_stores/usePassportStore"
-import type { Passport } from "../../_types"
 import { docDate, expiryDate } from "../../_utils/dates"
-import { qrMatrix, qrSeed } from "../../_utils/qr"
+import { qrModules } from "../../_utils/qr"
 import { playtime } from "../../_utils/stats"
+import type { ChapterProps } from "../Leaf"
 import { PassportPhoto } from "../PassportPhoto"
-import { Button, Icon, PageHead, Skeleton, toast } from "../ui"
+import { Button, Icon } from "../ui"
+import { LeafHead, profileClass } from "./Indice"
+import { medalsEarned, mrzLines } from "./Identidad"
 
-/** The laminate itself: guilloché over a pale blue wash. Multi-layer, so it is an inline style. */
 const LAMINATE = {
-  background: "linear-gradient(135deg, #eaf0f8, #dde8f4 48%, #cedcee)",
-}
-const GUILLOCHE = {
   background:
-    "repeating-radial-gradient(circle at 28% 124%, transparent 0 6px, rgba(40,90,150,.055) 6px 7px), repeating-radial-gradient(circle at 82% -24%, transparent 0 5px, rgba(120,40,150,.045) 5px 6px)",
+    "repeating-radial-gradient(circle at 28% 124%, transparent 0 6px, rgba(40,90,150,.06) 6px 7px), linear-gradient(135deg, #eaf0f8, #dde8f4 48%, #cedcee)",
 }
-const BAND = {
-  background: "linear-gradient(90deg, rgb(var(--ps-navy-deep)), rgb(var(--ps-navy-hi)))",
-}
-const SCANLINE = {
-  background: "linear-gradient(180deg, transparent, rgb(var(--ps-teal) / .55), transparent)",
+const BAND = { background: "linear-gradient(90deg, #14223b, #2f5f99)" }
+const SCANLINE = { background: "linear-gradient(180deg, transparent, rgb(var(--ps-teal) / .55), transparent)" }
+
+/** Quiet zone around the code, in modules: the QR standard asks for four. */
+const QUIET = 4
+
+/**
+ * A real QR code, drawn as ONE svg `<path>` (a unit square per dark module). The library only
+ * gives the matrix; there is no `toString`, no `innerHTML`.
+ */
+function QrCode({ text, label }: { text: string; label: string }) {
+  const { d, size } = useMemo(() => {
+    const modules = qrModules(text)
+    const side = modules.length + QUIET * 2
+    let path = ""
+    modules.forEach((row, y) =>
+      row.forEach((on, x) => {
+        if (on) path += `M${x + QUIET} ${y + QUIET}h1v1h-1z`
+      }),
+    )
+    return { d: path, size: side }
+  }, [text])
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges" className="block h-auto w-full">
+      <path d={d} fill="rgb(var(--ps-ink))" />
+    </svg>
+  )
 }
 
-const QR_MODULES = 25
-const QR_CELL = 4
-const QR_QUIET = 3
-const QR_DIM = (QR_MODULES + QR_QUIET * 2) * QR_CELL
-
-function Field({ label, value, wide = false }: { label: string; value: ReactNode; wide?: boolean }) {
+function Field({ label, value, wide, mono }: { label: string; value: ReactNode; wide?: boolean; mono?: boolean }) {
   return (
     <div className={cn("min-w-0", wide && "col-span-2")}>
-      <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.14em] text-ps-info-deep">{label}</div>
-      <div className="truncate font-ps-ceremony text-[1rem] leading-[1.08] text-ps-ink">{value}</div>
+      {/* unslop-anything-ignore tracked-caps-label */}
+      <dt className="font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.12em] text-ps-info-deep">{label}</dt>
+      <dd
+        className={cn(
+          "ps-num truncate text-ps-ink",
+          mono
+            ? "font-ps-mono text-[0.78125rem] font-semibold group-data-[mode=compact]/book:text-[0.71875rem]"
+            : "font-ps text-[0.9375rem] font-semibold leading-[1.15] tracking-[-.01em] group-data-[mode=narrow]/book:text-sm group-data-[mode=compact]/book:text-[0.78125rem]",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   )
 }
 
-function Code({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <div className="font-ps-mono text-[0.6875rem] uppercase tracking-[.14em] text-ps-info-deep">{label}</div>
-      <div className="ps-num truncate font-ps-mono text-[0.75rem] font-bold text-ps-ink">{value}</div>
-    </div>
-  )
-}
-
-export function Carne({
-  profile,
-  stats,
-  loading,
-  onRetry,
-}: {
-  profile?: Passport | null
-  stats?: MinecraftStats | null
-  loading: boolean
-  onRetry: () => void
-}) {
+export function Carne({ book }: ChapterProps) {
   const t = useTranslations("pasaporte")
   const locale = useLocale()
-  // Read here rather than taken as a prop — see the note in `Identidad`.
-  const inspect = usePassportStore((s) => s.inspect)
-  const [verified, setVerified] = useState(false)
+  const profile = book.data.profile.data
+  const stats = book.data.stats
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
-  if (loading || !profile) {
-    return (
-      <>
-        <PageHead eyebrow={t("carne.eyebrow")} title={t("carne.title")} />
-        {loading ? (
-          <Skeleton className="h-[18.75rem] rounded-2xl" />
-        ) : (
-          <div className="space-y-2 rounded-2xl border border-ps-ink/22 p-4">
-            <p role="alert">{t("carne.loadError")}</p>
-            <Button variant="paper" size="sm" onClick={() => onRetry()}>
-              {t("carne.retry")}
-            </Button>
-          </div>
-        )}
-      </>
-    )
-  }
+  if (!profile) return null
 
-  const hours = playtime(stats).hours
   const issued = profile.memberSince ?? profile.createdAt
-  const expires = expiryDate(issued)
-  const modules = qrMatrix(qrSeed(profile), QR_MODULES)
+  const medals = medalsEarned(book)
+  const lines = mrzLines(book, profile)
+  const hours = stats.data ? playtime(stats.data).hours : null
 
-  const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()
-  const surname = fold(profile.username).replace(/[^A-Z]/g, "<")
-  const region3 = fold(profile.region).slice(0, 3)
-  const carneMrz = `P<TRS${region3}${surname}<<<<<<<<<<<<${profile.trainerId.replace(/-/g, "")}<<${expires?.getFullYear() ?? "----"}M`
-
-  function onScan() {
-    if (!inspect) {
-      toast(t("carne.inspectPrompt"))
+  async function copy() {
+    if (!profile) return
+    try {
+      await navigator.clipboard.writeText(profile.trainerId)
+    } catch {
       return
     }
-    setVerified(true)
-    toast(t("carne.verifiedToast"))
+    setCopied(true)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 1800)
   }
 
   return (
     <>
-      <PageHead eyebrow={t("carne.eyebrow")} title={t("carne.title")} />
+      <LeafHead>{t("carne.heading")}</LeafHead>
 
       <div
         style={LAMINATE}
-        className="relative overflow-hidden rounded-2xl border border-ps-info/30 shadow-[0_5px_16px_rgba(40,60,90,.2),inset_0_1px_0_rgba(255,255,255,.8)]"
+        className="relative flex-none overflow-hidden rounded-[14px] border border-ps-info/35 shadow-[0_5px_16px_rgba(40,60,90,.22),inset_0_1px_0_rgba(255,255,255,.8)]"
       >
-        <div aria-hidden="true" style={GUILLOCHE} className="pointer-events-none absolute inset-0 z-0 opacity-55" />
-        {/* The fold: a real carné is creased before it is carried. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-[62%] top-0 z-[1] w-0.5 bg-gradient-to-b from-transparent via-ps-info/20 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="ps-holo pointer-events-none absolute left-1/2 top-[56%] z-[1] grid h-[5.5rem] w-[5.5rem] -translate-x-1/2 -translate-y-1/2 -rotate-12 place-items-center rounded-full font-ps-mono text-[0.5rem] tracking-[.14em] text-ps-info-deep opacity-40 mix-blend-multiply"
-        >
-          <Icon name="shield" className="h-[1.375rem] w-[1.375rem]" />
-        </div>
-
-        <div style={BAND} className="relative z-[2] flex items-center gap-2.5 px-3.5 py-2.5">
-          <Icon name="globe" className="h-[1.625rem] w-[1.625rem] flex-none text-ps-chrome-fg/80" />
+        <div style={BAND} className="flex items-center gap-2.5 px-3.5 py-2.5 text-white group-data-[mode=compact]/book:px-2.5 group-data-[mode=compact]/book:py-1.5">
+          <Icon name="shield" className="h-6 w-6 flex-none opacity-85 group-data-[mode=compact]/book:h-[18px] group-data-[mode=compact]/book:w-[18px] group-data-[pw=296]/book:hidden group-data-[pw=320]/book:hidden" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-ps-mono text-[0.6875rem] tracking-[.2em] text-ps-chrome-fg/70">
-              {t("carne.bandAuthority")}
-            </div>
-            <div className="truncate font-ps-ceremony text-[1rem] tracking-[.02em] text-ps-chrome-fg">
-              {t("carne.bandCardTitle")}
-            </div>
+            <p className="truncate font-ps-ceremony text-base text-white group-data-[mode=compact]/book:text-[0.84375rem] group-data-[pw=296]/book:text-[0.90625rem]">
+              {t("carne.cardTitle")}
+            </p>
+            {/* unslop-anything-ignore tracked-caps-label */}
+            <p className="truncate font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.16em] text-white/80">
+              {t("carne.authorityShort")}
+              <span className="group-data-[mode=narrow]/book:hidden group-data-[mode=phone]/book:hidden"> · {t("carne.authorityLong")}</span>
+            </p>
           </div>
-          <span className="flex-none rounded-md border border-white/45 px-2.5 py-[3px] font-ps-mono text-[0.6875rem] font-bold tracking-[.08em] text-ps-chrome-fg">
-            {t("carne.classA")}
+          {/* unslop-anything-ignore tracked-caps-label */}
+          <span className="flex-none rounded-[5px] border border-white/50 px-2 py-[3px] font-ps-mono text-[0.6875rem] font-bold tracking-[.08em] text-white">
+            {t("carne.badge")}
           </span>
         </div>
 
-        <div className="relative z-[2] flex flex-wrap items-start gap-3 p-3.5">
-          <div className="w-[5.75rem] flex-none text-center">
-            <div className="rounded-lg border border-ps-info/30 bg-white p-[0.3125rem] shadow-[inset_0_0_8px_rgba(40,60,90,.15)]">
-              <PassportPhoto uuid={profile.uuid} />
+        <div className="flex gap-3.5 p-3.5 group-data-[mode=narrow]/book:gap-2.5 group-data-[mode=narrow]/book:p-3 group-data-[mode=compact]/book:gap-2 group-data-[mode=compact]/book:px-2.5 group-data-[mode=compact]/book:py-2 group-data-[mode=phone]/book:flex-wrap group-data-[mode=phone]/book:gap-2.5">
+          <div className="w-[92px] flex-none self-start rounded-[7px] border border-ps-info/30 bg-white p-[5px] group-data-[mode=narrow]/book:w-[76px] group-data-[mode=compact]/book:w-[54px] group-data-[mode=compact]/book:p-[3px] group-data-[mode=phone]/book:w-[70px]">
+            <PassportPhoto uuid={book.uuid ?? profile.uuid} size={80} />
+          </div>
+
+          <dl className="grid min-w-0 flex-1 grid-cols-2 content-start gap-x-3 gap-y-2 group-data-[mode=compact]/book:gap-x-2 group-data-[mode=compact]/book:gap-y-1 group-data-[mode=phone]/book:basis-[180px]">
+            <Field label={t("carne.field.holder")} value={profile.username} wide />
+            <Field label={t("carne.field.number")} value={profile.trainerId} wide mono />
+            <Field label={t("carne.field.class")} value={profileClass(t, profile)} />
+            <Field label={t("carne.field.hours")} value={hours === null ? "—" : t("carne.hoursValue", { h: hours })} />
+            <Field label={t("carne.field.region")} value={profile.region} />
+            <Field label={t("carne.field.medals")} value={medals === null ? "—" : String(medals).padStart(2, "0")} />
+            <Field label={t("carne.field.issued")} value={docDate(issued, locale)} />
+            <Field label={t("carne.field.expires")} value={docDate(expiryDate(issued), locale)} />
+          </dl>
+
+          <div className="relative w-[104px] flex-none text-center group-data-[mode=narrow]/book:w-[88px] group-data-[mode=compact]/book:w-[70px] group-data-[mode=phone]/book:mx-auto group-data-[mode=phone]/book:w-24">
+            <div className="relative overflow-hidden rounded-[7px] border border-ps-info/30 bg-[#f5efe1] p-[5px]">
+              {profile.trainerId ? <QrCode text={profile.trainerId} label={t("carne.qrAlt")} /> : null}
+              <span
+                aria-hidden="true"
+                style={SCANLINE}
+                className="ps-uv-only pointer-events-none absolute inset-x-[5px] h-3.5 animate-ps-qrscan [animation-iteration-count:2] motion-reduce:animate-none"
+              />
             </div>
-            <p className="mt-1.5 truncate border-t border-ps-info/30 pt-1 font-ps-ceremony text-[0.8125rem] text-ps-info-deep">
-              {profile.username}
+            <p
+              className={cn(
+                "mt-1.5 flex items-center justify-center gap-1 font-ps-mono text-[0.6875rem] font-medium tracking-[.04em]",
+                book.uv ? "font-bold text-ps-ok" : "text-ps-info-deep",
+              )}
+            >
+              {book.uv ? (
+                <>
+                  <Icon name="check" className="h-3 w-3" />
+                  {t("carne.verified")}
+                </>
+              ) : (
+                t("carne.qrLabel")
+              )}
             </p>
           </div>
-
-          <div className="grid min-w-[10rem] flex-1 grid-cols-2 content-start gap-x-3 gap-y-[0.5625rem]">
-            <Field label={t("carne.field.name")} value={profile.username} wide />
-            <Field label={t("carne.field.docNumber")} value={profile.trainerId} />
-            <Field label={t("carne.field.region")} value={profile.region} />
-            <Field label={t("carne.field.class")} value={profile.title} wide />
-            <div className="col-span-2 grid grid-cols-3 gap-2.5">
-              <Code label={t("carne.field.issued")} value={docDate(issued, locale)} />
-              <Code label={t("carne.field.expires")} value={docDate(expires, locale)} />
-            <Code label={t("carne.field.hours")} value={stats ? `${hours}h` : "—"} />
-            </div>
-            <Code label={t("carne.field.rank")} value={String(profile.rank).padStart(2, "0")} />
-          </div>
-
-          <div className="w-[5.75rem] flex-none text-center">
-            <button
-              type="button"
-              onClick={onScan}
-              aria-label={t("carne.scanAria")}
-              className={cn(
-                "relative block w-full overflow-hidden rounded-lg border border-ps-info/30 bg-ps-paper p-[0.3125rem]",
-                "shadow-[0_1px_3px_rgba(0,0,0,.15)] transition-shadow duration-300 motion-reduce:transition-none",
-                verified
-                  ? "shadow-[0_0_0_2px_rgb(var(--ps-ok)),0_0_14px_rgb(var(--ps-ok)/.55)]"
-                  : inspect
-                    ? "shadow-[0_0_0_2px_rgb(var(--ps-teal)),0_0_14px_rgb(var(--ps-teal)/.5)]"
-                    : "",
-              )}
-            >
-              <svg
-                viewBox={`0 0 ${QR_DIM} ${QR_DIM}`}
-                shapeRendering="crispEdges"
-                aria-hidden="true"
-                className="block h-20 w-20"
-              >
-                <rect width={QR_DIM} height={QR_DIM} fill="#f5efe1" />
-                <g fill="#1a1206">
-                  {modules.map((row, r) =>
-                    row.map((on, c) =>
-                      on ? (
-                        <rect
-                          key={`${r}-${c}`}
-                          x={(c + QR_QUIET) * QR_CELL}
-                          y={(r + QR_QUIET) * QR_CELL}
-                          width={QR_CELL}
-                          height={QR_CELL}
-                        />
-                      ) : null,
-                    ),
-                  )}
-                </g>
-              </svg>
-              {inspect && !verified && (
-                <span
-                  aria-hidden="true"
-                  style={SCANLINE}
-                  className="ps-loop pointer-events-none absolute left-[0.3125rem] right-[0.3125rem] h-4 shadow-[0_0_10px_rgb(var(--ps-teal)/.7)] animate-ps-qrscan motion-reduce:animate-none"
-                />
-              )}
-            </button>
-            <span
-              className={cn(
-                "mt-1.5 flex items-center justify-center gap-1 font-ps-mono text-[0.6875rem] tracking-[.1em]",
-                verified ? "text-ps-ok" : "text-ps-info-deep",
-              )}
-            >
-              <Icon name={verified ? "shield" : "scan"} className="h-[0.6875rem] w-[0.6875rem]" />
-              {verified ? t("carne.verified") : t("carne.scan")}
-            </span>
-          </div>
         </div>
 
-        <div className="ps-num relative z-[2] mx-3.5 mb-3.5 overflow-hidden whitespace-nowrap rounded-b-md border-t border-ps-info/25 bg-white/55 px-2 py-1.5 font-ps-mono text-[0.6875rem] tracking-[.14em] text-ps-info-deep">
-          {carneMrz}
-        </div>
+        {lines && (
+          <p
+            aria-hidden="true"
+            className="ps-num mx-3.5 mb-3.5 overflow-hidden whitespace-nowrap rounded-b-md border-t border-ps-info/25 bg-white/55 px-2 py-1.5 font-ps-mono text-[0.6875rem] font-medium tracking-[.12em] text-ps-info-deep group-data-[mode=compact]/book:mx-2.5 group-data-[mode=compact]/book:mb-2 group-data-[mode=compact]/book:px-1.5 group-data-[mode=compact]/book:py-[3px] group-data-[mode=compact]/book:tracking-[.04em] group-data-[mode=narrow]/book:tracking-[.03em] group-data-[mode=phone]/book:tracking-normal group-data-[pw=296]/book:text-[0.59375rem] group-data-[pw=320]/book:text-[0.65625rem]"
+          >
+            {lines[0]}
+          </p>
+        )}
       </div>
 
-      {/* Modo Inspección has no button — this line is the only place the reader is told the
-          key, now that Rotom's marginalia (which used to say it) is gone. Printed instructions
-          are what a real document carries anyway. */}
-      <p className="mt-3 px-0.5 text-[0.6875rem] leading-[1.45] text-ps-ink-soft">
-        {t.rich("carne.footer", {
-          key: (chunks) => <b className="ps-num font-ps-mono text-ps-ink">{chunks}</b>,
-          mode: (chunks) => <b className="text-ps-ink">{chunks}</b>,
-        })}
+      <div className="mt-3.5 flex flex-wrap items-center gap-2 group-data-[mode=compact]/book:mt-2">
+        <Button
+          variant="paper"
+          size="md"
+          onClick={copy}
+          className="min-w-[182px] group-data-[mode=compact]/book:h-8 group-data-[mode=compact]/book:min-w-0 group-data-[mode=compact]/book:text-xs group-data-[mode=phone]/book:w-full"
+        >
+          <Icon name={copied ? "check" : "copy"} className="h-4 w-4" />
+          {copied ? t("carne.copied") : t("carne.copy")}
+        </Button>
+        <span role="status" className="sr-only">
+          {copied ? t("carne.copied") : ""}
+        </span>
+        {book.uv && (
+          <p className="ps-num flex items-center gap-1.5 font-ps-mono text-[0.71875rem] font-semibold text-ps-teal-deep">
+            <Icon name="shield" className="h-3.5 w-3.5" />
+            {t("uv.verified", { date: docDate(new Date(), locale) })}
+          </p>
+        )}
+      </div>
+
+      <p className="mt-2.5 text-[0.71875rem] leading-[1.4] text-ps-ink-soft group-data-[mode=compact]/book:hidden">
+        {t("carne.note")}
       </p>
     </>
   )

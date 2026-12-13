@@ -1,26 +1,14 @@
 "use client"
 
 import * as React from "react"
-import {
-  Bar,
-  Button,
-  Card,
-  HoloStamp,
-  Icon,
-  Medal,
-  PageHead,
-  Paper,
-  Stat,
-  WaxSeal,
-} from "@/app/smartrotom/pasaporte/_components/ui"
+import { Bar, Button, Medal, WaxSeal } from "@/app/smartrotom/pasaporte/_components/ui"
 import { PasaporteLogroEntity, PasaporteStandingEntity } from "@boffmedia/shared"
 import { Stamp } from "@/app/smartrotom/pasaporte/_components/chapters/Bitacora"
 import { chapterVars } from "@/app/smartrotom/pasaporte/_utils/chapters"
 import { badgeArt, sealInk } from "@/app/smartrotom/pasaporte/_utils/medals"
-import { roman } from "@/app/smartrotom/pasaporte/_utils/roman"
 import type { LogroTier, StandingTier } from "@/app/smartrotom/pasaporte/_types"
 import { Sample, Section } from "../showcase-shared"
-import { Leaf, PS_DEMO_SEALS, PS_DEMO_SEASON, PS_DEMO_STAMPS } from "./ps-demo"
+import { Leaf, PS_DEMO_SEALS, PS_DEMO_STAMPS } from "./ps-demo"
 
 /** The showcase is a static Spanish reference doc, not part of the Pasaporte app's own i18n. */
 const TIER_LABEL: Record<LogroTier | StandingTier, string> = {
@@ -69,7 +57,7 @@ export function PsDocumentoChapter() {
       <Section
         id="ps-lacres"
         kicker="Pasaporte · Documento"
-        title="Lacres y medallas"
+        title="Sellos y medallas"
         lead={
           <>
             Un lacre se estampa <em>dentro</em> de la hoja — es lo más físico del libro. Ganado, es
@@ -164,72 +152,6 @@ export function PsDocumentoChapter() {
             </div>
           </Leaf>
         </Sample>
-
-        <Sample
-          title="El sello de temporada"
-          code=".ps-holo-gold · .ps-foil · animate-ps-spin-slow"
-          app="ps"
-          col
-          note="No es una primitiva de la librería: se compone en la página de Temporada, y aquí se reproduce para poder verla. Todo lo que dice es DERIVADO — los puntos de liga no se guardan en ninguna parte. Salen de las victorias por 20 menos las derrotas por 12 (nunca bajan de cero) sobre las repeticiones reales de la ventana de la temporada, y de ahí caen el escalón, la división y el puesto regional. Un entrenador que no ha combatido no es «Bronce IV con 0 LP»: está SIN CLASIFICAR, y la página lo dice."
-        >
-          <Leaf accent="gild">
-            <div className="relative mx-auto mb-4 grid h-[9.875rem] w-[9.875rem] place-items-center">
-              <span
-                aria-hidden="true"
-                className="ps-holo-gold ps-loop absolute inset-0 rounded-full shadow-[0_7px_20px_rgba(120,90,30,.32),inset_0_0_0_2px_rgba(255,255,255,.45)] animate-ps-spin-slow motion-reduce:animate-none"
-              />
-              <div
-                style={{ background: "radial-gradient(circle at 50% 30%, #fdf3cf, #e6c873 54%, #b8902f)" }}
-                className="relative z-[2] grid h-[7.25rem] w-[7.25rem] place-items-center content-center rounded-full border-[3px] border-[#fff6d8] text-center shadow-[inset_0_0_0_3px_rgba(255,255,255,.5),inset_0_-6px_14px_rgba(120,80,20,.35),0_3px_9px_rgba(0,0,0,.3)]"
-              >
-                <span className="ps-foil font-ps-display text-[0.8125rem] font-extrabold tracking-[.12em]">
-                  {roman(PS_DEMO_SEASON.number)}
-                </span>
-                <Icon name="crown" className="h-10 w-10 text-ps-gild-lo drop-shadow-[0_1px_1px_rgba(255,255,255,.5)]" />
-                <span className="font-ps-ceremony text-[0.9375rem] leading-none text-[#5a3f12]">
-                  {PS_DEMO_SEASON.tier} {PS_DEMO_SEASON.division}
-                </span>
-              </div>
-              <span className="absolute -bottom-[0.4375rem] left-1/2 z-[3] -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-ps-ribbon to-ps-ribbon-hi px-[0.9375rem] py-1 font-ps-display text-[0.6875rem] font-extrabold tracking-[.08em] text-white shadow-[0_2px_6px_rgba(0,0,0,.32)]">
-                {PS_DEMO_SEASON.name}
-              </span>
-            </div>
-
-            {/* The six rungs. The API ships the ladder with every season payload, so the
-                client never restates these numbers — only their metal. */}
-            <ol className="mb-3 grid grid-cols-6 gap-1">
-              {LADDER_TIERS.map((rung) => {
-                const here = rung === PasaporteStandingEntity.tierKey.ORO
-                return (
-                  <li
-                    key={rung}
-                    aria-current={here ? "step" : undefined}
-                    className="flex flex-col items-center gap-1.5"
-                  >
-                    <Medal tier={rung} size={here ? 28 : 18} />
-                    <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.03em] text-ps-ink-faint">
-                      {TIER_LABEL[rung]}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
-
-            <Card className="px-3.5 py-[0.6875rem]">
-              <div className="mb-[0.4375rem] flex items-baseline justify-between gap-2 text-[0.75rem] text-ps-ink-soft">
-                <span>Progreso a Platino</span>
-                <b className="ps-num font-ps-mono text-ps-ink">
-                  {PS_DEMO_SEASON.lp} / {PS_DEMO_SEASON.nextAt} LP
-                </b>
-              </div>
-              <Bar
-                value={PS_DEMO_SEASON.lp}
-                max={PS_DEMO_SEASON.nextAt}
-                label="Progreso al siguiente rango"
-              />
-            </Card>
-          </Leaf>
-        </Sample>
       </Section>
 
       <Section
@@ -262,32 +184,6 @@ export function PsDocumentoChapter() {
             </div>
           </Leaf>
         </Sample>
-
-        <Sample
-          title="Paper · HoloStamp"
-          code='<Paper side="left | right" /> · <HoloStamp show />'
-          app="ps"
-          col
-          note="Paper es la hoja de verdad — la misma superficie que usa la hoja de estos especímenes, más la sombra del LOMO del lado por el que está encuadernada. Sin esa sombra el pliego se lee como dos rectángulos planos en vez de como un libro abierto. El HoloStamp sólo asoma bajo la lámpara: una medida de seguridad que se viera siempre no sería más que decoración."
-        >
-          <div className="grid w-full grid-cols-1 gap-0 sm:grid-cols-2">
-            <div style={chapterVars("oxblood")} className="relative h-[15rem] overflow-hidden rounded-l-[6px]">
-              <Paper side="left">
-                <PageHead eyebrow="Documento" title="Identidad" />
-                <Stat icon="idcard" label="Titular" value="Luisca" sub="Fukitsu" />
-              </Paper>
-            </div>
-            <div style={chapterVars("oxblood")} className="relative h-[15rem] overflow-hidden rounded-r-[6px]">
-              <Paper side="right">
-                <PageHead eyebrow="Documento" title="Verso" />
-                <p className="text-[0.75rem] text-ps-ink-soft">
-                  La hoja de la derecha lleva la sombra del lomo a su izquierda.
-                </p>
-                <HoloStamp show />
-              </Paper>
-            </div>
-          </div>
-        </Sample>
       </Section>
 
       <Section
@@ -296,40 +192,67 @@ export function PsDocumentoChapter() {
         title="El acento en tiempo de ejecución"
         lead={
           <>
-            La misma <code>PageHead</code>, la misma <code>Card</code>, la misma <code>Bar</code> —
-            y ni una sola de las tres sabe en qué capítulo está. Un capítulo pone{" "}
+            Una hoja de libro no sabe en qué capítulo está. Un capítulo pone{" "}
             <code>style={"{"}chapterVars(accent){"}"}</code> en su raíz, eso fija el par{" "}
             <code>--ps-chapter</code> / <code>--ps-chapter-deep</code>, y todo lo de dentro lo hereda
-            por <code>text-ps-chapter-deep</code>. Es lo que permite once capítulos con seis tintas y
-            cero ramas de color en las primitivas — y los tripletes salen de un mapa literal, porque
-            una clase con el acento interpolado no compilaría en absoluto.
+            por <code>text-ps-chapter-deep</code>. Los formularios y listas van reglados como un
+            documento impreso: filetes de tinta al 22 %, sin cajas; las únicas cajas que quedan son
+            objetos (el carné, la foto, las papeletas).
           </>
         }
       >
         <Sample
-          title="Un mismo bloque, dos tintas"
+          title="Una misma hoja reglada, dos tintas"
           code="chapterVars('oxblood') vs chapterVars('plum')"
           app="ps"
           col
         >
           <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-2">
-            <Leaf accent="oxblood">
-              <PageHead eyebrow="Documento" title="Identidad" accent="del Titular" />
-              <Stat icon="foot" label="Distancia" value="182,4" sub="km recorridos" />
-              <div className="mt-2.5">
-                <Bar value={62} label="Completitud del pasaporte" />
-              </div>
-            </Leaf>
-            <Leaf accent="plum">
-              <PageHead eyebrow="Colección" title="Logros" accent="del Entrenador" />
-              <Stat icon="star" label="Puntos" value="1.240" sub="de 3.000" />
-              <div className="mt-2.5">
-                <Bar value={41} label="Progreso de logros" />
-              </div>
-            </Leaf>
+            <RuledLeaf accent="oxblood" heading="Identidad" figure="182,4" caption="km recorridos" pct={62} />
+            <RuledLeaf accent="plum" heading="Logros" figure="1.240" caption="puntos de 3.000" pct={41} />
           </div>
         </Sample>
       </Section>
     </>
+  )
+}
+
+/** A ruled leaf: chapter heading over a rule, two dotted rows, one figure, one bar. */
+function RuledLeaf({
+  accent,
+  heading,
+  figure,
+  caption,
+  pct,
+}: {
+  accent: "oxblood" | "plum"
+  heading: string
+  figure: string
+  caption: string
+  pct: number
+}) {
+  return (
+    <Leaf accent={accent}>
+      <h4 className="flex items-baseline justify-between gap-2 border-b border-ps-ink/22 pb-1 font-ps-ceremony text-[1.25rem] text-ps-chapter-deep">
+        {heading}
+        <span className="font-ps-mono text-[0.6875rem] font-medium text-ps-ink-faint">Capítulo</span>
+      </h4>
+      <dl className="mt-1.5">
+        {(
+          [
+            ["Titular", "Luisca"],
+            ["Región", "Fukitsu"],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-2 border-b border-dotted border-ps-ink/22 py-[3px] text-xs">
+            <dt className="font-ps-mono font-medium text-ps-ink-faint">{k}</dt>
+            <dd className="font-ps font-semibold text-ps-ink">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="ps-num mt-2.5 font-ps text-xl font-semibold leading-[1.15] text-ps-ink">{figure}</p>
+      <p className="mb-2 font-ps text-[0.6875rem] text-ps-ink-soft">{caption}</p>
+      <Bar value={pct} label={`${heading}: ${pct} %`} />
+    </Leaf>
   )
 }

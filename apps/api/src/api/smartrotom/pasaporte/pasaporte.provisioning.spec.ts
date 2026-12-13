@@ -7,6 +7,7 @@ import { IS_PUBLIC_KEY } from '@api/_utils/decorators/public.decorator';
 import { PasaporteController } from './pasaporte.controller';
 import { PasaporteService } from './pasaporte.service';
 import { PasaporteRepository } from './pasaporte.repository';
+import { DEFAULT_REGION } from './types/pasaporte.types';
 
 /**
  * Owner decision 2026-09-05: a passport is READABLE by anyone and PROVISIONED
@@ -85,6 +86,34 @@ describe('PasaporteService.getProfile — provisioning is owner-only', () => {
     repo.trainerIdOwner.mockResolvedValue(null as never);
   });
 
+  it('never prints a world id as the region, when provisioning or reading an old row', async () => {
+    repo.findUser.mockResolvedValue({
+      uuid: OWNER,
+      world: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5',
+    } as never);
+    repo.findProfile
+      .mockResolvedValueOnce(null as never)
+      .mockResolvedValueOnce({
+        ...existingProfile,
+        region: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5',
+      } as never);
+
+    const view = await service.getProfile(OWNER, OWNER);
+
+    expect(repo.createProfile.mock.calls[0][0]).toMatchObject({
+      region: DEFAULT_REGION,
+    });
+    expect(view.region).toBe(DEFAULT_REGION);
+  });
+
+  it('keeps a real region name', async () => {
+    repo.findProfile.mockResolvedValue(existingProfile as never);
+
+    const view = await service.getProfile(OWNER, OWNER);
+
+    expect(view.region).toBe('Teras');
+  });
+
   it('provisions when the OWNER reads their own passport for the first time', async () => {
     repo.findProfile
       .mockResolvedValueOnce(null as never)
@@ -131,6 +160,37 @@ describe('PasaporteService.getProfile — provisioning is owner-only', () => {
 
     expect(view.uuid).toBe(OWNER);
     expect(repo.createProfile).not.toHaveBeenCalled();
+  });
+
+  it('ships the class ladder and a titleKey that matches the legacy title', async () => {
+    repo.findProfile.mockResolvedValue(existingProfile as never);
+
+    repo.achievementTotals.mockResolvedValue({
+      completed: 40,
+      total: 100,
+      badges: 0,
+    } as never);
+    const at40 = await service.getProfile(OWNER, OWNER);
+
+    expect(at40.classLadder).toEqual([
+      { key: 'novato', min: 0 },
+      { key: 'entrenador', min: 15 },
+      { key: 'veterano', min: 40 },
+      { key: 'elite', min: 70 },
+      { key: 'maestro', min: 90 },
+    ]);
+    expect(at40.titleKey).toBe('veterano');
+    expect(at40.title).toBe('Entrenador Veterano');
+
+    repo.achievementTotals.mockResolvedValue({
+      completed: 39,
+      total: 100,
+      badges: 0,
+    } as never);
+    const at39 = await service.getProfile(OWNER, OWNER);
+
+    expect(at39.titleKey).toBe('entrenador');
+    expect(at39.title).toBe('Entrenador');
   });
 
   it('404s for a uuid that is not a real player, whoever asks', async () => {

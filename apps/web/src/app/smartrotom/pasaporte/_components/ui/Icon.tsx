@@ -36,6 +36,18 @@ import {
   Plane,
   Medal,
   Star,
+  TriangleAlert,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  Copy,
+  Eye,
+  Flashlight,
+  MenuIcon,
+  WifiOff,
+  Award,
+  BookOpen,
+  makeRegistryIcon,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { Rotom } from "@boffmedia/ui"
@@ -45,6 +57,9 @@ import { Rotom } from "@boffmedia/ui"
  * engraved glyphs this replaced, plus the hand-drawn `rotom` mascot (lucide has no
  * equivalent); see the migration ledger for fidelity notes on every entry.
  */
+/** The shared set exports `Play` but no `Pause`; the registry has the glyph. */
+const PAUSE = makeRegistryIcon("pause")
+
 const MAP = {
   clock: ClockIcon,
   trophy: Trophy,
@@ -78,6 +93,19 @@ const MAP = {
   plane: Plane,
   medal: Medal,
   star: Star,
+  // The glyphs the redesigned book draws (bar, menu, slips, state leaves).
+  alert: TriangleAlert,
+  arrow: ArrowRight,
+  check: Check,
+  copy: Copy,
+  cover: BookOpen,
+  eye: Eye,
+  lamp: Flashlight,
+  menu: MenuIcon,
+  off: WifiOff,
+  pause: PAUSE,
+  stamp: Award,
+  up: ArrowUp,
 } as const satisfies Record<string, IconGlyph>
 
 /** Drawn as a solid, not a stroke. */

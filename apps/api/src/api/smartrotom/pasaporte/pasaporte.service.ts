@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { SEASON_LADDER, SeasonTierKey } from '@/_db/schema/SmartRotomPasaporte';
 import { PasaporteRepository } from './pasaporte.repository';
 import {
+  ClassKey,
   DEFAULT_REGION,
   LogroView,
   ProfileView,
@@ -20,14 +21,15 @@ const TRAINER_ID_ATTEMPTS = 8;
 
 const DIVISIONS = ['I', 'II', 'III', 'IV'] as const;
 
-// Completion % → the title printed under the trainer's name.
-const TITLES: { min: number; title: string }[] = [
-  { min: 90, title: 'Maestro Pokémon' },
-  { min: 70, title: 'Entrenador de Élite' },
-  { min: 40, title: 'Entrenador Veterano' },
-  { min: 15, title: 'Entrenador' },
+// Completion % → the class printed under the trainer's name. ONE table, ascending:
+// `title` is the legacy Spanish string, `key` + `min` are shipped to clients.
+const CLASS_LADDER: readonly { key: ClassKey; min: number; title: string }[] = [
+  { key: 'novato', min: 0, title: 'Novato' },
+  { key: 'entrenador', min: 15, title: 'Entrenador' },
+  { key: 'veterano', min: 40, title: 'Entrenador Veterano' },
+  { key: 'elite', min: 70, title: 'Entrenador de Élite' },
+  { key: 'maestro', min: 90, title: 'Maestro Pokémon' },
 ];
-const DEFAULT_TITLE = 'Novato';
 
 // `rotom_users.world` is the Minecraft world the player is in, and on this server that
 // is the vanilla name — "world", "world_nether". Printing that under REGIÓN on a
@@ -43,6 +45,20 @@ const VANILLA_WORLDS = new Set([
   'nether',
   'the_end',
 ]);
+
+// A world id (a uuid, as some servers name their worlds) is no more a place than
+// "world" is. It also ended up STORED as the region on passports provisioned before
+// this check, so the same rule runs when a passport is read: those rows show the
+// default region without rewriting them.
+const WORLD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}(-[0-9a-f]{0,4}){0,3}/i;
+
+const regionFrom = (raw: string | null | undefined): string => {
+  const name = raw?.trim();
+  if (!name || VANILLA_WORLDS.has(name.toLowerCase()) || WORLD_ID.test(name)) {
+    return DEFAULT_REGION;
+  }
+  return name.slice(0, REGION_MAX);
+};
 
 const earliest = (a: Date | null, b: Date | null): Date | null => {
   if (!a) return b;
@@ -94,11 +110,7 @@ export class PasaporteService {
     }
 
     if (!profile) {
-      const world = user.world?.trim();
-      const region =
-        world && !VANILLA_WORLDS.has(world.toLowerCase())
-          ? world.slice(0, REGION_MAX)
-          : DEFAULT_REGION;
+      const region = regionFrom(user.world);
 
       await this.repo.createProfile({
         uuid,
@@ -131,16 +143,20 @@ export class PasaporteService {
     const firstSeen = await this.repo.firstActivityAt(uuid);
     const memberSince = earliest(firstSeen, profile.memberSince);
 
+    const { title, titleKey } = this.titleFor(completionPct);
+
     return {
       uuid: profile.uuid,
       username: user.username,
       trainerId: profile.trainerId,
-      region: profile.region,
+      region: regionFrom(profile.region),
       memberSince,
       createdAt: profile.createdAt ?? null,
       // `rank` is the badge count: completed achievements in the Gimnasios category.
       rank: totals.badges,
-      title: this.titleFor(completionPct),
+      title,
+      titleKey,
+      classLadder: CLASS_LADDER.map(({ key, min }) => ({ key, min })),
       completionPct,
     };
   }
@@ -276,8 +292,15 @@ export class PasaporteService {
     return DIVISIONS[DIVISIONS.length - 1 - quarter];
   }
 
-  private titleFor(completionPct: number): string {
-    return TITLES.find((t) => completionPct >= t.min)?.title ?? DEFAULT_TITLE;
+  private titleFor(completionPct: number): {
+    title: string;
+    titleKey: ClassKey;
+  } {
+    let rung = CLASS_LADDER[0];
+    for (const r of CLASS_LADDER) {
+      if (completionPct >= r.min) rung = r;
+    }
+    return { title: rung.title, titleKey: rung.key };
   }
 
   private emptyStanding(): SeasonStanding {

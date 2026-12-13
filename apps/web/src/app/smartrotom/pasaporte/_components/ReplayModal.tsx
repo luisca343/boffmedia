@@ -4,8 +4,9 @@
 
 import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
-import type { UserAchievement } from "@boffmedia/shared"
-import { Modal } from "./ui"
+import { Component, useState, type ErrorInfo, type ReactNode } from "react"
+import type { ReplayData } from "../_utils/replay"
+import { Button, Icon, Modal } from "./ui"
 
 /**
  * Loaded on demand, and that is the whole point (audit S11).
@@ -43,40 +44,87 @@ function ReplayLoading() {
   )
 }
 
-const Game = dynamic(
-  () => import("@boffmedia/tools-battlesim").then((m) => m.Game),
-  {
-    ssr: false,
-    loading: () => <ReplayLoading />,
-  },
-)
+const Game = dynamic(() => import("@boffmedia/tools-battlesim").then((m) => m.Game), {
+  ssr: false,
+  loading: () => <ReplayLoading />,
+})
 
-/**
- * The battle the badge was won with.
- *
- * `Game` is the real Showdown replay player the Battlesim already ships, and it loads the
- * replay itself from the achievement id — so the passport does not fetch it, does not
- * re-implement a player, and cannot drift from the one the rest of the site uses. It is a
- * feature, not a Boffmedia primitive, which is why importing it does not cross the
- * design-system boundary.
- */
-export function ReplayModal({
-  achievement,
-  onClose,
-}: {
-  achievement: UserAchievement
-  onClose: () => void
-}) {
+/** What the dialog says when there is no replay to play, or the player fell over. */
+function ReplayError({ onRetry }: { onRetry?: () => void }) {
   const t = useTranslations("pasaporte")
   return (
-    <Modal title={t("replayModal.title", { name: achievement.name })} onClose={onClose}>
-      {/* `--tool-vh` is the box a tool is given, and the player is that box
-          exactly (bar · field · transport · log rail). Inside a tool page the
-          host sets it; here there is no host, so the sheet states it — without
-          this the shell would fall back to a full `100dvh` inside the modal. */}
-      <div className="bg-ps-desk-lo p-3" style={{ ["--tool-vh" as string]: "min(80dvh, 44rem)" }}>
-        <Game battleName={achievement.id} />
+    <div role="alert" className="grid h-[min(50dvh,20rem)] place-items-center p-6 text-center">
+      <div className="grid max-w-sm justify-items-center gap-2">
+        <Icon name="alert" className="h-8 w-8 text-ps-gild-hi" />
+        <h3 className="font-ps-ceremony text-[1.25rem] text-ps-chrome-fg">{t("replayModal.error.title")}</h3>
+        <p className="text-[0.8125rem] text-ps-chrome-muted">{t("replayModal.error.body")}</p>
+        {onRetry && (
+          <Button variant="accent" className="mt-2" onClick={onRetry}>
+            {t("states.retry")}
+          </Button>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** A throw inside the player becomes the error state above, never a blank dialog. */
+class PlayerBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Pasaporte replay failed", error, info.componentStack)
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
+}
+
+/**
+ * The battle a ficha was won with.
+ *
+ * `Game` is the real Showdown replay player the Battlesim already ships. It is handed the
+ * replay itself (`replayData`, built by `replayFromAchievement` from the achievement's own
+ * transcript and team) — NOT a battle name: a name sends the player to its paste-a-replay
+ * loader, which is what this dialog used to open. The dialog is titled with the ficha's name.
+ */
+export function ReplayModal({
+  replayData,
+  title,
+  onClose,
+  closeOnEscape = true,
+}: {
+  /** `null` = there is no replay to play (the dialog says so instead of opening empty). */
+  replayData: ReplayData | null
+  /** The ficha's name. */
+  title: string
+  onClose: () => void
+  closeOnEscape?: boolean
+}) {
+  const t = useTranslations("pasaporte")
+  // Bumping the attempt remounts the player: «Volver a intentar» after it fell over.
+  const [attempt, setAttempt] = useState(0)
+
+  return (
+    <Modal title={title} eyebrow={t("replayModal.eyebrow")} onClose={onClose} closeOnEscape={closeOnEscape}>
+      {replayData ? (
+        <PlayerBoundary key={attempt} fallback={<ReplayError onRetry={() => setAttempt((n) => n + 1)} />}>
+          {/* `--tool-vh` is the box a tool is given, and the player is that box
+              exactly (bar · field · transport · log rail). Inside a tool page the
+              host sets it; here there is no host, so the sheet states it — without
+              this the shell would fall back to a full `100dvh` inside the modal. */}
+          <div className="bg-ps-desk-lo p-3" style={{ ["--tool-vh" as string]: "min(80dvh, 44rem)" }}>
+            <Game replayData={replayData} />
+          </div>
+        </PlayerBoundary>
+      ) : (
+        <ReplayError />
+      )}
     </Modal>
   )
 }

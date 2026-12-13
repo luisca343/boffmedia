@@ -13,8 +13,8 @@ import type { ChapterAccent, TravelStamp } from "@/app/smartrotom/pasaporte/_typ
 
 // ── The second surface ──────────────────────────────────────────────────────
 /**
- * Pasaporte is the only system with TWO materials inside one scope root: the dark walnut
- * DESK (topbar, nav, inspection chrome, the replay sheet) and the light cream PAPER inside
+ * Pasaporte is the only system with TWO materials inside one scope root: the dark navy
+ * DESK (the bar, the menus, the replay dialog) and the light cream PAPER inside
  * the book. `Sample app="ps"` gives you the desk, because that is what `.ps-app` paints.
  * A page primitive laid straight on it would be invisible — `text-ps-ink` is near-black —
  * so every paper specimen is laid on a `Leaf` first.
@@ -47,19 +47,6 @@ export function Leaf({
 }
 
 // ── The demo document ───────────────────────────────────────────────────────
-/** Shaped like `PasaporteProfileEntity`, but every value here is invented. */
-export const PS_DEMO_PROFILE = {
-  uuid: "6a1f0c2e-9d44-4b71-8f3a-2c7e51b0d9a8",
-  username: "Luisca",
-  trainerId: "TRS-7741-K",
-  region: "Fukitsu",
-  memberSince: "2024-03-14T10:00:00.000Z",
-  createdAt: "2024-03-14T10:00:00.000Z",
-  rank: 6,
-  title: "Entrenador Veterano",
-  completionPct: 62,
-}
-
 /** The two ICAO lines the `Mrz` strip prints. Produced by `_utils/mrz.ts` from the above. */
 export const PS_DEMO_MRZ = [
   "P<TRSFUK<LUISCA<<FUKITSU<<<<<<<<<<<<<<<<<<<<",
@@ -67,7 +54,7 @@ export const PS_DEMO_MRZ = [
 ]
 
 /**
- * Gym badges, as `Medallas` and the `BadgePage` receive them. The `icon` goes through
+ * Gym badges, as `Medallas` receives them. The `icon` goes through
  * `badgeArt()` to the API's real artwork; when it 404s the seal falls back to a shield, which
  * is the behaviour worth seeing anyway. The wax is `sealInk(id)` — a hash, not a column.
  */
@@ -109,18 +96,3 @@ export const PS_DEMO_STAMPS: TravelStamp[] = [
     gold: true,
   },
 ]
-
-/** The season the `Sello de Temporada` is struck for. The standing is derived server-side. */
-export const PS_DEMO_SEASON = {
-  number: 7,
-  name: "Ciclo de Otoño",
-  tier: "Oro",
-  division: "II",
-  lp: 640,
-  nextAt: 900,
-  wins: 41,
-  losses: 17,
-  streak: 3,
-  peakLp: 688,
-  regionRank: 12,
-}

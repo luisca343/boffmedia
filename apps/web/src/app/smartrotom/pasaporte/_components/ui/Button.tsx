@@ -1,11 +1,11 @@
-// DESK. Navy-and-gold chrome on walnut: type is `text-ps-chrome-*`, hairlines are
-// `border-ps-gild/18`. On paper these would be invisible — except the `paper` variant,
-// which exists for the one button that sits on a page.
+// Two voices. FOIL ON THE DESK: `accent` (struck gold), with `neutral` / `soft` / `ghost` for the
+// chrome around it. INK ON PAPER: `paper` (solid) and `line` (outlined), the only variants that
+// are legible on a page — desk ink on paper is invisible.
 
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-type Variant = "accent" | "neutral" | "soft" | "ghost" | "bad" | "paper"
+type Variant = "accent" | "neutral" | "soft" | "ghost" | "bad" | "paper" | "line"
 type Size = "sm" | "md" | "lg"
 
 const BASE =
@@ -36,9 +36,11 @@ const VARIANTS: Record<Variant, string> = {
   ghost: "border-transparent bg-transparent text-ps-chrome-muted hover:bg-white/[.06] hover:text-ps-chrome-fg",
   // Solid red with a white label (white on the bad ink is above 6:1).
   bad: "border-ps-bad bg-ps-bad text-white hover:brightness-110",
-  // Ink on paper — the replay button on a page. Hover takes the chapter's deep ink.
+  // INK ON PAPER, solid — the primary action on a page or a slip (open, replay, open the ficha).
   paper:
-    "border-ps-ink bg-ps-ink text-ps-paper shadow-[0_2px_0_rgba(0,0,0,.3)] hover:border-ps-chapter-deep hover:bg-ps-chapter-deep",
+    "border-ps-ink bg-ps-ink text-ps-paper shadow-[0_2px_0_rgba(0,0,0,.3)] hover:border-ps-ink-soft hover:bg-ps-ink-soft",
+  // INK ON PAPER, outlined — the quiet action on a page (try again, copy).
+  line: "border-ps-ink/40 bg-white/45 text-ps-ink hover:bg-white/80",
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

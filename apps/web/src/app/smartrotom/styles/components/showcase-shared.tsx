@@ -89,8 +89,8 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   // paints the two corner glows over the wash, so the skin only adds type and ink.
   // Note the 600 weight — Nunito at 400 looks anaemic here, so the app rests semibold.
   wp: "font-wp text-wp-fg antialiased",
-  // Pasaporte's canvas is the DESK — the walnut counter the book lies on. The `.ps-app`
-  // base layer already paints the lamp pool and the plank seams, so the skin only adds
+  // Pasaporte's canvas is the DESK — the navy cloth the book lies on. The `.ps-app`
+  // base layer already paints the cloth and its light, so the skin only adds
   // type and chrome ink. The app's OTHER material, the cream page, is not a canvas: it is
   // a surface INSIDE this one, and a paper specimen must be laid on a `<Leaf>` (below).
   ps: "font-ps text-ps-chrome-fg antialiased",
@@ -99,7 +99,6 @@ const SCOPE_SKIN: Record<AppKey, string> = {
 export function Scope({
   app,
   theme,
-  ornament,
   motion,
   skin = true,
   className,
@@ -113,11 +112,9 @@ export function Scope({
    */
   theme?: "light" | "dark" | "dim" | "lightsout"
   /**
-   * ps only — the passport's DOCUMENT properties, not themes. `ornament` scales the
-   * guilloché, the paper grain and the gold tooling together; `motion` parks the looping
+   * ps only — the passport's DOCUMENT properties, not themes. `motion` parks the looping
    * ambience. Pasaporte is fixed-canvas and takes no `data-theme` at all.
    */
-  ornament?: "minimal" | "tasteful" | "maximal"
   motion?: "on" | "off"
   /** Paint the app's canvas/fonts/ink. Off = tokens resolve, chrome surface shows through. */
   skin?: boolean
@@ -128,7 +125,6 @@ export function Scope({
     <div
       className={cn(SCOPE_VARS[app], skin && SCOPE_SKIN[app], className)}
       data-theme={theme}
-      data-ornament={app === "ps" ? (ornament ?? "tasteful") : undefined}
       data-motion={app === "ps" ? (motion ?? "on") : undefined}
     >
       {children}
@@ -144,7 +140,6 @@ export function Sample({
   job,
   app = "sr",
   theme,
-  ornament,
   motion,
   col,
   grid,
@@ -165,7 +160,6 @@ export function Sample({
   /** Rooker takes three canvases here, not two — see `Scope`. */
   theme?: "light" | "dark" | "dim" | "lightsout"
   /** ps only — document properties, not themes. See `Scope`. */
-  ornament?: "minimal" | "tasteful" | "maximal"
   motion?: "on" | "off"
   col?: boolean
   grid?: boolean
@@ -185,7 +179,6 @@ export function Sample({
     <Scope
       app={app}
       theme={theme}
-      ornament={ornament}
       motion={motion}
       skin={canvas}
       className={cn(

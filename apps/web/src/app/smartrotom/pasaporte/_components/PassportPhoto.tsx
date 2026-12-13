@@ -39,7 +39,7 @@ export function PassportPhoto({
   if (!uuid || failedRenders >= 2) {
     return (
       <div
-        style={{ width: size, height: Math.round(size * 1.45) }}
+        style={{ width: size, height: Math.round(size * 1.2) }}
         className={cn(
           "mx-auto grid place-items-center rounded-[3px] border border-dashed border-ps-ink/22 bg-ps-paper-2",
           className,
@@ -52,16 +52,21 @@ export function PassportPhoto({
     )
   }
 
+  const body = failedRenders === 0
   return (
     <img
       // 2× so the skin stays crisp on a retina counter.
-      src={`https://mc-heads.net/${failedRenders === 0 ? "body" : "avatar"}/${encodeURIComponent(uuid)}/${size * 2}`}
+      src={`https://mc-heads.net/${body ? "body" : "avatar"}/${encodeURIComponent(uuid)}/${size * 2}`}
       alt={t("passportPhoto.alt")}
       draggable={false}
       referrerPolicy="no-referrer"
       onError={() => setFailure({ uuid, renders: failedRenders + 1 })}
-      style={{ imageRendering: "pixelated", maxWidth: size }}
-      className={cn("mx-auto block h-auto w-full object-contain", className)}
+      // The frame keeps its height while the render is still on its way (mc-heads answers in a
+      // second or two): without a ratio an unloaded <img> is 0 px tall and the photo shows as an
+      // empty pill. The body render (5:12) is cropped to its top half, an ID-photo head and
+      // shoulders; the avatar fallback is square.
+      style={{ imageRendering: "pixelated", maxWidth: size, aspectRatio: body ? "5 / 6" : "1 / 1" }}
+      className={cn("mx-auto block h-auto w-full object-cover object-top", className)}
     />
   )
 }

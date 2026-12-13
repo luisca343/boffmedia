@@ -1,58 +1,74 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-export type Ornament = "minimal" | "tasteful" | "maximal"
+/** `on` = animate, `off` = a still book. `null` (not chosen) follows the system setting. */
 export type Motion = "on" | "off"
 
 interface PassportState {
-  /** Inspection mode — the officer's lamp. Also toggled by the `I` key. */
-  inspect: boolean
-  /** Drives `data-ornament` on the scope root: how much guilloche, grain and gold tooling. */
-  ornament: Ornament
-  /** Drives `data-motion` on the scope root. */
-  motion: Motion
-  /** The open spread, so the book reopens where the reader left it. */
-  page: number
-  /** Whether the reader has ever chosen a motion setting themselves. */
-  motionChosen: boolean
-
-  setInspect: (inspect: boolean) => void
-  toggleInspect: () => void
-  setOrnament: (ornament: Ornament) => void
-  setMotion: (motion: Motion) => void
-  setPage: (page: number) => void
   /**
-   * The system's reduced-motion preference is the DEFAULT, not an override: it is applied
-   * once, on mount, and only while the reader has not set motion themselves — otherwise a
-   * persisted "on" would be silently reverted on every reload, and their choice would never
-   * stick. Call it from an effect; `matchMedia` does not exist on the server.
+   * The reader's explicit motion choice, or `null` to follow the operating system. The ONLY
+   * persisted preference: the open page, the lamp and everything else are per-visit state.
    */
-  initMotion: () => void
+  motion: Motion | null
+  setMotion: (motion: Motion | null) => void
+}
+
+/**
+ * v1 persisted `{ inspect, ornament, motion, page, motionChosen }`. v2 keeps one field:
+ * an explicit old choice survives (`motionChosen` true -> its `motion`), everything else —
+ * including a remembered page and the old default "on" that was never a choice — is dropped.
+ */
+function migrate(persisted: unknown, version: number): PassportState {
+  const old = (persisted ?? {}) as { motion?: unknown; motionChosen?: unknown }
+  const keep =
+    version < 2 && old.motionChosen === true && (old.motion === "on" || old.motion === "off")
+      ? (old.motion as Motion)
+      : version >= 2 && (old.motion === "on" || old.motion === "off")
+        ? (old.motion as Motion)
+        : null
+  return { motion: keep } as PassportState
 }
 
 export const usePassportStore = create<PassportState>()(
   persist(
-    (set, get) => ({
-      inspect: false,
-      ornament: "tasteful",
-      motion: "on",
-      page: 0,
-      motionChosen: false,
-
-      setInspect: (inspect) => set({ inspect }),
-      toggleInspect: () => set({ inspect: !get().inspect }),
-      setOrnament: (ornament) => set({ ornament }),
-      setMotion: (motion) => set({ motion, motionChosen: true }),
-      setPage: (page) => set({ page }),
-
-      initMotion: () => {
-        if (get().motionChosen || typeof window === "undefined") return
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        set({ motion: reduced ? "off" : "on" })
-      },
+    (set) => ({
+      motion: null,
+      setMotion: (motion) => set({ motion }),
     }),
-    { name: "pasaporte-prefs" },
+    {
+      name: "pasaporte-prefs",
+      version: 2,
+      migrate: (persisted, version) => migrate(persisted, version),
+      partialize: (state) => ({ motion: state.motion }) as PassportState,
+    },
   ),
 )
+
+const REDUCE = "(prefers-reduced-motion: reduce)"
+
+/** The system's reduced-motion setting, live. `false` on the server and until mounted. */
+function useSystemReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return
+    const query = window.matchMedia(REDUCE)
+    const sync = () => setReduced(query.matches)
+    sync()
+    query.addEventListener("change", sync)
+    return () => query.removeEventListener("change", sync)
+  }, [])
+  return reduced
+}
+
+/**
+ * Should the book hold still? The reader's stored choice wins; with none, the system setting
+ * decides. Drives `data-motion` on the scope root and the page-turn layer.
+ */
+export function useReducedMotion(): boolean {
+  const stored = usePassportStore((s) => s.motion)
+  const system = useSystemReducedMotion()
+  return stored === null ? system : stored === "off"
+}

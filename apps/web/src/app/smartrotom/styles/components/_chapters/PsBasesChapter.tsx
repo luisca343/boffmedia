@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, Icon, NavButton } from "@/app/smartrotom/pasaporte/_components/ui"
+import { Button, Icon, IconButton } from "@/app/smartrotom/pasaporte/_components/ui"
 import { Sample, Section, Swatches } from "../showcase-shared"
 import { Leaf } from "./ps-demo"
 
@@ -22,29 +22,27 @@ export function PsBasesChapter() {
         lead={
           <>
             Una sola raíz de ámbito (<code>.ps-app</code>), dos materiales: el{" "}
-            <strong>escritorio</strong> de nogal, cuero y oro — la barra superior, los controles, el
-            cromo de inspección y la hoja del modal — y el <strong>papel</strong> crema del interior
-            del libro. Cada primitiva pertenece a uno y sólo a uno, y lo declara en el comentario con
+            <strong>escritorio</strong> azul noche y oro — la barra inferior, los menús y el diálogo
+            de repetición — y el <strong>papel</strong> crema del interior del libro. Cada primitiva pertenece a uno y sólo a uno, y lo declara en el comentario con
             el que empieza su código. Es la regla más cara del sistema: <code>text-ps-ink</code> sobre el
-            escritorio es tinta casi negra sobre nogal casi negro, y{" "}
+            escritorio es tinta casi negra sobre azul casi negro, y{" "}
             <code>text-ps-chrome-fg</code> sobre el papel es blanco sobre crema. Ninguno de los dos
             falla, ninguno de los dos avisa: simplemente no se leen.
           </>
         }
       >
         <Sample
-          title="El escritorio · el mostrador"
+          title="El escritorio"
           code="bg-ps-desk · bg-ps-navy · bg-ps-gild"
           app="ps"
           canvas={false}
-          note={<>El fondo de nogal no lo pinta ninguna clase de utilidad: lo pinta la capa base de <code>.ps-app</code> (el charco de luz de la lámpara, las juntas de los tablones y la veta). Por eso todo espécimen de esta sección aparece ya sobre el mostrador sin pedirlo.</>}
+          note={<>El fondo no lo pinta ninguna clase de utilidad: lo pinta la capa base de <code>.ps-app</code> (un paño azul con luz cenital y trama fina). Por eso todo espécimen de esta sección aparece ya sobre el mostrador sin pedirlo.</>}
         >
           <Swatches
             tokens={[
-              ["bg-ps-desk", "Nogal"],
-              ["bg-ps-desk-hi", "Nogal, luz"],
-              ["bg-ps-desk-lo", "Nogal, sombra"],
-              ["bg-ps-leather", "Cuero (la contratapa)"],
+              ["bg-ps-desk", "Azul noche"],
+              ["bg-ps-desk-hi", "Azul, luz"],
+              ["bg-ps-desk-lo", "Azul, sombra"],
               ["bg-ps-navy", "Azul de estado"],
               ["bg-ps-gild", "Pan de oro"],
               ["bg-ps-gild-hi", "Oro, brillo"],
@@ -79,7 +77,7 @@ export function PsBasesChapter() {
           code="ps-app + .ps-paper-surface"
           app="ps"
           col
-          note="A la izquierda, cromo sobre nogal. A la derecha, la misma jerarquía sobre el papel. Ni una sola clase se repite entre las dos columnas — y ese es exactamente el punto."
+          note="A la izquierda, cromo sobre azul noche. A la derecha, la misma jerarquía sobre el papel. Ni una sola clase se repite entre las dos columnas — y ese es exactamente el punto."
         >
           <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2.5 rounded-[6px] border border-ps-gild/18 p-4">
@@ -95,9 +93,9 @@ export function PsBasesChapter() {
                   <Icon name="scan" className="h-4 w-4" />
                   Inspección
                 </Button>
-                <NavButton aria-label="Página siguiente">
+                <IconButton variant="neutral" aria-label="Página siguiente">
                   <Icon name="chevR" className="h-[1.1875rem] w-[1.1875rem]" />
-                </NavButton>
+                </IconButton>
               </div>
             </div>
 
@@ -127,7 +125,7 @@ export function PsBasesChapter() {
             <code>--ps-chapter</code> / <code>--ps-chapter-deep</code> en su propia raíz con{" "}
             <code>chapterVars(accent)</code>, y todo lo que hay dentro lo hereda a través de{" "}
             <code>text-ps-chapter-deep</code>, <code>bg-ps-chapter</code> y compañía. Es lo que
-            permite que un mismo <code>Card</code> se imprima en granate en Identidad y en ciruela en
+            permite que una misma <code>Bar</code> se imprima en granate en Identidad y en ciruela en
             Logros sin una sola rama en el código.
           </>
         }
@@ -258,49 +256,20 @@ export function PsBasesChapter() {
       <Section
         id="ps-materiales"
         kicker="Pasaporte"
-        title="Materiales y ornamento"
+        title="Materiales"
         lead={
           <>
-            Lo que Tailwind no sabe decir — la impresión de seguridad a varias capas, el borde
-            festoneado de un lacre, el tejido del buckram, el oro holográfico — vive como clase de
-            componente en el plugin, no como <code>style</code> incrustado, para que las páginas
-            sigan siendo JSX legible. Y por encima de todo eso hay un único mando:{" "}
-            <code>data-ornament</code>.
+            Lo que Tailwind no sabe decir — la impresión de seguridad a varias capas, el tejido del
+            buckram, el oro holográfico — vive como clase de componente en el plugin, no como{" "}
+            <code>style</code> incrustado, para que las páginas sigan siendo JSX legible.
           </>
         }
       >
         <Sample
-          title="data-ornament · una propiedad del documento"
-          code='.ps-app[data-ornament="minimal | tasteful | maximal"]'
-          app="ps"
-          col
-          note={<>No es un tema: es cuánto grita la impresión de seguridad. Un solo atributo mueve los dos multiplicadores a la vez (guilloché y grano), y por eso se lee como una propiedad física del documento y no como tres casillas. En «Mínimo» la guilloché desaparece del todo — y con ella la nota de Rotom, que se oculta por selector CSS, no por una rama en JS: un documento ceremonial no tiene mascota.</>}
-        >
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-            {(["minimal", "tasteful", "maximal"] as const).map((o) => (
-              // `.ps-app` again, because the ornament multipliers are declared as
-              // `.ps-app[data-ornament=…]` — the class and the attribute have to be on the
-              // same element. `[background:none]` cancels the walnut the base layer would
-              // otherwise repaint inside the stage that is already painting it.
-              <div
-                key={o}
-                data-ornament={o}
-                className="ps-app grid gap-2 rounded-[6px] border border-ps-gild/18 p-3 [background:none]"
-              >
-                <span className="font-ps-mono text-[0.6875rem] uppercase tracking-[.18em] text-ps-chrome-subtle">
-                  {o}
-                </span>
-                <div className="ps-paper-surface relative h-[6.5rem] overflow-hidden rounded-[4px] border border-ps-ink/22" />
-              </div>
-            ))}
-          </div>
-        </Sample>
-
-        <Sample
           title="La portada y el grosor"
           code=".ps-buckram · .ps-emboss · .ps-foil · .ps-leaves-r"
           app="ps"
-          note="La tela de la tapa, y el bloque de hojas visto de canto. El grosor NO es una sombra: son doce escalones duros de 1px que alternan hoja iluminada y sombra entre hojas, y debajo una losa de 16px con el cartón de la tapa. Difumina esos escalones y el libro vuelve a ser una hoja suelta. Los pasos huyen del lomo, así que la versión derecha y la izquierda son espejo."
+          note="La tela de la tapa, y el bloque de hojas visto de canto. El grosor NO es una sombra: son escalones duros de 1px que alternan hoja iluminada y sombra entre hojas, y debajo una losa con el cartón de la tapa. Los pasos huyen del lomo, así que la versión derecha y la izquierda son espejo."
         >
           <div className="relative grid h-[9.375rem] w-full place-items-center">
             <div className="ps-buckram ps-emboss ps-leaves-r relative grid h-[7rem] w-[10.75rem] place-items-center overflow-hidden rounded-[4px] bg-gradient-to-br from-ps-navy to-ps-navy-deep">
@@ -315,7 +284,7 @@ export function PsBasesChapter() {
           title="Holografía"
           code=".ps-holo · .ps-holo-gold · .ps-holo-ring"
           app="ps"
-          note="El único sitio del documento donde se admite un arcoíris saturado. Un holograma DEBE desentonar sobre el papel — eso es justo lo que lo hace leerse como medida de seguridad y no como adorno. Los tres bucles se aparcan cuando el movimiento está apagado."
+          note="El único sitio del documento donde se admite un arcoíris saturado: un holograma DEBE desentonar sobre el papel. Los bucles se aparcan cuando el movimiento está apagado."
         >
           <div className="flex flex-wrap items-center gap-5">
             <span className="ps-holo h-[2.875rem] w-[2.875rem] rounded-lg" />
@@ -325,18 +294,6 @@ export function PsBasesChapter() {
               <br />
               VÁLIDO
             </span>
-          </div>
-        </Sample>
-
-        <Sample
-          title="La lámpara del inspector"
-          code=".ps-grid-glow · .ps-beam · animate-ps-scan"
-          app="ps"
-          note="La rejilla teal y la barra de barrido del modo Inspección. En la app son fijas y cubren todo el mostrador; aquí van recortadas dentro del espécimen para poder verlas."
-        >
-          <div className="relative h-[6.875rem] w-full overflow-hidden rounded-[6px] border border-ps-gild/18 bg-ps-desk-lo">
-            <span className="ps-grid-glow absolute inset-0" />
-            <span className="ps-beam ps-loop absolute left-0 right-0 h-[3.75rem] animate-ps-scan motion-reduce:animate-none" />
           </div>
         </Sample>
       </Section>

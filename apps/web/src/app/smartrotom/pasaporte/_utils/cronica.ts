@@ -1,6 +1,7 @@
 import type { useTranslations } from "next-intl"
 import type { PasaporteLogroEntity, PasaporteProfileEntity, UserAchievement } from "@boffmedia/shared"
 import type { ChapterAccent, Milestone, MilestoneIcon } from "../_types"
+import { chapterOfAchievement } from "./medals"
 import { TIER_RANK } from "./tiers"
 
 export type { Milestone } from "../_types"
@@ -90,6 +91,8 @@ export function milestonesFromHistory(
       // "Medalla Sakura / Medalla Sakura" just looks broken. A description only earns its
       // line when it actually says something the title does not.
       desc: fold(row.description) === fold(row.name) ? "" : row.description,
+      ref: row.id,
+      refChapter: chapterOfAchievement(row),
       icon: platinum ? "star" : look.icon,
       accent: look.accent,
       ...(look.big || platinum ? { big: true } : {}),

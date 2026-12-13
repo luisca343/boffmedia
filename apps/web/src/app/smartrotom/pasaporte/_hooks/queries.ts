@@ -1,10 +1,9 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
 import type {
   PasaporteLogroEntity,
-  PasaporteProfileEntity,
   PasaporteSeasonEntity,
   PokemonW,
   Replay,
@@ -15,6 +14,7 @@ import type {
 import { PasaporteService } from "@/services/api/smartrotom/pasaporteService"
 import { type MinecraftStats } from "@/services/api/smartrotom/playerService"
 import { ApiError, rotomAuthedGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
+import type { Passport } from "../_types"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 
 /** The SmartRotom uuid every passport route is keyed by. `null` until signed in. */
@@ -113,7 +113,7 @@ export function useSeason(uuid?: string | null) {
  * it never populates `isPayer` even though the entity declares it. This is the same call the
  * Taxi makes, for the same reasons (`taxi/_hooks/queries.ts`).
  */
-export function useLedger(uuid?: string | null) {
+export function useLedger(uuid?: string | null, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.ledger(uuid ?? ""),
     queryFn: async () => {
@@ -141,7 +141,7 @@ export function useLedger(uuid?: string | null) {
 
       return { accountIds, transactions }
     },
-    enabled: !!uuid,
+    enabled: !!uuid && enabled,
     staleTime: 15_000,
   })
 }
@@ -157,4 +157,72 @@ export function useReplay(uuid?: string | null, replayId?: number | null) {
     enabled: !!uuid && !!replayId,
     staleTime: Infinity,
   })
+}
+
+/**
+ * One read, flattened to the four things the book needs: the data, whether it is still on its
+ * way, whether it failed, and a way to try again. A failed read is an `isError` the page can
+ * SHOW — it is never turned into an empty array or a zero.
+ */
+export interface Source<T> {
+  data: T | undefined
+  isPending: boolean
+  isError: boolean
+  /** The failure itself (`undefined` while the read is fine). */
+  error: unknown
+  refetch: () => void
+}
+
+function source<T>(query: UseQueryResult<T>, disabled = false): Source<T> {
+  return {
+    data: query.data,
+    // A disabled query is "pending" forever in react-query; for a read that was never going to
+    // run, that would be a skeleton that never resolves.
+    isPending: disabled ? false : query.isPending,
+    isError: query.isError,
+    error: query.error ?? undefined,
+    refetch: () => {
+      void query.refetch()
+    },
+  }
+}
+
+/** The seven reads the whole book is built from. */
+export interface PassportData {
+  profile: Source<Passport>
+  stats: Source<MinecraftStats>
+  team: Source<PokemonW[]>
+  achievements: Source<UserAchievement[]>
+  logros: Source<PasaporteLogroEntity[]>
+  season: Source<PasaporteSeasonEntity>
+  ledger: Source<{ accountIds: StarBankAccount["id"][]; transactions: StarBankTransaction[] }>
+}
+
+/**
+ * Every query of the passport, bundled, with the SAME query keys and the owner's one
+ * session-refresh retry on the profile. `visitor` turns the ledger off (the StarBank is
+ * owner-scoped); everything else is read the same way.
+ */
+export function usePassportData(
+  uuid: string | null | undefined,
+  { visitor = false }: { visitor?: boolean } = {},
+): PassportData {
+  const profile = usePassportProfile(uuid)
+  const stats = usePlayerStats(uuid)
+  const team = usePlayerTeam(uuid)
+  const achievements = useAchievements(uuid)
+  const logros = useLogros(uuid)
+  const season = useSeason(uuid)
+  const ledger = useLedger(uuid, !visitor)
+
+  return {
+    // TODO(SL1-T05): the cast goes once @boffmedia/shared carries titleKey + classLadder.
+    profile: source(profile as unknown as UseQueryResult<Passport>),
+    stats: source(stats),
+    team: source(team),
+    achievements: source(achievements),
+    logros: source(logros),
+    season: source(season),
+    ledger: source(ledger, visitor),
+  }
 }

@@ -67,7 +67,10 @@ function iso(value: string | null | undefined): string | null {
 }
 
 /**
- * The Bitácora, recovered from what the trainer actually did.
+ * The Bitácora, recovered from what the trainer actually did, OLDEST FIRST.
+ *
+ * `transactions` is optional: with no ledger (a failed read, or a visitor) the stamps are the
+ * achievements alone.
  *
  * Two real sources, and nothing else: a completed achievement (they stood in that gym) and
  * a paid taxi fare (they travelled to that stop). The trips come from
@@ -77,7 +80,7 @@ function iso(value: string | null | undefined): string | null {
  */
 export function stampsFromHistory(
   achievements: UserAchievement[] = [],
-  transactions: StarBankTransaction[] = [],
+  transactions: StarBankTransaction[] | null = [],
   t: ReturnType<typeof useTranslations>,
 ): TravelStamp[] {
   const stamps: TravelStamp[] = []
@@ -97,6 +100,7 @@ export function stampsFromHistory(
       sub: subOf(achievement, kind, t),
       date,
       kind,
+      ref: achievement.id,
       shape: shapeOf(id),
       rot: rotOf(id),
       ...(kind === "liga" ? { gold: true } : {}),
@@ -105,13 +109,13 @@ export function stampsFromHistory(
 
   // A passport stamps an ENTRY, not every commute: the same stop reached fifty times is
   // one stamp, dated the first time the trainer arrived.
-  const arrivals = new Map<string, number>()
-  for (const trip of tripsFromTransactions(transactions)) {
+  const arrivals = new Map<string, { ts: number; fare: number }>()
+  for (const trip of tripsFromTransactions(transactions ?? [])) {
     const first = arrivals.get(trip.stopId)
-    if (first === undefined || trip.ts < first) arrivals.set(trip.stopId, trip.ts)
+    if (first === undefined || trip.ts < first.ts) arrivals.set(trip.stopId, { ts: trip.ts, fare: trip.price })
   }
 
-  for (const [stopId, ts] of arrivals) {
+  for (const [stopId, { ts, fare }] of arrivals) {
     // `tripsFromTransactions` falls back to ts 0 for a row it cannot date; stamping that
     // would ink a 1970 entry onto the page.
     if (ts <= 0) continue
@@ -123,6 +127,7 @@ export function stampsFromHistory(
       sub: t("bitacora.stamp.visado"),
       date,
       kind: "viaje",
+      fare,
       shape: shapeOf(id),
       rot: rotOf(id),
     })

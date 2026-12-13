@@ -1,14 +1,20 @@
 "use client"
 
-// PAPER.
+// PAPER. The team list (left leaf) and the ficha of the picked Pokémon (right leaf, and the
+// phone's Pokémon sheet). Chapter states (no connection, no team) are drawn by `Leaf`; this
+// file only ever sees a team that was read.
 
 import { useTranslations } from "next-intl"
 import type { PokemonW } from "@boffmedia/shared"
-import { typesOf, prettyItem } from "@/app/smartrotom/pc/_utils/derive"
+import { prettyItem, typesOf } from "@/app/smartrotom/pc/_utils/derive"
 import { TYPE_LABELS } from "@/app/smartrotom/pokedex/_utils/typeColors"
 import { usePokemonStore } from "@/stores/pokemonStore"
+import { cn } from "@/lib/utils"
+import { chapter, chapterVars } from "../../_utils/chapters"
 import { moveName } from "../../_utils/medals"
-import { Bar, Card, EmptyState, PageHead, Skeleton, Sprite, TypePill } from "../ui"
+import type { ChapterProps, FichaMonProps } from "../Leaf"
+import { Bar, Sprite, TypePill } from "../ui"
+import { LeafHead } from "./Indice"
 
 const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"] as const
 
@@ -16,12 +22,9 @@ const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"] as const
 const NO_ITEM = "item.minecraft.air"
 
 /**
- * `PokemonW.ivs`, `.evs` and `.stats` are declared `number[]` on the API entity but ship as
- * `string[]` in `@boffmedia/shared` (the OpenAPI generator cannot infer the item type of an
- * array that only carries an `example`). Every arithmetic read of them therefore goes
- * through `Number()` — without it `Math.max` gets strings and the bars silently size off
- * lexical order, which is the same class of bug that once made every IV sum a string
- * concatenation.
+ * `PokemonW.stats` is declared `number[]` on the API entity but ships as `string[]` in
+ * `@boffmedia/shared`. Every arithmetic read goes through `Number()`, otherwise `Math.max` sizes
+ * the bars off lexical order.
  */
 function nums(values: readonly (number | string)[] | undefined): number[] {
   return (values ?? []).map((v) => {
@@ -30,113 +33,150 @@ function nums(values: readonly (number | string)[] | undefined): number[] {
   })
 }
 
-function MonCard({ mon }: { mon: PokemonW }) {
-  const t = useTranslations("pasaporte")
+/** Types of a team member, from the species store, printed in Spanish. */
+function useTypeLabels() {
   const speciesByDex = usePokemonStore((s) => s.pokemonByDex)
+  return (mon: PokemonW) => typesOf(mon, speciesByDex).map((type) => TYPE_LABELS[type] ?? type)
+}
 
-  // The party payload carries no types; they are looked up on the species' form in the
-  // Pokédex store — real data, already fetched — and printed in Spanish.
-  const types = typesOf(mon, speciesByDex).map((t) => TYPE_LABELS[t] ?? t)
+function itemOf(mon: PokemonW): string | null {
+  return mon.item && mon.item !== NO_ITEM ? prettyItem(mon.item) : null
+}
+
+function Pills({ types }: { types: string[] }) {
+  return (
+    <span className="flex flex-wrap gap-1">
+      {types.map((type, i) => (
+        <TypePill key={`${i}-${type}`} type={type} />
+      ))}
+    </span>
+  )
+}
+
+export function Equipo({ book }: ChapterProps) {
+  const t = useTranslations("pasaporte")
+  const typesFor = useTypeLabels()
+  const team = book.data.team.data ?? []
+  const compact = book.layout.mode === "compact"
+
+  return (
+    <>
+      <LeafHead>{t("equipo.heading")}</LeafHead>
+      <ul className="min-h-0 flex-1">
+        {team.map((mon, i) => {
+          if (!mon) return null
+          const selected = !book.phone && i === book.selection.mon
+          const item = itemOf(mon)
+          return (
+            <li key={`${mon.dex}-${i}`} className="ps-rule-b">
+              <button
+                type="button"
+                aria-current={selected ? "true" : "false"}
+                onClick={() => book.select.mon(i)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-1.5 py-[9px] text-left text-ps-ink hover:bg-white/50 group-data-[mode=compact]/book:gap-2 group-data-[mode=compact]/book:py-[3px]",
+                  selected && "bg-white/80 shadow-[inset_3px_0_0_rgb(var(--ps-chapter))] hover:bg-white/80",
+                )}
+              >
+                <Sprite dex={mon.dex} form={mon.form} palette={mon.palette} name="" size={compact ? 36 : 46} />
+                <span className="grid min-w-0 flex-1 gap-1 group-data-[mode=compact]/book:gap-0.5">
+                  <span className="font-ps-ceremony text-[1.0625rem] leading-none group-data-[mode=compact]/book:text-[0.90625rem]">
+                    {mon.name || mon.species}
+                    <small className="ps-num ml-1 font-ps-mono text-[0.6875rem] font-medium text-ps-ink-faint">
+                      {t("common.level", { level: mon.level })}
+                    </small>
+                  </span>
+                  <Pills types={typesFor(mon)} />
+                </span>
+                <span className="grid flex-none text-right text-xs font-semibold group-data-[mode=phone]/book:hidden">
+                  <span>{mon.ability}</span>
+                  <small className="text-[0.71875rem] font-normal text-ps-ink-soft group-data-[mode=compact]/book:hidden group-data-[mode=narrow]/book:hidden">
+                    {item ?? t("equipo.ficha.noItem")}
+                  </small>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-auto pt-2 text-[0.71875rem] text-ps-ink-soft group-data-[mode=compact]/book:hidden">
+        {t("equipo.note")}
+      </p>
+    </>
+  )
+}
+
+const SEC =
+  "mb-2 mt-3.5 border-b border-ps-ink/22 pb-1 font-ps-ceremony text-[0.9375rem] group-data-[mode=compact]/book:mb-[5px] group-data-[mode=compact]/book:mt-[7px] group-data-[mode=compact]/book:pb-0.5 group-data-[mode=compact]/book:text-[0.8125rem]"
+
+export function FichaMon({ index, book }: FichaMonProps) {
+  const t = useTranslations("pasaporte")
+  const typesFor = useTypeLabels()
+  const team = book.data.team.data ?? []
+  const mon = team[index] ?? team.find(Boolean)
+  if (!mon) return null
 
   const stats = nums(mon.stats)
   const peak = Math.max(1, ...stats)
-
-  // `PokemonW.moves` is typed `(string | null)[]`, and the party endpoint does not honour
-  // that: it sends move OBJECTS (`{name, type, category, power, accuracy}`). Rendering the
-  // declared type straight into JSX crashes the page with "Objects are not valid as a React
-  // child" — verified live. Every slot therefore goes through `moveName()`, which reads both
-  // shapes and drops an empty one.
+  // The party endpoint sends move OBJECTS even though the type says strings; `moveName` reads both.
   const moves = (mon.moves ?? []).map(moveName).filter((m): m is string => !!m)
 
   return (
-    <Card className="px-[0.6875rem] py-[0.5625rem]">
-      <div className="flex items-center gap-[0.5625rem]">
-        <Sprite dex={mon.dex} form={mon.form} palette={mon.palette} name={mon.name} size={50} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate font-ps-ceremony text-[0.875rem]">{mon.name || mon.species}</span>
-            <span className="ps-num flex-none font-ps-mono text-[0.6875rem] text-ps-ink-faint">
-              {t("common.level", { level: mon.level })}
-            </span>
-          </div>
-          <div className="mt-0.5 flex flex-wrap gap-1">
-            {types.map((t, i) => (
-              <TypePill key={`${i}-${t}`} type={t} />
-            ))}
-          </div>
+    <div style={chapterVars(chapter("equipo").accent)}>
+      <div className="flex items-center gap-4 border-b-2 border-ps-chapter pb-3.5 group-data-[mode=compact]/book:gap-2.5 group-data-[mode=compact]/book:pb-[7px]">
+        <Sprite dex={mon.dex} form={mon.form} palette={mon.palette} name="" size={book.layout.mode === "compact" ? 62 : 112} />
+        <div className="min-w-0">
+          <h2 className="font-ps-ceremony text-[1.6875rem] font-normal leading-[1.1] group-data-[mode=compact]/book:text-xl">
+            {mon.name || mon.species}
+          </h2>
+          <p className="ps-num mb-[7px] mt-1 font-ps-mono text-xs font-medium text-ps-ink-faint group-data-[mode=compact]/book:mb-[3px]">
+            {t("common.level", { level: mon.level })}
+          </p>
+          <Pills types={typesFor(mon)} />
         </div>
       </div>
 
-      <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[0.6875rem]">
-        <b className="truncate font-semibold">{mon.ability}</b>
-        {mon.item && mon.item !== NO_ITEM && (
-          <span className="truncate text-ps-ink-soft">{prettyItem(mon.item)}</span>
-        )}
-      </div>
+      <dl className="mt-3.5 grid grid-cols-2 gap-2.5 group-data-[mode=compact]/book:mt-[7px] group-data-[mode=compact]/book:gap-1.5">
+        <div>
+          <dt className="font-ps-mono text-[0.71875rem] font-medium text-ps-ink-faint">{t("equipo.ficha.ability")}</dt>
+          <dd className="font-ps-ceremony text-base group-data-[mode=compact]/book:text-sm">{mon.ability || "—"}</dd>
+        </div>
+        <div>
+          <dt className="font-ps-mono text-[0.71875rem] font-medium text-ps-ink-faint">{t("equipo.ficha.item")}</dt>
+          <dd className="font-ps-ceremony text-base group-data-[mode=compact]/book:text-sm">
+            {itemOf(mon) ?? t("equipo.ficha.noItem")}
+          </dd>
+        </div>
+      </dl>
 
-      <ul className="mt-[0.3125rem] grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-x-2.5 gap-y-[3px]">
+      <h3 className={SEC}>{t("equipo.ficha.moves")}</h3>
+      <ul className="grid grid-cols-2 gap-x-[22px]">
         {moves.map((move, i) => (
-          <li key={`${i}-${move}`} className="relative truncate pl-[0.6875rem] text-[0.6875rem]">
-            <span
-              aria-hidden="true"
-              className="absolute left-0 top-[0.375rem] h-[0.3125rem] w-[0.3125rem] rounded-full bg-ps-chapter"
-            />
+          <li
+            key={`${i}-${move}`}
+            className="border-b border-dotted border-ps-ink/22 py-[5px] text-[0.78125rem] font-semibold group-data-[mode=compact]/book:py-[3px] group-data-[mode=compact]/book:text-xs"
+          >
             {move}
           </li>
         ))}
       </ul>
 
-      <div className="mt-[0.4375rem] grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-[3px] text-center">
-        {stats.map((value, i) => {
-          const statLabel = STAT_KEYS[i] ? t(`equipo.stats.${STAT_KEYS[i]}`) : undefined
+      <h3 className={SEC}>{t("equipo.ficha.stats")}</h3>
+      <ul className="grid gap-[7px] group-data-[mode=compact]/book:grid-cols-2 group-data-[mode=compact]/book:gap-x-3.5 group-data-[mode=compact]/book:gap-y-[3px]">
+        {stats.slice(0, STAT_KEYS.length).map((value, i) => {
+          const label = t(`equipo.stats.${STAT_KEYS[i]}`)
           return (
-            <div key={STAT_KEYS[i] ?? i}>
-              <div className="text-[0.6875rem] uppercase text-ps-ink-faint">{statLabel}</div>
-              <div className="ps-num font-ps-mono text-[0.75rem] font-bold">{value}</div>
-              <Bar value={value} max={peak} thin className="mt-0.5 h-[3px]" label={`${statLabel} ${value}`} />
-            </div>
+            <li
+              key={STAT_KEYS[i]}
+              className="grid grid-cols-[44px_40px_1fr] items-center gap-2 text-xs text-ps-ink-soft group-data-[mode=compact]/book:grid-cols-[34px_32px_1fr]"
+            >
+              <span>{label}</span>
+              <b className="ps-num text-right font-ps font-semibold text-ps-ink">{value}</b>
+              <Bar value={value} max={peak} label={`${label} ${value}`} />
+            </li>
           )
         })}
-      </div>
-    </Card>
-  )
-}
-
-export function Equipo({ team, loading }: { team?: PokemonW[] | null; loading: boolean }) {
-  const t = useTranslations("pasaporte")
-
-  if (loading) {
-    return (
-      <>
-        <PageHead eyebrow={t("equipo.eyebrow")} title={t("equipo.title")} />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2.5">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-[7.5rem]" />
-          ))}
-        </div>
-      </>
-    )
-  }
-
-  const mons = (team ?? []).filter(Boolean)
-
-  if (mons.length === 0) {
-    return (
-      <>
-        <PageHead eyebrow={t("equipo.eyebrow")} title={t("equipo.title")} />
-        <EmptyState icon="heart" title={t("equipo.empty.title")} sub={t("equipo.empty.sub")} />
-      </>
-    )
-  }
-
-  return (
-    <>
-      <PageHead eyebrow={t("equipo.eyebrowCount", { count: mons.length })} title={t("equipo.title")} />
-      <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] content-start gap-x-3 gap-y-[0.5625rem]">
-        {mons.map((mon, i) => (
-          <MonCard key={`${mon.dex}-${mon.name}-${i}`} mon={mon} />
-        ))}
-      </div>
-    </>
+      </ul>
+    </div>
   )
 }

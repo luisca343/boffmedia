@@ -1398,11 +1398,6 @@ const config: Config = {
             hi: "rgb(var(--ps-desk-hi) / <alpha-value>)",
             lo: "rgb(var(--ps-desk-lo) / <alpha-value>)",
           },
-          // The blotter the book rests on — oxblood leather, not brown.
-          leather: {
-            DEFAULT: "rgb(var(--ps-leather) / <alpha-value>)",
-            deep: "rgb(var(--ps-leather-deep) / <alpha-value>)",
-          },
           // Type on the desk.
           chrome: {
             fg: "rgb(var(--ps-chrome-fg) / <alpha-value>)",
@@ -1475,6 +1470,15 @@ const config: Config = {
           info: {
             DEFAULT: "rgb(var(--ps-info) / <alpha-value>)",
             deep: "rgb(var(--ps-info-deep) / <alpha-value>)",
+          },
+          // Competiciones and Crónica inks (the 2026-12 book).
+          rust: {
+            DEFAULT: "rgb(var(--ps-rust) / <alpha-value>)",
+            deep: "rgb(var(--ps-rust-deep) / <alpha-value>)",
+          },
+          umber: {
+            DEFAULT: "rgb(var(--ps-umber) / <alpha-value>)",
+            deep: "rgb(var(--ps-umber-deep) / <alpha-value>)",
           },
           ok: "rgb(var(--ps-ok) / <alpha-value>)",
           warn: "rgb(var(--ps-warn) / <alpha-value>)",
@@ -1908,8 +1912,6 @@ const config: Config = {
           "72%":  { transform: "scale(.9) rotate(2deg)" },
           "100%": { transform: "scale(1) rotate(-4deg)", opacity: "1" },
         },
-        // The inspection beam sweeping down the whole viewport.
-        "ps-scan": { "0%": { top: "-180px" }, "100%": { top: "100%" } },
         // The narrower beam that runs inside the carné's QR box.
         "ps-qrscan": { "0%, 100%": { top: "5px" }, "50%": { top: "64px" } },
         "ps-spin": { to: { transform: "rotate(360deg)" } },
@@ -1917,8 +1919,6 @@ const config: Config = {
           "0%": { backgroundPosition: "200% 0" },
           "100%": { backgroundPosition: "-200% 0" },
         },
-        // The "drag the corner" hint on the closed cover.
-        "ps-hint": { "0%, 100%": { opacity: ".35" }, "50%": { opacity: ".85" } },
         "ps-fade": { from: { opacity: "0" } },
         "ps-sheet-in": {
           from: { opacity: "0", transform: "translateY(14px) scale(.98)" },
@@ -1926,6 +1926,15 @@ const config: Config = {
         "ps-toast-in": {
           from: { opacity: "0", transform: "translate(-50%, 20px)" },
           to: { opacity: "1", transform: "translate(-50%, 0)" },
+        },
+        // The page turn: a leaf swinging about the spine. 620 ms, see `ps-turn-*` below.
+        "ps-turn-next": {
+          from: { transform: "rotateY(0)" },
+          to: { transform: "rotateY(-180deg)", opacity: ".2" },
+        },
+        "ps-turn-prev": {
+          from: { transform: "rotateY(0)" },
+          to: { transform: "rotateY(180deg)", opacity: ".2" },
         },
       },
       animation: {
@@ -2029,15 +2038,15 @@ const config: Config = {
         "rk-live": "rk-live 2s ease-in-out infinite",
         // ── Pasaporte (SmartRotom) ──────────────────────────────────────────
         "ps-stamp": "ps-stamp .62s cubic-bezier(.3,1.4,.4,1) both",
-        "ps-scan": "ps-scan 3.4s linear infinite",
         "ps-qrscan": "ps-qrscan 1.9s ease-in-out infinite",
         "ps-spin": "ps-spin 6s linear infinite",
         "ps-spin-slow": "ps-spin 16s linear infinite",
         "ps-shimmer": "ps-shimmer 1.4s linear infinite",
-        "ps-hint": "ps-hint 2.4s ease-in-out infinite",
         "ps-fade": "ps-fade .3s ease-out both",
         "ps-sheet-in": "ps-sheet-in .32s cubic-bezier(.22,.9,.31,1) both",
         "ps-toast-in": "ps-toast-in .32s cubic-bezier(.22,.9,.31,1) both",
+        "ps-turn-next": "ps-turn-next 620ms ease-in-out forwards",
+        "ps-turn-prev": "ps-turn-prev 620ms ease-in-out forwards",
       },
       // v3 motion (duration-fast / duration-med / duration-slow).
       transitionDuration: {
@@ -5980,12 +5989,10 @@ const config: Config = {
     // stance as Furret Today's newsprint and Gobierno's warm paper).
     //
     // The `data-*` attributes on the root are DOCUMENT properties, not themes:
-    //   data-ornament  minimal | tasteful | maximal  — how loud the security
-    //                  print is. Scales the guilloché line-work, the paper grain
-    //                  and the gold tooling on the blotter through three
-    //                  multipliers, so one reader control retunes the whole book.
-    //   data-motion    on | off — parks the looping ambience (scan beam, holo
-    //                  spin, hint pulse) for readers who want the book still.
+    //   data-motion    on | off — parks EVERY animation and transition inside the
+    //                  app (the page turn, the loops, the peel) for readers who
+    //                  want the book still. The layout sets it from
+    //                  `useReducedMotion()` (stored choice, else the OS setting).
     //
     // Everything below that Tailwind cannot express — multi-layer security
     // print, the scalloped wax edge, buckram weave, holographic conic foil — is
@@ -5996,11 +6003,10 @@ const config: Config = {
       addBase({
         ".ps-app": {
           // ── The desk ────────────────────────────────────────────────────
-          "--ps-desk": "42 29 18",
-          "--ps-desk-hi": "58 42 28",
-          "--ps-desk-lo": "25 15 8",
-          "--ps-leather": "60 26 23",
-          "--ps-leather-deep": "27 10 9",
+          // The desk is navy (2026-12 redesign), no longer walnut.
+          "--ps-desk": "15 26 49",
+          "--ps-desk-hi": "27 44 80",
+          "--ps-desk-lo": "10 18 36",
           "--ps-chrome-fg": "246 244 240",
           "--ps-chrome-muted": "183 175 160",
           // Lifted to >= 4.5 on the lamp-lit desk top and on navy-deep/90 (stays
@@ -6048,6 +6054,10 @@ const config: Config = {
           "--ps-olive-deep": "68 75 39",
           "--ps-info": "43 74 114",
           "--ps-info-deep": "36 63 99",
+          "--ps-rust": "160 85 34",
+          "--ps-rust-deep": "122 63 22",
+          "--ps-umber": "112 88 72",
+          "--ps-umber-deep": "74 57 46",
           "--ps-ok": "63 125 84",
           "--ps-warn": "176 132 35",
           "--ps-bad": "162 58 50",
@@ -6065,11 +6075,9 @@ const config: Config = {
           "--ps-tier-diamante": "94 200 224",
           "--ps-tier-maestro": "154 106 214",
 
-          // ── Ornament multipliers ────────────────────────────────────────
-          // One property, two surfaces: `--ps-guilloche` scales the security
-          // line-work and `--ps-grain` the paper fibre. `data-ornament` moves
-          // both together, which is why the setting reads as one physical
-          // property of the document rather than two checkboxes.
+          // ── Print multipliers ───────────────────────────────────────────
+          // `--ps-guilloche` scales the security line-work and `--ps-grain` the paper
+          // fibre; both are fixed at the book's one look.
           "--ps-guilloche": ".5",
           "--ps-grain": ".07",
 
@@ -6080,27 +6088,41 @@ const config: Config = {
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
 
           color: "rgb(var(--ps-chrome-fg))",
-          // The counter: a warm lamp pool from above, plank seams, and walnut.
+          // The desk: a navy cloth lit from above, with a fine woven grain (the
+          // prototype's radial + warp/weft lines, folded into one background so
+          // no pseudo-element is needed on the root).
           background:
-            "radial-gradient(130% 85% at 50% -12%, rgba(255,224,165,.12), transparent 55%), repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 1.5px, transparent 1.5px 240px), repeating-linear-gradient(90deg, rgba(255,236,200,.014) 0 2px, transparent 2px 11px), linear-gradient(180deg, rgb(var(--ps-desk-hi)), rgb(var(--ps-desk)) 58%, rgb(var(--ps-desk-lo)))",
+            "repeating-linear-gradient(0deg, rgba(255,255,255,.011) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0,0,0,.045) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 0%, rgb(var(--ps-desk-hi)) 0%, rgb(var(--ps-desk)) 55%, rgb(var(--ps-desk-lo)) 100%)",
           "-webkit-font-smoothing": "antialiased",
         },
 
-        ".ps-app[data-ornament='minimal']": {
-          "--ps-guilloche": "0",
-          "--ps-grain": ".03",
-        },
-        ".ps-app[data-ornament='maximal']": {
-          "--ps-guilloche": "1",
-          "--ps-grain": ".12",
-        },
-        // Motion off parks the ambience only. Entrances still run — a stamp that
-        // never lands would leave the page looking broken, so `motion-reduce:`
-        // handles those per-component and this handles the loops.
-        ".ps-app[data-motion='off'] .ps-loop": {
+        // Motion off parks everything: the page turn, the loops, the peel, the
+        // sheet entrances. A reader who asked for a still book gets one — state
+        // changes are instant, nothing animates. (`.ps-app` is also the root of
+        // anything re-themed through ThemedLayer, so portaled sheets obey too.)
+        ".ps-app[data-motion='off'] *, .ps-app[data-motion='off'] *::before, .ps-app[data-motion='off'] *::after": {
           animation: "none !important",
+          transition: "none !important",
         },
       })
+
+      // Fewer leaves left on a side = a thinner stack. `.ps-leaves-l|r` is the full
+      // twelve steps; these are the same stack at 3, 6 and 9 steps (class names are
+      // literal at the call site — pick one from a literal map, never interpolate).
+      const stackSteps = (side: 1 | -1, n: number) =>
+        [
+          ...Array.from({ length: n }, (_, i) => {
+            const d = i + 1
+            return `${side * d}px ${d}px 0 0 rgb(var(--ps-${d % 2 ? "leaf" : "leaf-shade"}))`
+          }),
+          `${side * (n + 4)}px ${n + 4}px 0 0 rgb(var(--ps-board))`,
+        ].join(", ")
+      const stacks: Record<string, { boxShadow: string }> = {}
+      for (const n of [3, 6, 9]) {
+        stacks[`.ps-leaves-r-${n}`] = { boxShadow: stackSteps(1, n) }
+        stacks[`.ps-leaves-l-${n}`] = { boxShadow: stackSteps(-1, n) }
+      }
+      addComponents(stacks)
 
       addComponents({
         // ── The paper ─────────────────────────────────────────────────────
@@ -6148,6 +6170,93 @@ const config: Config = {
         ".ps-gutter-r": {
           boxShadow: "inset 34px 0 46px -30px rgba(74,56,30,.6)",
         },
+
+        // ── Ruled paper ───────────────────────────────────────────────────
+        // Forms and lists on the page are RULED like a printed document, not boxed:
+        // a hairline between consecutive rows. The only boxes left are objects
+        // (carné, photo, slips).
+        ".ps-ruled > * + *": {
+          borderTop: "1px solid rgb(var(--ps-ink) / .22)",
+        },
+        ".ps-rule-b": { borderBottom: "1px solid rgb(var(--ps-ink) / .22)" },
+        ".ps-rule-t": { borderTop: "1px solid rgb(var(--ps-ink) / .22)" },
+
+        // ── Corner peel ───────────────────────────────────────────────────
+        // The turned-up corner on a spread. `--peel` is the size of the lifted
+        // triangle: 0 at rest, 30px on hover/focus, and written straight onto the
+        // element by the pointer handler while the corner is dragged (an inline
+        // `--peel` beats the class value, so the drag needs no React state).
+        // Put it on the 64px handle; `-next` sits at the right edge, `-prev` at the
+        // left, `-cover` is the next-corner of the closed navy cover.
+        ".ps-peel": {
+          "--peel": "0px",
+          touchAction: "none",
+        },
+        ".ps-peel:hover, .ps-peel:focus-visible": { "--peel": "30px" },
+        ".ps-peel::after": {
+          content: '""',
+          position: "absolute",
+          bottom: "0",
+          width: "var(--peel)",
+          height: "var(--peel)",
+          transition: "width .16s, height .16s",
+          boxShadow: "-3px -3px 9px rgba(40,25,5,.28)",
+        },
+        ".ps-peel-next::after": {
+          right: "0",
+          background:
+            "linear-gradient(315deg, #d9ccb0 0 50%, #fbf5e6 51%, #e9dec7 100%)",
+          borderRadius: "4px 0 0 0",
+        },
+        ".ps-peel-prev::after": {
+          left: "0",
+          background:
+            "linear-gradient(45deg, #d9ccb0 0 50%, #fbf5e6 51%, #e9dec7 100%)",
+          borderRadius: "0 4px 0 0",
+          boxShadow: "3px -3px 9px rgba(40,25,5,.28)",
+        },
+        ".ps-peel-cover::after": {
+          background:
+            "linear-gradient(315deg, #efe6d6 0 50%, #22335a 51%, #1a2a4c 100%)",
+        },
+
+        // ── UV lamp ───────────────────────────────────────────────────────
+        // Lamp on = `data-uv="on"` on the book root (React state, per visit). The
+        // paper turns lilac, the security print glows teal and a watermark runs
+        // along the top of every leaf that carries `.ps-uv-mark`. Off, none of
+        // these selectors match, so the classes cost nothing.
+        "[data-uv='on'] .ps-uv-desk": {
+          background:
+            "radial-gradient(120% 90% at 50% 0%, #1b1450 0%, #0b0828 55%, #05041a 100%)",
+        },
+        "[data-uv='on'] .ps-uv-paper": {
+          background:
+            "repeating-radial-gradient(circle at 18% 118%, transparent 0 7px, rgba(20,190,160,.16) 7px 8px), repeating-radial-gradient(circle at 86% -22%, transparent 0 6px, rgba(140,90,255,.14) 6px 7px), linear-gradient(180deg, #e9e2f2, #dcd3ea 60%, #d3c9e4)",
+        },
+        "[data-uv='on'] .ps-uv-mark::before": {
+          content:
+            '"GOBIERNO·DE·TERAS·CONTROL·DE·FRONTERAS·GOBIERNO·DE·TERAS·CONTROL·DE·FRONTERAS·GOBIERNO·DE·TERAS·CONTROL·DE·FRONTERAS·GOBIERNO·DE·TERAS"',
+          position: "absolute",
+          zIndex: "3",
+          left: "0",
+          right: "0",
+          top: "4px",
+          fontFamily: '"Spline Sans Mono", ui-monospace, monospace',
+          fontSize: "7px",
+          fontWeight: "600",
+          letterSpacing: ".3em",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          color: "#0f8a74",
+          textAlign: "center",
+          pointerEvents: "none",
+        },
+        "[data-uv='on'] .ps-uv-glow": {
+          filter: "drop-shadow(0 0 5px rgba(40,220,180,.85))",
+        },
+        // Only shown under the lamp (the `Verificado · fecha · GOB·TERAS` line).
+        ".ps-uv-only": { display: "none" },
+        "[data-uv='on'] .ps-uv-only": { display: "block" },
 
         // ── Thickness ─────────────────────────────────────────────────────
         // The passport is a BLOCK, not a sheet. A single shadow under a leaf reads as
@@ -6313,7 +6422,7 @@ const config: Config = {
         // ── Loading ───────────────────────────────────────────────────────
         ".ps-skeleton": {
           background:
-            "linear-gradient(90deg, rgb(var(--ps-ink) / .07), rgb(var(--ps-ink) / .16), rgb(var(--ps-ink) / .07))",
+            "linear-gradient(90deg, rgb(var(--ps-ink) / .1), rgb(var(--ps-ink) / .18), rgb(var(--ps-ink) / .1))",
           backgroundSize: "200% 100%",
         },
 
