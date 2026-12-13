@@ -80,6 +80,23 @@ describe("tramiteMeta", () => {
     expect(matchesFilter(paid, "todo", NOW)).toBe(true)
   })
 
+  it("lists the caller's own avisos as records: code, tone by status, own group and filter, never to act on", () => {
+    const aviso = (id: number, status: string, at: number) => ({ id, code: `V-000${id}`, buscadoCode: "B-0004", place: "Plaza", text: "Lo vi cerca", status, resolution: status === "discarded" ? "No coincide" : null, createdAt: new Date(at).toISOString(), resolvedAt: null })
+    const items = toTramiteItems(
+      { multas: [], denuncias: [], apelaciones: [], avisos: [aviso(1, "pending", NOW - 3 * DAY), aviso(2, "confirmed", NOW - DAY), aviso(3, "discarded", NOW - 2 * DAY)] },
+      NOW,
+    )
+    expect(items.map((i) => i.code)).toEqual(["V-0002", "V-0003", "V-0001"])
+    expect(items[0]).toMatchObject({ kind: "aviso", toAct: false })
+    expect(lookOf(items[0]!, NOW)).toMatchObject({ statusKey: "confirmed", tone: "ok", group: "avisos" })
+    expect(lookOf(items[1]!, NOW)).toMatchObject({ statusKey: "discarded", tone: "neu" })
+    expect(lookOf(items[2]!, NOW)).toMatchObject({ statusKey: "pending", tone: "pend" })
+    expect(matchesFilter(items[2]!, "avisos", NOW)).toBe(true)
+    expect(matchesFilter(items[2]!, "hacer", NOW)).toBe(false)
+    expect(matchesFilter(items[2]!, "multas", NOW)).toBe(false)
+    expect(toTramiteItems({ multas: [], denuncias: [], apelaciones: [] }, NOW)).toEqual([])
+  })
+
   it("shortens a report to its first line", () => {
     expect(headline({ description: "Primera línea\nsegunda" })).toBe("Primera línea")
     expect(headline({ description: "a".repeat(120) }, 20)).toHaveLength(20)

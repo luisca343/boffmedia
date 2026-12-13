@@ -54,15 +54,18 @@ export class MeService {
   }
 
   async tramites(user: AuthPrincipal): Promise<GobiernoTramitesEntity> {
-    if (!user.mcUuid) return { multas: [], denuncias: [], apelaciones: [] };
+    if (!user.mcUuid) {
+      return { multas: [], denuncias: [], apelaciones: [], avisos: [] };
+    }
 
-    const [fines, reports] = await Promise.all([
+    const [fines, reports, sightings] = await Promise.all([
       this.haciendaRepository.listMultas(1, OWN_LIMIT, {
         player: user.mcUuid,
       }),
       this.seguridadRepository.listDenuncias(1, OWN_LIMIT, {
         reporter: user.mcUuid,
       }),
+      this.seguridadRepository.listAvisosByReporter(user.mcUuid, OWN_LIMIT),
     ]);
 
     const appeals = (
@@ -112,6 +115,17 @@ export class MeService {
         resolution: d.resolution,
         createdAt: d.createdAt,
         resolvedAt: d.resolvedAt,
+      })),
+      avisos: sightings.map(({ aviso: v, buscadoCode }) => ({
+        id: v.id,
+        code: v.code,
+        buscadoCode,
+        place: v.place,
+        text: v.text,
+        status: v.status,
+        resolution: v.resolution,
+        createdAt: v.createdAt,
+        resolvedAt: v.status === 'pending' ? null : v.updatedAt,
       })),
       apelaciones: appeals.map((a) => ({
         id: a.id,

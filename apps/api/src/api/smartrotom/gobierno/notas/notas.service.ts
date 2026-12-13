@@ -10,7 +10,10 @@ import { ForbiddenError } from '@/common/errors/domain-error';
 import { GobCasoKind } from '@/_db/schema/SmartRotomGobierno';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import { PeopleRepository } from '../_shared/people.repository';
-import { toPersonRef } from '../_shared/entities/person-ref.entity';
+import {
+  RESERVED_PERSON,
+  toPersonRef,
+} from '../_shared/entities/person-ref.entity';
 import { GOB_NEEDS, rankOf } from '../_shared/ranks';
 import { NotasRepository } from './notas.repository';
 import { CreateNotaDto, NotasQueryDto } from './dto/notas.dto';
@@ -67,7 +70,8 @@ export class NotasService {
     }
     return this.toEntities(
       await this.notasRepository.list(query.kind, query.id),
-      ref.citizenUuid,
+      ref,
+      user.mcUuid,
     );
   }
 
@@ -132,14 +136,22 @@ export class NotasService {
         dep: DEP[query.kind],
       });
     }
-    const [entity] = await this.toEntities([row], ref.citizenUuid);
+    const [entity] = await this.toEntities([row], ref, user.mcUuid);
     return entity;
   }
 
   private async toEntities(
     rows: Awaited<ReturnType<NotasRepository['list']>>,
-    citizenUuid: string | null,
+    ref: { citizenUuid: string | null; accusedUuid?: string | null },
+    viewerUuid?: string,
   ): Promise<GobiernoNotaEntity[]> {
+    const citizenUuid = ref.citizenUuid;
+    // The accused never learns who reported them: notes written by the reporter lose their author.
+    const hide =
+      !!viewerUuid &&
+      !!ref.accusedUuid &&
+      ref.accusedUuid === viewerUuid &&
+      citizenUuid !== viewerUuid;
     const names = await this.peopleRepository.findUsernames(
       rows.map((r) => r.authorUuid),
     );
@@ -147,7 +159,10 @@ export class NotasService {
       id: r.id,
       caseKind: r.caseKind,
       caseId: r.caseId,
-      author: toPersonRef(r.authorUuid, names) as any,
+      author:
+        hide && r.authorUuid === citizenUuid
+          ? RESERVED_PERSON
+          : (toPersonRef(r.authorUuid, names) as any),
       byCitizen: citizenUuid !== null && r.authorUuid === citizenUuid,
       text: r.text,
       createdAt: r.createdAt,

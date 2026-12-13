@@ -11,23 +11,27 @@ import {
   useAddExpedienteEvento,
   useAddNota,
   useAuditoria,
+  useAvisos,
   useCancelMulta,
+  useCaptureBuscado,
   useCloseExpediente,
   useCreateBuscado,
   useCreateExpediente,
   useCreateMulta,
   useResolveApelacion,
+  useResolveAviso,
   useResolveDenuncia,
   useRemindMulta,
   useReviewDenuncia,
   useTesoreria,
+  useWithdrawBuscado,
 } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
-import type { Apelacion, Case, Ciudadano, Denuncia, Multa, Paged } from "../../_types"
+import type { Apelacion, Aviso, Buscado, Case, Ciudadano, Denuncia, Multa, Paged } from "../../_types"
 import { hrefOf } from "../../_utils/boletinNav"
 import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
 import { gate, type Lock } from "../../_utils/locks"
-import { AreaField, Dialog, InfoField, MoneyField, WrittenNoteDialog, PersonField, SegField, TextField, type ButtonTone } from "../boletin"
+import { AreaField, Dialog, InfoField, MoneyField, WrittenNoteDialog, PersonField, SegField, SelectField, TextField, type ButtonTone } from "../boletin"
 import { useLockText, useShell } from "../shell/ShellContext"
 
 /** The Normativa's fine cap and the shortest written reasons the server accepts. Mirrors GOB_RULES. */
@@ -36,6 +40,8 @@ const MIN_FINE_REASON = 6
 const MIN_WANTED_OFFENSE = 6
 const MIN_VOID_REASON = 6
 const MIN_NOTE = 6
+const MIN_WITHDRAW_REASON = 6
+const MIN_DISCARD_NOTE = 6
 /** A reminder for one fine is allowed once an hour (the server refuses sooner). */
 const REMIND_COOLDOWN_MS = 3_600_000
 const MIN_DECISION = 10
@@ -64,8 +70,9 @@ function parseAmount(raw: string): number | null {
  * (not dropped) so the bar can print its reason beside it. What each kind offers is the whole of
  * SL1: denuncias are reviewed, resolved, archived, fined or escalated; fines are voided only while
  * unpaid (a paid fine is refunded only by an upheld appeal); appeals are decided; expedientes take
- * diligencias and close. Auctions and wanted-order captures still live in the previous tools, so
- * their one action is a link there until their own slices.
+ * diligencias and close; sightings are confirmed or discarded; a wanted order is captured (the
+ * officer picks who is paid) or withdrawn by an Inspector. Auctions still live in the previous
+ * tool, so their one action is a link there until their own slice.
  */
 export function useCaseActions(c: Case, cases: readonly Case[]): { actions: CaseAction[]; note: string | null } {
   const t = useTranslations("boletin.despacho.caso")
@@ -167,7 +174,18 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
   } else if (c.kind === "subasta") {
     actions.push(make("auctions", t("actions.openAuctions"), lockFor("subasta", { money: false }), () => router.push(hrefOf("subastas")), "pri"))
   } else if (c.kind === "buscado") {
-    actions.push(make("wantedOpen", t("actions.openWanted"), lockFor("capturar", { money: false }), () => router.push(hrefOf("buscados")), "pri"))
+    const b = c.raw as Buscado
+    // The person an order names never acts on their own order, even when they are an officer (the server refuses too).
+    const own = uuid && b.player.uuid === uuid ? t("locks.ownOrder") : null
+    actions.push(make("capture", t("actions.capture"), lockFor("capturar", { state: own }), () => shell.openDialog((close) => <CaptureDialog buscado={b} onClose={close} />), "pri"))
+    actions.push(make("withdrawOrder", t("actions.withdrawOrder"), lockFor("cerrarCaso", { state: own }), () => shell.openDialog((close) => <WithdrawOrderDialog buscado={b} onClose={close} />), "dan"))
+  } else if (c.kind === "aviso") {
+    const v = c.raw as Aviso
+    const wanted = (cases.find((x) => x.kind === "buscado" && x.id === v.buscadoId)?.raw as Buscado | undefined) ?? null
+    const own = uuid && wanted?.player.uuid === uuid ? t("locks.ownOrder") : null
+    const orderClosed = wanted && wanted.status !== "active" ? t("locks.orderClosed") : null
+    actions.push(make("confirmAviso", t("actions.confirmAviso"), lockFor("revisar", { state: own ?? orderClosed }), () => shell.openDialog((close) => <ResolveAvisoDialog aviso={v} confirm onClose={close} />), "pri"))
+    actions.push(make("discardAviso", t("actions.discardAviso"), lockFor("revisar", { state: own }), () => shell.openDialog((close) => <ResolveAvisoDialog aviso={v} confirm={false} onClose={close} />), "qui"))
   } else if (c.kind === "expediente") {
     const e = c.raw as { id: number; code: string }
     actions.push(make("closeFile", t("actions.closeFile"), lockFor("cerrarCaso"), () => shell.openDialog((close) => <CloseFileDialog code={e.code} id={e.id} onClose={close} />), "pri"))
@@ -175,7 +193,7 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
   }
 
   // A diligencia can be added to any case but an expediente (its own diligencias are its events above)
-  // and an aviso (no source until a later slice).
+  // and an aviso (it is decided with its own note).
   if (c.kind !== "expediente" && c.kind !== "aviso") {
     actions.push(
       make(
@@ -592,6 +610,212 @@ function DecideAppealDialog({ apelacion, multa, overturn, onClose }: { apelacion
         onChange={(v) => {
           setMotivation(v)
           if (fieldError && v.trim().length >= MIN_DECISION) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+/** Confirm or discard a sighting. Confirming moves the order's last-seen place; discarding closes it with a note. */
+function ResolveAvisoDialog({ aviso, confirm, onClose }: { aviso: Aviso; confirm: boolean; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.aviso")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+  const resolve = useResolveAviso()
+  const [note, setNote] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const lock = gate(me, "revisar", { offline: shell.offline, money: true })
+  const lockNote = lockText(lock)
+
+  const submit = async () => {
+    setError(null)
+    if (!confirm && note.trim().length < MIN_DISCARD_NOTE) {
+      setFieldError(ts("short", { min: MIN_DISCARD_NOTE }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await resolve.mutateAsync({ id: aviso.id, action: confirm ? "confirm" : "discard", ...(!confirm && { note: note.trim() }) })
+      shell.flash(tf(confirm ? "avisoConfirmed" : "avisoDiscarded", { code: aviso.code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: aviso.code })}
+      title={t(confirm ? "titleConfirm" : "titleDiscard")}
+      intro={confirm ? t("introConfirm", { place: aviso.place }) : t("introDiscard")}
+      okLabel={t(confirm ? "okConfirm" : "okDiscard")}
+      okTone={confirm ? "pri" : "dan"}
+      okDisabled={lock.off}
+      okNote={lockNote}
+      busy={resolve.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("order")}>{aviso.buscadoCode}</InfoField>
+      <InfoField label={t("place")}>{aviso.place}</InfoField>
+      <InfoField label={t("text")}>{aviso.text}</InfoField>
+      {!confirm && (
+        <AreaField
+          label={t("noteLabel")}
+          value={note}
+          error={fieldError}
+          onChange={(v) => {
+            setNote(v)
+            if (fieldError && v.trim().length >= MIN_DISCARD_NOTE) setFieldError(null)
+          }}
+        />
+      )}
+    </Dialog>
+  )
+}
+
+/**
+ * Confirm a capture and choose who is paid the bounty: the citizen behind a confirmed aviso (the
+ * default when there is one), the capturing officer, or nobody. It shows the bounty and what the
+ * Treasury holds, and locks the button with its reason when the Treasury would fall short (or the
+ * app is offline); the server checks the balance again before it moves anything.
+ */
+function CaptureDialog({ buscado, onClose }: { buscado: Buscado; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.capture")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me, username } = useGobMe()
+  const capture = useCaptureBuscado()
+  const avisos = useAvisos({ buscadoId: buscado.id, status: "confirmed", pageSize: 50 })
+  const treasury = useTesoreria()
+  const [choice, setChoice] = useState<"aviso" | "oficial" | "nadie" | null>(null)
+  const [avisoId, setAvisoId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const money = (n: number) => `${format.number(n)} ₽`
+
+  const confirmed = [...(avisos.data?.items ?? [])].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+  // The server's own default, mirrored: the earliest confirmed aviso's sender, else the officer.
+  const payee = choice ?? (confirmed.length > 0 ? "aviso" : "oficial")
+  const chosen = confirmed.find((v) => String(v.id) === avisoId) ?? confirmed[0] ?? null
+  const balance = treasury.data?.balance
+  const short = payee !== "nadie" && balance != null && buscado.bounty > balance
+  const lock = gate(me, "capturar", { offline: shell.offline, money: true, state: short ? t("short", { balance: money(balance ?? 0) }) : null })
+  const lockNote = lockText(lock)
+  const options = [
+    ...(confirmed.length > 0 ? [{ value: "aviso", label: t("payeeAviso") }] : []),
+    { value: "oficial", label: t("payeeOficial") },
+    { value: "nadie", label: t("payeeNadie") },
+  ]
+
+  const submit = async () => {
+    setError(null)
+    try {
+      const done = await capture.mutateAsync({ id: buscado.id, payee, ...(payee === "aviso" && chosen && { avisoId: chosen.id }) })
+      const paid = done.outcome?.paidFor ?? payee
+      shell.flash(
+        paid === "nadie"
+          ? tf("capturedNobody", { code: buscado.code })
+          : tf("capturedPaid", { code: buscado.code, amount: money(buscado.bounty), name: done.outcome?.payee?.username ?? username ?? "—" }),
+      )
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: buscado.code })}
+      title={t("title", { name: buscado.player.username })}
+      intro={t("intro")}
+      okLabel={payee === "nadie" ? t("okNobody") : t("ok", { amount: money(buscado.bounty) })}
+      okTone="pri"
+      okDisabled={lock.off}
+      okNote={lockNote}
+      busy={capture.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("bounty")}>{money(buscado.bounty)}</InfoField>
+      <InfoField label={t("treasury")}>{balance != null ? money(balance) : "—"}</InfoField>
+      <SegField label={t("payeeLabel")} value={payee} onChange={(v) => setChoice(v as "aviso" | "oficial" | "nadie")} options={options} hint={t(`hint.${payee}`)} />
+      {payee === "aviso" &&
+        (confirmed.length > 1 ? (
+          <SelectField
+            label={t("avisoLabel")}
+            value={String(chosen?.id ?? "")}
+            onChange={setAvisoId}
+            options={confirmed.map((v) => ({ value: String(v.id), label: t("avisoOption", { code: v.code, name: v.reporter.username, place: v.place }) }))}
+          />
+        ) : chosen ? (
+          <InfoField label={t("avisoLabel")}>{t("avisoOption", { code: chosen.code, name: chosen.reporter.username, place: chosen.place })}</InfoField>
+        ) : null)}
+      {payee === "oficial" && <InfoField label={t("officerLabel")}>{username ?? "—"}</InfoField>}
+    </Dialog>
+  )
+}
+
+/** Withdraw an order (Inspector or higher): a written reason, no bounty paid, no undo. */
+function WithdrawOrderDialog({ buscado, onClose }: { buscado: Buscado; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.withdrawOrder")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+  const withdraw = useWithdrawBuscado()
+  const lock = gate(me, "cerrarCaso", { offline: shell.offline, money: true })
+  const lockNote = lockText(lock)
+  const [reason, setReason] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setError(null)
+    if (lock.off) return
+    if (reason.trim().length < MIN_WITHDRAW_REASON) {
+      setFieldError(ts("short", { min: MIN_WITHDRAW_REASON }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await withdraw.mutateAsync({ id: buscado.id, reason: reason.trim() })
+      shell.flash(tf("orderWithdrawn", { code: buscado.code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code: buscado.code })}
+      title={t("title", { name: buscado.player.username })}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      okTone="dan"
+      okDisabled={lock.off}
+      okNote={lockNote}
+      busy={withdraw.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <AreaField
+        label={t("label")}
+        value={reason}
+        error={fieldError}
+        onChange={(v) => {
+          setReason(v)
+          if (fieldError && v.trim().length >= MIN_WITHDRAW_REASON) setFieldError(null)
         }}
       />
     </Dialog>

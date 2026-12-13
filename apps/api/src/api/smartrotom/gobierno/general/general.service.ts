@@ -145,8 +145,9 @@ export class GeneralService {
 
   async listAuditoria(
     query: ListAuditoriaQueryDto,
+    viewerUuid?: string,
   ): Promise<GobiernoAuditoriaListEntity> {
-    return this.auditoriaService.list(query);
+    return this.auditoriaService.list(query, viewerUuid);
   }
 
   // ==================== COUNTERS ====================

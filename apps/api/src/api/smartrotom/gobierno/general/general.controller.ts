@@ -125,8 +125,9 @@ export class GeneralController {
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoAuditoriaListEntity })
   async listAuditoria(
     @Query() query: ListAuditoriaQueryDto,
+    @CurrentMcUuid() viewer: string,
   ): Promise<GobiernoAuditoriaListEntity> {
-    return this.generalService.listAuditoria(query);
+    return this.generalService.listAuditoria(query, viewer);
   }
 
   // ==================== COUNTERS ====================

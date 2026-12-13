@@ -13,7 +13,7 @@ import { ReportDialog } from "./ReportDialog"
 import { TramiteDetail } from "./TramiteDetail"
 import { dueAt, headline, isLate, lookOf, matchesFilter, type TramiteFilter } from "./tramiteMeta"
 
-const FILTERS: TramiteFilter[] = ["todo", "hacer", "multas", "denuncias"]
+const FILTERS: TramiteFilter[] = ["todo", "hacer", "multas", "denuncias", "avisos"]
 
 /**
  * Sede › Mis trámites: every fine, report and appeal in the citizen's own name, fines to pay first.
@@ -75,10 +75,11 @@ export function Tramites() {
       return t(isLate(m) ? "meta.lateOn" : "meta.dueOn", { date: day(due) })
     }
     if (i.kind === "denuncia") return t("meta.filedOn", { date: day(i.raw.createdAt) })
+    if (i.kind === "aviso") return t("meta.aviso", { place: i.raw.place, date: day(i.raw.createdAt) })
     return t("meta.fine", { code: i.raw.multaCode })
   }
   const titleOf = (i: TramiteItem): string =>
-    i.kind === "multa" ? i.raw.reason : i.kind === "denuncia" ? headline(i.raw) : t("appealTitle", { code: i.raw.multaCode })
+    i.kind === "multa" ? i.raw.reason : i.kind === "denuncia" ? headline(i.raw) : i.kind === "aviso" ? t("avisoTitle", { order: i.raw.buscadoCode }) : t("appealTitle", { code: i.raw.multaCode })
 
   const empty = filtered.length === 0
   const emptyFiltered = empty && items.length > 0

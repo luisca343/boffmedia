@@ -1,5 +1,6 @@
 import type {
   Apelacion,
+  Aviso,
   Buscado,
   Case,
   CaseDep,
@@ -10,6 +11,7 @@ import type {
   Subasta,
 } from "../_types"
 import { fineStatus, isAppealOpen, withFineStatus } from "./appeal"
+import { RESERVED_UUID } from "./personRef"
 
 // Pure view model behind Despacho › Bandeja and Casos. There is no case table: each kind keeps its
 // own endpoint and this file flattens the rows into one list. No React, no fetching, no copy.
@@ -35,6 +37,7 @@ export type CaseSources = {
   denuncias?: readonly Denuncia[]
   multas?: readonly Multa[]
   apelaciones?: readonly Apelacion[]
+  avisos?: readonly Aviso[]
   subastas?: readonly Subasta[]
   buscados?: readonly Buscado[]
   expedientes?: readonly Expediente[]
@@ -109,6 +112,12 @@ export function toBuscadoCase(b: Buscado): Case {
   return make("buscado", b.id, b.code, "seguridad", b.offense, b.status, b.status === "active", b.player.username, b.createdAt, b)
 }
 
+/** A sighting waits for an officer while it is pending; its title is the place the citizen reports. */
+export function toAvisoCase(v: Aviso): Case {
+  const who = v.reporter.uuid === RESERVED_UUID ? null : v.reporter.username
+  return make("aviso", v.id, v.code, "seguridad", v.place, v.status, v.status === "pending", who, v.createdAt, v)
+}
+
 export function toExpedienteCase(e: Expediente): Case {
   return make("expediente", e.id, e.code, depOf(e.dep), e.title, e.status, e.status === "open", e.subject.username, e.createdAt, e)
 }
@@ -122,6 +131,7 @@ export function toCases(src: CaseSources, now: number = Date.now()): Case[] {
     ...(src.apelaciones ?? []).map(toApelacionCase),
     ...(src.subastas ?? []).map(toSubastaCase),
     ...(src.buscados ?? []).map(toBuscadoCase),
+    ...(src.avisos ?? []).map(toAvisoCase),
     ...(src.expedientes ?? []).map(toExpedienteCase),
   ]
   // Offset pages can overlap when a record is created between two fetches: keep one row per case.
@@ -131,8 +141,8 @@ export function toCases(src: CaseSources, now: number = Date.now()): Case[] {
 
 /**
  * What waits for an officer's decision today: open reports and appeals, fines past their payment
- * window, auctions that close within a day (or are overdue to close). Wanted orders and
- * expedientes are tracked work, not decisions, and never land here.
+ * window, auctions that close within a day (or are overdue to close), and sightings still
+ * pending. Wanted orders and expedientes are tracked work, not decisions, and never land here.
  */
 export function inBandeja(c: Case, now: number = Date.now()): boolean {
   switch (c.kind) {

@@ -341,6 +341,51 @@ export const gobiernoCasoNotas = mysqlTable(
 export type GobiernoCasoNota = typeof gobiernoCasoNotas.$inferSelect;
 export type NewGobiernoCasoNota = typeof gobiernoCasoNotas.$inferInsert;
 
+// ─── Avisos (sightings of a wanted person) ────────────────────────────────────
+
+export const GOB_AVISTAMIENTO_STATUSES = [
+  'pending',
+  'confirmed',
+  'discarded',
+] as const;
+export type GobAvistamientoStatus = (typeof GOB_AVISTAMIENTO_STATUSES)[number];
+
+// A citizen's report of where a wanted person was seen. Who gets the bounty is not stored
+// here: the payee derives from the buscado's payout transaction.
+export const gobiernoAvistamientos = mysqlTable(
+  'rotom_gobierno_avistamientos',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    code: varchar('code', { length: 16 }).notNull().unique(),
+    // FK named explicitly below: the auto-generated name exceeds MySQL's
+    // 64-char identifier limit.
+    buscadoId: int('buscado_id').notNull(),
+    reporterUuid: playerUuid('reporter_uuid').notNull(),
+    place: varchar('place', { length: 128 }).notNull(),
+    text: text('text').notNull(),
+    status: mysqlEnum('status', GOB_AVISTAMIENTO_STATUSES)
+      .notNull()
+      .default('pending'),
+    resolvedByUuid: playerUuid('resolved_by_uuid'),
+    resolution: varchar('resolution', { length: 255 }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    buscadoIdx: index('gob_avist_buscado_idx').on(t.buscadoId),
+    buscadoFk: foreignKey({
+      name: 'gob_avist_buscado_fk',
+      columns: [t.buscadoId],
+      foreignColumns: [gobiernoBuscados.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type GobiernoAvistamiento = typeof gobiernoAvistamientos.$inferSelect;
+export type NewGobiernoAvistamiento = typeof gobiernoAvistamientos.$inferInsert;
+
 // Rate card only. What was actually collected derives from the StarBank ledger
 // (transactions of type TASA into the treasury) — never stored here.
 export const gobiernoTasas = mysqlTable('rotom_gobierno_tasas', {

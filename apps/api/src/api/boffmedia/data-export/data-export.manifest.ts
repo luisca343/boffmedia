@@ -93,6 +93,7 @@ import {
   gobiernoAnuncios,
   gobiernoApelaciones,
   gobiernoAuditoria,
+  gobiernoAvistamientos,
   gobiernoBitacora,
   gobiernoBuscados,
   gobiernoCasoNotas,
@@ -1232,6 +1233,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     ownedBy: [{ column: gobiernoCasoNotas.authorUuid, key: 'mcUuid' }],
     meaning:
       'Notes you added to cases: extra information on your own reports, or case notes you wrote as an officer.',
+  },
+  {
+    table: 'rotom_gobierno_avistamientos',
+    section: 'government',
+    drizzle: gobiernoAvistamientos,
+    ownedBy: [{ column: gobiernoAvistamientos.reporterUuid, key: 'mcUuid' }],
+    meaning:
+      'Sightings you reported of a wanted person: where you saw them and what you wrote.',
   },
   {
     table: 'rotom_gobierno_patrulla_oficiales',

@@ -8,7 +8,7 @@ import type { TramiteItem } from "../../_hooks/useTramites"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { isAppealOpen } from "../../_utils/appeal"
 import { townName } from "../../_utils/format"
-import type { TramiteApelacion, TramiteDenuncia, TramiteMulta } from "../../_types"
+import type { TramiteApelacion, TramiteAviso, TramiteDenuncia, TramiteMulta } from "../../_types"
 import { BackButton, Button, Dialog, DetailPane, Facts, WrittenNoteDialog, Section, Stamp, Tag, Timeline, Why, type TimelineEntry } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { AppealDialog } from "./AppealDialog"
@@ -46,7 +46,7 @@ export function TramiteDetail({
   const shell = useShell()
   const addNota = useAddNota()
   const { me } = useGobMe()
-  const notas = useNotas(item.kind, item.raw.id)
+  const notas = useNotas(item.kind, item.raw.id, item.kind !== "aviso")
 
   const look = lookOf(item)
   const money = (n: number) => `${format.number(n)} ₽`
@@ -220,6 +220,21 @@ export function TramiteDetail({
       })
     }
     if (d.resolvedAt) entries.push({ at: Date.parse(d.resolvedAt), when: stamp(d.resolvedAt), who: gov, text: t("log.denunciaClosed", { status: ts(d.status) }) })
+  } else if (item.kind === "aviso") {
+    // The sender sees their own sighting; who confirmed or discarded it is the Gobierno. Nothing to act on.
+    const v: TramiteAviso = item.raw
+    title = t("avisoTitle", { order: v.buscadoCode })
+    bodyLabel = t("yourSighting")
+    body = v.text
+    decision = v.resolution ?? null
+    facts = [
+      { label: t("order"), value: v.buscadoCode },
+      { label: t("place"), value: v.place },
+      { label: t("sentOn"), value: day(v.createdAt) },
+    ]
+    next = t(`next.aviso.${v.status}`)
+    entries.push({ at: Date.parse(v.createdAt), when: stamp(v.createdAt), who: you, text: t("log.avisoSent") })
+    if (v.resolvedAt) entries.push({ at: Date.parse(v.resolvedAt), when: stamp(v.resolvedAt), who: gov, text: t("log.avisoDecided", { status: ts(v.status) }) })
   } else {
     const a: TramiteApelacion = item.raw
     const m = multaOfApelacion(items, a)
@@ -271,7 +286,7 @@ export function TramiteDetail({
       <BackButton onClick={onBack} label={t("back")} />
       <Stamp tone={look.tone}>{ts(look.statusKey)}</Stamp>
       <div className="kick" style={{ color: look.ink, fontWeight: 600 }}>
-        {item.code} · {tk(item.kind === "multa" ? "multa" : item.kind === "denuncia" ? "denuncia" : "apelacion")}
+        {item.code} · {tk(item.kind)}
       </div>
       <h2 className="h2" style={{ margin: "8px 0 0", maxWidth: 520 }}>
         {title}

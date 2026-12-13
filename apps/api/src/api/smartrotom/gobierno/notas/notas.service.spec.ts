@@ -152,3 +152,58 @@ describe('NotasService.list — who reads what', () => {
     await expect(service.list(q, citizen(undefined))).rejects.toBeDefined();
   });
 });
+
+// ---- A-mask: the accused never learns who reported them ----
+
+describe('NotasService.list — reporter masking for the accused', () => {
+  function buildMasked() {
+    const note = (id: number, authorUuid: string) => ({
+      id,
+      caseKind: 'denuncia',
+      caseId: 2,
+      authorUuid,
+      text: 'texto',
+      createdAt: new Date(),
+    });
+    const repo = {
+      findCase: jest.fn().mockResolvedValue({
+        code: 'DEN-1',
+        citizenUuid: REPORTER,
+        accusedUuid: ACCUSED,
+        open: true,
+      }),
+      list: jest.fn().mockResolvedValue([note(1, REPORTER), note(2, OFFICER)]),
+    };
+    const service = new NotasService(
+      repo as any,
+      {
+        findUsernames: jest.fn().mockResolvedValue(
+          new Map([
+            [REPORTER, 'Reporter'],
+            [OFFICER, 'Officer'],
+          ]),
+        ),
+      } as any,
+      { log: jest.fn() } as any,
+    );
+    return service;
+  }
+
+  const accusedStaff = {
+    mcUuid: ACCUSED,
+    roles: [USER_ROLES.GOBIERNO],
+  } as any;
+
+  it("blanks the author of the reporter's notes when the viewer is the accused", async () => {
+    const out = await buildMasked().list(q, accusedStaff);
+    expect(out[0].author).toEqual({ uuid: 'reservado', username: 'Reservado' });
+    expect(out[0].byCitizen).toBe(true);
+    expect(out[1].author.username).toBe('Officer');
+    expect(JSON.stringify(out)).not.toContain(REPORTER);
+  });
+
+  it('any other officer still sees the author', async () => {
+    const out = await buildMasked().list(q, officer);
+    expect(out[0].author.username).toBe('Reporter');
+  });
+});

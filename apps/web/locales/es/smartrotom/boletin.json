@@ -168,7 +168,7 @@
         "empty": "Ningún trámite abierto",
         "emptyBody": "Elige uno de la lista para ver en qué punto está y qué puedes hacer.",
         "listEmptyTitle": "No tienes trámites",
-        "listEmptyBody": "Tus denuncias, multas y apelaciones aparecerán aquí.",
+        "listEmptyBody": "Tus denuncias, multas, apelaciones y avisos aparecerán aquí.",
         "back": "Volver a mis trámites",
         "whatNow": "Qué pasa ahora",
         "resolution": "Resolución",
@@ -179,7 +179,8 @@
           "todo": "Todo",
           "hacer": "Por hacer",
           "multas": "Multas",
-          "denuncias": "Denuncias"
+          "denuncias": "Denuncias",
+          "avisos": "Avisos"
         },
         "filterEmptyTitle": "Nada en este apartado",
         "filterEmptyBody": "Cambia a «Todo» para ver el resto de tus trámites.",
@@ -187,6 +188,10 @@
         "subToPay": "{count} por pagar · saldo {balance}",
         "subClear": "Todo al día · saldo {balance}",
         "appealTitle": "Apelación de la multa {code}",
+        "avisoTitle": "Aviso sobre la orden {order}",
+        "yourSighting": "Lo que viste",
+        "order": "Orden",
+        "sentOn": "Enviado",
         "meta": {
           "paidOn": "Pagada el {date}",
           "appealed": "Apelada · no vence mientras se revisa",
@@ -195,6 +200,7 @@
           "dueOn": "Vence el {date}",
           "filedOn": "Registrada el {date}",
           "fine": "Multa {code}",
+          "aviso": "{place} · enviado el {date}",
           "noDue": "Sin plazo fijado"
         },
         "facts": "Hechos",
@@ -230,6 +236,11 @@
             "resolved": "Caso resuelto. Abajo tienes la resolución.",
             "dismissed": "Caso archivado. Abajo tienes el motivo; puedes presentar otra denuncia si aparecen pruebas nuevas."
           },
+          "aviso": {
+            "pending": "Está en la bandeja de Seguridad. Un agente lo confirmará o lo descartará. No te acerques a la persona: solo un oficial puede detenerla.",
+            "confirmed": "Un agente lo ha confirmado: ya cuenta en la orden. Si la captura llega a buen término, la recompensa puede ser para ti.",
+            "discarded": "Un agente lo ha descartado. Abajo tienes el motivo."
+          },
           "appealPending": "La revisa un Inspector, que no puede ser quien emitió la multa.",
           "appealOverturned": "Apelación estimada: la multa queda anulada.",
           "appealOverturnedPaid": "Apelación estimada: la multa queda anulada y se te ha devuelto el importe.",
@@ -243,7 +254,9 @@
           "appealFiled": "Apelación {code} presentada.",
           "appealDecided": "Apelación resuelta: {status}.",
           "denunciaFiled": "Denuncia registrada desde la Sede.",
-          "denunciaClosed": "Denuncia cerrada: {status}."
+          "denunciaClosed": "Denuncia cerrada: {status}.",
+          "avisoSent": "Aviso enviado desde la Sede.",
+          "avisoDecided": "Aviso revisado: {status}."
         },
         "actions": {
           "pay": "Pagar {amount}",
@@ -326,6 +339,68 @@
         "groundsPlaceholder": "Explica qué pasó y qué lo demuestra: fechas, parcela, testigos…",
         "groundsShort": "Explícalo con al menos {min} caracteres para que un Inspector pueda valorarlo.",
         "failed": "No se ha podido presentar la apelación. No se ha enviado nada; inténtalo de nuevo."
+      },
+      "sebusca": {
+        "title": "Se busca",
+        "sub": "{count, plural, one {# orden en vigor} other {# órdenes en vigor}} · recompensas por {amount}",
+        "subNone": "No hay ninguna orden de busca y captura en vigor.",
+        "emptyTitle": "Teras está tranquilo",
+        "emptyBody": "No hay ninguna orden de busca y captura en vigor. Si ves algo que no está bien, preséntalo como denuncia desde Mis trámites.",
+        "poster": "SE BUSCA",
+        "reward": "Recompensa",
+        "closedTitle": "Órdenes cerradas",
+        "noneTitle": "Ningún cartel abierto",
+        "noneBody": "Elige una orden de la lista para ver sus datos y cómo avisar.",
+        "back": "Volver a los carteles",
+        "kind": "Busca y captura",
+        "severity": {
+          "low": "Baja",
+          "medium": "Media",
+          "high": "Alta",
+          "critical": "Crítica"
+        },
+        "ifSeen": "Si le ves",
+        "ifSeenBody": "No te acerques ni intentes detenerle: solo un oficial puede hacerlo (Art. 4.3). Avisa desde aquí; si tu aviso lleva a la captura, la recompensa puede ser tuya.",
+        "closedKicker": "Orden cerrada",
+        "facts": {
+          "severity": "Gravedad",
+          "lastSeen": "Última vez visto",
+          "lastSeenNone": "Sin avistamientos",
+          "issued": "Emitida",
+          "notices": "Avisos recibidos"
+        },
+        "mine": "Tus avisos",
+        "issuedBy": "Orden emitida por {name} el {date}.",
+        "send": "Avisar de un avistamiento",
+        "locks": {
+          "closed": "Orden cerrada.",
+          "own": "No puedes avisar de tu propia orden."
+        },
+        "flash": {
+          "sent": "Aviso {code} enviado sobre la orden {order}. Un agente lo revisará y se te dirá el resultado."
+        },
+        "outcome": {
+          "aviso": "Capturado por {captor} · recompensa de {amount} para {payee} por su aviso.",
+          "oficial": "Capturado por {captor} · recompensa de {amount} para {payee}, el oficial que lo capturó.",
+          "nadie": "Capturado por {captor} · sin recompensa.",
+          "plain": "Capturado por {captor}.",
+          "withdrawn": "Orden retirada por el Gobierno · sin recompensa."
+        },
+        "aviso": {
+          "kicker": "{code} · Avistamiento",
+          "title": "Avisar sobre {name}",
+          "warnKicker": "No te acerques",
+          "warn": "Solo un oficial puede detener a una persona buscada (Art. 4.3). No intentes retenerla: cuéntanos dónde la has visto y deja el resto a la autoridad.",
+          "placeLabel": "Dónde",
+          "placePlaceholder": "Pueblo y zona, por ejemplo: puerto de Mizu, junto a la lonja",
+          "textLabel": "Qué viste",
+          "textPlaceholder": "Cuándo, con quién iba y hacia dónde se fue.",
+          "privacy": "La persona buscada no sabrá nunca que fuiste tú.",
+          "placeShort": "Escribe al menos {min} caracteres.",
+          "textShort": "Cuéntanos algo más: al menos {min} caracteres.",
+          "ok": "Enviar el aviso",
+          "failed": "No se ha podido enviar el aviso. No se ha enviado nada."
+        }
       }
     },
     "despacho": {
@@ -379,7 +454,8 @@
           "multa": "Multa de {amount} · {reason}",
           "apelacion": "Apelación de la multa {code}",
           "subasta": "Subasta de la parcela {number} · {town}",
-          "buscado": "Busca y captura de {name}"
+          "buscado": "Busca y captura de {name}",
+          "aviso": "Aviso: {place}"
         },
         "meta": {
           "against": "Contra {name}",
@@ -396,7 +472,8 @@
           "subastaNone": "Sin pujas · salida {amount}",
           "buscado": "{offense} · recompensa {amount}",
           "expediente": "Lo lleva {name}",
-          "multaNoDue": "{name} · sin plazo fijado"
+          "multaNoDue": "{name} · sin plazo fijado",
+          "aviso": "Sobre {order} · enviado por {name}"
         },
         "parties": {
           "reporter": "Denunciante",
@@ -408,7 +485,8 @@
           "wanted": "Persona buscada",
           "orderBy": "Emitió la orden",
           "subject": "Persona investigada",
-          "lead": "Lo lleva"
+          "lead": "Lo lleva",
+          "informant": "Informante"
         },
         "standing": {
           "bueno": "Sin sanciones",
@@ -441,7 +519,11 @@
           "opened": "Abierto",
           "closed": "Cerrado",
           "debt": "Multas pendientes",
-          "issuedOn": "Emitida"
+          "issuedOn": "Emitida",
+          "notices": "Avisos recibidos",
+          "order": "Orden",
+          "seenAt": "Visto en",
+          "received": "Recibido"
         },
         "plot": "parcela {number}",
         "placeNone": "Sin determinar",
@@ -477,7 +559,10 @@
           "auctionOpened": "Subasta abierta.",
           "orderIssued": "Orden emitida. Recompensa: {amount}.",
           "captured": "Capturado.",
-          "fileOpened": "Expediente abierto."
+          "fileOpened": "Expediente abierto.",
+          "avisoSent": "Aviso enviado.",
+          "avisoConfirmed": "Aviso confirmado.",
+          "avisoDiscarded": "Aviso descartado."
         },
         "eventKinds": {
           "nota": "Diligencia",
@@ -500,7 +585,8 @@
           "grant": "Concedió",
           "revoke": "Retiró",
           "remind": "Recordatorio de pago enviado",
-          "withdraw": "Retirada por quien la presentó"
+          "withdraw": "Retirada por quien la presentó",
+          "withdrawOrder": "Retiró la orden"
         },
         "system": "Sistema",
         "reserved": "Reservado",
@@ -525,14 +611,19 @@
           "addNote": "Añadir diligencia",
           "closeFile": "Cerrar el expediente",
           "openAuctions": "Gestionar en Subastas (anterior)",
-          "openWanted": "Confirmar captura en Buscados (anterior)",
-          "remind": "Enviar recordatorio"
+          "remind": "Enviar recordatorio",
+          "capture": "Confirmar la captura",
+          "withdrawOrder": "Retirar la orden",
+          "confirmAviso": "Confirmar el aviso",
+          "discardAviso": "Descartar el aviso"
         },
         "locks": {
           "noAccused": "Falta identificar al denunciado.",
           "issuer": "No puedes revisar una multa que emitiste.",
           "fineMissing": "No se encuentra la multa de esta apelación.",
-          "reminded": "Ya se envió un recordatorio de esta multa: podrás enviar otro en {minutes} min."
+          "reminded": "Ya se envió un recordatorio de esta multa: podrás enviar otro en {minutes} min.",
+          "ownOrder": "No puedes actuar sobre una orden que es contra ti.",
+          "orderClosed": "La orden ya está cerrada: el aviso solo puede descartarse."
         },
         "noDue": "Sin plazo",
         "diligencia": {
@@ -543,7 +634,8 @@
           "ok": "Añadir",
           "short": "Escribe al menos {min} caracteres.",
           "failed": "No se ha podido añadir la diligencia. No se ha cambiado nada."
-        }
+        },
+        "outcome": "Desenlace"
       },
       "deps": {
         "todo": "Todo",
@@ -660,6 +752,51 @@
           "severityLabel": "Gravedad",
           "ok": "Abrir expediente",
           "failed": "No se ha podido abrir el expediente. No se ha enviado nada."
+        },
+        "aviso": {
+          "kicker": "{code} · Aviso",
+          "titleConfirm": "Confirmar el aviso",
+          "titleDiscard": "Descartar el aviso",
+          "introConfirm": "La orden pasará a figurar vista en «{place}» y se avisará a quien lo envió. Si el aviso lleva a la captura, podrás elegirle como destinatario de la recompensa.",
+          "introDiscard": "El aviso se cierra con tu nota y la orden no cambia. Quien lo envió lo lee en Mis trámites.",
+          "okConfirm": "Confirmar el aviso",
+          "okDiscard": "Descartar el aviso",
+          "order": "Orden",
+          "place": "Dónde",
+          "text": "Qué vio",
+          "noteLabel": "Motivo del descarte",
+          "failed": "No se ha podido resolver el aviso. No se ha cambiado nada."
+        },
+        "capture": {
+          "kicker": "{code} · Captura",
+          "title": "Confirmar la captura de {name}",
+          "intro": "La orden pasa a capturada y los avisos que sigan pendientes se confirman. La recompensa sale de la Tesorería una sola vez, y no hay deshacer.",
+          "bounty": "Recompensa",
+          "treasury": "La Tesorería dispone de",
+          "payeeLabel": "Quién cobra la recompensa",
+          "payeeAviso": "Quien avisó",
+          "payeeOficial": "El oficial que captura",
+          "payeeNadie": "Nadie",
+          "hint": {
+            "aviso": "La recompensa va al ciudadano de un aviso confirmado.",
+            "oficial": "La recompensa va al oficial que confirma la captura.",
+            "nadie": "No se paga recompensa y la Tesorería no se mueve."
+          },
+          "avisoLabel": "Aviso premiado",
+          "avisoOption": "{code} · {name} · {place}",
+          "officerLabel": "Oficial",
+          "short": "La Tesorería no cubre la recompensa: dispone de {balance}. Elige «Nadie» o espera a que haya fondos.",
+          "ok": "Confirmar y pagar {amount}",
+          "okNobody": "Confirmar sin recompensa",
+          "failed": "No se ha podido confirmar la captura. No se ha pagado nada."
+        },
+        "withdrawOrder": {
+          "kicker": "{code} · Busca y captura",
+          "title": "Retirar la orden contra {name}",
+          "intro": "La orden sale de Se busca y no se paga recompensa. Queda anotado en la auditoría, con tu nombre y el motivo.",
+          "label": "Motivo",
+          "ok": "Retirar la orden",
+          "failed": "No se ha podido retirar la orden. No se ha cambiado nada."
         }
       },
       "flash": {
@@ -677,7 +814,12 @@
         "fileOpened": "Expediente {code} abierto sobre {name}.",
         "reviewFailed": "No se ha podido tomar la denuncia en revisión.",
         "reminded": "Recordatorio enviado a {name} por la multa {code}.",
-        "remindFailed": "No se ha podido enviar el recordatorio."
+        "remindFailed": "No se ha podido enviar el recordatorio.",
+        "avisoConfirmed": "Aviso {code} confirmado. Se ha avisado a quien lo envió.",
+        "avisoDiscarded": "Aviso {code} descartado.",
+        "capturedPaid": "Orden {code} capturada. {amount} de la Tesorería para {name}.",
+        "capturedNobody": "Orden {code} capturada. No se ha pagado recompensa.",
+        "orderWithdrawn": "Orden {code} retirada. No se paga recompensa."
       }
     },
     "dialogs": {

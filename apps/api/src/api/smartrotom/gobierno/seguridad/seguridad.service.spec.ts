@@ -69,14 +69,22 @@ function buildStaff() {
       code: 'BUS-1',
       status: 'active',
       bounty: 400,
+      playerUuid: PLAYER,
     }),
-    captureBuscado: jest.fn().mockResolvedValue(undefined),
+    captureBuscado: jest.fn().mockResolvedValue(true),
+    setBuscadoPayout: jest.fn().mockResolvedValue(undefined),
+    releaseBuscadoCapture: jest.fn().mockResolvedValue(true),
+    findFirstConfirmedAviso: jest.fn().mockResolvedValue(null),
+    confirmPendingAvisos: jest.fn().mockResolvedValue([]),
     findDenuncia: jest
       .fn()
       .mockResolvedValue({ id: 2, code: 'DEN-1', status: 'pending' }),
     resolveDenuncia: jest.fn().mockResolvedValue(undefined),
   };
-  const treasury = { debit: jest.fn().mockResolvedValue(11) };
+  const treasury = {
+    debit: jest.fn().mockResolvedValue(11),
+    getBalance: jest.fn().mockResolvedValue(10_000),
+  };
   const notices = { notify: jest.fn() };
   const service = new SeguridadService(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -110,10 +118,12 @@ describe('SeguridadService — officer identity from the session', () => {
     expect(repo.createBuscado).not.toHaveBeenCalled();
   });
 
-  it('the wanted-order notice opens the Portada, not a case that does not exist', async () => {
+  it('the wanted-order notice opens the order in Se busca', async () => {
     const { service, notices } = buildStaff();
     await service.createBuscado({ playerUuid: PLAYER } as any, OFFICER);
-    expect(notices.notify.mock.calls[0][1].link).toBe('/smartrotom/gobierno');
+    expect(notices.notify.mock.calls[0][1].link).toBe(
+      '/smartrotom/gobierno/se-busca?id=BUS-1',
+    );
   });
 
   it('a reportedBy equal to the session is accepted', async () => {
@@ -150,7 +160,9 @@ describe('SeguridadService — officer identity from the session', () => {
     const { service, treasury, repo } = buildStaff();
     await service.captureBuscado(1, {} as any, OFFICER);
     expect(treasury.debit.mock.calls[0][0]).toBe(OFFICER);
-    expect(repo.captureBuscado).toHaveBeenCalledWith(1, OFFICER, 11);
+    expect(treasury.debit.mock.calls[0][4]).toBe('bounty:buscado:1');
+    expect(repo.captureBuscado).toHaveBeenCalledWith(1, OFFICER);
+    expect(repo.setBuscadoPayout).toHaveBeenCalledWith(1, 11);
   });
 
   it('captureBuscado naming someone else as captor is 403 and pays nothing', async () => {

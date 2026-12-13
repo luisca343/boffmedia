@@ -76,8 +76,15 @@ export class GobiernoService {
   static buscados = (q?: Query) => rotomGET<unknown>(`${SEG}/buscados${qs(q)}`)
   static createBuscado = (body: unknown) => rotomPOST<unknown>(`${SEG}/buscados`, body)
   static updateBuscado = (id: number, body: unknown) => rotomPATCH<unknown>(`${SEG}/buscados/${id}`, body)
-  /** Pays the bounty out of the treasury to the captor — a real StarBank transfer. */
+  /** Pays the bounty out of the treasury to the chosen payee (an aviso's sender, the captor or nobody) — a real StarBank transfer. */
   static captureBuscado = (id: number, body: unknown) => rotomPOST<unknown>(`${SEG}/buscados/${id}/capture`, body)
+
+  /** A citizen's sighting of a wanted person. */
+  static createAviso = (id: number, body: { place: string; text: string }) => rotomPOST<unknown>(`${SEG}/buscados/${id}/avisos`, body)
+  /** Staff read: pending, confirmed and discarded sightings. */
+  static avisos = (q?: Query) => rotomGET<unknown>(`${SEG}/avisos${qs(q)}`)
+  static resolveAviso = (id: number, body: { action: "confirm" | "discard"; note?: string }) =>
+    rotomPATCH<unknown>(`${SEG}/avisos/${id}`, body)
 
   static patrullas = () => rotomGET<unknown>(`${SEG}/patrullas`)
   static createPatrulla = (body: unknown) => rotomPOST<unknown>(`${SEG}/patrullas`, body)

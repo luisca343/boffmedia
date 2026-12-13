@@ -17,3 +17,12 @@ export function toPersonRef(
   if (!uuid) return null;
   return { uuid, username: names.get(uuid) ?? null };
 }
+
+// What the accused (or the wanted person) sees where the person who reported them would be.
+// The web already treats this uuid as «Reservado» and never renders it as a player, so the shape
+// of every payload stays the same while the real identity never leaves the server.
+export const RESERVED_UUID = 'reservado';
+export const RESERVED_PERSON: PersonRefEntity = {
+  uuid: RESERVED_UUID,
+  username: 'Reservado',
+};

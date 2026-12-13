@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import type { Apelacion, Buscado, Denuncia, Expediente, Multa, Subasta } from "../_types"
+import type { Apelacion, Aviso, Buscado, Denuncia, Expediente, Multa, Subasta } from "../_types"
 import {
   bandeja,
   depCounts,
@@ -8,6 +8,7 @@ import {
   kindCounts,
   sliceCases,
   toCases,
+  toAvisoCase,
   toMultaCase,
   casesOfPerson,
 } from "./cases"
@@ -33,6 +34,8 @@ const subasta = (over: Partial<Subasta> = {}) =>
   ({ id: 4, code: "SUB-4", town: "Mizu", number: 7, status: "live", bidder: null, endsAt: ahead(48), createdAt: ago(5), ...over }) as unknown as Subasta
 const buscado = (over: Partial<Buscado> = {}) =>
   ({ id: 5, code: "BUS-5", offense: "Robo", status: "active", player: person("Lirael_"), createdAt: ago(3), ...over }) as unknown as Buscado
+const aviso = (over: Partial<Aviso> = {}) =>
+  ({ id: 7, code: "V-0007", buscadoId: 5, buscadoCode: "BUS-5", place: "Puerto de Mizu", status: "pending", reporter: person("Cala_"), createdAt: ago(1), ...over }) as unknown as Aviso
 const expediente = (over: Partial<Expediente> = {}) =>
   ({ id: 6, code: "EXP-6", title: "Caso Mizu", dep: "justicia", status: "open", subject: person("Lirael_"), createdAt: ago(4), ...over }) as unknown as Expediente
 
@@ -62,7 +65,7 @@ describe("toCases", () => {
 
   it("marks closed states as not open", () => {
     const cases = toCases(
-      { denuncias: [denuncia({ status: "resolved" })], subastas: [subasta({ status: "closed" })], buscados: [buscado({ status: "resolved" })], expedientes: [expediente({ status: "closed" })] },
+      { denuncias: [denuncia({ status: "resolved" })], subastas: [subasta({ status: "closed" })], buscados: [buscado({ status: "captured" })], expedientes: [expediente({ status: "closed" })] },
       NOW,
     )
     expect(cases.every((c) => !c.open)).toBe(true)
@@ -209,5 +212,29 @@ describe("casesOfPerson", () => {
   it("finds nothing for an unknown person or no person", () => {
     expect(casesOfPerson(all, "u-nadie")).toEqual([])
     expect(casesOfPerson(all, null)).toEqual([])
+  })
+})
+
+describe("avisos", () => {
+  it("flattens a sighting as a seguridad case titled by its place", () => {
+    const c = toAvisoCase(aviso())
+    expect(c).toMatchObject({ key: "aviso:7", kind: "aviso", dep: "seguridad", title: "Puerto de Mizu", who: "Cala_", open: true })
+  })
+
+  it("never reads a masked reporter as a person", () => {
+    const c = toAvisoCase(aviso({ reporter: { uuid: "reservado", username: "Reservado" } }))
+    expect(c.who).toBeNull()
+  })
+
+  it("waits in the Bandeja while pending and leaves it once decided", () => {
+    expect(inBandeja(toAvisoCase(aviso()), NOW)).toBe(true)
+    expect(inBandeja(toAvisoCase(aviso({ status: "confirmed" })), NOW)).toBe(false)
+    expect(toAvisoCase(aviso({ status: "discarded" })).open).toBe(false)
+  })
+
+  it("counts under its own kind chip", () => {
+    const all = toCases({ avisos: [aviso(), aviso({ id: 8, code: "V-0008", status: "confirmed" })], buscados: [buscado()] }, NOW)
+    expect(kindCounts(all, { state: "abiertos" }).aviso).toBe(1)
+    expect(kindCounts(all, { state: "todos" }).aviso).toBe(2)
   })
 })

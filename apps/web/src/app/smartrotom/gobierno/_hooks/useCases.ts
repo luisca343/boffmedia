@@ -3,11 +3,12 @@
 import { useMemo } from "react"
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import type { Apelacion, Buscado, Denuncia, Expediente, Multa, Paged, Subasta } from "../_types"
+import type { Apelacion, Aviso, Buscado, Denuncia, Expediente, Multa, Paged, Subasta } from "../_types"
 import { toCases } from "../_utils/cases"
 import {
   mapPaged,
   normalizeApelacion,
+  normalizeAviso,
   normalizeBuscado,
   normalizeDenuncia,
   normalizeExpediente,
@@ -38,7 +39,7 @@ const rows = <T,>(data: InfiniteData<Paged<T>, number> | undefined): T[] | undef
  * Every record an officer can work, from the existing list endpoints (no union endpoint), as one
  * flattened case list. Only runs for rank >= 1: below that the staff reads are refused and
  * Despacho shows «Acceso reservado» instead, so no request is made. Each kind loads 100 rows a
- * request and `loadMore` fetches the next page, so nothing past the first page is silently hidden. All six keys sit under
+ * request and `loadMore` fetches the next page, so nothing past the first page is silently hidden. All seven keys sit under
  * `gobKeys.cases`, so one invalidation (a socket event, an officer mutation) refetches the lot.
  */
 export function useCases() {
@@ -51,8 +52,9 @@ export function useCases() {
   const apelaciones = useKind<Apelacion, Apelacion>("apelaciones", enabled, GobiernoService.apelaciones, (d) => mapPaged(d, normalizeApelacion))
   const subastas = useKind<Subasta, Subasta>("subastas", enabled, GobiernoService.subastas, (d) => mapPaged(d, normalizeSubasta))
   const buscados = useKind<Buscado, Buscado>("buscados", enabled, GobiernoService.buscados, (d) => mapPaged(d, normalizeBuscado))
+  const avisos = useKind<Aviso, Aviso>("avisos", enabled, GobiernoService.avisos, (d) => mapPaged(d, normalizeAviso))
   const expedientes = useKind<Expediente, Expediente>("expedientes", enabled, GobiernoService.expedientes, (d) => mapPaged(d, normalizeExpediente))
-  const results = [denuncias, multas, apelaciones, subastas, buscados, expedientes]
+  const results = [denuncias, multas, apelaciones, subastas, buscados, avisos, expedientes]
 
   const cases = useMemo(
     () =>
@@ -62,9 +64,10 @@ export function useCases() {
         apelaciones: rows(apelaciones.data),
         subastas: rows(subastas.data),
         buscados: rows(buscados.data),
+        avisos: rows(avisos.data),
         expedientes: rows(expedientes.data),
       }),
-    [denuncias.data, multas.data, apelaciones.data, subastas.data, buscados.data, expedientes.data],
+    [denuncias.data, multas.data, apelaciones.data, subastas.data, buscados.data, avisos.data, expedientes.data],
   )
 
   return {

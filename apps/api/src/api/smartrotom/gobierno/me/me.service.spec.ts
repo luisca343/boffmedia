@@ -15,6 +15,7 @@ function build(over: { fines?: any[]; reports?: any[]; appeals?: any[] } = {}) {
     listDenuncias: jest
       .fn()
       .mockResolvedValue({ items: over.reports ?? [], total: 0 }),
+    listAvisosByReporter: jest.fn().mockResolvedValue([]),
   };
   const appeals = over.appeals ?? [];
   const justicia = {
@@ -103,9 +104,45 @@ describe('MeService.tramites', () => {
   it('no identity returns empty lists without reading anything', async () => {
     const { service, hacienda, seguridad } = build();
     const out = await service.tramites(user([], null));
-    expect(out).toEqual({ multas: [], denuncias: [], apelaciones: [] });
+    expect(out).toEqual({
+      multas: [],
+      denuncias: [],
+      apelaciones: [],
+      avisos: [],
+    });
     expect(hacienda.listMultas).not.toHaveBeenCalled();
     expect(seguridad.listDenuncias).not.toHaveBeenCalled();
+  });
+
+  it("lists the caller's own avisos with their order code, never the reporter", async () => {
+    const { service, seguridad } = build();
+    seguridad.listAvisosByReporter.mockResolvedValue([
+      {
+        buscadoCode: 'BUS-1',
+        aviso: {
+          id: 4,
+          code: 'V-0004',
+          place: 'Puerto',
+          text: 'Lo vi entrar',
+          status: 'confirmed',
+          resolution: null,
+          reporterUuid: UUID,
+          createdAt: new Date(1),
+          updatedAt: new Date(2),
+        },
+      },
+    ]);
+    const out = await service.tramites(user([]));
+    expect(seguridad.listAvisosByReporter).toHaveBeenCalledWith(UUID, 100);
+    expect(out.avisos).toEqual([
+      expect.objectContaining({
+        code: 'V-0004',
+        buscadoCode: 'BUS-1',
+        status: 'confirmed',
+        resolvedAt: new Date(2),
+      }),
+    ]);
+    expect(out.avisos[0]).not.toHaveProperty('reporterUuid');
   });
 
   it("reads only the caller's own fines and reports", async () => {

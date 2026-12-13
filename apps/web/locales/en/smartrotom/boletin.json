@@ -168,7 +168,7 @@
         "empty": "No open filings",
         "emptyBody": "Pick one from the list to see where it stands and what you can do.",
         "listEmptyTitle": "You have no filings",
-        "listEmptyBody": "Your reports, fines and appeals will appear here.",
+        "listEmptyBody": "Your reports, fines, appeals and sighting notices will appear here.",
         "back": "Back to my filings",
         "whatNow": "What happens now",
         "resolution": "Ruling",
@@ -179,7 +179,8 @@
           "todo": "All",
           "hacer": "To do",
           "multas": "Fines",
-          "denuncias": "Reports"
+          "denuncias": "Reports",
+          "avisos": "Sightings"
         },
         "filterEmptyTitle": "Nothing in this section",
         "filterEmptyBody": "Switch to “All” to see the rest of your filings.",
@@ -187,6 +188,10 @@
         "subToPay": "{count} to pay · balance {balance}",
         "subClear": "All settled · balance {balance}",
         "appealTitle": "Appeal of fine {code}",
+        "avisoTitle": "Sighting of order {order}",
+        "yourSighting": "What you saw",
+        "order": "Order",
+        "sentOn": "Sent",
         "meta": {
           "paidOn": "Paid on {date}",
           "appealed": "Appealed · does not fall due while under review",
@@ -195,6 +200,7 @@
           "dueOn": "Due {date}",
           "filedOn": "Filed on {date}",
           "fine": "Fine {code}",
+          "aviso": "{place} · sent on {date}",
           "noDue": "No due date"
         },
         "facts": "Facts",
@@ -230,6 +236,11 @@
             "resolved": "Case resolved. The resolution is below.",
             "dismissed": "Case archived. The reason is below; you can file another report if new evidence appears."
           },
+          "aviso": {
+            "pending": "It is in the Security inbox. An officer will confirm or discard it. Do not approach the person: only an officer may detain them.",
+            "confirmed": "An officer confirmed it: it now counts on the order. If the capture succeeds, the bounty may go to you.",
+            "discarded": "An officer discarded it. The reason is below."
+          },
           "appealPending": "An Inspector is reviewing it, and it cannot be whoever issued the fine.",
           "appealOverturned": "Appeal upheld: the fine is voided.",
           "appealOverturnedPaid": "Appeal upheld: the fine is voided and the amount has been refunded to you.",
@@ -243,7 +254,9 @@
           "appealFiled": "Appeal {code} filed.",
           "appealDecided": "Appeal decided: {status}.",
           "denunciaFiled": "Report filed from the Seat.",
-          "denunciaClosed": "Report closed: {status}."
+          "denunciaClosed": "Report closed: {status}.",
+          "avisoSent": "Sighting sent from the Seat.",
+          "avisoDecided": "Sighting reviewed: {status}."
         },
         "actions": {
           "pay": "Pay {amount}",
@@ -326,6 +339,68 @@
         "groundsPlaceholder": "Explain what happened and what shows it: dates, plot, witnesses…",
         "groundsShort": "Explain it in at least {min} characters so an Inspector can assess it.",
         "failed": "The appeal could not be filed. Nothing was sent; try again."
+      },
+      "sebusca": {
+        "title": "Wanted",
+        "sub": "{count, plural, one {# order in force} other {# orders in force}} · rewards worth {amount}",
+        "subNone": "There is no wanted order in force.",
+        "emptyTitle": "Teras is quiet",
+        "emptyBody": "There is no wanted order in force. If you see something wrong, file a report from My filings.",
+        "poster": "WANTED",
+        "reward": "Reward",
+        "closedTitle": "Closed orders",
+        "noneTitle": "No poster open",
+        "noneBody": "Pick an order from the list to see its details and how to report a sighting.",
+        "back": "Back to the posters",
+        "kind": "Wanted order",
+        "severity": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "critical": "Critical"
+        },
+        "ifSeen": "If you see them",
+        "ifSeenBody": "Do not approach or try to detain them: only an officer may (Art. 4.3). Report from here; if your sighting leads to the capture, the reward may be yours.",
+        "closedKicker": "Closed order",
+        "facts": {
+          "severity": "Severity",
+          "lastSeen": "Last seen",
+          "lastSeenNone": "No sightings",
+          "issued": "Issued",
+          "notices": "Sightings received"
+        },
+        "mine": "Your sightings",
+        "issuedBy": "Order issued by {name} on {date}.",
+        "send": "Report a sighting",
+        "locks": {
+          "closed": "Order closed.",
+          "own": "You cannot report a sighting of your own order."
+        },
+        "flash": {
+          "sent": "Sighting {code} sent about order {order}. An officer will review it and you will be told the result."
+        },
+        "outcome": {
+          "aviso": "Captured by {captor} · reward of {amount} to {payee} for their sighting.",
+          "oficial": "Captured by {captor} · reward of {amount} to {payee}, the capturing officer.",
+          "nadie": "Captured by {captor} · no reward.",
+          "plain": "Captured by {captor}.",
+          "withdrawn": "Order withdrawn by the Government · no reward."
+        },
+        "aviso": {
+          "kicker": "{code} · Sighting",
+          "title": "Report a sighting of {name}",
+          "warnKicker": "Do not approach",
+          "warn": "Only an officer may detain a wanted person (Art. 4.3). Do not try to hold them: tell us where you saw them and leave the rest to the authorities.",
+          "placeLabel": "Where",
+          "placePlaceholder": "Town and area, for example: Mizu harbour, next to the fish market",
+          "textLabel": "What you saw",
+          "textPlaceholder": "When, who they were with and where they went.",
+          "privacy": "The wanted person will never learn it was you.",
+          "placeShort": "Write at least {min} characters.",
+          "textShort": "Tell us a little more: at least {min} characters.",
+          "ok": "Send the sighting",
+          "failed": "The sighting could not be sent. Nothing was sent."
+        }
       }
     },
     "despacho": {
@@ -379,7 +454,8 @@
           "multa": "Fine of {amount} · {reason}",
           "apelacion": "Appeal of fine {code}",
           "subasta": "Auction of plot {number} · {town}",
-          "buscado": "Wanted order for {name}"
+          "buscado": "Wanted order for {name}",
+          "aviso": "Sighting: {place}"
         },
         "meta": {
           "against": "Against {name}",
@@ -396,7 +472,8 @@
           "subastaNone": "No bids · starts at {amount}",
           "buscado": "{offense} · reward {amount}",
           "expediente": "Led by {name}",
-          "multaNoDue": "{name} · no due date"
+          "multaNoDue": "{name} · no due date",
+          "aviso": "About {order} · sent by {name}"
         },
         "parties": {
           "reporter": "Reporter",
@@ -408,7 +485,8 @@
           "wanted": "Wanted person",
           "orderBy": "Issued the order",
           "subject": "Person under investigation",
-          "lead": "Led by"
+          "lead": "Led by",
+          "informant": "Informant"
         },
         "standing": {
           "bueno": "No sanctions",
@@ -441,7 +519,11 @@
           "opened": "Opened",
           "closed": "Closed",
           "debt": "Pending fines",
-          "issuedOn": "Issued"
+          "issuedOn": "Issued",
+          "notices": "Sightings received",
+          "order": "Order",
+          "seenAt": "Seen at",
+          "received": "Received"
         },
         "plot": "plot {number}",
         "placeNone": "Not determined",
@@ -477,7 +559,10 @@
           "auctionOpened": "Auction opened.",
           "orderIssued": "Order issued. Reward: {amount}.",
           "captured": "Captured.",
-          "fileOpened": "File opened."
+          "fileOpened": "File opened.",
+          "avisoSent": "Sighting sent.",
+          "avisoConfirmed": "Sighting confirmed.",
+          "avisoDiscarded": "Sighting discarded."
         },
         "eventKinds": {
           "nota": "Note",
@@ -500,7 +585,8 @@
           "grant": "Granted",
           "revoke": "Revoked",
           "remind": "Payment reminder sent",
-          "withdraw": "Withdrawn by whoever filed it"
+          "withdraw": "Withdrawn by whoever filed it",
+          "withdrawOrder": "Withdrew the order"
         },
         "system": "System",
         "reserved": "Withheld",
@@ -525,14 +611,19 @@
           "addNote": "Add a note",
           "closeFile": "Close the file",
           "openAuctions": "Manage in Auctions (previous)",
-          "openWanted": "Confirm capture in Wanted (previous)",
-          "remind": "Send reminder"
+          "remind": "Send reminder",
+          "capture": "Confirm the capture",
+          "withdrawOrder": "Withdraw the order",
+          "confirmAviso": "Confirm the sighting",
+          "discardAviso": "Discard the sighting"
         },
         "locks": {
           "noAccused": "The accused still has to be identified.",
           "issuer": "You cannot review a fine you issued.",
           "fineMissing": "The fine this appeal is about could not be found.",
-          "reminded": "A reminder for this fine was already sent: you can send another in {minutes} min."
+          "reminded": "A reminder for this fine was already sent: you can send another in {minutes} min.",
+          "ownOrder": "You cannot act on an order against yourself.",
+          "orderClosed": "The order is already closed: the sighting can only be discarded."
         },
         "noDue": "No due date",
         "diligencia": {
@@ -543,7 +634,8 @@
           "ok": "Add",
           "short": "Write at least {min} characters.",
           "failed": "The note could not be added. Nothing was changed."
-        }
+        },
+        "outcome": "Outcome"
       },
       "deps": {
         "todo": "All",
@@ -558,7 +650,7 @@
         "resolve": {
           "kicker": "{code} · Report",
           "title": "Resolve the report",
-          "intro": "Record what was checked and what was done. The reporter will see it in My procedures.",
+          "intro": "Record what was checked and what was done. The reporter will see it in My filings.",
           "label": "Resolution",
           "placeholder": "Checked on site…",
           "ok": "Resolve",
@@ -567,7 +659,7 @@
         "dismiss": {
           "kicker": "{code} · Report",
           "title": "Archive the report",
-          "intro": "The report is closed with no consequences. The reporter will see the reason in My procedures.",
+          "intro": "The report is closed with no consequences. The reporter will see the reason in My filings.",
           "label": "Reason for archiving",
           "placeholder": "Not enough evidence…",
           "ok": "Archive",
@@ -660,6 +752,51 @@
           "severityLabel": "Severity",
           "ok": "Open file",
           "failed": "The file could not be opened. Nothing was sent."
+        },
+        "aviso": {
+          "kicker": "{code} · Sighting",
+          "titleConfirm": "Confirm the sighting",
+          "titleDiscard": "Discard the sighting",
+          "introConfirm": "The order will show as last seen at «{place}» and the sender will be notified. If the sighting leads to the capture, you can pick them to receive the reward.",
+          "introDiscard": "The sighting closes with your note and the order does not change. The sender reads it in My filings.",
+          "okConfirm": "Confirm the sighting",
+          "okDiscard": "Discard the sighting",
+          "order": "Order",
+          "place": "Where",
+          "text": "What they saw",
+          "noteLabel": "Reason for discarding",
+          "failed": "The sighting could not be resolved. Nothing was changed."
+        },
+        "capture": {
+          "kicker": "{code} · Capture",
+          "title": "Confirm the capture of {name}",
+          "intro": "The order becomes captured and any sightings still pending are confirmed. The reward leaves the Treasury once, and there is no undo.",
+          "bounty": "Reward",
+          "treasury": "The Treasury holds",
+          "payeeLabel": "Who receives the reward",
+          "payeeAviso": "Whoever reported",
+          "payeeOficial": "The capturing officer",
+          "payeeNadie": "Nobody",
+          "hint": {
+            "aviso": "The reward goes to the citizen behind a confirmed sighting.",
+            "oficial": "The reward goes to the officer confirming the capture.",
+            "nadie": "No reward is paid and the Treasury does not move."
+          },
+          "avisoLabel": "Rewarded sighting",
+          "avisoOption": "{code} · {name} · {place}",
+          "officerLabel": "Officer",
+          "short": "The Treasury does not cover the reward: it holds {balance}. Pick «Nobody» or wait for funds.",
+          "ok": "Confirm and pay {amount}",
+          "okNobody": "Confirm without a reward",
+          "failed": "The capture could not be confirmed. Nothing was paid."
+        },
+        "withdrawOrder": {
+          "kicker": "{code} · Wanted order",
+          "title": "Withdraw the order against {name}",
+          "intro": "The order leaves Wanted and no reward is paid. It is logged in the audit with your name and the reason.",
+          "label": "Reason",
+          "ok": "Withdraw the order",
+          "failed": "The order could not be withdrawn. Nothing was changed."
         }
       },
       "flash": {
@@ -677,7 +814,12 @@
         "fileOpened": "File {code} opened on {name}.",
         "reviewFailed": "The report could not be taken into review.",
         "reminded": "Reminder sent to {name} for fine {code}.",
-        "remindFailed": "The reminder could not be sent."
+        "remindFailed": "The reminder could not be sent.",
+        "avisoConfirmed": "Sighting {code} confirmed. The sender has been notified.",
+        "avisoDiscarded": "Sighting {code} discarded.",
+        "capturedPaid": "Order {code} captured. {amount} from the Treasury to {name}.",
+        "capturedNobody": "Order {code} captured. No reward was paid.",
+        "orderWithdrawn": "Order {code} withdrawn. No reward is paid."
       }
     },
     "dialogs": {

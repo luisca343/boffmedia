@@ -19,6 +19,8 @@ import {
 export interface CasoRef {
   code: string;
   citizenUuid: string | null;
+  // Denuncias only: the reported person, who must never learn who the reporter is.
+  accusedUuid?: string | null;
   open: boolean;
 }
 
@@ -39,6 +41,7 @@ export class NotasRepository {
           ? {
               code: r.code,
               citizenUuid: r.reporterUuid,
+              accusedUuid: r.accusedUuid,
               open: r.status === 'pending' || r.status === 'reviewing',
             }
           : null;

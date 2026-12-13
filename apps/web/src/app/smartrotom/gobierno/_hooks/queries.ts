@@ -9,6 +9,7 @@ import type {
   Anuncio,
   Apelacion,
   AuditEntry,
+  Aviso,
   BitacoraEntry,
   Buscado,
   Cartel,
@@ -37,6 +38,7 @@ import {
   normalizeAnuncio,
   normalizeApelacion,
   normalizeAuditEntry,
+  normalizeAviso,
   normalizeBitacoraEntry,
   normalizeBuscado,
   normalizeDenuncia,
@@ -71,6 +73,7 @@ export const gobKeys = {
   subastas: (q?: Query) => ["gob", "subastas", q ?? {}] as const,
   denuncias: (q?: Query) => ["gob", "denuncias", q ?? {}] as const,
   buscados: (q?: Query) => ["gob", "buscados", q ?? {}] as const,
+  avisos: (q?: Query) => ["gob", "avisos", q ?? {}] as const,
   patrullas: ["gob", "patrullas"] as const,
   bitacora: (q?: Query) => ["gob", "bitacora", q ?? {}] as const,
   multas: (q?: Query) => ["gob", "multas", q ?? {}] as const,
@@ -145,6 +148,14 @@ export const useBuscados = (q?: Query) =>
   useQuery({
     queryKey: gobKeys.buscados(q),
     queryFn: () => GobiernoService.buscados(q).then((d) => mapPaged(d, normalizeBuscado)) as Promise<Paged<Buscado>>,
+  })
+
+/** Sightings (staff read). Filter by `buscadoId` for one order, by `status` for the pending ones. */
+export const useAvisos = (q?: Query, enabled = true) =>
+  useQuery({
+    queryKey: gobKeys.avisos(q),
+    queryFn: () => GobiernoService.avisos(q).then((d) => mapPaged(d, normalizeAviso)) as Promise<Paged<Aviso>>,
+    enabled,
   })
 
 export const usePatrullas = () =>
@@ -389,18 +400,41 @@ export const useCreateBuscado = () => {
   })
 }
 
-export const useCaptureBuscado = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number }, Buscado>(
+/**
+ * Confirms a capture. The bounty goes Treasury -> payee once; the server refuses when the Treasury
+ * holds less than the bounty. `payee` is the citizen behind an aviso (`avisoId`), the capturing
+ * officer, or nobody. No success toast: the dialog confirms with its own flash line (no undo, Q7).
+ */
+export const useCaptureBuscado = () =>
+  useGobMutation<{ id: number; payee: "aviso" | "oficial" | "nadie"; avisoId?: number }, Buscado>(
     ({ id, ...b }) => GobiernoService.captureBuscado(id, withoutActor(b)).then(normalizeBuscado),
     {
-      keys: [["gob", "buscados"]],
+      keys: [["gob", "buscados"], ["gob", "avisos"]],
       money: true,
       scope: "officer",
-      success: () => t("toast.capturaConfirmada"),
     },
   )
-}
+
+/** An Inspector or higher withdraws an order with a written reason. No money moves. */
+export const useWithdrawBuscado = () =>
+  useGobMutation<{ id: number; reason: string }, Buscado>(
+    ({ id, reason }) => GobiernoService.updateBuscado(id, { status: "withdrawn", reason }).then(normalizeBuscado),
+    { keys: [["gob", "buscados"], ["gob", "avisos"]], scope: "officer" },
+  )
+
+/** A citizen reports a sighting of a wanted person. The server refuses it on their own or a closed order. */
+export const useCreateAviso = () =>
+  useGobMutation<{ id: number; place: string; text: string }, Aviso>(
+    ({ id, ...b }) => GobiernoService.createAviso(id, b).then(normalizeAviso),
+    { keys: [["gob", "buscados"], ["gob", "avisos"]], scope: "citizen" },
+  )
+
+/** An Agente or higher confirms or discards a pending sighting. Confirming updates the order's last-seen place. */
+export const useResolveAviso = () =>
+  useGobMutation<{ id: number; action: "confirm" | "discard"; note?: string }, Aviso>(
+    ({ id, ...b }) => GobiernoService.resolveAviso(id, b).then(normalizeAviso),
+    { keys: [["gob", "buscados"], ["gob", "avisos"]], scope: "officer" },
+  )
 
 export const useCreateSubasta = () => {
   const t = useTranslations("gobierno")

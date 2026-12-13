@@ -1,8 +1,11 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, gte, like, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, like, lte, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
-import { gobiernoAuditoria } from '@/_db/schema/SmartRotomGobierno';
+import {
+  gobiernoAuditoria,
+  gobiernoDenuncias,
+} from '@/_db/schema/SmartRotomGobierno';
 import { ListAuditoriaQueryDto } from './dto/list-auditoria-query.dto';
 import { resolvePageSize } from './dto/paged-query.dto';
 import { AuditService } from '@api/_repositories/audit.service';
@@ -37,7 +40,51 @@ export class AuditoriaRepository {
     });
   }
 
-  async list(query: ListAuditoriaQueryDto) {
+  /**
+   * Of these denuncia codes, the ones filed against `accusedUuid` (a report filed by themselves is
+   * left out), with who reported each. Only used to blank the reporter for the accused.
+   */
+  async reportersOfAccused(
+    codes: string[],
+    accusedUuid: string,
+  ): Promise<Map<string, string>> {
+    if (codes.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        code: gobiernoDenuncias.code,
+        reporterUuid: gobiernoDenuncias.reporterUuid,
+      })
+      .from(gobiernoDenuncias)
+      .where(
+        and(
+          inArray(gobiernoDenuncias.code, codes),
+          eq(gobiernoDenuncias.accusedUuid, accusedUuid),
+        ),
+      );
+    return new Map(
+      rows
+        .filter((r) => r.reporterUuid !== accusedUuid)
+        .map((r) => [r.code, r.reporterUuid]),
+    );
+  }
+
+  /**
+   * Rows that would show the viewer (the accused of a denuncia) who reported it: the reporter's own
+   * rows on that report, and any withdrawal of it. Part of the WHERE so a page and the total agree.
+   */
+  private hiddenFromAccused(viewerUuid: string) {
+    return sql`exists (
+      select 1 from ${gobiernoDenuncias} d
+      where d.accused_uuid = ${viewerUuid}
+        and d.reporter_uuid <> ${viewerUuid}
+        and (${gobiernoAuditoria.target} = concat('denuncia ', d.code)
+          or ${gobiernoAuditoria.target} like concat('denuncia ', d.code, ' %'))
+        and (${gobiernoAuditoria.action} = 'withdraw'
+          or ${gobiernoAuditoria.actorUuid} = d.reporter_uuid)
+    )`;
+  }
+
+  async list(query: ListAuditoriaQueryDto, viewerUuid?: string) {
     const page = query.page ?? 1;
     const limit = resolvePageSize(query);
 
@@ -59,6 +106,10 @@ export class AuditoriaRepository {
         : undefined,
       query.dateTo
         ? lte(gobiernoAuditoria.createdAt, new Date(query.dateTo))
+        : undefined,
+      // Filtering by actor must not reveal the reporter acted: those rows leave the query, total included.
+      viewerUuid && query.actorUuid
+        ? sql`not ${this.hiddenFromAccused(viewerUuid)}`
         : undefined,
     ].filter((c) => c !== undefined);
     const where = conditions.length > 0 ? and(...conditions) : undefined;

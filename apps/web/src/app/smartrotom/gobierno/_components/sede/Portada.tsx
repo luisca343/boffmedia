@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import { gobKeys, useAnuncios } from "../../_hooks/queries"
+import { gobKeys, useAnuncios, useBuscados } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { useTramites } from "../../_hooks/useTramites"
 import type { Buscado, Paged } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 import { townName } from "../../_utils/format"
 import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
-import { Button, LoadError, Skeleton, Why } from "../boletin"
+import { Button, Head, LoadError, Skeleton, Why } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { ReportDialog } from "./ReportDialog"
 import { dueAt, headline, isLate } from "./tramiteMeta"
@@ -38,8 +38,9 @@ type Matter = { key: string; title: string; meta: string; cta?: string; civ?: bo
 /**
  * Sede › Portada: today's front page. The left column is the Government's own voice (the lead
  * announcement and three briefs); the right is «Tus asuntos», what waits on the player, ordered by
- * rule: an order against them, fines to pay, then reports and appeals they are following. Pieces whose
- * screens are not built yet (auctions, polls, events, posters) are not teased.
+ * rule: an order against them, fines to pay, then reports and appeals they are following. Under the
+ * briefs, the top wanted posters tease Se busca. Pieces whose screens are not built yet (auctions,
+ * polls, events) are not teased.
  */
 export function Portada() {
   const t = useTranslations("boletin.sede.portada")
@@ -53,6 +54,7 @@ export function Portada() {
   const tramites = useTramites()
   const anuncios = useAnuncios({ audience: "public", pageSize: 6 })
   const wanted = useWantedAgainstMe(uuid)
+  const posters = useBuscados({ status: "active", pageSize: 20 })
 
   const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short" })
   const money = (n: number) => `${format.number(n)} ₽`
@@ -64,13 +66,15 @@ export function Portada() {
       ),
     [anuncios.data],
   )
+  const topPosters = useMemo(() => [...(posters.data?.items ?? [])].filter((b) => b.status === "active").sort((a, b) => b.bounty - a.bounty).slice(0, 3), [posters.data])
   const lead = notices[0]
   const briefs = notices.slice(1, 4)
   const kicker = (a: (typeof notices)[number]) => `${tn(a.kind)} · ${a.town ? townName(a.town) : t("allTeras")} · ${day(a.publishedAt)}`
 
   const matters: Matter[] = []
   for (const b of wanted.data?.items ?? []) {
-    if (b.status === "active") matters.push({ key: `buscado:${b.id}`, title: t("matterWanted"), meta: b.offense })
+    if (b.status === "active")
+      matters.push({ key: `buscado:${b.id}`, title: t("matterWanted"), meta: b.offense, cta: t("view"), go: () => router.push(`${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}`) })
   }
   for (const i of tramites.items) {
     if (i.kind === "multa" && i.toAct) {
@@ -148,6 +152,33 @@ export function Portada() {
               <h1 className="h1">{t("noLeadTitle")}</h1>
               <p className="mut">{t("noLeadBody")}</p>
             </div>
+          )}
+          {topPosters.length > 0 && (
+            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("wantedTitle")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="h3">{t("wantedTitle")}</h2>
+                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/se-busca`)}>
+                  {t("wantedAll")}
+                </Button>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
+                {topPosters.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className="flex items-center gap-3 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
+                    onClick={() => router.push(`${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}`)}
+                  >
+                    <Head name={b.player.username} size={40} />
+                    <span className="gb-grow min-w-0">
+                      <span className="gb-b block truncate">{b.player.username}</span>
+                      <span className="block truncate text-[13px] text-[var(--m)]">{b.lastSeen ? t("seenIn", { place: b.lastSeen }) : b.offense}</span>
+                      <span className="block text-[13px] font-semibold tabular-nums text-[var(--bad)]">{`${t("reward")} ${money(b.bounty)}`}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
         </div>
 

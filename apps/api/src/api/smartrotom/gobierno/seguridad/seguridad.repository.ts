@@ -1,6 +1,17 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   gobiernoDenuncias,
@@ -8,10 +19,17 @@ import {
   gobiernoPatrullas,
   gobiernoPatrullaOficiales,
   gobiernoBitacora,
+  gobiernoAvistamientos,
+  GobiernoAvistamiento,
+  GobAvistamientoStatus,
   GobiernoDenuncia,
   GobiernoBuscado,
   GobiernoPatrulla,
 } from '@/_db/schema/SmartRotomGobierno';
+import {
+  starBankAccounts,
+  starBankTransactions,
+} from '@/_db/schema/SmartRotomStarBank';
 import { generateGobCode } from '../_shared/code.util';
 import {
   CreateDenunciaDto,
@@ -36,6 +54,9 @@ export class SeguridadRepository {
       town?: string;
       accused?: string;
       reporter?: string;
+      // Whoever asks for «reports by X» never gets the ones against themselves back: a
+      // reporter filter would otherwise tell the accused who reported them.
+      excludeAccused?: string;
       dateFrom?: string;
       dateTo?: string;
     },
@@ -51,6 +72,9 @@ export class SeguridadRepository {
         : undefined,
       filters.reporter
         ? eq(gobiernoDenuncias.reporterUuid, filters.reporter)
+        : undefined,
+      filters.excludeAccused
+        ? ne(gobiernoDenuncias.accusedUuid, filters.excludeAccused)
         : undefined,
       filters.dateFrom
         ? gte(gobiernoDenuncias.createdAt, new Date(filters.dateFrom))
@@ -225,21 +249,268 @@ export class SeguridadRepository {
     return result[0].affectedRows > 0;
   }
 
-  async captureBuscado(
-    id: number,
-    capturedByUuid: string,
-    payoutTxId: number | null,
-  ): Promise<GobiernoBuscado> {
-    await this.db
+  /**
+   * Claims an ACTIVE order as captured BEFORE any money moves. False when it was no longer active
+   * (a withdraw or another officer got there first): the caller then pays nothing.
+   */
+  async captureBuscado(id: number, capturedByUuid: string): Promise<boolean> {
+    const result = await this.db
       .update(gobiernoBuscados)
       .set({
         status: 'captured',
         capturedByUuid,
         capturedAt: new Date(),
-        payoutTxId,
+        payoutTxId: null,
       })
+      .where(
+        and(eq(gobiernoBuscados.id, id), eq(gobiernoBuscados.status, 'active')),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /** Records the Treasury transfer on an order this officer has just claimed. */
+  async setBuscadoPayout(id: number, payoutTxId: number): Promise<void> {
+    await this.db
+      .update(gobiernoBuscados)
+      .set({ payoutTxId })
       .where(eq(gobiernoBuscados.id, id));
-    return (await this.findBuscado(id)) as GobiernoBuscado;
+  }
+
+  /**
+   * Puts a claim back to `active` when its debit failed. Only undoes the claim this officer made
+   * (still captured, by them, with no payout recorded); anything else is left alone.
+   */
+  async releaseBuscadoCapture(
+    id: number,
+    capturedByUuid: string,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(gobiernoBuscados)
+      .set({
+        status: 'active',
+        capturedByUuid: null,
+        capturedAt: null,
+        payoutTxId: null,
+      })
+      .where(
+        and(
+          eq(gobiernoBuscados.id, id),
+          eq(gobiernoBuscados.status, 'captured'),
+          eq(gobiernoBuscados.capturedByUuid, capturedByUuid),
+          isNull(gobiernoBuscados.payoutTxId),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /** Closes an ACTIVE order as withdrawn, keeping the reason in its notes. */
+  async withdrawBuscado(id: number, reasonLine: string): Promise<boolean> {
+    const result = await this.db
+      .update(gobiernoBuscados)
+      .set({
+        status: 'withdrawn',
+        notes: sql`CONCAT_WS('\n', ${gobiernoBuscados.notes}, ${reasonLine})`,
+      })
+      .where(
+        and(eq(gobiernoBuscados.id, id), eq(gobiernoBuscados.status, 'active')),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  async setLastSeen(id: number, lastSeen: string): Promise<void> {
+    await this.db
+      .update(gobiernoBuscados)
+      .set({ lastSeen })
+      .where(eq(gobiernoBuscados.id, id));
+  }
+
+  // ==================== AVISOS ====================
+
+  async findAviso(id: number): Promise<GobiernoAvistamiento | null> {
+    const rows = await this.db
+      .select()
+      .from(gobiernoAvistamientos)
+      .where(eq(gobiernoAvistamientos.id, id));
+    return rows[0] ?? null;
+  }
+
+  /** The code is V-NNNN from the row id, so it is set once the insert has an id. */
+  async createAviso(data: {
+    buscadoId: number;
+    reporterUuid: string;
+    place: string;
+    text: string;
+  }): Promise<GobiernoAvistamiento> {
+    const result = await this.db.insert(gobiernoAvistamientos).values({
+      code: generateGobCode('V'),
+      buscadoId: data.buscadoId,
+      reporterUuid: data.reporterUuid,
+      place: data.place,
+      text: data.text,
+    });
+    const id = result[0].insertId;
+    await this.db
+      .update(gobiernoAvistamientos)
+      .set({ code: `V-${String(id).padStart(4, '0')}` })
+      .where(eq(gobiernoAvistamientos.id, id));
+    return (await this.findAviso(id)) as GobiernoAvistamiento;
+  }
+
+  async listAvisos(
+    page: number,
+    limit: number,
+    filters: { status?: GobAvistamientoStatus; buscadoId?: number },
+  ) {
+    const conditions = [
+      filters.status
+        ? eq(gobiernoAvistamientos.status, filters.status)
+        : undefined,
+      filters.buscadoId
+        ? eq(gobiernoAvistamientos.buscadoId, filters.buscadoId)
+        : undefined,
+    ].filter((c) => c !== undefined);
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+    const [items, totalRows] = await Promise.all([
+      this.db
+        .select({
+          aviso: gobiernoAvistamientos,
+          buscadoCode: gobiernoBuscados.code,
+          buscadoPlayerUuid: gobiernoBuscados.playerUuid,
+        })
+        .from(gobiernoAvistamientos)
+        .innerJoin(
+          gobiernoBuscados,
+          eq(gobiernoAvistamientos.buscadoId, gobiernoBuscados.id),
+        )
+        .where(where)
+        .orderBy(desc(gobiernoAvistamientos.createdAt))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.db
+        .select({ total: sql<number>`count(*)` })
+        .from(gobiernoAvistamientos)
+        .where(where),
+    ]);
+    return { items, total: Number(totalRows[0]?.total ?? 0) };
+  }
+
+  async listAvisosByReporter(reporterUuid: string, limit: number) {
+    return this.db
+      .select({
+        aviso: gobiernoAvistamientos,
+        buscadoCode: gobiernoBuscados.code,
+      })
+      .from(gobiernoAvistamientos)
+      .innerJoin(
+        gobiernoBuscados,
+        eq(gobiernoAvistamientos.buscadoId, gobiernoBuscados.id),
+      )
+      .where(eq(gobiernoAvistamientos.reporterUuid, reporterUuid))
+      .orderBy(desc(gobiernoAvistamientos.createdAt))
+      .limit(limit);
+  }
+
+  /** Resolves a PENDING aviso. False when it was no longer pending. */
+  async resolveAviso(
+    id: number,
+    status: 'confirmed' | 'discarded',
+    resolvedByUuid: string,
+    resolution: string | null,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(gobiernoAvistamientos)
+      .set({ status, resolvedByUuid, resolution })
+      .where(
+        and(
+          eq(gobiernoAvistamientos.id, id),
+          eq(gobiernoAvistamientos.status, 'pending'),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /** A capture confirms every aviso still waiting on that order. */
+  async confirmPendingAvisos(
+    buscadoId: number,
+    resolvedByUuid: string,
+    resolution: string,
+  ): Promise<GobiernoAvistamiento[]> {
+    const pending = await this.db
+      .select()
+      .from(gobiernoAvistamientos)
+      .where(
+        and(
+          eq(gobiernoAvistamientos.buscadoId, buscadoId),
+          eq(gobiernoAvistamientos.status, 'pending'),
+        ),
+      );
+    if (pending.length === 0) return [];
+    await this.db
+      .update(gobiernoAvistamientos)
+      .set({ status: 'confirmed', resolvedByUuid, resolution })
+      .where(
+        and(
+          eq(gobiernoAvistamientos.buscadoId, buscadoId),
+          eq(gobiernoAvistamientos.status, 'pending'),
+        ),
+      );
+    return pending;
+  }
+
+  /** The earliest confirmed aviso of an order: the default payee of its bounty. */
+  async findFirstConfirmedAviso(
+    buscadoId: number,
+  ): Promise<GobiernoAvistamiento | null> {
+    const rows = await this.db
+      .select()
+      .from(gobiernoAvistamientos)
+      .where(
+        and(
+          eq(gobiernoAvistamientos.buscadoId, buscadoId),
+          eq(gobiernoAvistamientos.status, 'confirmed'),
+        ),
+      )
+      .orderBy(
+        asc(gobiernoAvistamientos.createdAt),
+        asc(gobiernoAvistamientos.id),
+      )
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async countAvisosByBuscado(ids: number[]): Promise<Map<number, number>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        buscadoId: gobiernoAvistamientos.buscadoId,
+        n: sql<number>`count(*)`,
+      })
+      .from(gobiernoAvistamientos)
+      .where(
+        and(
+          inArray(gobiernoAvistamientos.buscadoId, ids),
+          ne(gobiernoAvistamientos.status, 'discarded'),
+        ),
+      )
+      .groupBy(gobiernoAvistamientos.buscadoId);
+    return new Map(rows.map((r) => [r.buscadoId, Number(r.n)]));
+  }
+
+  /** Who a payout transaction paid: the owner of the receiving main account (name_scope). */
+  async payoutRecipients(txIds: number[]): Promise<Map<number, string>> {
+    if (txIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        txId: starBankTransactions.id,
+        uuid: starBankAccounts.nameScope,
+      })
+      .from(starBankTransactions)
+      .innerJoin(
+        starBankAccounts,
+        eq(starBankTransactions.toAccountId, starBankAccounts.id),
+      )
+      .where(inArray(starBankTransactions.id, txIds));
+    return new Map(rows.filter((r) => r.uuid).map((r) => [r.txId, r.uuid]));
   }
 
   // ==================== PATRULLAS ====================

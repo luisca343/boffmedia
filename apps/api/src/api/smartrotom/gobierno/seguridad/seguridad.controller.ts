@@ -24,10 +24,15 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { Request } from 'express';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { resolveActor } from '@api/_utils/auth/actor';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
+import {
+  CurrentMcUuid,
+  CurrentMcUuidOptional,
+} from '@api/_utils/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { GobRank } from '../_shared/gob-rank.decorator';
 import { GobRankGuard } from '../_shared/gob-rank.guard';
+import type { GobRankLevel } from '../_shared/ranks';
 import { ActorBodyDto } from '../_shared/dto/actor-body.dto';
 import { SeguridadService } from './seguridad.service';
 import {
@@ -44,6 +49,9 @@ import {
   ListPatrullasQueryDto,
   CreateBitacoraDto,
   ListBitacoraQueryDto,
+  CreateAvisoDto,
+  ResolveAvisoDto,
+  ListAvisosQueryDto,
 } from './dto/seguridad.dto';
 import {
   GobiernoDenunciaEntity,
@@ -52,6 +60,8 @@ import {
   GobiernoBuscadoListEntity,
   GobiernoPatrullaEntity,
   GobiernoBitacoraEntity,
+  GobiernoAvisoEntity,
+  GobiernoAvisoListEntity,
 } from './entities/seguridad.entity';
 
 @ApiTags('SmartRotom | Gobierno | Seguridad')
@@ -69,8 +79,9 @@ export class SeguridadController {
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoDenunciaListEntity })
   async listDenuncias(
     @Query() query: ListDenunciasQueryDto,
+    @CurrentMcUuid() viewer: string,
   ): Promise<GobiernoDenunciaListEntity> {
-    return this.seguridadService.listDenuncias(query);
+    return this.seguridadService.listDenuncias(query, viewer);
   }
 
   @Get('denuncias/:id')
@@ -82,8 +93,9 @@ export class SeguridadController {
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoDenunciaEntity })
   async getDenuncia(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() viewer: string,
   ): Promise<GobiernoDenunciaEntity> {
-    return this.seguridadService.getDenuncia(id);
+    return this.seguridadService.getDenuncia(id, viewer);
   }
 
   @Post('denuncias')
@@ -165,24 +177,26 @@ export class SeguridadController {
   // ==================== BUSCADOS ====================
 
   @Get('buscados')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'List buscados' })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoBuscadoListEntity })
   async listBuscados(
     @Query() query: ListBuscadosQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<GobiernoBuscadoListEntity> {
-    return this.seguridadService.listBuscados(query);
+    return this.seguridadService.listBuscados(query, viewer);
   }
 
   @Get('buscados/:id')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'Get a buscado by id' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoBuscadoEntity })
   async getBuscado(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<GobiernoBuscadoEntity> {
-    return this.seguridadService.getBuscado(id);
+    return this.seguridadService.getBuscado(id, viewer);
   }
 
   @Post('buscados')
@@ -203,7 +217,10 @@ export class SeguridadController {
   @UseGuards(JwtAuthGuard, GobRankGuard)
   @GobRank('buscar')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Update a buscado' })
+  @ApiOperation({
+    summary:
+      'Update a buscado, or withdraw it (status withdrawn + reason; Inspector or higher)',
+  })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: UpdateBuscadoDto })
   @ApiResponse({ status: HttpStatus.OK, type: GobiernoBuscadoEntity })
@@ -211,8 +228,14 @@ export class SeguridadController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateBuscadoDto,
     @CurrentMcUuid() officer: string,
+    @Req() req: Request & { gobRank?: GobRankLevel },
   ): Promise<GobiernoBuscadoEntity> {
-    return this.seguridadService.updateBuscado(id, dto, officer);
+    return this.seguridadService.updateBuscado(
+      id,
+      dto,
+      officer,
+      req.gobRank ?? 0,
+    );
   }
 
   @Delete('buscados/:id')
@@ -248,6 +271,55 @@ export class SeguridadController {
     @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBuscadoEntity> {
     return this.seguridadService.captureBuscado(id, dto, officer);
+  }
+
+  // ==================== AVISOS ====================
+
+  // Any signed-in citizen: the service refuses an order against the sender or a closed one.
+  @Post('buscados/:id/avisos')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Send an aviso (sighting) about a live wanted order',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: CreateAvisoDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoAvisoEntity })
+  async createAviso(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateAvisoDto,
+    @CurrentMcUuid() reporter: string,
+  ): Promise<GobiernoAvisoEntity> {
+    return this.seguridadService.createAviso(id, dto, reporter);
+  }
+
+  @Get('avisos')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('ver')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'List avisos (staff)' })
+  @ApiResponse({ status: HttpStatus.OK, type: GobiernoAvisoListEntity })
+  async listAvisos(
+    @Query() query: ListAvisosQueryDto,
+    @CurrentMcUuid() viewer: string,
+  ): Promise<GobiernoAvisoListEntity> {
+    return this.seguridadService.listAvisos(query, viewer);
+  }
+
+  @Patch('avisos/:id')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('revisar')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Confirm or discard a pending aviso' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ResolveAvisoDto })
+  @ApiResponse({ status: HttpStatus.OK, type: GobiernoAvisoEntity })
+  async resolveAviso(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ResolveAvisoDto,
+    @CurrentMcUuid() officer: string,
+  ): Promise<GobiernoAvisoEntity> {
+    return this.seguridadService.resolveAviso(id, dto, officer);
   }
 
   // ==================== PATRULLAS ====================

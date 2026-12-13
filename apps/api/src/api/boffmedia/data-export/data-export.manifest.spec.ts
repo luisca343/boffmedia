@@ -190,6 +190,30 @@ describe('data export manifest', () => {
       }
     });
 
+    it('never hands the reporter to the accused, nor a sighting to the wanted person', () => {
+      // A denuncia is exported to BOTH ends, so the reporter column must be stripped
+      // for the accused. Avistamientos are owned by the reporter alone: the wanted
+      // person is never an owner, so never receives a sighting (or its sender).
+      expect(spec('rotom_gobierno_denuncias')?.redact ?? []).toEqual(
+        expect.arrayContaining([
+          'reporterUuid',
+          'accusedUuid',
+          'resolvedByUuid',
+        ]),
+      );
+      const avist = spec('rotom_gobierno_avistamientos');
+      expect(avist?.ownedBy.map((o) => o.column.name)).toEqual([
+        'reporter_uuid',
+      ]);
+      expect(spec('rotom_gobierno_buscados')?.redact ?? []).toEqual(
+        expect.arrayContaining(['reportedByUuid', 'capturedByUuid']),
+      );
+      // Case notes: only the author's own, never the other party's.
+      expect(
+        spec('rotom_gobierno_caso_notas')?.ownedBy.map((o) => o.column.name),
+      ).toEqual(['author_uuid']);
+    });
+
     it('never returns a live credential', () => {
       // Not the other-people rule, the other half of `redact`: these columns are
       // the user's own, and that is exactly why handing them back is dangerous.

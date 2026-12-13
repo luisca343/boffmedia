@@ -155,6 +155,13 @@
       "when": 1797184280637,
       "tag": "0021_gobierno_caso_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "5",
+      "when": 1797188212507,
+      "tag": "0022_gobierno_avistamientos",
+      "breakpoints": true
     }
   ]
 }

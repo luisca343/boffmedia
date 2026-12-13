@@ -43,6 +43,8 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     updateBuscado: 'buscar',
     deleteBuscado: 'cerrarCaso',
     captureBuscado: 'capturar',
+    listAvisos: 'ver',
+    resolveAviso: 'revisar',
     listPatrullas: 'ver',
     getPatrulla: 'ver',
     createPatrulla: 'bitacora',
@@ -112,6 +114,8 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
 const CITIZEN_WRITES = new Set([
   'SeguridadController.createDenuncia',
   'SeguridadController.withdrawDenuncia',
+  // A citizen's sighting: any signed-in identity; the service refuses own/closed orders.
+  'SeguridadController.createAviso',
   // Notes: a citizen on their own report, or an officer; the service decides per case and rank.
   'NotasController.create',
   'JusticiaController.createApelacion',

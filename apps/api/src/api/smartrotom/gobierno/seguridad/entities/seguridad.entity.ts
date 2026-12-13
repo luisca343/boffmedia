@@ -59,6 +59,26 @@ export class GobiernoDenunciaListEntity {
   pageSize: number;
 }
 
+export class GobiernoBuscadoOutcomeEntity {
+  @ApiPropertyOptional({ type: PersonRefEntity, nullable: true })
+  captor?: PersonRefEntity | null;
+
+  @ApiPropertyOptional({
+    type: PersonRefEntity,
+    nullable: true,
+    description:
+      'Who was paid the bounty. Reserved for the wanted person when the payee is not the captor',
+  })
+  payee?: PersonRefEntity | null;
+
+  @ApiProperty({
+    enum: ['aviso', 'oficial', 'nadie'],
+    description:
+      'aviso: paid to the citizen who sent a sighting; oficial: to the captor; nadie: not paid',
+  })
+  paidFor: 'aviso' | 'oficial' | 'nadie';
+}
+
 export class GobiernoBuscadoEntity {
   @ApiProperty({ example: 1 })
   id: number;
@@ -98,6 +118,19 @@ export class GobiernoBuscadoEntity {
 
   @ApiPropertyOptional({ type: Number, nullable: true })
   payoutTxId?: number | null;
+
+  @ApiProperty({
+    example: 3,
+    description: 'Avisos received (pending or confirmed)',
+  })
+  noticeCount: number;
+
+  @ApiPropertyOptional({
+    type: GobiernoBuscadoOutcomeEntity,
+    nullable: true,
+    description: 'Only once the order is captured',
+  })
+  outcome?: GobiernoBuscadoOutcomeEntity | null;
 
   @ApiProperty()
   createdAt: Date;
@@ -167,4 +200,59 @@ export class GobiernoBitacoraEntity {
 
   @ApiProperty()
   createdAt: Date;
+}
+
+export class GobiernoAvisoEntity {
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @ApiProperty({ example: 'V-0001' })
+  code: string;
+
+  @ApiProperty()
+  buscadoId: number;
+
+  @ApiProperty({ example: 'BUS-4F2A9C' })
+  buscadoCode: string;
+
+  @ApiProperty({
+    type: PersonRefEntity,
+    description: 'Reserved when the viewer is the wanted person',
+  })
+  reporter: PersonRefEntity;
+
+  @ApiProperty()
+  place: string;
+
+  @ApiProperty()
+  text: string;
+
+  @ApiProperty({ enum: ['pending', 'confirmed', 'discarded'] })
+  status: string;
+
+  @ApiPropertyOptional({ type: PersonRefEntity, nullable: true })
+  resolvedBy?: PersonRefEntity | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  resolution?: string | null;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty()
+  updatedAt: Date;
+}
+
+export class GobiernoAvisoListEntity {
+  @ApiProperty({ type: [GobiernoAvisoEntity] })
+  items: GobiernoAvisoEntity[];
+
+  @ApiProperty()
+  total: number;
+
+  @ApiProperty()
+  page: number;
+
+  @ApiProperty()
+  pageSize: number;
 }

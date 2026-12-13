@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (22 entries) in an empty ledger.
+-- Records the current journal (23 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -47,11 +47,12 @@ SELECT * FROM (
   UNION ALL SELECT 'ffcfe1236a4a8c4219cfa72ca2aaa3a82cb4fabbf7a60615eff446b282ac388c', 1797077668595  -- 0019_note_captures
   UNION ALL SELECT '59d49b6d29fae2c0352be875d6e68cdca31d3c41824528fe98b81926b59bb131', 1797107076936  -- 0020_pc_prefs
   UNION ALL SELECT '9dd9f6102cb43453b256405fbb4c20737ed5db4cb6ecfa5b9aaf651495cf786b', 1797184280637  -- 0021_gobierno_caso_notas
+  UNION ALL SELECT 'ae9e223744a9e2803efadc4589bad71e33da763bf6931b638100762c78797439', 1797188212507  -- 0022_gobierno_avistamientos
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 22 rows, and a newest `created_at` of
--- 1797184280637 (0021_gobierno_caso_notas).
+-- What you should see: 23 rows, and a newest `created_at` of
+-- 1797188212507 (0022_gobierno_avistamientos).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

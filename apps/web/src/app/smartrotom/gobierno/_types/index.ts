@@ -123,18 +123,49 @@ export interface Denuncia
   resolvedAt: string | null
 }
 
+/** How a captured order paid out. `payee` is reserved for the wanted person when it is not the captor. */
+export type BuscadoOutcome = {
+  captor: PlayerRef | null
+  payee: PlayerRef | null
+  /** aviso: paid to the citizen behind a sighting; oficial: to the captor; nadie: not paid. */
+  paidFor: "aviso" | "oficial" | "nadie"
+}
+
 export interface Buscado
-  extends Omit<GobiernoBuscadoEntity, "player" | "severity" | "status" | "reportedBy" | "lastSeen" | "notes" | "capturedBy" | "capturedAt"> {
+  extends Omit<
+    GobiernoBuscadoEntity,
+    "player" | "severity" | "status" | "reportedBy" | "lastSeen" | "notes" | "capturedBy" | "capturedAt" | "outcome" | "noticeCount"
+  > {
   player: PlayerRef
   /** Same values as the generated `GobiernoBuscadoEntity.severity` enum, restated as a plain union. */
   severity: "low" | "medium" | "high" | "critical"
-  /** Narrows the wire's `string` to the statuses this app actually renders. */
-  status: "active" | "resolved" | "cancelled"
+  /** The three states the server keeps: in force, captured, withdrawn by an Inspector or higher. */
+  status: "active" | "captured" | "withdrawn"
   reportedBy: PlayerRef
   lastSeen: string | null
   notes: string | null
   capturedBy: PlayerRef | null
   capturedAt: string | null
+  /** Avisos received, pending or confirmed. */
+  noticeCount: number
+  /** Only once the order is captured. */
+  outcome: BuscadoOutcome | null
+}
+
+/** A citizen's sighting of a wanted person. `reporter` reads «Reservado» to the wanted person. */
+export interface Aviso {
+  id: number
+  code: string
+  buscadoId: number
+  buscadoCode: string
+  reporter: PlayerRef
+  place: string
+  text: string
+  status: "pending" | "confirmed" | "discarded"
+  resolvedBy: PlayerRef | null
+  resolution: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export interface Patrulla extends Omit<GobiernoPatrullaEntity, "zone" | "status" | "officers"> {
@@ -403,14 +434,28 @@ export type TramiteApelacion = {
   resolvedAt?: string | null
 }
 
-/** GET gobierno/me/tramites: only the caller's own fines, reports and appeals. */
+/** One of the caller's own sightings, as me/tramites lists it. */
+export type TramiteAviso = {
+  id: number
+  code: string
+  buscadoCode: string
+  place: string
+  text: string
+  status: string
+  resolution?: string | null
+  createdAt: string
+  resolvedAt?: string | null
+}
+
+/** GET gobierno/me/tramites: only the caller's own fines, reports, appeals and sightings. */
 export type Tramites = {
   multas: TramiteMulta[]
   denuncias: TramiteDenuncia[]
   apelaciones: TramiteApelacion[]
+  avisos?: TramiteAviso[]
 }
 
-/** The kinds of record the Despacho case views aggregate. `aviso` has no source until SL3. */
+/** The kinds of record the Despacho case views aggregate. */
 export type CaseKind = "denuncia" | "multa" | "apelacion" | "subasta" | "buscado" | "aviso" | "expediente"
 
 /** Department ink. The same words as the department tones in `_utils/tones.ts`. */
@@ -438,7 +483,7 @@ export type Case = {
   who: string | null
   /** ISO timestamp the record was created, for ordering and the waiting time. */
   createdAt: string
-  raw: Denuncia | Multa | Apelacion | Subasta | Buscado | Expediente
+  raw: Denuncia | Multa | Apelacion | Subasta | Buscado | Aviso | Expediente
 }
 
 /** One note on a case: a citizen's added information or an officer's diligencia. */

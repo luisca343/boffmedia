@@ -140,6 +140,35 @@ export class GobiernoTramiteApelacionEntity {
   resolvedAt?: Date | null;
 }
 
+export class GobiernoTramiteAvisoEntity {
+  @ApiProperty()
+  id: number;
+
+  @ApiProperty({ example: 'V-0001' })
+  code: string;
+
+  @ApiProperty({ example: 'BUS-4F2A9C' })
+  buscadoCode: string;
+
+  @ApiProperty()
+  place: string;
+
+  @ApiProperty()
+  text: string;
+
+  @ApiProperty({ enum: ['pending', 'confirmed', 'discarded'] })
+  status: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  resolution?: string | null;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiPropertyOptional({ type: Date, nullable: true })
+  resolvedAt?: Date | null;
+}
+
 export class GobiernoTramitesEntity {
   @ApiProperty({ type: [GobiernoTramiteMultaEntity] })
   multas: GobiernoTramiteMultaEntity[];
@@ -149,4 +178,7 @@ export class GobiernoTramitesEntity {
 
   @ApiProperty({ type: [GobiernoTramiteApelacionEntity] })
   apelaciones: GobiernoTramiteApelacionEntity[];
+
+  @ApiProperty({ type: [GobiernoTramiteAvisoEntity] })
+  avisos: GobiernoTramiteAvisoEntity[];
 }

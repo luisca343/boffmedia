@@ -10,6 +10,9 @@ export const noticeLink = {
   portada: '/smartrotom/gobierno',
   tramite: (code: string) =>
     `/smartrotom/gobierno/tramites?id=${encodeURIComponent(code)}`,
+  // A wanted order's poster in Se busca; `?id=` is the order code.
+  seBusca: (code: string) =>
+    `/smartrotom/gobierno/se-busca?id=${encodeURIComponent(code)}`,
   caso: (code: string) =>
     `/smartrotom/gobierno/despacho/casos?id=${encodeURIComponent(code)}`,
 };

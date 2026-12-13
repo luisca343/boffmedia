@@ -16,6 +16,7 @@ import {
   IsUUID,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
@@ -172,7 +173,29 @@ export class CreateBuscadoDto extends BaseDto {
 
 export class UpdateBuscadoDto extends PartialType(
   OmitType(CreateBuscadoDto, ['playerUuid', 'reportedBy'] as const),
-) {}
+) {
+  @ApiPropertyOptional({
+    enum: ['withdrawn'],
+    description:
+      'Withdraw the order: it leaves the posters and no bounty is paid. Needs Inspector and a reason',
+  })
+  @IsOptional()
+  @IsEnum(['withdrawn'] as const)
+  status?: 'withdrawn';
+
+  @ApiPropertyOptional({
+    example: 'Orden emitida por error',
+    description: 'Why the order is withdrawn (6 to 255 characters)',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  @MaxLength(255)
+  reason?: string;
+}
+
+export const BOUNTY_PAYEES = ['aviso', 'oficial', 'nadie'] as const;
+export type BountyPayee = (typeof BOUNTY_PAYEES)[number];
 
 export class CaptureBuscadoDto extends BaseDto {
   @ApiPropertyOptional({
@@ -184,6 +207,25 @@ export class CaptureBuscadoDto extends BaseDto {
   @IsOptional()
   @IsUUID()
   capturedBy?: string;
+
+  @ApiPropertyOptional({
+    enum: BOUNTY_PAYEES,
+    description:
+      "Who gets the bounty: the citizen behind an aviso, the capturing officer, or nobody. Omitted: the earliest confirmed aviso's sender, else the officer",
+  })
+  @IsOptional()
+  @IsEnum(BOUNTY_PAYEES)
+  payee?: BountyPayee;
+
+  @ApiPropertyOptional({
+    description:
+      "The aviso whose sender is paid; required when payee is 'aviso'",
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  avisoId?: number;
 }
 
 export class ListBuscadosQueryDto extends PagedQueryDto {
@@ -312,4 +354,48 @@ export class ListBitacoraQueryDto {
   @IsOptional()
   @IsDateString()
   dateTo?: string;
+}
+
+// ==================== AVISOS ====================
+
+export class CreateAvisoDto extends BaseDto {
+  @ApiProperty({ example: 'Puerto de Mizu, junto a la lonja', minLength: 4 })
+  @IsString()
+  @MinLength(4)
+  @MaxLength(128)
+  place: string;
+
+  @ApiProperty({ example: 'Lo vi entrar en la lonja hacia las 22:00.' })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(1000)
+  text: string;
+}
+
+export const AVISO_ACTIONS = ['confirm', 'discard'] as const;
+
+export class ResolveAvisoDto extends BaseDto {
+  @ApiProperty({ enum: AVISO_ACTIONS })
+  @IsEnum(AVISO_ACTIONS)
+  action: (typeof AVISO_ACTIONS)[number];
+
+  @ApiPropertyOptional({ example: 'No coincide con la descripción' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  note?: string;
+}
+
+export class ListAvisosQueryDto extends PagedQueryDto {
+  @ApiPropertyOptional({ enum: ['pending', 'confirmed', 'discarded'] })
+  @IsOptional()
+  @IsEnum(['pending', 'confirmed', 'discarded'] as const)
+  status?: 'pending' | 'confirmed' | 'discarded';
+
+  @ApiPropertyOptional({ description: 'Only the avisos of one wanted order' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  buscadoId?: number;
 }

@@ -8,7 +8,7 @@ export type NavItem = {
   labelKey: string
   icon: IconName
   /** Which pending-count feeds this item's badge, if any. */
-  counter?: "denuncias" | "buscados" | "multas" | "apelaciones"
+  counter?: "denuncias" | "multas" | "apelaciones"
 }
 
 export type NavGroup = {
@@ -43,9 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
     dep: "seguridad",
     labelKey: "dep.seguridad",
     items: [
-      { slug: "buscados", labelKey: "nav.buscados", icon: "alert", counter: "buscados" },
       { slug: "patrullas", labelKey: "nav.patrullas", icon: "shield" },
-      { slug: "recompensas", labelKey: "nav.recompensas", icon: "star" },
     ],
   },
   {

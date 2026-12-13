@@ -40,7 +40,23 @@ export const normalizeSubasta = (s: any) => {
 
 export const normalizeDenuncia = (d: any) => withRefs(d, ["accused", "reporter", "resolvedBy"])
 
-export const normalizeBuscado = (b: any) => withRefs(b, ["player", "reportedBy", "capturedBy"])
+/** The uuid the server sends where it hides a person from the viewer (a sighting's reporter, an audit actor). It is never a real player. */
+export const RESERVED_UUID = "reservado"
+
+/** True for the masked person: render «Reservado», with no profile link, no head and no lookup. */
+export const isReserved = (ref: { uuid: string } | null | undefined): boolean => ref?.uuid === RESERVED_UUID
+
+/** The name to print for a person ref: the translated «reserved» word for the masked person, never the server's literal. */
+export const nameOf = (ref: { uuid: string; username: string }, reserved: string): string => (isReserved(ref) ? reserved : ref.username)
+
+/** Also normalizes the captured order's `outcome` (captor and payee). */
+export const normalizeBuscado = (b: any) => {
+  const base = withRefs(b, ["player", "reportedBy", "capturedBy"])
+  if (!b?.outcome) return { ...base, noticeCount: b?.noticeCount ?? 0, outcome: null }
+  return { ...base, noticeCount: b.noticeCount ?? 0, outcome: withRefs(b.outcome, ["captor", "payee"]) }
+}
+
+export const normalizeAviso = (v: any) => withRefs(v, ["reporter", "resolvedBy"])
 
 export const normalizePatrulla = (p: any) => (p ? { ...p, officers: refArray(p.officers) } : p)
 

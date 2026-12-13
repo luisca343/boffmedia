@@ -9,7 +9,7 @@ import type { TramiteItem } from "../../_hooks/useTramites"
 export const INK = { hacienda: "#1D6B47", seguridad: "#2B5599", justicia: "#862F4E" } as const
 
 export type TramiteKind = TramiteItem["kind"]
-export type TramiteGroup = "multas" | "denuncias"
+export type TramiteGroup = "multas" | "denuncias" | "avisos"
 
 /**
  * A fine's payment deadline, as the server stored it (issue + 7 days). Fines issued before due
@@ -43,6 +43,8 @@ const TONE: Record<string, Tone> = {
   appealed: "live",
   upheld: "neu",
   overturned: "ok",
+  confirmed: "ok",
+  discarded: "neu",
 }
 
 export type TramiteLook = {
@@ -68,10 +70,13 @@ export function lookOf(item: TramiteItem, now: number = Date.now()): TramiteLook
   if (item.kind === "apelacion") {
     return { statusKey: item.raw.status, tone: TONE[item.raw.status] ?? "neu", ink: INK.justicia, group: "multas" }
   }
+  if (item.kind === "aviso") {
+    return { statusKey: item.raw.status, tone: TONE[item.raw.status] ?? "neu", ink: INK.seguridad, group: "avisos" }
+  }
   return { statusKey: item.raw.status, tone: TONE[item.raw.status] ?? "neu", ink: INK.seguridad, group: "denuncias" }
 }
 
-export type TramiteFilter = "todo" | "hacer" | "multas" | "denuncias"
+export type TramiteFilter = "todo" | "hacer" | "multas" | "denuncias" | "avisos"
 
 export function matchesFilter(item: TramiteItem, filter: TramiteFilter, now: number = Date.now()): boolean {
   if (filter === "todo") return true

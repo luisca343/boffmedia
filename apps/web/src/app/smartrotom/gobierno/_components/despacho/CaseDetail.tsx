@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAuditoria, useCiudadano, useExpediente, useNotas } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
-import type { Apelacion, Buscado, Case, CaseDep, Denuncia, Expediente, Multa, PlayerRef, Subasta } from "../../_types"
+import type { Apelacion, Aviso, Buscado, Case, CaseDep, Denuncia, Expediente, Multa, PlayerRef, Subasta } from "../../_types"
 import { hrefOf } from "../../_utils/boletinNav"
 import { casesOfPerson } from "../../_utils/cases"
 import { townName } from "../../_utils/format"
+import { isReserved, nameOf } from "../../_utils/personRef"
 import { BackButton, Button, DetailPane, Facts, Parties, Section, Stamp, Tag, Timeline, Why, type Party, type TimelineEntry, type Tone } from "../boletin"
+import { outcomeText } from "../sede/outcomeText"
 import { useLockText } from "../shell/ShellContext"
 import { useCaseActions } from "./caseActions"
 
@@ -42,10 +44,9 @@ const TONE: Record<string, Tone> = {
   shut: "neu",
 }
 
-/** The key under `boletin.status` for a case: an expediente reads Abierto/Cerrado, a wanted order Capturado/Retirada. */
+/** The key under `boletin.status` for a case: an expediente reads Abierto/Cerrado; every other kind is its own status word. */
 export function statusKeyOf(c: Pick<Case, "kind" | "status">): string {
   if (c.kind === "expediente") return c.status === "closed" ? "shut" : "open"
-  if (c.kind === "buscado") return c.status === "resolved" ? "captured" : c.status === "cancelled" ? "withdrawn" : c.status
   return c.status
 }
 
@@ -92,6 +93,8 @@ export function useCaseText(cases: readonly Case[]) {
       }
       case "buscado":
         return t("title.buscado", { name: (c.raw as Buscado).player.username })
+      case "aviso":
+        return t("title.aviso", { place: (c.raw as Aviso).place })
       default:
         return c.title
     }
@@ -130,6 +133,10 @@ export function useCaseText(cases: readonly Case[]) {
       case "buscado": {
         const b = c.raw as Buscado
         return t("meta.buscado", { offense: b.offense, amount: money(b.bounty) })
+      }
+      case "aviso": {
+        const v = c.raw as Aviso
+        return t("meta.aviso", { order: v.buscadoCode, name: nameOf(v.reporter, t("reserved")) })
       }
       case "expediente":
         return t("meta.expediente", { name: (c.raw as Expediente).lead.username })
@@ -172,6 +179,7 @@ export function CaseDetail({
   const ts = useTranslations("boletin.status")
   const td = useTranslations("boletin.despacho.deps")
   const tc = useTranslations("boletin.sede.report.categories")
+  const tsb = useTranslations("boletin.sede.sebusca")
   const format = useFormatter()
   const router = useRouter()
   const lockText = useLockText()
@@ -181,7 +189,7 @@ export function CaseDetail({
 
   const file = useExpediente(item.kind === "expediente" ? item.id : null)
   const audit = useAuditoria({ ref: item.code, pageSize: 50 })
-  // An expediente keeps its own diligencias as events; an «aviso» has no source yet.
+  // An expediente keeps its own diligencias as events; an «aviso» carries its own text and resolution, no notes.
   const notas = useNotas(item.kind, item.id, item.kind !== "expediente" && item.kind !== "aviso")
   const { actions, note } = useCaseActions(item, cases)
 
@@ -196,6 +204,7 @@ export function CaseDetail({
   let bodyLabel = t(`bodyLabel.${item.kind}`)
   let body = item.title
   let decision: string | null = null
+  let outcome: string | null = null
   const bids: Array<{ id: string; when: string; who: string; amount: string }> = []
   const links: Case[] = []
   const entries: Entry[] = []
@@ -222,7 +231,7 @@ export function CaseDetail({
     decision = d.resolution ?? null
     add(d.createdAt, hidden ? t("reserved") : d.reporter.username, t("log.reported"))
     // A withdrawal has no resolver on the server; any resolver that is the reporter stays reserved too.
-    const resolver = d.resolvedBy && hidden && d.resolvedBy.uuid === d.reporter.uuid ? t("reserved") : (d.resolvedBy?.username ?? sys)
+    const resolver = d.resolvedBy && hidden && d.resolvedBy.uuid === d.reporter.uuid ? t("reserved") : (d.resolvedBy ? nameOf(d.resolvedBy, t("reserved")) : sys)
     add(d.resolvedAt, resolver, t(d.status === "dismissed" ? "log.dismissed" : "log.resolved"))
     for (const c of cases) if (c.kind === "multa" && (c.raw as Multa).denunciaId === d.id) link(c)
   } else if (item.kind === "multa") {
@@ -282,10 +291,31 @@ export function CaseDetail({
       { label: t("facts.severity"), value: t(`severity.${b.severity}`) },
       { label: t("facts.bounty"), value: money(b.bounty) },
       { label: t("facts.lastSeen"), value: b.lastSeen || "—" },
+      { label: t("facts.notices"), value: String(b.noticeCount) },
     ]
     body = b.notes ? `${b.offense}\n\n${b.notes}` : b.offense
-    add(b.createdAt, b.reportedBy.username, t("log.orderIssued", { amount: money(b.bounty) }))
-    add(b.capturedAt, b.capturedBy?.username ?? sys, t("log.captured"))
+    add(b.createdAt, nameOf(b.reportedBy, t("reserved")), t("log.orderIssued", { amount: money(b.bounty) }))
+    if (b.status === "captured") add(b.capturedAt, b.capturedBy ? nameOf(b.capturedBy, t("reserved")) : sys, t("log.captured"))
+    if (b.status === "captured") outcome = outcomeText(tsb, b, money(b.bounty), t("reserved"))
+    for (const c of cases) if (c.kind === "aviso" && (c.raw as Aviso).buscadoId === b.id) link(c)
+  } else if (item.kind === "aviso") {
+    const v = item.raw as Aviso
+    const order = cases.find((c) => c.kind === "buscado" && c.id === v.buscadoId)
+    const wanted = (order?.raw as Buscado | undefined) ?? null
+    people = [
+      { role: t("parties.informant"), ref: v.reporter },
+      { role: t("parties.wanted"), ref: wanted?.player ?? null, standing: true, empty: "—" },
+    ]
+    facts = [
+      { label: t("facts.order"), value: v.buscadoCode },
+      { label: t("facts.seenAt"), value: v.place },
+      { label: t("facts.received"), value: day(v.createdAt) },
+    ]
+    body = v.text
+    decision = v.resolution ?? null
+    add(v.createdAt, nameOf(v.reporter, t("reserved")), t("log.avisoSent"))
+    if (v.status !== "pending") add(v.updatedAt, v.resolvedBy ? nameOf(v.resolvedBy, t("reserved")) : sys, t(v.status === "confirmed" ? "log.avisoConfirmed" : "log.avisoDiscarded"))
+    link(order)
   } else if (item.kind === "expediente") {
     const e = item.raw as Expediente
     const debt = cases
@@ -314,14 +344,16 @@ export function CaseDetail({
 
   // Audit rows that name this code. Creation, resolution, payment and capture already read from the
   // record's own timestamps above, so only the rest (review, voiding, closing) comes from here.
-  const COVERED = new Set(["create", "resolve", "pay", "capture", "note"])
+  const COVERED = new Set(["create", "resolve", "pay", "capture", "note", "confirm", "discard"])
   // The accused never learns who reported: an audit row by the reporter (a withdrawal) reads «Reservado».
   const hiddenReporter = item.kind === "denuncia" && text.reporterHidden(item.raw as Denuncia) ? (item.raw as Denuncia).reporter?.uuid : undefined
   for (const a of audit.data?.items ?? []) {
     if (COVERED.has(a.action)) continue
-    const verb = t.has(`audit.${a.action}`) ? t(`audit.${a.action}`) : a.action
-    const byReporter = a.action === "withdraw" || (!!hiddenReporter && a.actor?.uuid === hiddenReporter)
-    const who = hiddenReporter && byReporter ? t("reserved") : (a.actor?.username ?? sys)
+    // «withdraw» is the reporter closing a report, or an Inspector closing a wanted order.
+    const verbKey = item.kind === "buscado" && a.action === "withdraw" ? "withdrawOrder" : a.action
+    const verb = t.has(`audit.${verbKey}`) ? t(`audit.${verbKey}`) : a.action
+    const byReporter = (a.action === "withdraw" && item.kind === "denuncia") || (!!hiddenReporter && a.actor?.uuid === hiddenReporter)
+    const who = hiddenReporter && byReporter ? t("reserved") : a.actor ? nameOf(a.actor, t("reserved")) : sys
     add(a.createdAt, who, `${verb} · ${a.target}`)
   }
 
@@ -329,11 +361,12 @@ export function CaseDetail({
   // viewer is the accused, the reporter's name stays reserved here too, as in the parties block.
   const hideCitizen = item.kind === "denuncia" && text.reporterHidden(item.raw as Denuncia)
   for (const n of notas.data ?? []) {
-    add(n.createdAt, n.byCitizen && hideCitizen ? t("reserved") : n.author.username, n.text)
+    add(n.createdAt, n.byCitizen && hideCitizen ? t("reserved") : nameOf(n.author, t("reserved")), n.text)
   }
 
   // Standing is for staff only and comes with the census record; two lookups at most per case.
-  const standingIds = people.map((p) => (p.standing ? (p.ref?.uuid ?? null) : null))
+  // A masked person («Reservado») is never looked up and never opens a record.
+  const standingIds = people.map((p) => (p.standing && !isReserved(p.ref) ? (p.ref?.uuid ?? null) : null))
   const first = useCiudadano(standingIds[0] ?? null)
   const second = useCiudadano(standingIds[1] ?? null)
   const standingOf = (i: number) => {
@@ -346,8 +379,8 @@ export function CaseDetail({
     role: p.role,
     name: p.ref?.username ?? p.empty ?? "—",
     note: p.note ?? (p.standing ? standingOf(i) : undefined),
-    known: Boolean(p.ref),
-    onOpen: p.ref ? toFile : undefined,
+    known: Boolean(p.ref) && !isReserved(p.ref),
+    onOpen: p.ref && !isReserved(p.ref) ? toFile : undefined,
   }))
 
   const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))
@@ -427,6 +460,13 @@ export function CaseDetail({
         <Section kicker={t("resolution")}>
           <p className="whitespace-pre-line" style={{ maxWidth: "64ch", fontSize: 15 }}>
             {decision}
+          </p>
+        </Section>
+      )}
+      {outcome && (
+        <Section kicker={t("outcome")}>
+          <p className="whitespace-pre-line" style={{ maxWidth: "64ch", fontSize: 15 }}>
+            {outcome}
           </p>
         </Section>
       )}
