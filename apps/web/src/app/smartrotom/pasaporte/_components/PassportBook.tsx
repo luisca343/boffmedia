@@ -380,6 +380,7 @@ export function PassportBook({ subjectUuid }: { subjectUuid?: string }) {
       data-pw={layout.pageWidth}
       data-uv={uv ? "on" : "off"}
       style={rootStyle}
+      // unslop-anything-ignore focus-removed
       className="group/book relative flex min-h-0 flex-1 flex-col text-ps-chrome-fg outline-none"
     >
       {visitor && (

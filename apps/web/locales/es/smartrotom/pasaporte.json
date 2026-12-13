@@ -79,8 +79,8 @@
       "km": "{value} km",
       "playtime": "{h} h {m} min",
       "ladderTitle": "Escalera de clases",
-      "ladderNote": "Según tu % de completado",
-      "movementTitle": "Cómo te mueves"
+      "ladderNote": "Según el % de completado",
+      "movementTitle": "Desplazamientos"
     },
     "carne": {
       "field": {
@@ -134,8 +134,8 @@
       "cifrasHeading": "Cifras de la temporada",
       "daysLeft": "{count, plural, one {queda # día} other {quedan # días}}",
       "lpOf": "{lp} / {target} LP",
-      "missing": "Te faltan {lp} LP · unas {wins, plural, one {# victoria} other {# victorias}}",
-      "top": "Estás en la cima de la escalera",
+      "missing": "Faltan {lp} LP · unas {wins, plural, one {# victoria} other {# victorias}}",
+      "top": "En la cima de la escalera",
       "rule": "Cada victoria suma {win} LP y cada derrota resta puntos.",
       "onlyRanked": "Solo cuentan los combates clasificatorios de esta temporada.",
       "cells": {
@@ -189,7 +189,7 @@
       "byCategory": "Por categoría",
       "highlights": "Destacados",
       "latest": "Últimos sellados",
-      "noneYet": "Todavía no has sellado ningún logro.",
+      "noneYet": "Todavía no hay logros sellados.",
       "rarityLine": "{label} · {pct} % de los entrenadores",
       "register": "Registro de logros",
       "sealedOn": "✓ {date}"
@@ -356,19 +356,19 @@
         },
         "noSeason": {
           "title": "Sin temporada en curso",
-          "body": "Cuando empiece la próxima temporada, aquí aparecerá tu rango."
+          "body": "Cuando empiece la próxima temporada, aquí aparecerá el rango."
         },
         "firstBattle": {
-          "title": "Aún no has combatido esta temporada",
-          "body": "Tu rango y tus cifras aparecerán después del primer combate."
+          "title": "Aún no hay combates esta temporada",
+          "body": "El rango y las cifras aparecerán después del primer combate."
         },
         "bitacora": {
           "title": "Sin sellos todavía",
-          "body": "Viaja por las regiones y gana medallas para estampar tu bitácora."
+          "body": "Viajar por las regiones y ganar medallas llena la bitácora de sellos."
         },
         "cronica": {
           "title": "Sin hitos todavía",
-          "body": "Tu crónica empieza con tu llegada; cada medalla y cada título se añadirán aquí."
+          "body": "La crónica empieza con la llegada; cada medalla y cada título se añadirán aquí."
         },
         "fallback": {
           "title": "Nada que mostrar todavía",
@@ -381,11 +381,11 @@
       "circuit": "Circuito de {circuit} · {done} de {total}",
       "circuitLast": "Último sello del circuito de {circuit} · {done} de {total}",
       "classSub": "Al {at} % de completado",
-      "empty": "No queda nada pendiente: lo tienes todo sellado.",
+      "empty": "No queda nada pendiente: todo está sellado.",
       "firstSub": "{name} · termina el {date}",
-      "firstTitle": "Tu primer combate de la temporada",
-      "rankSub": "Temporada {n} · te faltan {lp} LP",
-      "rankSubBare": "Te faltan {lp} LP",
+      "firstTitle": "El primer combate de la temporada",
+      "rankSub": "Temporada {n} · faltan {lp} LP",
+      "rankSubBare": "Faltan {lp} LP",
       "rankTitle": "Subir a {name}"
     },
     "uv": {
@@ -419,7 +419,7 @@
       "points": "+{n} pts",
       "rarityOf": "de los entrenadores lo tienen",
       "progress": "Progreso",
-      "missing": "Te faltan {n}",
+      "missing": "Faltan {n}",
       "teamTitle": "Equipo ganador",
       "replay": "Ver la repetición",
       "noReplay": "Este logro no guarda repetición.",

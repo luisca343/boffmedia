@@ -1,7 +1,7 @@
 // DESK + PAPER. Three skins over the one shared `ModalShell` (portal, Escape, Tab trap, scroll
 // lock, focus restore, dialog semantics — never re-implemented here):
 //
-//   Modal  the replay: a navy desk card, centred (+ `Overlay`, the bare scrim, kept for the styleguide)
+//   Modal  the replay: a navy desk card, centred 
 //   Sheet  the phone's bottom sheets (chapters, ficha, Pokémon, stamp): paper-coloured
 //   Menu   settings and shortcuts: a paper panel anchored above the bar's menu button
 
@@ -35,32 +35,6 @@ function CloseButton({ onClose, tone }: { onClose: () => void; tone: "desk" | "p
   )
 }
 
-export interface OverlayProps {
-  onClose: () => void
-  children: ReactNode
-  className?: string
-  /** Accessible name — the scrim has no natural title of its own. */
-  label?: string
-}
-
-/**
- * The bare scrim. Nothing in the book uses it any more; the styleguide's primitives chapter
- * still renders it, so it stays (drop it together with that chapter's demo).
- */
-export function Overlay({ onClose, children, className, label }: OverlayProps) {
-  const t = useTranslations("pasaporte")
-  return (
-    <ModalShell
-      onClose={onClose}
-      label={label ?? t("modal.dialog")}
-      scope={PS_SCOPE}
-      scrimClassName={cn("z-[80] flex items-center justify-center bg-[rgb(var(--ps-scrim)/.7)] p-5 animate-ps-fade", className)}
-    >
-      {children}
-    </ModalShell>
-  )
-}
-
 /**
  * The replay dialog. `closeOnEscape` is false while something stacked on top of it owns Escape.
  */
@@ -86,18 +60,18 @@ export function Modal({
       label={title}
       scope={PS_SCOPE}
       closeOnEscape={closeOnEscape}
-      scrimClassName="z-[80] flex items-center justify-center p-5 bg-[rgb(var(--ps-scrim)/.7)] animate-ps-fade"
+      scrimClassName="z-[80] flex items-center justify-center p-5 bg-[rgb(var(--ps-scrim)/.7)] animate-ps-fade motion-reduce:animate-none"
       className={cn(
         "relative max-h-[88dvh] w-[min(45rem,92vw)] overflow-hidden overflow-y-auto ps-scroll",
         "rounded-2xl border border-ps-gild/20 bg-ps-desk-lo shadow-[0_25px_50px_-12px_rgba(0,0,0,.5)]",
-        "animate-ps-sheet-in",
+        "animate-ps-sheet-in motion-reduce:animate-none",
         className,
       )}
     >
       <div className="flex items-center justify-between gap-3 border-b border-ps-gild/20 px-[1.125rem] py-3">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.12em] text-ps-gild-hi">
+            <p className="font-ps text-[0.78125rem] font-semibold text-ps-gild-hi">
               {eyebrow}
             </p>
           )}
@@ -137,11 +111,11 @@ export function Sheet({
       label={label}
       scope={PS_SCOPE}
       closeOnEscape={closeOnEscape}
-      scrimClassName="z-[70] flex items-end justify-center bg-[rgb(var(--ps-scrim)/.7)] animate-ps-fade"
+      scrimClassName="z-[70] flex items-end justify-center bg-[rgb(var(--ps-scrim)/.7)] animate-ps-fade motion-reduce:animate-none"
       className={cn(
         "ps-paper-surface ps-uv-paper relative max-h-[82dvh] w-full max-w-[34rem] overflow-y-auto ps-scroll",
         "rounded-t-2xl px-[1.125rem] pb-5 pt-4 text-ps-ink font-ps shadow-[0_-12px_30px_rgba(0,0,0,.5)]",
-        "animate-ps-sheet-in",
+        "animate-ps-sheet-in motion-reduce:animate-none",
         className,
       )}
     >
@@ -150,7 +124,7 @@ export function Sheet({
           {title ? (
             <h2 className="min-w-0 font-ps-ceremony text-[1.5rem] leading-tight">{title}</h2>
           ) : (
-            <p className="font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.12em] text-ps-ink-soft">
+            <p className="font-ps text-[0.78125rem] font-semibold text-ps-ink-soft">
               {eyebrow}
             </p>
           )}
@@ -193,7 +167,7 @@ export function Menu({
       scrimClassName={cn("z-[70] flex items-end justify-end pr-3.5", MENU_GAP[mode])}
       className={cn(
         "ps-paper-surface ps-uv-paper relative w-[18.125rem] max-w-[calc(100vw-1.75rem)] overflow-hidden rounded-xl p-3",
-        "font-ps text-ps-ink shadow-[0_18px_40px_rgba(0,0,0,.5)] animate-ps-sheet-in",
+        "font-ps text-ps-ink shadow-[0_18px_40px_rgba(0,0,0,.5)] animate-ps-sheet-in motion-reduce:animate-none",
       )}
     >
       <div className="relative z-[1]">{children}</div>

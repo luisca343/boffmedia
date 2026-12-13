@@ -34,7 +34,7 @@
       "complete": "Passport complete",
       "maxClass": "top class",
       "nextClass": "{name} at {at}%",
-      "summary": "{done} of {total} logros sealed · {class} class · {next}",
+      "summary": "{done} of {total} achievements sealed · {class} class · {next}",
       "summaryBare": "{class} class · {next}",
       "notes": {
         "milestones": "{count, plural, one {# milestone} other {# milestones}}",
@@ -79,8 +79,8 @@
       "km": "{value} km",
       "playtime": "{h} h {m} min",
       "ladderTitle": "Class ladder",
-      "ladderNote": "By your completion %",
-      "movementTitle": "How you move"
+      "ladderNote": "By completion %",
+      "movementTitle": "Movement"
     },
     "carne": {
       "field": {
@@ -135,7 +135,7 @@
       "daysLeft": "{count, plural, one {# day left} other {# days left}}",
       "lpOf": "{lp} / {target} LP",
       "missing": "{lp} LP to go · about {wins, plural, one {# win} other {# wins}}",
-      "top": "You are at the top of the ladder",
+      "top": "At the top of the ladder",
       "rule": "Each win adds {win} LP and each loss takes points away.",
       "onlyRanked": "Only ranked battles of this season count.",
       "cells": {
@@ -184,14 +184,14 @@
       "unlockedToast": "{name} · Unlocked · {date}",
       "progressToast": "{name} · In progress · {progress}/{target}",
       "collectionBar": "{name}: {progress} of {target}",
-      "heading": "Logro points",
-      "pointsLine": "points of {possible} possible · {done} of {total} logros sealed",
+      "heading": "Achievement points",
+      "pointsLine": "points of {possible} possible · {done} of {total} achievements sealed",
       "byCategory": "By category",
       "highlights": "Highlights",
       "latest": "Latest sealed",
-      "noneYet": "You have not sealed any logro yet.",
+      "noneYet": "No achievements sealed yet.",
       "rarityLine": "{label} · {pct}% of trainers",
-      "register": "Logro register",
+      "register": "Achievement register",
       "sealedOn": "✓ {date}"
     },
     "bitacora": {
@@ -199,7 +199,7 @@
         "viaje": "Travel",
         "gimnasio": "Gym",
         "liga": "League and Frontier",
-        "evento": "Logro"
+        "evento": "Achievement"
       },
       "countFull": "{count, plural, one {# stamp} other {# stamps}}",
       "stamp": {
@@ -356,19 +356,19 @@
         },
         "noSeason": {
           "title": "No season under way",
-          "body": "When the next season starts, your rank will appear here."
+          "body": "When the next season starts, the rank will appear here."
         },
         "firstBattle": {
           "title": "No battle fought this season yet",
-          "body": "Your rank and your figures will appear after the first battle."
+          "body": "The rank and the figures will appear after the first battle."
         },
         "bitacora": {
           "title": "No stamps yet",
-          "body": "Travel the regions and win badges to stamp your travel log."
+          "body": "Travel the regions and win badges to fill the travel log with stamps."
         },
         "cronica": {
           "title": "No milestones yet",
-          "body": "Your chronicle starts with your arrival; every badge and title will be added here."
+          "body": "The chronicle starts with arrival; every badge and title will be added here."
         },
         "fallback": {
           "title": "Nothing to show yet",
@@ -383,7 +383,7 @@
       "classSub": "At {at}% completion",
       "empty": "Nothing left to do: everything is sealed.",
       "firstSub": "{name} · ends {date}",
-      "firstTitle": "Your first battle of the season",
+      "firstTitle": "The first battle of the season",
       "rankSub": "Season {n} · {lp} LP to go",
       "rankSubBare": "{lp} LP to go",
       "rankTitle": "Reach {name}"
@@ -412,7 +412,7 @@
         "liga": "League · {sub}",
         "ligaBare": "League",
         "frente": "Battle Frontier",
-        "logro": "Logro · {category}"
+        "logro": "Achievement · {category}"
       },
       "sealedOn": "Sealed on {date}",
       "pendingSeal": "Not sealed yet",
@@ -422,7 +422,7 @@
       "missing": "{n} to go",
       "teamTitle": "Winning team",
       "replay": "Watch the replay",
-      "noReplay": "This logro keeps no replay.",
+      "noReplay": "This achievement keeps no replay.",
       "pendingNote": "It is sealed once you complete it."
     },
     "visitor": {
@@ -430,14 +430,14 @@
       "barBare": "You are reading a passport",
       "readOnly": "Read only",
       "slip": "Passport of {name}",
-      "slipBody": "Opened from the Government registry. You can read the identity, the team, the badges, the season and the logros. Travel visas are reserved for the holder.",
+      "slipBody": "Opened from the Government registry. You can read the identity, the team, the badges, the season and the achievements. Travel visas are reserved for the holder.",
       "open": "Open the passport",
       "noEmitido": {
         "title": "Passport not issued",
         "body": "This trainer has not opened their passport yet. It is issued the first time its holder opens it, and from then on it can be looked up from the Government."
       },
       "destacados": "Highlights",
-      "destacadosNone": "They have not sealed any logro yet."
+      "destacadosNone": "No achievements sealed yet."
     }
   }
 }

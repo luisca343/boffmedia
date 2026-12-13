@@ -74,7 +74,7 @@ export function Stamp({ stamp, size }: { stamp: TravelStamp; index?: number; siz
       <span className="ps-num relative font-ps-mono text-[0.6875rem] font-bold leading-[1.15] tracking-[.03em]">
         {date.day} {date.month} {date.year}
       </span>
-      <span className="relative line-clamp-1 font-ps-mono text-[0.65625rem] font-medium leading-[1.15] tracking-[.06em] group-data-[mode=compact]/book:hidden">
+      <span className="relative line-clamp-2 font-ps-mono text-[0.65625rem] font-medium leading-[1.15] tracking-[.06em] group-data-[mode=compact]/book:hidden">
         {stamp.sub}
       </span>
     </span>

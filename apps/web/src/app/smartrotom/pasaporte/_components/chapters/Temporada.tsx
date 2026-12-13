@@ -266,7 +266,7 @@ export function Combates({ leaf, book }: ChapterProps) {
                 <span aria-hidden="true">{b.win ? t("temporada.combates.winLetter") : t("temporada.combates.lossLetter")}</span>
                 <span className="sr-only">{b.win ? t("temporada.combates.win") : t("temporada.combates.loss")}</span>
               </span>
-              <span className="grid min-w-0 flex-1 font-ps-ceremony text-[0.9375rem] leading-[1.15] group-data-[mode=compact]/book:text-[0.84375rem]">
+              <span className="grid min-w-0 flex-1 font-ps text-[0.9375rem] leading-[1.15] group-data-[mode=compact]/book:text-[0.84375rem]">
                 <span className="truncate">{t("temporada.combates.vs", { name: rival })}</span>
                 <small className="ps-num font-ps-mono text-[0.6875rem] font-medium text-ps-ink-faint">{docDate(b.createdAt, locale)}</small>
               </span>
@@ -342,7 +342,7 @@ export function Tabla({ book }: ChapterProps) {
                 style={{ background: tileColor(r.username) }}
                 className="h-6 w-6 flex-none rounded shadow-[inset_0_-8px_0_rgba(0,0,0,.18),inset_0_0_0_1px_rgba(0,0,0,.2)] group-data-[mode=compact]/book:h-[18px] group-data-[mode=compact]/book:w-[18px]"
               />
-              <span className="min-w-0 flex-1 truncate font-ps-ceremony text-[0.9375rem] group-data-[mode=compact]/book:text-[0.8125rem]">
+              <span className="min-w-0 flex-1 truncate font-ps text-[0.9375rem] group-data-[mode=compact]/book:text-[0.8125rem]">
                 {r.username}
                 {r.isTrainer && <span className="ml-1.5 font-ps-mono text-[0.6875rem] text-ps-ink-faint">{t("temporada.ranking.you")}</span>}
               </span>

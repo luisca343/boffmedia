@@ -85,7 +85,7 @@ function KeyLegend() {
   ]
   return (
     <div className="mt-2 border-t border-ps-ink/22 pt-2.5">
-      <p className="mb-1.5 px-2 font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.1em] text-ps-ink-soft">
+      <p className="mb-1.5 px-2 font-ps text-[0.78125rem] font-semibold text-ps-ink-soft">
         {t("menu.keys.title")}
       </p>
       <dl className="grid gap-1 px-2 text-[0.78125rem]">

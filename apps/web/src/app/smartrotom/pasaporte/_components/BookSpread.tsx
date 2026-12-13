@@ -322,8 +322,8 @@ export function BookSpread({
               className={cn(
                 "pointer-events-none absolute top-0 z-20 h-[var(--ps-ph)] w-[var(--ps-pw)] shadow-[0_0_30px_rgba(40,25,5,.35)]",
                 turn.dir === "next"
-                  ? "animate-ps-turn-next origin-left bg-[linear-gradient(90deg,#e4d9c2,#f4ecdc_30%,#efe6d6)]"
-                  : "animate-ps-turn-prev origin-right bg-[linear-gradient(270deg,#e4d9c2,#f4ecdc_30%,#efe6d6)]",
+                  ? "animate-ps-turn-next motion-reduce:animate-none origin-left bg-[linear-gradient(90deg,#e4d9c2,#f4ecdc_30%,#efe6d6)]"
+                  : "animate-ps-turn-prev motion-reduce:animate-none origin-right bg-[linear-gradient(270deg,#e4d9c2,#f4ecdc_30%,#efe6d6)]",
                 turn.dir === "next" && !phone && !closed ? "left-[var(--ps-pw)]" : "left-0",
               )}
             />

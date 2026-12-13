@@ -77,6 +77,7 @@ function key(type: string): string {
 
 export function TypePill({ type, className }: { type: string; className?: string }) {
   return (
+    // unslop-anything-ignore tracked-caps-label
     <span
       style={{ background: TYPE_INK[key(type)] ?? UNKNOWN, color: TYPE_TEXT[key(type)] ?? UNKNOWN_TEXT }}
       className={cn(

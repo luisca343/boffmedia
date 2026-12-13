@@ -102,7 +102,7 @@ export function PsPrimitivasChapter() {
             <Icon name="bookmark" className="h-4 w-4" />
           </IconButton>
           <IconButton aria-label="Movimiento" pressed>
-            <Icon name="sparkle" className="h-4 w-4" />
+            <Icon name="zap" className="h-4 w-4" />
           </IconButton>
           <IconButton aria-label="Marcapáginas, deshabilitado" disabled>
             <Icon name="bookmark" className="h-4 w-4" />

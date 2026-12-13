@@ -211,7 +211,7 @@ export function Identidad({ book }: ChapterProps) {
         </div>
       )}
 
-      {lines && <Mrz lines={lines} />}
+      {lines && <Mrz lines={lines} className="mb-3 group-data-[mode=compact]/book:mb-2" />}
 
       {/* The hologram only shows under the lamp. */}
       <span

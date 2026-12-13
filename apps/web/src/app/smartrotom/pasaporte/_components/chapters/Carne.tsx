@@ -112,7 +112,7 @@ export function Carne({ book }: ChapterProps) {
               {t("carne.cardTitle")}
             </p>
             {/* unslop-anything-ignore tracked-caps-label */}
-            <p className="truncate font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.16em] text-white/80">
+            <p className="line-clamp-2 font-ps-mono text-[0.6875rem] font-medium uppercase tracking-[.16em] text-white/80">
               {t("carne.authorityShort")}
               <span className="group-data-[mode=narrow]/book:hidden group-data-[mode=phone]/book:hidden"> · {t("carne.authorityLong")}</span>
             </p>
@@ -134,7 +134,7 @@ export function Carne({ book }: ChapterProps) {
             <Field label={t("carne.field.class")} value={profileClass(t, profile)} />
             <Field label={t("carne.field.hours")} value={hours === null ? "—" : t("carne.hoursValue", { h: hours })} />
             <Field label={t("carne.field.region")} value={profile.region} />
-            <Field label={t("carne.field.medals")} value={medals === null ? "—" : String(medals).padStart(2, "0")} />
+            <Field label={t("carne.field.medals")} value={medals === null ? "—" : String(medals)} />
             <Field label={t("carne.field.issued")} value={docDate(issued, locale)} />
             <Field label={t("carne.field.expires")} value={docDate(expiryDate(issued), locale)} />
           </dl>

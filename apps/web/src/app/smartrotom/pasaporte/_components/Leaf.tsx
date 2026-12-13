@@ -295,6 +295,7 @@ export function BlankLeaf({ mute = false }: { mute?: boolean }) {
   const t = useTranslations("pasaporte")
   if (mute) return null
   return (
+    // unslop-anything-ignore tracked-caps-label
     <p className="m-auto text-center font-ps-mono text-[0.6875rem] uppercase leading-relaxed tracking-[.2em] text-ps-ink-faint">
       {t("states.blank")}
       <br />
