@@ -18,6 +18,15 @@ export const PRICE_PER_BLOCK = 0.5;
 export const BONOTAXI_EVERY = 10;
 export const BONOTAXI_CAP = 1500;
 
+/**
+ * Group trips: the caller pays this share of the base fare again for every rider who ARRIVES
+ * (never a rider who was left behind). The Bonotaxi discount applies to the base only.
+ * `INVITE_RADIUS` is how close (blocks) a rider must stand to be invited and to be taken along.
+ */
+export const GROUP_SURCHARGE = 0.6;
+export const INVITE_RADIUS = 8;
+export const MAX_RIDERS = 4;
+
 /** The concept every fare is written to the ledger with. A trip IS its transfer. */
 export const TRIP_CONCEPT_PREFIX = 'Taxi a ';
 
@@ -32,7 +41,11 @@ export interface FareQuote {
   base: number;
   /** The distance part of `base` (base minus the boarding fare). */
   distanceFare: number;
-  /** What the Bonotaxi takes off; 0 unless this trip is the free one. */
+  /** Riders this quote counts (those who will be, or were, taken along). */
+  riders: number;
+  /** What the riders add: `riders` x ceil(base x GROUP_SURCHARGE). 0 for a solo trip. */
+  surcharge: number;
+  /** What the Bonotaxi takes off the base; 0 unless this trip is the free one. */
   discount: number;
   /** What the player is charged. */
   total: number;
@@ -49,16 +62,21 @@ export interface FareQuote {
 export function quoteFare(input: {
   distance: number;
   sealed: number;
+  riders?: number;
 }): FareQuote {
   const base = priceFor(input.distance);
+  const riders = Math.max(0, Math.floor(input.riders ?? 0));
+  const surcharge = riders * Math.ceil(base * GROUP_SURCHARGE);
   const free = BONOTAXI_EVERY > 0 && input.sealed >= BONOTAXI_EVERY - 1;
   const discount = free ? Math.min(base, BONOTAXI_CAP) : 0;
   return {
     distance: input.distance,
     base,
     distanceFare: base - MINIMUM_FARE,
+    riders,
+    surcharge,
     discount,
-    total: base - discount,
+    total: base + surcharge - discount,
     free,
     sealed: input.sealed,
   };

@@ -73,7 +73,7 @@ function iso(value: string | null | undefined): string | null {
  *
  * Two real sources, and nothing else: a completed achievement (they stood in that gym) and
  * a taxi trip (they travelled to that stop). The trips are the Taxi's own history
- * (`GET /taxi/trips/me`), free and legacy ones included — a free ride leaves no ledger row,
+ * (`GET /taxi/trips/me`), free, legacy and guest ones included — a free ride or a ride somebody else paid for (guest) leaves no ledger row of the player's own,
  * so the ledger could not stamp it.
  */
 export function stampsFromHistory(

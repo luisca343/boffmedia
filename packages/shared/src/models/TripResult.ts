@@ -36,6 +36,14 @@ export type TripResult = {
      */
     kind: TripResult.kind;
     /**
+     * Riders who arrived with the caller on a group trip; 0 when solo
+     */
+    riders: number;
+    /**
+     * Names of invited riders who were left behind (too far, offline, no safe arrival). They are not charged to the caller.
+     */
+    leftBehind: Array<string>;
+    /**
      * Ledger transaction id of the fare; null when nothing was charged (a free trip)
      */
     transactionId: number | null;
@@ -52,6 +60,7 @@ export namespace TripResult {
         PAID = 'paid',
         FREE = 'free',
         LEGACY = 'legacy',
+        GUEST = 'guest',
     }
 }
 

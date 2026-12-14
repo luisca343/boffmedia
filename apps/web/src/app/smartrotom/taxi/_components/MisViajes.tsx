@@ -7,7 +7,7 @@ import type { Region, TaxiTripView } from "@boffmedia/shared"
 import { cn } from "@/lib/utils"
 import { useSay } from "../_hooks/useSay"
 import type { EnrichedStop, TaxiConfig } from "../_types"
-import { absoluteDate, bonotaxiDiscount, isFreeRide, miniProjection, missingStops, relativeDate, stats, visitedIds } from "../_utils/history"
+import { absoluteDate, bonotaxiDiscount, isFreeRide, isGuest, miniProjection, missingStops, relativeDate, ridersPercent, ridersSurcharge, stats, visitedIds } from "../_utils/history"
 import { stopName } from "../_utils/stops"
 import { BONO_BOXES, type BonoState } from "../_utils/ticket"
 import { Icon } from "./Icon"
@@ -134,6 +134,7 @@ export function MisViajes(props: MisViajesProps) {
   // The receipt is the fare split the way the ticket splits it: boarding, distance, the Bonotaxi
   // discount if there was one, then what was charged. A free trip has no ledger operation, so
   // its own trip number stands in for it.
+  const cap = cfg?.bonotaxiCap
   const receiptLines = selected
     ? [
         ...(cfg
@@ -146,9 +147,19 @@ export function MisViajes(props: MisViajesProps) {
               },
             ]
           : []),
-        ...(bonotaxiDiscount(selected) > 0
-          ? [{ label: t("receipt.bonotaxi"), value: `−${formatMoney(bonotaxiDiscount(selected))}`, strong: false, neg: true }]
+        ...(ridersSurcharge(selected, cap) > 0
+          ? [
+              {
+                label: t("receipt.riders", { n: selected.riders, pct: ridersPercent(selected, cap) }),
+                value: `+${formatMoney(ridersSurcharge(selected, cap))}`,
+                strong: false,
+              },
+            ]
           : []),
+        ...(bonotaxiDiscount(selected, cap) > 0
+          ? [{ label: t("receipt.bonotaxi"), value: `−${formatMoney(bonotaxiDiscount(selected, cap))}`, strong: false, neg: true }]
+          : []),
+        ...(isGuest(selected) ? [{ label: t("receipt.guest"), value: `−${formatMoney(selected.fullFare)}`, strong: false, neg: true }] : []),
         { label: t("receipt.charged"), value: formatMoney(selected.charged), strong: true },
         selected.transactionId != null
           ? { label: t("receipt.operation"), value: String(selected.transactionId), strong: false }
@@ -217,15 +228,15 @@ export function MisViajes(props: MisViajesProps) {
             const w = when(tr)
             const stop = byId.get(tr.stopId)
             return (
-              <div key={tr.id} className={cn("tx-hrow", on && "tx-on", isFreeRide(tr) && "tx-gratis")} role="listitem">
+              <div key={tr.id} className={cn("tx-hrow", on && "tx-on", (isFreeRide(tr) || isGuest(tr)) && "tx-gratis")} role="listitem">
                 <button type="button" className="tx-hrow-main" aria-pressed={on} onClick={() => setSelId(tr.id)}>
                   <span className="tx-code">{codeOf(tr.stopId)}</span>
                   <span className="tx-hrow-t">
-                    <b>{nameOf(tr.stopId)}</b>
+                    <b>{tr.riders > 0 ? t("history.withRiders", { name: nameOf(tr.stopId), n: tr.riders }) : nameOf(tr.stopId)}</b>
                     <span>{t("history.when", w)}</span>
                   </span>
                   <span className="tx-hrow-d">{t("stats.blocks", { n: formatNumber(tr.distance) })}</span>
-                  <span className="tx-hrow-p">{isFreeRide(tr) ? t("history.free") : formatMoney(tr.charged)}</span>
+                  <span className="tx-hrow-p">{isGuest(tr) ? t("history.guest") : isFreeRide(tr) ? t("history.free") : formatMoney(tr.charged)}</span>
                 </button>
                 <div className="tx-hrow-more">
                   <span>

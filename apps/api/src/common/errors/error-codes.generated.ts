@@ -115,6 +115,7 @@ export const ApiErrorCode = {
   RANK_INSUFFICIENT: 'RANK_INSUFFICIENT',
   SERVICE_DATABASE_UNAVAILABLE: 'SERVICE_DATABASE_UNAVAILABLE',
   TAXI_INSUFFICIENT_FUNDS: 'TAXI_INSUFFICIENT_FUNDS',
+  TAXI_INVITE_GONE: 'TAXI_INVITE_GONE',
   TAXI_IN_DUNGEON_RUN: 'TAXI_IN_DUNGEON_RUN',
   TAXI_PLAYER_OFFLINE: 'TAXI_PLAYER_OFFLINE',
   TAXI_SERVER_BUSY: 'TAXI_SERVER_BUSY',
@@ -307,6 +308,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   SERVICE_DATABASE_UNAVAILABLE:
     'El servicio no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.',
   TAXI_INSUFFICIENT_FUNDS: 'No tienes saldo suficiente para este viaje.',
+  TAXI_INVITE_GONE: 'Esa invitación ya no está disponible.',
   TAXI_IN_DUNGEON_RUN: 'No puedes coger un taxi durante una mazmorra.',
   TAXI_PLAYER_OFFLINE: 'Tienes que estar conectado al servidor para viajar.',
   TAXI_SERVER_BUSY:

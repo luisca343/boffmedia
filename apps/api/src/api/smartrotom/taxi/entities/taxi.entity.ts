@@ -53,6 +53,22 @@ export class TripResult {
   kind: (typeof TAXI_TRIP_KINDS)[number];
 
   @ApiProperty({
+    example: 2,
+    description:
+      'Riders who arrived with the caller on a group trip; 0 when solo',
+  })
+  riders: number;
+
+  @ApiProperty({
+    type: [String],
+    example: ['Alex'],
+    description:
+      'Names of invited riders who were left behind (too far, offline, no safe arrival). They ' +
+      'are not charged to the caller.',
+  })
+  leftBehind: string[];
+
+  @ApiProperty({
     type: Number,
     nullable: true,
     example: 1842,
@@ -114,6 +130,19 @@ export class TaxiQuote {
 
   @ApiProperty({ example: 154, description: 'The distance part of the fare' })
   distanceFare: number;
+
+  @ApiProperty({
+    example: 2,
+    description:
+      'Accepted riders this quote counts, from the server (never the query)',
+  })
+  riders: number;
+
+  @ApiProperty({
+    example: 304,
+    description: 'What the riders add: riders x 60 % of the base fare',
+  })
+  surcharge: number;
 
   @ApiProperty({ example: 0, description: 'What the Bonotaxi takes off' })
   discount: number;
@@ -204,9 +233,17 @@ export class TaxiTripView {
     enum: TAXI_TRIP_KINDS,
     example: 'paid',
     description:
-      'paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)',
+      'paid, free (covered by the Bonotaxi), legacy (history from before the Bonotaxi) or ' +
+      "guest (taken along on somebody else's trip: charged 0, fullFare is that trip's fare)",
   })
   kind: (typeof TAXI_TRIP_KINDS)[number];
+
+  @ApiProperty({
+    example: 2,
+    description:
+      'Riders who arrived with the caller; 0 for solo, legacy and guest rows',
+  })
+  riders: number;
 
   @ApiProperty({
     example: 308,
@@ -261,4 +298,99 @@ export class MyTaxiTrips {
 
   @ApiProperty({ type: TaxiBono })
   bono: TaxiBono;
+}
+
+export class NearbyRider {
+  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  uuid: string;
+
+  @ApiProperty({ example: 'MistyAqua' })
+  name: string;
+
+  @ApiProperty({
+    example: 3.4,
+    description: 'Horizontal blocks from the caller',
+  })
+  distance: number;
+
+  @ApiProperty({
+    example: true,
+    description: 'Close enough to be invited (within the invite radius)',
+  })
+  canInvite: boolean;
+}
+
+export class TaxiNearby {
+  @ApiProperty({
+    example: true,
+    description:
+      'False when the game server does not offer nearby players (older mod): the web hides ' +
+      'the Acompañantes block.',
+  })
+  available: boolean;
+
+  @ApiProperty({ type: [NearbyRider] })
+  riders: NearbyRider[];
+
+  @ApiProperty({
+    example: 8,
+    description: 'Blocks within which a rider can be invited',
+  })
+  inviteRadius: number;
+}
+
+export const TAXI_INVITATION_STATUSES = [
+  'pending',
+  'accepted',
+  'declined',
+  'withdrawn',
+  'expired',
+  'done',
+] as const;
+
+export const TAXI_RIDER_OUTCOMES = [
+  'ok',
+  'offline',
+  'too_far',
+  'unsafe',
+  'busy',
+] as const;
+
+export class TaxiInvitation {
+  @ApiProperty({ example: '5b0e6f1c-9d0a-4f56-8f5d-3e1b2c4a7d90' })
+  id: string;
+
+  @ApiProperty({ example: 'carretera' })
+  stopId: string;
+
+  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  callerUuid: string;
+
+  @ApiProperty({ example: 'MistyAqua' })
+  callerName: string;
+
+  @ApiProperty({ example: '0f3a1b2c-5ac9-41e1-a8a5-20d7689e24a4' })
+  riderUuid: string;
+
+  @ApiProperty({ example: 'Luisca' })
+  riderName: string;
+
+  @ApiProperty({ enum: TAXI_INVITATION_STATUSES, example: 'pending' })
+  status: (typeof TAXI_INVITATION_STATUSES)[number];
+
+  @ApiProperty({
+    example: '2026-12-14T10:15:30.000Z',
+    description: 'When a pending invitation lapses (30 s after it was sent)',
+  })
+  expiresAt: string;
+
+  @ApiProperty({
+    enum: TAXI_RIDER_OUTCOMES,
+    nullable: true,
+    type: String,
+    example: 'ok',
+    description:
+      'How the rider fared once the caller travelled; null until then',
+  })
+  outcome: (typeof TAXI_RIDER_OUTCOMES)[number] | null;
 }

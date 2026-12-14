@@ -1,8 +1,8 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { MyTaxiTrips, TaxiQuote, TaxiStop } from "@boffmedia/shared"
-import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
+import type { MyTaxiTrips, TaxiInvitation, TaxiNearby, TaxiQuote, TaxiStop } from "@boffmedia/shared"
+import { rotomAuthedDELETEOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import type { Position, TaxiConfig, TripResult } from "../_types"
 import type { HuntSource } from "../_utils/events"
 
@@ -15,6 +15,8 @@ export const taxiKeys = {
   trips: ["taxi", "trips"] as const,
   quote: ["taxi", "quote"] as const,
   hunts: ["taxi", "hunts"] as const,
+  nearby: ["taxi", "nearby"] as const,
+  invitations: ["taxi", "invitations"] as const,
 }
 
 /**
@@ -57,11 +59,18 @@ export function useMyTrips(uuid?: string) {
  * A failed quote is not an error the ticket shows: it falls back to the estimate, and the
  * charge is the server's regardless.
  */
-export function useQuote(stopId: string | null, origin: Position | null, enabled: boolean, originStopId: string | null = null) {
+export function useQuote(
+  stopId: string | null,
+  origin: Position | null,
+  enabled: boolean,
+  originStopId: string | null = null,
+  riders = 0,
+) {
   // Consulta (`originStopId`): priced from a chosen stop, so the key follows the stop, not a position.
   const bucket = originStopId ? `o:${originStopId}` : origin ? `${Math.floor(origin.x / 16)}:${Math.floor(origin.z / 16)}` : null
   return useQuery({
-    queryKey: [...taxiKeys.quote, stopId, bucket] as const,
+    // The accepted riders are part of the price, so a change in them is a different quote.
+    queryKey: [...taxiKeys.quote, stopId, bucket, riders] as const,
     queryFn: () =>
       rotomAuthedGETOrThrow<TaxiQuote>(
         `/taxi/quote?stopId=${encodeURIComponent(stopId ?? "")}${originStopId ? `&originStopId=${encodeURIComponent(originStopId)}` : ""}`,
@@ -71,7 +80,8 @@ export function useQuote(stopId: string | null, origin: Position | null, enabled
     retry: false,
     // Keep the last price while the bucket changes for the SAME stop, so the lines do not flicker
     // back to the estimate on every step; never carry one stop's price to another.
-    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === stopId ? previous : undefined),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === stopId && previousQuery.queryKey[4] === riders ? previous : undefined,
   })
 }
 
@@ -129,7 +139,8 @@ export function useBalance(uuid?: string) {
 export function useTakeTrip(uuid?: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ stopId }: { stopId: string }) => rotomAuthedPOSTOrThrow<TripResult>("/taxi/trip", { stopId }),
+    mutationFn: ({ stopId, riders }: { stopId: string; riders?: string[] }) =>
+      rotomAuthedPOSTOrThrow<TripResult>("/taxi/trip", riders?.length ? { stopId, riders } : { stopId }),
     onSuccess: () => {
       // The fare moved money and the trip is now in the history: the balance, the trips
       // (history, visited stops, recents) and the position are all stale.
@@ -139,6 +150,77 @@ export function useTakeTrip(uuid?: string) {
       void qc.invalidateQueries({ queryKey: taxiKeys.quote })
       void qc.invalidateQueries({ queryKey: taxiKeys.position })
       void qc.invalidateQueries({ queryKey: taxiKeys.status })
+      void qc.invalidateQueries({ queryKey: taxiKeys.invitations })
+    },
+  })
+}
+
+/**
+ * Who is standing near the player, for the Acompañantes block (`GET /taxi/nearby`). Asked for
+ * only while a payable ticket is open in the game or a browser with the player online, and
+ * refreshed every few seconds so «A N b de ti» follows people walking. `available: false`
+ * (an older game server) hides the block, so a failure is not an error the ticket shows.
+ */
+export function useNearby(enabled: boolean) {
+  return useQuery({
+    queryKey: taxiKeys.nearby,
+    queryFn: () => rotomAuthedGETOrThrow<TaxiNearby>("/taxi/nearby"),
+    enabled,
+    refetchInterval: 5_000,
+    staleTime: 3_000,
+    retry: false,
+  })
+}
+
+/**
+ * The invitations the player sent or received (`GET /taxi/invitations/me`). The server keeps
+ * them in memory for 30 s, so this polls every 3 s for as long as Taxi is open and does not
+ * run in a background tab; with Taxi closed an invitation can only lapse.
+ */
+export function useMyInvitations(uuid?: string) {
+  return useQuery({
+    queryKey: [...taxiKeys.invitations, uuid] as const,
+    queryFn: () => rotomAuthedGETOrThrow<TaxiInvitation[]>("/taxi/invitations/me"),
+    enabled: Boolean(uuid),
+    refetchInterval: 3_000,
+    staleTime: 0,
+    retry: false,
+  })
+}
+
+/** Invite a nearby player to ride along to `stopId`. */
+export function useInviteRider() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ stopId, riderUuid }: { stopId: string; riderUuid: string }) =>
+      rotomAuthedPOSTOrThrow<TaxiInvitation>("/taxi/invitations", { stopId, riderUuid }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: taxiKeys.invitations })
+      void qc.invalidateQueries({ queryKey: taxiKeys.nearby })
+    },
+  })
+}
+
+/** Take an invitation back («Quitar»). Withdrawing one that is already over is not an error. */
+export function useWithdrawInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => rotomAuthedDELETEOrThrow<void>(`/taxi/invitations/${id}`),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: taxiKeys.invitations })
+      void qc.invalidateQueries({ queryKey: taxiKeys.quote })
+    },
+  })
+}
+
+/** The invited rider's answer: «Subir» or «No, gracias». */
+export function useRespondInvitation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, accept }: { id: string; accept: boolean }) =>
+      rotomAuthedPOSTOrThrow<TaxiInvitation>(`/taxi/invitations/${id}/respond`, { accept }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: taxiKeys.invitations })
     },
   })
 }

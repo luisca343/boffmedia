@@ -31,6 +31,10 @@ export type TicketState =
   | "travelling"
   | "receipt"
   | "rejected"
+  | "invited"
+  | "aboard"
+  | "guest"
+  | "left"
 
 export interface Receipt {
   stopId: string
@@ -44,6 +48,10 @@ export interface Receipt {
   kind: "paid" | "free"
   /** The box this trip sealed (1 to 9), read back from the server; null for a free trip or when unread. */
   sealedBox: number | null
+  /** Riders who arrived with the caller (0 on a solo trip). */
+  riders: number
+  /** Names of invited riders who were left behind; they are not charged to the caller. */
+  leftBehind: string[]
   at: number
   /** The balance read back after the trip, or null when there is no account to read. */
   balanceAfter: number | null
@@ -55,6 +63,30 @@ export interface BonoState {
   sealed: number
   /** The next trip is the free one. */
   freeNext: boolean
+}
+
+/** One player near the caller, as the Acompañantes block lists them. */
+export interface RiderRow {
+  uuid: string
+  name: string
+  distance: number
+  /** Close enough to be invited; a far one stays in the list, disabled. */
+  canInvite: boolean
+  /** `idle`: nothing sent. `pending`: invited, no answer yet. `aboard`: accepted. `declined`: said no. */
+  state: "idle" | "pending" | "aboard" | "declined"
+  /** The invitation to take back when `state` is not `idle`. */
+  invitationId: string | null
+}
+
+/** An invitation the viewer RECEIVED, for the guest's own ticket. */
+export interface InviteView {
+  id: string
+  callerName: string
+  stopId: string
+  /** `pending`: Subir / No, gracias. `accepted`: waiting for the caller. `done`: the trip left. */
+  status: "pending" | "accepted" | "done"
+  /** How the guest fared once the caller travelled (`ok`, `too_far`, ...); null before that. */
+  outcome: string | null
 }
 
 /** Where the viewer is: in the game, in a browser with the player online, or in a browser without service. */
@@ -80,6 +112,12 @@ export interface TicketCtx {
   stale: boolean
   /** The server says the player is inside a dungeon run, where the taxi will not take them. */
   inDungeonRun: boolean
+  /** Players near the caller; null hides the Acompañantes block (old game server, not payable, ...). */
+  riders: RiderRow[] | null
+  /** Riders who accepted: the server counts them in the quote, so the price waits for it. */
+  ridersAboard: number
+  /** An invitation the viewer received and has not dismissed; it takes over the ticket. */
+  invite: InviteView | null
   /** Consulta only: every stop, to choose where the fare is measured from. */
   origins: OriginOption[]
   /** Consulta only: the stop the fares are measured from. */
@@ -104,6 +142,15 @@ export interface TicketLine {
   tone?: "strong" | "neg"
 }
 
+export interface GroupRow {
+  uuid: string
+  initials: string
+  name: string
+  status: Msg
+  tone: "far" | "ok" | null
+  action: { kind: "invite" | "withdraw"; label: Msg; aria: Msg; disabled: boolean; invitationId: string | null }
+}
+
 export interface TicketModel {
   state: TicketState
   /** Exactly one is true. */
@@ -118,6 +165,8 @@ export interface TicketModel {
   more: Msg | null
   /** Consulta: the origin selector («¿Desde dónde saldrías?»). Null in every other state. */
   consulta: { now: Msg; options: (OriginOption & { on: boolean })[] } | null
+  /** The Acompañantes block: players near the caller and the Invitar / Quitar button of each. */
+  group: { sub: Msg; rows: GroupRow[] } | null
   /** The Bonotaxi punch card: boxes sealed (0 to 9). Shown on the empty ticket only. */
   punch: number | null
   /** The one-line Bonotaxi note under the lines. */
@@ -136,10 +185,12 @@ export interface TicketModel {
   aviso: { tone: "bad" | "ok" | null; title: Msg; body: Msg | null; link: { label: Msg; href: string } | null } | null
   meter: { tone: "idle" | "run" | null; label: Msg; total: string }
   pay: { label: Msg; disabled: boolean; armed: boolean; viaKeyboard: boolean; hint: Msg | null } | null
-  acts: { id: "new" | "retry" | "other" | "trips"; label: Msg; primary: boolean }[]
+  acts: { id: TicketAct; label: Msg; primary: boolean }[]
   /** What a screen reader hears when the trip changes state. */
   announce: Msg | null
 }
+
+export type TicketAct = "new" | "retry" | "other" | "trips" | "board" | "decline"
 
 export const STARBANK_HREF = "/smartrotom/starbank"
 
@@ -182,6 +233,10 @@ const ALL_FALSE: Record<TicketState, boolean> = {
   travelling: false,
   receipt: false,
   rejected: false,
+  invited: false,
+  aboard: false,
+  guest: false,
+  left: false,
 }
 
 function blank(state: TicketState, ctx: TicketCtx): TicketModel {
@@ -195,6 +250,7 @@ function blank(state: TicketState, ctx: TicketCtx): TicketModel {
     sub: null,
     more: null,
     consulta: null,
+    group: null,
     punch: null,
     bono: null,
     starFor: null,
@@ -232,6 +288,9 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
 function baseModel(ctx: TicketCtx): TicketModel {
   const { stop, cfg, origin, fmt } = ctx
   const originName = ctx.origins.find((o) => o.id === ctx.originId)?.name ?? null
+
+  // ── somebody invited the viewer: their ticket is the caller's trip, not one they chose ──────
+  if (stop && ctx.invite) return inviteModel(ctx, stop, ctx.invite)
 
   // ── a refusal or a trip already settled: the ticket tells the story, whatever the estimate says ──
   if (stop && ctx.phase === "rejected") {
@@ -275,6 +334,10 @@ function baseModel(ctx: TicketCtx): TicketModel {
         ? { label: m("ticket.lines.operation"), value: String(r.transactionId) }
         : { label: m("ticket.lines.tripNo"), value: r.tripId != null ? String(r.tripId) : "—" },
     ]
+    if (r.riders > 0) t.lines.splice(2, 0, { label: m("ticket.lines.ridersCount"), value: String(r.riders) })
+    if (r.leftBehind.length > 0) {
+      t.aviso = { tone: null, title: m("ticket.avisoLeft", { names: r.leftBehind.join(", ") }), body: m("ticket.avisoLeftBody"), link: null }
+    }
     if (r.kind === "free") t.bono = m("ticket.bono.receiptUsed")
     else if (r.sealedBox != null) t.bono = m("ticket.bono.receiptSealed", { n: r.sealedBox })
     if (r.balanceAfter != null) t.lines.push({ label: m("ticket.lines.newBalance"), value: yen(fmt, r.balanceAfter), tone: "strong" })
@@ -378,8 +441,11 @@ function baseModel(ctx: TicketCtx): TicketModel {
   const q = ctx.stale ? null : ctx.quote
   const est = fareLines(stop.dist, cfg)
   const f = q
-    ? { base: q.base - q.distanceFare, distanceFare: q.distanceFare, dist: q.distance, total: q.total, discount: q.discount }
-    : { ...est, discount: 0 }
+    ? { base: q.base - q.distanceFare, distanceFare: q.distanceFare, dist: q.distance, total: q.total, discount: q.discount, riders: q.riders, surcharge: q.surcharge, fullBase: q.base }
+    : { ...est, discount: 0, riders: 0, surcharge: 0, fullBase: est.base + est.distanceFare }
+  // Accepted riders change the price, and only the server counts them: until its quote agrees with
+  // how many are aboard, nothing is priced and nothing can be paid.
+  const pricing = ctx.ridersAboard > 0 && f.riders !== ctx.ridersAboard
   const t = withStop(blank("payable", ctx))
   t.kicker = m("ticket.kickerTicketTo")
   t.sub = stop.region
@@ -424,6 +490,11 @@ function baseModel(ctx: TicketCtx): TicketModel {
     { label: m("ticket.lines.flag"), value: yen(fmt, f.base) },
     { label: m("ticket.lines.distanceFare", { dist: fmt(f.dist), price: yen(fmt, cfg.pricePerBlock) }), value: yen(fmt, f.distanceFare) },
   ]
+  if (f.riders > 0) {
+    // The share is read off the server's own numbers rather than copied here.
+    const pct = Math.round((100 * f.surcharge) / (f.riders * f.fullBase))
+    t.lines.push({ label: m("ticket.lines.riders", { n: f.riders, pct }), value: `+${yen(fmt, f.surcharge)}` })
+  }
   if (f.discount > 0) t.lines.push({ label: m("ticket.lines.bonotaxi"), value: `−${yen(fmt, f.discount)}`, tone: "neg" })
   // Said only when the server has priced it: «sella la casilla K» needs its count, not a guess.
   const cap = cfg.bonotaxiCap
@@ -447,12 +518,14 @@ function baseModel(ctx: TicketCtx): TicketModel {
   if (short && ctx.balance != null) {
     t.state = "insufficient"
     t.flags = { ...ALL_FALSE, insufficient: true }
+    // The block stays only while somebody is aboard, so they can be taken off to bring the fare down.
+    t.group = f.riders > 0 ? groupOf(ctx) : null
     t.pay = { label: m("ticket.pay.insufficient"), disabled: true, armed: false, viaKeyboard: false, hint: null }
     t.bono = null
     t.aviso = {
       tone: "bad",
       title: m("ticket.avisoShort", { missing: yen(fmt, f.total - ctx.balance) }),
-      body: m("ticket.avisoShortBody"),
+      body: m(f.riders > 0 ? "ticket.avisoShortBodyGroup" : "ticket.avisoShortBody"),
       link: { label: m("ticket.openStarbank"), href: STARBANK_HREF },
     }
     return t
@@ -460,6 +533,19 @@ function baseModel(ctx: TicketCtx): TicketModel {
 
   if (ctx.stale) {
     t.aviso = { tone: null, title: m("ticket.avisoStale"), body: m("ticket.avisoStaleBody"), link: null }
+  }
+
+  t.group = groupOf(ctx)
+  const waiting = ctx.riders?.find((row) => row.state === "pending") ?? null
+  if (waiting) {
+    // Somebody has been asked and has not answered: paying now would leave them out.
+    t.pay = { label: m("ticket.pay.waiting", { name: waiting.name }), disabled: true, armed: false, viaKeyboard: false, hint: m("ticket.hintWaiting") }
+    t.announce = m("announce.waiting", { name: waiting.name })
+    return t
+  }
+  if (pricing) {
+    t.pay = { label: m("ticket.pay.pricing"), disabled: true, armed: false, viaKeyboard: false, hint: m("ticket.hintPricing") }
+    return t
   }
 
   if (ctx.armed) {
@@ -480,12 +566,126 @@ function baseModel(ctx: TicketCtx): TicketModel {
   }
 
   t.pay = {
-    label: f.total === 0 ? m("ticket.pay.free") : m("ticket.pay.go", { total: yen(fmt, f.total) }),
+    label:
+      f.total === 0
+        ? m("ticket.pay.free")
+        : f.riders > 0
+          ? m("ticket.pay.goGroup", { n: f.riders, total: yen(fmt, f.total) })
+          : m("ticket.pay.go", { total: yen(fmt, f.total) }),
     disabled: false,
     armed: false,
     viaKeyboard: false,
     hint: m("ticket.hintGo"),
   }
+  return t
+}
+
+function initialsOf(name: string): string {
+  return name.slice(0, 2).toUpperCase()
+}
+
+/** The Acompañantes block, or null when the player cannot take anyone (or there is no one near). */
+function groupOf(ctx: TicketCtx): TicketModel["group"] {
+  const rows = ctx.riders
+  if (!rows || rows.length === 0) return null
+  return {
+    sub: m("ticket.group.sub"),
+    rows: rows.map((row) => {
+      const taken = row.state === "pending" || row.state === "aboard"
+      const far = !taken && !row.canInvite
+      const status: Msg = far
+        ? m("ticket.group.far", { n: ctx.fmt(Math.round(row.distance)) })
+        : row.state === "aboard"
+          ? m("ticket.group.aboard")
+          : row.state === "pending"
+            ? m("ticket.group.pending")
+            : row.state === "declined"
+              ? m("ticket.group.declined")
+              : m("ticket.group.near", { n: ctx.fmt(Math.round(row.distance)) })
+      return {
+        uuid: row.uuid,
+        initials: initialsOf(row.name),
+        name: row.name,
+        status,
+        tone: far ? "far" : row.state === "aboard" ? "ok" : null,
+        action: {
+          kind: taken ? "withdraw" : "invite",
+          label: m(taken ? "ticket.group.remove" : "ticket.group.invite"),
+          aria: m(taken ? "ticket.group.removeAria" : "ticket.group.inviteAria", { name: row.name }),
+          disabled: far,
+          invitationId: row.invitationId,
+        },
+      }
+    }),
+  }
+}
+
+/** The ticket of a player somebody else is taking: Te invitan, then waiting, then their receipt. */
+function inviteModel(ctx: TicketCtx, stop: EnrichedStop, invite: InviteView): TicketModel {
+  const { fmt } = ctx
+  const caller = invite.callerName
+  const withStop = (t: TicketModel) => {
+    t.variant = "pay"
+    t.code = stop.code
+    t.showClose = false
+    return t
+  }
+
+  if (invite.status === "done" && invite.outcome === "ok") {
+    const t = withStop(blank("guest", ctx))
+    t.kicker = m("ticket.kickerReceipt")
+    t.title = m("ticket.titleArrived", { stop: stop.name })
+    t.sub = m("ticket.invite.subDone", { caller })
+    t.more = m("ticket.moreReceipt")
+    t.seal = m("ticket.sealGuest")
+    t.lines = [{ label: m("ticket.invite.share"), value: yen(fmt, 0), tone: "strong" }]
+    t.bono = m("ticket.bono.guest")
+    t.meter = { tone: "idle", label: m("ticket.invite.share"), total: yen(fmt, 0) }
+    t.acts = [{ id: "new", label: m("ticket.acts.newTrip"), primary: true }]
+    t.announce = m("announce.guestArrived", { stop: stop.name, caller })
+    return t
+  }
+
+  if (invite.status === "done") {
+    const t = withStop(blank("left", ctx))
+    t.kicker = m("ticket.kickerRejected")
+    t.title = m("ticket.invite.leftTitle")
+    t.sub = stop.name
+    t.paragraph = m(invite.outcome === "too_far" ? "ticket.invite.leftFar" : "ticket.invite.leftOther", { caller })
+    t.aviso = { tone: "ok", title: m("ticket.avisoNothingCharged"), body: null, link: null }
+    t.meter = { tone: "idle", label: m("ticket.meter.charged"), total: yen(fmt, 0) }
+    t.acts = [{ id: "other", label: m("ticket.acts.otherStop"), primary: true }]
+    t.announce = m("announce.guestLeft", { caller })
+    return t
+  }
+
+  if (invite.status === "accepted") {
+    const t = withStop(blank("aboard", ctx))
+    t.kicker = m("ticket.invite.kicker")
+    t.title = m("ticket.invite.title", { caller, stop: stop.name })
+    t.sub = m("ticket.invite.subWaiting", { caller })
+    t.paragraph = m("ticket.invite.waitingBody", { caller })
+    t.progress = true
+    t.meter = { tone: "run", label: m("ticket.invite.share"), total: yen(fmt, 0) }
+    t.announce = m("announce.aboard", { caller })
+    return t
+  }
+
+  const t = withStop(blank("invited", ctx))
+  t.kicker = m("ticket.invite.kicker")
+  t.title = m("ticket.invite.title", { caller, stop: stop.name })
+  t.sub = m("ticket.invite.sub", { caller })
+  t.more = m("ticket.moreDetail")
+  t.lines = [
+    ...(stop.price != null ? [{ label: m("ticket.invite.fare", { caller }), value: yen(fmt, stop.price) }] : []),
+    { label: m("ticket.invite.share"), value: yen(fmt, 0), tone: "strong" as const },
+  ]
+  t.meter = { tone: null, label: m("ticket.invite.share"), total: yen(fmt, 0) }
+  t.acts = [
+    { id: "board", label: m("ticket.invite.board"), primary: true },
+    { id: "decline", label: m("ticket.invite.decline"), primary: false },
+  ]
+  t.announce = m("announce.invited", { caller, stop: stop.name })
   return t
 }
 

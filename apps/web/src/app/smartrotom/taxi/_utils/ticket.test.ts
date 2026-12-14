@@ -36,6 +36,9 @@ const base: TicketCtx = {
   mode: "game",
   stale: false,
   inDungeonRun: false,
+  riders: null,
+  ridersAboard: 0,
+  invite: null,
   origins: [],
   originId: null,
   origin: { x: 0, z: 0 },
@@ -119,7 +122,7 @@ describe("ticketModel", () => {
     })
 
     it("a chosen stop is priced from the origin stop, never payable, with no balance or Bonotaxi lines", () => {
-      const t = consulta({ quote: { distance: 677, base: 439, distanceFare: 339, discount: 0, total: 439, free: false, sealed: 9 }, bono: { sealed: 9, freeNext: true } })
+      const t = consulta({ quote: { distance: 677, base: 439, distanceFare: 339, discount: 0, total: 439, free: false, sealed: 9, riders: 0, surcharge: 0 }, bono: { sealed: 9, freeNext: true } })
       expect(t.state).toBe("consulta")
       expect(key(t.kicker)).toBe("ticket.consulta.kickerTo")
       expect(t.meter.total).toBe("439 ¥")
@@ -157,7 +160,7 @@ describe("ticketModel", () => {
   })
 
   describe("a stale reading", () => {
-    const quote = { distance: 677, base: 439, distanceFare: 339, discount: 439, total: 0, free: true, sealed: 9 }
+    const quote = { distance: 677, base: 439, distanceFare: 339, discount: 439, total: 0, free: true, sealed: 9, riders: 0, surcharge: 0 }
 
     it("warns that the final price is the server's and hides the Bonotaxi lines", () => {
       const t = model({ stale: true, quote })
@@ -205,7 +208,7 @@ describe("ticketModel", () => {
   })
 
   it("receipt: says what was CHARGED and the balance read back", () => {
-    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 48213, tripId: 12, kind: "paid", sealedBox: 4, at: 1, balanceAfter: 1559 } })
+    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 48213, tripId: 12, kind: "paid", sealedBox: 4, riders: 0, leftBehind: [], at: 1, balanceAfter: 1559 } })
     expect(t.state).toBe("receipt")
     expect(t.seal).toEqual({ key: "ticket.sealPaid" })
     expect(t.meter.total).toBe("441 ¥")
@@ -218,7 +221,7 @@ describe("ticketModel", () => {
   })
 
   it("receipt without a readable balance omits the new-balance line", () => {
-    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 1, kind: "paid", sealedBox: null, at: 1, balanceAfter: null } })
+    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 1, kind: "paid", sealedBox: null, riders: 0, leftBehind: [], at: 1, balanceAfter: null } })
     expect(t.lines).toHaveLength(3)
     expect(key(t.announce)).toBe("announce.arrived")
   })
@@ -259,6 +262,8 @@ describe("ticketModel", () => {
       total: 439,
       free: false,
       sealed: 3,
+      riders: 0,
+      surcharge: 0,
       ...over,
     })
 
@@ -313,7 +318,7 @@ describe("ticketModel", () => {
     it("a free receipt stamps Free, uses the trip number and says the card starts again", () => {
       const t = model({
         phase: "receipt",
-        receipt: { stopId: bid.id, charged: 0, distance: 681, transactionId: null, tripId: 77, kind: "free", sealedBox: null, at: 1, balanceAfter: 2000 },
+        receipt: { stopId: bid.id, charged: 0, distance: 681, transactionId: null, tripId: 77, kind: "free", sealedBox: null, riders: 0, leftBehind: [], at: 1, balanceAfter: 2000 },
       })
       expect(t.seal).toEqual({ key: "ticket.sealFree" })
       expect(t.lines.map((l) => l.value)).toContain("77")
@@ -324,10 +329,146 @@ describe("ticketModel", () => {
     it("a paid receipt says which box was sealed", () => {
       const t = model({
         phase: "receipt",
-        receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 3, kind: "paid", sealedBox: 5, at: 1, balanceAfter: null },
+        receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 3, kind: "paid", sealedBox: 5, riders: 0, leftBehind: [], at: 1, balanceAfter: null },
       })
       expect(t.bono).toEqual({ key: "ticket.bono.receiptSealed", values: { n: 5 } })
     })
+  })
+})
+
+describe("group trips", () => {
+  const quoteWith = (over: Record<string, unknown> = {}) => ({
+    distance: 677,
+    base: 439,
+    distanceFare: 339,
+    discount: 0,
+    total: 439,
+    free: false,
+    sealed: 3,
+    riders: 0,
+    surcharge: 0,
+    ...over,
+  })
+  const row = (over: Record<string, unknown> = {}) => ({
+    uuid: "u1",
+    name: "MistyAqua",
+    distance: 3,
+    canInvite: true,
+    state: "idle" as const,
+    invitationId: null,
+    ...over,
+  })
+
+  it("lists the players near with Invitar, and a far one disabled", () => {
+    const t = model({ riders: [row(), row({ uuid: "u2", name: "Far", distance: 12, canInvite: false })] })
+    expect(t.group?.rows.map((r) => [r.name, r.action.kind, r.action.disabled])).toEqual([
+      ["MistyAqua", "invite", false],
+      ["Far", "invite", true],
+    ])
+    expect(key(t.group?.rows[1].status)).toBe("ticket.group.far")
+    expect(t.group?.rows[0].initials).toBe("MI")
+  })
+
+  it("no block when nobody is near or the game server cannot say", () => {
+    expect(model({ riders: [] }).group).toBeNull()
+    expect(model({ riders: null }).group).toBeNull()
+  })
+
+  it("a pending invitation disables paying: Esperando a <name>", () => {
+    const t = model({ riders: [row({ state: "pending", invitationId: "i1" })] })
+    expect(t.group?.rows[0].action.kind).toBe("withdraw")
+    expect(key(t.pay?.label)).toBe("ticket.pay.waiting")
+    expect((t.pay?.label as Msg).values).toMatchObject({ name: "MistyAqua" })
+    expect(t.pay?.disabled).toBe(true)
+    expect(key(t.announce)).toBe("announce.waiting")
+  })
+
+  it("accepted riders are priced by the server's quote: +60 % line and a group pay label", () => {
+    const t = model({
+      riders: [row({ state: "aboard", invitationId: "i1" })],
+      ridersAboard: 1,
+      quote: quoteWith({ riders: 1, surcharge: 264, total: 703 }),
+    })
+    const riders = t.lines.find((l) => key(l.label) === "ticket.lines.riders")
+    expect(riders?.value).toBe("+264 ¥")
+    expect(((riders?.label as Msg).values as Record<string, unknown>).pct).toBe(60)
+    expect(key(t.pay?.label)).toBe("ticket.pay.goGroup")
+    expect(t.meter.total).toBe("703 ¥")
+  })
+
+  it("until the server's quote agrees with who is aboard, nothing can be paid", () => {
+    const t = model({ riders: [row({ state: "aboard" })], ridersAboard: 1, quote: quoteWith() })
+    expect(t.pay?.disabled).toBe(true)
+    expect(key(t.pay?.label)).toBe("ticket.pay.pricing")
+    expect(model({ riders: [row({ state: "aboard" })], ridersAboard: 1, quote: null }).pay?.disabled).toBe(true)
+  })
+
+  it("the Bonotaxi covers the base, the riders are still charged", () => {
+    const t = model({
+      riders: [row({ state: "aboard" })],
+      ridersAboard: 1,
+      quote: quoteWith({ riders: 1, surcharge: 264, discount: 439, total: 264, free: true, sealed: 9 }),
+    })
+    expect(t.meter.total).toBe("264 ¥")
+    expect(t.pay?.disabled).toBe(false)
+  })
+
+  it("no group block inside a dungeon or when already at the stop", () => {
+    expect(model({ riders: [row()], inDungeonRun: true }).group).toBeNull()
+    expect(model({ riders: [row()], stop: { ...bid, here: true } as EnrichedStop }).group).toBeNull()
+  })
+
+  it("the caller's receipt counts the riders and names who stayed behind", () => {
+    const t = model({
+      phase: "receipt",
+      receipt: { stopId: bid.id, charged: 703, distance: 681, transactionId: 1, tripId: 3, kind: "paid", sealedBox: 5, riders: 1, leftBehind: ["Far"], at: 1, balanceAfter: null },
+    })
+    expect(t.lines.some((l) => key(l.label) === "ticket.lines.ridersCount" && l.value === "1")).toBe(true)
+    expect(key(t.aviso?.title)).toBe("ticket.avisoLeft")
+  })
+})
+
+describe("the invited rider's ticket", () => {
+  const invite = (over: Record<string, unknown> = {}) => ({
+    id: "i1",
+    callerName: "MistyAqua",
+    stopId: bid.id,
+    status: "pending" as const,
+    outcome: null,
+    ...over,
+  })
+
+  it("Te invitan: who takes you, the share is 0, Subir and No, gracias", () => {
+    const t = model({ invite: invite() })
+    expect(t.state).toBe("invited")
+    expect(key(t.kicker)).toBe("ticket.invite.kicker")
+    expect((t.title as Msg).values).toMatchObject({ caller: "MistyAqua" })
+    expect(t.meter.total).toBe("0 ¥")
+    expect(t.acts.map((a) => a.id)).toEqual(["board", "decline"])
+    expect(t.pay).toBeNull()
+  })
+
+  it("after Subir the ticket waits for the caller, with no way to pay", () => {
+    const t = model({ invite: invite({ status: "accepted" }) })
+    expect(t.state).toBe("aboard")
+    expect(t.acts).toEqual([])
+    expect(t.progress).toBe(true)
+  })
+
+  it("arrived: a Guest receipt that stamps no box", () => {
+    const t = model({ invite: invite({ status: "done", outcome: "ok" }) })
+    expect(t.state).toBe("guest")
+    expect(key(t.seal)).toBe("ticket.sealGuest")
+    expect(key(t.bono)).toBe("ticket.bono.guest")
+    expect(t.meter.total).toBe("0 ¥")
+  })
+
+  it("left behind: says why, charges nothing", () => {
+    const far = model({ invite: invite({ status: "done", outcome: "too_far" }) })
+    expect(far.state).toBe("left")
+    expect(key(far.paragraph)).toBe("ticket.invite.leftFar")
+    expect(key(far.aviso?.title)).toBe("ticket.avisoNothingCharged")
+    expect(key(model({ invite: invite({ status: "done", outcome: "unsafe" }) }).paragraph)).toBe("ticket.invite.leftOther")
   })
 })
 

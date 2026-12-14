@@ -5,6 +5,8 @@ import { IWingullTransportRepository } from '../repositories/interfaces/wingull-
 import { TaxiStop } from '../entities/taxi-stop.entity';
 import { PlayerPosition } from '../entities/player-position.entity';
 import { TeleportOutcome } from '../entities/teleport-outcome.entity';
+import { NearbyOutcome } from '../entities/nearby-player.entity';
+import { GroupTeleportOutcome } from '../entities/group-teleport-outcome.entity';
 import { Logger } from 'nestjs-pino';
 
 @Injectable()
@@ -57,5 +59,28 @@ export class WingullTransportService {
   async teleportPlayer(id: string, uuid: string): Promise<TeleportOutcome> {
     const request: TeleportRequestDto = { id, uuid };
     return this.wingullTransportRepository.teleportPlayerInAPI(request);
+  }
+
+  /** Players standing near `uuid`; a refusal is a value (see `NearbyOutcome`). */
+  async getNearbyPlayers(uuid: string, radius: number): Promise<NearbyOutcome> {
+    return this.wingullTransportRepository.getNearbyPlayersFromAPI(
+      uuid,
+      radius,
+    );
+  }
+
+  /** Moves a driver and their passengers; the outcome is passed through untouched. */
+  async teleportGroup(
+    stopId: string,
+    driver: string,
+    passengers: string[],
+    radius: number,
+  ): Promise<GroupTeleportOutcome> {
+    return this.wingullTransportRepository.teleportGroupInAPI(
+      stopId,
+      driver,
+      passengers,
+      radius,
+    );
   }
 }

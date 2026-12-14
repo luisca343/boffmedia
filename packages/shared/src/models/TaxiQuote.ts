@@ -16,6 +16,14 @@ export type TaxiQuote = {
      */
     distanceFare: number;
     /**
+     * Accepted riders this quote counts, from the server (never the query)
+     */
+    riders: number;
+    /**
+     * What the riders add: riders x 60 % of the base fare
+     */
+    surcharge: number;
+    /**
      * What the Bonotaxi takes off
      */
     discount: number;

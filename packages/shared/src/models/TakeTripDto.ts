@@ -15,5 +15,9 @@ export type TakeTripDto = {
      * Passenger. Optional and ignored for a signed-in caller, who always travels as themselves.
      */
     uuid?: string;
+    /**
+     * Uuids of riders to take along. Only riders who accepted this caller's invitation for this stop travel; anyone else listed is ignored.
+     */
+    riders?: Array<string>;
 };
 

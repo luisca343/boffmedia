@@ -20,9 +20,13 @@ export type TaxiTripView = {
      */
     fullFare: number;
     /**
-     * paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)
+     * paid, free (covered by the Bonotaxi), legacy (history from before the Bonotaxi) or guest (taken along on somebody else's trip: charged 0, fullFare is that trip's fare)
      */
     kind: TaxiTripView.kind;
+    /**
+     * Riders who arrived with the caller; 0 for solo, legacy and guest rows
+     */
+    riders: number;
     /**
      * Blocks travelled, rounded to a whole block (legacy rows recover it from the fare)
      */
@@ -38,12 +42,13 @@ export type TaxiTripView = {
 };
 export namespace TaxiTripView {
     /**
-     * paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)
+     * paid, free (covered by the Bonotaxi), legacy (history from before the Bonotaxi) or guest (taken along on somebody else's trip: charged 0, fullFare is that trip's fare)
      */
     export enum kind {
         PAID = 'paid',
         FREE = 'free',
         LEGACY = 'legacy',
+        GUEST = 'guest',
     }
 }
 

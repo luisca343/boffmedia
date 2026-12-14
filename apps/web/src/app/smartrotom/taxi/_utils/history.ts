@@ -97,9 +97,32 @@ export function isFreeRide(trip: Pick<TaxiTripView, "kind" | "charged">): boolea
   return trip.kind === "free" && trip.charged === 0
 }
 
-/** What the Bonotaxi took off a trip (only a `free` trip has one); 0 for every other kind. */
-export function bonotaxiDiscount(trip: Pick<TaxiTripView, "kind" | "fullFare" | "charged">): number {
-  return trip.kind === "free" ? Math.max(0, trip.fullFare - trip.charged) : 0
+/** A trip the player was taken on, paid by somebody else: charged 0, `fullFare` is that trip's fare. */
+export function isGuest(trip: Pick<TaxiTripView, "kind">): boolean {
+  return trip.kind === "guest"
+}
+
+/**
+ * What the Bonotaxi took off a trip (only a `free` trip has one); 0 for every other kind.
+ * A free GROUP trip also charged its riders' share, so there `fullFare - charged` is not the
+ * discount: pass the card's cap and it is read as the base fare up to that cap.
+ */
+export function bonotaxiDiscount(trip: Pick<TaxiTripView, "kind" | "fullFare" | "charged" | "riders">, cap?: number): number {
+  if (trip.kind !== "free") return 0
+  if (trip.riders > 0 && cap != null) return Math.min(trip.fullFare, cap)
+  return Math.max(0, trip.fullFare - trip.charged)
+}
+
+/** What a group trip's riders added to the fare, read off what was charged; 0 for a solo trip. */
+export function ridersSurcharge(trip: Pick<TaxiTripView, "kind" | "fullFare" | "charged" | "riders">, cap?: number): number {
+  if (trip.riders <= 0 || (trip.kind !== "paid" && trip.kind !== "free")) return 0
+  return Math.max(0, trip.charged - trip.fullFare + bonotaxiDiscount(trip, cap))
+}
+
+/** The riders' share as a whole percentage of the base fare, derived from what was charged. */
+export function ridersPercent(trip: Pick<TaxiTripView, "kind" | "fullFare" | "charged" | "riders">, cap?: number): number {
+  if (trip.riders <= 0 || trip.fullFare <= 0) return 0
+  return Math.round((100 * ridersSurcharge(trip, cap)) / (trip.riders * trip.fullFare))
 }
 
 /** The last `n` distinct destinations, newest first. `trips` is already newest-first. */

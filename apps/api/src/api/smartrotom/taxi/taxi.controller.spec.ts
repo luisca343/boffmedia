@@ -17,6 +17,7 @@ function build() {
   const controller = new TaxiController(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
     taxiService as any,
+    {} as any,
   );
   return { controller, taxiService };
 }
@@ -40,7 +41,11 @@ describe('TaxiController.takeTrip — actor identity', () => {
       { stopId: 'centro' } as any,
       req({ user: { mcUuid: PLAYER } }),
     );
-    expect(taxiService.takeTrip).toHaveBeenCalledWith('centro', PLAYER);
+    expect(taxiService.takeTrip).toHaveBeenCalledWith(
+      'centro',
+      PLAYER,
+      undefined,
+    );
   });
 
   it('the game server may name the passenger', async () => {
@@ -49,7 +54,11 @@ describe('TaxiController.takeTrip — actor identity', () => {
       { stopId: 'centro', uuid: OTHER } as any,
       req({ serverAuthed: true }),
     );
-    expect(taxiService.takeTrip).toHaveBeenCalledWith('centro', OTHER);
+    expect(taxiService.takeTrip).toHaveBeenCalledWith(
+      'centro',
+      OTHER,
+      undefined,
+    );
   });
 });
 

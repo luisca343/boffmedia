@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useSay } from "../_hooks/useSay"
-import { BONO_BOXES, type TicketModel } from "../_utils/ticket"
+import { BONO_BOXES, type TicketAct, type TicketModel } from "../_utils/ticket"
 import { Icon } from "./Icon"
 
 interface TicketProps {
@@ -17,9 +17,13 @@ interface TicketProps {
   /** The pay button was pressed; `viaKeyboard` is `event.detail === 0`. */
   onPay: (viaKeyboard: boolean) => void
   onPayBlur: () => void
-  onAct: (id: "new" | "retry" | "other" | "trips") => void
+  onAct: (id: TicketAct) => void
   /** Consulta: measure the fares from this stop. */
   onOrigin: (stopId: string) => void
+  /** Acompañantes: invite this player. */
+  onInvite: (riderUuid: string) => void
+  /** Acompañantes: take an invitation back. */
+  onWithdraw: (invitationId: string) => void
 }
 
 /**
@@ -129,6 +133,34 @@ export function Ticket({ model, isFavorite, desglose, ...on }: TicketProps) {
                 <b>{m.event.title}</b>
                 <span>{say(m.event.sub)}</span>
               </div>
+            </div>
+          ) : null}
+          {m.group ? (
+            <div className="tx-grupo">
+              <div className="tx-grupo-h">
+                <span className="tx-tk-kicker">{t("ticket.group.title")}</span>
+                <span>{say(m.group.sub)}</span>
+              </div>
+              {m.group.rows.map((row) => (
+                <div key={row.uuid} className={cn("tx-rider", row.tone === "far" && "tx-lejos", row.tone === "ok" && "tx-ok")}>
+                  <span className="tx-rider-a" aria-hidden="true">
+                    {row.initials}
+                  </span>
+                  <span className="tx-rider-t">
+                    <b>{row.name}</b>
+                    <span>{say(row.status)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="tx-rider-b"
+                    disabled={row.action.disabled}
+                    aria-label={say(row.action.aria)}
+                    onClick={() => (row.action.kind === "withdraw" ? row.action.invitationId && on.onWithdraw(row.action.invitationId) : on.onInvite(row.uuid))}
+                  >
+                    {say(row.action.label)}
+                  </button>
+                </div>
+              ))}
             </div>
           ) : null}
           {m.lines.length ? (

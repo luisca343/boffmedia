@@ -13,11 +13,13 @@ import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AuditoriaService } from '../gobierno/_shared/auditoria.service';
 import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
+import { TaxiInvitationsService } from './services/taxi-invitations.service';
 import { TAXI_ACCOUNT } from '../starbank/house-accounts';
 import { TransactionType } from '../starbank/enums/transaction-type.enum';
 import {
   BONOTAXI_CAP,
   BONOTAXI_EVERY,
+  INVITE_RADIUS,
   MINIMUM_FARE,
   PRICE_PER_BLOCK,
 } from './fare';
@@ -47,8 +49,10 @@ describe('TaxiService', () => {
     getTaxiStops: jest.fn(),
     getPlayerPosition: jest.fn(),
     teleportPlayer: jest.fn(),
+    teleportGroup: jest.fn(),
     sendMessage: jest.fn(),
   };
+  const invitations = { acceptedFor: jest.fn(), complete: jest.fn() };
   const auditoria = { log: jest.fn() };
   const houseAccounts = { credit: jest.fn(), resolveAccountId: jest.fn() };
   const accountRepository = { findUserMainAccount: jest.fn() };
@@ -73,6 +77,7 @@ describe('TaxiService', () => {
     tripsRepository.bonoSealed.mockResolvedValue(0);
     tripsRepository.insert.mockResolvedValue(4021);
     tripsRepository.listByUuid.mockResolvedValue([]);
+    invitations.acceptedFor.mockReturnValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -86,6 +91,7 @@ describe('TaxiService', () => {
           useValue: accountRepository,
         },
         { provide: TaxiTripsRepository, useValue: tripsRepository },
+        { provide: TaxiInvitationsService, useValue: invitations },
       ],
     }).compile();
 
@@ -495,6 +501,7 @@ describe('TaxiService', () => {
         fullFare: EXPECTED_FARE,
         charged: EXPECTED_FARE,
         kind: 'paid',
+        riders: 0,
         transactionId: 1842,
       });
     });
@@ -706,6 +713,236 @@ describe('TaxiService', () => {
         sealed: 9,
         freeNext: true,
       });
+    });
+  });
+
+  // ── group trips (SL6) ──────────────────────────────────────────────────────
+  describe('a group trip', () => {
+    const RIDER_A = 'rider-a';
+    const RIDER_B = 'rider-b';
+    const invite = (id: string, riderUuid: string) => ({
+      id,
+      stopId: STOP.id,
+      callerUuid: UUID,
+      callerName: 'Caller',
+      riderUuid,
+      riderName: `Name ${riderUuid}`,
+      status: 'accepted',
+      expiresAt: new Date().toISOString(),
+      outcome: null,
+    });
+    const SURCHARGE = Math.ceil(EXPECTED_FARE * 0.6);
+
+    beforeEach(() => {
+      invitations.acceptedFor.mockReturnValue([
+        invite('i-a', RIDER_A),
+        invite('i-b', RIDER_B),
+      ]);
+      wingull.teleportGroup.mockResolvedValue({
+        ok: true,
+        passengers: [
+          { uuid: RIDER_A, outcome: 'ok' },
+          { uuid: RIDER_B, outcome: 'ok' },
+        ],
+      });
+    });
+
+    it('quotes +60 % of the base per accepted rider, counted by the server', async () => {
+      const quote = await service.quote(UUID, STOP.id);
+
+      expect(invitations.acceptedFor).toHaveBeenCalledWith(UUID, STOP.id);
+      expect(quote).toMatchObject({
+        riders: 2,
+        surcharge: 2 * SURCHARGE,
+        total: EXPECTED_FARE + 2 * SURCHARGE,
+      });
+    });
+
+    it('travels first, charges the full group fare second, in one group teleport', async () => {
+      const order: string[] = [];
+      wingull.teleportGroup.mockImplementation(async () => {
+        order.push('teleport');
+        return {
+          ok: true,
+          passengers: [
+            { uuid: RIDER_A, outcome: 'ok' },
+            { uuid: RIDER_B, outcome: 'ok' },
+          ],
+        };
+      });
+      houseAccounts.credit.mockImplementation(async () => {
+        order.push('charge');
+        return 1842;
+      });
+
+      const result = await service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]);
+
+      expect(order).toEqual(['teleport', 'charge']);
+      expect(wingull.teleportGroup).toHaveBeenCalledWith(
+        STOP.id,
+        UUID,
+        [RIDER_A, RIDER_B],
+        INVITE_RADIUS,
+      );
+      expect(wingull.teleportPlayer).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        charged: EXPECTED_FARE + 2 * SURCHARGE,
+        fullFare: EXPECTED_FARE,
+        riders: 2,
+        leftBehind: [],
+      });
+      expect(houseAccounts.credit).toHaveBeenCalledWith(
+        TAXI_ACCOUNT,
+        UUID,
+        EXPECTED_FARE + 2 * SURCHARGE,
+        TransactionType.COMPRA,
+        'Taxi a carretera',
+      );
+    });
+
+    it('writes the caller row with riders = arrived and one guest row per arrived rider', async () => {
+      await service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]);
+
+      expect(tripsRepository.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          uuid: UUID,
+          kind: 'paid',
+          riders: 2,
+          fullFare: EXPECTED_FARE,
+          charged: EXPECTED_FARE + 2 * SURCHARGE,
+        }),
+      );
+      for (const rider of [RIDER_A, RIDER_B]) {
+        expect(tripsRepository.insert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            uuid: rider,
+            kind: 'guest',
+            charged: 0,
+            riders: 0,
+            transactionId: null,
+          }),
+        );
+      }
+      expect(invitations.complete).toHaveBeenCalledWith('i-a', 'ok');
+      expect(invitations.complete).toHaveBeenCalledWith('i-b', 'ok');
+    });
+
+    it('charges only the riders who arrived; a left-behind rider is not charged and gets no guest row', async () => {
+      wingull.teleportGroup.mockResolvedValue({
+        ok: true,
+        passengers: [
+          { uuid: RIDER_A, outcome: 'ok' },
+          { uuid: RIDER_B, outcome: 'too_far' },
+        ],
+      });
+
+      const result = await service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]);
+
+      expect(result.charged).toBe(EXPECTED_FARE + SURCHARGE);
+      expect(result.riders).toBe(1);
+      expect(result.leftBehind).toEqual([`Name ${RIDER_B}`]);
+      const guests = tripsRepository.insert.mock.calls
+        .map(([row]) => row)
+        .filter((row) => row.kind === 'guest');
+      expect(guests.map((row) => row.uuid)).toEqual([RIDER_A]);
+      expect(invitations.complete).toHaveBeenCalledWith('i-b', 'too_far');
+    });
+
+    it('still travels alone when every rider is left behind, charging the base only', async () => {
+      wingull.teleportGroup.mockResolvedValue({
+        ok: true,
+        passengers: [
+          { uuid: RIDER_A, outcome: 'offline' },
+          { uuid: RIDER_B, outcome: 'unsafe' },
+        ],
+      });
+
+      const result = await service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]);
+
+      expect(result.charged).toBe(EXPECTED_FARE);
+      expect(result.riders).toBe(0);
+      expect(tripsRepository.insert).toHaveBeenCalledTimes(1);
+    });
+
+    it('charges nothing and records nothing when the caller cannot travel', async () => {
+      wingull.teleportGroup.mockResolvedValue({
+        ok: false,
+        reason: 'unsafe_arrival',
+        status: 409,
+        message: 'no safe arrival',
+      });
+
+      await expect(
+        service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]),
+      ).rejects.toThrow(ConflictException);
+
+      expect(houseAccounts.credit).not.toHaveBeenCalled();
+      expect(tripsRepository.insert).not.toHaveBeenCalled();
+    });
+
+    it('a group fare the caller cannot afford never moves anyone', async () => {
+      accountRepository.findUserMainAccount.mockResolvedValue({
+        id: 5,
+        balance: EXPECTED_FARE,
+      });
+
+      await expect(
+        service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(wingull.teleportGroup).not.toHaveBeenCalled();
+    });
+
+    it('ignores riders who did not accept: only accepted invitations of this caller ride', async () => {
+      invitations.acceptedFor.mockReturnValue([invite('i-a', RIDER_A)]);
+      wingull.teleportGroup.mockResolvedValue({
+        ok: true,
+        passengers: [{ uuid: RIDER_A, outcome: 'ok' }],
+      });
+
+      const result = await service.takeTrip(STOP.id, UUID, [
+        RIDER_A,
+        'stranger',
+      ]);
+
+      expect(wingull.teleportGroup).toHaveBeenCalledWith(
+        STOP.id,
+        UUID,
+        [RIDER_A],
+        INVITE_RADIUS,
+      );
+      expect(result.riders).toBe(1);
+    });
+
+    it('a solo trip never touches the group route', async () => {
+      await service.takeTrip(STOP.id, UUID);
+
+      expect(wingull.teleportGroup).not.toHaveBeenCalled();
+      expect(wingull.teleportPlayer).toHaveBeenCalled();
+    });
+
+    it('an old game server (no group route) refuses the trip and charges nothing', async () => {
+      wingull.teleportGroup.mockResolvedValue({
+        ok: false,
+        reason: 'not_available',
+        status: 404,
+        message: 'Not Found',
+      });
+
+      await expect(service.takeTrip(STOP.id, UUID, [RIDER_A])).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      expect(houseAccounts.credit).not.toHaveBeenCalled();
+    });
+
+    it('the Bonotaxi discounts the base only: a free group trip still charges the riders', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(BONOTAXI_EVERY - 1);
+
+      const result = await service.takeTrip(STOP.id, UUID, [RIDER_A, RIDER_B]);
+
+      expect(result.kind).toBe('free');
+      expect(result.discount).toBe(Math.min(EXPECTED_FARE, BONOTAXI_CAP));
+      expect(result.charged).toBe(2 * SURCHARGE);
     });
   });
 });

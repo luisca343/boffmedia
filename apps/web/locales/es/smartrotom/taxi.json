@@ -151,7 +151,9 @@
         "operation": "Operación n.º",
         "newBalance": "Saldo nuevo",
         "bonotaxi": "Bonotaxi · viaje gratis",
-        "tripNo": "Viaje n.º"
+        "tripNo": "Viaje n.º",
+        "riders": "Acompañantes · {n} × {pct} %",
+        "ridersCount": "Acompañantes"
       },
       "meter": {
         "estimate": "Estimado",
@@ -168,7 +170,10 @@
         "dungeon": "No puedes viajar ahora",
         "locating": "Esperando tu posición",
         "free": "Viajar gratis",
-        "confirmFree": "Confirmar · Gratis"
+        "confirmFree": "Confirmar · Gratis",
+        "waiting": "Esperando a {name}…",
+        "pricing": "Calculando tarifa…",
+        "goGroup": "Viajar con {n} · {total}"
       },
       "hintGo": "Solo se cobra si llegas.",
       "hintArmedKeyboard": "Pulsa otra vez para pagar. Sal del botón para cancelar.",
@@ -196,7 +201,42 @@
         "seals": "Este viaje sella la casilla {n} de 9 de tu Bonotaxi.",
         "covers": "Tu Bonotaxi cubre este viaje (hasta {cap}).",
         "receiptUsed": "Bonotaxi usado. Tu tarjeta empieza de nuevo.",
-        "receiptSealed": "Bonotaxi: casilla {n} de 9 sellada."
+        "receiptSealed": "Bonotaxi: casilla {n} de 9 sellada.",
+        "guest": "Los viajes invitados no sellan tu Bonotaxi."
+      },
+      "avisoLeft": "No han subido: {names}",
+      "avisoLeftBody": "No se te cobra por ellos.",
+      "avisoShortBodyGroup": "Quita un acompañante, recarga en Starbank o elige una parada a tu alcance.",
+      "hintWaiting": "Podrás pagar cuando responda.",
+      "hintPricing": "Contando a los acompañantes.",
+      "sealGuest": "Invitado",
+      "group": {
+        "title": "Acompañantes",
+        "sub": "Cerca de ti",
+        "far": "A {n} b · demasiado lejos",
+        "near": "A {n} b de ti",
+        "aboard": "A bordo",
+        "pending": "Esperando respuesta…",
+        "declined": "Ha dicho que no",
+        "invite": "Invitar",
+        "remove": "Quitar",
+        "inviteAria": "Invitar a {name}",
+        "removeAria": "Quitar a {name}"
+      },
+      "invite": {
+        "kicker": "Te invitan",
+        "title": "{caller} te lleva a {stop}",
+        "sub": "Paga {caller} · caduca en 30 s",
+        "subWaiting": "Esperando a {caller}",
+        "subDone": "Te llevó {caller}",
+        "waitingBody": "{caller} paga el viaje y sales con él en cuanto confirme. Quédate cerca.",
+        "fare": "Tarifa del viaje (paga {caller})",
+        "share": "Tu parte",
+        "board": "Subir",
+        "decline": "No, gracias",
+        "leftTitle": "Te quedaste en tierra",
+        "leftFar": "Estabas demasiado lejos de {caller} cuando salió el taxi.",
+        "leftOther": "El taxi salió, pero no pudo llevarte. {caller} no paga por ti."
       }
     },
     "announce": {
@@ -204,7 +244,12 @@
       "arrived": "Has llegado a {stop}. Cobrado {charged}.",
       "arrivedWithBalance": "Has llegado a {stop}. Cobrado {charged}. Saldo: {balance}.",
       "rejected": "Viaje no realizado. {title}. No se te ha cobrado nada.",
-      "armed": "Confirmar · {total}. {hint}"
+      "armed": "Confirmar · {total}. {hint}",
+      "waiting": "Esperando a {name}. Podrás pagar cuando responda.",
+      "guestArrived": "Has llegado a {stop} con {caller}. Tu parte: 0 ¥.",
+      "guestLeft": "El taxi de {caller} salió sin ti. No se te ha cobrado nada.",
+      "aboard": "Has subido. Esperando a que {caller} pague.",
+      "invited": "{caller} te invita a {stop}."
     },
     "errors": {
       "playerOffline": {
@@ -291,7 +336,9 @@
         "detail": "Operación n.º {op} · {dist} b",
         "when": "{relative} · {absolute}",
         "free": "Gratis",
-        "detailTrip": "Viaje n.º {id} · {dist} b"
+        "detailTrip": "Viaje n.º {id} · {dist} b",
+        "withRiders": "{name} · +{n, plural, one {# acompañante} other {# acompañantes}}",
+        "guest": "Invitado"
       },
       "receipt": {
         "kicker": "Recibo",
@@ -302,7 +349,9 @@
         "operation": "Operación n.º",
         "repeat": "Repetir viaje",
         "bonotaxi": "Bonotaxi · viaje gratis",
-        "tripNo": "Viaje n.º"
+        "tripNo": "Viaje n.º",
+        "riders": "Acompañantes · {n} × {pct} %",
+        "guest": "Te invitaron"
       },
       "side": "Recibo y paradas visitadas",
       "visited": {

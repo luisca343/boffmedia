@@ -9,6 +9,11 @@ import {
   TeleportOutcome,
   TeleportReason,
 } from '../entities/teleport-outcome.entity';
+import { NearbyOutcome, NearbyPlayer } from '../entities/nearby-player.entity';
+import {
+  GroupTeleportOutcome,
+  PassengerResult,
+} from '../entities/group-teleport-outcome.entity';
 import { Logger } from 'nestjs-pino';
 import { env } from '@/config/env';
 
@@ -99,6 +104,83 @@ export class WingullTransportRepository implements IWingullTransportRepository {
 
       this.logger.error(
         `Teleport of ${request.uuid} to '${request.id}' refused (${status ?? 'no response'}, ${reason}): ${message}`,
+      );
+      return { ok: false, reason, status: status ?? 0, message };
+    }
+  }
+
+  async getNearbyPlayersFromAPI(
+    uuid: string,
+    radius: number,
+  ): Promise<NearbyOutcome> {
+    if (!this.WINGULL_API_BASE_URL) {
+      throw new Error('WINGULL_API environment variable is not configured');
+    }
+    try {
+      const response: AxiosResponse = await wingullHttp.post(
+        `${this.WINGULL_API_BASE_URL}/taxi/nearby`,
+        { uuid, radius },
+        {
+          timeout: this.DEFAULT_TIMEOUT,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+      return {
+        ok: true,
+        players: (response.data.data ?? []) as NearbyPlayer[],
+      };
+    } catch (error: any) {
+      const status: number | undefined = error?.response?.status;
+      if (status === 422) return { ok: false, reason: 'offline' };
+      // A jar older than the route answers 404 without the mod's JSON envelope.
+      if (status === 404) return { ok: false, reason: 'not_available' };
+      this.logger.error(
+        `Nearby players of ${uuid} failed (${status ?? 'no response'}): ${error?.message}`,
+      );
+      return { ok: false, reason: 'unresolved' };
+    }
+  }
+
+  /**
+   * Moves a driver and their passengers. The driver's refusal is mapped exactly like
+   * `teleportPlayerInAPI` (503 or a timeout is `unresolved`: the driver may have moved).
+   */
+  async teleportGroupInAPI(
+    stopId: string,
+    driver: string,
+    passengers: string[],
+    radius: number,
+  ): Promise<GroupTeleportOutcome> {
+    if (!this.WINGULL_API_BASE_URL) {
+      throw new Error('WINGULL_API environment variable is not configured');
+    }
+    try {
+      const response: AxiosResponse = await wingullHttp.post(
+        `${this.WINGULL_API_BASE_URL}/taxi/teleport-group`,
+        { id: stopId, driver, passengers, radius },
+        {
+          timeout: this.DEFAULT_TIMEOUT,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+      return {
+        ok: true,
+        passengers: (response.data?.data?.passengers ??
+          []) as PassengerResult[],
+      };
+    } catch (error: any) {
+      const status: number | undefined = error?.response?.status;
+      const body = error?.response?.data ?? {};
+      const message: string =
+        body?.message ?? error?.message ?? 'Group teleport failed';
+      // The mod's own "unknown stop" is a JSON envelope; a bare 404 is a jar without the route.
+      const reason =
+        status === 404 && body?.success !== false
+          ? 'not_available'
+          : this.reasonFor(status, body?.code);
+
+      this.logger.error(
+        `Group teleport of ${driver} to '${stopId}' refused (${status ?? 'no response'}, ${reason}): ${message}`,
       );
       return { ok: false, reason, status: status ?? 0, message };
     }

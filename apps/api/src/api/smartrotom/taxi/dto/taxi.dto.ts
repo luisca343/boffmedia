@@ -1,5 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 
 export class TakeTripDto extends BaseDto {
@@ -17,6 +25,45 @@ export class TakeTripDto extends BaseDto {
   @IsOptional()
   @IsUUID()
   uuid?: string;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    description:
+      "Uuids of riders to take along. Only riders who accepted this caller's invitation for " +
+      'this stop travel; anyone else listed is ignored.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(4)
+  @IsUUID('all', { each: true })
+  riders?: string[];
+}
+
+export class CreateInvitationDto extends BaseDto {
+  @ApiProperty({
+    example: 'carretera',
+    description: 'Stop the caller is travelling to',
+  })
+  @IsString()
+  @MaxLength(64)
+  stopId: string;
+
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description: 'The nearby player being invited',
+  })
+  @IsUUID()
+  riderUuid: string;
+}
+
+export class RespondInvitationDto extends BaseDto {
+  @ApiProperty({
+    example: true,
+    description: 'true to ride along, false to decline',
+  })
+  @IsBoolean()
+  accept: boolean;
 }
 
 export class AdminTeleportDto extends BaseDto {

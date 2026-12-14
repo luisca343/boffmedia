@@ -445,6 +445,10 @@
       "es": "No tienes saldo suficiente para este viaje.",
       "where": "smartrotom/taxi/taxi.service.ts"
     },
+    "TAXI_INVITE_GONE": {
+      "es": "Esa invitación ya no está disponible.",
+      "where": "smartrotom/taxi/services/taxi-invitations.service.ts"
+    },
     "TAXI_IN_DUNGEON_RUN": {
       "es": "No puedes coger un taxi durante una mazmorra.",
       "where": "smartrotom/taxi/taxi.service.ts"

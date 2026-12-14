@@ -18,6 +18,7 @@ import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AuditoriaService } from '../gobierno/_shared/auditoria.service';
 import { TaxiStop } from '../wingull/entities/taxi-stop.entity';
 import { TeleportOutcome } from '../wingull/entities/teleport-outcome.entity';
+import { PassengerOutcome } from '../wingull/entities/group-teleport-outcome.entity';
 import {
   MyTaxiTrips,
   TaxiConfig,
@@ -30,6 +31,7 @@ import {
   ARRIVAL_TOLERANCE_BLOCKS,
   BONOTAXI_CAP,
   BONOTAXI_EVERY,
+  INVITE_RADIUS,
   MINIMUM_FARE,
   PRICE_PER_BLOCK,
   TRIP_CONCEPT_PREFIX,
@@ -37,6 +39,7 @@ import {
   quoteFare,
 } from './fare';
 import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
+import { TaxiInvitationsService } from './services/taxi-invitations.service';
 
 /**
  * Riding the taxi.
@@ -63,6 +66,7 @@ export class TaxiService {
     @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
     private readonly accountRepository: IStarbankAccountRepository,
     private readonly tripsRepository: TaxiTripsRepository,
+    private readonly invitations: TaxiInvitationsService,
   ) {}
 
   async getConfig(): Promise<TaxiConfig> {
@@ -96,7 +100,13 @@ export class TaxiService {
     }
     const origin = await this.requireOnline(uuid);
     const sealed = await this.tripsRepository.bonoSealed(uuid);
-    return quoteFare({ distance: distanceBetween(origin, stop), sealed });
+    // Riders come from the accepted invitations the server holds, never from the query.
+    const riders = this.invitations.acceptedFor(uuid, stopId).length;
+    return quoteFare({
+      distance: distanceBetween(origin, stop),
+      sealed,
+      riders,
+    });
   }
 
   /**
@@ -147,6 +157,7 @@ export class TaxiService {
       charged: row.charged,
       fullFare: row.fullFare,
       kind: row.kind,
+      riders: row.riders,
       distance: row.distance,
       transactionId: row.transactionId,
       createdAt: new Date(row.createdAt).toISOString(),
@@ -162,7 +173,16 @@ export class TaxiService {
     };
   }
 
-  async takeTrip(stopId: string, uuid: string): Promise<TripResult> {
+  /**
+   * `riderUuids` are the riders the caller wants aboard. Only those who accepted THIS caller's
+   * invitation for THIS stop travel; anyone else listed is ignored, and the fare counts only
+   * accepted riders (the server's view, not the request's).
+   */
+  async takeTrip(
+    stopId: string,
+    uuid: string,
+    riderUuids: string[] = [],
+  ): Promise<TripResult> {
     const stop = await this.findStop(stopId);
 
     // Priced from where the player actually is, read from the game server — not from a
@@ -172,20 +192,57 @@ export class TaxiService {
 
     const distance = distanceBetween(origin, stop);
     const sealed = await this.tripsRepository.bonoSealed(uuid);
-    const fare = quoteFare({ distance, sealed });
-    await this.assertCanAfford(uuid, fare.total);
+    const aboard = riderUuids.length
+      ? this.invitations
+          .acceptedFor(uuid, stopId)
+          .filter((invitation) => riderUuids.includes(invitation.riderUuid))
+      : [];
+    // The most this trip can cost (every rider arrives): the caller must be able to afford it.
+    const ceiling = quoteFare({ distance, sealed, riders: aboard.length });
+    await this.assertCanAfford(uuid, ceiling.total);
 
     // Travel first, charge second. A free trip only skips the ledger call.
-    const outcome = await this.wingull.teleportPlayer(stopId, uuid);
-    const confirmedByPosition = outcome.ok
-      ? false
-      : await this.resolveOrThrow(outcome, uuid, stop);
+    let fare = ceiling;
+    let confirmedByPosition = false;
+    let arrivedUuids: string[] = [];
+    let leftBehind: string[] = [];
+
+    if (aboard.length === 0) {
+      const outcome = await this.wingull.teleportPlayer(stopId, uuid);
+      confirmedByPosition = outcome.ok
+        ? false
+        : await this.resolveOrThrow(outcome, uuid, stop);
+    } else {
+      const results = await this.travelGroup(
+        stop,
+        uuid,
+        aboard.map((invitation) => invitation.riderUuid),
+      );
+      confirmedByPosition = results.confirmedByPosition;
+      // A rider left behind is not charged to the caller: the fare counts who ARRIVED.
+      arrivedUuids = aboard
+        .filter(
+          (invitation) => results.riders.get(invitation.riderUuid) === 'ok',
+        )
+        .map((invitation) => invitation.riderUuid);
+      leftBehind = aboard
+        .filter((invitation) => !arrivedUuids.includes(invitation.riderUuid))
+        .map((invitation) => invitation.riderName);
+      fare = quoteFare({ distance, sealed, riders: arrivedUuids.length });
+      for (const invitation of aboard) {
+        this.invitations.complete(
+          invitation.id,
+          results.riders.get(invitation.riderUuid) ?? 'too_far',
+        );
+      }
+    }
 
     const transactionId =
       fare.total > 0 ? await this.charge(uuid, stop, fare.total) : null;
     const kind = fare.free ? 'free' : 'paid';
 
     const tripId = await this.recordTrip(uuid, stop, fare, kind, transactionId);
+    await this.recordGuests(arrivedUuids, stop, fare);
 
     return {
       stopId,
@@ -198,7 +255,92 @@ export class TaxiService {
       discount: fare.discount,
       kind,
       transactionId,
+      riders: arrivedUuids.length,
+      leftBehind,
     };
+  }
+
+  /**
+   * One group teleport. A driver refusal ends the trip exactly like a solo one (nobody moved,
+   * nothing charged). An ambiguous answer (503, timeout) is settled by reading positions back:
+   * the driver must be standing at the stop, and each rider who is too is counted as arrived.
+   */
+  private async travelGroup(
+    stop: TaxiStop,
+    uuid: string,
+    riderUuids: string[],
+  ): Promise<{
+    riders: Map<string, PassengerOutcome>;
+    confirmedByPosition: boolean;
+  }> {
+    const outcome = await this.wingull.teleportGroup(
+      stop.id,
+      uuid,
+      riderUuids,
+      INVITE_RADIUS,
+    );
+    if (outcome.ok) {
+      return {
+        riders: new Map(
+          outcome.passengers.map((passenger) => [
+            passenger.uuid,
+            passenger.outcome,
+          ]),
+        ),
+        confirmedByPosition: false,
+      };
+    }
+    if (outcome.reason === 'not_available') {
+      throw new ServiceUnavailableException(
+        userError(ApiErrorCode.TAXI_SERVER_BUSY, outcome.message),
+      );
+    }
+    await this.resolveOrThrow(
+      {
+        ok: false,
+        reason: outcome.reason,
+        status: outcome.status,
+        message: outcome.message,
+      },
+      uuid,
+      stop,
+    );
+    const riders = new Map<string, PassengerOutcome>();
+    for (const riderUuid of riderUuids) {
+      riders.set(
+        riderUuid,
+        (await this.isStandingAt(riderUuid, stop)) ? 'ok' : 'too_far',
+      );
+    }
+    return { riders, confirmedByPosition: true };
+  }
+
+  // A guest row is the rider's own record of a trip somebody else paid for: charged 0, no ledger
+  // row, never seals a Bonotaxi box. `fullFare` keeps the trip's fare so the receipt can show it.
+  private async recordGuests(
+    riderUuids: string[],
+    stop: TaxiStop,
+    fare: ReturnType<typeof quoteFare>,
+  ): Promise<void> {
+    for (const riderUuid of riderUuids) {
+      try {
+        await this.tripsRepository.insert({
+          uuid: riderUuid,
+          stopId: stop.id,
+          distance: Math.round(fare.distance),
+          fullFare: fare.base,
+          charged: 0,
+          kind: 'guest',
+          riders: 0,
+          transactionId: null,
+        });
+      } catch (error: any) {
+        this.logger.error(
+          `Taxi: unrecorded guest trip: ${riderUuid} arrived at '${stop.id}' as a guest but the ` +
+            `row could not be written (${error.message}).`,
+        );
+      }
+    }
   }
 
   // The player has already arrived and the money (if any) already moved, so a failure to write
@@ -219,13 +361,14 @@ export class TaxiService {
         fullFare: fare.base,
         charged: fare.total,
         kind,
+        riders: fare.riders,
         transactionId,
       });
     } catch (error: any) {
       this.logger.error(
         `Taxi: unrecorded trip: ${uuid} travelled to '${stop.id}' (charged ${fare.total}, ` +
-          `kind ${kind}, transactionId ${transactionId ?? 'none'}) but the trip row could not ` +
-          `be written (${error.message}).`,
+          `kind ${kind}, riders ${fare.riders}, transactionId ${transactionId ?? 'none'}) but ` +
+          `the trip row could not be written (${error.message}).`,
       );
       return null;
     }

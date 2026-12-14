@@ -15,8 +15,9 @@ import { starBankTransactions } from './SmartRotomStarBank';
 
 // How a trip was paid for. `paid` seals a Bonotaxi box, `free` is the tenth trip the card
 // covers, `legacy` is a ledger trip backfilled from before this table existed (history only:
-// it never seals a box).
-export const TAXI_TRIP_KINDS = ['paid', 'free', 'legacy'] as const;
+// it never seals a box), `guest` is the row of a rider taken along on somebody else's group
+// trip (charged 0, never seals a box).
+export const TAXI_TRIP_KINDS = ['paid', 'free', 'legacy', 'guest'] as const;
 
 // One row per Taxi trip. The StarBank ledger stays the truth for money; this table is what a
 // trip IS (where, how far, what it would have cost, what was charged), because a free trip has
@@ -31,6 +32,8 @@ export const rotomTaxiTrips = mysqlTable(
     fullFare: int('full_fare').notNull().default(0),
     charged: int('charged').notNull().default(0),
     kind: mysqlEnum('kind', TAXI_TRIP_KINDS).notNull(),
+    // Riders who ARRIVED with the caller on a group trip; 0 on a solo trip and on guest rows.
+    riders: int('riders').notNull().default(0),
     // NULL when the trip cost nothing (no ledger transfer). Unique so the backfill can be
     // re-run: INSERT IGNORE skips every ledger row already recorded.
     transactionId: int('transaction_id').default(sql`NULL`),

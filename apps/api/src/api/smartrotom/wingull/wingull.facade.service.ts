@@ -9,6 +9,8 @@ import { UpdateBattleTeamDto } from './dto/battle-team.dto';
 import { TaxiStop } from './entities/taxi-stop.entity';
 import { PlayerPosition } from './entities/player-position.entity';
 import { TeleportOutcome } from './entities/teleport-outcome.entity';
+import { NearbyOutcome } from './entities/nearby-player.entity';
+import { GroupTeleportOutcome } from './entities/group-teleport-outcome.entity';
 import { PokemonW } from './entities/pokemon-w.entity';
 import { PlayerStats } from './entities/player-stats.entity';
 import { PlotOwnerKind } from './repositories/interfaces/wingull-world.repository.interface';
@@ -405,6 +407,24 @@ export class WingullFacadeService {
   // decides whether it means "charge nothing" or "check whether it happened anyway".
   async teleportPlayer(id: string, uuid: string): Promise<TeleportOutcome> {
     return this.wingullTransportService.teleportPlayer(id, uuid);
+  }
+
+  async getNearbyPlayers(uuid: string, radius: number): Promise<NearbyOutcome> {
+    return this.wingullTransportService.getNearbyPlayers(uuid, radius);
+  }
+
+  async teleportGroup(
+    stopId: string,
+    driver: string,
+    passengers: string[],
+    radius: number,
+  ): Promise<GroupTeleportOutcome> {
+    return this.wingullTransportService.teleportGroup(
+      stopId,
+      driver,
+      passengers,
+      radius,
+    );
   }
 
   async getPlayersOwnedRegions(uuid: string): Promise<

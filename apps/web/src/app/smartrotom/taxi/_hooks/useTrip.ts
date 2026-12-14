@@ -16,8 +16,9 @@ const BLUR_CHECK_MS = 150
 /**
  * The life of one trip: idle → (armed) → travelling → receipt | rejected.
  *
- * Paying takes two presses (`_utils/arm.ts`). The mutation sends only the stop — the server
- * prices the trip from the player's live position — and the receipt shows what it CHARGED,
+ * Paying takes two presses (`_utils/arm.ts`). The mutation sends the stop and the riders who
+ * accepted — the server prices the trip from the player's live position and counts only the
+ * riders who really arrive — and the receipt shows what it CHARGED,
  * with the new balance read back from the server rather than computed here.
  */
 export function useTrip(uuid?: string) {
@@ -61,10 +62,10 @@ export function useTrip(uuid?: string) {
   }
 
   const settle = useCallback(
-    async (stopId: string) => {
+    async (stopId: string, riders: string[]) => {
       setPhaseBoth("travelling")
       try {
-        const res = await take.mutateAsync({ stopId })
+        const res = await take.mutateAsync({ stopId, riders })
         // Read the balance back before showing it: the receipt must say what the server
         // has, not what the page thinks it has.
         await Promise.all([
@@ -82,6 +83,8 @@ export function useTrip(uuid?: string) {
           tripId: res.tripId,
           kind: res.kind === "free" ? "free" : "paid",
           sealedBox: res.kind === "free" ? null : sealedNow,
+          riders: res.riders,
+          leftBehind: res.leftBehind,
           at: Date.now(),
           balanceAfter: qc.getQueryData<number>(taxiKeys.balance(uuid)) ?? null,
         })
@@ -97,12 +100,12 @@ export function useTrip(uuid?: string) {
 
   /** A press on the pay button. `viaKeyboard` is `event.detail === 0` at the call site. */
   const press = useCallback(
-    (stopId: string, viaKeyboard: boolean) => {
+    (stopId: string, viaKeyboard: boolean, riders: string[] = []) => {
       if (phaseRef.current !== "idle") return
       const next = dispatch({ type: "press", viaKeyboard, now: Date.now() })
       clearArmTimer()
       if (next.fire) {
-        void settle(stopId)
+        void settle(stopId, riders)
       } else if (next.armed && !next.viaKeyboard) {
         armTimer.current = setTimeout(() => dispatch({ type: "timeout" }), ARM_WINDOW_MS)
       }

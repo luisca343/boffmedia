@@ -151,7 +151,9 @@
         "operation": "Transaction no.",
         "newBalance": "New balance",
         "bonotaxi": "Bonotaxi · free trip",
-        "tripNo": "Trip no."
+        "tripNo": "Trip no.",
+        "riders": "Riders · {n} × {pct}%",
+        "ridersCount": "Riders"
       },
       "meter": {
         "estimate": "Estimate",
@@ -168,7 +170,10 @@
         "dungeon": "You cannot travel now",
         "locating": "Waiting for your position",
         "free": "Travel free",
-        "confirmFree": "Confirm · Free"
+        "confirmFree": "Confirm · Free",
+        "waiting": "Waiting for {name}…",
+        "pricing": "Working out the fare…",
+        "goGroup": "Travel with {n} · {total}"
       },
       "hintGo": "You are only charged if you arrive.",
       "hintArmedKeyboard": "Press again to pay. Leave the button to cancel.",
@@ -196,7 +201,42 @@
         "seals": "This trip stamps box {n} of 9 on your Bonotaxi.",
         "covers": "Your Bonotaxi covers this trip (up to {cap}).",
         "receiptUsed": "Bonotaxi used. Your card starts again.",
-        "receiptSealed": "Bonotaxi: box {n} of 9 stamped."
+        "receiptSealed": "Bonotaxi: box {n} of 9 stamped.",
+        "guest": "Guest trips do not stamp your Bonotaxi."
+      },
+      "avisoLeft": "Did not board: {names}",
+      "avisoLeftBody": "You are not charged for them.",
+      "avisoShortBodyGroup": "Remove a rider, top up in Starbank or pick a stop within your reach.",
+      "hintWaiting": "You can pay once they answer.",
+      "hintPricing": "Counting the riders.",
+      "sealGuest": "Guest",
+      "group": {
+        "title": "Riders",
+        "sub": "Near you",
+        "far": "{n} b away · too far",
+        "near": "{n} b from you",
+        "aboard": "On board",
+        "pending": "Waiting for an answer…",
+        "declined": "Said no",
+        "invite": "Invite",
+        "remove": "Remove",
+        "inviteAria": "Invite {name}",
+        "removeAria": "Remove {name}"
+      },
+      "invite": {
+        "kicker": "You are invited",
+        "title": "{caller} is taking you to {stop}",
+        "sub": "{caller} pays · expires in 30 s",
+        "subWaiting": "Waiting for {caller}",
+        "subDone": "{caller} took you",
+        "waitingBody": "{caller} pays for the trip and you leave with them as soon as they confirm. Stay close.",
+        "fare": "Trip fare ({caller} pays)",
+        "share": "Your share",
+        "board": "Get in",
+        "decline": "No, thanks",
+        "leftTitle": "You were left behind",
+        "leftFar": "You were too far from {caller} when the taxi left.",
+        "leftOther": "The taxi left but could not take you. {caller} does not pay for you."
       }
     },
     "announce": {
@@ -204,7 +244,12 @@
       "arrived": "You have arrived at {stop}. Charged {charged}.",
       "arrivedWithBalance": "You have arrived at {stop}. Charged {charged}. Balance: {balance}.",
       "rejected": "Trip not made. {title}. You have not been charged.",
-      "armed": "Confirm · {total}. {hint}"
+      "armed": "Confirm · {total}. {hint}",
+      "waiting": "Waiting for {name}. You can pay once they answer.",
+      "guestArrived": "You arrived at {stop} with {caller}. Your share: 0 ¥.",
+      "guestLeft": "{caller}'s taxi left without you. You were not charged.",
+      "aboard": "You are aboard. Waiting for {caller} to pay.",
+      "invited": "{caller} invites you to {stop}."
     },
     "errors": {
       "playerOffline": {
@@ -291,7 +336,9 @@
         "detail": "Transaction no. {op} · {dist} b",
         "when": "{relative} · {absolute}",
         "free": "Free",
-        "detailTrip": "Trip no. {id} · {dist} b"
+        "detailTrip": "Trip no. {id} · {dist} b",
+        "withRiders": "{name} · +{n, plural, one {# rider} other {# riders}}",
+        "guest": "Guest"
       },
       "receipt": {
         "kicker": "Receipt",
@@ -302,7 +349,9 @@
         "operation": "Transaction no.",
         "repeat": "Repeat trip",
         "bonotaxi": "Bonotaxi · free trip",
-        "tripNo": "Trip no."
+        "tripNo": "Trip no.",
+        "riders": "Riders · {n} × {pct}%",
+        "guest": "You were invited"
       },
       "side": "Receipt and visited stops",
       "visited": {

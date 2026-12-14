@@ -16,6 +16,7 @@ import { PeopleRepository } from '../gobierno/_shared/people.repository';
 import { TaxiController } from './taxi.controller';
 import { TaxiService } from './taxi.service';
 import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
+import { TaxiInvitationsService } from './services/taxi-invitations.service';
 
 @Module({
   imports: [LoggerModule, ResponseModule, DrizzleModule, WingullModule],
@@ -42,6 +43,7 @@ import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
     AuditoriaService,
 
     TaxiTripsRepository,
+    TaxiInvitationsService,
     TaxiService,
   ],
   exports: [TaxiService],

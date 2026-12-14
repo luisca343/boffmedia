@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Query,
   Req,
@@ -28,10 +31,19 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
-import { AdminTeleportDto, QuoteQueryDto, TakeTripDto } from './dto/taxi.dto';
+import {
+  AdminTeleportDto,
+  CreateInvitationDto,
+  QuoteQueryDto,
+  RespondInvitationDto,
+  TakeTripDto,
+} from './dto/taxi.dto';
+import { TaxiInvitationsService } from './services/taxi-invitations.service';
 import {
   MyTaxiTrips,
   TaxiConfig,
+  TaxiInvitation,
+  TaxiNearby,
   TaxiQuote,
   TaxiStatus,
   TripResult,
@@ -43,6 +55,7 @@ export class TaxiController {
   constructor(
     private readonly logger: Logger,
     private readonly taxiService: TaxiService,
+    private readonly invitations: TaxiInvitationsService,
   ) {}
 
   @Get('config')
@@ -119,6 +132,90 @@ export class TaxiController {
     return this.taxiService.listMyTrips(uuid);
   }
 
+  @Get('nearby')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Players standing near the caller, for the Acompañantes block',
+    description:
+      'Read from the game server. `available: false` means the game server does not offer it ' +
+      '(older mod), so the web hides group trips. Nobody is named by uuid: only the ' +
+      "session's own surroundings are read.",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: TaxiNearby })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description: 'The player is not online.',
+  })
+  async nearby(@CurrentMcUuid() uuid: string): Promise<TaxiNearby> {
+    return this.invitations.nearby(uuid);
+  }
+
+  @Post('invitations')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Invite a nearby player to ride along',
+    description:
+      "The rider must be within the invite radius by the game server's own reading. The " +
+      "invitation lasts 30 s, is delivered to the rider's open Taxi and as one game whisper.",
+  })
+  @ApiBody({ type: CreateInvitationDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: TaxiInvitation })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'The player is too far, or already has an invitation.',
+  })
+  async invite(
+    @CurrentMcUuid() uuid: string,
+    @Body() dto: CreateInvitationDto,
+  ): Promise<TaxiInvitation> {
+    return this.invitations.create(uuid, dto.riderUuid, dto.stopId);
+  }
+
+  @Get('invitations/me')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Invitations the caller sent or received',
+    description:
+      'Polled by the open Taxi page. Pending ones lapse after 30 s; finished ones stay readable ' +
+      'for a minute so the rider can see their receipt.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [TaxiInvitation] })
+  async myInvitations(
+    @CurrentMcUuid() uuid: string,
+  ): Promise<TaxiInvitation[]> {
+    return this.invitations.listFor(uuid);
+  }
+
+  @Post('invitations/:id/respond')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Accept or decline an invitation (the rider only)' })
+  @ApiBody({ type: RespondInvitationDto })
+  @ApiResponse({ status: HttpStatus.OK, type: TaxiInvitation })
+  @ApiResponse({
+    status: HttpStatus.GONE,
+    description: 'Expired, withdrawn, already answered or unknown.',
+  })
+  async respond(
+    @CurrentMcUuid() uuid: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RespondInvitationDto,
+  ): Promise<TaxiInvitation> {
+    return this.invitations.respond(id, uuid, dto.accept);
+  }
+
+  @Delete('invitations/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Withdraw an invitation (the caller only)' })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT })
+  async withdraw(
+    @CurrentMcUuid() uuid: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    this.invitations.withdraw(id, uuid);
+  }
+
   @Post('trip')
   @Public()
   @UseGuards(GameOrUserAuthGuard)
@@ -161,7 +258,7 @@ export class TaxiController {
       throw new UnauthorizedException('A passenger uuid is required');
     }
     this.logger.log(`Taxi: ${uuid} is travelling to '${dto.stopId}'`);
-    return this.taxiService.takeTrip(dto.stopId, uuid);
+    return this.taxiService.takeTrip(dto.stopId, uuid, dto.riders);
   }
 
   @Post('admin/teleport')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { TaxiTripView } from "@boffmedia/shared"
-import { absoluteDate, bonotaxiDiscount, isFreeRide, miniProjection, missingStops, recentStopIds, relativeDate, stats, visitedIds } from "./history"
+import { absoluteDate, bonotaxiDiscount, isFreeRide, isGuest, miniProjection, missingStops, recentStopIds, relativeDate, ridersPercent, ridersSurcharge, stats, visitedIds } from "./history"
 
 // `kind` is a generated enum, so a plain object is cast rather than built from its members.
 const trip = (id: number, stopId: string, charged: number, distance: number, createdAt: string): TaxiTripView =>
@@ -13,6 +13,7 @@ const trip = (id: number, stopId: string, charged: number, distance: number, cre
     createdAt,
     fullFare: charged,
     kind: "paid",
+    riders: 0,
   }) as unknown as TaxiTripView
 
 // Newest first, as the endpoint returns them.
@@ -160,5 +161,33 @@ describe("Bonotaxi trips", () => {
 
   it("the readout counts what was actually charged, free trips included", () => {
     expect(stats([free(0, 250), free(100, 1600), ...TRIPS], STOPS).spent).toBe(100 + 140 + 400 + 220 + 900)
+  })
+})
+
+describe("group trips", () => {
+  const group = (kind: "paid" | "free" | "guest", fullFare: number, charged: number, riders: number): TaxiTripView =>
+    ({ ...trip(20, "spawn", charged, 300, "2026-12-08T12:00:00.000Z"), kind, fullFare, riders }) as unknown as TaxiTripView
+
+  it("a paid group trip's riders share is what was charged over the base", () => {
+    const t = group("paid", 250, 250 + 2 * 150, 2)
+    expect(ridersSurcharge(t)).toBe(300)
+    expect(ridersPercent(t)).toBe(60)
+  })
+
+  it("a free group trip still charged the riders: the discount is the base up to the card's cap", () => {
+    const t = group("free", 250, 2 * 150, 2)
+    expect(bonotaxiDiscount(t, 1500)).toBe(250)
+    expect(ridersSurcharge(t, 1500)).toBe(300)
+  })
+
+  it("a solo trip and a guest trip have no riders share", () => {
+    expect(ridersSurcharge(group("paid", 250, 250, 0))).toBe(0)
+    expect(ridersSurcharge(group("guest", 250, 0, 0))).toBe(0)
+    expect(ridersPercent(group("paid", 250, 250, 0))).toBe(0)
+  })
+
+  it("tells a guest trip apart", () => {
+    expect(isGuest(group("guest", 250, 0, 0))).toBe(true)
+    expect(isGuest(group("paid", 250, 250, 0))).toBe(false)
   })
 })
