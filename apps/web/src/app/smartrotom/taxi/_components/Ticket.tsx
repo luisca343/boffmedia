@@ -200,7 +200,7 @@ export function Ticket({ model, isFavorite, desglose, ...on }: TicketProps) {
             </div>
           ) : null}
           {aviso ? (
-            <div className={cn("tx-tk-aviso", aviso.tone === "bad" && "tx-bad", aviso.tone === "ok" && "tx-ok")} role="status">
+            <div className={cn("tx-tk-aviso", aviso.tone === "bad" && "tx-bad", aviso.tone === "ok" && "tx-ok")}>
               <b>
                 <Icon name="alert" size={16} />
                 {say(aviso.title)}

@@ -5,8 +5,10 @@ import {
   frame,
   gridCell,
   pan,
+  placeMap,
   placePins,
   project,
+  regionLabel,
   reachLabel,
   ringRadii,
   ringStep,
@@ -132,5 +134,56 @@ describe("placePins", () => {
         expect(apartX >= 26 || apartY >= 10).toBe(true)
       }
     }
+  })
+})
+
+describe("placeMap labels", () => {
+  const v = { cx: 0, cz: 0, s: 0.2 }
+  const plate = (p: { ox: number; oy: number }) => ({ x0: p.ox - 23, x1: p.ox + 23, y0: p.oy - 12, y1: p.oy + 12 })
+  const hits = (a: { x0: number; x1: number; y0: number; y1: number }, b: { x0: number; x1: number; y0: number; y1: number }) =>
+    a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+
+  it("never lets a name label cover another stop's code", () => {
+    // Three stops on one line, 40 px apart: a label opening right would sit on the next code.
+    const stops = [
+      { id: "a", x: 0, z: 0, name: "Puerto Wingull" },
+      { id: "b", x: 200, z: 0, name: "Mercado Bidkea" },
+      { id: "c", x: 400, z: 0, name: "Faro Este" },
+    ]
+    const { pins } = placeMap(stops, v, size, { ox: 9999, oy: 9999 })
+    const labelled = pins.filter((p) => p.side)
+    for (const p of labelled) {
+      const w = Math.ceil((stops.find((s) => s.id === p.id)!.name!.length) * 7.5) + 16
+      const box =
+        p.side === "right"
+          ? { x0: p.ox + 29, x1: p.ox + 29 + w, y0: p.oy - 11, y1: p.oy + 11 }
+          : { x0: p.ox - 29 - w, x1: p.ox - 29, y0: p.oy - 11, y1: p.oy + 11 }
+      for (const q of pins.filter((o) => o.id !== p.id)) expect(hits(box, plate(q))).toBe(false)
+    }
+  })
+
+  it("leaves a name out when neither side is clear", () => {
+    // Codes 8 px either side of the selected stop's name, so both sides of its label are taken.
+    const stops = [
+      { id: "x", x: 0, z: 0, name: "Cumbre" },
+      { id: "l", x: -195, z: 0 },
+      { id: "r", x: 195, z: 0 },
+    ]
+    const { pins } = placeMap(stops, v, size, { ox: 9999, oy: 9999 }, "x")
+    expect(pins.find((p) => p.id === "x")!.side).toBe(null)
+    expect(pins.find((p) => p.id === "r")!.side).not.toBe(null)
+  })
+
+  it("lifts the scale bar a row when a pin sits in its corner", () => {
+    const corner = { id: "c", x: (-size.w / 2 + 40) / v.s, z: (size.h / 2 - 30) / v.s }
+    expect(placeMap([corner], v, size, { ox: 9999, oy: 9999 }).scaleRow).toBeGreaterThan(0)
+    expect(placeMap([{ id: "m", x: 0, z: 0 }], v, size, { ox: 9999, oy: 9999 }).scaleRow).toBe(0)
+  })
+
+  it("drops a region label under a stop's code", () => {
+    const pts = [{ x: -100, z: -100 }, { x: 100, z: -100 }, { x: 100, z: 0 }, { x: -100, z: 0 }]
+    const free = regionLabel(pts, v, size, [], "Ciudad Teras")
+    expect(free).not.toBe(null)
+    expect(regionLabel(pts, v, size, [free!], "Ciudad Teras")).toBe(null)
   })
 })

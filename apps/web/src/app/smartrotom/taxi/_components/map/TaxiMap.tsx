@@ -14,8 +14,9 @@ import {
   circlePath,
   frame,
   gridCell,
+  SCALE_ROW_PX,
   pan,
-  placePins,
+  placeMap,
   project,
   reachLabel,
   regionLabel,
@@ -152,11 +153,13 @@ export function TaxiMap(props: TaxiMapProps) {
 
   // ── pins ────────────────────────────────────────────────────────────────
   const playerOffset = origin ? project(origin, v) : { ox: 0, oy: 0 }
-  const placed = useMemo(
-    () => placePins(stops, v, size, origin ? project(origin, v) : { ox: 9999, oy: 9999 }),
-    [stops, v, size, origin],
+  const placedMap = useMemo(
+    () => placeMap(stops, v, size, origin ? project(origin, v) : { ox: 9999, oy: 9999 }, selectedId),
+    [stops, v, size, origin, selectedId],
   )
-  const taken: Offset[] = placed.filter((p) => !p.off)
+  const placed = placedMap.pins
+  // Labels that sit on a plate or an edge arrow move on: every pin counts, on screen or pinned to the edge.
+  const taken: Offset[] = placed
   const byId = new Map(stops.map((s) => [s.id, s] as const))
 
   // ── rings, reach, route ───────────────────────────────────────────────────
@@ -192,7 +195,7 @@ export function TaxiMap(props: TaxiMapProps) {
     }
   }
 
-  const regLabels = ready && v.s >= 0.075 ? regionNames.map((r) => ({ name: r.name, at: regionLabel(r.points, v, size) })).filter((r) => r.at) : []
+  const regLabels = ready && v.s >= 0.075 ? regionNames.map((r) => ({ name: r.name, at: regionLabel(r.points, v, size, taken, r.name) })).filter((r) => r.at) : []
   const grid = gridCell(v, size)
   const bar = scaleBar(v.s)
   const hw = size.w / 2 - 30
@@ -311,7 +314,7 @@ export function TaxiMap(props: TaxiMapProps) {
                 aria-hidden="true"
                 className={cn(
                   "tx-pin",
-                  p.ox > size.w * 0.16 && "tx-izq",
+                  p.side === "left" && "tx-izq",
                   on && "tx-on tx-show",
                   p.off && "tx-fuera",
                   s.unaffordable && "tx-cara",
@@ -329,7 +332,7 @@ export function TaxiMap(props: TaxiMapProps) {
                   </span>
                 ) : null}
                 <span className="tx-pin-code">{s.code}</span>
-                <span className="tx-pin-name">{s.name}</span>
+                {p.side ? <span className="tx-pin-name">{s.name}</span> : null}
                 {layers.events && !p.off && s.event ? (
                   <span className="tx-pin-ev">
                     <Icon name="flag" size={10} />
@@ -392,7 +395,7 @@ export function TaxiMap(props: TaxiMapProps) {
         </div>
       ) : null}
 
-      <div className="tx-map-scale" aria-hidden="true">
+      <div className="tx-map-scale" style={{ bottom: 12 + placedMap.scaleRow * SCALE_ROW_PX }} aria-hidden="true">
         <i style={{ width: `${bar.px}px` }} />
         <span>{t("scale", { blocks: props.formatNumber(bar.blocks) })}</span>
       </div>
