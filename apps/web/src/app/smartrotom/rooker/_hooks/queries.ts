@@ -528,6 +528,16 @@ export function useBookmark() {
 }
 
 /**
+ * Foto: sends one image to the Rooker upload route and answers `{ url }`. Nothing is cached or
+ * invalidated: the file only matters once a trino names it as `mediaUrl`.
+ */
+export function useUploadPhoto() {
+  return useMutation({
+    mutationFn: (image: File) => RookerService.uploadPhoto(image),
+  })
+}
+
+/**
  * A new trino goes to the top of the nido's first page when it belongs there (the "Todo
  * el nido" tab, in the chip that matches its kind), so the author sees it land without a
  * refetch. Everything else it touches — a reply moves its parent's counter, a top-level

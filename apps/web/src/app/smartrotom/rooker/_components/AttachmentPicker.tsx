@@ -21,7 +21,8 @@ const CAPTURE_WINDOW = 200
 /** The registry rows now carry their row id (the capture a trino attaches is addressed by it). */
 type RegistryRow = Registry & { id?: number }
 
-export type PickerKind = DraftAttachment["kind"]
+/** The attachments picked from the reader's own records; Foto and Lugar are made, not picked. */
+export type PickerKind = Extract<DraftAttachment, { kind: "capture" | "battle" }>["kind"]
 
 function usePickerCaptures(uuid: string | null) {
   const t = useTranslations("rooker")

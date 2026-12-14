@@ -4,15 +4,19 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { ApiErrorCode } from "@boffmedia/shared/error-codes"
 import { apiErrorCodeFrom, userMessageFrom } from "@/services/boffAPI"
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
+import { readPlayerPosition, takeScreenshot } from "@/services/mcef/mcefApi"
 import { cn } from "@/lib/utils"
 import { Avatar, Button, CharRing, Icon, Input, MAX_CHARS, PokeBall, Textarea, toast } from "./ui"
 import { AttachmentPicker, type PickerKind } from "./AttachmentPicker"
 import { MentionAutocomplete } from "./MentionAutocomplete"
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
+import { MediaCard } from "./cards/MediaCard"
+import { PlaceCard } from "./cards/PlaceCard"
 import { PollCard } from "./cards/PollCard"
 import { QuoteCard } from "./cards/QuoteCard"
-import { useCreatePost, useHeldInstitutions, useMe, useOwnBan, usePost } from "../_hooks/queries"
+import { useCreatePost, useHeldInstitutions, useMe, useOwnBan, usePost, useUploadPhoto } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
 import {
   hasDraft,
@@ -21,6 +25,8 @@ import {
   type DraftPoll,
 } from "../_stores/composeStore"
 import { usePaneStore } from "../_stores/paneStore"
+import { checkPhotoFile, downscaleToJpeg } from "../_utils/photo"
+import { PLACE_NAME_MAX, blockCoords, type RookerPlace } from "../_utils/place"
 import type { RookerInstitution } from "../_types"
 
 /** The trino being answered, above the draft, so a reply is never written blind. */
@@ -190,13 +196,227 @@ function PollEditor({
 }
 
 /**
+ * Foto. In the game the picture is a screenshot without the interface (`takeScreenshot`),
+ * downscaled to at most 1920 wide and uploaded straight away; outside the game a file from the
+ * device, held to the same formats and size. Either way the preview is the uploaded image, so
+ * what the reader sees is what will be published.
+ *
+ * The two controls and the status line below them keep their place whatever happens: the
+ * capture button is disabled outside the game and says why in the status line, instead of
+ * disappearing, and the line reserves its height so an error or «Subiendo…» never pushes the
+ * controls away.
+ */
+function PhotoPanel({ onDone }: { onDone: (url: string) => void }) {
+  const t = useTranslations("rooker")
+  const inGame = useIsMinecraft()
+  const upload = useUploadPhoto()
+  const [stage, setStage] = useState<"idle" | "capturing" | "uploading">("idle")
+  // Closing the panel mid-upload abandons the photo: a late answer must not attach it over
+  // whatever the player chose meanwhile.
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  const [error, setError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const busy = stage !== "idle"
+
+  const send = async (file: File) => {
+    setStage("uploading")
+    try {
+      const { url } = await upload.mutateAsync(file)
+      if (alive.current) onDone(url)
+    } catch (err) {
+      setError(userMessageFrom(err, t("compose.photo.errUpload")))
+      setStage("idle")
+    }
+  }
+
+  const capture = async () => {
+    setError(null)
+    setStage("capturing")
+    try {
+      const shot = await takeScreenshot({ includeUI: false, format: "png", quality: 90 })
+      if (!shot.success || !shot.image) {
+        setError(t("compose.photo.errCapture"))
+        setStage("idle")
+        return
+      }
+      await send(await downscaleToJpeg(shot.image))
+    } catch {
+      setError(t("compose.photo.errCapture"))
+      setStage("idle")
+    }
+  }
+
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    const problem = checkPhotoFile(file)
+    if (problem) {
+      setError(problem === "type" ? t("compose.photo.errType") : t("compose.photo.errSize"))
+      return
+    }
+    setError(null)
+    void send(file)
+  }
+
+  const status = error
+    ? error
+    : stage === "capturing"
+      ? t("compose.photo.capturing")
+      : stage === "uploading"
+        ? t("compose.photo.uploading")
+        : inGame
+          ? t("compose.photo.hint")
+          : `${t("compose.photo.captureInGameOnly")} ${t("compose.photo.hint")}`
+
+  return (
+    <div className="border-b border-rk-line px-rk-x py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="soft"
+          size="sm"
+          disabled={!inGame || busy}
+          loading={stage === "capturing"}
+          aria-describedby="rk-photo-status"
+          onClick={() => void capture()}
+        >
+          {t("compose.photo.capture")}
+        </Button>
+        {!inGame && (
+          <>
+            <Button
+              variant="neutral"
+              size="sm"
+              disabled={busy}
+              loading={stage === "uploading"}
+              aria-describedby="rk-photo-status"
+              onClick={() => fileInput.current?.click()}
+            >
+              {t("compose.photo.pick")}
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={onFile}
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+          </>
+        )}
+      </div>
+      <p
+        id="rk-photo-status"
+        role={error ? "alert" : "status"}
+        className={cn("mt-2 min-h-[2.5rem] text-[0.8125rem] leading-snug", error ? "text-rk-bad-ink" : "text-rk-fg-muted")}
+      >
+        {status}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Lugar. Reads where the player stands (`readPlayerPosition`, never the placeholder getter: a
+ * made-up position must not be stored) and keeps the block coordinates, the dimension and an
+ * optional name of up to 40 characters. Outside the game, or when the game does not answer
+ * (an old jar, no world loaded), the control is disabled and the reason is printed beside it;
+ * nothing is stored. The name box and the button keep their place in both states.
+ */
+function PlacePanel({ onDone }: { onDone: (place: RookerPlace) => void }) {
+  const t = useTranslations("rooker")
+  const inGame = useIsMinecraft()
+  const [name, setName] = useState("")
+  const [reading, setReading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const unavailable = !inGame || failed
+
+  const here = async () => {
+    setReading(true)
+    try {
+      const res = await readPlayerPosition()
+      const pos = res.data
+      if (
+        res.error ||
+        !pos ||
+        ![pos.x, pos.y, pos.z].every(Number.isFinite) ||
+        typeof pos.dimension !== "string" ||
+        pos.dimension === "" ||
+        pos.dimension.length > 64
+      ) {
+        setFailed(true)
+        return
+      }
+      const label = name.trim()
+      onDone({ ...(label ? { name: label } : {}), dimension: pos.dimension, ...blockCoords(pos) })
+    } catch {
+      setFailed(true)
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const status = failed
+    ? t("compose.place.readFailed")
+    : !inGame
+      ? t("compose.place.inGameOnly")
+      : reading
+        ? t("compose.place.reading")
+        : ""
+
+  return (
+    <div className="border-b border-rk-line px-rk-x py-3">
+      <label className="block text-[0.8125rem] font-semibold text-rk-fg-muted" htmlFor="rk-place-name">
+        {t("compose.place.nameLabel")}
+      </label>
+      <Input
+        id="rk-place-name"
+        value={name}
+        maxLength={PLACE_NAME_MAX}
+        onChange={(e) => setName(e.target.value)}
+        placeholder={t("compose.place.namePlaceholder")}
+        disabled={unavailable}
+        className="mt-1"
+      />
+      <div className="mt-3 flex items-center gap-3">
+        <p
+          id="rk-place-status"
+          role={failed ? "alert" : "status"}
+          className={cn("min-h-[2.5rem] min-w-0 flex-1 text-[0.8125rem] leading-snug", failed ? "text-rk-bad-ink" : "text-rk-fg-muted")}
+        >
+          {status}
+        </p>
+        <Button
+          variant="accent"
+          size="sm"
+          disabled={unavailable || reading}
+          loading={reading}
+          aria-describedby="rk-place-status"
+          onClick={() => void here()}
+        >
+          {t("compose.place.useHere")}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/**
  * Writing a trino, as the `compose` overlay of the reading pane (a full sheet when the
  * box is narrow). The words and the one attachment live in the compose store, so closing
  * the pane (or the connection dropping mid-publish) never loses them; they are cleared
  * only after a publish succeeds.
  *
  * An attachment is a capture or a battle picked from the reader's own records
- * (`AttachmentPicker`) or a poll written here; there is no pasted-URL field, so what a trino
+ * (`AttachmentPicker`), a Foto or a Lugar made here (the game's screenshot or position, or a file
+ * outside the game) or a poll written here; there is no pasted-URL field, so what a trino
  * shows is always something that exists. A trino carries one attachment: the others are held
  * (with the reason printed) while one is chosen. A quote (Citar) is not an attachment and sits
  * beside it. A failed publish says so next to the Reintentar button and
@@ -232,9 +452,24 @@ export function Composer() {
 
   const [picker, setPicker] = useState<PickerKind | null>(null)
   const [pollOpen, setPollOpen] = useState(false)
+  const [panel, setPanel] = useState<"photo" | "place" | null>(null)
   const [banned, setBanned] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const fieldWrap = useRef<HTMLDivElement>(null)
+  // The panel a toolbar button opens (Encuesta, Foto, Lugar, Captura, Combate) renders under the
+  // toolbar. At 854x432 that is below the fold, so the click looked like it did nothing: bring the
+  // opened panel into view, by the least scroll that shows it. Only when a panel opens from none:
+  // switching Foto to Lugar keeps the toolbar where the player is still aiming.
+  const openedPanel = useRef<HTMLDivElement>(null)
+  const opened = pollOpen ? "poll" : (panel ?? picker)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const before = wasOpen.current
+    wasOpen.current = opened !== null
+    if (!opened || before) return
+    const id = requestAnimationFrame(() => openedPanel.current?.scrollIntoView({ block: "nearest" }))
+    return () => cancelAnimationFrame(id)
+  }, [opened])
 
   useEffect(() => {
     fieldWrap.current?.querySelector("textarea")?.focus()
@@ -254,12 +489,14 @@ export function Composer() {
     create.mutate(
       {
         text: text.trim() || undefined,
-        type: attachment ? (attachment.kind === "capture" ? "capture" : "battle") : "text",
+        type: attachment?.kind === "capture" ? "capture" : attachment?.kind === "battle" ? "battle" : attachment?.kind === "photo" ? "media" : "text",
         parentId: replyTo?.id,
         quoteId: quote?.id,
         poll: poll ?? undefined,
         captureId: attachment?.kind === "capture" ? attachment.id : undefined,
         replayId: attachment?.kind === "battle" ? attachment.id : undefined,
+        mediaUrl: attachment?.kind === "photo" ? attachment.url : undefined,
+        place: attachment?.kind === "place" ? attachment.place : undefined,
         asInstitution: publishAs ?? undefined,
       },
       {
@@ -284,11 +521,23 @@ export function Composer() {
 
   const toggle = (kind: PickerKind) => {
     setPollOpen(false)
+    setPanel(null)
     setPicker((p) => (p === kind ? null : kind))
   }
   const togglePoll = () => {
     setPicker(null)
+    setPanel(null)
     setPollOpen((v) => !v)
+  }
+  const togglePanel = (kind: "photo" | "place") => {
+    setPicker(null)
+    setPollOpen(false)
+    setPanel((p) => (p === kind ? null : kind))
+  }
+  // Foto and Lugar are made on the spot: once made they are the draft's attachment and the panel closes.
+  const made = (a: DraftAttachment) => {
+    setAttachment(a)
+    setPanel(null)
   }
   const addPoll = (next: DraftPoll) => {
     setPoll(next)
@@ -371,6 +620,20 @@ export function Composer() {
           onClick={() => toggle("battle")}
         />
         <AttachBtn
+          icon={<Icon name="camera" size={17} />}
+          label={t("compose.attach.photo")}
+          on={panel === "photo" || attachment?.kind === "photo"}
+          disabled={poll !== null}
+          onClick={() => togglePanel("photo")}
+        />
+        <AttachBtn
+          icon={<Icon name="location" size={17} />}
+          label={t("compose.attach.place")}
+          on={panel === "place" || attachment?.kind === "place"}
+          disabled={poll !== null}
+          onClick={() => togglePanel("place")}
+        />
+        <AttachBtn
           icon={<Icon name="poll" size={17} />}
           label={t("compose.attach.poll")}
           on={pollOpen || poll !== null}
@@ -409,7 +672,15 @@ export function Composer() {
         </div>
       )}
 
-      {pollOpen && <PollEditor initial={poll} onAdd={addPoll} />}
+      {/* scroll-mb: the pinned footer (Trinar) covers the pane bottom, so stop above it. */}
+      <div ref={openedPanel} className="scroll-mb-[4.5rem]">
+        {pollOpen && <PollEditor initial={poll} onAdd={addPoll} />}
+        {panel === "photo" && <PhotoPanel onDone={(url) => made({ kind: "photo", url })} />}
+        {panel === "place" && <PlacePanel onDone={(place) => made({ kind: "place", place })} />}
+        {picker && (
+          <AttachmentPicker kind={picker} selectedId={attachment?.kind === picker ? attachment.id : null} onPick={pick} />
+        )}
+      </div>
 
       {poll && !pollOpen && (
         <div className="px-rk-x py-3">
@@ -427,9 +698,8 @@ export function Composer() {
         </div>
       )}
 
-      {picker && <AttachmentPicker kind={picker} selectedId={attachment?.kind === picker ? attachment.id : null} onPick={pick} />}
 
-      {attachment && !picker && (
+      {attachment && !picker && !panel && (
         <div className="px-rk-x py-3">
           <div className="relative">
             <AttachmentPreview attachment={attachment} />
@@ -501,6 +771,8 @@ function AttachmentPreview({ attachment }: { attachment: DraftAttachment }) {
       />
     )
   }
+  if (attachment.kind === "photo") return <MediaCard url={attachment.url} />
+  if (attachment.kind === "place") return <PlaceCard place={attachment.place} />
   if (!me) return null
   return (
     <BattleCard

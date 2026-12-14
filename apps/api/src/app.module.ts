@@ -273,6 +273,9 @@ export class AppModule implements NestModule {
           path: 'smartrotom/documents/furret/submissions',
           method: RequestMethod.POST,
         },
+        // Rooker Foto uploads are multipart too; same reason, and @RequireSession +
+        // ContentBanGuard own this route's auth.
+        { path: 'smartrotom/rooker/uploads', method: RequestMethod.POST },
         // Every write under gobierno/ and wigglypop/ now carries its own guard
         // (roles, or GameOrUserAuthGuard); a JWT caller sends no `server` field.
         { path: 'smartrotom/gobierno/{*path}', method: RequestMethod.POST },

@@ -10,10 +10,11 @@ import type { RookerPost, RookerQuote } from "../../_types"
 /** What the quoted trino carries besides its words, as a one-line chip (the quote never embeds a second card). */
 function carries(
   post: RookerPost,
-): { icon: IconName; key: "capture" | "battle" | "media" | "poll" } | null {
+): { icon: IconName; key: "capture" | "battle" | "media" | "place" | "poll" } | null {
   if (post.capture) return { icon: "star", key: "capture" }
   if (post.battle) return { icon: "swords", key: "battle" }
   if (post.mediaUrl) return { icon: "image", key: "media" }
+  if (post.place) return { icon: "location", key: "place" }
   if (post.poll) return { icon: "poll", key: "poll" }
   return null
 }

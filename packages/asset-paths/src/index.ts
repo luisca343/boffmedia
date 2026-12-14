@@ -46,6 +46,7 @@ export const ASSET = {
     mhwilds: '/uploads/mhwilds',
     starbank: '/uploads/starbank',
     furret: '/uploads/furret',
+    rooker: '/uploads/rooker',
   },
   jcef: '/jcef',
   blog: '/blog',

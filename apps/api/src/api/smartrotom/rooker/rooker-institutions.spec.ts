@@ -24,6 +24,8 @@ const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
 const { RookerSafetyService } =
   require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
+const { RookerPhotoStorageService } =
+  require('./services/rooker-photo-storage.service') as typeof import('./services/rooker-photo-storage.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const {
@@ -152,6 +154,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         { provide: RookerService, useValue: service },
         { provide: RookerTodayService, useValue: {} },
         { provide: RookerSafetyService, useValue: {} },
+        { provide: RookerPhotoStorageService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

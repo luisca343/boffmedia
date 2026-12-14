@@ -12,6 +12,7 @@ import { RookerNotificationRefsRepository } from './repositories/rooker-notifica
 import { RookerPollsRepository } from './repositories/rooker-polls.repository';
 import { RookerRepository } from './rooker.repository';
 import { RookerService } from './rooker.service';
+import { RookerPhotoStorageService } from './services/rooker-photo-storage.service';
 import { RookerNotifyService } from './services/rooker-notify.service';
 import { RookerPollsService } from './services/rooker-polls.service';
 import { RookerSafetyService } from './services/rooker-safety.service';
@@ -33,6 +34,7 @@ import { RookerTodayService } from './services/rooker-today.service';
     RookerPollsRepository,
     RookerService,
     RookerNotifyService,
+    RookerPhotoStorageService,
     RookerPollsService,
     RookerSafetyService,
     RookerTodayService,

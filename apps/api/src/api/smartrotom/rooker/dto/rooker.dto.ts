@@ -135,6 +135,44 @@ export class PollDto {
   duration: PollDuration;
 }
 
+/** The only place a trino's photo may live: what POST uploads hands back. */
+export const ROOKER_MEDIA_URL_RE =
+  /^\/uploads\/rooker\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+
+export class PlaceDto {
+  @ApiPropertyOptional({
+    maxLength: 40,
+    description: 'A name the player gives the place',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  name?: string;
+
+  @ApiProperty({ maxLength: 64, example: 'minecraft:overworld' })
+  @IsString()
+  @MaxLength(64)
+  dimension: string;
+
+  @ApiProperty({ minimum: -30000000, maximum: 30000000 })
+  @IsInt()
+  @Min(-30000000)
+  @Max(30000000)
+  x: number;
+
+  @ApiProperty({ minimum: -4096, maximum: 4096 })
+  @IsInt()
+  @Min(-4096)
+  @Max(4096)
+  y: number;
+
+  @ApiProperty({ minimum: -30000000, maximum: 30000000 })
+  @IsInt()
+  @Min(-30000000)
+  @Max(30000000)
+  z: number;
+}
+
 export class VoteDto extends BaseDto {
   @ApiProperty({
     minimum: 0,
@@ -170,11 +208,29 @@ export class CreatePostDto extends BaseDto {
   @IsInt()
   parentId?: number;
 
-  @ApiPropertyOptional({ maxLength: 512 })
+  @ApiPropertyOptional({
+    maxLength: 512,
+    example: '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.jpg',
+    description:
+      'A photo from POST posts upload: only paths under /uploads/rooker/ are accepted.',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(512)
+  @Matches(ROOKER_MEDIA_URL_RE, {
+    message: 'mediaUrl must be a path returned by the Rooker upload',
+  })
   mediaUrl?: string;
+
+  @ApiPropertyOptional({
+    type: PlaceDto,
+    description:
+      'Lugar: where the player stands, read from the game. Counts as the trino’s one attachment.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  place?: PlaceDto;
 
   @ApiPropertyOptional({ description: 'rotom_pokedex row id' })
   @IsOptional()

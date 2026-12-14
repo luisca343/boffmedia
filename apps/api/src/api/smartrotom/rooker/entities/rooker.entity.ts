@@ -105,6 +105,15 @@ export class RookerPostPollEntity {
   @ApiProperty({ example: false }) closed: boolean;
 }
 
+/**
+ * RookerPostEntity and RookerPostQuoteEntity refer to each other. A class-typed property emits
+ * `design:type` metadata that reads the class when the file loads, and RookerPostEntity is not
+ * initialised yet at that point (ReferenceError at boot). Typing `post` through this interface
+ * makes the metadata `Object`; Swagger still gets the real class from `type: () => …`.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface RookerQuotedPost extends RookerPostEntity {}
+
 export class RookerPostQuoteEntity {
   @ApiProperty({
     example: false,
@@ -117,7 +126,24 @@ export class RookerPostQuoteEntity {
     nullable: true,
     description: 'One level deep: this trino has quote null.',
   })
-  post: RookerPostEntity | null;
+  post: RookerQuotedPost | null;
+}
+
+export class RookerPostPlaceEntity {
+  @ApiPropertyOptional({ maxLength: 40, example: 'Mi casa' }) name?: string;
+  @ApiProperty({ maxLength: 64, example: 'minecraft:overworld' })
+  dimension: string;
+  @ApiProperty({ example: -120 }) x: number;
+  @ApiProperty({ example: 64 }) y: number;
+  @ApiProperty({ example: 310 }) z: number;
+}
+
+export class RookerUploadEntity {
+  @ApiProperty({
+    example: '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.jpg',
+    description: 'Send this as mediaUrl when creating the trino.',
+  })
+  url: string;
 }
 
 export class RookerPostEntity {
@@ -149,6 +175,9 @@ export class RookerPostEntity {
   battle: RookerPostBattleEntity | null;
 
   @ApiPropertyOptional({ nullable: true }) mediaUrl: string | null;
+
+  @ApiPropertyOptional({ type: RookerPostPlaceEntity, nullable: true })
+  place: RookerPostPlaceEntity | null;
 
   @ApiPropertyOptional({ type: RookerPostQuoteEntity, nullable: true })
   quote: RookerPostQuoteEntity | null;

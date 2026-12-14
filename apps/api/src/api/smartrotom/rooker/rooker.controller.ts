@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,10 +11,15 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiBody,
+  ApiConsumes,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -23,6 +29,11 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { RookerService } from './rooker.service';
 import { RookerTodayService } from './services/rooker-today.service';
 import { RookerSafetyService } from './services/rooker-safety.service';
+import { RookerPhotoStorageService } from './services/rooker-photo-storage.service';
+import {
+  FURRET_PHOTO_FIELD,
+  FURRET_PHOTO_UPLOAD,
+} from '../documents/furret-photo-upload';
 import {
   CurrentMcUuid,
   CurrentMcUuidOptional,
@@ -73,6 +84,7 @@ import {
   RookerTodayEntity,
   RookerThreadEntity,
   RookerTrendListEntity,
+  RookerUploadEntity,
 } from './entities/rooker.entity';
 
 @ApiTags('SmartRotom | Rooker')
@@ -87,6 +99,7 @@ export class RookerController {
     private readonly rookerService: RookerService,
     private readonly todayService: RookerTodayService,
     private readonly safetyService: RookerSafetyService,
+    private readonly photoStorage: RookerPhotoStorageService,
   ) {}
 
   // ==================== FEED ====================
@@ -521,6 +534,54 @@ export class RookerController {
   }
 
   // ==================== POSTS ====================
+
+  // Foto (SL10): the image is stored first and the trino then names it as mediaUrl. The file is
+  // checked by content (size, declared type, magic bytes) before anything is written; multer
+  // parses the body after MinecraftMiddleware, which is why this route is excluded there.
+  @RequireSession()
+  @UseGuards(ContentBanGuard)
+  @Post('uploads')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary:
+      'Upload a photo for a trino (Foto). Returns the path to send as mediaUrl.',
+    description: 'jpg, png or webp, max 8 MB, checked by content.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['image'],
+      properties: { image: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: RookerUploadEntity })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Missing image, unsupported or fake image.',
+  })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'MODERATION_CONTENT_BANNED',
+  })
+  @ApiResponse({
+    status: HttpStatus.PAYLOAD_TOO_LARGE,
+    description: 'Image over 8 MB.',
+  })
+  @UseInterceptors(FileInterceptor(FURRET_PHOTO_FIELD, FURRET_PHOTO_UPLOAD))
+  async uploadPhoto(
+    @UploadedFile() image?: Express.Multer.File,
+  ): Promise<RookerUploadEntity> {
+    if (!image) throw new BadRequestException('An image is required');
+    const check = this.photoStorage.inspect({
+      buffer: image.buffer,
+      mimetype: image.mimetype,
+    });
+    if (!check.ok) throw new BadRequestException(check.reason);
+    return { url: await this.photoStorage.save(check.extension, image.buffer) };
+  }
 
   // ContentBanGuard runs after the global JwtAuthGuard has filled req.user (the
   // guard reads it); it also covers replies, which are createPost with parentId.

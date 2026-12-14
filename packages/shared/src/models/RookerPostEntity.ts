@@ -6,6 +6,9 @@ import type { RookerPostAuthorEntity } from './RookerPostAuthorEntity';
 import type { RookerPostBattleEntity } from './RookerPostBattleEntity';
 import type { RookerPostCaptureEntity } from './RookerPostCaptureEntity';
 import type { RookerPostCountsEntity } from './RookerPostCountsEntity';
+import type { RookerPostPlaceEntity } from './RookerPostPlaceEntity';
+import type { RookerPostPollEntity } from './RookerPostPollEntity';
+import type { RookerPostQuoteEntity } from './RookerPostQuoteEntity';
 import type { RookerPostViewerStateEntity } from './RookerPostViewerStateEntity';
 export type RookerPostEntity = {
     id: number;
@@ -23,6 +26,9 @@ export type RookerPostEntity = {
     capture?: RookerPostCaptureEntity | null;
     battle?: RookerPostBattleEntity | null;
     mediaUrl?: string | null;
+    place?: RookerPostPlaceEntity | null;
+    quote?: RookerPostQuoteEntity | null;
+    poll?: RookerPostPollEntity | null;
     /**
      * Handle of the followee whose retrino surfaced this post in the "siguiendo" feed; null otherwise.
      */

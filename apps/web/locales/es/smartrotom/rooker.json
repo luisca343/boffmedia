@@ -110,7 +110,9 @@
         "battle": "Combate",
         "remove": "Quitar adjunto",
         "poll": "Encuesta",
-        "oneOnly": "Un trino lleva un solo adjunto: quita el actual para elegir otro."
+        "oneOnly": "Un trino lleva un solo adjunto: quita el actual para elegir otro.",
+        "photo": "Foto",
+        "place": "Lugar"
       },
       "draftSaved": "Borrador guardado",
       "publishAs": {
@@ -125,6 +127,26 @@
       },
       "poll": {
         "needsQuestion": "Escribe la pregunta de la encuesta en el trino."
+      },
+      "photo": {
+        "capture": "Capturar pantalla",
+        "pick": "Elegir archivo",
+        "capturing": "Capturando…",
+        "uploading": "Subiendo…",
+        "hint": "JPG, PNG o WebP, hasta 8 MB.",
+        "captureInGameOnly": "Capturar pantalla: solo dentro del juego.",
+        "errType": "Ese archivo no es una imagen JPG, PNG o WebP.",
+        "errSize": "La imagen pesa más de 8 MB.",
+        "errCapture": "No se pudo capturar la pantalla.",
+        "errUpload": "No se pudo subir la foto. Inténtalo de nuevo."
+      },
+      "place": {
+        "nameLabel": "Nombre del lugar (opcional)",
+        "namePlaceholder": "Mi base, la cueva…",
+        "useHere": "Mi posición actual",
+        "reading": "Leyendo posición…",
+        "inGameOnly": "Solo dentro del juego",
+        "readFailed": "No se pudo leer tu posición: solo funciona dentro del juego."
       }
     },
     "toast": {
@@ -167,7 +189,9 @@
         "on": "Has bloqueado a {name}.",
         "off": "Has desbloqueado a {name}."
       },
-      "relationFailed": "No se pudo completar la acción. Inténtalo de nuevo."
+      "relationFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
+      "coordsCopied": "Coordenadas copiadas.",
+      "coordsCopyFailed": "No se pudieron copiar las coordenadas."
     },
     "feed": {
       "tabs": {
@@ -444,7 +468,8 @@
         "capture": "Captura",
         "battle": "Combate",
         "media": "Imagen",
-        "poll": "Encuesta"
+        "poll": "Encuesta",
+        "place": "Lugar"
       }
     },
     "dexTile": {
@@ -469,6 +494,18 @@
       "media": {
         "unavailable": "La imagen ya no está disponible",
         "alt": "Adjunto del trino"
+      },
+      "place": {
+        "kicker": "Lugar",
+        "unnamed": "Lugar sin nombre",
+        "copy": "Copiar coordenadas",
+        "copyAria": "Copiar coordenadas {coords}",
+        "dimension": {
+          "overworld": "Overworld",
+          "nether": "Nether",
+          "end": "End",
+          "unknown": "Otra dimensión"
+        }
       }
     },
     "nav": {

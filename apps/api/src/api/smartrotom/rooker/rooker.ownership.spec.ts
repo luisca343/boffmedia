@@ -31,6 +31,8 @@ const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
 const { RookerSafetyService } =
   require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
+const { RookerPhotoStorageService } =
+  require('./services/rooker-photo-storage.service') as typeof import('./services/rooker-photo-storage.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { JwtStrategy } =
@@ -117,6 +119,7 @@ describe('RookerController — ownership', () => {
         // The same fake answers both services: the arguments it receives are the assertion.
         { provide: RookerTodayService, useValue: rooker },
         { provide: RookerSafetyService, useValue: rooker },
+        { provide: RookerPhotoStorageService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

@@ -3,9 +3,10 @@
 import type {
   RookerDisplayPrefs,
   RookerInstitution,
+  RookerPostPlace,
 } from '../../../../_db/schema/SmartRotomRooker';
 
-export type { RookerDisplayPrefs, RookerInstitution };
+export type { RookerDisplayPrefs, RookerInstitution, RookerPostPlace };
 
 export type RookerPostType = 'text' | 'media' | 'capture' | 'battle';
 export type RookerReactionType =
@@ -115,6 +116,8 @@ export interface PostView {
   capture: PostCapture | null;
   battle: PostBattle | null;
   mediaUrl: string | null;
+  /** Lugar: null when the trino carries no place. */
+  place: RookerPostPlace | null;
   /** Citar: null when the trino quotes nothing. */
   quote: PostQuote | null;
   /** Encuesta: null when the trino carries no poll. */

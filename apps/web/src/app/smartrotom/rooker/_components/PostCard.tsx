@@ -9,6 +9,7 @@ import { ActionBtn, AuthorLine, Avatar, Icon, ReactionControl, RichText, toast }
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
 import { MediaCard } from "./cards/MediaCard"
+import { PlaceCard } from "./cards/PlaceCard"
 import { PollCard } from "./cards/PollCard"
 import { QuoteCard } from "./cards/QuoteCard"
 import { PostMenu } from "./PostMenu"
@@ -175,6 +176,8 @@ export function PostCard({ post, last = false }: PostCardProps) {
     <BattleCard data={post.battle} author={post.author} />
   ) : post.mediaUrl ? (
     <MediaCard url={post.mediaUrl} />
+  ) : post.place ? (
+    <PlaceCard place={post.place} />
   ) : post.poll ? (
     <PollCard postId={post.id} poll={post.poll} />
   ) : null

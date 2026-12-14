@@ -748,6 +748,7 @@ export class RookerRepository {
             }
           : null,
         mediaUrl: p.mediaUrl ?? null,
+        place: p.place ?? null,
         quote: this.quoteOf(p.quoteId, withQuote, quoteMap, hiddenQuoted),
         poll: this.pollOf(p, pollMap.get(p.id), tallyMap, myVoteMap, viewer),
         retrinoBy: row.retrinoByUuid

@@ -38,6 +38,17 @@ export type RookerReactionType = (typeof ROOKER_REACTION_TYPES)[number];
 export const ROOKER_INSTITUTIONS = ['gobierno', 'liga'] as const;
 export type RookerInstitution = (typeof ROOKER_INSTITUTIONS)[number];
 
+// Lugar (SL10): where a player stood when they wrote the trino, as read from the game. The
+// dimension is the game's own id (minecraft:overworld, a modded one...), so it is free text up
+// to 64 characters and the web maps the ones it knows to a label.
+export interface RookerPostPlace {
+  name?: string;
+  dimension: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
 // Pantalla (SL8): the reader's four display preferences, kept on the account so they follow
 // the player across the game window, the desktop app and the phone. Values mirror the web's
 // RookerDisplay (apps/web .../rooker/_utils/display.ts); the DTO validates each one.
@@ -118,6 +129,9 @@ export const rookerPosts = mysqlTable(
     quoteId: int('quote_id'),
     pinned: boolean('pinned').notNull().default(false),
     mediaUrl: varchar('media_url', { length: 512 }),
+    // Lugar (SL10): NULL for every trino that does not carry one. Part of the trino's one
+    // attachment, so it is never set next to media, capture, battle or poll.
+    place: json('place').$type<RookerPostPlace>(),
     captureId: int('capture_id').references(() => pokedexRegistry.id, {
       onDelete: 'set null',
       onUpdate: 'cascade',

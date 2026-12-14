@@ -23,6 +23,7 @@ import {
   PostView,
   ProfileView,
   RookerInboxFilter,
+  RookerPostPlace,
   RookerPostType,
   RookerDisplayPrefs,
   RookerReactionType,
@@ -205,7 +206,13 @@ export class RookerService {
     dto: CreatePostDto,
     roles: readonly string[] = [],
   ): Promise<PostView> {
-    const type: RookerPostType = dto.type ?? 'text';
+    // A Foto (mediaUrl) is always a media trino: the one-attachment rule already refuses a photo
+    // next to a capture or a battle, so a client-sent type cannot relabel it.
+    const type: RookerPostType = dto.mediaUrl
+      ? 'media'
+      : dto.type && dto.type !== 'text'
+        ? dto.type
+        : 'text';
 
     // The role check lives HERE, not in the client: the web only hides the control.
     let authorUuid = dto.uuid;
@@ -231,10 +238,11 @@ export class RookerService {
       !dto.mediaUrl &&
       !dto.captureId &&
       !dto.replayId &&
-      !dto.quoteId
+      !dto.quoteId &&
+      !dto.place
     ) {
       throw new BadRequestException(
-        'A trino needs at least one of: text, mediaUrl, captureId, replayId, quoteId',
+        'A trino needs at least one of: text, mediaUrl, place, captureId, replayId, quoteId',
       );
     }
     if (dto.poll && !dto.text) {
@@ -243,10 +251,11 @@ export class RookerService {
       );
     }
 
-    // One attachment per trino: a photo, a capture, a battle or a poll (Foto and Lugar join
-    // in SL10). A quote is not an attachment and may sit next to one.
+    // One attachment per trino: a photo, a place, a capture, a battle or a poll. A quote is not
+    // an attachment and may sit next to one.
     const attachments = [
       dto.mediaUrl,
+      dto.place,
       dto.captureId,
       dto.replayId,
       dto.poll,
@@ -282,6 +291,7 @@ export class RookerService {
       type,
       parentId: dto.parentId ?? null,
       mediaUrl: dto.mediaUrl ?? null,
+      place: dto.place ? this.cleanPlace(dto.place) : null,
       captureId: dto.captureId ?? null,
       replayId: dto.replayId ?? null,
       quoteId: quote?.id ?? null,
@@ -314,6 +324,20 @@ export class RookerService {
       dto.uuid,
     );
     return views[0];
+  }
+
+  /** Stores only the five known fields, with a blank name dropped. */
+  private cleanPlace(
+    place: NonNullable<CreatePostDto['place']>,
+  ): RookerPostPlace {
+    const name = place.name?.trim();
+    return {
+      ...(name ? { name } : {}),
+      dimension: place.dimension,
+      x: place.x,
+      y: place.y,
+      z: place.z,
+    };
   }
 
   /**

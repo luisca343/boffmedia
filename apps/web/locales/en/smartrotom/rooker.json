@@ -110,7 +110,9 @@
         "battle": "Battle",
         "remove": "Remove attachment",
         "poll": "Poll",
-        "oneOnly": "A trino carries one attachment: remove the current one to pick another."
+        "oneOnly": "A trino carries one attachment: remove the current one to pick another.",
+        "photo": "Photo",
+        "place": "Place"
       },
       "draftSaved": "Draft saved",
       "publishAs": {
@@ -125,6 +127,26 @@
       },
       "poll": {
         "needsQuestion": "Write the poll question in the trino."
+      },
+      "photo": {
+        "capture": "Capture screen",
+        "pick": "Choose file",
+        "capturing": "Capturing…",
+        "uploading": "Uploading…",
+        "hint": "JPG, PNG or WebP, up to 8 MB.",
+        "captureInGameOnly": "Capture screen: only inside the game.",
+        "errType": "That file is not a JPG, PNG or WebP image.",
+        "errSize": "The image is larger than 8 MB.",
+        "errCapture": "Could not capture the screen.",
+        "errUpload": "Could not upload the photo. Try again."
+      },
+      "place": {
+        "nameLabel": "Place name (optional)",
+        "namePlaceholder": "My base, the cave…",
+        "useHere": "My current position",
+        "reading": "Reading position…",
+        "inGameOnly": "Only inside the game",
+        "readFailed": "Could not read your position: it only works inside the game."
       }
     },
     "toast": {
@@ -167,7 +189,9 @@
         "on": "You blocked {name}.",
         "off": "You unblocked {name}."
       },
-      "relationFailed": "That did not go through. Try again."
+      "relationFailed": "That did not go through. Try again.",
+      "coordsCopied": "Coordinates copied.",
+      "coordsCopyFailed": "Could not copy the coordinates."
     },
     "feed": {
       "tabs": {
@@ -444,7 +468,8 @@
         "capture": "Capture",
         "battle": "Battle",
         "media": "Image",
-        "poll": "Poll"
+        "poll": "Poll",
+        "place": "Place"
       }
     },
     "dexTile": {
@@ -469,6 +494,18 @@
       "media": {
         "unavailable": "This image is no longer available",
         "alt": "Trino attachment"
+      },
+      "place": {
+        "kicker": "Place",
+        "unnamed": "Unnamed place",
+        "copy": "Copy coordinates",
+        "copyAria": "Copy coordinates {coords}",
+        "dimension": {
+          "overworld": "Overworld",
+          "nether": "Nether",
+          "end": "End",
+          "unknown": "Other dimension"
+        }
       }
     },
     "nav": {

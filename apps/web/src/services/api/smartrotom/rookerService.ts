@@ -6,6 +6,7 @@ import {
   rotomAuthedPOSTOrThrow,
   rotomAuthedPATCHOrThrow,
   rotomAuthedDELETEOrThrow,
+  rotomMultipartPOSTOrThrow,
 } from "@/services/boffAPI"
 
 // The timeline is public, but every read goes through the authed client: a
@@ -53,6 +54,7 @@ import type {
   RookerToday,
   RookerTrend,
 } from "@/app/smartrotom/rooker/_types"
+import type { RookerPlace } from "@/app/smartrotom/rooker/_utils/place"
 import type { ReactionType } from "@/app/smartrotom/rooker/_utils/reactions"
 import { ModerationService, type ReportAcknowledgement, type ReportReason } from "@/services/api/boffmedia/moderationService"
 
@@ -61,7 +63,10 @@ export interface CreatePostBody {
   text?: string
   type: RookerPost["type"]
   parentId?: number
+  /** A path returned by `uploadPhoto`; the API refuses any other. */
   mediaUrl?: string
+  /** Lugar: counts as the trino's one attachment. */
+  place?: RookerPlace
   captureId?: number
   replayId?: number
   /** Citar: the trino being quoted. A quote may sit next to one attachment. */
@@ -110,6 +115,11 @@ export class RookerService {
 
   static createPost(body: CreatePostBody): Promise<RookerPost> {
     return rotomAuthedPOSTOrThrow<RookerPost>("/rooker/posts", body)
+  }
+
+  /** Foto: stores the image and answers the path to send as `mediaUrl`. Multipart, so the shared helper adds `server` and the Bearer. */
+  static uploadPhoto(image: File): Promise<{ url: string }> {
+    return rotomMultipartPOSTOrThrow<{ url: string }>("/rooker/uploads", {}, { image })
   }
 
   static deletePost(id: number, uuid: string): Promise<{ ok: boolean; id: number }> {

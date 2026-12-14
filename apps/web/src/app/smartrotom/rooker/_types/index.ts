@@ -14,6 +14,7 @@ import type {
 } from "@boffmedia/shared"
 import type { ReactionCounts, ReactionType } from "../_utils/reactions"
 import type { RookerDisplay } from "../_utils/display"
+import type { RookerPlace } from "../_utils/place"
 
 export type PostType = "text" | "media" | "capture" | "battle"
 
@@ -105,6 +106,7 @@ export interface RookerPost
     | "capture"
     | "battle"
     | "mediaUrl"
+    | "place"
     | "quote"
     | "poll"
     | "retrinoBy"
@@ -125,6 +127,8 @@ export interface RookerPost
   capture: RookerCapture | null
   battle: RookerBattle | null
   mediaUrl: string | null
+  /** Lugar: where the author stood, as read from the game; null when the trino carries none. */
+  place: RookerPlace | null
   /** Citar: the quoted trino, one level deep; null when this trino quotes nothing. */
   quote: RookerQuote | null
   /** Encuesta: null when the trino carries no poll. */
