@@ -26,10 +26,9 @@ export default function Home() {
   return (
     <>
       {isOfficialSite && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, "\\u003c") }}
-        />
+        <script type="application/ld+json">
+          {JSON.stringify(organization).replace(/</g, "\\u003c")}
+        </script>
       )}
       <LandingPage />
     </>
