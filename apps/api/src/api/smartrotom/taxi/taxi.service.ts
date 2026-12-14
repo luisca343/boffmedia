@@ -22,6 +22,7 @@ import {
   MyTaxiTrips,
   TaxiConfig,
   TaxiQuote,
+  TaxiStatus,
   TaxiTripView,
   TripResult,
 } from './entities/taxi.entity';
@@ -80,11 +81,53 @@ export class TaxiService {
    * charges with, from the same server-read position and the caller's own Bonotaxi count.
    * Nothing is reserved; `takeTrip` always prices again.
    */
-  async quote(uuid: string, stopId: string): Promise<TaxiQuote> {
+  async quote(
+    uuid: string,
+    stopId: string,
+    originStopId?: string,
+  ): Promise<TaxiQuote> {
     const stop = await this.findStop(stopId);
+    if (originStopId) {
+      // Consulta: priced stop to stop for a player who is not in Teras. No position is read
+      // and no Bonotaxi box is counted, so the quote never promises a discount the trip
+      // would not get; the pay button is disabled in this mode anyway.
+      const from = await this.findStop(originStopId);
+      return quoteFare({ distance: distanceBetween(from, stop), sealed: 0 });
+    }
     const origin = await this.requireOnline(uuid);
     const sealed = await this.tripsRepository.bonoSealed(uuid);
     return quoteFare({ distance: distanceBetween(origin, stop), sealed });
+  }
+
+  /**
+   * Where the caller is right now, as the game server reports it, for the page to measure
+   * fares from when it is open outside the game. Offline is an ordinary answer, not an error.
+   * A game server older than the `inDungeonRun` field leaves it unknown (null).
+   */
+  async myStatus(uuid: string): Promise<TaxiStatus> {
+    const position = await this.wingull.getPlayerPosition(uuid);
+    const readAt = new Date().toISOString();
+    if (!position?.online) {
+      return {
+        online: false,
+        x: null,
+        z: null,
+        dimension: null,
+        inDungeonRun: null,
+        readAt,
+      };
+    }
+    return {
+      online: true,
+      x: position.x,
+      z: position.z,
+      dimension: position.dimension,
+      inDungeonRun:
+        typeof position.inDungeonRun === 'boolean'
+          ? position.inDungeonRun
+          : null,
+      readAt,
+    };
   }
 
   /**

@@ -24,7 +24,8 @@ export type TicketState =
   | "armed"
   | "here"
   | "insufficient"
-  | "outside"
+  | "dungeon"
+  | "consulta"
   | "locating"
   | "travelling"
   | "receipt"
@@ -55,6 +56,16 @@ export interface BonoState {
   freeNext: boolean
 }
 
+/** Where the viewer is: in the game, in a browser with the player online, or in a browser without service. */
+export type TicketMode = "game" | "browser" | "offline"
+
+/** A stop the Consulta origin selector can start from. */
+export interface OriginOption {
+  id: string
+  code: string
+  name: string
+}
+
 export interface TicketCtx {
   stop: EnrichedStop | null
   cfg: TaxiConfig | null
@@ -63,9 +74,16 @@ export interface TicketCtx {
   /** The Bonotaxi card; null when it could not be read. */
   bono: BonoState | null
   balance: number | null
-  /** Running inside the Minecraft browser (MCEF). */
-  inGame: boolean
-  /** Where the viewer stands. Null: not read — nothing is priced. */
+  mode: TicketMode
+  /** The last reading of the player's position is old: the price shown is an estimate and the server fixes the final one. */
+  stale: boolean
+  /** The server says the player is inside a dungeon run, where the taxi will not take them. */
+  inDungeonRun: boolean
+  /** Consulta only: every stop, to choose where the fare is measured from. */
+  origins: OriginOption[]
+  /** Consulta only: the stop the fares are measured from. */
+  originId: string | null
+  /** Where the fare is measured from: the player, or in Consulta the chosen stop. Null: not read — nothing is priced. */
   origin: Position | null
   phase: "idle" | "travelling" | "receipt" | "rejected"
   armed: boolean
@@ -97,6 +115,8 @@ export interface TicketModel {
   sub: Text | null
   /** Label of the «Desglose» toggle shown on the 720–1199 px strip. */
   more: Msg | null
+  /** Consulta: the origin selector («¿Desde dónde saldrías?»). Null in every other state. */
+  consulta: { now: Msg; options: (OriginOption & { on: boolean })[] } | null
   /** The Bonotaxi punch card: boxes sealed (0 to 9). Shown on the empty ticket only. */
   punch: number | null
   /** The one-line Bonotaxi note under the lines. */
@@ -153,7 +173,8 @@ const ALL_FALSE: Record<TicketState, boolean> = {
   armed: false,
   here: false,
   insufficient: false,
-  outside: false,
+  dungeon: false,
+  consulta: false,
   locating: false,
   travelling: false,
   receipt: false,
@@ -170,6 +191,7 @@ function blank(state: TicketState, ctx: TicketCtx): TicketModel {
     title: "",
     sub: null,
     more: null,
+    consulta: null,
     punch: null,
     bono: null,
     starFor: null,
@@ -193,6 +215,7 @@ const yen = (fmt: (n: number) => string, n: number) => `${fmt(n)} ¥`
 
 export function ticketModel(ctx: TicketCtx): TicketModel {
   const { stop, cfg, origin, fmt } = ctx
+  const originName = ctx.origins.find((o) => o.id === ctx.originId)?.name ?? null
 
   // ── a refusal or a trip already settled: the ticket tells the story, whatever the estimate says ──
   if (stop && ctx.phase === "rejected") {
@@ -253,11 +276,22 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
 
   // ── nothing chosen ─────────────────────────────────────────────────────────
   if (!stop) {
+    if (ctx.mode === "offline") {
+      const t = blank("consulta", ctx)
+      t.kicker = m("ticket.consulta.kicker")
+      t.title = m("ticket.consulta.title")
+      t.sub = originName ? m("ticket.consulta.sub", { stop: originName }) : null
+      t.paragraph = m("ticket.consulta.body")
+      t.more = m("ticket.moreOrigin")
+      t.consulta = consultaOf(ctx, originName)
+      t.meter = { tone: "idle", label: m("ticket.meter.total"), total: "— ¥" }
+      return t
+    }
     if (!origin) {
-      const t = blank(ctx.inGame ? "locating" : "outside", ctx)
+      const t = blank("locating", ctx)
       t.kicker = m("ticket.kicker")
-      t.title = m(ctx.inGame ? "ticket.locatingTitle" : "ticket.outsideTitle")
-      t.paragraph = m(ctx.inGame ? "ticket.locatingBody" : "ticket.outsideBody")
+      t.title = m("ticket.locatingTitle")
+      t.paragraph = m("ticket.locatingBody")
       t.meter = { tone: "idle", label: m("ticket.meter.total"), total: "— ¥" }
       return t
     }
@@ -297,23 +331,25 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     t.sub = m("ticket.subTravelling")
     t.paragraph = m("ticket.travellingBody")
     t.progress = true
-    if (origin) t.route = routeOf(ctx, stop, origin)
+    if (origin) t.route = routeOf(ctx, stop, origin, originName)
     t.meter = { tone: "run", label: m("ticket.meter.fare"), total: stop.price != null ? yen(fmt, stop.price) : "— ¥" }
     t.announce = m("announce.travelling", { stop: stop.name })
     return t
   }
 
-  // No origin: the stop is shown, nothing is priced.
+  // No origin, or the fare model has not arrived: the stop is shown, nothing is priced.
   if (!origin || !cfg || stop.dist == null || stop.price == null) {
-    const t = withStop(blank(ctx.inGame ? "locating" : "outside", ctx))
-    t.kicker = m("ticket.kickerTicketTo")
+    const consulta = ctx.mode === "offline"
+    const t = withStop(blank(consulta ? "consulta" : "locating", ctx))
+    t.kicker = m(consulta ? "ticket.consulta.kickerTo" : "ticket.kickerTicketTo")
     t.sub = stop.region ?? null
+    if (consulta) t.consulta = consultaOf(ctx, originName)
     t.pay = {
-      label: m(ctx.inGame ? "ticket.pay.locating" : "ticket.pay.outside"),
+      label: m(consulta ? "ticket.pay.consulta" : "ticket.pay.locating"),
       disabled: true,
       armed: false,
       viaKeyboard: false,
-      hint: m(ctx.inGame ? "ticket.hintLocating" : "ticket.hintOutside"),
+      hint: m(consulta ? "ticket.consulta.hintNoPrice" : "ticket.hintLocating"),
     }
     t.meter = { tone: "idle", label: m("ticket.meter.total"), total: "— ¥" }
     return t
@@ -321,7 +357,9 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
 
   // The server's own price once it has answered; until then (or if it never does) the estimate
   // from the /config numbers. The charge is the server's either way: this is only what is shown.
-  const q = ctx.quote
+  // A stale reading prices an estimate: the server's quote (and the Bonotaxi it counts) belongs to a
+  // position the player may have left, so neither is shown.
+  const q = ctx.stale ? null : ctx.quote
   const est = fareLines(stop.dist, cfg)
   const f = q
     ? { base: q.base - q.distanceFare, distanceFare: q.distanceFare, dist: q.distance, total: q.total, discount: q.discount }
@@ -332,8 +370,29 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     ? m("ticket.subRegion", { region: stop.region, dist: fmt(stop.dist), compass: m(`compass.${stop.compass}`) })
     : m("ticket.sub", { dist: fmt(stop.dist), compass: m(`compass.${stop.compass}`) })
   t.more = m("ticket.moreFare")
-  t.route = routeOf(ctx, stop, origin)
+  t.route = routeOf(ctx, stop, origin, originName)
   t.meter = { tone: null, label: m("ticket.meter.total"), total: yen(fmt, f.total) }
+
+  // Consulta: the fare measured from a chosen stop. It prices, it cannot be paid.
+  if (ctx.mode === "offline") {
+    t.state = "consulta"
+    t.flags = { ...ALL_FALSE, consulta: true }
+    t.kicker = m("ticket.consulta.kickerTo")
+    t.consulta = consultaOf(ctx, originName)
+    t.lines = [
+      { label: m("ticket.lines.flag"), value: yen(fmt, f.base) },
+      { label: m("ticket.lines.distanceFare", { dist: fmt(f.dist), price: yen(fmt, cfg.pricePerBlock) }), value: yen(fmt, f.distanceFare) },
+    ]
+    t.meter = { tone: null, label: m("ticket.meter.estimate"), total: yen(fmt, f.total) }
+    t.pay = {
+      label: m("ticket.pay.consulta"),
+      disabled: true,
+      armed: false,
+      viaKeyboard: false,
+      hint: originName ? m("ticket.consulta.hint", { stop: originName }) : null,
+    }
+    return t
+  }
 
   if (stop.here) {
     t.state = "here"
@@ -354,6 +413,17 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
   const cap = cfg.bonotaxiCap
   if (q) t.bono = q.free ? m("ticket.bono.covers", { cap: yen(fmt, cap) }) : m("ticket.bono.seals", { n: q.sealed + 1 })
   const short = ctx.balance != null && f.total > ctx.balance
+
+  // Inside a dungeon run the taxi will not take the player: say so before they pay, not after.
+  if (ctx.inDungeonRun) {
+    t.state = "dungeon"
+    t.flags = { ...ALL_FALSE, dungeon: true }
+    t.pay = { label: m("ticket.pay.dungeon"), disabled: true, armed: false, viaKeyboard: false, hint: null }
+    t.bono = null
+    t.aviso = { tone: "bad", title: m("ticket.avisoDungeon"), body: m("ticket.avisoDungeonBody"), link: null }
+    return t
+  }
+
   if (ctx.balance != null) {
     t.saldo = { before: yen(fmt, ctx.balance), after: short ? m("ticket.saldoShort") : yen(fmt, ctx.balance - f.total) }
   }
@@ -370,6 +440,10 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
       link: { label: m("ticket.openStarbank"), href: STARBANK_HREF },
     }
     return t
+  }
+
+  if (ctx.stale) {
+    t.aviso = { tone: null, title: m("ticket.avisoStale"), body: m("ticket.avisoStaleBody"), link: null }
   }
 
   if (ctx.armed) {
@@ -399,9 +473,46 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
   return t
 }
 
-function routeOf(ctx: TicketCtx, stop: EnrichedStop, origin: Position): NonNullable<TicketModel["route"]> {
+function consultaOf(ctx: TicketCtx, originName: string | null): NonNullable<TicketModel["consulta"]> {
   return {
-    from: { title: m("ticket.routeYou"), sub: coords(ctx.fmt, origin) },
+    now: m("ticket.consulta.now", { stop: originName ?? "—" }),
+    options: ctx.origins.map((o) => ({ ...o, on: o.id === ctx.originId })),
+  }
+}
+
+function routeOf(ctx: TicketCtx, stop: EnrichedStop, origin: Position, originName: string | null): NonNullable<TicketModel["route"]> {
+  return {
+    from: {
+      title: ctx.mode === "offline" && originName ? m("ticket.routeFromStop", { stop: originName }) : m("ticket.routeYou"),
+      sub: coords(ctx.fmt, origin),
+    },
     to: { title: stop.name, sub: coords(ctx.fmt, stop) + (stop.region ? ` · ${stop.region}` : "") },
   }
+}
+
+/** The lamp in the header: is there service, and for whom. */
+export interface LampModel {
+  kind: "free" | "busy" | "stale" | "out"
+  /** The key of its detail line under `lamp`. */
+  sub: string
+  /** Whole minutes since the last reading, for the stale lamp. */
+  minutes?: number
+}
+
+export interface LampCtx {
+  mode: TicketMode
+  travelling: boolean
+  inDungeonRun: boolean
+  stale: boolean
+  /** Age of the last good reading in ms; null before the first one. */
+  ageMs: number | null
+}
+
+/** SIN SERVICIO, then OCUPADO (travelling, then dungeon), then POSICIÓN ANTIGUA, else LIBRE. */
+export function lampOf(ctx: LampCtx): LampModel {
+  if (ctx.mode === "offline") return { kind: "out", sub: "out.sub" }
+  if (ctx.travelling) return { kind: "busy", sub: "busy.travelling" }
+  if (ctx.inDungeonRun) return { kind: "busy", sub: "busy.dungeon" }
+  if (ctx.stale) return { kind: "stale", sub: "stale.sub", minutes: Math.max(1, Math.floor((ctx.ageMs ?? 0) / 60_000)) }
+  return { kind: "free", sub: ctx.mode === "game" ? "free.game" : "free.browser" }
 }

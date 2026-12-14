@@ -18,6 +18,8 @@ interface TicketProps {
   onPay: (viaKeyboard: boolean) => void
   onPayBlur: () => void
   onAct: (id: "new" | "retry" | "other" | "trips") => void
+  /** Consulta: measure the fares from this stop. */
+  onOrigin: (stopId: string) => void
 }
 
 /**
@@ -75,6 +77,29 @@ export function Ticket({ model, isFavorite, desglose, ...on }: TicketProps) {
           {m.progress ? (
             <div className="tx-prog" aria-hidden="true">
               <i />
+            </div>
+          ) : null}
+          {m.consulta ? (
+            <div className="tx-grupo">
+              <div className="tx-grupo-h">
+                <span className="tx-tk-kicker">{t("ticket.consulta.where")}</span>
+                <span>{say(m.consulta.now)}</span>
+              </div>
+              <div className="tx-origenes" role="group" aria-label={t("ticket.consulta.where")}>
+                {m.consulta.options.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={cn("tx-origen-b", o.on && "tx-on")}
+                    aria-pressed={o.on}
+                    title={o.name}
+                    aria-label={t("ticket.consulta.leaveFrom", { stop: o.name })}
+                    onClick={() => on.onOrigin(o.id)}
+                  >
+                    {o.code}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
           {m.route ? (

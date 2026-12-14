@@ -134,6 +134,53 @@ export class TaxiQuote {
   sealed: number;
 }
 
+export class TaxiStatus {
+  @ApiProperty({
+    example: true,
+    description: 'False when the player is not on the game server',
+  })
+  online: boolean;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 49.5,
+    description: 'X coordinate; null when offline',
+  })
+  x: number | null;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 13.2,
+    description: 'Z coordinate; null when offline',
+  })
+  z: number | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'minecraft:overworld',
+    description: 'Dimension id; null when offline',
+  })
+  dimension: string | null;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    example: false,
+    description:
+      'True while the player is in a dungeon run; null when the game server does not say',
+  })
+  inDungeonRun: boolean | null;
+
+  @ApiProperty({
+    example: '2026-12-14T10:15:00.000Z',
+    description: 'When the server read the position',
+  })
+  readAt: string;
+}
+
 export class TaxiTripView {
   @ApiProperty({
     example: 4021,

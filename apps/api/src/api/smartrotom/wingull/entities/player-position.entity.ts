@@ -29,4 +29,13 @@ export class PlayerPosition {
     description: 'Dimension id the player is in',
   })
   dimension: string;
+
+  @ApiProperty({
+    required: false,
+    example: false,
+    description:
+      'True while the player is inside a dungeon run. Absent when the game server is older ' +
+      'than this field (or the player is offline), so callers must treat it as unknown.',
+  })
+  inDungeonRun?: boolean;
 }

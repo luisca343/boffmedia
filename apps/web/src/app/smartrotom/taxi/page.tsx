@@ -2,26 +2,29 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
+import type { TaxiStop } from "@boffmedia/shared"
 import { formatNumber } from "@boffmedia/ui/format"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useRegions } from "../_hooks/useRegions"
-import { Header, type Lamp, type Screen } from "./_components/Header"
+import { Header, type Screen } from "./_components/Header"
 import { MisViajes, type TripsStatus } from "./_components/MisViajes"
 import { StopsRail, type RailStatus } from "./_components/StopsRail"
 import { Ticket } from "./_components/Ticket"
 import { TaxiMap, type MapLayers } from "./_components/map/TaxiMap"
-import { useBalance, useMyTrips, usePlayerPosition, useQuote, useStops, useTaxiConfig } from "./_hooks/queries"
+import { useBalance, useMyTrips, useQuote, useStops, useTaxiConfig } from "./_hooks/queries"
 import { useEnrichedStops } from "./_hooks/useEnrichedStops"
 import { useFavorites } from "./_hooks/useFavorites"
+import { usePosition } from "./_hooks/usePosition"
 import { useSay } from "./_hooks/useSay"
 import { useTrip } from "./_hooks/useTrip"
 import { recentStopIds, visitedIds } from "./_utils/history"
 import { FILTER_ALL, FILTER_REACH, filterStops, type StopFilter, type StopSort } from "./_utils/stops"
-import { ticketModel } from "./_utils/ticket"
+import { lampOf, ticketModel, type OriginOption } from "./_utils/ticket"
 
 /** How long to wait before moving focus, so the element it lands on has rendered. */
 const FOCUS_DELAY_MS = 60
 const SHORTCUT_RECENTS = 6
+const NO_STOPS: TaxiStop[] = []
 
 /**
  * Taxi — «Mostrador»: a list of stops, a map and a ticket. Pick a stop and the ticket says
@@ -42,7 +45,7 @@ export default function TaxiPage() {
   const configQuery = useTaxiConfig()
   const balanceQuery = useBalance(uuid)
   const tripsQuery = useMyTrips(uuid)
-  const { inGame, position: origin } = usePlayerPosition()
+  const live = usePosition(uuid)
   const { favorites, toggle: toggleFavorite } = useFavorites()
   const trip = useTrip(uuid)
 
@@ -53,13 +56,35 @@ export default function TaxiPage() {
   const [screen, setScreen] = useState<Screen>("viajar")
   const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true, visited: false })
   const [desglose, setDesglose] = useState(false)
+  // Consulta: the stop the fares are measured from, once the player has chosen one.
+  const [originPick, setOriginPick] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const cfg = configQuery.data ?? null
   const balance = balanceQuery.data ?? null
-  const stops = useEnrichedStops(stopsQuery.data ?? [], origin, regionsQuery.data ?? [], cfg, balance)
+
+  // Consulta (logged in, not in Teras right now): no position exists, so the fares are measured
+  // from a stop — the spawn unless the player picked another, else the first one.
+  const consulta = live.mode === "offline"
+  const rawStops = stopsQuery.data ?? NO_STOPS
+  const originStop = useMemo(
+    () => (consulta ? (rawStops.find((s) => s.id === originPick) ?? rawStops.find((s) => s.id === "spawn") ?? rawStops[0] ?? null) : null),
+    [consulta, rawStops, originPick],
+  )
+  const origin = useMemo(
+    () => (consulta ? (originStop ? { x: originStop.x, z: originStop.z } : null) : live.origin),
+    [consulta, originStop, live.origin],
+  )
+  const enriched = useEnrichedStops(rawStops, origin, regionsQuery.data ?? [], cfg, balance)
+  // «Estás aquí» is about the player, who is not on the map in Consulta; the origin stop itself is not a destination.
+  const stops = useMemo(
+    () => (consulta ? enriched.filter((s) => s.id !== originStop?.id).map((s) => (s.here ? { ...s, here: false } : s)) : enriched),
+    [consulta, enriched, originStop],
+  )
   const selected = useMemo(() => stops.find((s) => s.id === selId) ?? null, [stops, selId])
+  const origins = useMemo<OriginOption[]>(() => (consulta ? enriched.map((s) => ({ id: s.id, code: s.code, name: s.name })) : []), [consulta, enriched])
+  const originEnriched = consulta ? (enriched.find((s) => s.id === originStop?.id) ?? null) : null
 
   const status: RailStatus = stopsQuery.isLoading ? "loading" : stopsQuery.isError ? "error" : stops.length === 0 ? "empty" : "ok"
   const travelling = trip.phase === "travelling"
@@ -147,7 +172,8 @@ export default function TaxiPage() {
   const quoteQuery = useQuote(
     selId,
     origin,
-    Boolean(selected) && !selected?.here && inGame && cfg != null && trip.phase === "idle",
+    Boolean(selected) && !selected?.here && origin != null && !live.stale && cfg != null && trip.phase === "idle",
+    originStop?.id ?? null,
   )
   const model = useMemo(
     () =>
@@ -157,7 +183,11 @@ export default function TaxiPage() {
         quote: selected && trip.phase === "idle" ? (quoteQuery.data ?? null) : null,
         bono,
         balance,
-        inGame,
+        mode: live.mode,
+        stale: live.stale,
+        inDungeonRun: live.inDungeonRun,
+        origins,
+        originId: originStop?.id ?? null,
         origin,
         phase: trip.phase,
         armed: trip.armed,
@@ -167,7 +197,7 @@ export default function TaxiPage() {
         fmt: formatNum,
         formatAt,
       }),
-    [selected, cfg, quoteQuery.data, bono, balance, inGame, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
+    [selected, cfg, quoteQuery.data, bono, balance, live.mode, live.stale, live.inDungeonRun, origins, originStop, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
   )
 
   const onAct = (id: "new" | "retry" | "other" | "trips") => {
@@ -175,6 +205,19 @@ export default function TaxiPage() {
     else if (id === "trips") setScreen("viajes")
     else close()
   }
+
+  // Consulta: measure from another stop. A destination equal to the new origin would be a zero-block trip, so it is dropped.
+  const onOrigin = useCallback(
+    (id: string) => {
+      setOriginPick(id)
+      if (id === selId) {
+        trip.reset()
+        setSelId(null)
+        setDesglose(false)
+      }
+    },
+    [selId, trip],
+  )
 
   // «Repetir»: back to Viajar with the stop already picked, and focus on the ticket heading.
   const repeat = useCallback(
@@ -185,7 +228,7 @@ export default function TaxiPage() {
     [pick],
   )
 
-  const lamp: Lamp = travelling ? "busy" : inGame ? "free" : "out"
+  const lamp = lampOf({ mode: live.mode, travelling, inDungeonRun: live.inDungeonRun, stale: live.stale, ageMs: live.ageMs })
   const withTicket = Boolean(selId) || trip.phase !== "idle"
   const classes = ["tx-in", withTicket && "tx-con-ticket", desglose && "tx-open-desglose"].filter(Boolean).join(" ")
 
@@ -239,12 +282,14 @@ export default function TaxiPage() {
             formatMoney={formatMoney}
             onRetry={() => void stopsQuery.refetch()}
             searchRef={searchRef}
+            consultaFrom={originEnriched?.name ?? null}
           />
           <TaxiMap
             status={status}
             stops={stops}
             regions={regionsQuery.data ?? []}
             origin={origin}
+            originCode={originEnriched?.code ?? null}
             cfg={cfg}
             balance={balance}
             selected={selected}
@@ -266,6 +311,7 @@ export default function TaxiPage() {
             onPay={(viaKeyboard) => selId && trip.press(selId, viaKeyboard)}
             onPayBlur={trip.blur}
             onAct={onAct}
+            onOrigin={onOrigin}
           />
         </main>
       )}

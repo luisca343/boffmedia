@@ -12,6 +12,7 @@ function build() {
     takeTrip: jest.fn().mockResolvedValue({ ok: true }),
     listMyTrips: jest.fn().mockResolvedValue({ trips: [], since: null }),
     quote: jest.fn().mockResolvedValue({}),
+    myStatus: jest.fn().mockResolvedValue({}),
   };
   const controller = new TaxiController(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -70,6 +71,46 @@ describe('TaxiController.quote — only your own price', () => {
   it('passes the session uuid and the stop, never a uuid from the query', async () => {
     const { controller, taxiService } = build();
     await controller.quote(PLAYER, { stopId: 'centro', uuid: OTHER } as any);
-    expect(taxiService.quote).toHaveBeenCalledWith(PLAYER, 'centro');
+    expect(taxiService.quote).toHaveBeenCalledWith(PLAYER, 'centro', undefined);
+  });
+
+  it('passes the origin stop of a Consulta quote', async () => {
+    const { controller, taxiService } = build();
+    await controller.quote(PLAYER, {
+      stopId: 'centro',
+      originStopId: 'spawn',
+    } as any);
+    expect(taxiService.quote).toHaveBeenCalledWith(PLAYER, 'centro', 'spawn');
+  });
+});
+
+describe('TaxiController.myStatus — only your own player', () => {
+  it('passes the session uuid and nothing else', async () => {
+    const { controller, taxiService } = build();
+    await controller.myStatus(PLAYER);
+    expect(taxiService.myStatus).toHaveBeenCalledWith(PLAYER);
+  });
+
+  it('takes no query or body parameter, so another player cannot be read', () => {
+    expect(TaxiController.prototype.myStatus.length).toBe(1);
+  });
+
+  it('a session without a linked account is refused before the handler runs', () => {
+    // The only argument is @CurrentMcUuid(), which throws 403 with no mcUuid. Taxi is
+    // reachable only with a linked account, so quote and status share that refusal.
+    for (const route of ['myStatus', 'quote'] as const) {
+      const meta = Reflect.getMetadata(
+        '__routeArguments__',
+        TaxiController,
+        route,
+      ) as Record<string, { factory: (d: unknown, c: unknown) => string }>;
+      const factory = Object.values(meta).find(
+        (entry) => typeof entry.factory === 'function',
+      )!.factory;
+      const ctx = {
+        switchToHttp: () => ({ getRequest: () => ({ user: {} }) }),
+      };
+      expect(() => factory(undefined, ctx)).toThrow(/vinculada/);
+    }
   });
 });

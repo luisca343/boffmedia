@@ -759,6 +759,7 @@ export type { TakeTripDto } from './models/TakeTripDto';
 export type { TaxiBono } from './models/TaxiBono';
 export type { TaxiConfig } from './models/TaxiConfig';
 export type { TaxiQuote } from './models/TaxiQuote';
+export type { TaxiStatus } from './models/TaxiStatus';
 export type { TaxiStop } from './models/TaxiStop';
 export { TaxiTripView } from './models/TaxiTripView';
 export type { TcgCard } from './models/TcgCard';

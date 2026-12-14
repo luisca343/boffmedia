@@ -44,6 +44,8 @@ interface TaxiMapProps {
   regions: Region[]
   /** Where the viewer stands. Null: not read, so there is no «you», no rings and no route. */
   origin: Position | null
+  /** Consulta: the code of the stop the fares are measured from. The marker reads «<CODE> · ORIGEN», not «TÚ». */
+  originCode?: string | null
   cfg: TaxiConfig | null
   balance: number | null
   selected: EnrichedStop | null
@@ -300,9 +302,9 @@ export function TaxiMap(props: TaxiMapProps) {
         : null}
 
       {origin && (status === "ok" || status === "empty") ? (
-        <span className="tx-yo" style={{ left: px(me.ox), top: px(me.oy) }} aria-hidden="true">
+        <span className={cn("tx-yo", props.originCode && "tx-origen")} style={{ left: px(me.ox), top: px(me.oy) }} aria-hidden="true">
           <i />
-          <b>{t("you")}</b>
+          <b>{props.originCode ? t("origin", { code: props.originCode }) : t("you")}</b>
         </span>
       ) : null}
 
@@ -321,8 +323,8 @@ export function TaxiMap(props: TaxiMapProps) {
               setFly(true)
               setView({ cx: origin.x, cz: origin.z, s: Math.max(v.s, 0.11) })
             }}
-            aria-label={t("recenter")}
-            title={t("recenter")}
+            aria-label={props.originCode ? t("recenterOrigin") : t("recenter")}
+            title={props.originCode ? t("recenterOrigin") : t("recenter")}
           >
             <Icon name="locate" size={17} />
           </button>

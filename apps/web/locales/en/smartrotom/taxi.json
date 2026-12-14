@@ -10,11 +10,17 @@
       "aria": "Taxi status: {state}, {detail}",
       "free": {
         "label": "FREE",
-        "sub": "In Teras"
+        "game": "In Teras",
+        "browser": "Live position"
       },
       "busy": {
         "label": "BUSY",
-        "sub": "On the way"
+        "travelling": "On the way",
+        "dungeon": "You are in a dungeon"
+      },
+      "stale": {
+        "label": "OLD POSITION",
+        "sub": "Last reading {n} min ago"
       },
       "out": {
         "label": "OUT OF SERVICE",
@@ -42,6 +48,7 @@
         "body": "The administration places them in the game. Once the first one exists, it will show up here and on the map."
       },
       "shortcuts": "Shortcuts",
+      "consultaNote": "Browse only: fares measured from {stop}. Join Teras to travel.",
       "here": "here",
       "shortcutTitle": "{name}, {price} · {kind, select, saved {saved shortcut} other {recent trip}}",
       "sortLabel": "Sort stops",
@@ -81,9 +88,11 @@
       "pinHere": "{name}, you are here",
       "pinPrice": "{name}, {price}",
       "you": "YOU",
+      "origin": "{code} · ORIGIN",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "recenter": "Centre on you",
+      "recenterOrigin": "Centre on the origin",
       "fitAll": "Show all stops",
       "layersLabel": "Map layers",
       "scale": "{blocks} blocks",
@@ -102,14 +111,25 @@
       "travellingBody": "The meter stops when you arrive. If the trip fails, nothing is charged.",
       "emptyTitle": "Pick a stop",
       "emptyBody": "Tap a stop in the list or on the map. You will see the exact price before paying, and you are only charged if you arrive.",
-      "outsideTitle": "You are not in Teras",
-      "outsideBody": "You can browse the stops in the list and on the map. To see fares and travel, join the server.",
+      "consulta": {
+        "kicker": "Browse",
+        "kickerTo": "Browse · ticket to",
+        "title": "You are not in Teras",
+        "sub": "Fares from {stop}",
+        "body": "You can browse stops and fares from any stop. To travel, join the server.",
+        "where": "Where would you leave from?",
+        "now": "Now: {stop}",
+        "leaveFrom": "Leave from {stop}",
+        "hint": "Fare measured from {stop}.",
+        "hintNoPrice": "There are no fares to show yet."
+      },
       "locatingTitle": "Finding you on the map",
       "locatingBody": "Taxi is waiting for your position in Teras. Fares appear as soon as it arrives.",
       "hereBody": "You are at this stop. Pick another one to travel.",
       "sub": "{dist} b {compass}",
       "subRegion": "{region} · {dist} b {compass}",
       "moreFare": "Breakdown",
+      "moreOrigin": "Origin",
       "moreReceipt": "Receipt",
       "moreDetail": "Details",
       "sealPaid": "Paid",
@@ -119,6 +139,7 @@
       "yourBalance": "Your balance",
       "saldoShort": "not enough",
       "routeYou": "Your position",
+      "routeFromStop": "Leaving from {stop}",
       "blocks": "{n} b",
       "lines": {
         "flag": "Flag fall",
@@ -132,6 +153,7 @@
         "tripNo": "Trip no."
       },
       "meter": {
+        "estimate": "Estimate",
         "total": "Total",
         "fare": "Fare",
         "charged": "Charged"
@@ -141,7 +163,8 @@
         "confirm": "Confirm · {total}",
         "here": "You are already here",
         "insufficient": "Not enough balance",
-        "outside": "Join Teras to travel",
+        "consulta": "Join Teras to travel",
+        "dungeon": "You cannot travel now",
         "locating": "Waiting for your position",
         "free": "Travel free",
         "confirmFree": "Confirm · Free"
@@ -149,7 +172,10 @@
       "hintGo": "You are only charged if you arrive.",
       "hintArmedKeyboard": "Press again to pay. Leave the button to cancel.",
       "hintArmedPointer": "Press again to pay. It cancels itself in 4 s.",
-      "hintOutside": "Fares and travel only work inside Teras.",
+      "avisoDungeon": "You are in a dungeon",
+      "avisoDungeonBody": "Finish or leave the dungeon and the taxi can pick you up.",
+      "avisoStale": "Your position may be out of date",
+      "avisoStaleBody": "The server sets the final fare when you leave, and the receipt shows it.",
       "hintLocating": "Waiting for the game to locate you.",
       "avisoShort": "You are {missing} short",
       "avisoShortBody": "Top up in Starbank or pick a stop within your reach.",

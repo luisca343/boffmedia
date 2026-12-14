@@ -3,21 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { MyTaxiTrips, TaxiQuote, TaxiStop } from "@boffmedia/shared"
 import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
-import { getMcUserData } from "@/services/mcef/mcefApi"
-import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import type { Position, TaxiConfig, TripResult } from "../_types"
 
 export const taxiKeys = {
   stops: ["taxi", "stops"] as const,
   position: ["taxi", "position"] as const,
+  status: ["taxi", "status"] as const,
   config: ["taxi", "config"] as const,
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
   trips: ["taxi", "trips"] as const,
   quote: ["taxi", "quote"] as const,
 }
-
-/** The player's in-world position only moves while they play, so poll gently. */
-const POSITION_POLL_MS = 5000
 
 /**
  * The fare model and the account fares are paid into.
@@ -55,14 +51,19 @@ export function useMyTrips(uuid?: string) {
  * itself (`GET /taxi/quote`): the ticket's lines and pay label. Fetched only while a payable
  * ticket is open (`enabled`), never on a timer — the key carries a 16-block bucket of the
  * player's last reading, so it re-prices when they really move and not on every position poll.
+ * With `originStopId` it is Consulta's price: stop to stop, no position and no Bonotaxi.
  * A failed quote is not an error the ticket shows: it falls back to the estimate, and the
  * charge is the server's regardless.
  */
-export function useQuote(stopId: string | null, origin: Position | null, enabled: boolean) {
-  const bucket = origin ? `${Math.floor(origin.x / 16)}:${Math.floor(origin.z / 16)}` : null
+export function useQuote(stopId: string | null, origin: Position | null, enabled: boolean, originStopId: string | null = null) {
+  // Consulta (`originStopId`): priced from a chosen stop, so the key follows the stop, not a position.
+  const bucket = originStopId ? `o:${originStopId}` : origin ? `${Math.floor(origin.x / 16)}:${Math.floor(origin.z / 16)}` : null
   return useQuery({
     queryKey: [...taxiKeys.quote, stopId, bucket] as const,
-    queryFn: () => rotomAuthedGETOrThrow<TaxiQuote>(`/taxi/quote?stopId=${encodeURIComponent(stopId ?? "")}`),
+    queryFn: () =>
+      rotomAuthedGETOrThrow<TaxiQuote>(
+        `/taxi/quote?stopId=${encodeURIComponent(stopId ?? "")}${originStopId ? `&originStopId=${encodeURIComponent(originStopId)}` : ""}`,
+      ),
     enabled: enabled && Boolean(stopId) && bucket != null,
     staleTime: 15_000,
     retry: false,
@@ -83,28 +84,6 @@ export function useStops() {
     },
     staleTime: Infinity,
   })
-}
-
-/**
- * Where the player is standing, from the Minecraft client bridge. It exists only inside
- * MCEF: in a plain browser the bridge answers 0,0, which would price every stop from the
- * middle of the sea — so there is no query at all, and `position` is `null`.
- */
-export function usePlayerPosition() {
-  const inGame = useIsMinecraft()
-  const query = useQuery<Position>({
-    queryKey: taxiKeys.position,
-    queryFn: async () => {
-      const res = await getMcUserData()
-      if (res.status !== 200 || !res.data) throw new Error("no player position")
-      return { x: Math.floor(res.data.x), z: Math.floor(res.data.z) }
-    },
-    enabled: inGame,
-    refetchInterval: POSITION_POLL_MS,
-    retry: false,
-  })
-
-  return { inGame, position: inGame ? (query.data ?? null) : null, isError: query.isError }
 }
 
 export function useBalance(uuid?: string) {
@@ -142,6 +121,7 @@ export function useTakeTrip(uuid?: string) {
       // The Bonotaxi card moved with the trip, so every quote is stale.
       void qc.invalidateQueries({ queryKey: taxiKeys.quote })
       void qc.invalidateQueries({ queryKey: taxiKeys.position })
+      void qc.invalidateQueries({ queryKey: taxiKeys.status })
     },
   })
 }

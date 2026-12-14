@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { EnrichedStop, TaxiConfig } from "../_types"
-import { rejectionReason, ticketModel, type Msg, type TicketCtx } from "./ticket"
+import { lampOf, rejectionReason, ticketModel, type Msg, type TicketCtx } from "./ticket"
 
 const cfg: TaxiConfig = {
   minimumFare: 100,
@@ -33,7 +33,11 @@ const base: TicketCtx = {
   quote: null,
   bono: null,
   balance: 2000,
-  inGame: true,
+  mode: "game",
+  stale: false,
+  inDungeonRun: false,
+  origins: [],
+  originId: null,
   origin: { x: 0, z: 0 },
   phase: "idle",
   armed: false,
@@ -95,15 +99,87 @@ describe("ticketModel", () => {
     expect(t.saldo?.after).toEqual({ key: "ticket.saldoShort" })
   })
 
-  it("outside the game there is no origin, so no price, no fare lines and a disabled pay button", () => {
-    const t = model({ inGame: false, origin: null, stop: { ...bid, dist: undefined, price: undefined, compass: undefined } })
-    expect(t.state).toBe("outside")
-    expect(t.lines).toEqual([])
-    expect(t.saldo).toBeNull()
-    expect(t.meter.total).toBe("— ¥")
-    expect(t.pay?.disabled).toBe(true)
-    expect(key(t.pay?.label)).toBe("ticket.pay.outside")
-    expect(model({ inGame: false, origin: null, stop: null }).state).toBe("outside")
+  describe("Consulta (logged in, not in Teras right now)", () => {
+    const origins = [
+      { id: "spawn", code: "SPA", name: "Spawn" },
+      { id: "mercado_bidkea", code: "BID", name: "Mercado Bidkea" },
+    ]
+    const consulta = (over: Partial<TicketCtx> = {}) => model({ mode: "offline", origins, originId: "spawn", origin: { x: 0, z: 0 }, ...over })
+
+    it("nothing chosen: the kicker, the origin selector and no pay button", () => {
+      const t = consulta({ stop: null })
+      expect(t.state).toBe("consulta")
+      expect(key(t.kicker)).toBe("ticket.consulta.kicker")
+      expect(t.consulta?.options.map((o) => [o.code, o.on])).toEqual([
+        ["SPA", true],
+        ["BID", false],
+      ])
+      expect((t.consulta?.now as Msg).values?.stop).toBe("Spawn")
+      expect(t.pay).toBeNull()
+    })
+
+    it("a chosen stop is priced from the origin stop, never payable, with no balance or Bonotaxi lines", () => {
+      const t = consulta({ quote: { distance: 677, base: 439, distanceFare: 339, discount: 0, total: 439, free: false, sealed: 9 }, bono: { sealed: 9, freeNext: true } })
+      expect(t.state).toBe("consulta")
+      expect(key(t.kicker)).toBe("ticket.consulta.kickerTo")
+      expect(t.meter.total).toBe("439 ¥")
+      expect(key(t.meter.label)).toBe("ticket.meter.estimate")
+      expect(t.pay?.disabled).toBe(true)
+      expect(key(t.pay?.label)).toBe("ticket.pay.consulta")
+      expect(t.saldo).toBeNull()
+      expect(t.bono).toBeNull()
+      expect(t.lines.some((l) => key(l.label) === "ticket.lines.bonotaxi")).toBe(false)
+      expect(key(t.route?.from?.title)).toBe("ticket.routeFromStop")
+    })
+
+    it("still cannot pay while the fare model or the origin has not arrived", () => {
+      const t = consulta({ origin: null, stop: { ...bid, dist: undefined, price: undefined, compass: undefined } })
+      expect(t.state).toBe("consulta")
+      expect(t.lines).toEqual([])
+      expect(t.pay?.disabled).toBe(true)
+      expect(t.meter.total).toBe("— ¥")
+    })
+  })
+
+  describe("a player inside a dungeon run", () => {
+    it("disables pay with No puedes viajar ahora and says why, before anything is charged", () => {
+      const t = model({ inDungeonRun: true })
+      expect(t.state).toBe("dungeon")
+      expect(t.pay?.disabled).toBe(true)
+      expect(key(t.pay?.label)).toBe("ticket.pay.dungeon")
+      expect(t.aviso?.tone).toBe("bad")
+      expect(key(t.aviso?.title)).toBe("ticket.avisoDungeon")
+    })
+
+    it("outranks an armed button, so a dungeon that starts mid-arm cannot be paid", () => {
+      expect(model({ inDungeonRun: true, armed: true }).pay?.disabled).toBe(true)
+    })
+  })
+
+  describe("a stale reading", () => {
+    const quote = { distance: 677, base: 439, distanceFare: 339, discount: 439, total: 0, free: true, sealed: 9 }
+
+    it("warns that the final price is the server's and hides the Bonotaxi lines", () => {
+      const t = model({ stale: true, quote })
+      expect(key(t.aviso?.title)).toBe("ticket.avisoStale")
+      expect(t.bono).toBeNull()
+      expect(t.lines.some((l) => key(l.label) === "ticket.lines.bonotaxi")).toBe(false)
+      expect(t.meter.total).toBe("439 ¥")
+      expect(t.pay?.disabled).toBe(false)
+    })
+
+    it("keeps the warning when the button is armed", () => {
+      expect(key(model({ stale: true, armed: true }).aviso?.title)).toBe("ticket.avisoStale")
+    })
+
+    it("does not bury a bigger problem: insufficient funds keeps its own aviso", () => {
+      expect(key(model({ stale: true, balance: 300 }).aviso?.title)).toBe("ticket.avisoShort")
+    })
+  })
+
+  it("a browser still waiting for its first reading waits instead of pricing", () => {
+    const t = model({ mode: "browser", origin: null, stop: null })
+    expect(t.state).toBe("locating")
   })
 
   it("in the game but not yet located: waits instead of pricing", () => {
@@ -252,5 +328,28 @@ describe("ticketModel", () => {
       })
       expect(t.bono).toEqual({ key: "ticket.bono.receiptSealed", values: { n: 5 } })
     })
+  })
+})
+
+describe("lampOf", () => {
+  const ctx = { mode: "game" as const, travelling: false, inDungeonRun: false, stale: false, ageMs: 4000 }
+
+  it("LIBRE says where the position comes from", () => {
+    expect(lampOf(ctx)).toEqual({ kind: "free", sub: "free.game" })
+    expect(lampOf({ ...ctx, mode: "browser" })).toEqual({ kind: "free", sub: "free.browser" })
+  })
+
+  it("SIN SERVICIO outranks everything when the player is not in Teras", () => {
+    expect(lampOf({ ...ctx, mode: "offline", travelling: true, inDungeonRun: true, stale: true }).kind).toBe("out")
+  })
+
+  it("OCUPADO is travelling first, then the dungeon", () => {
+    expect(lampOf({ ...ctx, travelling: true, inDungeonRun: true })).toEqual({ kind: "busy", sub: "busy.travelling" })
+    expect(lampOf({ ...ctx, inDungeonRun: true })).toEqual({ kind: "busy", sub: "busy.dungeon" })
+  })
+
+  it("POSICIÓN ANTIGUA counts whole minutes, never less than one", () => {
+    expect(lampOf({ ...ctx, stale: true, ageMs: 61_000 })).toEqual({ kind: "stale", sub: "stale.sub", minutes: 1 })
+    expect(lampOf({ ...ctx, stale: true, ageMs: 185_000 }).minutes).toBe(3)
   })
 })

@@ -3,14 +3,13 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { BONO_BOXES } from "../_utils/ticket"
+import { BONO_BOXES, type LampModel } from "../_utils/ticket"
 import { Icon } from "./Icon"
 
-export type Lamp = "free" | "busy" | "out"
 export type Screen = "viajar" | "viajes"
 
 interface HeaderProps {
-  lamp: Lamp
+  lamp: LampModel
   /** The player's balance, or null when there is no StarBank account to read. */
   balanceText: string | null
   /** The Bonotaxi chip: boxes sealed (0 to 9), or the free ride waiting. Null while it is unread. */
@@ -60,13 +59,18 @@ export function Header({ lamp, balanceText, bono, screen, onScreen, tripsDisable
         </nav>
         <div className="tx-top-r">
           <span
-            className={cn("tx-lamp", lamp === "free" && "tx-lamp-libre", lamp === "busy" && "tx-lamp-ocupado")}
+            className={cn(
+              "tx-lamp",
+              lamp.kind === "free" && "tx-lamp-libre",
+              lamp.kind === "stale" && "tx-lamp-aviso",
+              lamp.kind === "busy" && "tx-lamp-ocupado",
+            )}
             role="status"
-            aria-label={tl("aria", { state: tl(`${lamp}.label`), detail: tl(`${lamp}.sub`) })}
+            aria-label={tl("aria", { state: tl(`${lamp.kind}.label`), detail: tl(lamp.sub, { n: lamp.minutes ?? 0 }) })}
           >
             <i className="tx-lamp-dot" />
-            <b>{tl(`${lamp}.label`)}</b>
-            <span className="tx-lamp-sub">{tl(`${lamp}.sub`)}</span>
+            <b>{tl(`${lamp.kind}.label`)}</b>
+            <span className="tx-lamp-sub">{tl(lamp.sub, { n: lamp.minutes ?? 0 })}</span>
           </span>
           {bono ? (
             <button

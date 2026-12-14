@@ -405,6 +405,75 @@ describe('TaxiService', () => {
     });
   });
 
+  describe('quote from an origin stop (Consulta)', () => {
+    const ORIGIN_STOP = { ...STOP, id: 'centro', x: 100, z: 0 };
+
+    beforeEach(() => {
+      wingull.getTaxiStops.mockResolvedValue([STOP, ORIGIN_STOP]);
+    });
+
+    it('prices stop to stop without reading a position or the Bonotaxi', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(9);
+
+      const quote = await service.quote(UUID, STOP.id, ORIGIN_STOP.id);
+
+      expect(wingull.getPlayerPosition).not.toHaveBeenCalled();
+      expect(tripsRepository.bonoSealed).not.toHaveBeenCalled();
+      expect(quote).toMatchObject({
+        distance: 300,
+        base: EXPECTED_FARE,
+        discount: 0,
+        total: EXPECTED_FARE,
+        free: false,
+        sealed: 0,
+      });
+    });
+
+    it('refuses an origin stop that does not exist', async () => {
+      await expect(service.quote(UUID, STOP.id, 'nope')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('myStatus', () => {
+    it('reads the position of the uuid it is given and nobody else', async () => {
+      wingull.getPlayerPosition.mockResolvedValue({
+        ...ORIGIN,
+        inDungeonRun: true,
+      });
+
+      const status = await service.myStatus(UUID);
+
+      expect(wingull.getPlayerPosition).toHaveBeenCalledTimes(1);
+      expect(wingull.getPlayerPosition).toHaveBeenCalledWith(UUID);
+      expect(status).toMatchObject({
+        online: true,
+        x: 100,
+        z: 0,
+        dimension: 'minecraft:overworld',
+        inDungeonRun: true,
+      });
+      expect(Number.isNaN(Date.parse(status.readAt))).toBe(false);
+    });
+
+    it('a game server that does not report the dungeon gives null, not false', async () => {
+      wingull.getPlayerPosition.mockResolvedValue(ORIGIN);
+      expect((await service.myStatus(UUID)).inDungeonRun).toBeNull();
+    });
+
+    it('offline is an ordinary answer with no coordinates', async () => {
+      wingull.getPlayerPosition.mockResolvedValue({ online: false });
+      expect(await service.myStatus(UUID)).toMatchObject({
+        online: false,
+        x: null,
+        z: null,
+        dimension: null,
+        inDungeonRun: null,
+      });
+    });
+  });
+
   describe('Bonotaxi', () => {
     // 3000 blocks away: the fare is 100 + 1500 = 1600, above the 1.500 cap.
     const FAR = { ...STOP, id: 'lejos', x: 3100 };

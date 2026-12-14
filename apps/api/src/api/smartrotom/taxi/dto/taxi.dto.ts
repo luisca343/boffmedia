@@ -55,4 +55,16 @@ export class QuoteQueryDto {
   @IsString()
   @MaxLength(64)
   stopId: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'centro',
+    description:
+      'Consulta: price the trip from this stop instead of from where the player is. ' +
+      'No position is read and no Bonotaxi lines apply.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  originStopId?: string;
 }

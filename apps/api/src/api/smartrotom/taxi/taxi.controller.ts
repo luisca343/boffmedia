@@ -33,6 +33,7 @@ import {
   MyTaxiTrips,
   TaxiConfig,
   TaxiQuote,
+  TaxiStatus,
   TripResult,
 } from './entities/taxi.entity';
 
@@ -79,7 +80,25 @@ export class TaxiController {
     @CurrentMcUuid() uuid: string,
     @Query() query: QuoteQueryDto,
   ): Promise<TaxiQuote> {
-    return this.taxiService.quote(uuid, query.stopId);
+    return this.taxiService.quote(uuid, query.stopId, query.originStopId);
+  }
+
+  @Get('me/status')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Where the caller's player is right now",
+    description:
+      'Read from the game server, so the page can measure fares from the real position ' +
+      'while it is open outside the game. There is no uuid parameter: only the ' +
+      "session's own player can be read. Offline answers online:false with no coordinates.",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: TaxiStatus })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'The session has no linked Minecraft account.',
+  })
+  async myStatus(@CurrentMcUuid() uuid: string): Promise<TaxiStatus> {
+    return this.taxiService.myStatus(uuid);
   }
 
   @Get('trips/me')

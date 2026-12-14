@@ -33,6 +33,8 @@ interface StopsRailProps {
   formatMoney: (n: number) => string
   onRetry: () => void
   searchRef: React.RefObject<HTMLInputElement | null>
+  /** Consulta: the name of the stop the fares are measured from; null when the player is the origin. */
+  consultaFrom: string | null
 }
 
 const SHORTCUTS = 6
@@ -123,6 +125,11 @@ export function StopsRail(props: StopsRailProps) {
             {regions.map(([name, n]) => chip(name, name, n))}
           </div>
         </div>
+        {props.consultaFrom && status === "ok" ? (
+          <p className="tx-rail-nota" role="note">
+            {t("consultaNote", { stop: props.consultaFrom })}
+          </p>
+        ) : null}
       </div>
 
       <div className="tx-rail-scroll">

@@ -10,11 +10,17 @@
       "aria": "Estado del taxi: {state}, {detail}",
       "free": {
         "label": "LIBRE",
-        "sub": "En Teras"
+        "game": "En Teras",
+        "browser": "Posición en directo"
       },
       "busy": {
         "label": "OCUPADO",
-        "sub": "En camino"
+        "travelling": "En camino",
+        "dungeon": "Estás en una mazmorra"
+      },
+      "stale": {
+        "label": "POSICIÓN ANTIGUA",
+        "sub": "Última lectura hace {n} min"
       },
       "out": {
         "label": "SIN SERVICIO",
@@ -42,6 +48,7 @@
         "body": "La administración las coloca dentro del juego. Cuando exista la primera, aparecerá aquí y en el mapa."
       },
       "shortcuts": "Atajos",
+      "consultaNote": "Consulta: tarifas medidas desde {stop}. Entra a Teras para viajar.",
       "here": "aquí",
       "shortcutTitle": "{name}, {price} · {kind, select, saved {atajo guardado} other {viaje reciente}}",
       "sortLabel": "Ordenar paradas",
@@ -81,9 +88,11 @@
       "pinHere": "{name}, estás aquí",
       "pinPrice": "{name}, {price}",
       "you": "TÚ",
+      "origin": "{code} · ORIGEN",
       "zoomIn": "Acercar el mapa",
       "zoomOut": "Alejar el mapa",
       "recenter": "Centrar en ti",
+      "recenterOrigin": "Centrar en el origen",
       "fitAll": "Ver todas las paradas",
       "layersLabel": "Capas del mapa",
       "scale": "{blocks} bloques",
@@ -102,14 +111,25 @@
       "travellingBody": "El taxímetro se para al llegar. Si el viaje falla, no se cobra nada.",
       "emptyTitle": "Elige una parada",
       "emptyBody": "Toca una parada en la lista o en el mapa. Verás el precio exacto antes de pagar, y solo se cobra si llegas.",
-      "outsideTitle": "No estás en Teras",
-      "outsideBody": "Puedes consultar las paradas en la lista y en el mapa. Para ver tarifas y viajar, entra al servidor.",
+      "consulta": {
+        "kicker": "Consulta",
+        "kickerTo": "Consulta · billete a",
+        "title": "No estás en Teras",
+        "sub": "Tarifas desde {stop}",
+        "body": "Puedes consultar paradas y tarifas desde cualquier parada. Para viajar, entra al servidor.",
+        "where": "¿Desde dónde saldrías?",
+        "now": "Ahora: {stop}",
+        "leaveFrom": "Salir de {stop}",
+        "hint": "Tarifa calculada desde {stop}.",
+        "hintNoPrice": "Aún no hay tarifas que mostrar."
+      },
       "locatingTitle": "Buscándote en el mapa",
       "locatingBody": "Taxi espera tu posición en Teras. En cuanto llegue verás las tarifas.",
       "hereBody": "Estás en esta parada. Elige otra para viajar.",
       "sub": "{dist} b al {compass}",
       "subRegion": "{region} · {dist} b al {compass}",
       "moreFare": "Desglose",
+      "moreOrigin": "Origen",
       "moreReceipt": "Recibo",
       "moreDetail": "Detalle",
       "sealPaid": "Pagado",
@@ -119,6 +139,7 @@
       "yourBalance": "Tu saldo",
       "saldoShort": "no llega",
       "routeYou": "Tu posición",
+      "routeFromStop": "Sales de {stop}",
       "blocks": "{n} b",
       "lines": {
         "flag": "Bajada de bandera",
@@ -132,6 +153,7 @@
         "tripNo": "Viaje n.º"
       },
       "meter": {
+        "estimate": "Estimado",
         "total": "Total",
         "fare": "Tarifa",
         "charged": "Cobrado"
@@ -141,7 +163,8 @@
         "confirm": "Confirmar · {total}",
         "here": "Ya estás aquí",
         "insufficient": "Saldo insuficiente",
-        "outside": "Entra a Teras para viajar",
+        "consulta": "Entra a Teras para viajar",
+        "dungeon": "No puedes viajar ahora",
         "locating": "Esperando tu posición",
         "free": "Viajar gratis",
         "confirmFree": "Confirmar · Gratis"
@@ -149,7 +172,10 @@
       "hintGo": "Solo se cobra si llegas.",
       "hintArmedKeyboard": "Pulsa otra vez para pagar. Sal del botón para cancelar.",
       "hintArmedPointer": "Pulsa otra vez para pagar. Se cancela solo en 4 s.",
-      "hintOutside": "Las tarifas y el viaje solo funcionan dentro de Teras.",
+      "avisoDungeon": "Estás en una mazmorra",
+      "avisoDungeonBody": "Termina o abandona la mazmorra y el taxi podrá recogerte.",
+      "avisoStale": "Tu posición puede estar desfasada",
+      "avisoStaleBody": "El precio final lo fija el servidor al salir y lo verás en el recibo.",
       "hintLocating": "Esperando a que el juego te localice.",
       "avisoShort": "Te faltan {missing}",
       "avisoShortBody": "Recarga en Starbank o elige una parada dentro de tu alcance.",
