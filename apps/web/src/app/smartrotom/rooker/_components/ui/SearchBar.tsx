@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils"
 import { Icon } from "./Icon"
 
 /**
- * The search field. Fills with the card colour at rest and switches to the canvas with
- * an accent border on focus — the field "lifts out" of the rail rather than glowing.
+ * The search field: 42px, the control radius of the reader's style (a pill in Clásico),
+ * with the glyph inside on the left. The border turns accent on focus.
  *
  * Submitting navigates to /buscar rather than filtering in place, so a search is a URL
  * and can be linked, shared and gone back to.
@@ -40,15 +40,15 @@ export function SearchBar({ defaultValue = "", onChange, autoFocus, className }:
         if (!onChange && q) router.push(`/smartrotom/rooker/buscar?q=${encodeURIComponent(q)}`)
       }}
       className={cn(
-        "group flex h-11 items-center gap-2.5 rounded-rk-pill border border-transparent bg-rk-card px-3.5 transition-colors",
-        "focus-within:border-rk-accent focus-within:bg-rk-bg",
+        "group flex h-[2.625rem] items-center gap-2.5 rounded-rk border border-rk-line-strong bg-rk-card px-3 transition-colors",
+        "focus-within:border-rk-accent-ink focus-within:ring-1 focus-within:ring-rk-accent-ink",
         className,
       )}
     >
       <Icon
         name="search"
         size={18}
-        className="flex-none text-rk-fg-subtle group-focus-within:text-rk-accent-ink"
+        className="flex-none text-rk-fg-muted group-focus-within:text-rk-accent-ink"
       />
       <input
         value={value}
@@ -56,14 +56,14 @@ export function SearchBar({ defaultValue = "", onChange, autoFocus, className }:
         autoFocus={autoFocus}
         aria-label={t("searchBar.ariaLabel")}
         placeholder={t("searchBar.placeholder")}
-        className="min-w-0 flex-1 bg-transparent text-[0.90625rem] text-rk-fg placeholder:text-rk-fg-subtle"
+        className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-rk-fg outline-none placeholder:text-rk-fg-subtle"
       />
       {value && (
         <button
           type="button"
           onClick={() => set("")}
           aria-label={t("searchBar.clearAriaLabel")}
-          className="grid h-6 w-6 flex-none place-items-center rounded-full bg-rk-line-strong text-rk-fg transition-colors hover:bg-rk-hover"
+          className="grid h-6 w-6 flex-none place-items-center rounded-full bg-rk-raised text-rk-fg transition-colors hover:bg-rk-line-strong"
         >
           <Icon name="close" size={12} />
         </button>

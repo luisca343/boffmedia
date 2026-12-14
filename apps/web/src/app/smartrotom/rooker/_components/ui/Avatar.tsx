@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { minecraftAvatarUrl } from "@boffmedia/asset-paths"
 import type { RookerAuthor } from "../../_types"
+import { Sprite } from "./Sprite"
 
 /**
  * A trainer's face.
@@ -12,8 +13,12 @@ import type { RookerAuthor } from "../../_types"
  * The face is NOT a Pokémon: a SmartRotom user IS a Minecraft account, and their skin
  * is already their identity in ChatApp, the calls overlay and the Pasaporte. So the face
  * is the real head render (`mc-heads.net/avatar/<uuid>`, the URL the rest of SmartRotom
- * uses) and the Pokémon is the disc it sits in, tinted by the trainer's chosen partner.
- * Identity underneath, personality around it.
+ * uses). The Pokémon is the trainer's partner: in Plumaje it rides as a small badge on
+ * the head's corner, in Clásico it is left out and the head is a circle.
+ *
+ * The shape comes from the style, not from this component: `rounded-rk-head` reads
+ * `--rk-rh` (a rounded square in Plumaje, a circle in Clásico), and the partner badge is
+ * hidden by a descendant selector on the scope root.
  *
  * Rendered as a `span`, not a `button`, so it can nest inside the clickable rows and
  * post cards that already own the click — a button inside a button is invalid HTML and
@@ -22,7 +27,7 @@ import type { RookerAuthor } from "../../_types"
 export interface AvatarProps {
   user: Pick<RookerAuthor, "uuid" | "username" | "partnerPokemonId">
   size?: number
-  /** The partner-tinted ring. Off inside dense facepiles, where it turns to mud. */
+  /** The partner badge (Plumaje) and the soft ring (Clásico). Off inside dense facepiles. */
   ring?: boolean
   onClick?: () => void
   className?: string
@@ -32,7 +37,9 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
   const [failed, setFailed] = useState(false)
   const t = useTranslations("rooker")
   const interactive = Boolean(onClick)
-  const inner = ring ? size - 4 : size
+  // The partner only fits beside a head big enough to carry it (the design hides it
+  // under 36px and on the 88px profile head).
+  const badge = ring && user.partnerPokemonId != null && size >= 36 && size < 80 ? Math.round(size * 0.55) : 0
 
   return (
     <span
@@ -61,41 +68,43 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
           : undefined
       }
       className={cn(
-        "relative grid flex-none place-items-center rounded-full",
+        "relative block flex-none rounded-rk-head bg-rk-elevated",
+        ring && "[.rk-app[data-style='clasico']_&]:shadow-[0_0_0_2px_rgb(var(--rk-accent)/.55)]",
         interactive && "cursor-pointer",
         className,
       )}
       style={{ width: size, height: size } as CSSProperties}
     >
-      <span
-        className={cn(
-          "grid place-items-center overflow-hidden rounded-full bg-rk-elevated",
-          ring && "ring-2 ring-rk-accent/25",
-        )}
-        style={{ width: inner, height: inner } as CSSProperties}
-      >
-        {failed ? (
-          // The head service is a third party; when it is down the timeline still has
-          // to render, so the initial stands in rather than a broken-image glyph.
-          <span
-            className="grid h-full w-full place-items-center bg-rk-accent/15 font-bold uppercase text-rk-accent-ink"
-            style={{ fontSize: Math.max(11, Math.round(inner * 0.42)) }}
-          >
-            {(user.username || "?").charAt(0)}
-          </span>
-        ) : (
-          <img
-            src={minecraftAvatarUrl(user.uuid)}
-            alt={user.username}
-            width={inner}
-            height={inner}
-            loading="lazy"
-            draggable={false}
-            onError={() => setFailed(true)}
-            className="h-full w-full object-cover [image-rendering:pixelated]"
-          />
-        )}
-      </span>
+      {failed ? (
+        // The head service is a third party; when it is down the timeline still has
+        // to render, so the initial stands in rather than a broken-image glyph.
+        <span
+          className="grid h-full w-full place-items-center rounded-[inherit] bg-rk-accent/15 font-bold uppercase text-rk-accent-ink"
+          style={{ fontSize: Math.max(11, Math.round(size * 0.42)) }}
+        >
+          {(user.username || "?").charAt(0)}
+        </span>
+      ) : (
+        <img
+          src={minecraftAvatarUrl(user.uuid)}
+          alt={user.username}
+          width={size}
+          height={size}
+          loading="lazy"
+          draggable={false}
+          onError={() => setFailed(true)}
+          className="block h-full w-full rounded-[inherit] object-cover [image-rendering:pixelated]"
+        />
+      )}
+      {badge > 0 && (
+        <span
+          className="absolute -bottom-[7px] -right-[7px] block overflow-hidden rounded-[7px] border-2 border-rk-bg bg-rk-elevated [.rk-app[data-style='clasico']_&]:hidden"
+          style={{ width: badge, height: badge }}
+          aria-hidden="true"
+        >
+          <Sprite dex={user.partnerPokemonId as number} size={Math.round(badge * 1.5)} className="-m-[25%] max-w-none" />
+        </span>
+      )}
     </span>
   )
 }

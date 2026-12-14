@@ -34,6 +34,15 @@ export class FeedQueryDto {
   @IsIn(['parati', 'siguiendo'])
   tab?: 'parati' | 'siguiendo' = 'parati';
 
+  @ApiPropertyOptional({
+    enum: ['capture', 'battle', 'media'],
+    description:
+      'Optional filter by trino kind. Applies to both tabs; omitted = every kind.',
+  })
+  @IsOptional()
+  @IsIn(['capture', 'battle', 'media'])
+  type?: 'capture' | 'battle' | 'media';
+
   @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)

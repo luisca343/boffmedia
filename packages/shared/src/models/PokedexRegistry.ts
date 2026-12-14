@@ -4,6 +4,10 @@
 /* eslint-disable */
 export type PokedexRegistry = {
     /**
+     * Registry row ID (what a Rooker trino attaches as a capture)
+     */
+    id: number;
+    /**
      * Pokémon ID
      */
     pokemonId: number;

@@ -17,10 +17,12 @@ export interface AuthorLineProps {
   author: RookerAuthor
   createdAt: string | null
   compact?: boolean
+  /** Open the profile somewhere other than a page navigation (the reading pane). */
+  onOpenProfile?: (handle: string) => void
   className?: string
 }
 
-export function AuthorLine({ author, createdAt, compact = false, className }: AuthorLineProps) {
+export function AuthorLine({ author, createdAt, compact = false, onOpenProfile, className }: AuthorLineProps) {
   const { relTime } = useFormat()
   const name = author.displayName || author.username
 
@@ -29,7 +31,13 @@ export function AuthorLine({ author, createdAt, compact = false, className }: Au
       {author.handle ? (
         <Link
           href={`/smartrotom/rooker/${author.handle}`}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (onOpenProfile && author.handle) {
+              e.preventDefault()
+              onOpenProfile(author.handle)
+            }
+          }}
           className={cn(
             "whitespace-nowrap font-bold text-rk-fg hover:underline",
             compact ? "text-[0.875rem]" : "text-[0.9375rem]",

@@ -51,7 +51,9 @@ const SCOPE_VARS: Record<AppKey, string> = {
   ar: "ar-app",
   ft: "ft-app",
   pc: "pc-app",
-  rk: "rk-app",
+  // The real root is a size container (the shell measures the box it is drawn in), which would
+  // collapse a specimen to no height, so the scope drops it, with or without the skin.
+  rk: "rk-app [container-type:normal]",
   wp: "wp-app",
   ps: "ps-app",
 }
@@ -78,8 +80,7 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   ft: "font-ft text-ft-ink antialiased",
   // The PC's canvas is the slate void the glass panels float on.
   pc: "pc-canvas font-pc text-pc-fg antialiased",
-  // Rooker's canvas is the timeline itself. With no `data-theme` it paints Tenue, the
-  // default of its three.
+  // Rooker's canvas is the timeline itself. With no attributes it paints Plumaje, dark.
   rk: "bg-rk-bg font-rk text-rk-fg antialiased",
   // Wigglypop's canvas is the pink-cream page: the `.wp-app` base layer already
   // paints the two corner glows over the wash, so the skin only adds type and ink.

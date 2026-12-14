@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { cn } from "@/lib/utils"
-import { Icon, Pill, Sprite } from "../ui"
+import { Icon, Sprite } from "../ui"
 import { useFormat } from "../../_hooks/useFormat"
 import type { RookerCapture } from "../../_types"
 
@@ -20,8 +20,8 @@ import type { RookerCapture } from "../../_types"
  * Registered in docs/smartrotom/deferred/README.md; if the game server ever exposes
  * them, they slot straight back into this grid.
  *
- * A shiny gets the full treatment — cyan border, sheen crawling across the art, sparkle
- * — because that IS the moment worth posting about, and the registry does know.
+ * A shiny gets the full treatment — a sheen crawling across the art and the shiny mark —
+ * because that IS the moment worth posting about, and the registry does know.
  */
 export function CaptureCard({ data }: { data: RookerCapture }) {
   const t = useTranslations("rooker")
@@ -32,57 +32,46 @@ export function CaptureCard({ data }: { data: RookerCapture }) {
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-rk border bg-gradient-to-b from-rk-elevated to-rk-card",
-        data.shiny ? "border-rk-shiny/45" : "border-rk-line-strong",
+        "grid grid-cols-[8rem_minmax(0,1fr)] overflow-hidden rounded-rk-card border bg-rk-card rkq-phone:grid-cols-[6rem_minmax(0,1fr)]",
+        data.shiny ? "border-rk-shiny/50" : "border-rk-line",
       )}
     >
-      {data.shiny && (
-        // The sheen. `background-size: 200%` is what gives rk-shimmer somewhere to
-        // travel — the keyframe drives background-position, not transform.
-        <div
-          className="pointer-events-none absolute inset-0 animate-rk-shimmer bg-[length:200%_100%] opacity-50 motion-reduce:animate-none"
-          style={{
-            backgroundImage:
-              "linear-gradient(110deg, transparent 30%, rgb(29 155 240 / .25) 45%, rgb(255 255 255 / .35) 50%, rgb(29 155 240 / .25) 55%, transparent 70%)",
-          }}
-        />
-      )}
-
-      <div className="relative flex items-center gap-3.5 p-3.5">
-        <div className="relative grid h-24 w-24 flex-none place-items-center rounded-rk-md bg-rk-bg/40">
-          <Sprite
-            dex={data.pokemonId}
-            form={data.formId}
-            palette={data.paletteId}
-            size={86}
-            alt={name}
+      <div className="relative grid min-h-28 place-items-center overflow-hidden bg-rk-elevated">
+        {data.shiny && (
+          // The sheen. `background-size: 200%` gives rk-shimmer somewhere to travel — the
+          // keyframe drives background-position, not transform.
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 animate-rk-shimmer bg-[length:200%_100%] opacity-50 motion-reduce:animate-none"
+            style={{
+              backgroundImage:
+                "linear-gradient(110deg, transparent 30%, rgb(92 184 255 / .25) 45%, rgb(255 255 255 / .35) 50%, rgb(92 184 255 / .25) 55%, transparent 70%)",
+            }}
           />
+        )}
+        <Sprite dex={data.pokemonId} form={data.formId} palette={data.paletteId} size={96} alt={name} className="relative" />
+      </div>
+
+      <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3.5 py-3">
+        <span className="font-rk-display text-[0.6875rem] font-bold uppercase leading-tight tracking-[.08em] text-rk-fg-muted">
+          {t("card.capture.kicker")}
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-rk-display text-[1.1875rem] font-extrabold capitalize leading-tight text-rk-fg">
+            {name.toLowerCase()}
+          </span>
           {data.shiny && (
-            <span className="absolute right-1.5 top-1.5 text-rk-shiny">
-              <Icon name="sparkle" size={16} fill />
+            <span className="inline-flex items-center gap-1 rounded-[0.4375rem] bg-rk-shiny/15 px-2 py-1 text-[0.75rem] font-bold leading-none text-rk-info-ink">
+              <Icon name="sparkle" size={13} fill />
+              {t("card.capture.shinyBadge")}
             </span>
           )}
         </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5">
-            <Pill variant="accent">
-              <Icon name="plus" size={10} /> {t("card.capture.badge")}
-            </Pill>
-            {data.shiny && (
-              <Pill variant="info">{t("card.capture.shinyBadge")}</Pill>
-            )}
-          </div>
-
-          <div className="text-[1.1875rem] font-bold capitalize text-rk-fg">{name.toLowerCase()}</div>
-
-          {data.caughtAt && (
-            <div className="mt-1 flex items-center gap-1.5 text-[0.78125rem] text-rk-fg-muted">
-              <Icon name="calendar" size={12} className="flex-none text-rk-fg-subtle" />
-              {t("card.capture.registeredOn", { date: fullTime(data.caughtAt) })}
-            </div>
-          )}
-        </div>
+        {data.caughtAt && (
+          <span className="text-[0.8125rem] text-rk-fg-muted">
+            {t("card.capture.registeredOn", { date: fullTime(data.caughtAt) })}
+          </span>
+        )}
       </div>
     </div>
   )

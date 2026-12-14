@@ -83,7 +83,11 @@ export class RookerRepository {
   // Feeds resolve to a list of FeedRow (post id + the timestamp it surfaced at),
   // which then goes through one batched hydration pass.
 
-  async feedParati(limit: number, offset: number): Promise<FeedRow[]> {
+  async feedParati(
+    limit: number,
+    offset: number,
+    type?: RookerPostType,
+  ): Promise<FeedRow[]> {
     const rows = await this.db
       .select({
         postId: rookerPosts.id,
@@ -91,7 +95,12 @@ export class RookerRepository {
         pinned: rookerPosts.pinned,
       })
       .from(rookerPosts)
-      .where(isNull(rookerPosts.parentId))
+      .where(
+        and(
+          isNull(rookerPosts.parentId),
+          type ? eq(rookerPosts.type, type) : undefined,
+        ),
+      )
       .orderBy(desc(rookerPosts.pinned), desc(rookerPosts.createdAt))
       .limit(limit)
       .offset(offset);
@@ -103,11 +112,17 @@ export class RookerRepository {
     }));
   }
 
-  async countParati(): Promise<number> {
+  async countParati(type?: RookerPostType): Promise<number> {
     const [r] = await this.db
       .select({ c: sql<number>`count(*)` })
       .from(rookerPosts)
-      .where(and(isNull(rookerPosts.parentId), notHidden(rookerPosts.id)));
+      .where(
+        and(
+          isNull(rookerPosts.parentId),
+          notHidden(rookerPosts.id),
+          type ? eq(rookerPosts.type, type) : undefined,
+        ),
+      );
     return Number(r?.c ?? 0);
   }
 
@@ -125,6 +140,7 @@ export class RookerRepository {
   async feedSiguiendoCandidates(
     followees: string[],
     window: number,
+    type?: RookerPostType,
   ): Promise<FeedRow[]> {
     if (followees.length === 0) return [];
 
@@ -136,6 +152,7 @@ export class RookerRepository {
           and(
             inArray(rookerPosts.uuid, followees),
             isNull(rookerPosts.parentId),
+            type ? eq(rookerPosts.type, type) : undefined,
           ),
         )
         .orderBy(desc(rookerPosts.createdAt))
@@ -148,7 +165,13 @@ export class RookerRepository {
           retrinoByUuid: rookerRetrinos.uuid,
         })
         .from(rookerRetrinos)
-        .where(inArray(rookerRetrinos.uuid, followees))
+        .innerJoin(rookerPosts, eq(rookerPosts.id, rookerRetrinos.postId))
+        .where(
+          and(
+            inArray(rookerRetrinos.uuid, followees),
+            type ? eq(rookerPosts.type, type) : undefined,
+          ),
+        )
         .orderBy(desc(rookerRetrinos.createdAt))
         .limit(window),
     ]);

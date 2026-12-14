@@ -3,56 +3,64 @@
 import { Fragment } from "react"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import { linkify } from "../../_utils/linkify"
 
 /**
  * A trino's body, with #etiquetas and @menciones lit up and linked.
  *
- * The split keeps its own separators (`/(\s+)/` with a capture group), so the original
+ * `linkify` does the splitting (trailing punctuation stays outside the link, e-mail
+ * addresses are left alone, tags follow the server's charset), and the original
  * spacing and line breaks survive the round trip — a timeline that silently collapses
  * a reader's blank lines is rewriting what they wrote.
  *
- * The hashtag pattern accepts accented Spanish letters and ñ: `#PokédexViva` is a tag
- * players actually use, and `\w` alone would cut it at the é.
+ * A #tag goes to the search column (`buscar?q=%23tag`). An @mention is a real link to
+ * the trainer's profile; hosts that have the reading pane pass `onMention` and the
+ * click opens the profile there instead of leaving the column.
  */
-const TAG = /^[#＃][\wáéíóúüñ]+$/i
-const MENTION = /^@[a-z0-9_]+$/i
-
 export interface RichTextProps {
   text: string
   className?: string
+  /** Open `@handle` somewhere other than a page navigation (the reading pane). */
+  onMention?: (handle: string) => void
 }
 
-export function RichText({ text, className }: RichTextProps) {
-  const parts = String(text).split(/(\s+)/)
+export function RichText({ text, className, onMention }: RichTextProps) {
+  const segments = linkify(String(text))
 
   return (
-    <span className={cn("whitespace-pre-wrap break-words leading-normal text-rk-fg", className)}>
-      {parts.map((word, i) => {
-        if (TAG.test(word)) {
+    <span className={cn("whitespace-pre-wrap break-words text-rk-fg [overflow-wrap:anywhere]", className)}>
+      {segments.map((seg, i) => {
+        if (seg.type === "tag") {
           return (
             <Link
               key={i}
-              href={`/smartrotom/rooker/buscar?q=${encodeURIComponent(word.slice(1))}`}
+              href={`/smartrotom/rooker/buscar?q=${encodeURIComponent(seg.value.replace("＃", "#"))}`}
               onClick={(e) => e.stopPropagation()}
-              className="text-rk-accent-ink hover:underline"
+              className="font-medium text-rk-link hover:underline"
             >
-              {word}
+              {seg.value}
             </Link>
           )
         }
-        if (MENTION.test(word)) {
+        if (seg.type === "mention") {
           return (
             <Link
               key={i}
-              href={`/smartrotom/rooker/${word.slice(1)}`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-rk-accent-ink hover:underline"
+              href={`/smartrotom/rooker/${seg.handle}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                if (onMention) {
+                  e.preventDefault()
+                  onMention(seg.handle)
+                }
+              }}
+              className="font-medium text-rk-link hover:underline"
             >
-              {word}
+              {seg.value}
             </Link>
           )
         }
-        return <Fragment key={i}>{word}</Fragment>
+        return <Fragment key={i}>{seg.value}</Fragment>
       })}
     </span>
   )

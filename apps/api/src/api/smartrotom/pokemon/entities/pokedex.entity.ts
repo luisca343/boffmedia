@@ -117,6 +117,12 @@ export class DetailedPokedexStatistics {
 
 export class PokedexRegistry {
   @ApiProperty({
+    description: 'Registry row ID (what a Rooker trino attaches as a capture)',
+    example: 1042,
+  })
+  id: number;
+
+  @ApiProperty({
     description: 'Pokémon ID',
     example: 25,
   })

@@ -1,13 +1,11 @@
 {
   "rooker": {
     "common": {
-      "close": "Cerrar",
       "back": "Volver",
       "retry": "Reintentar",
       "loadingPosts": "Cargando trinos",
       "whoToFollow": "A quién seguir",
       "followedEveryone": "Ya sigues a todo el nido.",
-      "trendingInNest": "Tendencia en el nido",
       "postsCount": "{formatted} {count, plural, one {trino} other {trinos}}",
       "loginRequiredTitle": "Inicia sesión",
       "verifiedTrainer": "Entrenador verificado",
@@ -39,81 +37,98 @@
     },
     "shell": {
       "homeAriaLabel": "Rooker · Inicio",
-      "yourProfileAriaLabel": "Tu perfil",
-      "composeFabAriaLabel": "Crear trino",
-      "nav": {
-        "inicio": "Inicio",
-        "explorar": "Explorar",
-        "notificaciones": "Notificaciones",
-        "mensajes": "Mensajes",
-        "vitrina": "Vitrina",
-        "perfil": "Perfil"
-      }
+      "yourProfileAriaLabel": "Tu perfil"
     },
     "display": {
       "title": "Pantalla",
-      "modalLabel": "Ajustes de pantalla",
       "rows": {
-        "background": "Fondo",
-        "accent": "Color de acento",
-        "font": "Tipografía",
+        "style": "Estilo",
+        "accent": "Tinta",
         "density": "Densidad",
-        "cardStyle": "Estilo de trino",
         "reactions": "Reacciones"
       },
-      "background": {
-        "lightHint": "Estás en modo claro. El claro y el oscuro se eligen en Ajustes → Temas, para todo SmartRotom.",
-        "darkHint": "Elige qué tan oscuro. El cambio a claro se hace en Ajustes → Temas.",
-        "options": { "dim": "Tenue", "lightsout": "Oscuro" }
+      "style": {
+        "options": {
+          "plumaje": "Plumaje",
+          "clasico": "Clásico"
+        },
+        "desc": {
+          "plumaje": "Azul medianoche y amarillo Rookidee. Cabezas cuadradas con su compañero.",
+          "clasico": "El aspecto de siempre: azul, redondo y con la fuente del sistema."
+        }
       },
       "accents": {
         "azul": "Azul",
         "amarillo": "Amarillo",
         "rosa": "Rosa",
-        "morado": "Morado",
         "naranja": "Naranja",
-        "verde": "Verde"
-      },
-      "font": {
-        "options": { "sistema": "Sistema", "chirp": "Chirp" }
+        "menta": "Menta"
       },
       "density": {
-        "options": { "comodo": "Cómodo", "compacto": "Compacto" }
-      },
-      "cardStyle": {
-        "options": { "plano": "Plano", "tarjeta": "Tarjeta" }
+        "options": {
+          "comodo": "Cómodo",
+          "compacto": "Compacto"
+        }
       },
       "reactionsSetting": {
-        "options": { "expresivas": "Expresivas", "simple": "Solo me gusta" },
-        "hint": "Con «Solo me gusta» desaparece la bandeja de cinco reacciones y el botón se comporta como un me gusta normal."
-      }
+        "options": {
+          "cinco": "Las cinco",
+          "solo": "Solo Me gusta"
+        },
+        "hint": "Con «Solo Me gusta» no se abre la bandeja de las cinco."
+      },
+      "accentHelp": "El color de los botones y de lo que está activo.",
+      "densityHelp": "Compacto enseña más trinos; pensado para la ventana del juego.",
+      "platformNote": "El modo claro u oscuro sigue el ajuste general de SmartRotom. Estas cuatro preferencias se guardan en este dispositivo."
     },
     "compose": {
-      "attachImageAriaLabel": "Adjuntar imagen",
       "submit": "Trinar",
       "pending": "Publicando…",
       "inlinePlaceholder": "¿Qué está trinando, {name}?",
-      "dialogTitle": { "reply": "Responder", "new": "Crear trino" },
+      "dialogTitle": {
+        "reply": "Responder",
+        "new": "Crear trino"
+      },
       "replyingToPrefix": "Respondiendo a",
       "placeholder": {
         "reply": "Trina tu respuesta…",
         "new": "¿Qué está trinando?"
       },
-      "mediaPlaceholder": "Pega el enlace de tu captura de pantalla…",
-      "mediaAriaLabel": "Enlace de la imagen",
       "charCountAriaLabel": "{count} de {max}",
-      "banned": "No puedes publicar: tu cuenta tiene una sanción de contenido activa."
+      "banned": "No puedes publicar: tu cuenta tiene una sanción de contenido activa.",
+      "draft": "Borrador",
+      "guestPlaceholder": "Inicia sesión para trinar",
+      "publishFailed": "No se pudo publicar. Tu trino sigue aquí.",
+      "attach": {
+        "capture": "Captura",
+        "battle": "Combate",
+        "remove": "Quitar adjunto"
+      },
+      "draftSaved": "Borrador guardado"
     },
     "toast": {
       "postPublished": "Tu trino se publicó en el nido.",
       "replyPublished": "Tu respuesta se publicó.",
-      "publishFailed": "No se pudo publicar.",
       "profileUpdated": "Perfil actualizado.",
-      "handleTaken": "Ese handle ya está cogido.",
-      "profileSaveFailed": "No se pudo guardar el perfil."
+      "profileSaveFailed": "No se pudo guardar el perfil.",
+      "linkCopied": "Enlace copiado.",
+      "linkCopyFailed": "No se pudo copiar el enlace.",
+      "saved": "Trino guardado.",
+      "viewSaved": "Ver guardados",
+      "signIn": {
+        "post": "Inicia sesión para trinar",
+        "reply": "Inicia sesión para responder",
+        "react": "Inicia sesión para reaccionar",
+        "retrino": "Inicia sesión para retrinar",
+        "save": "Inicia sesión para guardar trinos",
+        "follow": "Inicia sesión para seguir a entrenadores"
+      }
     },
     "feed": {
-      "tabs": { "paraTi": "Para ti", "siguiendo": "Siguiendo" },
+      "tabs": {
+        "siguiendo": "Siguiendo",
+        "todo": "Todo el nido"
+      },
       "endOfFeed": "Has llegado al fondo del nido.",
       "error": {
         "title": "El nido no responde",
@@ -121,13 +136,27 @@
       },
       "emptyFollowing": {
         "title": "Tu nido está en silencio",
-        "body": "Aquí aparecerán los trinos de los entrenadores que sigas. Todavía no sigues a nadie que haya trinado."
+        "body": "Aquí aparecerán los trinos de los entrenadores que sigas. Todavía no sigues a nadie que haya trinado.",
+        "cta": "Descubrir entrenadores"
       },
       "emptyForYou": {
         "title": "El nido está vacío",
         "bodyLoggedIn": "Nadie ha trinado todavía. Sé el primero: cuenta una captura, reta a alguien o simplemente saluda.",
         "bodyLoggedOut": "Todavía no hay trinos. Inicia sesión para escribir el primero.",
         "cta": "Escribir el primer trino"
+      },
+      "tabsLabel": "Nido",
+      "chipsLabel": "Filtrar trinos",
+      "chips": {
+        "todo": "Todo",
+        "capturas": "Capturas",
+        "combates": "Combates",
+        "fotos": "Fotos"
+      },
+      "more": "Ver más trinos",
+      "emptyChip": {
+        "title": "Ningún trino de este tipo",
+        "body": "Todavía nadie ha compartido nada así en el nido. Prueba otro filtro o vuelve más tarde."
       }
     },
     "search": {
@@ -146,47 +175,21 @@
       "placeholder": "Buscar entrenadores, Pokémon, #etiquetas…",
       "clearAriaLabel": "Limpiar"
     },
-    "rightRail": {
-      "trendsTitle": "Tendencias",
-      "trendsEmpty": "Todavía no hay tendencias. Usa una #etiqueta en tu próximo trino y aparecerá aquí.",
-      "footer": "Rooker · parte del ecosistema BoffMedia · SmartRotom"
-    },
-    "messages": {
-      "title": "Mensajes",
-      "subtitle": "Tus conversaciones de ChatApp",
-      "openChatApp": "Abrir ChatApp",
-      "loggedOutBody": "Tus conversaciones aparecerán aquí.",
-      "fallbackUsername": "Entrenador",
-      "noMessagesYet": "Sin mensajes todavía",
-      "loadError": "No se pudieron cargar los mensajes",
-      "empty": {
-        "title": "Sin conversaciones",
-        "body": "Los mensajes directos del servidor viven en ChatApp. Empieza una conversación allí y la verás aquí."
-      }
-    },
     "notifications": {
       "title": "Notificaciones",
       "loggedOutBody": "Aquí verás quién responde, reacciona y te sigue.",
       "empty": {
         "title": "Nada por aquí todavía",
         "body": "Cuando alguien responda, reaccione o te siga, te avisaremos."
-      }
+      },
+      "error": {
+        "title": "No se pudieron cargar las notificaciones"
+      },
+      "unread": "Sin leer",
+      "more": "Ver más"
     },
     "vitrina": {
-      "title": "Vitrina Pokédex",
-      "loggedOutBody": "Tu colección aparecerá aquí.",
-      "loadError": "No se pudo cargar la vitrina",
-      "filters": { "all": "Todos", "shiny": "Shiny" },
-      "registeredCount": "{species} de {total} registrados",
-      "liveDexCount": "Pokédex viva · {count, plural, one {# shiny} other {# shinies}}",
-      "emptyShiny": {
-        "title": "Ningún shiny todavía",
-        "body": "Cuando registres tu primer shiny en el juego, brillará aquí."
-      },
-      "emptyAll": {
-        "title": "Tu vitrina está vacía",
-        "body": "Captura Pokémon en el servidor y aparecerán en tu vitrina automáticamente."
-      }
+      "loadError": "No se pudo cargar la vitrina"
     },
     "profile": {
       "title": "Perfil",
@@ -195,17 +198,30 @@
         "body": "Puede que el nombre esté mal escrito, o que este entrenador aún no tenga perfil."
       },
       "sendMessageAriaLabel": "Enviar mensaje",
-      "stats": { "captures": "CAPTURAS", "battles": "COMBATES", "shinies": "SHINIES", "dex": "POKÉDEX" },
+      "stats": {
+        "captures": "CAPTURAS",
+        "battles": "COMBATES",
+        "shinies": "SHINIES",
+        "dex": "POKÉDEX"
+      },
       "vitrinaTitle": "Vitrina",
       "viewCollection": "Ver colección →",
-      "tabs": { "trinos": "Trinos", "capturas": "Capturas", "combates": "Combates", "media": "Media" },
+      "tabs": {
+        "trinos": "Trinos",
+        "capturas": "Capturas",
+        "combates": "Combates",
+        "media": "Fotos"
+      },
       "countsFollowing": "Siguiendo",
       "countsFollowers": "Seguidores",
       "noPosts": {
         "title": "Nada por aquí",
         "bodyMe": "Todavía no has trinado en esta categoría.",
         "bodyOther": "@{handle} todavía no ha trinado en esta categoría."
-      }
+      },
+      "sendMessage": "Enviar mensaje",
+      "partner": "Compañero: {name}",
+      "tabsLabel": "Contenido del perfil"
     },
     "editProfile": {
       "title": "Editar perfil",
@@ -213,24 +229,34 @@
       "saving": "Guardando…",
       "fields": {
         "handle": {
-          "label": "Handle",
-          "error": "Entre 3 y 32 caracteres: minúsculas, números y guion bajo."
+          "label": "Usuario",
+          "error": "Entre 3 y 32 caracteres: minúsculas, números y guion bajo.",
+          "taken": "Ese nombre de usuario ya está en uso."
         },
-        "displayName": { "label": "Nombre" },
-        "bio": { "label": "Bio" },
-        "link": { "label": "Enlace", "placeholder": "https://…" },
+        "displayName": {
+          "label": "Nombre visible"
+        },
+        "bio": {
+          "label": "Bio"
+        },
+        "link": {
+          "label": "Enlace",
+          "placeholder": "https://…"
+        },
         "partner": {
           "label": "Pokémon compañero",
           "hint": "Solo puedes elegir entre los que has capturado de verdad.",
           "empty": "Todavía no has registrado ninguna captura. Captura un Pokémon en el servidor y podrás elegirlo aquí."
         }
-      }
+      },
+      "cancel": "Cancelar"
     },
     "post": {
       "title": "Trino",
       "notFound": {
         "title": "Este trino ya no está",
-        "fallbackBody": "Puede que su autor lo haya borrado."
+        "body": "Su autor lo ha eliminado o moderación lo ha retirado.",
+        "back": "Volver al nido"
       },
       "openAriaLabel": "Abrir el trino de {name}",
       "pinnedBy": "Fijado por el nido",
@@ -242,21 +268,28 @@
         "save": "Guardar",
         "unsave": "Quitar de guardados"
       },
-      "stats": { "retrinos": "Retrinos", "replies": "Respuestas" },
+      "stats": {
+        "retrinos": "Retrinos",
+        "replies": "Respuestas"
+      },
       "replyPrompt": "Responde a @{handle}…",
       "noReplies": {
-        "title": "Sin respuestas todavía",
-        "body": "Sé quien empiece la conversación."
+        "title": "Sin respuestas todavía"
+      },
+      "menu": {
+        "label": "Más opciones",
+        "copyLink": "Copiar enlace"
       }
     },
     "dexTile": {
-      "notCaught": "No capturado"
+      "notCaught": "No capturado",
+      "shiny": "Shiny"
     },
     "card": {
       "capture": {
-        "badge": "Captura",
         "shinyBadge": "★ Shiny",
-        "registeredOn": "Registrado el {date}"
+        "registeredOn": "Registrado el {date}",
+        "kicker": "Captura registrada"
       },
       "battle": {
         "undecided": "SIN DECIDIR",
@@ -264,11 +297,63 @@
         "defeat": "DERROTA",
         "vs": "vs",
         "rival": "Rival",
-        "viewReplay": "Ver repetición"
+        "viewReplay": "Ver repetición",
+        "kicker": "Combate · Liga Boff"
       },
       "media": {
         "unavailable": "La imagen ya no está disponible",
         "alt": "Adjunto del trino"
+      }
+    },
+    "nav": {
+      "rail": "Rooker",
+      "tabBar": "Navegación de Rooker",
+      "nido": "Nido",
+      "explorar": "Explorar",
+      "notificaciones": "Notificaciones",
+      "avisos": "Avisos",
+      "guardados": "Guardados",
+      "perfil": "Perfil",
+      "pantalla": "Pantalla",
+      "trinar": "Trinar",
+      "signIn": "Iniciar sesión",
+      "unread": "{count, plural, one {# sin leer} other {# sin leer}}"
+    },
+    "guest": {
+      "banner": "Estás viendo el nido como invitado."
+    },
+    "pane": {
+      "back": "Volver",
+      "close": "Cerrar"
+    },
+    "idle": {
+      "title": "Hoy en el nido",
+      "trends": "Tendencias",
+      "last7": "Últimos 7 días",
+      "trendsEmpty": "Todavía no hay tendencias. Las #etiquetas de los trinos de los últimos siete días aparecen aquí."
+    },
+    "thread": {
+      "viewParent": "Ver el trino original",
+      "repliesTitle": "{count, plural, one {# respuesta} other {# respuestas}}"
+    },
+    "saved": {
+      "title": "Guardados",
+      "loggedOutBody": "Inicia sesión para ver los trinos que guardes.",
+      "empty": {
+        "title": "Nada guardado todavía",
+        "body": "Pulsa el marcador de un trino para guardarlo y lo encontrarás aquí.",
+        "cta": "Ir al nido"
+      }
+    },
+    "picker": {
+      "loadError": "No se pudo cargar la lista.",
+      "capture": {
+        "title": "Elige una captura de tu registro",
+        "empty": "Todavía no tienes capturas registradas. Captura un Pokémon en el servidor y podrás adjuntarlo."
+      },
+      "battle": {
+        "title": "Elige un combate",
+        "empty": "Todavía no tienes combates en la Liga. Cuando juegues uno, podrás adjuntarlo."
       }
     }
   }

@@ -29,6 +29,7 @@ import {
  * `pnpm generate:shared` run.
  */
 import type {
+  FeedChip,
   FeedTab,
   ProfileTab,
   RookerFeed,
@@ -75,6 +76,8 @@ export class RookerService {
   // ── Timeline ───────────────────────────────────────────────────────────────
   static getFeed(params: {
     tab?: FeedTab
+    /** Only trinos of this kind (the chips under the tabs); omitted = all. */
+    type?: Exclude<FeedChip, "todo">
     limit?: number
     offset?: number
   }): Promise<RookerFeed> {
@@ -133,7 +136,7 @@ export class RookerService {
 
   static getProfilePosts(
     handle: string,
-    params: { tab?: ProfileTab } = {},
+    params: { tab?: ProfileTab; limit?: number; offset?: number } = {},
   ): Promise<RookerFeed> {
     return rotomAuthedGETOrThrow<RookerFeed>(`/rooker/profile/${handle}/posts${qs(params)}`)
   }
@@ -162,5 +165,14 @@ export class RookerService {
     return rotomAuthedGETOrThrow<{ items: RookerNotification[]; total: number }>(
       `/rooker/notifications${qs(params)}`,
     )
+  }
+
+  /**
+   * Marks one of the session's own notifications read. Rooker rides the generic
+   * notifications route but owns this call: the shared web service still sends the
+   * player's uuid unauthenticated, which is out of this cycle (OQ8).
+   */
+  static markNotificationRead(id: number): Promise<void> {
+    return rotomAuthedPATCHOrThrow<void>(`/notifications/${id}/read`, {})
   }
 }

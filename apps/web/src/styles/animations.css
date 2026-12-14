@@ -192,3 +192,8 @@
   from { background-position: 180% 0; }
   to { background-position: -40% 0; }
 }
+
+/* Rooker (SmartRotom) — the reading pane slides in as a sheet at the narrow
+   breakpoints. The reduced-motion rule lives in the Rooker plugin of
+   tailwind.config.ts (it clips every animation under .rk-app). */
+@keyframes rk-in { from { transform: translateX(28px); opacity: 0; } }

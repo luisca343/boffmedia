@@ -14,7 +14,7 @@ export type StatVariant = "accent" | "fuego" | "shiny" | "choque"
 
 const TONE: Record<StatVariant, string> = {
   accent: "text-rk-accent-ink",
-  fuego: "text-rk-warn-ink",
+  fuego: "text-rk-fuego-ink",
   shiny: "text-rk-info-ink",
   choque: "text-rk-warn-ink",
 }
@@ -30,12 +30,14 @@ export interface StatPillProps {
 
 export function StatPill({ value, label, icon, variant = "accent", filled = false }: StatPillProps) {
   return (
-    <div className="min-w-0 flex-1 rounded-rk-md border border-rk-line bg-rk-card px-1.5 py-2.5 text-center">
-      <div className="flex items-center justify-center gap-1.5">
-        <Icon name={icon} size={14} fill={filled} className={cn("flex-none", TONE[variant])} />
-        <span className="text-[1.125rem] font-bold tabular-nums text-rk-fg">{value}</span>
+    <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-rk-card border border-rk-line bg-rk-card px-3 py-2.5">
+      <div className="flex items-center gap-1.5">
+        <Icon name={icon} size={15} fill={filled} className={cn("flex-none", TONE[variant])} />
+        <span className="font-rk-display text-[1.375rem] font-extrabold leading-none tabular-nums text-rk-fg">
+          {value}
+        </span>
       </div>
-      <div className="mt-0.5 text-[0.6875rem] font-semibold tracking-[.02em] text-rk-fg-subtle">{label}</div>
+      <div className="text-[0.75rem] font-semibold text-rk-fg-muted">{label}</div>
     </div>
   )
 }

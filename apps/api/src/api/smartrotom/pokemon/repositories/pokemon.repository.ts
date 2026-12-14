@@ -19,6 +19,8 @@ export interface PokedexRegistryData {
 }
 
 export interface PokedexRegistryResult {
+  /** Row id: only the per-trainer registry list selects it (the Rooker picker attaches a capture by it). */
+  id?: number;
   pokemonId: number;
   formId: string;
   paletteId: string;
@@ -191,6 +193,7 @@ export class PokemonRepository implements IPokemonRepository {
         : eq(pokedexRegistry.uuid, uuid);
       return await this.db
         .select({
+          id: pokedexRegistry.id,
           pokemonId: pokedexRegistry.pokemonId,
           formId: pokedexRegistry.formId,
           paletteId: pokedexRegistry.paletteId,

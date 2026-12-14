@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 /** A loading block. Pulses, and honours the OS reduced-motion preference. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-rk-md bg-rk-line motion-reduce:animate-none", className)} />
+  return <div className={cn("animate-pulse rounded-md bg-rk-elevated motion-reduce:animate-none", className)} />
 }
 
 /**
@@ -14,9 +14,9 @@ export function Skeleton({ className }: { className?: string }) {
  */
 export function PostSkeleton() {
   return (
-    <div className="flex gap-3 border-b border-rk-line px-4 py-3.5">
-      <Skeleton className="h-[2.875rem] w-[2.875rem] flex-none rounded-full" />
-      <div className="flex-1 space-y-2 py-1">
+    <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 border-b border-rk-line px-rk-x py-rk-y">
+      <Skeleton className="h-11 w-11 flex-none rounded-rk-head" />
+      <div className="flex flex-col gap-2 pt-0.5">
         <Skeleton className="h-3.5 w-[38%]" />
         <Skeleton className="h-3 w-[92%]" />
         <Skeleton className="h-3 w-[64%]" />

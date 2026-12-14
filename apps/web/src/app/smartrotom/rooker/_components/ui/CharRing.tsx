@@ -15,30 +15,30 @@ export const MAX_CHARS = 280
 export function CharRing({ count }: { count: number }) {
   const t = useTranslations("rooker")
   const pct = Math.min(count / MAX_CHARS, 1)
-  const r = 9
+  const r = 10
   const c = 2 * Math.PI * r
   const over = count > MAX_CHARS
   const near = count > MAX_CHARS - 20
 
-  const tone = over ? "text-rk-ball" : near ? "text-rk-choque" : "text-rk-accent-ink"
+  const tone = over ? "text-rk-bad-ink" : near ? "text-rk-warn-ink" : "text-rk-accent-ink"
 
   return (
     <div className="inline-flex items-center gap-2">
       {near && (
-        <span className={cn("text-[0.75rem] font-bold tabular-nums", tone)}>{MAX_CHARS - count}</span>
+        <span className={cn("font-rk-display text-[0.875rem] font-bold tabular-nums", tone)}>{MAX_CHARS - count}</span>
       )}
-      <svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label={t("compose.charCountAriaLabel", { count, max: MAX_CHARS })}>
-        <circle cx="12" cy="12" r={r} fill="none" strokeWidth="2.4" className="stroke-rk-line-strong" />
+      <svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label={t("compose.charCountAriaLabel", { count, max: MAX_CHARS })}>
+        <circle cx="13" cy="13" r={r} fill="none" strokeWidth="3" className="stroke-rk-raised" />
         <circle
-          cx="12"
-          cy="12"
+          cx="13"
+          cy="13"
           r={r}
           fill="none"
-          strokeWidth="2.4"
+          strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - pct)}
-          transform="rotate(-90 12 12)"
+          transform="rotate(-90 13 13)"
           className={cn("stroke-current transition-[stroke-dashoffset] duration-150", tone)}
         />
       </svg>

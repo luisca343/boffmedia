@@ -17,13 +17,13 @@ export interface EmptyStateProps {
 
 export function EmptyState({ icon = "feather", title, body, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-3 px-8 py-14 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-full bg-rk-accent/12 text-rk-accent-ink">
-        <Icon name={icon} size={26} />
+    <div className="flex flex-col items-center gap-2 px-7 py-12 text-center rkq-sheet:px-5 rkq-sheet:py-6">
+      <span className="mb-1.5 grid h-[4.5rem] w-[4.5rem] place-items-center rounded-[1.25rem] border border-rk-line bg-rk-card text-rk-accent-ink rkq-sheet:h-[3.25rem] rkq-sheet:w-[3.25rem] rkq-sheet:rounded-[0.875rem]">
+        <Icon name={icon} size={36} />
       </span>
-      <h3 className="text-[1.1875rem] font-extrabold text-rk-fg">{title}</h3>
-      {body && <p className="max-w-[23.75rem] text-[0.875rem] leading-relaxed text-rk-fg-subtle">{body}</p>}
-      {action && <div className="mt-1">{action}</div>}
+      <h3 className="font-rk-display text-[1.25rem] font-extrabold leading-tight text-rk-fg">{title}</h3>
+      {body && <p className="max-w-[21.25rem] text-rk-fg-muted">{body}</p>}
+      {action && <div className="mt-2.5">{action}</div>}
     </div>
   )
 }

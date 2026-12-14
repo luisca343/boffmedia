@@ -1,82 +1,125 @@
 /**
- * The reader's display preferences — Rooker's "Pantalla" panel, modelled on the
- * one Twitter ships.
+ * The reader's display preferences — Rooker's "Pantalla" panel.
  *
- * The load-bearing rule here: **an app never owns light/dark.**
- * That comes from the single platform picker via `useRotomMode()`. What Rooker owns
- * is everything the platform has no opinion about — which of the two darks, the
- * accent, the body face, and how dense the timeline reads.
+ * The load-bearing rule: **an app never owns light/dark.** That comes from the single
+ * platform picker (`useRotomMode()`) and rides `data-theme` on the scope root. What
+ * Rooker owns is what the platform has no opinion about: the style, the ink, how dense
+ * the timeline reads and how many reactions a trino offers.
+ *
+ * Each preference is one static attribute on `.rk-app` (see the Rooker plugin in
+ * tailwind.config.ts): a class name built from a value would never compile.
  */
 
-/** The canvas actually painted. Derived — never stored as a preference. */
-export type RookerCanvas = "light" | "dim" | "lightsout"
+/** Plumaje is the new look; Clásico is the familiar blue, round and system-font one. */
+export type RookerStyle = "plumaje" | "clasico"
 
-/**
- * Which dark. Only consulted when the platform resolves to dark; in light mode the
- * canvas is `light` and this is ignored (the panel says so).
- */
-export type RookerDarkness = "dim" | "lightsout"
+export const INK_IDS = ["amarillo", "azul", "menta", "rosa", "naranja"] as const
+export type RookerInk = (typeof INK_IDS)[number]
 
-export type RookerFont = "sistema" | "chirp"
 export type RookerDensity = "comodo" | "compacto"
-export type RookerCardStyle = "plano" | "tarjeta"
-/** `simple` collapses the five reactions down to a plain like, as Twitter has it. */
-export type RookerReactions = "expresivas" | "simple"
+/** `solo` collapses the five reactions down to a plain Me gusta. */
+export type RookerReactions = "cinco" | "solo"
 
 export interface RookerDisplay {
-  darkness: RookerDarkness
-  accent: RookerAccent
-  font: RookerFont
+  style: RookerStyle
+  ink: RookerInk
   density: RookerDensity
-  cardStyle: RookerCardStyle
   reactions: RookerReactions
 }
 
-export const DISPLAY_DEFAULTS: RookerDisplay = {
-  darkness: "dim",
-  accent: "azul",
-  font: "sistema",
-  density: "comodo",
-  cardStyle: "plano",
-  reactions: "expresivas",
+/**
+ * The five inks: the accent, and the ink that sits ON it. Used where a swatch has to
+ * be drawn (Pantalla); the scope root takes the same values from the Tailwind plugin.
+ */
+export const INKS: Record<RookerInk, { hex: string; fg: string }> = {
+  amarillo: { hex: "#ffc933", fg: "#1b1300" },
+  azul: { hex: "#1d9bf0", fg: "#0f1419" },
+  menta: { hex: "#3fd6a0", fg: "#04241a" },
+  rosa: { hex: "#ff8fb8", fg: "#33081c" },
+  naranja: { hex: "#ff9340", fg: "#2b1200" },
+}
+
+/** What a reader who never touched Pantalla sees, per style. Choosing a style resets the ink to this one. */
+export const DISPLAY_DEFAULTS: Record<RookerStyle, RookerDisplay> = {
+  plumaje: { style: "plumaje", ink: "amarillo", density: "comodo", reactions: "cinco" },
+  clasico: { style: "clasico", ink: "azul", density: "comodo", reactions: "cinco" },
+}
+
+export const DISPLAY_KEY = "rooker.display.v2"
+/** The pre-redesign key. Read once, mapped, never written again. */
+export const DISPLAY_KEY_V1 = "rooker.display"
+
+const isStyle = (v: unknown): v is RookerStyle => v === "plumaje" || v === "clasico"
+const isInk = (v: unknown): v is RookerInk => (INK_IDS as readonly unknown[]).includes(v)
+const isDensity = (v: unknown): v is RookerDensity => v === "comodo" || v === "compacto"
+const isReactions = (v: unknown): v is RookerReactions => v === "cinco" || v === "solo"
+
+/**
+ * The defaults for a reader with nothing stored. In the Minecraft window the timeline
+ * starts compact: the usable area is 854x432 and every row counts.
+ */
+export function defaultDisplay(inGame: boolean): RookerDisplay {
+  return { ...DISPLAY_DEFAULTS.plumaje, density: inGame ? "compacto" : "comodo" }
 }
 
 /**
- * The six accents, as RGB triplets so Tailwind's `<alpha-value>` channel works on
- * every surface derived from them (`bg-rk-accent/12`, `border-rk-accent/32`…).
+ * Maps the pre-redesign preferences onto the new model. Only what still exists
+ * survives: verde becomes menta, morado (which has no equivalent) falls back to the
+ * default ink, and the font, the card style and the which-dark switch are dropped.
+ * Anything unreadable gives the defaults — never a thrown error on mount.
+ */
+export function migrateDisplay(v1: unknown, inGame = false): RookerDisplay {
+  const out = defaultDisplay(inGame)
+  if (!v1 || typeof v1 !== "object") return out
+  const old = v1 as Record<string, unknown>
+  if (old.accent === "verde") out.ink = "menta"
+  else if (isInk(old.accent)) out.ink = old.accent
+  if (isDensity(old.density)) out.density = old.density
+  if (old.reactions === "simple") out.reactions = "solo"
+  return out
+}
+
+/**
+ * Reads the stored v2 value. Fields that are missing or unknown fall back to the
+ * defaults one by one, so a preference added later never lands undefined on an
+ * existing reader. Returns null for an absent or corrupt value.
+ */
+export function parseDisplay(raw: string | null, inGame = false): RookerDisplay | null {
+  if (!raw) return null
+  try {
+    const saved = JSON.parse(raw) as Record<string, unknown> | null
+    if (!saved || typeof saved !== "object") return null
+    const style = isStyle(saved.style) ? saved.style : "plumaje"
+    const base = { ...DISPLAY_DEFAULTS[style], density: inGame ? "compacto" : "comodo" } as RookerDisplay
+    return {
+      style,
+      ink: isInk(saved.ink) ? saved.ink : base.ink,
+      density: isDensity(saved.density) ? saved.density : base.density,
+      reactions: isReactions(saved.reactions) ? saved.reactions : base.reactions,
+    }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Resolves what to paint from the two storage keys: v2 wins, else v1 is mapped, else the
+ * defaults. Pure so it can be tested without a DOM.
  *
- * `fg` is the ink that sits ON the accent. It is stored, not computed at paint time:
- * yellow and green need near-black text to stay legible, and getting that wrong is a
- * contrast failure rather than a cosmetic one.
+ * A mapped v1 is deliberately NOT written back as v2 on mount: the first hydrate runs
+ * before the Minecraft window is detected, so writing it would freeze `comodo` for a
+ * reader who never chose a density. The v1 key is simply read again each time, with the
+ * in-game default applied, until the reader changes something in Pantalla (which writes v2).
  */
-export type RookerAccent = "azul" | "amarillo" | "rosa" | "morado" | "naranja" | "verde"
-
-export const ACCENTS: Record<RookerAccent, { rgb: string; fg: string }> = {
-  // Pick B: one dark ink on every accent fill. Morado is lightened from 120 86 255
-  // just enough (dark ink was 4.03:1) to clear 4.5:1.
-  azul:     { rgb: "29 155 240",  fg: "15 20 25" },
-  amarillo: { rgb: "255 212 0",   fg: "15 20 25" },
-  rosa:     { rgb: "249 24 128",  fg: "15 20 25" },
-  morado:   { rgb: "129 98 255",  fg: "15 20 25" },
-  naranja:  { rgb: "255 122 0",   fg: "15 20 25" },
-  verde:    { rgb: "0 186 124",   fg: "15 20 25" },
-}
-
-/** The platform decides light vs dark; the reader only decides *which* dark. */
-export function resolveCanvas(mode: "light" | "dark", darkness: RookerDarkness): RookerCanvas {
-  return mode === "light" ? "light" : darkness
-}
-
-/**
- * The CSS custom properties the scope root carries. Returned as a style object rather
- * than as class names because the accent is a runtime value — a `bg-rk-${accent}` class
- * would never compile.
- */
-export function displayVars(display: RookerDisplay): React.CSSProperties {
-  const accent = ACCENTS[display.accent] ?? ACCENTS.azul
-  return {
-    "--rk-accent": accent.rgb,
-    "--rk-accent-fg": accent.fg,
-    ...(display.font === "chirp" ? { "--rk-font": "'Hanken Grotesk'" } : null),
-  } as React.CSSProperties
+export function resolveStoredDisplay(v2: string | null, v1: string | null, inGame: boolean): RookerDisplay {
+  const current = parseDisplay(v2, inGame)
+  if (current) return current
+  if (v1) {
+    try {
+      return migrateDisplay(JSON.parse(v1), inGame)
+    } catch {
+      // Corrupt v1: fall through to the defaults.
+    }
+  }
+  return defaultDisplay(inGame)
 }

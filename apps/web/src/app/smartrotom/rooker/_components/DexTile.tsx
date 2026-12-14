@@ -7,7 +7,7 @@ import { Icon, Sprite } from "./ui"
 /**
  * One slot in the Vitrina.
  *
- * A shiny gets a cyan edge and a sparkle; an uncaught species is drawn as its own
+ * A shiny gets a blue edge, a tint and a sparkle; an uncaught species is drawn as its own
  * silhouette rather than a question mark, because the shape is the tease. That is the
  * whole grammar of the grid — everything else is the sprite.
  */
@@ -35,13 +35,13 @@ export function DexTile({
     <div
       title={caught ? name : t("dexTile.notCaught")}
       className={cn(
-        "relative grid aspect-square place-items-center overflow-hidden rounded-rk-md border p-1",
-        shiny ? "border-rk-shiny/45" : "border-rk-line",
-        caught ? "bg-rk-card" : "bg-rk-card/50",
+        "relative grid aspect-square place-items-center overflow-hidden rounded-rk border p-1",
+        shiny ? "border-rk-shiny/60 bg-rk-shiny/10 shadow-[inset_0_0_0_1px_rgb(var(--rk-shiny)/.25)]" : "border-rk-line",
+        caught ? (shiny ? "" : "bg-rk-card") : "bg-rk-card/50",
       )}
     >
       {shiny && (
-        <span className="absolute right-1 top-1 z-[2] text-rk-shiny">
+        <span className="absolute right-1 top-1 z-[2] text-rk-shiny" role="img" aria-label={t("dexTile.shiny")}>
           <Icon name="sparkle" size={12} fill />
         </span>
       )}

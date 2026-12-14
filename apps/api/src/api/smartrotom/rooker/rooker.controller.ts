@@ -92,6 +92,7 @@ export class RookerController {
       viewer,
       query.limit ?? 20,
       query.offset ?? 0,
+      query.type,
     ) as unknown as Promise<RookerFeedEntity>;
   }
 

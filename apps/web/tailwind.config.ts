@@ -148,15 +148,14 @@ const config: Config = {
         wp: ["Nunito", "ui-sans-serif", "system-ui", "sans-serif"],
         "wp-display": ["Fredoka", "Nunito", "ui-rounded", "sans-serif"],
         "wp-mono": ["Nunito", "ui-sans-serif", "system-ui", "sans-serif"],
-        // Rooker (SmartRotom) — the social nest. Alone among the twelve, its
-        // body face is the reader's OWN system UI font: a timeline should read
-        // like the device it is on. `font-rk-chirp` (Hanken Grotesk, self-hosted
-        // variable 400–900) is the opt-in alternative offered in Pantalla — it
-        // is applied by swapping `--rk-font` on the scope root, so `font-rk`
-        // resolves to whichever face the reader chose. There is no display face:
-        // Rooker sets hierarchy with weight, never with a second family.
+        // Rooker (SmartRotom) — the social nest. Three faces, one job each:
+        // `rk` is the body (Instrument Sans in Plumaje, the reader's own system UI
+        // in Clásico, so the timeline reads like the platform it imitates),
+        // `rk-display` the headings, wordmark and figures (Gabarito in Plumaje,
+        // system in Clásico) and `rk-mono` the coordinates. Both swap through
+        // `--rk-font` / `--rk-font-display` on the scope root.
         rk: ["var(--rk-font)", "ui-sans-serif", "system-ui", "sans-serif"],
-        "rk-chirp": ["Hanken Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
+        "rk-display": ["var(--rk-font-display)", "ui-sans-serif", "system-ui", "sans-serif"],
         "rk-mono": ["IBM Plex Mono", "Roboto Mono", "ui-monospace", "monospace"],
         // Pasaporte (SmartRotom) — a state-issued travel document, so the type is
         // the type of officialdom. Four faces, each with one job and no overlap:
@@ -184,6 +183,8 @@ const config: Config = {
         "mtw-wordmark": ["Lexend Mega", "sans-serif"],
       },
       fontSize: {
+        // Rooker (SmartRotom): the body size follows the density (15px / 14px).
+        "rk-body": ["var(--rk-fs)", { lineHeight: "1.45" }],
         // v3 type steps (text-9 … text-54). See @boffmedia/tailwind-config.
         ...scales.fontSize,
         "4xl": ["2.25rem", { lineHeight: "normal" }],
@@ -1221,17 +1222,13 @@ const config: Config = {
           "poblacion-ink": "rgb(var(--gt-poblacion-ink) / <alpha-value>)",
         },
         // ════════════════════════════════════════════════════════════════════
-        // Rooker (SmartRotom) — "el nido social". Backed by `.rk-app[data-theme]`
-        // with THREE canvases, not two: Claro, Tenue and Oscuro. Light/dark still
-        // comes from the platform picker — what the app owns
-        // is *which* dark, which is a contrast preference, not a theme.
-        //
-        // The accent is a runtime triplet (`--rk-accent`, six choices) and every
-        // brand surface derives off it through Tailwind's alpha channel, so one
-        // var swap repaints the whole timeline. What must NOT follow the accent
-        // are the action colours: a Retrino is always green and a heart is always
-        // pink, exactly as on Twitter — recolouring them would destroy the
-        // learned meaning. Those five reaction hues are therefore constants.
+        // Rooker (SmartRotom) — "el nido". Backed by `.rk-app` and five static
+        // attributes (style, theme, ink, density, reactions); the values live in
+        // the Rooker plugin below. Light/dark comes from the platform picker.
+        // The ink is a runtime triplet (`--rk-accent`, five choices) and every
+        // brand surface derives from it through Tailwind's alpha channel. What must
+        // NOT follow the ink are the action colours: a Retrino is always green and
+        // a heart is always pink. Those hues are fixed per canvas.
         // ════════════════════════════════════════════════════════════════════
         // ════════════════════════════════════════════════════════════════════
         // WIGGLYPOP (SmartRotom) — `wp-*`. The bubbly marketplace: Wallapop's
@@ -1328,8 +1325,11 @@ const config: Config = {
         },
         rk: {
           bg:       "rgb(var(--rk-bg) / <alpha-value>)",
+          // The reading pane and the sheets: a notch off the page.
+          panel:    "rgb(var(--rk-panel) / <alpha-value>)",
           card:     "rgb(var(--rk-card) / <alpha-value>)",
           elevated: "rgb(var(--rk-elevated) / <alpha-value>)",
+          raised:   "rgb(var(--rk-raised) / <alpha-value>)",
           // The nav/header scrim sits over scrolling content and is blurred, so
           // it is a full colour (pre-composited alpha), not a triplet.
           nav:      "var(--rk-nav)",
@@ -1345,14 +1345,15 @@ const config: Config = {
           },
           accent: {
             DEFAULT: "rgb(var(--rk-accent) / <alpha-value>)",
-            // The ink that sits ON the accent. Pick B: one dark ink (15 20 25)
-            // for every accent; morado is lightened just enough to clear 4.5.
+            // The ink that sits ON the accent; one per ink, stored not computed.
             fg:      "rgb(var(--rk-accent-fg) / <alpha-value>)",
           },
-          // The accent AS TEXT (links, active icons). A derived colour, per canvas,
-          // re-declared wherever --rk-accent is set at runtime (see the base layer).
-          "accent-ink": "var(--rk-accent-ink)",
-          // Fixed action + status colours. Constant across all three canvases.
+          // The accent AS TEXT (links, active icons, the focus ring): per ink and
+          // per canvas, precomputed in the plugin below.
+          "accent-ink": "rgb(var(--rk-accent-ink) / <alpha-value>)",
+          // Links: the accent in Clásico, a fixed blue in Plumaje.
+          link:     "rgb(var(--rk-link) / <alpha-value>)",
+          // Fixed action + status colours. They do not follow the ink.
           heart:    "rgb(var(--rk-heart) / <alpha-value>)",
           ball:     "rgb(var(--rk-ball) / <alpha-value>)",
           choque:   "rgb(var(--rk-choque) / <alpha-value>)",
@@ -1361,11 +1362,11 @@ const config: Config = {
           rt:       "rgb(var(--rk-rt) / <alpha-value>)",
           live:     "rgb(var(--rk-live) / <alpha-value>)",
           verified: "rgb(var(--rk-verified) / <alpha-value>)",
-          // Meaning aliases over the fixed hues. Fills and icons use these colours;
-          // text on a canvas uses the matching `-ink` token, which is per canvas.
-          ok:       "rgb(var(--rk-rt) / <alpha-value>)",
-          warn:     "rgb(var(--rk-choque) / <alpha-value>)",
-          bad:      "rgb(var(--rk-ball) / <alpha-value>)",
+          // Meaning colours. The light values are already text-safe, so the
+          // `-ink` tokens are the same triplets.
+          ok:       "rgb(var(--rk-ok) / <alpha-value>)",
+          warn:     "rgb(var(--rk-warn) / <alpha-value>)",
+          bad:      "rgb(var(--rk-bad) / <alpha-value>)",
           info:     "rgb(var(--rk-shiny) / <alpha-value>)",
           "ok-ink":    "rgb(var(--rk-ok-ink) / <alpha-value>)",
           "warn-ink":  "rgb(var(--rk-warn-ink) / <alpha-value>)",
@@ -2074,6 +2075,9 @@ const config: Config = {
         ...scales.spacing,
         18: "4.5rem",
         88: "22rem",
+        // Rooker (SmartRotom): the reader's density, read as `px-rk-x` / `py-rk-y`.
+        "rk-x": "var(--rk-px)",
+        "rk-y": "var(--rk-py)",
         128: "32rem",
         // MewTube / MewTwitch page side padding (px-mtb-gutter, px-mtw-gutter).
         "mtb-gutter": "clamp(16px,3.4vw,48px)",
@@ -2130,12 +2134,16 @@ const config: Config = {
         "neon-lg": "22px",
         "neon-pill": "9999px",
         // ── Rooker (SmartRotom) radii ───────────────────────────────────────
-        // A two-value system on purpose: every container is a 16px card and
-        // every control is a full pill. `rk-sm` exists only for the tiny
-        // square-ish things (the clear-search chip, an inline swatch).
+        // Three tokens that follow the reader's style: `rk` is a CONTROL (button,
+        // input, tab: 11px in Plumaje, a pill in Clásico), `rk-card` a container,
+        // `rk-head` the avatar (a rounded square in Plumaje, a circle in Clásico).
+        // `rk-sm`, `rk-md` and `rk-pill` stay fixed for the few shapes that must
+        // not change with the style (a clear-search chip, a badge, a count).
         "rk-sm": "4px",
         "rk-md": "12px",
-        rk: "16px",
+        rk: "var(--rk-r)",
+        "rk-card": "var(--rk-rc)",
+        "rk-head": "var(--rk-rh)",
         "rk-pill": "9999px",
         // ── Furret Today (SmartRotom) radii ─────────────────────────────────
         "ft-sm": "6px",
@@ -5448,127 +5456,194 @@ const config: Config = {
     }),
 
     // ── Rooker (SmartRotom) theme layer ────────────────────────────────────
-    // "El nido social": a Twitter-faithful timeline. Scoped to `.rk-app`, with
-    // THREE canvases where every other app has two — Claro, Tenue and Oscuro.
-    // That is not an extra theme: the platform picker still decides light vs
-    // dark, and when it says dark the reader picks *which* dark. Tenue is
-    // the default (a desaturated navy — Twitter's "dim"); Oscuro is true black
-    // for OLED. So `data-theme` carries the resolved canvas, never a preference
-    // the app invented.
+    // "El nido": a feed + reading pane. Scoped to `.rk-app`, which is also the
+    // `rk` size container the whole shell reads (rkq-* variants), so the layout
+    // follows the box Rooker is drawn in — the Minecraft window included — and
+    // never the viewport.
     //
-    // `--rk-accent` is a runtime triplet the reader chooses from six. It is set
-    // on the scope root by the Pantalla panel, and everything brand-coloured
-    // derives from it through Tailwind's alpha channel — there is no second
-    // place a brand colour is written down.
-    plugin(({ addBase, addComponents }) => {
-      // Constant across all three canvases. The five reaction hues and the two
-      // action colours encode MEANING (a Retrino is green, a like is pink, live
-      // is red), so they must not drift when the canvas or the accent changes.
-      const constant = {
-        "--rk-heart":    "249 24 128",
-        "--rk-ball":     "244 33 46",
-        "--rk-choque":   "255 212 0",
-        "--rk-shiny":    "29 155 240",
-        "--rk-fuego":    "255 122 0",
-        "--rk-rt":       "0 186 124",
-        "--rk-live":     "244 33 46",
-        "--rk-verified": "29 155 240",
-        // Defaults; the Pantalla panel overwrites both on the scope root.
-        "--rk-accent":    "29 155 240",
-        "--rk-accent-fg": "15 20 25",
-        // The body face. Swapped to Hanken Grotesk when the reader picks Chirp.
-        "--rk-font":
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif",
+    // Five independent attributes, each a STATIC selector (a dynamic class name
+    // never compiles):
+    //   data-style    plumaje | clasico      shape, type, surfaces
+    //   data-theme    light | dark           from the platform picker, never ours
+    //   data-ink      amarillo | azul | menta | rosa | naranja
+    //   data-density  comodo | compacto
+    //   data-rx       cinco | solo           five reactions or only Me gusta
+    // Everything is a space-separated RGB triplet so `<alpha-value>` works on
+    // every token. Values are the design's, not derived at paint time.
+    plugin(({ addBase, addComponents, addVariant }) => {
+      // Container variants, never `theme.screens`: a height or raw media entry there
+      // kills every min-[]/max-[] variant in the app. Registration order is the
+      // cascade order, so a narrower rule beats a wider one.
+      addVariant("rkq-wide", "@container rk (min-width: 1700px)")
+      addVariant("rkq-mid", "@container rk (max-width: 1180px)")
+      addVariant("rkq-sheet", "@container rk ((max-width: 900px) or (max-height: 560px))")
+      addVariant("rkq-short", "@container rk ((min-width: 700px) and (max-height: 560px))")
+      addVariant("rkq-phone", "@container rk (max-width: 640px)")
+      // The reading pane and a battle card are containers of their own.
+      addVariant("rkp-470", "@container rkpane (max-width: 470px)")
+      addVariant("rkb-470", "@container rkbat (max-width: 470px)")
+
+      const trip = (hex: string) => {
+        const n = parseInt(hex.slice(1), 16)
+        return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`
       }
-      const dim = {
-        "--rk-bg":          "21 32 43",
-        "--rk-card":        "30 39 50",
-        "--rk-elevated":    "40 51 64",
-        "--rk-nav":         "rgb(21 32 43 / .85)",
-        "--rk-hover":       "rgb(239 243 244 / .03)",
-        "--rk-fg":          "247 249 249",
-        // muted and subtle are one value on purpose: subtle is an alias of muted
-        // (it was a duplicate before). Lifted so muted clears 4.5 on elevated.
-        "--rk-fg-muted":    "143 156 168",
-        "--rk-fg-subtle":   "143 156 168",
-        "--rk-line":        "56 68 77",
-        "--rk-line-strong": "84 99 110",
-        // Accent AS TEXT, lightened toward white (accent weight 66%) to clear 4.5
-        // on bg, card and elevated for all six accents.
-        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 66%, white)",
-        "--rk-ok-ink":      "0 186 124",
-        "--rk-warn-ink":    "255 212 0",
-        "--rk-bad-ink":     "248 108 117",
-        "--rk-info-ink":    "39 160 241",
-        "--rk-heart-ink":   "251 97 168",
-        "--rk-fuego-ink":   "255 122 0",
+      // The accent AS TEXT on a light canvas: the ink mixed 42% over black, the
+      // design's `color-mix(in srgb, ac 42%, #000)` computed once, here.
+      const dim42 = (hex: string) => {
+        const n = parseInt(hex.slice(1), 16)
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * 0.42)).join(" ")
       }
-      const light = {
-        "--rk-bg":          "255 255 255",
-        "--rk-card":        "247 249 249",
-        "--rk-elevated":    "239 243 244",
-        "--rk-nav":         "rgb(255 255 255 / .85)",
-        "--rk-hover":       "rgb(15 20 25 / .03)",
-        "--rk-fg":          "15 20 25",
-        "--rk-fg-muted":    "83 100 113",
-        "--rk-fg-subtle":   "83 100 113",
-        "--rk-line":        "239 243 244",
-        "--rk-line-strong": "207 217 222",
-        // Accent AS TEXT, darkened toward black (accent weight 50%).
-        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 50%, black)",
-        "--rk-ok-ink":      "0 127 85",
-        "--rk-warn-ink":    "131 109 0",
-        "--rk-bad-ink":     "217 29 41",
-        "--rk-info-ink":    "22 115 179",
-        "--rk-heart-ink":   "213 21 109",
-        "--rk-fuego-ink":   "176 70 0",
+      type Palette = Record<
+        | "bg" | "panel" | "s1" | "s2" | "s3" | "ln" | "ln2" | "fg" | "mu" | "fa" | "lk"
+        | "ok" | "bad" | "warn" | "rt" | "heart" | "ball" | "choque" | "shiny" | "fuego",
+        string
+      >
+      const surfaces = (p: Pick<Palette, "bg" | "panel" | "s1" | "s2" | "s3" | "ln" | "ln2" | "fg" | "mu" | "fa">) => ({
+        "--rk-bg": trip(p.bg),
+        "--rk-panel": trip(p.panel),
+        "--rk-card": trip(p.s1),
+        "--rk-elevated": trip(p.s2),
+        "--rk-raised": trip(p.s3),
+        "--rk-line": trip(p.ln),
+        "--rk-line-strong": trip(p.ln2),
+        "--rk-fg": trip(p.fg),
+        "--rk-fg-muted": trip(p.mu),
+        "--rk-fg-subtle": trip(p.fa),
+        "--rk-nav": `rgb(${trip(p.bg)} / .85)`,
+        "--rk-hover": `rgb(${trip(p.fg)} / .03)`,
+      })
+      // Meaning colours. They do not follow the ink; the `-ink` aliases are the
+      // same triplets (the light values are already the text-safe ones).
+      const meaning = (p: Palette) => ({
+        "--rk-link": trip(p.lk),
+        "--rk-ok": trip(p.ok),
+        "--rk-bad": trip(p.bad),
+        "--rk-warn": trip(p.warn),
+        "--rk-rt": trip(p.rt),
+        "--rk-heart": trip(p.heart),
+        "--rk-ball": trip(p.ball),
+        "--rk-choque": trip(p.choque),
+        "--rk-shiny": trip(p.shiny),
+        "--rk-fuego": trip(p.fuego),
+        "--rk-live": trip(p.bad),
+        "--rk-ok-ink": trip(p.ok),
+        "--rk-warn-ink": trip(p.warn),
+        "--rk-bad-ink": trip(p.bad),
+        "--rk-info-ink": trip(p.shiny),
+        "--rk-heart-ink": trip(p.heart),
+        "--rk-fuego-ink": trip(p.fuego),
+      })
+      const plumajeDark: Palette = {
+        bg: "#0b1220", panel: "#0f1829", s1: "#131d31", s2: "#1a2640", s3: "#23324f",
+        ln: "#212e4a", ln2: "#35476c", fg: "#eef2fb", mu: "#9ba9c6", fa: "#8493b3",
+        lk: "#8fbcff", ok: "#3fd6a0", bad: "#ff6b6b", warn: "#ffc933", rt: "#2fd39a",
+        heart: "#ff5c9d", ball: "#ff5a5f", choque: "#ffd400", shiny: "#5cb8ff", fuego: "#ff9340",
       }
-      const lightsout = {
-        "--rk-bg":          "0 0 0",
-        "--rk-card":        "22 24 28",
-        "--rk-elevated":    "29 31 35",
-        "--rk-nav":         "rgb(0 0 0 / .8)",
-        "--rk-hover":       "rgb(231 233 234 / .03)",
-        "--rk-fg":          "231 233 234",
-        "--rk-fg-muted":    "132 136 141",
-        "--rk-fg-subtle":   "132 136 141",
-        "--rk-line":        "47 51 54",
-        "--rk-line-strong": "62 65 68",
-        // Accent AS TEXT, lightened toward white (accent weight 92%).
-        "--rk-accent-ink":  "color-mix(in srgb, rgb(var(--rk-accent)) 92%, white)",
-        "--rk-ok-ink":      "0 186 124",
-        "--rk-warn-ink":    "255 212 0",
-        "--rk-bad-ink":     "246 64 75",
-        "--rk-info-ink":    "29 155 240",
-        "--rk-heart-ink":   "249 43 138",
-        "--rk-fuego-ink":   "255 122 0",
+      const plumajeLight: Palette = {
+        bg: "#f3f5fa", panel: "#f9fafd", s1: "#ffffff", s2: "#e9edf6", s3: "#dde4f1",
+        ln: "#dbe1ee", ln2: "#b9c4d9", fg: "#0f1830", mu: "#4c5874", fa: "#5f6b87",
+        lk: "#1e46c7", ok: "#0b7a55", bad: "#c62828", warn: "#8a6100", rt: "#0b7a55",
+        heart: "#d81b6a", ball: "#d32f2f", choque: "#8a6100", shiny: "#1769c2", fuego: "#c25400",
+      }
+      const clasicoDark = {
+        bg: "#15202b", panel: "#15202b", s1: "#1e2732", s2: "#283340", s3: "#33414f",
+        ln: "#38444d", ln2: "#54636e", fg: "#f7f9f9", mu: "#9aa7b3", fa: "#8f9ca8",
+      }
+      const clasicoLight = {
+        bg: "#ffffff", panel: "#ffffff", s1: "#f7f9f9", s2: "#eff3f4", s3: "#e1e8eb",
+        ln: "#e3e9ec", ln2: "#cfd9de", fg: "#0f1419", mu: "#536471", fa: "#5b6b78",
+      }
+      // [accent, ink that sits ON the accent]
+      const inks = {
+        amarillo: ["#ffc933", "#1b1300"],
+        azul: ["#1d9bf0", "#0f1419"],
+        menta: ["#3fd6a0", "#04241a"],
+        rosa: ["#ff8fb8", "#33081c"],
+        naranja: ["#ff9340", "#2b1200"],
+      } as const
+      const SYSTEM = "system-ui, 'Segoe UI', Roboto, sans-serif"
+
+      const base: Record<string, Record<string, unknown>> = {
+        // Plumaje, dark, comodo, amarillo: what an element with no attribute is.
+        ".rk-app": {
+          containerType: "size",
+          containerName: "rk",
+          position: "relative",
+          colorScheme: "dark",
+          fontSize: "var(--rk-fs)",
+          lineHeight: "1.45",
+          ...surfaces(plumajeDark),
+          ...meaning(plumajeDark),
+          "--rk-accent": trip(inks.amarillo[0]),
+          "--rk-accent-fg": trip(inks.amarillo[1]),
+          "--rk-accent-ink": trip(inks.amarillo[0]),
+          "--rk-verified": "var(--rk-accent-ink)",
+          "--rk-font": "'Instrument Sans', 'Segoe UI', system-ui, sans-serif",
+          "--rk-font-display": "'Gabarito', 'Trebuchet MS', system-ui, sans-serif",
+          "--rk-r": "11px",
+          "--rk-rc": "14px",
+          "--rk-rh": "6px",
+          "--rk-px": "18px",
+          "--rk-py": "14px",
+          "--rk-fs": "15px",
+        },
+        '.rk-app[data-theme="light"]': {
+          colorScheme: "light",
+          ...surfaces(plumajeLight),
+          ...meaning(plumajeLight),
+          "--rk-accent-ink": dim42(inks.amarillo[0]),
+        },
+        // Clásico: the surfaces and shapes of the platform it imitates. The light
+        // rule below restores the light surfaces this one overwrites.
+        '.rk-app[data-style="clasico"]': {
+          ...surfaces(clasicoDark),
+          "--rk-link": "var(--rk-accent-ink)",
+          "--rk-font": SYSTEM,
+          "--rk-font-display": SYSTEM,
+          "--rk-r": "999px",
+          "--rk-rc": "16px",
+          "--rk-rh": "50%",
+        },
+        '.rk-app[data-style="clasico"][data-theme="light"]': {
+          ...surfaces(clasicoLight),
+        },
+        '.rk-app[data-density="compacto"]': {
+          "--rk-px": "14px",
+          "--rk-py": "9px",
+          "--rk-fs": "14px",
+        },
+      }
+      for (const [name, [ac, ai]] of Object.entries(inks)) {
+        base[`.rk-app[data-ink="${name}"]`] = {
+          "--rk-accent": trip(ac),
+          "--rk-accent-fg": trip(ai),
+          "--rk-accent-ink": trip(ac),
+        }
+        base[`.rk-app[data-ink="${name}"][data-theme="light"]`] = {
+          "--rk-accent-ink": dim42(ac),
+        }
       }
       addBase({
-        ".rk-app": { ...constant, ...dim, colorScheme: "dark" },
-        '.rk-app[data-theme="light"]':     { ...light, colorScheme: "light" },
-        '.rk-app[data-theme="lightsout"]': { ...lightsout, colorScheme: "dark" },
+        ...base,
         ".rk-app ::selection": { background: "rgb(var(--rk-accent) / .3)" },
-        // The accent is a runtime value set on the scope root, but a descendant can
-        // also set its own --rk-accent. Derived vars resolve where they are DECLARED,
-        // so each such descendant re-declares --rk-accent-ink for its canvas (the same
-        // trick as the ChatApp scope above).
-        '.rk-app [style*="--rk-accent"]': {
-          "--rk-accent-ink": dim["--rk-accent-ink"],
-        },
-        '.rk-app[data-theme="light"] [style*="--rk-accent"]': {
-          "--rk-accent-ink": light["--rk-accent-ink"],
-        },
-        '.rk-app[data-theme="lightsout"] [style*="--rk-accent"]': {
-          "--rk-accent-ink": lightsout["--rk-accent-ink"],
-        },
-        // Focus: one scope-root rule. The outline uses the accent AS TEXT ink, which
-        // clears 4.5 on every canvas, so it clears 3:1 on bg and card for all six accents.
+        // Focus: one scope-root rule, in the accent AS TEXT so it clears 3:1 on
+        // every canvas for all five inks.
         ".rk-app :focus-visible": {
-          outline: "2px solid var(--rk-accent-ink)",
+          outline: "2px solid rgb(var(--rk-accent-ink))",
           outlineOffset: "2px",
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".rk-app *, .rk-app *::before, .rk-app *::after": {
+            animationDuration: "0.01ms !important",
+            animationIterationCount: "1 !important",
+            transitionDuration: "0.01ms !important",
+          },
         },
       })
       addComponents({
+        // The reading pane and a battle card measure themselves.
+        ".rk-pane": { containerType: "inline-size", containerName: "rkpane" },
+        ".rk-bat": { containerType: "inline-size", containerName: "rkbat" },
         ".rk-scroll": {
           scrollbarWidth: "thin",
           scrollbarColor: "rgb(var(--rk-line-strong)) transparent",
@@ -5584,7 +5659,7 @@ const config: Config = {
         ".rk-scroll::-webkit-scrollbar-thumb:hover": {
           background: "rgb(var(--rk-fg-subtle))",
         },
-        // The horizontal event rail scrolls but must not show a bar.
+        // The horizontal chip row scrolls but must not show a bar.
         ".rk-rail": { scrollbarWidth: "none" },
         ".rk-rail::-webkit-scrollbar": { display: "none" },
       })

@@ -2,9 +2,8 @@ import type { ReactNode } from "react"
 import { Icon, type IconName } from "./Icon"
 
 /**
- * The heading on a rail box or a profile section. There is no display face in Rooker —
- * hierarchy is weight, so this is an 800 at 20px with an accent glyph, not a second
- * font family.
+ * The heading on a block (Tendencias, A quién seguir, Vitrina). Small caps in the
+ * display face, the way the design sets a block title, with the accent glyph first.
  */
 export interface SectionTitleProps {
   icon: IconName
@@ -14,9 +13,9 @@ export interface SectionTitleProps {
 
 export function SectionTitle({ icon, title, action }: SectionTitleProps) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-[1.25rem] font-extrabold tracking-[-.01em] text-rk-fg">
-        <Icon name={icon} size={16} className="flex-none text-rk-accent-ink" />
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+        <Icon name={icon} size={15} className="flex-none text-rk-accent-ink" />
         {title}
       </h2>
       {action}

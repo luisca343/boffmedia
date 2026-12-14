@@ -1,223 +1,118 @@
 "use client"
 
-import type { ReactNode } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useEffect, useRef, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Avatar, Button, Icon, RookerMark, type IconName } from "./ui"
-import { RightRail } from "./RightRail"
-import { ComposeModal } from "./ComposeModal"
-import { DisplayPanel } from "./DisplayPanel"
-import { useComposeStore } from "../_stores/composeStore"
-import { useMe, useNotifications, useRookerUuid } from "../_hooks/queries"
-
-interface NavItem {
-  key: string
-  href: string
-  icon: IconName
-  label: string
-}
+import { Button, Icon, RookerMark } from "./ui"
+import { Rail } from "./Rail"
+import { TabBar } from "./TabBar"
+import { ReadingPane, paneHosts } from "./ReadingPane"
+import { usePane, usePaneHistory } from "../_hooks/usePane"
+import { useRookerUuid } from "../_hooks/queries"
+import { signInHere } from "../_hooks/useRequireSignIn"
+import { usePaneStore } from "../_stores/paneStore"
 
 /**
- * The nest's navigation.
+ * The three-part layout, and nothing else: rail | column | reading pane.
  *
- * There is no Gremio tab: guilds do not exist anywhere in the server — no table, no
- * API, nothing to derive them from — so the screen would have to fabricate its own
- * contents. Deferred instead (docs/smartrotom/deferred/README.md). Mensajes is here but
- * points at ChatApp, which is where the server's real DMs already live.
+ * It follows the box Rooker is drawn in, not the viewport (the `rkq-*` container
+ * variants), so the Minecraft window and a desktop browser share one set of rules:
+ *
+ *   rkq-wide   264 / 720 / rest, 16px type
+ *   (default)  236 / 640 / rest
+ *   rkq-mid    72 (icons) / column / the pane at max(360px, 42%)
+ *   rkq-sheet  56 (icons) / column; the pane is a 520px sheet over it, with a scrim
+ *   rkq-phone  one column, a header and the TabBar; the pane is the whole screen
+ *
+ * Escape closes what is open, innermost first, and focus goes back to the control that
+ * opened it. The Rotom connection banner is the platform's, mounted above every app.
  */
-function isActive(pathname: string, href: string) {
-  if (href === "/smartrotom/rooker") return pathname === href
-  return pathname.startsWith(href)
-}
-
-function NavBadge({ count }: { count: number }) {
-  if (!count) return null
-  return (
-    <span className="absolute -right-2 -top-1.5 grid h-[1.0625rem] min-w-[1.0625rem] place-items-center rounded-rk-pill border-2 border-rk-bg bg-rk-accent px-1 text-[0.6875rem] font-extrabold text-rk-accent-fg">
-      {count > 99 ? "99+" : count}
-    </span>
-  )
-}
-
 export function RookerShell({ children }: { children: ReactNode }) {
   const t = useTranslations("rooker")
-  const pathname = usePathname()
   const uuid = useRookerUuid()
-  const openCompose = useComposeStore((s) => s.openCompose)
-  const { data: me } = useMe()
-  const { data: notifications } = useNotifications()
+  const { pane, overlay, close } = usePane()
+  const openOverlay = usePaneStore((s) => s.openOverlay)
+  usePaneHistory()
 
-  const NAV: NavItem[] = [
-    { key: "inicio", href: "/smartrotom/rooker", icon: "home", label: t("shell.nav.inicio") },
-    { key: "buscar", href: "/smartrotom/rooker/buscar", icon: "search", label: t("shell.nav.explorar") },
-    { key: "notificaciones", href: "/smartrotom/rooker/notificaciones", icon: "bell", label: t("shell.nav.notificaciones") },
-    { key: "mensajes", href: "/smartrotom/rooker/mensajes", icon: "mail", label: t("shell.nav.mensajes") },
-    { key: "vitrina", href: "/smartrotom/rooker/vitrina", icon: "grid", label: t("shell.nav.vitrina") },
-  ]
+  const paneOpen = pane !== null || paneHosts(overlay)
 
-  const unread = notifications?.filter((n) => !n.isRead).length ?? 0
-  const myHref = me?.handle ? `/smartrotom/rooker/${me.handle}` : "/smartrotom/rooker"
-  const profileActive = Boolean(me?.handle) && pathname === myHref
+  // Escape closes the pane (an overlay inside it first). The post menu handles its own
+  // Escape first (capture phase).
+  useEffect(() => {
+    if (!paneOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return
+      close()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [paneOpen, close])
+
+  // Focus returns to whatever opened the pane once it is gone.
+  const opener = useRef<HTMLElement | null>(null)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (paneOpen && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null
+    if (!paneOpen && wasOpen.current) {
+      if (opener.current?.isConnected) opener.current.focus()
+      opener.current = null
+    }
+    wasOpen.current = paneOpen
+  }, [paneOpen])
 
   return (
-    <div className="flex min-h-0 flex-1 justify-center">
-      <div className="flex w-full max-w-[79.0625rem] min-w-0">
-        {/* ── Left nav (desktop). Collapses to icons under 1000px, exactly as the
-            handoff's breakpoints do, and disappears entirely on mobile. ───────── */}
-        <nav className="sticky top-0 hidden h-full w-[5.5rem] flex-none flex-col items-center border-r border-rk-line px-2 pb-3 pt-1 md:flex xl:w-[17.1875rem] xl:items-start xl:px-2">
-          <Link
-            href="/smartrotom/rooker"
-            aria-label={t("shell.homeAriaLabel")}
-            className="mb-0.5 grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full text-rk-accent-ink transition-colors hover:bg-rk-hover"
+    <div
+      className={cn(
+        "relative mx-auto grid min-h-0 w-full max-w-[110rem] flex-1 grid-cols-[236px_minmax(0,640px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)]",
+        "rkq-wide:grid-cols-[264px_minmax(0,720px)_minmax(0,1fr)] rkq-wide:text-[16px]",
+        "rkq-mid:grid-cols-[72px_minmax(0,1fr)_minmax(360px,42%)]",
+        "rkq-sheet:grid-cols-[56px_minmax(0,1fr)]",
+        "rkq-phone:grid-cols-[minmax(0,1fr)] rkq-phone:grid-rows-[minmax(0,1fr)_auto]",
+      )}
+    >
+      <Rail />
+
+      <main className="flex min-h-0 min-w-0 flex-col border-r border-rk-line rkq-sheet:border-r-0">
+        <div className="hidden min-h-[3.25rem] flex-none items-center gap-2.5 border-b border-rk-line pl-3.5 pr-3 rkq-phone:flex">
+          <span className="flex flex-1 items-center gap-2.5 text-rk-accent-ink">
+            <RookerMark size={30} />
+            <b className="font-rk-display text-[1.25rem] font-extrabold leading-none text-rk-fg">Rooker</b>
+          </span>
+          <button
+            type="button"
+            onClick={() => openOverlay("pantalla")}
+            aria-label={t("nav.pantalla")}
+            className="grid h-11 w-11 place-items-center rounded-rk text-rk-fg-muted transition-colors hover:bg-rk-elevated hover:text-rk-fg"
           >
-            <RookerMark size={48} />
-          </Link>
-
-          <div className="flex w-full flex-col items-center gap-0.5 xl:items-start">
-            {NAV.map((item) => {
-              const on = isActive(pathname, item.href)
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "flex w-fit max-w-full items-center gap-[1.125rem] rounded-rk-pill px-4 py-[0.6875rem] text-[1.25rem] text-rk-fg transition-colors hover:bg-rk-hover",
-                    on ? "font-extrabold" : "font-normal",
-                  )}
-                >
-                  <span className="relative grid flex-none place-items-center">
-                    <Icon name={item.icon} size={26} fill={on} stroke={on ? 0 : 2} />
-                    {item.key === "notificaciones" && <NavBadge count={unread} />}
-                  </span>
-                  <span className="hidden xl:inline">{item.label}</span>
-                </Link>
-              )
-            })}
-
-            {me?.handle && (
-              <Link
-                href={myHref}
-                aria-current={profileActive ? "page" : undefined}
-                className={cn(
-                  "flex w-fit max-w-full items-center gap-[1.125rem] rounded-rk-pill px-4 py-[0.6875rem] text-[1.25rem] text-rk-fg transition-colors hover:bg-rk-hover",
-                  profileActive ? "font-extrabold" : "font-normal",
-                )}
-              >
-                <Icon name="feather" size={26} fill={profileActive} stroke={profileActive ? 0 : 2} />
-                <span className="hidden xl:inline">{t("shell.nav.perfil")}</span>
-              </Link>
-            )}
-
-            <DisplayPanel />
-          </div>
-
-          {uuid && (
-            <Button
-              variant="accent"
-              size="lg"
-              onClick={() => openCompose("text")}
-              aria-label={t("compose.submit")}
-              className="mt-4 h-[3.25rem] w-[3.25rem] px-0 text-[1.0625rem] xl:h-auto xl:w-full xl:py-[0.9375rem]"
-            >
-              <span className="hidden xl:inline">{t("compose.submit")}</span>
-              <Icon name="feather" size={24} className="xl:hidden" />
-            </Button>
-          )}
-
-          <div className="flex-1" />
-
-          {me && (
-            <Link
-              href={myHref}
-              className="flex w-full items-center gap-2.5 rounded-rk-pill p-2 transition-colors hover:bg-rk-hover"
-            >
-              <Avatar user={{ uuid: me.uuid, username: me.username, partnerPokemonId: me.partnerPokemonId }} size={40} />
-              <div className="hidden min-w-0 flex-1 text-left xl:block">
-                <div className="truncate text-[0.9375rem] font-bold text-rk-fg">
-                  {me.displayName || me.username}
-                </div>
-                <div className="truncate text-[0.875rem] text-rk-fg-subtle">@{me.handle}</div>
-              </div>
-              <Icon name="more" size={16} className="hidden flex-none text-rk-fg-subtle xl:block" />
-            </Link>
-          )}
-        </nav>
-
-        {/* ── Mobile top bar ─────────────────────────────────────────────────── */}
-        <div className="flex min-w-0 flex-1 flex-col md:max-w-[37.5rem] md:border-r md:border-rk-line">
-          <div className="flex items-center justify-between border-b border-rk-line bg-rk-nav px-3.5 py-2 backdrop-blur-md md:hidden">
-            {me ? (
-              <Link href={myHref} aria-label={t("shell.yourProfileAriaLabel")}>
-                <Avatar user={{ uuid: me.uuid, username: me.username, partnerPokemonId: me.partnerPokemonId }} size={32} />
-              </Link>
-            ) : (
-              <span className="h-8 w-8" />
-            )}
-            <div className="flex items-center gap-1.5 text-rk-accent-ink">
-              <RookerMark size={32} />
-              <span className="text-[1.1875rem] font-extrabold tracking-[-.02em] text-rk-fg">Rooker</span>
-            </div>
-            <DisplayPanel compact />
-          </div>
-
-          <main className="rk-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-            {children}
-            {/* Clears the fixed mobile tab bar so the last trino is never trapped
-                underneath it. */}
-            <div className="h-[4.75rem] md:hidden" />
-          </main>
+            <Icon name="sliders" size={20} />
+          </button>
         </div>
 
-        {/* ── Right rail. The handoff hides it below 1095px. ─────────────────── */}
-        <aside className="rk-scroll hidden h-full w-[21.875rem] flex-none overflow-y-auto pl-6 lg:block">
-          <RightRail />
-        </aside>
-      </div>
+        {!uuid && (
+          <div role="status" className="flex flex-none items-center gap-2.5 border-b border-rk-line bg-rk-card px-rk-x py-2.5 text-[0.84375rem] font-semibold">
+            <Icon name="users" size={16} className="flex-none text-rk-fg-muted" />
+            <span className="min-w-0 flex-1">{t("guest.banner")}</span>
+            <Button variant="accent" size="sm" onClick={signInHere}>
+              {t("nav.signIn")}
+            </Button>
+          </div>
+        )}
 
-      {/* ── Mobile compose FAB + tab bar ───────────────────────────────────── */}
-      {uuid && (
-        <Button
-          variant="accent"
-          size="lg"
-          iconOnly
-          onClick={() => openCompose("text")}
-          aria-label={t("shell.composeFabAriaLabel")}
-          className="fixed bottom-[4.6rem] right-4 z-[45] h-14 w-14 shadow-lg md:hidden"
-        >
-          <Icon name="feather" size={24} />
-        </Button>
+        <div className="rk-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
+      </main>
+
+      {paneOpen && (
+        <button
+          type="button"
+          onClick={close}
+          aria-label={t("pane.close")}
+          tabIndex={-1}
+          className="absolute inset-y-0 left-14 right-0 z-[39] hidden cursor-default bg-black/55 rkq-sheet:block rkq-phone:hidden"
+        />
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-rk-line bg-rk-nav backdrop-blur-md md:hidden">
-        {NAV.map((item) => {
-          const on = isActive(pathname, item.href)
-          return (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-label={item.label}
-              aria-current={on ? "page" : undefined}
-              className="relative grid flex-1 place-items-center py-2.5 pb-3"
-            >
-              <span className="relative grid place-items-center">
-                <Icon
-                  name={item.icon}
-                  size={24}
-                  fill={on}
-                  stroke={on ? 0 : 1.9}
-                  className={on ? "text-rk-accent-ink" : "text-rk-fg-subtle"}
-                />
-                {item.key === "notificaciones" && <NavBadge count={unread} />}
-              </span>
-            </Link>
-          )
-        })}
-      </nav>
-
-      <ComposeModal />
+      <ReadingPane />
+      <TabBar />
     </div>
   )
 }

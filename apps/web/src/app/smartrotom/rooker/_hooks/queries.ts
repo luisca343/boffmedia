@@ -1,10 +1,21 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from "@tanstack/react-query"
 import { RookerService, type CreatePostBody, type UpdateProfileBody } from "@/services/api/smartrotom/rookerService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import type { FeedTab, ProfileTab, RookerPost, RookerPostDetail } from "../_types"
+import type { FeedChip, FeedTab, ProfileTab, RookerFeed, RookerNotification, RookerPost, RookerPostDetail } from "../_types"
+import { mergeById } from "../_utils/pages"
 import { applyReaction, type ReactionType } from "../_utils/reactions"
+
+/** Rows per page, everywhere the nido pages by offset. */
+export const PAGE_SIZE = 20
 
 /** The SmartRotom uuid every Rooker endpoint is keyed by. `null` until signed in. */
 export function useRookerUuid(): string | null {
@@ -17,7 +28,7 @@ export function useRookerUuid(): string | null {
 export const rookerKeys = {
   all: ["rooker"] as const,
   me: (uuid?: string | null) => ["rooker", "me", uuid] as const,
-  feed: (tab: FeedTab, uuid?: string | null) => ["rooker", "feed", tab, uuid] as const,
+  feed: (tab: FeedTab, chip: FeedChip, uuid?: string | null) => ["rooker", "feed", tab, chip, uuid] as const,
   post: (id: number, uuid?: string | null) => ["rooker", "post", id, uuid] as const,
   profile: (handle: string, viewer?: string | null) => ["rooker", "profile", handle, viewer] as const,
   profilePosts: (handle: string, tab: ProfileTab, uuid?: string | null) =>
@@ -46,15 +57,28 @@ export function useMe() {
   })
 }
 
-export function useFeed(tab: FeedTab) {
+/**
+ * The nido, paged by offset (`hasMore` says whether another page exists; the offset is
+ * simply how many rows are already loaded). Screens flatten it with `mergeById`, which
+ * also drops the repeat a shifting window can serve.
+ */
+export function useFeed(tab: FeedTab, chip: FeedChip) {
   const uuid = useRookerUuid()
-  return useQuery({
-    queryKey: rookerKeys.feed(tab, uuid),
-    queryFn: async () => (await RookerService.getFeed({ tab }))?.items ?? [],
+  return useInfiniteQuery({
+    queryKey: rookerKeys.feed(tab, chip, uuid),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      RookerService.getFeed({ tab, type: chip === "todo" ? undefined : chip, limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: nextOffset,
     // "Siguiendo" is empty and meaningless for a signed-out reader — there is no
     // graph to follow — so it is only fetched once we know who is asking.
     enabled: tab === "parati" || Boolean(uuid),
   })
+}
+
+function nextOffset(last: RookerFeed | undefined, pages: Array<RookerFeed | undefined>) {
+  if (!last?.hasMore) return undefined
+  return pages.reduce((n, p) => n + (p?.items?.length ?? 0), 0)
 }
 
 export function usePost(id: number) {
@@ -77,10 +101,11 @@ export function useProfile(handle: string) {
 
 export function useProfilePosts(handle: string, tab: ProfileTab) {
   const uuid = useRookerUuid()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: rookerKeys.profilePosts(handle, tab, uuid),
-    queryFn: async () =>
-      (await RookerService.getProfilePosts(handle, { tab }))?.items ?? [],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => RookerService.getProfilePosts(handle, { tab, limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: nextOffset,
     enabled: Boolean(handle),
   })
 }
@@ -111,51 +136,105 @@ export function useSearch(q: string) {
   })
 }
 
+/**
+ * The inbox, paged. Opening the screen always refetches (there is no live push: the
+ * list is only as fresh as the last open), which also refreshes the rail's badge.
+ */
 export function useNotifications() {
   const uuid = useRookerUuid()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: rookerKeys.notifications(uuid ?? ""),
-    queryFn: async () => (await RookerService.getNotifications())?.items ?? [],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => RookerService.getNotifications({ limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + (p?.items?.length ?? 0), 0)
+      return last && loaded < last.total && last.items.length > 0 ? loaded : undefined
+    },
     enabled: Boolean(uuid),
+    refetchOnMount: "always",
   })
+}
+
+/**
+ * The rail's unread badge: unread rows among what is loaded. The first page is all there
+ * is until the reader scrolls the inbox, so when that whole page is unread and more
+ * exist the badge says "20+" instead of a number that would be a guess.
+ */
+export function useUnreadBadge(): { count: number; plus: boolean } {
+  const { data } = useNotifications()
+  const first = data?.pages[0]?.items ?? []
+  const rows = mergeById<RookerNotification>(data?.pages)
+  const count = rows.filter((n) => !n.isRead).length
+  const plus = first.length >= PAGE_SIZE && first.every((n) => !n.isRead) && data?.pages[0]?.total !== first.length
+  return { count, plus }
 }
 
 export function useBookmarks() {
   const uuid = useRookerUuid()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: rookerKeys.bookmarks(uuid ?? ""),
-    queryFn: async () => (await RookerService.getBookmarks())?.items ?? [],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => RookerService.getBookmarks({ limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: nextOffset,
     enabled: Boolean(uuid),
   })
 }
 
 // ── Writes ───────────────────────────────────────────────────────────────────
 
-/**
- * Rewrites one post wherever it currently sits in the cache — both feed tabs, every
- * profile tab, the detail view and its reply list. A reaction fired from the timeline
- * has to move the same counter the detail view is showing, and they are separate
- * cache entries; without this the two disagree until a refetch.
- */
-function patchPostEverywhere(
-  qc: ReturnType<typeof useQueryClient>,
-  id: number,
-  patch: (post: RookerPost) => RookerPost,
-) {
-  qc.setQueriesData<RookerPost[]>({ queryKey: rookerKeys.all }, (list) => {
-    if (!Array.isArray(list)) return list
-    if (!list.some((p) => p?.id === id)) return list
-    return list.map((p) => (p.id === id ? patch(p) : p))
-  })
-  qc.setQueriesData<RookerPostDetail>({ queryKey: rookerKeys.all }, (detail) => {
-    if (!detail || Array.isArray(detail) || !detail.post) return detail
+/** The namespaces whose cached data holds posts. Notifications also carry numeric ids, so they must not be walked. */
+const POST_NAMESPACES = new Set(["feed", "post", "profile", "bookmarks", "search"])
+const holdsPosts = (key: readonly unknown[]) => key[0] === "rooker" && POST_NAMESPACES.has(key[1] as string)
+
+type PostPatch = (post: RookerPost) => RookerPost
+
+function patchList(list: unknown, id: number, patch: PostPatch): unknown {
+  if (!Array.isArray(list)) return list
+  if (!list.some((p) => p?.id === id && p.counts)) return list
+  return list.map((p) => (p?.id === id && p.counts ? patch(p as RookerPost) : p))
+}
+
+/** One cached value of any shape that can hold posts: a flat list, a thread, search results or infinite pages. */
+function patchValue(value: unknown, id: number, patch: PostPatch): unknown {
+  if (!value || typeof value !== "object") return value
+  if (Array.isArray(value)) return patchList(value, id, patch)
+  const v = value as Record<string, unknown>
+
+  if (Array.isArray(v.pages)) {
+    let changed = false
+    const pages = v.pages.map((page: { items?: unknown }) => {
+      const items = patchList(page?.items, id, patch)
+      if (items === page?.items) return page
+      changed = true
+      return { ...page, items }
+    })
+    return changed ? { ...v, pages } : value
+  }
+
+  if (v.post && Array.isArray(v.replies)) {
+    const detail = value as RookerPostDetail
     const post = detail.post.id === id ? patch(detail.post) : detail.post
-    const replies = detail.replies?.some((r) => r.id === id)
+    const replies = detail.replies.some((r) => r.id === id)
       ? detail.replies.map((r) => (r.id === id ? patch(r) : r))
       : detail.replies
-    if (post === detail.post && replies === detail.replies) return detail
-    return { post, replies }
-  })
+    return post === detail.post && replies === detail.replies ? value : { ...detail, post, replies }
+  }
+
+  if (Array.isArray(v.posts)) {
+    const posts = patchList(v.posts, id, patch)
+    return posts === v.posts ? value : { ...v, posts }
+  }
+  return value
+}
+
+/**
+ * Rewrites one post wherever it currently sits in the cache — both nido tabs and every
+ * chip, every profile tab, bookmarks, search results, the thread and its reply list. A
+ * reaction fired from the timeline has to move the same counter the thread is showing,
+ * and they are separate cache entries; without this the two disagree until a refetch.
+ */
+function patchPostEverywhere(qc: QueryClient, id: number, patch: PostPatch) {
+  qc.setQueriesData({ predicate: (q) => holdsPosts(q.queryKey) }, (value: unknown) => patchValue(value, id, patch))
 }
 
 /**
@@ -243,17 +322,59 @@ export function useBookmark() {
 }
 
 /**
- * A new trino invalidates the whole namespace rather than being spliced in: a reply
- * moves its parent's counter, a top-level post moves the feed AND the author's profile
- * tabs, and a hashtag in it moves the trends. Splicing each of those by hand is how the
- * counts drift.
+ * A new trino goes to the top of the nido's first page when it belongs there (the "Todo
+ * el nido" tab, in the chip that matches its kind), so the author sees it land without a
+ * refetch. Everything else it touches — a reply moves its parent's counter, a top-level
+ * post moves the author's profile and the trends — is refetched rather than spliced by
+ * hand, which is how counts drift.
  */
 export function useCreatePost() {
   const uuid = useRookerUuid()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: Omit<CreatePostBody, "uuid">) => RookerService.createPost({ ...body, uuid: uuid! }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+    onSuccess: (post) => {
+      const topLevel = post.parentId == null
+      if (topLevel) {
+        qc.getQueryCache()
+          .findAll({ queryKey: ["rooker", "feed", "parati"] })
+          .forEach((q) => {
+            const chip = q.queryKey[3] as FeedChip
+            if (chip !== "todo" && chip !== post.type) return
+            qc.setQueryData<InfiniteData<RookerFeed>>(q.queryKey, (data) => {
+              if (!data?.pages.length) return data
+              const [first, ...rest] = data.pages
+              if (first.items.some((p) => p.id === post.id)) return data
+              return { ...data, pages: [{ ...first, items: [post, ...first.items] }, ...rest] }
+            })
+          })
+      }
+      void qc.invalidateQueries({
+        predicate: (q) => !(topLevel && q.queryKey[1] === "feed" && q.queryKey[2] === "parati"),
+        queryKey: rookerKeys.all,
+      })
+    },
+  })
+}
+
+export function useMarkNotificationRead() {
+  const uuid = useRookerUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => RookerService.markNotificationRead(id),
+    onMutate: (id) => {
+      qc.setQueryData<InfiniteData<{ items: RookerNotification[]; total: number }>>(
+        rookerKeys.notifications(uuid ?? ""),
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((p) => ({
+              ...p,
+              items: p.items.map((n) => (n.id === id ? { ...n, isRead: 1 } : n)),
+            })),
+          },
+      )
+    },
   })
 }
 

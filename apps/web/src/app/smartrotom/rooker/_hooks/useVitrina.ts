@@ -20,16 +20,27 @@ export interface VitrinaEntry {
  * data that already exists, which is why it is correct on day one for every player who
  * has ever caught anything.
  *
+ * `limit` is the newest-first cap the API applies (its default is 20, its maximum 500).
+ * The profile shelf passes 8. The registry also holds sightings, which are dropped here,
+ * so the request reads a wider window (VITRINA_WINDOW) and the result is cut to `limit`
+ * captures afterwards: otherwise a trainer whose newest rows are sightings gets an empty shelf.
+ *
  * "Shiny" is not a column: a registry row is shiny when its palette is anything other
  * than `none`. That derivation lives here, once, rather than at each of the four places
  * that care.
  */
-export function useVitrina(uuid: string | null | undefined) {
+/** Rows read per request when a `limit` is given: room for sightings between captures. */
+const VITRINA_WINDOW = 200
+
+export function useVitrina(uuid: string | null | undefined, limit?: number) {
   const t = useTranslations("rooker")
   return useQuery({
-    queryKey: ["rooker", "vitrina", uuid],
+    queryKey: ["rooker", "vitrina", uuid, limit],
     queryFn: async () => {
-      const res = await PokemonService.getPokedexRegistries(uuid!)
+      const res = await PokemonService.getPokedexRegistries(
+        uuid!,
+        limit ? { limit: Math.max(limit, VITRINA_WINDOW) } : undefined,
+      )
       if (!res.success || !res.data) {
         throw new Error(res.userMessage ?? t("vitrina.loadError"))
       }

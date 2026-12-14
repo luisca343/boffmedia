@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Rooker's button. Five voices plus the stateful Follow pair, one shape: every
- * control in the app is a full pill.
+ * Rooker's button. Five voices plus the stateful Follow pair, one shape: the control
+ * radius of the reader's style (`rounded-rk`: 11px in Plumaje, a pill in Clásico).
  *
  * `accent` hovers by *filtering* rather than by swapping the background colour. The
  * background is `rgb(var(--rk-accent))`, a live custom property, and Chromium strands
@@ -21,7 +21,7 @@ type Size = "sm" | "md" | "lg"
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   /** Always pass one: the default is `accent`, the loudest voice. */
   variant?: Variant
-  /** Fixed heights 32 / 36 / 44. */
+  /** Fixed heights 32 / 40 / 48. */
   size?: Size
   /** Pending action: label stays in flow but invisible, a spinner takes its place. */
   loading?: boolean
@@ -32,28 +32,26 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 }
 
 const VARIANT: Record<Variant, string> = {
-  accent:
-    "bg-rk-accent text-rk-accent-fg transition-[filter,opacity] hover:brightness-[.92]",
-  neutral:
-    "border border-rk-line-strong bg-rk-elevated text-rk-fg transition-colors hover:bg-rk-hover",
+  accent: "bg-rk-accent text-rk-accent-fg transition-[filter,opacity] hover:brightness-[.93]",
+  neutral: "border border-rk-line-strong text-rk-fg transition-colors hover:bg-rk-elevated",
   soft: "bg-rk-accent/15 text-rk-accent-ink transition-colors hover:bg-rk-accent/25",
-  ghost: "border border-rk-line-strong bg-transparent text-rk-fg transition-colors hover:bg-rk-hover",
-  bad: "border border-rk-bad/50 bg-transparent text-rk-bad-ink transition-colors hover:bg-rk-bad/10",
+  ghost: "text-rk-fg-muted transition-colors hover:bg-rk-elevated hover:text-rk-fg",
+  bad: "border border-rk-bad text-rk-bad-ink transition-colors hover:bg-rk-bad/10",
   follow: "bg-rk-fg text-rk-bg transition-[filter] hover:brightness-90",
   following:
-    "border border-rk-line-strong bg-transparent text-rk-fg transition-colors hover:border-rk-bad/40 hover:bg-rk-bad/10 hover:text-rk-bad-ink",
+    "border border-rk-line-strong text-rk-fg transition-colors hover:border-rk-bad/50 hover:bg-rk-bad/10 hover:text-rk-bad-ink",
 }
 
 const SIZE: Record<Size, string> = {
-  sm: "h-8 px-3.5 text-[0.8125rem]",
-  md: "h-9 px-[1.125rem] text-[0.875rem]",
-  lg: "h-11 px-6 text-[0.9375rem]",
+  sm: "h-8 px-3 text-[0.8125rem]",
+  md: "h-10 px-4 text-[0.875rem]",
+  lg: "h-12 px-5 text-[1rem]",
 }
 
 const SQUARE: Record<Size, string> = {
   sm: "h-8 w-8 px-0 text-[0.8125rem]",
-  md: "h-9 w-9 px-0 text-[0.875rem]",
-  lg: "h-11 w-11 px-0 text-[0.9375rem]",
+  md: "h-10 w-10 px-0 text-[0.875rem]",
+  lg: "h-12 w-12 px-0 text-[1rem]",
 }
 
 function Spinner() {
@@ -89,11 +87,11 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "relative inline-flex items-center justify-center gap-2 rounded-rk-pill font-bold leading-none",
+        "relative inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap rounded-rk font-bold leading-none",
         iconOnly ? SQUARE[size] : SIZE[size],
         VARIANT[variant],
-        // Disabled: half opacity, no hover, no pointer events. Loading keeps full colour.
-        disabled && !loading && "opacity-50",
+        // Disabled: reduced opacity, no hover, no pointer events. Loading keeps full colour.
+        disabled && !loading && "opacity-[.45]",
         (disabled || loading) && "pointer-events-none",
         block && "w-full",
         className,

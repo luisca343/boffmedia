@@ -42,6 +42,17 @@ import {
   Bookmark,
   ChevronRight,
   ClockIcon,
+  Compass,
+  Undo2,
+  Flag,
+  EyeOff,
+  Quote,
+  Camera,
+  Copy,
+  Swords,
+  ShieldOff,
+  SlidersVertical,
+  User,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { Gif } from "@boffmedia/ui"
@@ -95,6 +106,19 @@ const MAP = {
   bookmark: Bookmark,
   chevron: ChevronRight,
   clock: ClockIcon,
+  // The chrome of the redesign (Plumaje): Pantalla, Explorar, undo toasts, the post menu.
+  sliders: SlidersVertical,
+  compass: Compass,
+  undo: Undo2,
+  flag: Flag,
+  eyeOff: EyeOff,
+  ban: ShieldOff,
+  quote: Quote,
+  camera: Camera,
+  copy: Copy,
+  swords: Swords,
+  chart: BarChart3,
+  user: User,
 } as const satisfies Record<string, IconGlyph>
 
 export type IconName = keyof typeof MAP

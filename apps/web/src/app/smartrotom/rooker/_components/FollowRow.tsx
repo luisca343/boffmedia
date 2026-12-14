@@ -1,13 +1,17 @@
 "use client"
 
-import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { Avatar, Button, Verified } from "./ui"
 import { useFollow, useRookerUuid } from "../_hooks/queries"
+import { usePane } from "../_hooks/usePane"
+import { useRequireSignIn } from "../_hooks/useRequireSignIn"
 import type { RookerSuggestion } from "../_types"
 
 /**
- * A trainer in a "a quién seguir" list, with the follow button that makes it useful.
+ * A trainer in a list: pressing the row opens their profile in the reading pane. The
+ * follow button is there where it tells the truth (the suggestions are people the reader
+ * does not follow); search results turn it off with `showFollow={false}` because a
+ * result row does not know the follow state yet.
  *
  * The button flips to an outline "Siguiendo" that turns red on hover — Twitter's
  * unfollow affordance, and the reason `follow`/`following` are two Button intents
@@ -16,33 +20,41 @@ import type { RookerSuggestion } from "../_types"
 export function FollowRow({
   user,
   isFollowing = false,
+  showFollow = true,
 }: {
   user: RookerSuggestion
   isFollowing?: boolean
+  showFollow?: boolean
 }) {
   const t = useTranslations("rooker")
   const uuid = useRookerUuid()
   const follow = useFollow()
+  const requireSignIn = useRequireSignIn()
+  const { open } = usePane()
   const isMe = uuid === user.uuid
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-rk-hover">
+    <div className="flex items-center gap-3 px-rk-x py-2.5 transition-colors hover:bg-rk-elevated">
       <Avatar user={user} size={42} />
 
-      <Link href={`/smartrotom/rooker/${user.handle}`} className="min-w-0 flex-1">
+      <button
+        type="button"
+        onClick={() => open({ kind: "profile", handle: user.handle })}
+        className="min-w-0 flex-1 text-left"
+      >
         <div className="flex items-center gap-1">
-          <span className="truncate text-[0.875rem] font-bold text-rk-fg hover:underline">
+          <span className="truncate text-[0.9375rem] font-bold text-rk-fg hover:underline">
             {user.displayName || user.username}
           </span>
           {user.isVerified && <Verified size={13} />}
         </div>
-        <div className="truncate text-[0.8125rem] text-rk-fg-subtle">@{user.handle}</div>
-      </Link>
+        <div className="truncate text-[0.8125rem] text-rk-fg-muted">@{user.handle}</div>
+      </button>
 
-      {uuid && !isMe && (
+      {showFollow && !isMe && (
         <Button
           variant={isFollowing ? "following" : "follow"}
-          onClick={() => follow.mutate(user.uuid)}
+          onClick={() => requireSignIn("follow") && follow.mutate(user.uuid)}
           disabled={follow.isPending}
           size="sm"
           className="flex-none"

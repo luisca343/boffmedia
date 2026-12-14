@@ -160,3 +160,19 @@ export interface RookerNotification extends Omit<RookerNotificationEntity, "link
 
 export type ProfileTab = "trinos" | "capturas" | "combates" | "media"
 export type FeedTab = "parati" | "siguiendo"
+
+/**
+ * The type chips under the nido tabs. `todo` is no filter; the other three are the
+ * `type` the API accepts on the feed. The tab stays `parati | siguiendo` on the wire
+ * (the UI calls them "Todo el nido" and "Siguiendo").
+ */
+export type FeedChip = "todo" | "capture" | "battle" | "media"
+
+/**
+ * What the reading pane shows, as the `p` search param addresses it
+ * (`t:<id>` a thread, `u:<handle>` a profile). Parsed and written by `_utils/paneParam.ts`.
+ */
+export type Pane = { kind: "thread"; id: number } | { kind: "profile"; handle: string }
+
+/** The reader's four display preferences (Pantalla). Defined with its defaults in `_utils/display.ts`. */
+export type { RookerDisplay } from "../_utils/display"

@@ -8,24 +8,25 @@ import { useFormat } from "../../_hooks/useFormat"
 /**
  * One control in a post's action bar: reply, retrino, views, bookmark, share.
  *
- * The interaction is Twitter's, and it is more particular than it looks — the glyph
- * sits in a 30px disc that stays invisible until hover, when it washes with the
- * control's *own* colour (blue for reply, green for retrino) while the label tints to
- * match. Colour is therefore a property of the action, not of the theme, and each
- * variant is a literal class pair rather than an interpolated one.
+ * A 34px-tall control, muted at rest; hovering lifts a soft wash behind it and tints
+ * the glyph and the count with the control's *own* colour (accent for reply and
+ * bookmark, green for retrino, pink for the like). Colour is therefore a property of
+ * the action, not of the ink, and each variant is a literal class pair rather than an
+ * interpolated one. The row keeps its size in every state: nothing here changes the
+ * box on hover or press.
  */
 export type ActionVariant = "accent" | "rt" | "heart"
 
-const TONE: Record<ActionVariant, { on: string; wash: string }> = {
-  accent: { on: "group-hover:text-rk-accent-ink", wash: "group-hover:bg-rk-accent/15" },
-  rt: { on: "group-hover:text-rk-ok-ink", wash: "group-hover:bg-rk-rt/15" },
-  heart: { on: "group-hover:text-rk-heart-ink", wash: "group-hover:bg-rk-heart/15" },
+const TONE: Record<ActionVariant, string> = {
+  accent: "hover:bg-rk-accent/15 hover:text-rk-accent-ink",
+  rt: "hover:bg-rk-rt/15 hover:text-rk-rt",
+  heart: "hover:bg-rk-heart/15 hover:text-rk-heart",
 }
 
 const ACTIVE: Record<ActionVariant, string> = {
   accent: "text-rk-accent-ink",
-  rt: "text-rk-ok-ink",
-  heart: "text-rk-heart-ink",
+  rt: "text-rk-rt",
+  heart: "text-rk-heart",
 }
 
 export interface ActionBtnProps {
@@ -35,6 +36,8 @@ export interface ActionBtnProps {
   /** accent | rt | heart are the actions' own documented colours, not meanings. */
   variant?: ActionVariant
   active?: boolean
+  /** Replaces the active colour (the reaction control tints with the reaction picked). */
+  activeClassName?: string
   /** Off for the reaction control, whose glyph handles its own fill. */
   fillActive?: boolean
   label: string
@@ -52,6 +55,7 @@ export function ActionBtn({
   count,
   variant = "accent",
   active = false,
+  activeClassName,
   fillActive = true,
   label,
   onClick,
@@ -60,7 +64,6 @@ export function ActionBtn({
   buttonProps,
 }: ActionBtnProps) {
   const { fmt } = useFormat()
-  const t = TONE[variant]
   return (
     <button
       {...buttonProps}
@@ -76,20 +79,18 @@ export function ActionBtn({
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "group inline-flex items-center gap-1.5 rounded-rk-pill p-[0.3125rem] text-[0.8125rem] font-semibold tabular-nums",
+        "inline-flex h-[2.125rem] min-w-[2.125rem] items-center justify-center gap-1.5 rounded-[0.5625rem] px-2 text-[0.8125rem] font-semibold tabular-nums",
         "transition-colors",
-        active ? ACTIVE[variant] : "text-rk-fg-subtle",
-        disabled ? "pointer-events-none opacity-50" : t.on,
+        active ? (activeClassName ?? ACTIVE[variant]) : "text-rk-fg-muted",
+        disabled ? "pointer-events-none opacity-50" : TONE[variant],
       )}
     >
-      <span className={cn("grid h-[1.875rem] w-[1.875rem] place-items-center rounded-full transition-colors", t.wash)}>
-        {typeof icon === "string" ? (
-          <Icon name={icon as IconName} size={18} fill={active && fillActive} />
-        ) : (
-          icon
-        )}
-      </span>
-      {count != null && <span className="min-w-[0.875rem] text-left">{count ? fmt(count) : ""}</span>}
+      {typeof icon === "string" ? (
+        <Icon name={icon as IconName} size={18} fill={active && fillActive} />
+      ) : (
+        icon
+      )}
+      {count != null && count > 0 && <span className="text-left">{fmt(count)}</span>}
     </button>
   )
 }

@@ -1,13 +1,11 @@
 {
   "rooker": {
     "common": {
-      "close": "Close",
       "back": "Back",
       "retry": "Retry",
       "loadingPosts": "Loading Trinos",
       "whoToFollow": "Who to follow",
       "followedEveryone": "You already follow the whole nest.",
-      "trendingInNest": "Trending in the nest",
       "postsCount": "{formatted} {count, plural, one {Trino} other {Trinos}}",
       "loginRequiredTitle": "Sign in",
       "verifiedTrainer": "Verified trainer",
@@ -39,81 +37,98 @@
     },
     "shell": {
       "homeAriaLabel": "Rooker · Home",
-      "yourProfileAriaLabel": "Your profile",
-      "composeFabAriaLabel": "Create Trino",
-      "nav": {
-        "inicio": "Home",
-        "explorar": "Explore",
-        "notificaciones": "Notifications",
-        "mensajes": "Messages",
-        "vitrina": "Showcase",
-        "perfil": "Profile"
-      }
+      "yourProfileAriaLabel": "Your profile"
     },
     "display": {
       "title": "Display",
-      "modalLabel": "Display settings",
       "rows": {
-        "background": "Background",
-        "accent": "Accent color",
-        "font": "Font",
+        "style": "Style",
+        "accent": "Ink",
         "density": "Density",
-        "cardStyle": "Trino style",
         "reactions": "Reactions"
       },
-      "background": {
-        "lightHint": "You're in light mode. Light and dark are chosen in Settings → Themes, for all of SmartRotom.",
-        "darkHint": "Choose how dark. Switching to light is done in Settings → Themes.",
-        "options": { "dim": "Dim", "lightsout": "Lights out" }
+      "style": {
+        "options": {
+          "plumaje": "Plumage",
+          "clasico": "Classic"
+        },
+        "desc": {
+          "plumaje": "Midnight blue and Rookidee yellow. Square heads with their partner.",
+          "clasico": "The look you know: blue, round and in the system font."
+        }
       },
       "accents": {
         "azul": "Blue",
         "amarillo": "Yellow",
         "rosa": "Pink",
-        "morado": "Purple",
         "naranja": "Orange",
-        "verde": "Green"
-      },
-      "font": {
-        "options": { "sistema": "System", "chirp": "Chirp" }
+        "menta": "Mint"
       },
       "density": {
-        "options": { "comodo": "Comfortable", "compacto": "Compact" }
-      },
-      "cardStyle": {
-        "options": { "plano": "Flat", "tarjeta": "Card" }
+        "options": {
+          "comodo": "Comfortable",
+          "compacto": "Compact"
+        }
       },
       "reactionsSetting": {
-        "options": { "expresivas": "Expressive", "simple": "Like only" },
-        "hint": "With «Like only» the five-reaction tray disappears and the button behaves like a normal like."
-      }
+        "options": {
+          "cinco": "All five",
+          "solo": "Like only"
+        },
+        "hint": "With «Like only» the tray of five doesn't open."
+      },
+      "accentHelp": "The colour of buttons and of whatever is active.",
+      "densityHelp": "Compact shows more trinos; made for the game window.",
+      "platformNote": "Light or dark follows SmartRotom's general setting. These four preferences are saved on this device."
     },
     "compose": {
-      "attachImageAriaLabel": "Attach image",
       "submit": "Post Trino",
       "pending": "Sending…",
       "inlinePlaceholder": "What is your next Trino, {name}?",
-      "dialogTitle": { "reply": "Reply", "new": "Create Trino" },
+      "dialogTitle": {
+        "reply": "Reply",
+        "new": "Create Trino"
+      },
       "replyingToPrefix": "Replying to",
       "placeholder": {
         "reply": "Reply with a Trino…",
         "new": "What's happening?"
       },
-      "mediaPlaceholder": "Paste your screenshot link…",
-      "mediaAriaLabel": "Image link",
       "charCountAriaLabel": "{count} of {max}",
-      "banned": "You can't post: your account has an active content sanction."
+      "banned": "You can't post: your account has an active content sanction.",
+      "draft": "Draft",
+      "guestPlaceholder": "Sign in to trino",
+      "publishFailed": "Couldn't publish. Your trino is still here.",
+      "attach": {
+        "capture": "Capture",
+        "battle": "Battle",
+        "remove": "Remove attachment"
+      },
+      "draftSaved": "Draft saved"
     },
     "toast": {
       "postPublished": "Your Trino went out to the nest.",
       "replyPublished": "Your reply went out.",
-      "publishFailed": "Could not post it.",
       "profileUpdated": "Profile updated.",
-      "handleTaken": "That handle is already taken.",
-      "profileSaveFailed": "Couldn't save the profile."
+      "profileSaveFailed": "Couldn't save the profile.",
+      "linkCopied": "Link copied.",
+      "linkCopyFailed": "Could not copy the link.",
+      "saved": "Trino saved.",
+      "viewSaved": "View saved",
+      "signIn": {
+        "post": "Sign in to trino",
+        "reply": "Sign in to reply",
+        "react": "Sign in to react",
+        "retrino": "Sign in to retrino",
+        "save": "Sign in to save trinos",
+        "follow": "Sign in to follow trainers"
+      }
     },
     "feed": {
-      "tabs": { "paraTi": "For you", "siguiendo": "Following" },
+      "tabs": {
+        "siguiendo": "Following",
+        "todo": "The whole nest"
+      },
       "endOfFeed": "You've reached the bottom of the nest.",
       "error": {
         "title": "The nest isn't responding",
@@ -121,13 +136,27 @@
       },
       "emptyFollowing": {
         "title": "Your nest is quiet",
-        "body": "Trinos from trainers you follow will show up here. You are not following anyone who has posted a Trino yet."
+        "body": "Trinos from trainers you follow will show up here. You are not following anyone who has posted a Trino yet.",
+        "cta": "Discover trainers"
       },
       "emptyForYou": {
         "title": "The nest is empty",
         "bodyLoggedIn": "Nobody has posted a Trino yet. Be the first: tell everyone about a catch, challenge someone, or just say hi.",
         "bodyLoggedOut": "There are no Trinos yet. Sign in to write the first one.",
         "cta": "Write the first Trino"
+      },
+      "tabsLabel": "Nest",
+      "chipsLabel": "Filter trinos",
+      "chips": {
+        "todo": "All",
+        "capturas": "Captures",
+        "combates": "Battles",
+        "fotos": "Photos"
+      },
+      "more": "Show more trinos",
+      "emptyChip": {
+        "title": "No trinos of this kind",
+        "body": "Nobody has shared anything like that in the nest yet. Try another filter or come back later."
       }
     },
     "search": {
@@ -146,47 +175,21 @@
       "placeholder": "Search trainers, Pokémon, #tags…",
       "clearAriaLabel": "Clear"
     },
-    "rightRail": {
-      "trendsTitle": "Trends",
-      "trendsEmpty": "There are no trends yet. Use a #tag in your next Trino and it will show up here.",
-      "footer": "Rooker · part of the BoffMedia · SmartRotom ecosystem"
-    },
-    "messages": {
-      "title": "Messages",
-      "subtitle": "Your ChatApp conversations",
-      "openChatApp": "Open ChatApp",
-      "loggedOutBody": "Your conversations will show up here.",
-      "fallbackUsername": "Trainer",
-      "noMessagesYet": "No messages yet",
-      "loadError": "Couldn't load messages",
-      "empty": {
-        "title": "No conversations",
-        "body": "The server's direct messages live in ChatApp. Start a conversation there and you'll see it here."
-      }
-    },
     "notifications": {
       "title": "Notifications",
       "loggedOutBody": "You'll see who replies, reacts, and follows you here.",
       "empty": {
         "title": "Nothing here yet",
         "body": "When someone replies, reacts, or follows you, we'll let you know."
-      }
+      },
+      "error": {
+        "title": "Couldn't load your notifications"
+      },
+      "unread": "Unread",
+      "more": "Show more"
     },
     "vitrina": {
-      "title": "Pokédex Showcase",
-      "loggedOutBody": "Your collection will show up here.",
-      "loadError": "Couldn't load the showcase",
-      "filters": { "all": "All", "shiny": "Shiny" },
-      "registeredCount": "{species} of {total} registered",
-      "liveDexCount": "Live Pokédex · {count, plural, one {# shiny} other {# shinies}}",
-      "emptyShiny": {
-        "title": "No shinies yet",
-        "body": "Once you register your first shiny in the game, it'll shine here."
-      },
-      "emptyAll": {
-        "title": "Your showcase is empty",
-        "body": "Catch Pokémon on the server and they'll show up in your showcase automatically."
-      }
+      "loadError": "Couldn't load the showcase"
     },
     "profile": {
       "title": "Profile",
@@ -195,17 +198,30 @@
         "body": "The name might be misspelled, or this trainer might not have a profile yet."
       },
       "sendMessageAriaLabel": "Send message",
-      "stats": { "captures": "CATCHES", "battles": "BATTLES", "shinies": "SHINIES", "dex": "POKÉDEX" },
+      "stats": {
+        "captures": "CATCHES",
+        "battles": "BATTLES",
+        "shinies": "SHINIES",
+        "dex": "POKÉDEX"
+      },
       "vitrinaTitle": "Showcase",
       "viewCollection": "View collection →",
-      "tabs": { "trinos": "Trinos", "capturas": "Catches", "combates": "Battles", "media": "Media" },
+      "tabs": {
+        "trinos": "Trinos",
+        "capturas": "Catches",
+        "combates": "Battles",
+        "media": "Photos"
+      },
       "countsFollowing": "Following",
       "countsFollowers": "Followers",
       "noPosts": {
         "title": "Nothing here",
         "bodyMe": "You have not posted a Trino in this category yet.",
         "bodyOther": "@{handle} has not posted a Trino in this category yet."
-      }
+      },
+      "sendMessage": "Send message",
+      "partner": "Partner: {name}",
+      "tabsLabel": "Profile content"
     },
     "editProfile": {
       "title": "Edit profile",
@@ -213,24 +229,34 @@
       "saving": "Saving…",
       "fields": {
         "handle": {
-          "label": "Handle",
-          "error": "Between 3 and 32 characters: lowercase letters, numbers, and underscore."
+          "label": "Username",
+          "error": "Between 3 and 32 characters: lowercase letters, numbers, and underscore.",
+          "taken": "That username is already taken."
         },
-        "displayName": { "label": "Name" },
-        "bio": { "label": "Bio" },
-        "link": { "label": "Link", "placeholder": "https://…" },
+        "displayName": {
+          "label": "Display name"
+        },
+        "bio": {
+          "label": "Bio"
+        },
+        "link": {
+          "label": "Link",
+          "placeholder": "https://…"
+        },
         "partner": {
           "label": "Partner Pokémon",
           "hint": "You can only choose from the ones you've actually caught.",
           "empty": "You haven't registered a catch yet. Catch a Pokémon on the server and you'll be able to pick it here."
         }
-      }
+      },
+      "cancel": "Cancel"
     },
     "post": {
       "title": "Trino",
       "notFound": {
         "title": "This Trino is no longer here",
-        "fallbackBody": "Its author may have deleted it."
+        "body": "Its author deleted it or moderation removed it.",
+        "back": "Back to the nest"
       },
       "openAriaLabel": "Open {name}'s Trino",
       "pinnedBy": "Pinned by the nest",
@@ -242,21 +268,28 @@
         "save": "Save",
         "unsave": "Remove from saved"
       },
-      "stats": { "retrinos": "Retrinos", "replies": "Replies" },
+      "stats": {
+        "retrinos": "Retrinos",
+        "replies": "Replies"
+      },
       "replyPrompt": "Reply to @{handle}…",
       "noReplies": {
-        "title": "No replies yet",
-        "body": "Be the one who starts the conversation."
+        "title": "No replies yet"
+      },
+      "menu": {
+        "label": "More options",
+        "copyLink": "Copy link"
       }
     },
     "dexTile": {
-      "notCaught": "Not caught"
+      "notCaught": "Not caught",
+      "shiny": "Shiny"
     },
     "card": {
       "capture": {
-        "badge": "Catch",
         "shinyBadge": "★ Shiny",
-        "registeredOn": "Registered on {date}"
+        "registeredOn": "Registered on {date}",
+        "kicker": "Registered capture"
       },
       "battle": {
         "undecided": "UNDECIDED",
@@ -264,11 +297,63 @@
         "defeat": "DEFEAT",
         "vs": "vs",
         "rival": "Rival",
-        "viewReplay": "View replay"
+        "viewReplay": "View replay",
+        "kicker": "Battle · Boff League"
       },
       "media": {
         "unavailable": "This image is no longer available",
         "alt": "Trino attachment"
+      }
+    },
+    "nav": {
+      "rail": "Rooker",
+      "tabBar": "Rooker navigation",
+      "nido": "Nest",
+      "explorar": "Explore",
+      "notificaciones": "Notifications",
+      "avisos": "Alerts",
+      "guardados": "Saved",
+      "perfil": "Profile",
+      "pantalla": "Display",
+      "trinar": "Trino",
+      "signIn": "Sign in",
+      "unread": "{count, plural, one {# unread} other {# unread}}"
+    },
+    "guest": {
+      "banner": "You are viewing the nest as a guest."
+    },
+    "pane": {
+      "back": "Back",
+      "close": "Close"
+    },
+    "idle": {
+      "title": "Today in the nest",
+      "trends": "Trends",
+      "last7": "Last 7 days",
+      "trendsEmpty": "No trends yet. The #tags of the last seven days' trinos show up here."
+    },
+    "thread": {
+      "viewParent": "View the original trino",
+      "repliesTitle": "{count, plural, one {# reply} other {# replies}}"
+    },
+    "saved": {
+      "title": "Saved",
+      "loggedOutBody": "Sign in to see the trinos you save.",
+      "empty": {
+        "title": "Nothing saved yet",
+        "body": "Press the bookmark on a trino to save it and you will find it here.",
+        "cta": "Go to the nest"
+      }
+    },
+    "picker": {
+      "loadError": "Couldn't load the list.",
+      "capture": {
+        "title": "Pick a capture from your registry",
+        "empty": "You have no registered captures yet. Catch a Pokémon on the server and you can attach it."
+      },
+      "battle": {
+        "title": "Pick a battle",
+        "empty": "You have no League battles yet. Once you play one, you can attach it."
       }
     }
   }

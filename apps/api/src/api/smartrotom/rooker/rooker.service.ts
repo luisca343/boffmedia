@@ -54,6 +54,7 @@ export class RookerService {
     viewer: string | undefined,
     limit: number,
     offset: number,
+    type?: 'capture' | 'battle' | 'media',
   ): Promise<{ items: PostView[]; hasMore: boolean }> {
     let rows: FeedRow[];
     let hasMore: boolean;
@@ -68,6 +69,7 @@ export class RookerService {
       const candidates = await this.repo.feedSiguiendoCandidates(
         followees,
         window,
+        type,
       );
 
       // A post can surface twice (authored by one followee, retrinoed by another).
@@ -96,7 +98,7 @@ export class RookerService {
       rows = merged.slice(offset, offset + limit);
       hasMore = merged.length > offset + limit;
     } else {
-      rows = await this.repo.feedParati(limit + 1, offset);
+      rows = await this.repo.feedParati(limit + 1, offset, type);
       hasMore = rows.length > limit;
       rows = rows.slice(0, limit);
     }

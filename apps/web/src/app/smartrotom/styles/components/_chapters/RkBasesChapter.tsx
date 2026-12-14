@@ -3,24 +3,37 @@
 import * as React from "react"
 import { Button, Pill } from "@/app/smartrotom/rooker/_components/ui"
 import { cn } from "@/lib/utils"
-import { ACCENTS, type RookerAccent } from "@/app/smartrotom/rooker/_utils/display"
+import { INKS, INK_IDS, type RookerInk } from "@/app/smartrotom/rooker/_utils/display"
 import { Sample, Section, Swatches } from "../showcase-shared"
 
 /**
  * Rooker's foundations. The one thing worth reading twice is the canvas story: three,
  * not two, and the third is not a theme.
  */
-const ACCENT_LABEL: Record<RookerAccent, string> = {
-  azul: "Azul",
+const ACCENT_LABEL: Record<RookerInk, string> = {
   amarillo: "Amarillo",
+  azul: "Azul",
+  menta: "Menta",
   rosa: "Rosa",
-  morado: "Morado",
   naranja: "Naranja",
-  verde: "Verde",
 }
 
+/** "#rrggbb" as the "r g b" triplet the `--rk-accent` variables hold. */
+const trip = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`
+}
+
+/** The four canvases: two styles by two modes. */
+const CANVASES = [
+  { style: "plumaje", theme: "dark", title: "Plumaje · oscuro (por defecto)" },
+  { style: "plumaje", theme: "light", title: "Plumaje · claro" },
+  { style: "clasico", theme: "dark", title: "Clásico · oscuro" },
+  { style: "clasico", theme: "light", title: "Clásico · claro" },
+] as const
+
 export function RkBasesChapter() {
-  const [accent, setAccent] = React.useState<RookerAccent>("azul")
+  const [accent, setAccent] = React.useState<RookerInk>("azul")
 
   return (
     <>
@@ -30,56 +43,40 @@ export function RkBasesChapter() {
         title="Color y lienzos"
         lead={
           <>
-            Tres lienzos donde el resto de las apps tiene dos: <code>light</code>,{" "}
-            <code>dim</code> y <code>lightsout</code>. No es un tema de más. El selector de la
-            plataforma sigue decidiendo claro contra oscuro; lo que elige el lector es{" "}
-            <em>qué</em> oscuro — Tenue (un azul marino desaturado) u Oscuro (negro puro, para
-            OLED). <code>data-theme</code> lleva el lienzo ya resuelto, nunca una preferencia que
-            la app se haya inventado.
+            Cuatro lienzos: dos estilos, <strong>Plumaje</strong> y <strong>Clásico</strong>, cada uno
+            en <code>light</code> y <code>dark</code>. El selector de la plataforma decide claro u
+            oscuro; el lector solo elige el estilo en Pantalla. Los atributos viajan en la raíz:{" "}
+            <code>data-style</code>, <code>data-theme</code>, <code>data-ink</code> y{" "}
+            <code>data-density</code>, y cada token se resuelve con un selector estático.
           </>
         }
       >
-        <Sample title="Tenue · el lienzo por defecto" code=".rk-app" app="rk" canvas={false}>
-          <Swatches
-            tokens={[
-              ["bg-rk-bg", "Lienzo"],
-              ["bg-rk-card", "Tarjeta · rail, campo"],
-              ["bg-rk-elevated", "Elevado · bandeja"],
-              ["bg-rk-line", "Filete"],
-              ["bg-rk-line-strong", "Filete fuerte"],
-            ]}
-          />
-        </Sample>
-
-        <Sample title="Claro" code='.rk-app[data-theme="light"]' app="rk" theme="light" canvas={false}>
-          <Swatches
-            tokens={[
-              ["bg-rk-bg", "Lienzo"],
-              ["bg-rk-card", "Tarjeta"],
-              ["bg-rk-elevated", "Elevado"],
-              ["bg-rk-line", "Filete"],
-              ["bg-rk-line-strong", "Filete fuerte"],
-            ]}
-          />
-        </Sample>
-
-        <Sample
-          title="Oscuro · negro puro"
-          code='.rk-app[data-theme="lightsout"]'
-          app="rk"
-          theme="lightsout"
-          canvas={false}
-        >
-          <Swatches
-            tokens={[
-              ["bg-rk-bg", "Lienzo"],
-              ["bg-rk-card", "Tarjeta"],
-              ["bg-rk-elevated", "Elevado"],
-              ["bg-rk-line", "Filete"],
-              ["bg-rk-line-strong", "Filete fuerte"],
-            ]}
-          />
-        </Sample>
+        {CANVASES.map(({ style, theme, title }) => (
+          <Sample
+            key={`${style}-${theme}`}
+            title={title}
+            code={`.rk-app[data-style="${style}"][data-theme="${theme}"]`}
+            app="rk"
+            canvas={false}
+          >
+            <div
+              className="rk-app w-full rounded-xl [container-type:normal]"
+              data-style={style}
+              data-theme={theme}
+            >
+              <Swatches
+                tokens={[
+                  ["bg-rk-bg", "Lienzo"],
+                  ["bg-rk-card", "Tarjeta"],
+                  ["bg-rk-elevated", "Elevado"],
+                  ["bg-rk-panel", "Panel"],
+                  ["bg-rk-line", "Filete"],
+                  ["bg-rk-line-strong", "Filete fuerte"],
+                ]}
+              />
+            </div>
+          </Sample>
+        ))}
 
         <Sample
           title="Colores de acción · constantes"
@@ -107,39 +104,39 @@ export function RkBasesChapter() {
         title="Acento"
         lead={
           <>
-            Seis acentos, elegidos por el lector en Pantalla. <code>--rk-accent</code> es un
+            Cinco tintas, elegidas por el lector en Pantalla. <code>--rk-accent</code> es un
             triplete RGB en tiempo de ejecución, así que toda superficie de marca se deriva de él
             por el canal alfa de Tailwind (<code>bg-rk-accent/12</code>): cambias una variable y se
             repinta la línea de tiempo entera. <code>--rk-accent-fg</code> viaja con él y es la misma tinta oscura
-            en los seis acentos, de modo que cualquier etiqueta sobre el acento supera 4,5:1. El morado
-            está aclarado lo justo para lograrlo. Cuando el acento va como texto se usa
+            en las cinco tintas, de modo que cualquier etiqueta sobre el acento supera 4,5:1. Cuando
+            el acento va como texto se usa
             <code> text-rk-accent-ink</code>, una variante derivada por lienzo.
           </>
         }
       >
         <Sample
-          title="Los seis"
+          title="Las cinco"
           code='style={{ "--rk-accent": "29 155 240" }}'
           app="rk"
           note="El botón, el enlace, la pestaña activa y el anillo de foco salen del mismo color. Pulsa un círculo para verlo repintar la muestra."
         >
           <div
-            className="rk-app w-full rounded-xl border border-rk-line bg-rk-bg p-4"
+            className="rk-app w-full rounded-xl border border-rk-line bg-rk-bg p-4 [container-type:normal]"
             style={
               {
-                "--rk-accent": ACCENTS[accent].rgb,
-                "--rk-accent-fg": ACCENTS[accent].fg,
+                "--rk-accent": trip(INKS[accent].hex),
+                "--rk-accent-fg": trip(INKS[accent].fg),
               } as React.CSSProperties
             }
           >
             <div className="flex flex-wrap gap-2.5">
-              {(Object.keys(ACCENTS) as RookerAccent[]).map((key) => (
+              {INK_IDS.map((key) => (
                 <button
                   key={key}
                   onClick={() => setAccent(key)}
                   aria-label={ACCENT_LABEL[key]}
                   aria-pressed={accent === key}
-                  style={{ background: `rgb(${ACCENTS[key].rgb})` }}
+                  style={{ background: INKS[key].hex }}
                   className={cn(
                     "h-9 w-9 rounded-full transition-transform hover:scale-110",
                     accent === key && "ring-2 ring-rk-fg ring-offset-2 ring-offset-rk-bg",
@@ -163,30 +160,28 @@ export function RkBasesChapter() {
         title="Tipografía"
         lead={
           <>
-            Rooker es la única de las dieciséis cuya cara de texto es la del <em>sistema del lector</em>.
-            Una línea de tiempo debe leerse como el aparato donde se lee. Chirp (Hanken Grotesk,
-            variable 400–900, auto-alojada) es la alternativa opcional de Pantalla. No hay cara de
-            display: la jerarquía se hace con peso, nunca con una segunda familia.
+            Plumaje usa <strong>Gabarito</strong> para los títulos y <strong>Instrument Sans</strong>{" "}
+            para el texto (ambas auto-alojadas); Clásico usa la fuente del sistema del lector, como la
+            red que imita. La hoja trae <code>--rk-font</code> y <code>--rk-font-display</code>, y
+            cada estilo las rellena.
           </>
         }
       >
-        <Sample title="Las dos caras" code="font-rk · font-rk-chirp" app="rk">
+        <Sample title="Las dos caras" code="font-rk-display · font-rk" app="rk">
           <div className="space-y-4">
             <div>
               <div className="mb-1 font-mono text-[0.6875rem] uppercase tracking-widest text-rk-fg-subtle">
-                Sistema (por defecto)
+                Título · Gabarito (Plumaje)
               </div>
-              <p className="font-rk text-[1.1875rem] text-rk-fg">
-                DESPUÉS DE 4.200 ENCUENTROS. POR FIN.
+              <p className="font-rk-display text-[1.375rem] font-extrabold text-rk-fg">
+                Después de 4.200 encuentros. Por fin.
               </p>
             </div>
             <div>
               <div className="mb-1 font-mono text-[0.6875rem] uppercase tracking-widest text-rk-fg-subtle">
-                Chirp · Hanken Grotesk
+                Texto · Instrument Sans (Plumaje)
               </div>
-              <p className="font-rk-chirp text-[1.1875rem] text-rk-fg">
-                DESPUÉS DE 4.200 ENCUENTROS. POR FIN.
-              </p>
+              <p className="font-rk text-[1.1875rem] text-rk-fg">DESPUÉS DE 4.200 ENCUENTROS. POR FIN.</p>
             </div>
           </div>
         </Sample>
@@ -213,19 +208,23 @@ export function RkBasesChapter() {
         title="Geometría"
         lead={
           <>
-            Dos valores y ya: <strong>todo contenedor es una tarjeta de 16px</strong> y{" "}
-            <strong>todo control es una píldora completa</strong>. <code>rk-sm</code> existe sólo
-            para lo diminuto y casi cuadrado; el aspa que limpia la búsqueda es redonda, como todo control.
+            La forma depende del rol y del estilo: <code>rounded-rk</code> es el control (11px en
+            Plumaje, píldora en Clásico), <code>rounded-rk-card</code> el contenedor y{" "}
+            <code>rounded-rk-head</code> la cabeza del avatar (cuadrada en Plumaje, círculo en
+            Clásico). <code>rk-sm</code>, <code>rk-md</code> y <code>rk-pill</code> son fijos.
           </>
         }
       >
-        <Sample title="Radios" code="rounded-rk · rounded-rk-pill" app="rk">
+        <Sample title="Radios" code="rounded-rk · rounded-rk-card · rounded-rk-head" app="rk">
           <div className="flex flex-wrap items-end gap-4">
             <div className="grid h-20 w-28 place-items-center rounded-rk border border-rk-line bg-rk-card text-[0.75rem] text-rk-fg-muted">
-              rk · 16px
+              rk · control
             </div>
-            <div className="grid h-20 w-28 place-items-center rounded-rk-md border border-rk-line bg-rk-card text-[0.75rem] text-rk-fg-muted">
-              rk-md · 12px
+            <div className="grid h-20 w-28 place-items-center rounded-rk-card border border-rk-line bg-rk-card text-[0.75rem] text-rk-fg-muted">
+              rk-card
+            </div>
+            <div className="grid h-20 w-20 place-items-center rounded-rk-head border border-rk-line bg-rk-card text-[0.75rem] text-rk-fg-muted">
+              rk-head
             </div>
             <div className="grid h-10 w-32 place-items-center rounded-rk-pill bg-rk-accent text-[0.8125rem] font-bold text-rk-accent-fg">
               rk-pill

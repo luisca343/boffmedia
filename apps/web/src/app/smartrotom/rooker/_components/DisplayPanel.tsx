@@ -1,60 +1,61 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme"
-import { Button, Icon, Modal } from "./ui"
+import { Icon } from "./ui"
 import { useDisplayStore } from "../_stores/displayStore"
-import { ACCENTS, type RookerAccent } from "../_utils/display"
+import { INKS, INK_IDS, type RookerInk } from "../_utils/display"
 
 /**
- * "Pantalla" — Rooker's display settings, modelled on the dialog Twitter ships.
+ * "Pantalla": Rooker's display settings, as the `pantalla` overlay of the reading pane.
  *
- * The one thing it deliberately does NOT offer is light vs dark. That belongs to the
- * platform (Ajustes → Temas), and an app that kept its own copy would fight the picker.
- * What the reader chooses here is *which dark* — Tenue or Oscuro —
- * and that row is disabled in light mode, with a line saying where the switch actually
- * lives. Everything else (accent, face, density, card style, reactions) is Rooker's own
- * identity and has no platform equivalent.
+ * It deliberately does NOT offer light vs dark. That belongs to the platform (Ajustes,
+ * Temas), and an app that kept its own copy would fight the picker; the closing line says
+ * so. What the reader chooses here is Rooker's own: style, ink, density and reactions.
+ * Every change applies on the spot (the root's data attributes) and is remembered.
  */
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
-    <div className="space-y-2">
-      <div className="text-[0.8125rem] font-bold uppercase tracking-[.04em] text-rk-fg-subtle">{label}</div>
+    <section className="space-y-2.5 border-b border-rk-line px-rk-x py-4">
+      <div>
+        <h3 className="text-[0.9375rem] font-bold text-rk-fg">{label}</h3>
+        {help && <p className="mt-0.5 text-[0.8125rem] leading-snug text-rk-fg-muted">{help}</p>}
+      </div>
       {children}
-    </div>
+    </section>
   )
 }
 
-function Choice<T extends string>({
+function Segmented<T extends string>({
   options,
   value,
   onChange,
-  disabled,
+  label,
 }: {
   options: { value: T; label: string }[]
   value: T
   onChange: (v: T) => void
-  disabled?: boolean
+  label: string
 }) {
   return (
-    <div className={cn("flex gap-2", disabled && "opacity-50")}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex max-w-full overflow-hidden rounded-rk border border-rk-line-strong"
+    >
       {options.map((o) => {
         const on = value === o.value
         return (
           <button
             key={o.value}
             type="button"
+            role="radio"
+            aria-checked={on}
             onClick={() => onChange(o.value)}
-            aria-pressed={on}
-            disabled={disabled}
             className={cn(
-              "flex-1 rounded-rk-md border px-3 py-2.5 text-[0.875rem] font-bold transition-colors",
-              on
-                ? "border-rk-accent bg-rk-accent/12 text-rk-fg"
-                : "border-rk-line-strong bg-rk-card text-rk-fg-muted",
-              disabled ? "pointer-events-none" : !on && "hover:bg-rk-hover",
+              "h-10 px-4 text-[0.875rem] font-bold transition-colors",
+              on ? "bg-rk-fg text-rk-bg" : "text-rk-fg-muted hover:bg-rk-elevated hover:text-rk-fg",
             )}
           >
             {o.label}
@@ -65,135 +66,130 @@ function Choice<T extends string>({
   )
 }
 
-export function DisplayPanel({ compact = false }: { compact?: boolean }) {
+/** The two looks as small drawings. Their colours are fixed: they show each style, not the current ink. */
+function StyleCard({
+  id,
+  on,
+  name,
+  desc,
+  bar,
+  onPick,
+}: {
+  id: "plumaje" | "clasico"
+  on: boolean
+  name: string
+  desc: string
+  bar: string
+  onPick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      className={cn(
+        "flex min-w-0 flex-col gap-2 rounded-rk-card border-2 bg-rk-card p-2.5 text-left transition-colors",
+        on ? "border-rk-accent" : "border-rk-line-strong hover:bg-rk-elevated",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn("block space-y-1.5 bg-rk-bg p-2.5", id === "clasico" ? "rounded-[1rem]" : "rounded-[0.5rem]")}
+      >
+        <span className="block h-1.5 w-1/2 rounded-full" style={{ background: bar }} />
+        <span className="block h-1.5 w-[88%] rounded-full bg-rk-line-strong" />
+        <span className="block h-1.5 w-[72%] rounded-full bg-rk-line-strong" />
+      </span>
+      <span className="font-rk-display text-[1rem] font-extrabold leading-tight text-rk-fg">{name}</span>
+      <span className="text-[0.78125rem] leading-snug text-rk-fg-muted">{desc}</span>
+    </button>
+  )
+}
+
+export function DisplayPanel() {
   const t = useTranslations("rooker")
-  const [open, setOpen] = useState(false)
-  const mode = useRotomMode()
   const d = useDisplayStore()
 
   return (
-    <>
-      {compact ? (
-        <Button variant="ghost" size="sm" iconOnly onClick={() => setOpen(true)} aria-label={t("display.title")}>
-          <Icon name="settings" size={20} stroke={2} />
-        </Button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={t("display.title")}
-          className="flex w-fit max-w-full items-center gap-[1.125rem] rounded-rk-pill px-4 py-[0.6875rem] text-[1.25rem] text-rk-fg transition-colors hover:bg-rk-hover"
-        >
-          <Icon name="settings" size={26} stroke={2} />
-          <span className="hidden xl:inline">{t("display.title")}</span>
-        </button>
-      )}
-
-      <Modal open={open} onClose={() => setOpen(false)} label={t("display.modalLabel")}>
-        <div className="flex items-center justify-between border-b border-rk-line px-4 py-3">
-          <h2 className="text-[1.0625rem] font-extrabold text-rk-fg">{t("display.title")}</h2>
-          <Button variant="ghost" size="sm" iconOnly onClick={() => setOpen(false)} aria-label={t("common.close")}>
-            <Icon name="close" size={20} />
-          </Button>
+    <div>
+      <Row label={t("display.rows.style")}>
+        <div role="radiogroup" aria-label={t("display.rows.style")} className="grid grid-cols-2 gap-2.5 rkp-470:grid-cols-1">
+          <StyleCard
+            id="plumaje"
+            on={d.style === "plumaje"}
+            name={t("display.style.options.plumaje")}
+            desc={t("display.style.desc.plumaje")}
+            bar={INKS.amarillo.hex}
+            onPick={() => d.setStyle("plumaje")}
+          />
+          <StyleCard
+            id="clasico"
+            on={d.style === "clasico"}
+            name={t("display.style.options.clasico")}
+            desc={t("display.style.desc.clasico")}
+            bar={INKS.azul.hex}
+            onPick={() => d.setStyle("clasico")}
+          />
         </div>
+      </Row>
 
-        <div className="rk-scroll max-h-[70vh] space-y-6 overflow-y-auto p-4">
-          <Row label={t("display.rows.background")}>
-            <Choice
-              value={d.darkness}
-              onChange={d.setDarkness}
-              disabled={mode === "light"}
-              options={[
-                { value: "dim", label: t("display.background.options.dim") },
-                { value: "lightsout", label: t("display.background.options.lightsout") },
-              ]}
-            />
-            <p className="text-[0.78125rem] leading-relaxed text-rk-fg-subtle">
-              {mode === "light" ? t("display.background.lightHint") : t("display.background.darkHint")}
-            </p>
-          </Row>
-
-          <Row label={t("display.rows.accent")}>
-            <div className="flex gap-2.5">
-              {(Object.keys(ACCENTS) as RookerAccent[]).map((key) => {
-                const on = d.accent === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => d.setAccent(key)}
-                    aria-label={t(`display.accents.${key}`)}
-                    aria-pressed={on}
-                    // The swatch IS the accent, so its colour is a runtime value and
-                    // must be inline — a `bg-rk-${key}` class would never compile.
-                    style={{ background: `rgb(${ACCENTS[key].rgb})` }}
-                    className={cn(
-                      "grid h-9 w-9 place-items-center rounded-full transition-transform hover:scale-110",
-                      on && "ring-2 ring-rk-fg ring-offset-2 ring-offset-rk-bg",
-                    )}
-                  >
-                    {on && (
-                      <Icon
-                        name="check"
-                        size={16}
-                        stroke={3}
-                        style={{ color: `rgb(${ACCENTS[key].fg})` }}
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </Row>
-
-          <Row label={t("display.rows.font")}>
-            <Choice
-              value={d.font}
-              onChange={d.setFont}
-              options={[
-                { value: "sistema", label: t("display.font.options.sistema") },
-                { value: "chirp", label: t("display.font.options.chirp") },
-              ]}
-            />
-          </Row>
-
-          <Row label={t("display.rows.density")}>
-            <Choice
-              value={d.density}
-              onChange={d.setDensity}
-              options={[
-                { value: "comodo", label: t("display.density.options.comodo") },
-                { value: "compacto", label: t("display.density.options.compacto") },
-              ]}
-            />
-          </Row>
-
-          <Row label={t("display.rows.cardStyle")}>
-            <Choice
-              value={d.cardStyle}
-              onChange={d.setCardStyle}
-              options={[
-                { value: "plano", label: t("display.cardStyle.options.plano") },
-                { value: "tarjeta", label: t("display.cardStyle.options.tarjeta") },
-              ]}
-            />
-          </Row>
-
-          <Row label={t("display.rows.reactions")}>
-            <Choice
-              value={d.reactions}
-              onChange={d.setReactions}
-              options={[
-                { value: "expresivas", label: t("display.reactionsSetting.options.expresivas") },
-                { value: "simple", label: t("display.reactionsSetting.options.simple") },
-              ]}
-            />
-            <p className="text-[0.78125rem] leading-relaxed text-rk-fg-subtle">
-              {t("display.reactionsSetting.hint")}
-            </p>
-          </Row>
+      <Row label={t("display.rows.accent")} help={t("display.accentHelp")}>
+        <div role="radiogroup" aria-label={t("display.rows.accent")} className="flex flex-wrap gap-3">
+          {INK_IDS.map((key: RookerInk) => {
+            const on = d.ink === key
+            return (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => d.setInk(key)}
+                className="flex w-14 flex-col items-center gap-1.5 text-[0.75rem] font-bold text-rk-fg-muted"
+              >
+                {/* The swatch IS the ink, a runtime value, so its colour is inline:
+                    a class built from the ink id would never compile. */}
+                <span
+                  style={{ background: INKS[key].hex, color: INKS[key].fg }}
+                  className={cn(
+                    "grid h-11 w-11 place-items-center rounded-rk-card transition-transform hover:scale-105",
+                    on && "ring-2 ring-rk-fg ring-offset-2 ring-offset-rk-panel",
+                  )}
+                >
+                  {on && <Icon name="check" size={18} stroke={3} />}
+                </span>
+                <span className={cn(on && "text-rk-fg")}>{t(`display.accents.${key}`)}</span>
+              </button>
+            )
+          })}
         </div>
-      </Modal>
-    </>
+      </Row>
+
+      <Row label={t("display.rows.density")} help={t("display.densityHelp")}>
+        <Segmented
+          label={t("display.rows.density")}
+          value={d.density}
+          onChange={d.setDensity}
+          options={[
+            { value: "comodo", label: t("display.density.options.comodo") },
+            { value: "compacto", label: t("display.density.options.compacto") },
+          ]}
+        />
+      </Row>
+
+      <Row label={t("display.rows.reactions")} help={t("display.reactionsSetting.hint")}>
+        <Segmented
+          label={t("display.rows.reactions")}
+          value={d.reactions}
+          onChange={d.setReactions}
+          options={[
+            { value: "cinco", label: t("display.reactionsSetting.options.cinco") },
+            { value: "solo", label: t("display.reactionsSetting.options.solo") },
+          ]}
+        />
+      </Row>
+
+      <p className="px-rk-x py-4 text-[0.8125rem] leading-relaxed text-rk-fg-muted">{t("display.platformNote")}</p>
+    </div>
   )
 }

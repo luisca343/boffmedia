@@ -1,92 +1,163 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo } from "react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { userMessageFrom } from "@/services/boffAPI"
-import { EmptyState, FeedSkeleton, Icon, SegTabs } from "./_components/ui"
+import { Button, EmptyState, FeedSkeleton, Icon, PokeBall, PostSkeleton, SegTabs } from "./_components/ui"
 import { PostCard } from "./_components/PostCard"
 import { ComposeInline } from "./_components/ComposeInline"
 import { useFeed, useRookerUuid } from "./_hooks/queries"
+import { useRequireSignIn } from "./_hooks/useRequireSignIn"
 import { useComposeStore } from "./_stores/composeStore"
-import { useDisplayStore } from "./_stores/displayStore"
-import { Button } from "./_components/ui"
-import type { FeedTab } from "./_types"
+import { useNidoStore } from "./_stores/nidoStore"
+import { usePaneStore } from "./_stores/paneStore"
+import { mergeById } from "./_utils/pages"
+import type { FeedChip, FeedTab } from "./_types"
 
 /**
- * The timeline. A thin orchestrator: it picks a tab and hands the list to
- * `PostCard`.
+ * The nido: the public timeline. Two tabs (Todo el nido, Siguiendo) and four type chips
+ * (Todo, Capturas, Combates, Fotos) over one infinite list. The tab and the chip live in
+ * the nido store, so opening a pane or visiting another column and coming back leaves
+ * the reader where they were.
  *
  * The feed genuinely starts empty — Rooker ships with no fabricated trinos, because a
- * social network seeded with fake posts is a demo, not a product. So the empty
- * state is a first-class screen, and it tells the reader what to do rather than
- * apologising for having nothing.
+ * social network seeded with fake posts is a demo, not a product. So every empty state
+ * is a first-class screen and says what to do next. When the box is short and wide
+ * (the Minecraft window) the tabs and the chips share one row.
  */
 export default function RookerFeedPage() {
   const t = useTranslations("rooker")
-  const [tab, setTab] = useState<FeedTab>("parati")
   const uuid = useRookerUuid()
-  const { data: posts, isLoading, isError, error, refetch } = useFeed(tab)
-  const openCompose = useComposeStore((s) => s.openCompose)
-  const carded = useDisplayStore((s) => s.cardStyle) === "tarjeta"
+  const requireSignIn = useRequireSignIn()
+  const tab = useNidoStore((s) => s.tab)
+  const chip = useNidoStore((s) => s.chip)
+  const setTab = useNidoStore((s) => s.setTab)
+  const setChip = useNidoStore((s) => s.setChip)
+  const startNew = useComposeStore((s) => s.startNew)
+  const openOverlay = usePaneStore((s) => s.openOverlay)
 
-  return (
-    <div>
-      <SegTabs
-        active={tab}
-        onChange={setTab}
-        tabs={[
-          { key: "parati", label: t("feed.tabs.paraTi") },
-          { key: "siguiendo", label: t("feed.tabs.siguiendo") },
-        ]}
+  const feed = useFeed(tab, chip)
+  const posts = useMemo(() => mergeById(feed.data?.pages), [feed.data])
+
+  const tabs: { key: FeedTab; label: string }[] = [
+    { key: "parati", label: t("feed.tabs.todo") },
+    { key: "siguiendo", label: t("feed.tabs.siguiendo") },
+  ]
+  const chips: { key: FeedChip; label: string; icon: React.ReactNode }[] = [
+    { key: "todo", label: t("feed.chips.todo"), icon: <Icon name="home" size={16} /> },
+    { key: "capture", label: t("feed.chips.capturas"), icon: <PokeBall size={16} /> },
+    { key: "battle", label: t("feed.chips.combates"), icon: <Icon name="swords" size={16} /> },
+    { key: "media", label: t("feed.chips.fotos"), icon: <Icon name="image" size={16} /> },
+  ]
+
+  let body: React.ReactNode
+  if (feed.isLoading) {
+    body = <FeedSkeleton />
+  } else if (feed.isError && !posts.length) {
+    body = (
+      <EmptyState
+        icon="close"
+        title={t("feed.error.title")}
+        body={t("feed.error.fallbackBody")}
+        action={
+          <Button variant="accent" onClick={() => feed.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
       />
-
-      <ComposeInline />
-
-      {isLoading ? (
-        <FeedSkeleton />
-      ) : isError ? (
-        <EmptyState
-          icon="close"
-          title={t("feed.error.title")}
-          body={error ? userMessageFrom(error, t("feed.error.fallbackBody")) : undefined}
-          action={
-            <Button variant="ghost" onClick={() => refetch()}>
-              {t("common.retry")}
-            </Button>
-          }
-        />
-      ) : posts?.length ? (
-        <>
-          <div className={cn(carded && "px-3 pt-3")}>
-            {posts.map((post, i) => (
-              <PostCard key={post.id} post={post} last={!carded && i === posts.length - 1} />
-            ))}
-          </div>
-          <p className="flex items-center justify-center gap-2 py-6 text-center text-[0.8125rem] text-rk-fg-subtle">
-            <Icon name="feather" size={14} />
-            {t("feed.endOfFeed")}
-          </p>
-        </>
-      ) : tab === "siguiendo" ? (
+    )
+  } else if (!posts.length) {
+    body =
+      tab === "siguiendo" ? (
         <EmptyState
           icon="users"
           title={t("feed.emptyFollowing.title")}
           body={t("feed.emptyFollowing.body")}
+          action={
+            <Link
+              href="/smartrotom/rooker/buscar"
+              className="inline-flex h-10 items-center rounded-rk border border-rk-line-strong px-4 text-[0.875rem] font-bold text-rk-fg transition-colors hover:bg-rk-elevated"
+            >
+              {t("feed.emptyFollowing.cta")}
+            </Link>
+          }
         />
+      ) : chip !== "todo" ? (
+        <EmptyState title={t("feed.emptyChip.title")} body={t("feed.emptyChip.body")} />
       ) : (
         <EmptyState
           title={t("feed.emptyForYou.title")}
           body={uuid ? t("feed.emptyForYou.bodyLoggedIn") : t("feed.emptyForYou.bodyLoggedOut")}
           action={
             uuid ? (
-              <Button variant="accent" onClick={() => openCompose("text")}>
+              <Button
+                variant="accent"
+                onClick={() => {
+                  if (!requireSignIn("post")) return
+                  startNew()
+                  openOverlay("compose")
+                }}
+              >
                 {t("feed.emptyForYou.cta")}
               </Button>
             ) : undefined
           }
         />
-      )}
+      )
+  } else {
+    body = (
+      <>
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+        {feed.isFetchingNextPage && (
+          <div aria-busy="true">
+            <PostSkeleton />
+            <PostSkeleton />
+          </div>
+        )}
+        {feed.hasNextPage ? (
+          <div className="p-5 text-center">
+            <Button variant="neutral" onClick={() => feed.fetchNextPage()} loading={feed.isFetchingNextPage}>
+              {t("feed.more")}
+            </Button>
+          </div>
+        ) : (
+          <p className="p-5 text-center text-[0.84375rem] text-rk-fg-subtle">{t("feed.endOfFeed")}</p>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <div>
+      <div
+        className={cn(
+          "sticky top-0 z-20 border-b border-rk-line bg-rk-nav backdrop-blur-md",
+          "rkq-short:flex rkq-short:items-center",
+        )}
+      >
+        <SegTabs
+          tabs={tabs}
+          active={tab}
+          onChange={setTab}
+          large
+          label={t("feed.tabsLabel")}
+          className="static border-b-0 bg-transparent backdrop-blur-none"
+        />
+        <SegTabs
+          variant="chips"
+          label={t("feed.chipsLabel")}
+          tabs={chips}
+          active={chip}
+          onChange={setChip}
+          className="px-rk-x py-2.5 rkq-short:flex-1 rkq-short:flex-nowrap rkq-short:justify-end rkq-short:overflow-hidden rkq-short:py-1.5"
+        />
+      </div>
+
+      <ComposeInline />
+      {body}
     </div>
   )
 }
