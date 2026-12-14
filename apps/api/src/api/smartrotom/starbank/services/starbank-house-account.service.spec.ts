@@ -11,6 +11,7 @@ import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
 import {
   MARKET_ACCOUNT,
+  PULLBEWEAR_ACCOUNT,
   TAXI_ACCOUNT,
   TREASURY_ACCOUNT,
 } from '../house-accounts';
@@ -33,7 +34,10 @@ describe('StarbankHouseAccountService', () => {
     findById: jest.fn(),
     findUserMainAccount: jest.fn(),
   };
-  const transactionRepository = { create: jest.fn() };
+  const transactionRepository = {
+    create: jest.fn(),
+    createInTransaction: jest.fn(),
+  };
   const wingull = { updateBalance: jest.fn() };
 
   beforeEach(async () => {
@@ -254,6 +258,82 @@ describe('StarbankHouseAccountService', () => {
 
       expect(await service.getBalance(TREASURY_ACCOUNT)).toBe(12345);
       expect(accountRepository.findById).toHaveBeenCalledWith(42);
+    });
+  });
+
+  describe('in-transaction credit (Pull&Bewear)', () => {
+    const tx = {} as never;
+
+    it('resolveCreditAccounts returns the player main and the house account', async () => {
+      accountRepository.findHouseAccount.mockResolvedValue({
+        id: 77,
+        name: PULLBEWEAR_ACCOUNT.name,
+        type: AccountType.SERVICE,
+        balance: 0,
+      });
+      await expect(
+        service.resolveCreditAccounts(PULLBEWEAR_ACCOUNT, PLAYER),
+      ).resolves.toEqual({ from: 5, to: 77 });
+    });
+
+    it('resolveCreditAccounts throws when the player has no main account', async () => {
+      accountRepository.findUserMainAccount.mockResolvedValue(null);
+      await expect(
+        service.resolveCreditAccounts(PULLBEWEAR_ACCOUNT, PLAYER),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('creditInTransaction forwards tx and the key and reports replayed', async () => {
+      transactionRepository.createInTransaction.mockResolvedValue({
+        transactionId: 12,
+        replayed: true,
+      });
+      const data = {
+        from: 5,
+        to: 77,
+        amount: 300,
+        type: TransactionType.COMPRA,
+        reason: 'Pull&Bewear: 2 prendas',
+        idempotencyKey: 'pb:abc',
+      };
+      await expect(service.creditInTransaction(tx, data)).resolves.toEqual({
+        transactionId: 12,
+        replayed: true,
+      });
+      expect(transactionRepository.createInTransaction).toHaveBeenCalledWith(
+        tx,
+        data,
+      );
+    });
+
+    it.each([0, -5, 1.5])(
+      'creditInTransaction rejects amount %s',
+      async (amount) => {
+        await expect(
+          service.creditInTransaction(tx, {
+            from: 5,
+            to: 77,
+            amount,
+            type: TransactionType.COMPRA,
+            reason: 'x',
+            idempotencyKey: 'pb:abc',
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(
+          transactionRepository.createInTransaction,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refreshGameBalance pushes the main balance and never throws', async () => {
+      await service.refreshGameBalance(PLAYER);
+      expect(wingull.updateBalance).toHaveBeenCalledWith({
+        balance: 1000,
+        type: AccountType.MAIN,
+        uuid: PLAYER,
+      });
+      wingull.updateBalance.mockRejectedValueOnce(new Error('down'));
+      await expect(service.refreshGameBalance(PLAYER)).resolves.toBeUndefined();
     });
   });
 });

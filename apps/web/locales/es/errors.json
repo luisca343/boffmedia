@@ -49,6 +49,8 @@
     "TAXI_STOP_NOT_FOUND": "Esa parada de taxi ya no existe.",
     "TAXI_PLAYER_OFFLINE": "Tienes que estar conectado al servidor para viajar.",
     "TAXI_INSUFFICIENT_FUNDS": "No tienes saldo suficiente para este viaje.",
+    "PB_ALREADY_OWNED": "Ya tienes esta prenda.",
+    "PB_QUOTE_CHANGED": "La cesta ha cambiado. Revísala antes de pagar.",
     "TAXI_UNSAFE_ARRIVAL": "No hay un sitio seguro donde dejarte en esa parada.",
     "TAXI_IN_DUNGEON_RUN": "No puedes coger un taxi durante una mazmorra.",
     "TAXI_SERVER_BUSY": "El servidor no ha respondido a tiempo. No se te ha cobrado nada.",

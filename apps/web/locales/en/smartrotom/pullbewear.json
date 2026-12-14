@@ -1,0 +1,192 @@
+{
+  "pullbewear": {
+    "shell": {
+      "brand": "Pull&Bewear",
+      "home": "Pull&Bewear, go to the shop",
+      "nav": {
+        "label": "Sections",
+        "tienda": "Shop",
+        "armario": "Wardrobe",
+        "recogida": "Recogida",
+        "pending": "{count} to collect"
+      },
+      "search": {
+        "label": "Search garments",
+        "placeholder": "Search garments"
+      },
+      "balance": "Your balance",
+      "cesta": {
+        "open": "Cesta",
+        "count": "{count, plural, one {# garment in the Cesta} other {# garments in the Cesta}}"
+      },
+      "banner": {
+        "offline": "Offline: you cannot pay right now. Your Cesta is saved.",
+        "unlinked": "Your session has no linked Minecraft account. You can browse the shop; to buy, link your player from SmartRotom.",
+        "signedOut": "Sign in to buy and see your wardrobe.",
+        "signIn": "Sign in"
+      }
+    },
+    "tienda": {
+      "title": "Shop",
+      "slotsLabel": "Body part",
+      "slots": {
+        "todo": "All",
+        "cabeza": "Head",
+        "torso": "Torso",
+        "piernas": "Legs",
+        "pies": "Feet"
+      },
+      "collection": {
+        "label": "Collection",
+        "all": "All collections"
+      },
+      "count": "{count, plural, one {# garment} other {# garments}}",
+      "band": {
+        "on": "Collection on sale",
+        "upcoming": "Coming soon",
+        "ended": "Collection ended",
+        "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+        "open": "No closing date",
+        "see": "See the collection"
+      },
+      "card": {
+        "owned": "OWNED",
+        "inBasket": "In the Cesta",
+        "add": "Add {name} to the Cesta",
+        "open": "Open {name}",
+        "noSale": "Not on sale"
+      },
+      "noResults": {
+        "title": "No garments like that",
+        "text": "Try another word, another body part or all collections.",
+        "clear": "Clear filters"
+      },
+      "empty": {
+        "title": "Nothing on sale yet",
+        "text": "Come back soon: the next collection is on its way."
+      }
+    },
+    "panel": {
+      "close": "Close",
+      "ref": "Ref.",
+      "slot": "Part",
+      "collection": "Collection",
+      "size": "Size",
+      "sizeValue": "One size",
+      "buy": "Purchase",
+      "buyValue": "Once. It is yours for good.",
+      "add": "Add to the Cesta",
+      "inBasket": "In the Cesta",
+      "remove": "Remove from the Cesta",
+      "owned": "OWNED",
+      "ownedNote": "It is already yours. You will find it in your wardrobe.",
+      "notOnSale": "Not on sale",
+      "needAccount": "Link your account to buy."
+    },
+    "cesta": {
+      "title": "Cesta",
+      "close": "Close the Cesta",
+      "empty": {
+        "title": "Your Cesta is empty",
+        "text": "Add garments from the shop.",
+        "cta": "Keep browsing"
+      },
+      "line": {
+        "gone": "No longer on sale. You will not be charged.",
+        "removedOwned": "You already own it: we took it out of the Cesta",
+        "remove": "Remove {name} from the Cesta"
+      },
+      "total": "Total",
+      "balance": "Your StarBank balance",
+      "left": "You will have left",
+      "short": "You are {amount} short. Remove something or top up in StarBank.",
+      "topUp": "Go to StarBank",
+      "pay": "Pay",
+      "paying": "Paying…",
+      "calculating": "Working out the total…",
+      "quoteFailed": "We could not work out the total. Try again.",
+      "quoteChanged": "The Cesta has changed. Check the total before paying.",
+      "failed": {
+        "title": "The payment did not go through. You have not been charged.",
+        "retry": "Try again"
+      },
+      "offline": "Offline: you cannot pay right now.",
+      "unlinked": "Link your account to pay.",
+      "signedOut": "Sign in to pay.",
+      "foot": "One-time purchase: every garment is yours for good."
+    },
+    "receipt": {
+      "title": "Thank you",
+      "ticket": "Ticket {number}",
+      "total": "TOTAL CHARGED",
+      "balanceAfter": "StarBank balance",
+      "waiting": "{count, plural, one {Your garment is yours now and waits for you in Recogida.} other {Your garments are yours now and wait for you in Recogida.}}",
+      "toRecogida": "Go to Recogida",
+      "toArmario": "See my wardrobe"
+    },
+    "armario": {
+      "title": "Your wardrobe",
+      "text": "Everything that is yours. Bought once, never expires.",
+      "count": "{count, plural, one {# garment} other {# garments}}",
+      "slotEmpty": "You have nothing for this part yet",
+      "empty": {
+        "title": "Your wardrobe is empty",
+        "text": "What you buy shows up here, and stays for good.",
+        "cta": "See the shop"
+      },
+      "mark": {
+        "pending": "In Recogida",
+        "delivered": "Delivered"
+      },
+      "origin": {
+        "compra": "Purchase",
+        "regalo": "Gift"
+      },
+      "open": "Open {name}"
+    },
+    "recogida": {
+      "title": "Recogida",
+      "text": "Your garments wait here until you collect them in the game. They never expire.",
+      "how": "How it arrives",
+      "steps": {
+        "1": "Leave a free slot in your inventory (if there is none, the package drops at your feet)",
+        "2": "Press Collect: a Caja with the garments reaches you.",
+        "3": "Open it and place each garment in your skin wardrobe to wear it."
+      },
+      "wait": "Waiting",
+      "collectAll": "Collect all",
+      "collect": "Collect",
+      "collecting": "Collecting…",
+      "delivered": "Delivered. A Caja has reached your inventory.",
+      "outside": {
+        "title": "You are outside the game.",
+        "text": "Here you can browse and buy. To collect, open SmartRotom inside Minecraft."
+      },
+      "updateJar": "Your game cannot deliver garments yet. Update the SmartRotom mod and come back.",
+      "checking": "Checking your game…",
+      "failed": "We could not deliver it. Nothing was lost: try again.",
+      "empty": {
+        "title": "Nothing to collect",
+        "text": "What you buy arrives here right away.",
+        "cta": "See the shop"
+      }
+    },
+    "states": {
+      "loading": "Loading the shop",
+      "error": {
+        "title": "We could not open the shop",
+        "text": "The warehouse is not answering. Your wardrobe, your Cesta and what waits in Recogida are safe.",
+        "retry": "Try again"
+      },
+      "signedOut": {
+        "title": "Sign in",
+        "text": "Your wardrobe and your Recogida are tied to your player.",
+        "cta": "Sign in"
+      },
+      "unlinked": {
+        "title": "Your player is not linked",
+        "text": "Your session has no Minecraft account. Link it from SmartRotom and come back."
+      }
+    }
+  }
+}

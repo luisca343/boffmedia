@@ -1,0 +1,200 @@
+import { ConflictError } from '@/common/errors/domain-error';
+import { CheckoutService } from './checkout.service';
+import { BasketService } from './basket.service';
+import { garmentById } from '../catalogue';
+
+const PAYER = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+const KEY = '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365';
+const NOW = new Date('2026-12-25T12:00:00.000Z');
+const TORSO = 'luffy-torso';
+const PIERNAS = 'luffy-piernas';
+const price = (id: string) => garmentById(id)!.price;
+
+describe('CheckoutService', () => {
+  const repository = {
+    findOrder: jest.fn(),
+    ownedAmong: jest.fn(),
+    purchase: jest.fn(),
+    findWardrobe: jest.fn(),
+  };
+  const houseAccounts = {
+    resolveCreditAccounts: jest.fn(),
+    creditInTransaction: jest.fn(),
+    refreshGameBalance: jest.fn(),
+    playerMainBalance: jest.fn(),
+  };
+  let service: CheckoutService;
+  const tx = { tx: true };
+
+  const run = (
+    lines: string[],
+    expectedTotal = lines.reduce((s, id) => s + price(id), 0),
+  ) =>
+    service.checkout(
+      PAYER,
+      {
+        lines: lines.map((garmentId) => ({ garmentId })),
+        basketKey: KEY,
+        expectedTotal,
+      },
+      NOW,
+    );
+
+  const code = async (p: Promise<unknown>) => {
+    try {
+      await p;
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConflictError);
+      return (e as ConflictError).code;
+    }
+    throw new Error('expected a ConflictError');
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    service = new CheckoutService(
+      repository as never,
+      new BasketService(),
+      houseAccounts as never,
+    );
+    repository.findOrder.mockResolvedValue([]);
+    repository.ownedAmong.mockResolvedValue([]);
+    houseAccounts.resolveCreditAccounts.mockResolvedValue({ from: 5, to: 77 });
+    houseAccounts.creditInTransaction.mockResolvedValue({
+      transactionId: 900,
+      replayed: false,
+    });
+    houseAccounts.playerMainBalance.mockResolvedValue(1234);
+    repository.purchase.mockImplementation(async (input, charge) => {
+      const { transactionId } = await charge(tx);
+      return {
+        replayed: false,
+        txId: transactionId,
+        rows: input.lines.map((l: any) => ({
+          uuid: l.ownerUuid,
+          garmentId: l.garmentId,
+        })),
+      };
+    });
+  });
+
+  it('charges once with the pb key and delivers skin rows', async () => {
+    const ticket = await run([TORSO, PIERNAS]);
+
+    expect(houseAccounts.creditInTransaction).toHaveBeenCalledTimes(1);
+    const [passedTx, data] = houseAccounts.creditInTransaction.mock.calls[0];
+    expect(passedTx).toBe(tx);
+    expect(data).toMatchObject({
+      from: 5,
+      to: 77,
+      amount: price(TORSO) + price(PIERNAS),
+      type: 'COMPRA',
+      idempotencyKey: `pb:${KEY}`,
+    });
+    expect(data.reason).toMatch(/^Pull&Bewear: 2 prendas · [0-9a-f]{8}$/);
+
+    const input = repository.purchase.mock.calls[0][0];
+    expect(input.orderKey).toBe(KEY);
+    expect(input.lines).toEqual([
+      expect.objectContaining({
+        ownerUuid: PAYER,
+        garmentId: TORSO,
+        itemId: 'armourers_workshop:skin',
+        itemType: 'skin:chest',
+        itemData: garmentById(TORSO)!.skinId,
+        sourceType: 'pullbewear',
+        pricePaid: price(TORSO),
+      }),
+      expect.objectContaining({ garmentId: PIERNAS, itemType: 'skin:legs' }),
+    ]);
+    expect(houseAccounts.refreshGameBalance).toHaveBeenCalledWith(PAYER);
+    expect(ticket).toMatchObject({
+      ticketNumber: 900,
+      total: price(TORSO) + price(PIERNAS),
+      balanceAfter: 1234,
+      replayed: false,
+    });
+  });
+
+  it('replay with the same set returns the stored ticket and never charges', async () => {
+    repository.findOrder.mockResolvedValue([
+      { uuid: PAYER, garmentId: TORSO, pricePaid: 7, txId: 55 },
+      { uuid: PAYER, garmentId: PIERNAS, pricePaid: 8, txId: 55 },
+    ]);
+    const ticket = await run([PIERNAS, TORSO]);
+    expect(ticket).toMatchObject({
+      ticketNumber: 55,
+      total: 15,
+      replayed: true,
+    });
+    expect(houseAccounts.creditInTransaction).not.toHaveBeenCalled();
+    expect(repository.purchase).not.toHaveBeenCalled();
+  });
+
+  it('replay with another set is BANK_IDEMPOTENCY_CONFLICT', async () => {
+    repository.findOrder.mockResolvedValue([
+      { uuid: PAYER, garmentId: TORSO, pricePaid: 7, txId: 55 },
+    ]);
+    expect(await code(run([PIERNAS]))).toBe('BANK_IDEMPOTENCY_CONFLICT');
+    expect(repository.purchase).not.toHaveBeenCalled();
+  });
+
+  it('an owned garment is PB_ALREADY_OWNED and nothing is purchased', async () => {
+    repository.ownedAmong.mockResolvedValue([
+      { uuid: PAYER, garmentId: TORSO },
+    ]);
+    expect(await code(run([TORSO, PIERNAS]))).toBe('PB_ALREADY_OWNED');
+    expect(repository.purchase).not.toHaveBeenCalled();
+  });
+
+  it('a stale expectedTotal is PB_QUOTE_CHANGED', async () => {
+    expect(await code(run([TORSO], price(TORSO) + 1))).toBe('PB_QUOTE_CHANGED');
+    expect(repository.purchase).not.toHaveBeenCalled();
+  });
+
+  it('an unknown garment is PB_QUOTE_CHANGED', async () => {
+    expect(await code(run(['nope'], 0))).toBe('PB_QUOTE_CHANGED');
+    expect(repository.purchase).not.toHaveBeenCalled();
+  });
+
+  it('an ended sale is PB_QUOTE_CHANGED', async () => {
+    const catalogue = await import('../catalogue');
+    const col = catalogue.PB_COLLECTIONS[0] as { saleEnd?: string };
+    col.saleEnd = '2026-12-01T00:00:00.000Z';
+    try {
+      expect(await code(run([TORSO]))).toBe('PB_QUOTE_CHANGED');
+    } finally {
+      delete col.saleEnd;
+    }
+  });
+
+  it('insufficient balance maps to BANK_INSUFFICIENT_FUNDS_PURCHASE', async () => {
+    houseAccounts.creditInTransaction.mockRejectedValue(
+      new Error('Insufficient balance'),
+    );
+    expect(await code(run([TORSO]))).toBe('BANK_INSUFFICIENT_FUNDS_PURCHASE');
+    expect(houseAccounts.refreshGameBalance).not.toHaveBeenCalled();
+  });
+
+  it('a replayed charge inside the transaction answers with the stored ticket', async () => {
+    repository.purchase.mockResolvedValue({ replayed: true, txId: 61 });
+    repository.findOrder
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { uuid: PAYER, garmentId: TORSO, pricePaid: price(TORSO), txId: 61 },
+      ]);
+    const ticket = await run([TORSO]);
+    expect(ticket).toMatchObject({ ticketNumber: 61, replayed: true });
+    expect(houseAccounts.refreshGameBalance).not.toHaveBeenCalled();
+  });
+
+  it('a duplicate-key error is PB_ALREADY_OWNED', async () => {
+    repository.purchase.mockRejectedValue({ cause: { code: 'ER_DUP_ENTRY' } });
+    expect(await code(run([TORSO]))).toBe('PB_ALREADY_OWNED');
+  });
+
+  it('other errors propagate untouched', async () => {
+    repository.purchase.mockRejectedValue(new Error('db down'));
+    await expect(run([TORSO])).rejects.toThrow('db down');
+  });
+});

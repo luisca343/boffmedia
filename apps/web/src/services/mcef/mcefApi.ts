@@ -26,6 +26,11 @@ export type McUserData = {
      */
     cajaProtocol?: 'source';
     /**
+     * `true` when this jar can apply Armourer's Workshop skins from a Caja grant (the mod is
+     * loaded). Absent or false = a stale jar: never claim `skin:*` rows through it.
+     */
+    cajaSkinDelivery?: boolean;
+    /**
      * World context, from the pokedex-world-context branch of the mod. All four are optional:
      * an older jar sends none of them, and the page then behaves as it did before.
      */

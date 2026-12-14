@@ -433,6 +433,14 @@
       "es": "No puedes reportar tu propio contenido.",
       "where": "boffmedia/moderation/moderation.service.ts"
     },
+    "PB_ALREADY_OWNED": {
+      "es": "Ya tienes esta prenda.",
+      "where": "smartrotom/pullbewear/services/checkout.service.ts"
+    },
+    "PB_QUOTE_CHANGED": {
+      "es": "La cesta ha cambiado. Revísala antes de pagar.",
+      "where": "smartrotom/pullbewear/services/checkout.service.ts"
+    },
     "RANK_INSUFFICIENT": {
       "es": "Reservado a un rango superior.",
       "where": "api/smartrotom/gobierno/_shared/gob-rank.guard.ts"

@@ -216,3 +216,13 @@
 @keyframes tx-prog { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @keyframes tx-blink { 50% { opacity: .55; } }
 @keyframes tx-arm { to { width: 0; } }
+
+/* Pull&Bewear (SmartRotom) — «Etiqueta». Used by the `pb-*` component classes in tailwind.config.ts. */
+@keyframes pb-sk { to { opacity: .45; } }
+@keyframes pb-rot { to { transform: rotate(360deg); } }
+@keyframes pb-sheet-in { from { transform: translateX(28px); opacity: 0; } }
+@keyframes pb-toast { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pb-app *, .pb-app *::before, .pb-app *::after { animation: none !important; }
+}
+

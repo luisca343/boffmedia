@@ -1,0 +1,192 @@
+{
+  "pullbewear": {
+    "shell": {
+      "brand": "Pull&Bewear",
+      "home": "Pull&Bewear, ir a la tienda",
+      "nav": {
+        "label": "Secciones",
+        "tienda": "Tienda",
+        "armario": "Armario",
+        "recogida": "Recogida",
+        "pending": "{count} por recoger"
+      },
+      "search": {
+        "label": "Buscar prendas",
+        "placeholder": "Buscar prendas"
+      },
+      "balance": "Tu saldo",
+      "cesta": {
+        "open": "Cesta",
+        "count": "{count, plural, one {# prenda en la cesta} other {# prendas en la cesta}}"
+      },
+      "banner": {
+        "offline": "Sin conexión: ahora no se puede pagar. Tu cesta se guarda.",
+        "unlinked": "Tu sesión no tiene una cuenta de Minecraft vinculada. Puedes mirar la tienda; para comprar, vincula tu jugador desde el SmartRotom.",
+        "signedOut": "Inicia sesión para comprar y ver tu armario.",
+        "signIn": "Iniciar sesión"
+      }
+    },
+    "tienda": {
+      "title": "Tienda",
+      "slotsLabel": "Parte del cuerpo",
+      "slots": {
+        "todo": "Todo",
+        "cabeza": "Cabeza",
+        "torso": "Torso",
+        "piernas": "Piernas",
+        "pies": "Pies"
+      },
+      "collection": {
+        "label": "Colección",
+        "all": "Todas las colecciones"
+      },
+      "count": "{count, plural, one {# prenda} other {# prendas}}",
+      "band": {
+        "on": "Colección en curso",
+        "upcoming": "Próximamente",
+        "ended": "Colección terminada",
+        "daysLeft": "{count, plural, one {queda # día} other {quedan # días}}",
+        "open": "Sin fecha de cierre",
+        "see": "Ver la colección"
+      },
+      "card": {
+        "owned": "TUYO",
+        "inBasket": "En la cesta",
+        "add": "Añadir {name} a la cesta",
+        "open": "Abrir {name}",
+        "noSale": "No está a la venta"
+      },
+      "noResults": {
+        "title": "No hay prendas así",
+        "text": "Prueba con otra palabra, otra parte del cuerpo o todas las colecciones.",
+        "clear": "Quitar filtros"
+      },
+      "empty": {
+        "title": "Aún no hay nada a la venta",
+        "text": "Vuelve pronto: la próxima colección está en camino."
+      }
+    },
+    "panel": {
+      "close": "Cerrar",
+      "ref": "Ref.",
+      "slot": "Parte",
+      "collection": "Colección",
+      "size": "Talla",
+      "sizeValue": "Única",
+      "buy": "Compra",
+      "buyValue": "Una vez. Es tuya para siempre.",
+      "add": "Añadir a la cesta",
+      "inBasket": "En la cesta",
+      "remove": "Quitar de la cesta",
+      "owned": "TUYO",
+      "ownedNote": "Ya es tuya. La encontrarás en tu armario.",
+      "notOnSale": "No está a la venta",
+      "needAccount": "Vincula tu cuenta para comprar."
+    },
+    "cesta": {
+      "title": "Cesta",
+      "close": "Cerrar la cesta",
+      "empty": {
+        "title": "Tu cesta está vacía",
+        "text": "Añade prendas desde la tienda.",
+        "cta": "Seguir mirando"
+      },
+      "line": {
+        "gone": "Ya no se vende. No se cobra.",
+        "removedOwned": "Ya la tienes: la hemos quitado de la cesta",
+        "remove": "Quitar {name} de la cesta"
+      },
+      "total": "Total",
+      "balance": "Tu saldo en StarBank",
+      "left": "Te quedará",
+      "short": "Te faltan {amount}. Quita algo o recarga en StarBank.",
+      "topUp": "Ir a StarBank",
+      "pay": "Pagar",
+      "paying": "Pagando…",
+      "calculating": "Calculando el total…",
+      "quoteFailed": "No hemos podido calcular el total. Inténtalo de nuevo.",
+      "quoteChanged": "La cesta ha cambiado. Revisa el total antes de pagar.",
+      "failed": {
+        "title": "El pago no se ha completado. No se te ha cobrado nada.",
+        "retry": "Reintentar"
+      },
+      "offline": "Sin conexión: ahora no se puede pagar.",
+      "unlinked": "Vincula tu cuenta para pagar.",
+      "signedOut": "Inicia sesión para pagar.",
+      "foot": "Compra única: cada prenda es tuya para siempre."
+    },
+    "receipt": {
+      "title": "Gracias",
+      "ticket": "Ticket {number}",
+      "total": "TOTAL COBRADO",
+      "balanceAfter": "Saldo en StarBank",
+      "waiting": "{count, plural, one {Tu prenda ya es tuya y te espera en Recogida.} other {Tus prendas ya son tuyas y te esperan en Recogida.}}",
+      "toRecogida": "Ir a Recogida",
+      "toArmario": "Ver mi armario"
+    },
+    "armario": {
+      "title": "Tu armario",
+      "text": "Todo lo que es tuyo. Se compra una vez y no caduca.",
+      "count": "{count, plural, one {# prenda} other {# prendas}}",
+      "slotEmpty": "No tienes nada para esta parte todavía",
+      "empty": {
+        "title": "Tu armario está vacío",
+        "text": "Lo que compres aparece aquí, y se queda para siempre.",
+        "cta": "Ver la tienda"
+      },
+      "mark": {
+        "pending": "En Recogida",
+        "delivered": "Entregada"
+      },
+      "origin": {
+        "compra": "Compra",
+        "regalo": "Regalo"
+      },
+      "open": "Abrir {name}"
+    },
+    "recogida": {
+      "title": "Recogida",
+      "text": "Tus prendas te esperan aquí hasta que las recojas en el juego. No caducan.",
+      "how": "Cómo llega",
+      "steps": {
+        "1": "Deja un hueco libre en el inventario (si no lo hay, el paquete cae a tus pies)",
+        "2": "Pulsa Recoger: te llega una Caja con las prendas.",
+        "3": "Ábrela y coloca cada prenda en tu armario de skins para llevarla puesta."
+      },
+      "wait": "Te espera",
+      "collectAll": "Recoger todo",
+      "collect": "Recoger",
+      "collecting": "Recogiendo…",
+      "delivered": "Entregado. Te ha llegado una Caja al inventario.",
+      "outside": {
+        "title": "Estás fuera del juego.",
+        "text": "Aquí puedes mirar y comprar. Para recoger, abre SmartRotom dentro de Minecraft."
+      },
+      "updateJar": "Tu juego todavía no puede entregar prendas. Actualiza el mod de SmartRotom y vuelve.",
+      "checking": "Comprobando tu juego…",
+      "failed": "No hemos podido entregarlo. No se ha perdido nada: inténtalo de nuevo.",
+      "empty": {
+        "title": "No tienes nada por recoger",
+        "text": "Lo que compres llega aquí al momento.",
+        "cta": "Ver la tienda"
+      }
+    },
+    "states": {
+      "loading": "Cargando la tienda",
+      "error": {
+        "title": "No hemos podido abrir la tienda",
+        "text": "El almacén no responde. Tu armario, tu cesta y lo que tienes en Recogida siguen a salvo.",
+        "retry": "Reintentar"
+      },
+      "signedOut": {
+        "title": "Inicia sesión",
+        "text": "Tu armario y tu Recogida van ligados a tu jugador.",
+        "cta": "Iniciar sesión"
+      },
+      "unlinked": {
+        "title": "Falta vincular tu jugador",
+        "text": "Tu sesión no tiene una cuenta de Minecraft. Vincúlala desde el SmartRotom y vuelve."
+      }
+    }
+  }
+}

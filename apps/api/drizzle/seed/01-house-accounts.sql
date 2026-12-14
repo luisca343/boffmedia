@@ -26,3 +26,8 @@ WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'MARKET');
 INSERT INTO rotom_starbank_accounts (name, balance, type)
 SELECT 'Taxi de Teras', 0, 'SERVICE' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Taxi de Teras');
+
+-- Pull&Bewear (SERVICE) — Clothes sold by Pull&Bewear.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Pull&Bewear', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Pull&Bewear');

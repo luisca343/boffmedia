@@ -56,11 +56,19 @@ export const TAXI_ACCOUNT: HouseAccount = {
   description: 'Fares collected by the taxi service.',
 };
 
+/** Pull&Bewear's takings: every garment purchase credits it. */
+export const PULLBEWEAR_ACCOUNT: HouseAccount = {
+  type: AccountType.SERVICE,
+  name: 'Pull&Bewear',
+  description: 'Clothes sold by Pull&Bewear.',
+};
+
 export const HOUSE_ACCOUNTS: readonly HouseAccount[] = [
   SYSTEM_ACCOUNT,
   TREASURY_ACCOUNT,
   MARKET_ACCOUNT,
   TAXI_ACCOUNT,
+  PULLBEWEAR_ACCOUNT,
 ];
 
 /** The types no player may own, and which must never appear in a player-facing account list. */

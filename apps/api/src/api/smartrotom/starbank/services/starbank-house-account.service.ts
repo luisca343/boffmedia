@@ -14,6 +14,7 @@ import { IStarbankTransactionRepository } from '../repositories/interfaces/starb
 import { AccountType } from '../enums/account-type.enum';
 import { TransactionType } from '../enums/transaction-type.enum';
 import { HouseAccount } from '../house-accounts';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 
 /**
@@ -142,6 +143,46 @@ export class StarbankHouseAccountService {
     return (
       (await this.accountRepository.findUserMainAccount(uuid))?.balance ?? 0
     );
+  }
+
+  /**
+   * The two account ids a player -> house payment moves between, resolved up front (pool reads)
+   * so a caller can open its own transaction afterwards. Throws when the player has no main account.
+   */
+  async resolveCreditAccounts(
+    account: HouseAccount,
+    fromUuid: string,
+  ): Promise<{ from: number; to: number }> {
+    const to = await this.resolveAccountId(account);
+    return { from: await this.mainAccountId(fromUuid), to };
+  }
+
+  /**
+   * The ledger write for a caller that owns the transaction: forwards `tx` and the idempotency
+   * key to the transaction repository, so the payment commits or rolls back with the caller's
+   * other writes. `replayed` is true when the key already has a ledger row. Does not mirror the
+   * in-game balance (the transaction is not committed yet): call `refreshGameBalance` afterwards.
+   */
+  async creditInTransaction(
+    tx: DrizzleTx,
+    data: {
+      from: number;
+      to: number;
+      amount: number;
+      type: TransactionType;
+      reason: string;
+      idempotencyKey: string;
+    },
+  ): Promise<{ transactionId: number; replayed: boolean }> {
+    if (!Number.isSafeInteger(data.amount) || data.amount <= 0) {
+      throw new BadRequestException('Amount must be a positive integer');
+    }
+    return this.transactionRepository.createInTransaction(tx, data);
+  }
+
+  /** Pushes the player's current main balance to the game counter. Failure only logs. */
+  async refreshGameBalance(uuid: string): Promise<void> {
+    await this.pushGameBalance(uuid);
   }
 
   /**

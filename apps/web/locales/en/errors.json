@@ -49,6 +49,8 @@
     "TAXI_STOP_NOT_FOUND": "That taxi stop no longer exists.",
     "TAXI_PLAYER_OFFLINE": "You need to be connected to the server to travel.",
     "TAXI_INSUFFICIENT_FUNDS": "You do not have enough balance for this trip.",
+    "PB_ALREADY_OWNED": "You already own this garment.",
+    "PB_QUOTE_CHANGED": "The Cesta has changed. Review it before paying.",
     "TAXI_UNSAFE_ARRIVAL": "There is nowhere safe to drop you off at that stop.",
     "TAXI_IN_DUNGEON_RUN": "You cannot take a taxi during a dungeon run.",
     "TAXI_SERVER_BUSY": "The server did not answer in time. You have not been charged.",

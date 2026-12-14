@@ -1,0 +1,94 @@
+"use client"
+
+import { useState, type CSSProperties } from "react"
+import { useTranslations } from "next-intl"
+import { ASSET, staticAsset } from "@/lib/assets"
+import type { PbCollection, PbGarment } from "../_types"
+import { accentInk, fmtMoney, onSale } from "../_utils/shop"
+import { BewearMark } from "./ui/BewearMark"
+import { PbIcon } from "./ui/PbIcon"
+
+/** The collection's accent as the scope's `--pb-acc`, so flags and bands inside paint in its colour. */
+export function accentStyle(collection: PbCollection | undefined): CSSProperties | undefined {
+  if (!collection) return undefined
+  return { "--pb-acc": collection.accent, "--pb-accink": accentInk(collection.accent) } as CSSProperties
+}
+
+/**
+ * The garment's mannequin still (480x480, transparent). A missing file is expected until the stills
+ * are built, so a failed load shows the Bewear mark instead of a broken image.
+ */
+export function GarmentStill({ garment, eager }: { garment: PbGarment; eager?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <span role="img" aria-label={garment.name} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "var(--pb-dim)" }}>
+        <BewearMark />
+      </span>
+    )
+  }
+  return (
+    <img
+      src={staticAsset(ASSET.smartrotom.armourers, "pullbewear", `${garment.asset}.still.png`)}
+      alt={garment.name}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+export interface GarmentCardProps {
+  garment: PbGarment
+  collection: PbCollection | undefined
+  owned: boolean
+  inBasket: boolean
+  onOpen: (garmentId: string) => void
+  onAdd: (garmentId: string) => void
+}
+
+export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd }: GarmentCardProps) {
+  const t = useTranslations("pullbewear")
+  const sale = onSale(collection)
+  const canAdd = sale && !owned && !inBasket
+
+  return (
+    <article className="pb-card" style={accentStyle(collection)}>
+      <button type="button" className="pb-hit" onClick={() => onOpen(garment.id)} aria-label={t("tienda.card.open", { name: garment.name })} />
+      <div className="pb-pic">
+        <GarmentStill garment={garment} />
+      </div>
+      <div className="pb-card-b">
+        <span className="pb-mono">
+          {collection ? `${collection.name} · ` : ""}
+          {t(`tienda.slots.${garment.slot}`)}
+        </span>
+        <b className="pb-name">{garment.name}</b>
+        <div className="pb-card-f">
+          {owned ? (
+            <span className="pb-own">
+              <PbIcon name="check" />
+              {t("tienda.card.owned")}
+            </span>
+          ) : sale ? (
+            <span className="pb-tag">{fmtMoney(garment.price)}</span>
+          ) : (
+            <span className="pb-mono">{t("tienda.card.noSale")}</span>
+          )}
+          <span className="pb-sp" />
+          {canAdd ? (
+            <button type="button" className="pb-ib sm pb-add" onClick={() => onAdd(garment.id)} aria-label={t("tienda.card.add", { name: garment.name })}>
+              <PbIcon name="plus" />
+            </button>
+          ) : null}
+        </div>
+        {inBasket && !owned ? (
+          <span className="pb-incesta">
+            <PbIcon name="check" />
+            {t("tienda.card.inBasket")}
+          </span>
+        ) : null}
+      </div>
+    </article>
+  )
+}

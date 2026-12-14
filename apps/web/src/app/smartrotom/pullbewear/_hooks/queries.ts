@@ -1,0 +1,196 @@
+"use client"
+
+import { useMemo } from "react"
+import { useSession } from "next-auth/react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
+import { darCaja, getMcUserData } from "@/services/mcef/mcefApi"
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
+import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
+import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import type { PbCatalogue, PbQuote, PbTicket, PbWardrobeItem } from "../_types"
+import { useBasketStore } from "../_stores/basketStore"
+
+export const pbKeys = {
+  catalogue: ["pullbewear", "catalogue"] as const,
+  wardrobe: (uuid?: string | null) => ["pullbewear", "wardrobe", uuid ?? ""] as const,
+  balance: (uuid?: string | null) => ["pullbewear", "balance", uuid ?? ""] as const,
+  quote: ["pullbewear", "quote"] as const,
+  jar: ["pullbewear", "jar"] as const,
+}
+
+export type PbAccountState = "loading" | "signedOut" | "unlinked" | "ready"
+
+export interface PbAccount {
+  state: PbAccountState
+  uuid: string | null
+  offline: boolean
+}
+
+/**
+ * Who is shopping. `ready` is a signed-in player with a linked Minecraft account and a Bearer to
+ * send; `signedOut` and `unlinked` browse the shop on the mannequin and cannot buy; `offline` is the
+ * browser's own connection state.
+ */
+export function useAccount(): PbAccount {
+  const { data: session, status } = useSession()
+  const uuid = useRotomUuid()
+  const online = useOnline()
+
+  let state: PbAccountState
+  if (status === "loading") state = "loading"
+  else if (status !== "authenticated") state = "signedOut"
+  else if (!uuid) state = "unlinked"
+  else if (!session?.user?.accessToken) state = "loading"
+  else state = "ready"
+
+  return { state, uuid: state === "ready" ? uuid : null, offline: !online }
+}
+
+/** The shop: public, so guests see it too. */
+export function useCatalogue() {
+  return useQuery({
+    queryKey: pbKeys.catalogue,
+    queryFn: () => rotomGETOrThrow<PbCatalogue>("/pullbewear/catalogue"),
+    staleTime: 10 * 60_000,
+  })
+}
+
+/** What the player owns, with where each piece is on its way to the game. */
+export function useWardrobe() {
+  const { uuid } = useAccount()
+  return useQuery({
+    queryKey: pbKeys.wardrobe(uuid),
+    queryFn: () => rotomAuthedGETOrThrow<PbWardrobeItem[]>("/pullbewear/wardrobe"),
+    enabled: Boolean(uuid),
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+/** The ids of every garment the player owns, for the TUYO stamps. Empty for a guest. */
+export function useOwnedIds(): Set<string> {
+  const { data } = useWardrobe()
+  return useMemo(() => new Set((data ?? []).map((i) => i.garmentId)), [data])
+}
+
+/** The main StarBank balance, off the existing route (the path uuid is discarded server-side). */
+export function useBalance() {
+  const { uuid } = useAccount()
+  return useQuery({
+    queryKey: pbKeys.balance(uuid),
+    queryFn: async () => (await rotomAuthedGETOrThrow<{ balance: number }>(`/starbank/balance/${uuid}`)).balance,
+    enabled: Boolean(uuid),
+    staleTime: 15_000,
+    retry: false,
+  })
+}
+
+/**
+ * What the server would charge for these lines right now. Keyed by the sorted ids, fetched only
+ * while the Cesta is open, and refetched on every open: the price, the sale window and the
+ * ownership are the server's, and the sheet only draws them.
+ */
+export function useQuote(lines: string[], enabled: boolean) {
+  const { uuid, offline } = useAccount()
+  const sorted = [...lines].sort()
+  return useQuery({
+    queryKey: [...pbKeys.quote, uuid ?? "", sorted.join(",")] as const,
+    queryFn: () => rotomAuthedPOSTOrThrow<PbQuote>("/pullbewear/quote", { lines: sorted.map((garmentId) => ({ garmentId })) }),
+    enabled: enabled && Boolean(uuid) && sorted.length > 0 && !offline,
+    staleTime: 0,
+    refetchOnMount: "always",
+    retry: false,
+    placeholderData: (previous) => previous,
+  })
+}
+
+export interface CheckoutInput {
+  lines: string[]
+  basketKey: string
+  expectedTotal: number
+}
+
+/**
+ * Pays the basket in one call. The key and the lines come from the basket, so a retry after a
+ * lost response or a failed charge sends exactly the same pair and gets the same ticket. A 409
+ * (`PB_ALREADY_OWNED`, `PB_QUOTE_CHANGED`) means the quote is stale: it refetches and the sheet
+ * shows what changed. The mutation never retries on its own.
+ */
+export function useCheckout() {
+  const { uuid } = useAccount()
+  const qc = useQueryClient()
+  const paid = useBasketStore((s) => s.paid)
+  return useMutation({
+    mutationFn: ({ lines, basketKey, expectedTotal }: CheckoutInput) =>
+      rotomAuthedPOSTOrThrow<PbTicket>("/pullbewear/checkout", {
+        lines: lines.map((garmentId) => ({ garmentId })),
+        basketKey,
+        expectedTotal,
+      }),
+    networkMode: "always",
+    onSuccess: (ticket) => {
+      paid(ticket)
+      qc.setQueryData(pbKeys.balance(uuid), ticket.balanceAfter)
+      void qc.invalidateQueries({ queryKey: pbKeys.wardrobe(uuid) })
+      void qc.invalidateQueries({ queryKey: pbKeys.quote })
+    },
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: pbKeys.quote })
+    },
+  })
+}
+
+/**
+ * Whether this jar can deliver skins: it speaks the source protocol AND reports the Armourer's
+ * Workshop skin flag. A jar without them must never be asked: the Caja would carry a blank item.
+ * `null` while the game has not answered; always `false` outside the game.
+ */
+export function useJarCanDeliver(): boolean | null {
+  const inGame = useIsMinecraft()
+  const query = useQuery({
+    queryKey: pbKeys.jar,
+    queryFn: async () => {
+      const res = await getMcUserData()
+      return res.data?.cajaProtocol === "source" && res.data?.cajaSkinDelivery === true
+    },
+    enabled: inGame,
+    staleTime: Infinity,
+    retry: false,
+  })
+  if (!inGame) return false
+  return query.data ?? null
+}
+
+/**
+ * Collects pieces through the mod: `darCaja("pullbewear", ids)` hands the inventory ids to the game,
+ * which asks the backend what they are. The capability is checked again here, right before the call,
+ * so a stale page can never send a request a jar cannot honour. A failure throws and leaves every
+ * row pending. On success the rows read «Entregada» at once and the wardrobe is refetched two
+ * seconds later, when the server has confirmed them.
+ */
+export function useCollect() {
+  const { uuid } = useAccount()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (inventoryIds: number[]) => {
+      const mc = await getMcUserData()
+      if (!(mc.data?.cajaProtocol === "source" && mc.data?.cajaSkinDelivery === true)) {
+        throw new Error("jar cannot deliver skins")
+      }
+      const res = await darCaja("pullbewear", inventoryIds)
+      if (res.error || res.data?.status === "error") throw new Error(res.error ?? "delivery failed")
+      return inventoryIds
+    },
+    networkMode: "always",
+    onSuccess: (inventoryIds) => {
+      const now = new Date().toISOString()
+      qc.setQueryData<PbWardrobeItem[]>(pbKeys.wardrobe(uuid), (rows) =>
+        rows?.map((r) =>
+          r.inventoryId != null && inventoryIds.includes(r.inventoryId) ? { ...r, state: "delivered", deliveredAt: now } : r,
+        ),
+      )
+      window.setTimeout(() => void qc.invalidateQueries({ queryKey: pbKeys.wardrobe(uuid) }), 2000)
+    },
+  })
+}

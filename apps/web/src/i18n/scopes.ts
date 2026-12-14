@@ -36,6 +36,7 @@ export const SCOPED_NAMESPACES = [
     namespaces: ["smartrotom/pokedex/forms.json"],
   },
   { prefix: "/smartrotom/rooker", namespaces: ["smartrotom/rooker.json"] },
+  { prefix: "/smartrotom/pullbewear", namespaces: ["smartrotom/pullbewear.json"] },
   { prefix: "/smartrotom/wigglypop", namespaces: ["smartrotom/wigglypop.json"] },
   { prefix: "/smartrotom/starbank", namespaces: ["smartrotom/starbank.json"] },
   { prefix: "/smartrotom/pasaporte", namespaces: ["smartrotom/pasaporte.json"] },
