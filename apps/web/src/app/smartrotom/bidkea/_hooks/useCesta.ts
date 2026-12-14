@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { useSession } from "next-auth/react"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import { addToCesta, cestaCount, removeFromCesta, revalidateCesta, setCestaQty, type CestaLine } from "../_utils/cesta"
+import { addManyToCesta, addToCesta, cestaCount, removeFromCesta, revalidateCesta, setCestaQty, type AddManyItem, type CestaLine } from "../_utils/cesta"
 import { useCatalogue } from "./queries"
 
 const storageKey = (uuid: string | null) => `bidkea.cesta.${uuid ?? "anon"}`
@@ -29,6 +29,8 @@ export interface CestaApi {
   /** Total pieces, for the icon badge. */
   count: number
   add: (slug: string, qty?: number) => void
+  /** Adds several pieces in one step (an ambiente's rows) and opens the cesta (RF-52). */
+  addMany: (items: readonly AddManyItem[]) => void
   setQty: (slug: string, qty: number) => void
   remove: (slug: string) => void
   clear: () => void
@@ -89,6 +91,15 @@ export function CestaProvider({ children }: { children: ReactNode }) {
   }, [pieces, loadedFor, t])
 
   const add = useCallback((slug: string, qty = 1) => setLines((current) => addToCesta(current, slug, qty)), [])
+  const addMany = useCallback(
+    (items: readonly AddManyItem[]) => {
+      const { lines: next, skipped } = addManyToCesta(linesRef.current, items, pieces ?? [])
+      setLines(next)
+      setOpen(true)
+      if (skipped.length > 0) toast(t("skipped", { count: skipped.length, names: skipped.join(", ") }), "info", 4200)
+    },
+    [pieces, t],
+  )
   const setQty = useCallback((slug: string, qty: number) => setLines((current) => setCestaQty(current, slug, qty)), [])
   const remove = useCallback((slug: string) => {
     setLines((current) => removeFromCesta(current, slug))
@@ -106,8 +117,8 @@ export function CestaProvider({ children }: { children: ReactNode }) {
   const markWithdrawn = useCallback((slugs: string[]) => setWithdrawn(new Set(slugs)), [])
 
   const value = useMemo<CestaApi>(
-    () => ({ lines, count: cestaCount(lines), add, setQty, remove, clear, withdrawn, markWithdrawn, open, setOpen }),
-    [lines, add, setQty, remove, clear, withdrawn, markWithdrawn, open],
+    () => ({ lines, count: cestaCount(lines), add, addMany, setQty, remove, clear, withdrawn, markWithdrawn, open, setOpen }),
+    [lines, add, addMany, setQty, remove, clear, withdrawn, markWithdrawn, open],
   )
   return createElement(CestaContext.Provider, { value }, children)
 }

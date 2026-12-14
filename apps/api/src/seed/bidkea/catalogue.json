@@ -1,5 +1,5 @@
 {
-  "$comment": "Bidkea catalogue, Spanish only. The loader (pnpm --filter api seed:bidkea) upserts by slug and deactivates pieces missing from this file. PLACEHOLDER: the piano entry is a stand-in. The owner still has to supply its real price, name/description, footprint (size was read from the OBJ bounds: 48 x 37 x 48 voxels, so 3 x 3 x 3 blocks is a guess to confirm in game) and the real Armourers Workshop skin id (skin.id starts with PLACEHOLDER until then; the loader refuses it when NODE_ENV=production). Exports live in public/smartrotom/bidkea-src/<exportDir>/.",
+  "$comment": "Bidkea catalogue, Spanish only. The loader (pnpm --filter api seed:bidkea) upserts by slug and deactivates pieces missing from this file. PLACEHOLDER: the piano entry is a stand-in. The owner still has to supply its real price, name/description, footprint (size was read from the OBJ bounds: 48 x 37 x 48 voxels, so 3 x 3 x 3 blocks is a guess to confirm in game) and the real Armourers Workshop skin id (skin.id starts with PLACEHOLDER until then; the loader refuses it when NODE_ENV=production). Exports live in public/smartrotom/bidkea-src/<exportDir>/. AMBIENTES (slice 2): each is a room of room.w x room.d blocks; items[].at lists where each copy of a piece stands as [x, z] or [x, z, y] in whole blocks, x from the left wall and z from the back wall (the corner where the two walls meet is 0,0), y from the floor; the piece's footprint (size.w x size.d) must stay inside the room and must not overlap another one. The scripts/tools/build-bidkea-assets.mjs build bakes one scene and one still per ambiente and writes public/smartrotom/bidkea/ambientes.json. Mark at most one \"featured\": true (else the first is featured). PLACEHOLDER: \"rincon-piano\" only exists so the pipeline and the screens can be built; the owner supplies the real ambientes and pieces.",
   "pieces": [
     {
       "slug": "piano",
@@ -12,6 +12,18 @@
       "code": "ART-001",
       "order": 1,
       "exportDir": "piano"
+    }
+  ],
+  "ambientes": [
+    {
+      "slug": "rincon-piano",
+      "name": "Rincón del piano",
+      "description": "Texto provisional: los ambientes reales los aporta el propietario.",
+      "room": { "w": 6, "d": 5 },
+      "featured": true,
+      "items": [
+        { "slug": "piano", "at": [[1, 1]] }
+      ]
     }
   ]
 }

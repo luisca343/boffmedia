@@ -9,7 +9,8 @@ import {
   PieceUpsert,
 } from './interfaces/pieces.repository.interface';
 
-const COLUMNS = {
+/** The stored piece columns, as `PieceRow`. Shared with the saved repository's join. */
+export const PIECE_COLUMNS = {
   id: rotomBidkeaPieces.id,
   slug: rotomBidkeaPieces.slug,
   name: rotomBidkeaPieces.name,
@@ -34,7 +35,7 @@ export class BidkeaPiecesRepository implements IBidkeaPiecesRepository {
 
   findActive(): Promise<PieceRow[]> {
     return this.db
-      .select(COLUMNS)
+      .select(PIECE_COLUMNS)
       .from(rotomBidkeaPieces)
       .where(eq(rotomBidkeaPieces.active, true))
       .orderBy(asc(rotomBidkeaPieces.sortOrder), asc(rotomBidkeaPieces.id));
@@ -43,7 +44,7 @@ export class BidkeaPiecesRepository implements IBidkeaPiecesRepository {
   async findBySlugs(slugs: string[]): Promise<PieceRow[]> {
     if (slugs.length === 0) return [];
     return this.db
-      .select(COLUMNS)
+      .select(PIECE_COLUMNS)
       .from(rotomBidkeaPieces)
       .where(inArray(rotomBidkeaPieces.slug, slugs));
   }
@@ -51,13 +52,13 @@ export class BidkeaPiecesRepository implements IBidkeaPiecesRepository {
   async findByIds(ids: number[]): Promise<PieceRow[]> {
     if (ids.length === 0) return [];
     return this.db
-      .select(COLUMNS)
+      .select(PIECE_COLUMNS)
       .from(rotomBidkeaPieces)
       .where(inArray(rotomBidkeaPieces.id, ids));
   }
 
   findAll(): Promise<PieceRow[]> {
-    return this.db.select(COLUMNS).from(rotomBidkeaPieces);
+    return this.db.select(PIECE_COLUMNS).from(rotomBidkeaPieces);
   }
 
   async upsertBySlug(piece: PieceUpsert): Promise<void> {

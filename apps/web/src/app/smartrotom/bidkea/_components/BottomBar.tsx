@@ -6,21 +6,22 @@ import { useTranslations } from "next-intl"
 import { usePendingCount } from "../_hooks/queries"
 import { BkIcon, type BkIconName } from "./BkIcon"
 import { COUNT_RED, FOCUS } from "./classes"
-import { SECTIONS, sectionOf, type BkSection } from "./TopBar"
+import { sectionOf, useSections, type BkSection } from "./TopBar"
 
-const ICONS: Record<BkSection, BkIconName> = { catalogo: "grid", recogida: "box" }
+const ICONS: Record<BkSection, BkIconName> = { catalogo: "grid", ambientes: "home", recogida: "box" }
 
-/** Under 760 wide the sections live here, with icons and the count of pieces waiting (RF-01). */
+/** Under 760 wide the sections live here (the same ones as the top bar), with icons and the count of pieces waiting (RF-01). */
 export function BottomBar({ hidden = false }: { hidden?: boolean }) {
   const t = useTranslations("bidkea.shell.nav")
   const section = sectionOf(usePathname())
   const pending = usePendingCount()
+  const sections = useSections()
   return (
     <nav
       aria-label={t("label")}
       className={`hidden flex-none border-t-2 border-bk-ink bg-bk-paper ${hidden ? "" : "bkq-narrow:flex"}`}
     >
-      {SECTIONS.map((item) => (
+      {sections.map((item) => (
         <Link
           key={item.id}
           href={item.href}

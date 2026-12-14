@@ -24,6 +24,8 @@ export namespace ClaimCajaDto {
         MINE = 'mine',
         ARCADE = 'arcade',
         DAILY_REWARD = 'daily_reward',
+        PULLBEWEAR = 'pullbewear',
+        BIDKEA = 'bidkea',
     }
 }
 

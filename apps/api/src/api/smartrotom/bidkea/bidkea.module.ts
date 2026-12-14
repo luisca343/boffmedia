@@ -5,6 +5,7 @@ import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import {
   BIDKEA_ORDERS_REPOSITORY_TOKEN,
   BIDKEA_PIECES_REPOSITORY_TOKEN,
+  BIDKEA_SAVED_REPOSITORY_TOKEN,
   STARBANK_ACCOUNT_REPOSITORY_TOKEN,
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
@@ -15,8 +16,10 @@ import { StarbankHouseAccountService } from '../starbank/services/starbank-house
 import { BidkeaController } from './bidkea.controller';
 import { BidkeaOrdersRepository } from './repositories/orders.repository';
 import { BidkeaPiecesRepository } from './repositories/pieces.repository';
+import { BidkeaSavedRepository } from './repositories/saved.repository';
 import { BidkeaCatalogueService } from './services/catalogue.service';
 import { BidkeaCheckoutService } from './services/checkout.service';
+import { BidkeaSavedService } from './services/saved.service';
 
 @Module({
   imports: [LoggerModule, ResponseModule, DrizzleModule, WingullModule],
@@ -41,8 +44,13 @@ import { BidkeaCheckoutService } from './services/checkout.service';
       provide: BIDKEA_ORDERS_REPOSITORY_TOKEN,
       useClass: BidkeaOrdersRepository,
     },
+    {
+      provide: BIDKEA_SAVED_REPOSITORY_TOKEN,
+      useClass: BidkeaSavedRepository,
+    },
     BidkeaCatalogueService,
     BidkeaCheckoutService,
+    BidkeaSavedService,
   ],
 })
 export class BidkeaModule {}

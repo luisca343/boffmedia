@@ -10,22 +10,21 @@ import {
   CatalogueSkeleton,
 } from "./_components/CatalogueStates"
 import { CatalogueToolbar } from "./_components/CatalogueToolbar"
+import { GRID } from "./_components/classes"
+import { FeaturedAmbiente } from "./_components/FeaturedAmbiente"
 import { MudanzaNote } from "./_components/MudanzaNote"
 import { PieceCard } from "./_components/PieceCard"
 import { useSearchQuery } from "./_components/TopBar"
 import type { BidkeaPiece } from "./_hooks/apiTypes"
-import { useCatalogue } from "./_hooks/queries"
+import { useCatalogue, useGuardados } from "./_hooks/queries"
 import { useCesta } from "./_hooks/useCesta"
 import { usePieceParam } from "./_hooks/usePieceParam"
 import { DEFAULT_SORT, ROOM_ALL, filterByRoom, roomChips, sortPieces, type RoomFilter, type SortId } from "./_utils/rooms"
 import { searchPieces } from "./_utils/search"
 
-const GRID =
-  "grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3 bkq-short:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] bkq-short:gap-2 bkq-phone:!grid-cols-2 bkq-phone:gap-2"
-
 /**
- * Catálogo: the furniture on sale as a grid of stills in catalogue order, filtered by estancia and
- * the top-bar search (`?q=`), sorted client-side. A card opens the piece panel (`?pieza=`), its «+»
+ * Catálogo: the featured ambiente (full grid only), then the furniture on sale as a grid of stills
+ * in catalogue order, filtered by estancia and the top-bar search (`?q=`), sorted client-side. A card opens the piece panel (`?pieza=`), its «+»
  * adds one to the cesta. Loading, failure, an empty store and no results each have their own
  * block (RF-03..RF-10).
  */
@@ -33,6 +32,7 @@ export default function CatalogoPage() {
   const t = useTranslations("bidkea")
   const catalogue = useCatalogue()
   const cesta = useCesta()
+  const guardados = useGuardados()
   const [query, setQuery] = useSearchQuery()
   const { slug: openSlug, open } = usePieceParam(catalogue.data)
   const [room, setRoom] = useState<RoomFilter>(ROOM_ALL)
@@ -64,6 +64,7 @@ export default function CatalogoPage() {
   else
     body = (
       <>
+        <FeaturedAmbiente hidden={query.trim() !== "" || activeRoom !== ROOM_ALL} />
         <MudanzaNote searching={query.trim() !== ""} />
         <CatalogueToolbar rooms={rooms} room={activeRoom} onRoom={setRoom} sort={sort} onSort={setSort} count={shown.length} />
         {shown.length === 0 ? (
@@ -78,6 +79,8 @@ export default function CatalogoPage() {
                 selected={piece.slug === openSlug}
                 onOpen={open}
                 onAdd={add}
+                saved={guardados.isSaved(piece.slug)}
+                onToggleSave={guardados.enabled ? guardados.toggle : undefined}
               />
             ))}
           </div>

@@ -1,17 +1,21 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import type { BidkeaPiece } from "../_hooks/apiTypes"
-import { useBuyReason } from "../_hooks/queries"
+import { useAmbientes, useBuyReason, useGuardados } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
+import { ambienteOf } from "../_utils/ambientes"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
-import { BTN_PRI, IB, LG, MONO } from "./classes"
+import { BTN_PRI, GHOST, IB, LG, LINK, MONO } from "./classes"
 import { Medidas } from "./Medidas"
 import { QtyStepper } from "./QtyStepper"
 import { Stage3D, pieceStillUrl, useStageController } from "./Stage3D"
+import { BIDKEA_BASE } from "./TopBar"
 import { VerEnGrande } from "./VerEnGrande"
 
 export interface PiecePanelProps {
@@ -26,13 +30,17 @@ const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-
  * with «Volver» under 760. The live stage, name, price, Medidas, then a sticky footer with the
  * quantity and «Añadir a la cesta · total». Mount it keyed by slug, so opening another piece
  * unmounts this stage (and its WebGL context) before the next one mounts. Esc, ×, «Volver» and
- * browser Back close it (RF-11). No Guardar or Regalar in SL1: no fake controls.
+ * browser Back close it (RF-11). «Guardar» shows for a linked player only, «Está en el ambiente»
+ * only when the piece stands in one and that ambiente is not the page behind (RF-47, RF-57).
  */
 export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   const t = useTranslations("bidkea.pieza")
   const tReasons = useTranslations("bidkea.buy.reasons")
   const cesta = useCesta()
   const reason = useBuyReason()
+  const guardados = useGuardados()
+  const ambientes = useAmbientes()
+  const pathname = usePathname()
   const controller = useStageController()
   const [qty, setQty] = useState(1)
   const [big, setBig] = useState(false)
@@ -55,6 +63,9 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   }
 
   const price = fmtMoney(piece.price * qty)
+  const saved = guardados.isSaved(piece.slug)
+  const ambiente = ambienteOf(ambientes.data ?? [], piece.slug)
+  const ambienteHref = ambiente ? `${BIDKEA_BASE}/ambientes/${ambiente.slug}` : null
 
   return (
     <aside
@@ -106,6 +117,12 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
             ) : null}
           </div>
           <Medidas w={piece.size.w} h={piece.size.h} d={piece.size.d} />
+          {ambiente && ambienteHref && pathname !== ambienteHref ? (
+            <Link href={ambienteHref} className={`${LINK} w-fit`}>
+              {t("inAmbiente", { name: ambiente.name })}
+              <BkIcon name="right" className="!h-4 !w-4" />
+            </Link>
+          ) : null}
           <span className="text-xs text-bk-dim">{t("payNote")}</span>
         </div>
       </div>
@@ -124,6 +141,19 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
             <span className="hidden bkq-short:inline">{t("addShort", { price })}</span>
           </button>
         </div>
+        {guardados.enabled ? (
+          <div className="flex items-center">
+            <button
+              type="button"
+              className={`${GHOST} -ml-2.5 bkq-short:!h-7`}
+              aria-pressed={saved}
+              onClick={() => guardados.toggle(piece)}
+            >
+              <BkIcon name="heart" className={`!h-[18px] !w-[18px] ${saved ? "!fill-bk-red !stroke-bk-red" : ""}`} />
+              {saved ? t("saved") : t("save")}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {big ? (

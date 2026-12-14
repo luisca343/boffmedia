@@ -1,0 +1,19 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
+export type BidkeaPickupLine = {
+    orderCode: string;
+    slug: string;
+    name: string;
+    qty: number;
+    /**
+     * ISO instant
+     */
+    paidAt: string | null;
+    /**
+     * ISO instant; null until the game delivers it
+     */
+    deliveredAt: string | null;
+};
+

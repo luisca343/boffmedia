@@ -11,5 +11,13 @@ export type ObjetoMC = {
      * How many to grant
      */
     cantidad: number;
+    /**
+     * Present only for skinned items: `id` is then just the carrier item and the mod stamps this Armourer's Workshop skin on it. Absent for every other source.
+     */
+    skin?: Record<string, any>;
+    /**
+     * Display name for the stack. Omitted when not set.
+     */
+    name?: string;
 };
 

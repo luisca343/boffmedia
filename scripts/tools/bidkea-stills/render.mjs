@@ -2,6 +2,10 @@
 // Bidkea stills: renders public/smartrotom/bidkea/models/<slug>.glb to stills/<slug>.webp.
 //
 //   node scripts/tools/bidkea-stills/render.mjs [--out <dir>] <slug> [slug ...]
+//   node scripts/tools/bidkea-stills/render.mjs [--out <dir>] --scenes '[{"slug":..,"camera":{..}}]'
+//
+// The second form renders ambiente scenes (scenes/<slug>.glb -> scenes/<slug>.webp) from the camera the
+// build computed, so the tag points it projects land on the picture.
 //
 // Run by build-bidkea-assets.mjs after the GLBs are written (own process: sharp lives here, not there).
 // A static page (index.html) is served by the ~30-line http server below together with three and the GLBs;
@@ -28,15 +32,18 @@ function fail(message) {
 const args = process.argv.slice(2)
 let out = path.join(root, 'public/smartrotom/bidkea')
 const slugs = []
+let scenes = []
 for (let i = 0; i < args.length; i += 1) {
   if (args[i] === '--out') out = path.resolve(args[++i])
+  else if (args[i] === '--scenes') scenes = JSON.parse(args[++i])
   else slugs.push(args[i])
 }
-if (!slugs.length) fail('usage: [--out <dir>] <slug> ...')
+if (!slugs.length && !scenes.length) fail('usage: [--out <dir>] <slug> ... | --scenes <json>')
 
 // three's package "exports" hides package.json: resolve the entry and walk up to the package dir.
 const threeDir = path.dirname(path.dirname(req.resolve('three')))
 const modelsDir = path.join(out, 'models')
+const scenesDir = path.join(out, 'scenes')
 
 const server = http.createServer((rq, rs) => {
   const url = decodeURIComponent(rq.url.split('?')[0])
@@ -44,7 +51,8 @@ const server = http.createServer((rq, rs) => {
   if (url === '/') file = path.join(here, 'index.html')
   else if (url.startsWith('/three/')) file = path.join(threeDir, url.slice(7))
   else if (url.startsWith('/models/')) file = path.join(modelsDir, url.slice(8))
-  const allowed = file && [here, threeDir, modelsDir].some((dir) => file.startsWith(dir + path.sep))
+  else if (url.startsWith('/scenes/')) file = path.join(scenesDir, url.slice(8))
+  const allowed = file && [here, threeDir, modelsDir, scenesDir].some((dir) => file.startsWith(dir + path.sep))
   if (!allowed || !fs.existsSync(file)) { rs.writeHead(404); rs.end(); return }
   rs.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' })
   fs.createReadStream(file).pipe(rs)
@@ -65,25 +73,43 @@ try {
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`))
   await page.goto(base)
   await page.waitForFunction(() => window.harnessReady === true, null, { timeout: 30000 })
-  for (const slug of slugs) {
-    const glb = path.join(modelsDir, `${slug}.glb`)
-    if (!fs.existsSync(glb)) { problems.push(`${slug}: ${glb} does not exist`); continue }
-    const info = await page.evaluate((url) => window.renderPiece(url), `/models/${slug}.glb`)
-    const png = await page.locator('canvas').screenshot({ omitBackground: true })
+  /** Blank check, then the smallest webp quality that fits the budget; returns the problem or null. */
+  const encode = async (label, png, target) => {
     // Blank check: a model that loads but renders invisible still gives a non-empty file.
     const { data } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     let covered = 0
     for (let i = 3; i < data.length; i += 4) if (data[i] > 16) covered += 1
     const coverage = covered / (data.length / 4)
-    if (info.meshes === 0 || coverage < 0.02) { problems.push(`${slug}: render is blank (coverage ${(coverage * 100).toFixed(1)}%)`); continue }
+    if (coverage < 0.02) return `${label}: render is blank (coverage ${(coverage * 100).toFixed(1)}%)`
     let webp = null
     for (const quality of [88, 80, 70, 60, 50]) {
       webp = await sharp(png).webp({ quality, alphaQuality: 90, effort: 6 }).toBuffer()
       if (webp.length <= STILL_BUDGET_BYTES) break
     }
-    if (webp.length > STILL_BUDGET_BYTES) { problems.push(`${slug}: still is ${(webp.length / 1024).toFixed(1)} KB, over the 60 KB budget`); continue }
-    fs.writeFileSync(path.join(stillsDir, `${slug}.webp`), webp)
-    console.log(`${slug}: still ${(webp.length / 1024).toFixed(1)} KB, covers ${(coverage * 100).toFixed(0)}% of the frame`)
+    if (webp.length > STILL_BUDGET_BYTES) return `${label}: still is ${(webp.length / 1024).toFixed(1)} KB, over the 60 KB budget`
+    fs.writeFileSync(target, webp)
+    console.log(`${label}: still ${(webp.length / 1024).toFixed(1)} KB, covers ${(coverage * 100).toFixed(0)}% of the frame`)
+    return null
+  }
+  for (const slug of slugs) {
+    const glb = path.join(modelsDir, `${slug}.glb`)
+    if (!fs.existsSync(glb)) { problems.push(`${slug}: ${glb} does not exist`); continue }
+    const info = await page.evaluate((url) => window.renderPiece(url), `/models/${slug}.glb`)
+    const png = await page.locator('canvas').screenshot({ omitBackground: true })
+    if (info.meshes === 0) { problems.push(`${slug}: render is blank (no mesh)`); continue }
+    const problem = await encode(slug, png, path.join(stillsDir, `${slug}.webp`))
+    if (problem) problems.push(problem)
+  }
+  for (const { slug, camera } of scenes) {
+    const label = `ambiente ${slug}`
+    const glb = path.join(scenesDir, `${slug}.glb`)
+    if (!fs.existsSync(glb)) { problems.push(`${label}: ${glb} does not exist`); continue }
+    await page.setViewportSize({ width: camera.width, height: camera.height })
+    const info = await page.evaluate(([url, cam]) => window.renderScene(url, cam), [`/scenes/${slug}.glb`, camera])
+    const png = await page.locator('canvas').screenshot({ omitBackground: true })
+    if (info.meshes === 0) { problems.push(`${label}: render is blank (no mesh)`); continue }
+    const problem = await encode(label, png, path.join(scenesDir, `${slug}.webp`))
+    if (problem) problems.push(problem)
   }
 } finally {
   await browser.close()

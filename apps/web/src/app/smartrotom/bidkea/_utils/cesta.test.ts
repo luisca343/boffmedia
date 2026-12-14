@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-  MAX_QTY, addToCesta, cestaCount, cestaTotal, isAffordable, remainingAfter, removeFromCesta, revalidateCesta,
+  MAX_QTY, addManyToCesta, addToCesta, cestaCount, cestaTotal, isAffordable, remainingAfter, removeFromCesta, revalidateCesta,
   setCestaQty, shortBy,
 } from "./cesta"
 
@@ -74,5 +74,19 @@ describe("cesta", () => {
     expect(shortBy(1300, 1000)).toBe(300)
     expect(shortBy(300, 1000)).toBe(0)
     expect(shortBy(300, null)).toBeNull()
+  })
+
+  it("adds many at once with their quantities and names the pieces it skips", () => {
+    const { lines, skipped } = addManyToCesta(
+      [{ slug: "piano", qty: 1 }],
+      [
+        { slug: "piano", qty: 2, name: "Piano" },
+        { slug: "sofa", qty: 1, name: "Sofá" },
+        { slug: "lamp", qty: 3, name: "Lámpara" },
+      ],
+      catalogue,
+    )
+    expect(lines).toEqual([{ slug: "piano", qty: 3 }, { slug: "sofa", qty: 1 }])
+    expect(skipped).toEqual(["Lámpara"])
   })
 })

@@ -1,4 +1,5 @@
 import {
+  AmbienteEntry,
   CatalogueEntry,
   CatalogueError,
   CatalogueFile,
@@ -191,5 +192,102 @@ describe('loadCatalogue', () => {
     await expect(
       loadCatalogue(new FakePieces(), shipped, options),
     ).resolves.toMatchObject({ added: ['piano'] });
+  });
+});
+
+describe('ambientes in the catalogue file', () => {
+  // A 2 x 1 x 2 sofa and a 1 x 1 x 1 lamp in a 4 x 3 room.
+  const pieces = [
+    entry('sofa', { size: { w: 2, h: 1, d: 2 } }),
+    entry('lamp', { size: { w: 1, h: 1, d: 1 } }),
+  ];
+  const ambiente = (over: Partial<AmbienteEntry> = {}): AmbienteEntry => ({
+    slug: 'salita',
+    name: 'Salita',
+    description: 'Un sofá y una lámpara',
+    room: { w: 4, d: 3 },
+    items: [
+      { slug: 'sofa', at: [[0, 0]] },
+      {
+        slug: 'lamp',
+        at: [
+          [3, 0],
+          [3, 2],
+        ],
+      },
+    ],
+    ...over,
+  });
+  const load = (...ambientes: AmbienteEntry[]) =>
+    loadCatalogue(new FakePieces(), { pieces, ambientes }, options);
+
+  it('accepts a valid ambiente and stores nothing for it', async () => {
+    await expect(load(ambiente())).resolves.toMatchObject({
+      added: ['sofa', 'lamp'],
+    });
+  });
+
+  it('accepts a piece stacked on another one', async () => {
+    await expect(
+      load(
+        ambiente({
+          items: [
+            { slug: 'sofa', at: [[0, 0]] },
+            { slug: 'lamp', at: [[0, 0, 1]] },
+          ],
+        }),
+      ),
+    ).resolves.toBeDefined();
+  });
+
+  it.each([
+    [
+      'an unknown piece',
+      { items: [{ slug: 'mesa', at: [[0, 0]] }] },
+      /"salita": piece "mesa" is not in the catalogue/,
+    ],
+    [
+      'a piece outside the room',
+      { items: [{ slug: 'sofa', at: [[3, 0]] }] },
+      /"salita": piece "sofa" at \[3, 0\] is outside the room/,
+    ],
+    [
+      'two overlapping footprints',
+      {
+        items: [
+          { slug: 'sofa', at: [[0, 0]] },
+          { slug: 'lamp', at: [[1, 1]] },
+        ],
+      },
+      /"salita": piece "lamp" at \[1, 1\] overlaps "sofa"/,
+    ],
+    [
+      'a fractional room size',
+      { room: { w: 4.5, d: 3 } },
+      /"salita": room w and d must be integers/,
+    ],
+    [
+      'a fractional position',
+      { items: [{ slug: 'lamp', at: [[0.5, 0]] }] },
+      /whole blocks/,
+    ],
+  ] as [string, Partial<AmbienteEntry>, RegExp][])(
+    'rejects %s, naming the ambiente, before writing anything',
+    async (_name, over, message) => {
+      const repo = new FakePieces();
+      await expect(
+        loadCatalogue(repo, { pieces, ambientes: [ambiente(over)] }, options),
+      ).rejects.toThrow(message);
+      expect(repo.writes).toBe(0);
+    },
+  );
+
+  it('allows one featured ambiente only', async () => {
+    await expect(
+      load(
+        ambiente({ featured: true }),
+        ambiente({ slug: 'otra', featured: true }),
+      ),
+    ).rejects.toThrow(/Ambiente #2 "otra": only one ambiente can be featured/);
   });
 });

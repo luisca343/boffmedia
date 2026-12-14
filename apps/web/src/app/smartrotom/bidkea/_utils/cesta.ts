@@ -87,3 +87,29 @@ export function remainingAfter(total: number, balance: number | null | undefined
 export function shortBy(total: number, balance: number | null | undefined): number | null {
   return typeof balance === "number" ? Math.max(0, total - balance) : null
 }
+
+/** One piece to add with others (an ambiente's rows): its name names it when it cannot be added. */
+export interface AddManyItem {
+  slug: string
+  qty: number
+  name: string
+}
+
+/**
+ * Adds several pieces in one step (RF-52): each with its quantity, merged into existing lines.
+ * Pieces the live catalogue no longer lists are skipped and their names returned for the note.
+ */
+export function addManyToCesta<T extends PricedPiece>(
+  lines: readonly CestaLine[],
+  items: readonly AddManyItem[],
+  catalogue: readonly T[],
+): { lines: CestaLine[]; skipped: string[] } {
+  const live = indexBySlug(catalogue)
+  const skipped: string[] = []
+  let next = [...lines]
+  for (const item of items) {
+    if (!live.has(item.slug)) skipped.push(item.name)
+    else next = addToCesta(next, item.slug, item.qty)
+  }
+  return { lines: next, skipped }
+}

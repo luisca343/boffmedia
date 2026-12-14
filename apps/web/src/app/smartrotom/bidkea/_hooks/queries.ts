@@ -1,20 +1,26 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useCallback, useMemo } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
+import { useTranslations } from "next-intl"
 import type { StarBankAccount } from "@boffmedia/shared"
-import { rotomAuthedGETOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
+import { rotomAuthedDELETEOrThrow, rotomAuthedGETOrThrow, rotomAuthedPUTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
+import { staticAssetUrl } from "@/lib/assets"
+import { toast } from "@/components/smartrotom/behavior/toast"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
 import { useSocketState } from "@/services/useSocketState"
 import useSocketStore from "@/stores/useSocketStore"
 import { buyBlockedReason, type BuyReason } from "../_utils/buyReasons"
-import type { BidkeaOrders, BidkeaPiece } from "./apiTypes"
+import type { BidkeaAmbiente, BidkeaAmbientesManifest, BidkeaOrders, BidkeaPiece, BidkeaSavedPiece } from "./apiTypes"
 
 export const bkKeys = {
   catalogue: ["bidkea", "catalogue"] as const,
   balance: (uuid?: string | null) => ["bidkea", "balance", uuid ?? ""] as const,
   orders: (uuid?: string | null) => ["bidkea", "orders", uuid ?? ""] as const,
+  saved: (uuid?: string | null) => ["bidkea", "saved", uuid ?? ""] as const,
+  ambientes: ["bidkea", "ambientes"] as const,
 }
 
 export type BkAccountState = "loading" | "signedOut" | "unlinked" | "ready"
@@ -108,5 +114,90 @@ export function useBuyReason(): BuyReason | null {
     signedIn: account.state !== "signedOut",
     linked: account.state !== "unlinked",
     hasAccount: balance.isSuccess ? balance.data !== null : undefined,
+  })
+}
+
+export interface Guardados {
+  /** A linked player: hearts show. Signed out or unlinked they are hidden, never a fake control (RF-47). */
+  enabled: boolean
+  /** The saved pieces, newest first, with today's prices (pieces off sale have `active: false`). */
+  list: BidkeaSavedPiece[] | undefined
+  isPending: boolean
+  isError: boolean
+  refetch: () => void
+  count: number
+  isSaved: (slug: string) => boolean
+  /** Saves or removes at once; a refusal puts it back and says «No se pudo guardar». */
+  toggle: (piece: BidkeaPiece) => void
+}
+
+/** Guardados: one server row per player and piece, so the list follows them between game and browser. */
+export function useGuardados(): Guardados {
+  const t = useTranslations("bidkea.guardados")
+  const { uuid } = useBidkeaAccount()
+  const client = useQueryClient()
+  const key = bkKeys.saved(uuid)
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => rotomAuthedGETOrThrow<BidkeaSavedPiece[]>("/bidkea/saved"),
+    enabled: Boolean(uuid),
+    staleTime: 60_000,
+    retry: false,
+  })
+  const mutation = useMutation({
+    mutationFn: ({ piece, save }: { piece: BidkeaPiece; save: boolean }) => {
+      const url = `/bidkea/saved/${encodeURIComponent(piece.slug)}`
+      return save ? rotomAuthedPUTOrThrow<void>(url, {}) : rotomAuthedDELETEOrThrow<void>(url, {})
+    },
+    onMutate: async ({ piece, save }) => {
+      await client.cancelQueries({ queryKey: key })
+      const before = client.getQueryData<BidkeaSavedPiece[]>(key)
+      const rest = (before ?? []).filter((item) => item.slug !== piece.slug)
+      client.setQueryData<BidkeaSavedPiece[]>(
+        key,
+        save ? [{ ...piece, active: true, savedAt: new Date().toISOString() }, ...rest] : rest,
+      )
+      return { before }
+    },
+    onError: (_error, _vars, context) => {
+      client.setQueryData(key, context?.before)
+      toast(t("saveFailed"), "error")
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  })
+
+  const list = query.data
+  const slugs = useMemo(() => new Set((list ?? []).map((item) => item.slug)), [list])
+  const { mutate } = mutation
+  const toggle = useCallback((piece: BidkeaPiece) => mutate({ piece, save: !slugs.has(piece.slug) }), [mutate, slugs])
+  const isSaved = useCallback((slug: string) => slugs.has(slug), [slugs])
+
+  return {
+    enabled: Boolean(uuid),
+    list,
+    isPending: query.isPending,
+    isError: query.isError,
+    refetch: () => void query.refetch(),
+    count: slugs.size,
+    isSaved,
+    toggle,
+  }
+}
+
+/**
+ * The ambientes the asset build baked (a static manifest next to the scenes, not an API route).
+ * No manifest yet means no ambientes: the tab and the featured block stay hidden (plan D19).
+ */
+export function useAmbientes() {
+  return useQuery({
+    queryKey: bkKeys.ambientes,
+    queryFn: async (): Promise<BidkeaAmbiente[]> => {
+      const response = await fetch(staticAssetUrl("/smartrotom/bidkea/ambientes.json"))
+      if (response.status === 404) return []
+      if (!response.ok) throw new Error(`ambientes.json: HTTP ${response.status}`)
+      const manifest = (await response.json()) as Partial<BidkeaAmbientesManifest>
+      return Array.isArray(manifest.ambientes) ? manifest.ambientes : []
+    },
+    staleTime: 10 * 60_000,
   })
 }

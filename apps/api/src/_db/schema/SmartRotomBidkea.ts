@@ -6,6 +6,7 @@ import {
   int,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   timestamp,
   unique,
   varchar,
@@ -143,9 +144,40 @@ export const rotomBidkeaOrderLines = mysqlTable(
   }),
 );
 
+/**
+ * A piece a player marked with the heart (Guardados). One row per player and piece, so the list
+ * follows them between the game and the browser. A piece taken off sale stays saved: the screen
+ * dims it rather than losing it.
+ */
+export const rotomBidkeaSaved = mysqlTable(
+  'rotom_bidkea_saved',
+  {
+    uuid: char('uuid', { length: 36 }).notNull(),
+    pieceId: int('piece_id').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'bk_saved_pk', columns: [t.uuid, t.pieceId] }),
+    pieceIdx: index('bk_saved_piece_idx').on(t.pieceId),
+    uuidFk: foreignKey({
+      name: 'bk_saved_uuid_fk',
+      columns: [t.uuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    pieceFk: foreignKey({
+      name: 'bk_saved_piece_fk',
+      columns: [t.pieceId],
+      foreignColumns: [rotomBidkeaPieces.id],
+    }).onDelete('cascade'),
+  }),
+);
+
 export type RotomBidkeaPiece = typeof rotomBidkeaPieces.$inferSelect;
 export type NewRotomBidkeaPiece = typeof rotomBidkeaPieces.$inferInsert;
 export type RotomBidkeaOrder = typeof rotomBidkeaOrders.$inferSelect;
 export type NewRotomBidkeaOrder = typeof rotomBidkeaOrders.$inferInsert;
 export type RotomBidkeaOrderLine = typeof rotomBidkeaOrderLines.$inferSelect;
 export type NewRotomBidkeaOrderLine = typeof rotomBidkeaOrderLines.$inferInsert;
+export type RotomBidkeaSaved = typeof rotomBidkeaSaved.$inferSelect;

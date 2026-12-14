@@ -7,7 +7,8 @@
         "label": "Sections",
         "catalogo": "Catalogue",
         "recogida": "Pickup",
-        "pending": "{count, plural, one {# piece to collect} other {# pieces to collect}}"
+        "pending": "{count, plural, one {# piece to collect} other {# pieces to collect}}",
+        "ambientes": "Showrooms"
       },
       "search": {
         "label": "Search pieces",
@@ -26,6 +27,10 @@
         "unlinked": "Your session has no linked Minecraft account. You can browse the catalogue. To buy, link it.",
         "signedOut": "Sign in to buy and collect your pieces.",
         "signIn": "Sign in"
+      },
+      "guardados": {
+        "open": "Saved",
+        "count": "{count, plural, one {Saved, # piece} other {Saved, # pieces}}"
       }
     },
     "buy": {
@@ -82,7 +87,10 @@
         "open": "Open {name}, {description}",
         "add": "Add {name} to the basket",
         "dims": "{w} × {h} × {d}",
-        "inCesta": "{count} in the basket"
+        "inCesta": "{count} in the basket",
+        "save": "Save {name}",
+        "unsave": "Remove {name} from saved",
+        "unavailable": "No longer on sale"
       }
     },
     "pieza": {
@@ -96,7 +104,10 @@
       "add": "Add to basket · {price}",
       "addShort": "Add · {price}",
       "added": "{name} is in the basket",
-      "inCesta": "{count} in the basket"
+      "inCesta": "{count} in the basket",
+      "save": "Save",
+      "saved": "Saved",
+      "inAmbiente": "It is in the showroom «{name}»"
     },
     "stage": {
       "label": "Piece view",
@@ -151,7 +162,8 @@
       "short": "You are {amount} short. Remove a piece or add funds.",
       "openBank": "Open StarBank",
       "note": "One single charge. Your pieces wait for you in Pickup.",
-      "dropped": "{count, plural, one {# piece is no longer for sale and left your basket} other {# pieces are no longer for sale and left your basket}}"
+      "dropped": "{count, plural, one {# piece is no longer for sale and left your basket} other {# pieces are no longer for sale and left your basket}}",
+      "skipped": "{count, plural, one {{names} is no longer on sale and was not added} other {{names} are no longer on sale and were not added}}"
     },
     "pagado": {
       "stamp": "Paid",
@@ -200,6 +212,71 @@
       "error": {
         "title": "We couldn't open your orders",
         "body": "Your pieces are safe. Try again."
+      }
+    },
+    "guardados": {
+      "title": "Saved",
+      "intro": "What you marked with the heart. Prices update themselves.",
+      "loading": "Loading your saved pieces",
+      "saveFailed": "Could not save",
+      "empty": {
+        "title": "You have not saved anything yet",
+        "body": "Tap a piece's heart and it will wait here until you have the balance.",
+        "cta": "See the catalogue"
+      },
+      "error": {
+        "title": "We could not open your saved pieces",
+        "body": "What you saved is safe. Try again.",
+        "retry": "Retry"
+      },
+      "account": {
+        "title": "Your saved pieces live in your account",
+        "signedOut": "Sign in to save pieces and see them here.",
+        "unlinked": "Link your Minecraft player to save pieces.",
+        "cta": "See the catalogue"
+      }
+    },
+    "ambientes": {
+      "title": "Showrooms",
+      "intro": "Rooms put together with catalogue pieces. Take a whole one or just what you are missing.",
+      "loading": "Loading the showrooms",
+      "open": "See the showroom {name}",
+      "count": "{count, plural, one {# piece} other {# pieces}}",
+      "empty": {
+        "title": "No showrooms yet",
+        "body": "Come back soon: we are putting them together.",
+        "cta": "See the catalogue"
+      },
+      "error": {
+        "title": "We could not open the showrooms",
+        "body": "The catalogue is still available. Try again.",
+        "retry": "Retry"
+      },
+      "featured": {
+        "label": "Featured showroom",
+        "summary": "{description} {count, plural, one {# piece} other {# pieces}}, {total}.",
+        "open": "See the showroom"
+      },
+      "detail": {
+        "back": "Showrooms",
+        "rows": "Pieces in the showroom",
+        "open": "Open {name}",
+        "tag": "{n}. {name}",
+        "add": "Add {name} to the basket",
+        "qty": "× {count}",
+        "unavailable": "No longer on sale",
+        "addAll": "Add everything to the basket",
+        "note": "The price is the sum of the pieces. In the basket you can remove the ones you already have.",
+        "gone": {
+          "title": "That showroom is gone",
+          "body": "We may have taken it apart. See the ones there are now.",
+          "cta": "See the showrooms"
+        }
+      },
+      "scene": {
+        "label": "Showroom view",
+        "alt": "3D scene of {name}. Drag to turn it.",
+        "stillAlt": "{name}, put together with catalogue pieces"
       }
     }
   }

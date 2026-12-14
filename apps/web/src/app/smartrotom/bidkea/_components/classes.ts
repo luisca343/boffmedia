@@ -39,3 +39,13 @@ export const PRICE = "whitespace-nowrap bg-bk-red px-[7px] py-0.5 text-[15px] fo
 
 /** IBM Plex Mono small print (codes, counts, sizes). */
 export const MONO = "font-bk-mono text-xs font-medium tracking-normal text-bk-dim"
+
+/** The piece grid (Catálogo, Guardados): 176 px columns, 150 at in-game height, two on a phone. */
+export const GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3 bkq-short:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] bkq-short:gap-2 bkq-phone:!grid-cols-2 bkq-phone:gap-2"
+
+/** A section heading row (bk.css `.bk-head`): the title, then its one-line intro, hidden at in-game height. */
+export const HEAD = "mb-4 flex flex-wrap items-end gap-x-4 gap-y-1 bkq-short:mb-2.5"
+export const H1 = "font-bk text-[26px] font-extrabold leading-[1.1] tracking-[-.02em] bkq-short:text-xl"
+export const HEAD_P = "max-w-[60ch] text-bk-dim bkq-short:hidden"
+

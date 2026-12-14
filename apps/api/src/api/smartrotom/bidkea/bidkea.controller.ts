@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -10,12 +20,14 @@ import { RequireSession } from '@api/_utils/decorators/require-session.decorator
 import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { BidkeaCatalogueService } from './services/catalogue.service';
 import { BidkeaCheckoutService } from './services/checkout.service';
+import { BidkeaSavedService } from './services/saved.service';
 import { CheckoutBodyDto } from './dto/checkout-body.dto';
 import {
   BidkeaCheckoutResult,
   BidkeaOrders,
   BidkeaPiece,
 } from './dto/bidkea-responses.dto';
+import { BidkeaSavedPiece } from './dto/saved.dto';
 
 @ApiTags('SmartRotom | Bidkea')
 @Controller('smartrotom/bidkea')
@@ -23,6 +35,7 @@ export class BidkeaController {
   constructor(
     private readonly catalogue: BidkeaCatalogueService,
     private readonly checkoutService: BidkeaCheckoutService,
+    private readonly savedService: BidkeaSavedService,
   ) {}
 
   // Method-level @Public only: a class-level one would silently open every route below.
@@ -83,5 +96,60 @@ export class BidkeaController {
   })
   getOrders(@CurrentMcUuid() uuid: string): Promise<BidkeaOrders> {
     return this.checkoutService.listOrders(uuid);
+  }
+
+  @Get('saved')
+  @RequireSession()
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "The caller's Guardados",
+    description:
+      "Saved pieces with today's price, newest first. A piece taken off sale stays listed with active false.",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [BidkeaSavedPiece] })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session.' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'No linked Minecraft account.',
+  })
+  getSaved(@CurrentMcUuid() uuid: string): Promise<BidkeaSavedPiece[]> {
+    return this.savedService.list(uuid);
+  }
+
+  @Put('saved/:slug')
+  @RequireSession()
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Save a piece',
+    description: 'Idempotent: saving it again changes nothing.',
+  })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Saved.' })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'BIDKEA_PIECE_UNAVAILABLE: no piece on sale with that slug.',
+  })
+  async save(
+    @CurrentMcUuid() uuid: string,
+    @Param('slug') slug: string,
+  ): Promise<void> {
+    await this.savedService.save(uuid, slug);
+  }
+
+  @Delete('saved/:slug')
+  @RequireSession()
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Remove a piece from Guardados',
+    description:
+      'Idempotent: removing a piece that is not saved changes nothing. Works for pieces off sale.',
+  })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Removed.' })
+  async unsave(
+    @CurrentMcUuid() uuid: string,
+    @Param('slug') slug: string,
+  ): Promise<void> {
+    await this.savedService.unsave(uuid, slug);
   }
 }

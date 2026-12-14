@@ -7,7 +7,8 @@
         "label": "Secciones",
         "catalogo": "Catálogo",
         "recogida": "Recogida",
-        "pending": "{count, plural, one {# pieza por recoger} other {# piezas por recoger}}"
+        "pending": "{count, plural, one {# pieza por recoger} other {# piezas por recoger}}",
+        "ambientes": "Ambientes"
       },
       "search": {
         "label": "Buscar piezas",
@@ -26,6 +27,10 @@
         "unlinked": "Tu sesión no tiene una cuenta de Minecraft vinculada. Puedes mirar el catálogo. Para comprar, vincúlala.",
         "signedOut": "Inicia sesión para comprar y recoger tus piezas.",
         "signIn": "Iniciar sesión"
+      },
+      "guardados": {
+        "open": "Guardados",
+        "count": "{count, plural, one {Guardados, # pieza} other {Guardados, # piezas}}"
       }
     },
     "buy": {
@@ -82,7 +87,10 @@
         "open": "Abrir {name}, {description}",
         "add": "Añadir {name} a la cesta",
         "dims": "{w} × {h} × {d}",
-        "inCesta": "{count} en la cesta"
+        "inCesta": "{count} en la cesta",
+        "save": "Guardar {name}",
+        "unsave": "Quitar {name} de guardados",
+        "unavailable": "Ya no está a la venta"
       }
     },
     "pieza": {
@@ -96,7 +104,10 @@
       "add": "Añadir a la cesta · {price}",
       "addShort": "Añadir · {price}",
       "added": "{name} está en la cesta",
-      "inCesta": "{count} en la cesta"
+      "inCesta": "{count} en la cesta",
+      "save": "Guardar",
+      "saved": "Guardada",
+      "inAmbiente": "Está en el ambiente «{name}»"
     },
     "stage": {
       "label": "Vista de la pieza",
@@ -151,7 +162,8 @@
       "short": "Te faltan {amount}. Quita alguna pieza o ingresa saldo.",
       "openBank": "Abrir StarBank",
       "note": "Un solo cobro. Las piezas te esperan en Recogida.",
-      "dropped": "{count, plural, one {# pieza ya no está a la venta y salió de tu cesta} other {# piezas ya no están a la venta y salieron de tu cesta}}"
+      "dropped": "{count, plural, one {# pieza ya no está a la venta y salió de tu cesta} other {# piezas ya no están a la venta y salieron de tu cesta}}",
+      "skipped": "{count, plural, one {{names} ya no está a la venta y no se ha añadido} other {{names} ya no están a la venta y no se han añadido}}"
     },
     "pagado": {
       "stamp": "Pagado",
@@ -200,6 +212,71 @@
       "error": {
         "title": "No hemos podido abrir tus pedidos",
         "body": "Tus piezas siguen a salvo. Vuelve a intentarlo."
+      }
+    },
+    "guardados": {
+      "title": "Guardados",
+      "intro": "Lo que has marcado con el corazón. Los precios se actualizan solos.",
+      "loading": "Cargando tus guardados",
+      "saveFailed": "No se pudo guardar",
+      "empty": {
+        "title": "Aún no has guardado nada",
+        "body": "Toca el corazón de una pieza y la tendrás aquí para cuando te llegue el saldo.",
+        "cta": "Ver el catálogo"
+      },
+      "error": {
+        "title": "No hemos podido abrir tus guardados",
+        "body": "Lo que guardaste sigue a salvo. Vuelve a intentarlo.",
+        "retry": "Reintentar"
+      },
+      "account": {
+        "title": "Tus guardados viven en tu cuenta",
+        "signedOut": "Inicia sesión para guardar piezas y verlas aquí.",
+        "unlinked": "Vincula tu jugador de Minecraft para guardar piezas.",
+        "cta": "Ver el catálogo"
+      }
+    },
+    "ambientes": {
+      "title": "Ambientes",
+      "intro": "Estancias montadas con piezas del catálogo. Llévate una entera o solo lo que te falte.",
+      "loading": "Cargando los ambientes",
+      "open": "Ver el ambiente {name}",
+      "count": "{count, plural, one {# pieza} other {# piezas}}",
+      "empty": {
+        "title": "Aún no hay ambientes",
+        "body": "Vuelve pronto: estamos montando las estancias.",
+        "cta": "Ver el catálogo"
+      },
+      "error": {
+        "title": "No hemos podido abrir los ambientes",
+        "body": "El catálogo sigue disponible. Vuelve a intentarlo.",
+        "retry": "Reintentar"
+      },
+      "featured": {
+        "label": "Ambiente destacado",
+        "summary": "{description} {count, plural, one {# pieza} other {# piezas}}, {total}.",
+        "open": "Ver el ambiente"
+      },
+      "detail": {
+        "back": "Ambientes",
+        "rows": "Piezas del ambiente",
+        "open": "Abrir {name}",
+        "tag": "{n}. {name}",
+        "add": "Añadir {name} a la cesta",
+        "qty": "× {count}",
+        "unavailable": "Ya no está a la venta",
+        "addAll": "Añadir todo a la cesta",
+        "note": "El precio es la suma de las piezas. En la cesta puedes quitar las que ya tengas.",
+        "gone": {
+          "title": "Ese ambiente ya no está",
+          "body": "Puede que lo hayamos desmontado. Mira los que hay ahora.",
+          "cta": "Ver los ambientes"
+        }
+      },
+      "scene": {
+        "label": "Vista del ambiente",
+        "alt": "Escena 3D de {name}. Arrastra para girarla.",
+        "stillAlt": "{name}, montado con piezas del catálogo"
       }
     }
   }

@@ -36,8 +36,23 @@ export interface CatalogueEntry {
   exportDir: string;
 }
 
+/** One copy of a piece in an ambiente: [x, z] or [x, z, y], whole blocks from the wall corner. */
+export type AmbientePosition = [number, number] | [number, number, number];
+
+/** One ambiente of `catalogue.json` (`ambientes[]`): a room composed from catalogue pieces. */
+export interface AmbienteEntry {
+  slug: string;
+  name: string;
+  description: string;
+  room: { w: number; d: number };
+  featured?: boolean;
+  items: { slug: string; at: AmbientePosition[] }[];
+}
+
 export interface CatalogueFile {
   pieces: CatalogueEntry[];
+  /** Not stored: the asset build bakes them into scenes and a static manifest (SL2). */
+  ambientes?: AmbienteEntry[];
 }
 
 export interface LoadOptions {
@@ -102,6 +117,77 @@ export function validateCatalogue(
   });
 }
 
+const isWhole = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0;
+
+/**
+ * Checks the ambientes against the pieces of the same file: known slugs, whole-block positions
+ * inside the room, footprints that do not overlap (pieces may stack when their heights do not
+ * meet). Throws naming the first bad ambiente. scripts/tools/build-bidkea-assets.mjs applies the
+ * same rules before it bakes a scene.
+ */
+export function validateAmbientes(file: CatalogueFile): void {
+  const ambientes = file.ambientes ?? [];
+  if (!Array.isArray(ambientes)) {
+    throw new CatalogueError('"ambientes" must be an array');
+  }
+  const pieces = new Map(file.pieces.map((p) => [p.slug, p]));
+  const slugs = new Set<string>();
+  let featured = 0;
+  ambientes.forEach((a, i) => {
+    const fail = (why: string): never => {
+      throw new CatalogueError(
+        `Ambiente #${i + 1} "${a?.slug ?? '?'}": ${why}`,
+      );
+    };
+    if (typeof a?.slug !== 'string' || a.slug.length > 64 || !SLUG.test(a.slug))
+      fail('slug must be lowercase a-z, 0-9 and hyphens (max 64)');
+    if (slugs.has(a.slug)) fail('slug is repeated');
+    slugs.add(a.slug);
+    if (!isText(a.name, 80)) fail('name is required (max 80)');
+    if (!isText(a.description, 600)) fail('description is required (max 600)');
+    if (!isPosInt(a.room?.w) || !isPosInt(a.room?.d))
+      fail('room w and d must be integers >= 1');
+    if (a.featured !== undefined && typeof a.featured !== 'boolean')
+      fail('featured must be true or false');
+    if (a.featured) featured += 1;
+    if (featured > 1) fail('only one ambiente can be featured');
+    if (!Array.isArray(a.items) || a.items.length === 0)
+      fail('items must list at least one piece');
+    const boxes: { slug: string; lo: number[]; hi: number[] }[] = [];
+    for (const item of a.items) {
+      const piece = pieces.get(item?.slug);
+      if (!piece) fail(`piece "${item?.slug}" is not in the catalogue`);
+      if (!Array.isArray(item.at) || item.at.length === 0)
+        fail(`piece "${item.slug}" has no positions`);
+      for (const at of item.at) {
+        const where = `piece "${item.slug}" at [${Array.isArray(at) ? at.join(', ') : '?'}]`;
+        if (
+          !Array.isArray(at) ||
+          at.length < 2 ||
+          at.length > 3 ||
+          !at.every(isWhole)
+        )
+          fail(`${where}: a position is [x, z] or [x, z, y] in whole blocks`);
+        const [x, z, y = 0] = at;
+        const { w, h, d } = piece!.size;
+        if (x + w > a.room.w || z + d > a.room.d)
+          fail(`${where} is outside the room`);
+        const box = {
+          slug: item.slug,
+          lo: [x, y, z],
+          hi: [x + w, y + h, z + d],
+        };
+        const hit = boxes.find((o) =>
+          [0, 1, 2].every((k) => box.lo[k] < o.hi[k] && o.lo[k] < box.hi[k]),
+        );
+        if (hit) fail(`${where} overlaps "${hit.slug}"`);
+        boxes.push(box);
+      }
+    }
+  });
+}
+
 function toUpsert(e: CatalogueEntry): PieceUpsert {
   return {
     slug: e.slug,
@@ -136,6 +222,7 @@ export async function loadCatalogue(
   options: LoadOptions,
 ): Promise<LoadReport> {
   validateCatalogue(file, options);
+  validateAmbientes(file);
 
   const existing = new Map(
     (await repository.findAll()).map((r) => [r.slug, r]),

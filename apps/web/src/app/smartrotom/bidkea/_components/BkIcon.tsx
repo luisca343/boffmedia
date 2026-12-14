@@ -25,6 +25,8 @@ const GLYPHS = {
   ),
   grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   box: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />,
+  heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  home: <path d="M4 20V9l8-5 8 5v11zM9 20v-6h6v6" />,
 } satisfies Record<string, ReactElement>
 
 export type BkIconName = keyof typeof GLYPHS

@@ -3,36 +3,54 @@
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { useBalance, useBidkeaAccount, usePendingCount } from "../_hooks/queries"
+import { useAmbientes, useBalance, useBidkeaAccount, useGuardados, usePendingCount } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
 import { BIDKEA_MARK } from "./CatalogueStates"
-import { COUNT_RED, FOCUS, IB } from "./classes"
+import { COUNT, COUNT_RED, FOCUS, IB } from "./classes"
 
 export const BIDKEA_BASE = "/smartrotom/bidkea"
 export const SEARCH_PARAM = "q"
 
-export type BkSection = "catalogo" | "recogida"
+export type BkSection = "catalogo" | "ambientes" | "recogida"
 
-/** The sections shipped in SL1, in nav order. Later slices add theirs here; none is shown early. */
-export const SECTIONS: { id: BkSection; href: string }[] = [
+/** Every section in nav order. Guardados is not one: it is the heart in the top bar (plan D19). */
+const ALL_SECTIONS: { id: BkSection; href: string }[] = [
   { id: "catalogo", href: BIDKEA_BASE },
+  { id: "ambientes", href: `${BIDKEA_BASE}/ambientes` },
   { id: "recogida", href: `${BIDKEA_BASE}/recogida` },
 ]
 
-export function sectionOf(pathname: string): BkSection {
-  return pathname.startsWith(`${BIDKEA_BASE}/recogida`) ? "recogida" : "catalogo"
+/** The sections to show: Ambientes only once the build has baked at least one (no empty tab). */
+export function useSections(): { id: BkSection; href: string }[] {
+  const ambientes = useAmbientes()
+  const hasAmbientes = (ambientes.data?.length ?? 0) > 0
+  return ALL_SECTIONS.filter((item) => item.id !== "ambientes" || hasAmbientes)
 }
 
-/** The search text lives in `?q=`. On Catálogo it is replaced in place; from another section it goes to Catálogo. */
+export const GUARDADOS_HREF = `${BIDKEA_BASE}/guardados`
+
+/** The section a path belongs to; Guardados is its own place and highlights no tab. */
+export function sectionOf(pathname: string): BkSection | "guardados" {
+  if (pathname.startsWith(GUARDADOS_HREF)) return "guardados"
+  if (pathname.startsWith(`${BIDKEA_BASE}/ambientes`)) return "ambientes"
+  if (pathname.startsWith(`${BIDKEA_BASE}/recogida`)) return "recogida"
+  return "catalogo"
+}
+
+/**
+ * The search text lives in `?q=`. On Catálogo and Guardados (which both filter their grid) it is
+ * replaced in place; from another section it goes to Catálogo.
+ */
 export function useSearchQuery(): [string, (value: string) => void] {
   const params = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
   const query = params.get(SEARCH_PARAM) ?? ""
   const setQuery = (value: string) => {
-    if (sectionOf(pathname) !== "catalogo") {
+    const here = sectionOf(pathname)
+    if (here !== "catalogo" && here !== "guardados") {
       router.push(value ? `${BIDKEA_BASE}?${SEARCH_PARAM}=${encodeURIComponent(value)}` : BIDKEA_BASE)
       return
     }
@@ -49,10 +67,11 @@ const NAV_LINK =
   `bkq-short:h-8 bkq-short:px-2 bkq-short:text-[13px] ${FOCUS}`
 
 /**
- * The top bar: the Bidkea mark (to Catálogo), the shipped sections with the red count of pieces
- * waiting on Recogida, search, the Cesta with its count and «Tu saldo» (a dash while it loads,
- * nothing when signed out or without a StarBank account). Under 760 the sections move to the
- * bottom bar and the balance steps out (RF-01, RF-02).
+ * The top bar: the Bidkea mark (to Catálogo), the sections (Ambientes once one exists) with the
+ * red count of pieces waiting on Recogida, search, the Guardados heart with its count (a linked
+ * player only), the Cesta with its count and «Tu saldo» (a dash while it loads, nothing when signed
+ * out or without a StarBank account). Under 760 the sections move to the bottom bar and the balance
+ * steps out (RF-01, RF-02, RF-47).
  */
 export function TopBar() {
   const t = useTranslations("bidkea.shell")
@@ -62,6 +81,8 @@ export function TopBar() {
   const balance = useBalance()
   const pending = usePendingCount()
   const cesta = useCesta()
+  const guardados = useGuardados()
+  const sections = useSections()
   const [query, setQuery] = useSearchQuery()
 
   const showBalance = account.state === "ready" && balance.data !== null
@@ -79,7 +100,7 @@ export function TopBar() {
       </Link>
 
       <nav aria-label={t("nav.label")} className="flex gap-0.5 bkq-narrow:hidden">
-        {SECTIONS.map((item) => (
+        {sections.map((item) => (
           <Link key={item.id} href={item.href} className={NAV_LINK} aria-current={section === item.id ? "page" : undefined}>
             {t(`nav.${item.id}`)}
             {item.id === "recogida" && pending > 0 ? (
@@ -105,6 +126,25 @@ export function TopBar() {
           className="h-full min-w-0 flex-1 border-0 bg-transparent text-bk-ink outline-none placeholder:text-bk-dim placeholder:opacity-100"
         />
       </label>
+
+      {guardados.enabled ? (
+        <Link
+          href={GUARDADOS_HREF}
+          className={`${IB} group aria-[current=page]:bg-bk-ink aria-[current=page]:text-bk-paper bkq-short:h-9 bkq-short:w-9 bkq-phone:h-11 bkq-phone:w-11`}
+          aria-current={section === "guardados" ? "page" : undefined}
+          aria-label={guardados.count > 0 ? t("guardados.count", { count: guardados.count }) : t("guardados.open")}
+        >
+          <BkIcon name="heart" />
+          {guardados.count > 0 ? (
+            <span
+              className={`${COUNT} absolute right-0 top-px group-aria-[current=page]:!bg-bk-paper group-aria-[current=page]:!text-bk-ink`}
+              aria-hidden="true"
+            >
+              {guardados.count}
+            </span>
+          ) : null}
+        </Link>
+      ) : null}
 
       <button
         type="button"

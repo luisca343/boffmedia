@@ -1,53 +1,53 @@
-// Mirrors apps/api/src/api/smartrotom/bidkea/dto; replaced by the @boffmedia/shared models after `pnpm generate:shared` (SL1-T38).
+// API models come from @boffmedia/shared (generated from the API's OpenAPI by `pnpm generate:shared`).
+export type {
+  BidkeaPieceSize,
+  BidkeaPiece,
+  BidkeaCheckoutLine,
+  BidkeaCheckoutResult,
+  BidkeaPickupLine,
+  BidkeaOrders,
+  BidkeaSavedPiece,
+} from "@boffmedia/shared"
 
-export interface BidkeaPieceSize {
-  w: number
-  h: number
-  d: number
-}
-
-export interface BidkeaPiece {
-  slug: string
-  name: string
-  description: string
-  room: string
-  price: number
-  size: BidkeaPieceSize
-  code: string
-  order: number
-  skinType: string
-}
-
-export interface BidkeaCheckoutLine {
-  slug: string
-  name: string
-  qty: number
-  unitPrice: number
-}
-
-export interface BidkeaCheckoutResult {
-  orderCode: string
-  lines: BidkeaCheckoutLine[]
-  total: number
-  balanceAfter: number
-  replayed: boolean
-}
-
-export interface BidkeaPickupLine {
-  orderCode: string
-  slug: string
-  name: string
-  qty: number
-  paidAt: string | null
-  deliveredAt: string | null
-}
-
-export interface BidkeaOrders {
-  pending: BidkeaPickupLine[]
-  delivered: BidkeaPickupLine[]
-}
-
+/** POST /bidkea/checkout body. */
 export interface CheckoutBody {
   key: string
   lines: { slug: string; qty: number }[]
+}
+
+// The ambientes manifest is a static file written by scripts/tools/build-bidkea-assets.mjs
+// (public/smartrotom/bidkea/ambientes.json), not an API model.
+
+/** One numbered line of an ambiente: a piece and how many copies stand in the room. */
+export interface BidkeaAmbienteRow {
+  n: number
+  slug: string
+  /** The file's name and description, for a piece the live catalogue no longer lists. */
+  name: string
+  description: string
+  qty: number
+}
+
+/** A numbered tag on one copy: its point in the scene, and the same point on the still (0..1). */
+export interface BidkeaAmbienteTag {
+  n: number
+  slug: string
+  at: [number, number, number]
+  still: [number, number]
+}
+
+export interface BidkeaAmbiente {
+  slug: string
+  name: string
+  description: string
+  featured: boolean
+  room: { w: number; d: number }
+  rows: BidkeaAmbienteRow[]
+  tags: BidkeaAmbienteTag[]
+  bounds: { min: [number, number, number]; max: [number, number, number] }
+  still: { width: number; height: number }
+}
+
+export interface BidkeaAmbientesManifest {
+  ambientes: BidkeaAmbiente[]
 }
