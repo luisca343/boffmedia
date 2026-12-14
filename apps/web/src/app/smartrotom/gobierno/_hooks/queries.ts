@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import { userMessageFrom } from "@/services/boffAPI"
-import { toast } from "../_components/ui"
+import { toast } from "@/components/smartrotom/behavior/toast"
 import type { Captura, CapturasResponse, PagedList } from "../_utils/eventos"
 import type {
   Anuncio,
@@ -18,7 +18,6 @@ import type {
   Ciudadano,
   CasoNota,
   Consulta,
-  Counters,
   Denuncia,
   Especie,
   Evento,
@@ -34,7 +33,6 @@ import type {
   Paged,
   Parcela,
   ParcelaHistorial,
-  Patrulla,
   Servicio,
   Subasta,
   Tesoreria,
@@ -58,7 +56,6 @@ import {
   normalizeObra,
   normalizeParcela,
   normalizeParcelaHistorial,
-  normalizePatrulla,
   normalizeSubasta,
   toPlayerRef,
 } from "../_utils/personRef"
@@ -71,14 +68,12 @@ export const gobKeys = {
   tramites: ["gobierno", "tramites"] as const,
   /** Prefix of every key useCases reads, so one invalidation refetches the whole aggregate. */
   cases: ["gob", "cases"] as const,
-  counters: ["gob", "counters"] as const,
   /** Prefix of the masthead bell's two reads (unread count, newest notices). */
   bell: ["gobierno", "bell"] as const,
   bellUnread: (uuid: string | null) => ["gobierno", "bell", "unread", uuid] as const,
   bellList: (uuid: string | null) => ["gobierno", "bell", "list", uuid] as const,
   zonas: (q?: Query) => ["gob", "zonas", q ?? {}] as const,
   parcelas: (q?: Query) => ["gob", "parcelas", q ?? {}] as const,
-  historial: (q?: Query) => ["gob", "historial", q ?? {}] as const,
   parcelaHistorial: (regionId: string) => ["gob", "parcela-historial", regionId] as const,
   /** Under ["gob","parcelas"], so a plot write refetches the one-plot read with the lists. */
   parcela: (regionId: string) => ["gob", "parcelas", "detail", regionId] as const,
@@ -88,7 +83,6 @@ export const gobKeys = {
   denuncias: (q?: Query) => ["gob", "denuncias", q ?? {}] as const,
   buscados: (q?: Query) => ["gob", "buscados", q ?? {}] as const,
   avisos: (q?: Query) => ["gob", "avisos", q ?? {}] as const,
-  patrullas: ["gob", "patrullas"] as const,
   bitacora: (q?: Query) => ["gob", "bitacora", q ?? {}] as const,
   multas: (q?: Query) => ["gob", "multas", q ?? {}] as const,
   tesoreria: ["gob", "tesoreria"] as const,
@@ -105,7 +99,6 @@ export const gobKeys = {
   normativa: ["gob", "normativa"] as const,
   auditoria: (q?: Query) => ["gob", "auditoria", q ?? {}] as const,
   eventos: (q?: Query) => ["gob", "eventos", q ?? {}] as const,
-  evento: (id: number) => ["gob", "evento", id] as const,
   /** Under ["gob","evento"], so every event mutation refetches them with the event itself. */
   eventoObras: (id: number) => ["gob", "evento", id, "obras"] as const,
   eventoEspecies: (id: number) => ["gob", "evento", id, "especies"] as const,
@@ -127,13 +120,6 @@ export const useTramitesQuery = () =>
   useQuery({
     queryKey: gobKeys.tramites,
     queryFn: () => GobiernoService.tramites() as Promise<Tramites>,
-    staleTime: 30_000,
-  })
-
-export const useCounters = () =>
-  useQuery({
-    queryKey: gobKeys.counters,
-    queryFn: () => GobiernoService.counters() as Promise<Counters>,
     staleTime: 30_000,
   })
 
@@ -163,15 +149,6 @@ export const useParcelaHistorial = (regionId: string | null) =>
         Paged<ParcelaHistorial>
       >,
     enabled: Boolean(regionId),
-  })
-
-export const useHistorial = (q?: Query) =>
-  useQuery({
-    queryKey: gobKeys.historial(q),
-    queryFn: () =>
-      GobiernoService.historial(q).then((d) => mapPaged(d, normalizeParcelaHistorial)) as Promise<
-        Paged<ParcelaHistorial>
-      >,
   })
 
 export const useSubastas = (q?: Query) =>
@@ -210,12 +187,6 @@ export function useSubastaBidders(items: readonly Subasta[]) {
   return { bidders, isLoading: results.some((r) => r.isLoading) }
 }
 
-export const useDenuncias = (q?: Query) =>
-  useQuery({
-    queryKey: gobKeys.denuncias(q),
-    queryFn: () => GobiernoService.denuncias(q).then((d) => mapPaged(d, normalizeDenuncia)) as Promise<Paged<Denuncia>>,
-  })
-
 export const useBuscados = (q?: Query) =>
   useQuery({
     queryKey: gobKeys.buscados(q),
@@ -228,15 +199,6 @@ export const useAvisos = (q?: Query, enabled = true) =>
     queryKey: gobKeys.avisos(q),
     queryFn: () => GobiernoService.avisos(q).then((d) => mapPaged(d, normalizeAviso)) as Promise<Paged<Aviso>>,
     enabled,
-  })
-
-export const usePatrullas = () =>
-  useQuery({
-    queryKey: gobKeys.patrullas,
-    queryFn: () =>
-      GobiernoService.patrullas().then(
-        (d) => (Array.isArray(d) ? d.map(normalizePatrulla) : d),
-      ) as Promise<Patrulla[]>,
   })
 
 export const useBitacora = (q?: Query) =>
@@ -257,25 +219,11 @@ export const useMultas = (q?: Query) =>
 export const useTesoreria = () =>
   useQuery({ queryKey: gobKeys.tesoreria, queryFn: () => GobiernoService.tesoreria() as Promise<Tesoreria> })
 
-export const useExpedientes = (q?: Query) =>
-  useQuery({
-    queryKey: gobKeys.expedientes(q),
-    queryFn: () =>
-      GobiernoService.expedientes(q).then((d) => mapPaged(d, normalizeExpediente)) as Promise<Paged<Expediente>>,
-  })
-
 export const useExpediente = (id: number | null) =>
   useQuery({
     queryKey: gobKeys.expediente(id ?? 0),
     queryFn: () => GobiernoService.expediente(id as number).then(normalizeExpediente) as Promise<Expediente>,
     enabled: id != null,
-  })
-
-export const useApelaciones = (q?: Query) =>
-  useQuery({
-    queryKey: gobKeys.apelaciones(q),
-    queryFn: () =>
-      GobiernoService.apelaciones(q).then((d) => mapPaged(d, normalizeApelacion)) as Promise<Paged<Apelacion>>,
   })
 
 export const useCenso = (q?: Query, opts: { enabled?: boolean } = {}) =>
@@ -360,13 +308,6 @@ export const useEventos = (q?: Query) =>
     queryKey: gobKeys.eventos(q),
     queryFn: () =>
       GobiernoService.eventos(q).then((d) => (Array.isArray(d) ? d.map(normalizeEvento) : d)) as Promise<Evento[]>,
-  })
-
-export const useEvento = (id: number | null) =>
-  useQuery({
-    queryKey: gobKeys.evento(id ?? 0),
-    queryFn: () => GobiernoService.evento(id as number).then(normalizeEvento) as Promise<Evento>,
-    enabled: id != null,
   })
 
 /** The obras of a build event, each with its vote averages (public). */
@@ -473,7 +414,7 @@ function useGobMutation<TArgs, TData>(
   },
 ) {
   const qc = useQueryClient()
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useMutation({
     mutationFn: (args: TArgs) => fn(args) as Promise<TData>,
     onSuccess: (data, args) => {
@@ -497,7 +438,7 @@ function ownUuid(qc: ReturnType<typeof useQueryClient>): string {
 }
 
 export const useCreateDenuncia = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   const qc = useQueryClient()
   return useGobMutation<unknown, Denuncia>(
     // The server wants the reporter's own uuid in the body and checks it against the session;
@@ -513,7 +454,7 @@ export const useCreateDenuncia = () => {
 }
 
 export const useResolveDenuncia = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; resolution: string; status: string }, Denuncia>(
     ({ id, ...b }) => GobiernoService.resolveDenuncia(id, withoutActor(b)).then(normalizeDenuncia),
     { keys: [["gob", "denuncias"]], scope: "officer", success: (d) => t("toast.denunciaResuelta", { code: d.code }) },
@@ -521,7 +462,7 @@ export const useResolveDenuncia = () => {
 }
 
 export const useCreateMulta = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<unknown, Multa>((b) => GobiernoService.createMulta(withoutActor(b)).then(normalizeMulta), {
     keys: [["gob", "multas"], ["gob", "denuncias"]],
     scope: "officer",
@@ -530,7 +471,7 @@ export const useCreateMulta = () => {
 }
 
 export const usePayMulta = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<number, Multa>((id) => GobiernoService.payMulta(id).then(normalizeMulta), {
     keys: [["gob", "multas"], ["gob", "apelaciones"]],
     money: true,
@@ -544,7 +485,7 @@ export const usePayMulta = () => {
 // voided, so this moves no money; a paid fine is refunded only through an upheld appeal
 // (useResolveApelacion). The fine's pending state also shows in Starbank, so that refetches.
 export const useCancelMulta = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; reason: string }, Multa>(
     ({ id, reason }) => GobiernoService.cancelMulta(id, { reason }).then(normalizeMulta),
     { keys: [["gob", "multas"], ["starbank"]], scope: "officer", success: (m) => t("toast.multaAnulada", { code: m.code }) },
@@ -552,7 +493,7 @@ export const useCancelMulta = () => {
 }
 
 export const useCreateBuscado = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<unknown, Buscado>((b) => GobiernoService.createBuscado(withoutActor(b)).then(normalizeBuscado), {
     keys: [["gob", "buscados"], ["gob", "denuncias"]],
     scope: "officer",
@@ -636,7 +577,7 @@ export const useUpdateSubasta = () =>
   )
 
 export const useResolveApelacion = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; outcome: "upheld" | "overturned"; decision: string }, Apelacion>(
     ({ id, ...b }) => GobiernoService.resolveApelacion(id, withoutActor(b)).then(normalizeApelacion),
     {
@@ -652,7 +593,7 @@ export const useResolveApelacion = () => {
 }
 
 export const useCreateExpediente = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<unknown, Expediente>((b) => GobiernoService.createExpediente(withoutActor(b)).then(normalizeExpediente), {
     keys: [["gob", "expedientes"]],
     scope: "officer",
@@ -661,7 +602,7 @@ export const useCreateExpediente = () => {
 }
 
 export const useAddExpedienteEvento = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; kind: string; text: string; ref?: string }, unknown>(
     ({ id, ...b }) => GobiernoService.addExpedienteEvento(id, withoutActor(b)),
     { keys: [["gob", "expedientes"], ["gob", "expediente"]], scope: "officer", success: () => t("toast.notaAdded") },
@@ -699,7 +640,7 @@ export const useCloseExpediente = () =>
   )
 
 export const useCreateZona = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<unknown, Zona>((b) => GobiernoService.createZona(b), {
     keys: [["gob", "zonas"], ["gob", "parcelas"]],
     success: (z) => t("toast.zonaCreada", { name: z.name }),
@@ -707,7 +648,7 @@ export const useCreateZona = () => {
 }
 
 export const useUpdateZona = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; [k: string]: unknown }, Zona>(({ id, ...b }) => GobiernoService.updateZona(id, b), {
     keys: [["gob", "zonas"], ["gob", "parcelas"]],
     success: (z) => t("toast.zonaActualizada", { name: z.name }),
@@ -715,7 +656,7 @@ export const useUpdateZona = () => {
 }
 
 export const useUpdateParcela = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<{ regionId: string; [k: string]: unknown }, Parcela>(
     ({ regionId, ...b }) => GobiernoService.updateParcela(regionId, b).then(normalizeParcela),
     { keys: [["gob", "parcelas"], ["gob", "zonas"]], success: () => t("toast.parcelaActualizada") },
@@ -732,27 +673,11 @@ export const useChangeTitular = () =>
   )
 
 export const useAddBitacora = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin")
   return useGobMutation<unknown, BitacoraEntry>((b) => GobiernoService.addBitacora(b).then(normalizeBitacoraEntry), {
     keys: [["gob", "bitacora"], ["gob", "patrullas"]],
     success: () => t("toast.bitacoraAnadida"),
   })
-}
-
-export const useCreatePatrulla = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Patrulla>((b) => GobiernoService.createPatrulla(b).then(normalizePatrulla), {
-    keys: [["gob", "patrullas"]],
-    success: (p) => t("toast.turnoCreado", { label: p.label }),
-  })
-}
-
-export const useUpdatePatrulla = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number; [k: string]: unknown }, Patrulla>(
-    ({ id, ...b }) => GobiernoService.updatePatrulla(id, b).then(normalizePatrulla),
-    { keys: [["gob", "patrullas"]], success: (p) => t("toast.turnoActualizado", { label: p.label }) },
-  )
 }
 
 export const useCreateAnuncio = () =>
@@ -852,22 +777,6 @@ export const useRegisterCaptura = () => {
   )
 }
 
-export const useGrantRole = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ uuid: string; role: string }, unknown>(({ uuid, role }) => GobiernoService.grantRole(uuid, { role }), {
-    keys: [["gob", "oficiales"]],
-    success: () => t("toast.nombramientoRegistrado"),
-  })
-}
-
-export const useRevokeRole = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ uuid: string; role: string }, unknown>(
-    ({ uuid, role }) => GobiernoService.revokeRole(uuid, role),
-    { keys: [["gob", "oficiales"]], success: () => t("toast.ceseRegistrado") },
-  )
-}
-
 /**
  * Appoint, change a rank or remove a badge: the existing role routes, in order. Grant first, then
  * revoke what the person no longer holds, so a refusal on the revoke never leaves them without a post.
@@ -898,38 +807,6 @@ export const useSetServicio = () =>
   useGobMutation<boolean, Servicio>((on) => GobiernoService.setServicio(on).then((d) => d as Servicio), {
     keys: [["gob", "servicio"], ["gob", "bitacora"]],
   })
-
-export const useUpsertNpcSkin = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, NpcSkin>((b) => GobiernoService.upsertNpcSkin(b), {
-    keys: [["gob", "npc-skins"]],
-    success: (s) => t("toast.skinGuardada", { skin: s.skin }),
-  })
-}
-
-export const useSendMegafonia = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ speaker: string; text: string; byUuid: string }, unknown>((b) => GobiernoService.sendMegafonia(b), {
-    keys: [["gob", "megafonia"]],
-    success: () => t("toast.mensajeEmitido"),
-  })
-}
-
-export const useCreateCartel = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Cartel>((b) => GobiernoService.createCartel(b), {
-    keys: [["gob", "carteles"]],
-    success: (c) => t("toast.cartelGuardado", { name: c.name }),
-  })
-}
-
-export const useDeleteCartel = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<number, unknown>((id) => GobiernoService.deleteCartel(id), {
-    keys: [["gob", "carteles"]],
-    success: () => t("toast.cartelEliminado"),
-  })
-}
 
 /**
  * A note on a case: the citizen's «Añadir información» (own open report, 10+ characters) or an

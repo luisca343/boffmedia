@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Public } from '@api/_utils/decorators/public.decorator';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
@@ -76,8 +77,9 @@ export class AdministracionController {
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoNpcSkinEntity })
   async createNpcSkin(
     @Body() dto: CreateNpcSkinDto,
+    @CurrentMcUuid() actor: string,
   ): Promise<GobiernoNpcSkinEntity> {
-    return this.administracionService.createNpcSkin(dto);
+    return this.administracionService.createNpcSkin(dto, actor);
   }
 
   @Patch('npc-skins/:skin')
@@ -91,8 +93,9 @@ export class AdministracionController {
   async updateNpcSkin(
     @Param('skin') skin: string,
     @Body() dto: UpdateNpcSkinDto,
+    @CurrentMcUuid() actor: string,
   ): Promise<GobiernoNpcSkinEntity> {
-    return this.administracionService.updateNpcSkin(skin, dto);
+    return this.administracionService.updateNpcSkin(skin, dto, actor);
   }
 
   @Delete('npc-skins/:skin')
@@ -105,9 +108,10 @@ export class AdministracionController {
   @ApiResponse({ status: HttpStatus.OK })
   async deleteNpcSkin(
     @Param('skin') skin: string,
-    @Body() dto: ActorBodyDto,
+    @Body() _dto: ActorBodyDto,
+    @CurrentMcUuid() actor: string,
   ): Promise<{ success: boolean }> {
-    return this.administracionService.deleteNpcSkin(skin, dto.actorUuid);
+    return this.administracionService.deleteNpcSkin(skin, actor);
   }
 
   // ==================== MEGAFONIA ====================
@@ -133,8 +137,9 @@ export class AdministracionController {
   @ApiResponse({ status: HttpStatus.CREATED, type: [GobiernoMegafoniaEntity] })
   async sendMegafonia(
     @Body() dto: SendMegafoniaDto,
+    @CurrentMcUuid() sender: string,
   ): Promise<GobiernoMegafoniaEntity[]> {
-    return this.administracionService.sendMegafonia(dto);
+    return this.administracionService.sendMegafonia(dto, sender);
   }
 
   // ==================== CARTELES ====================
@@ -169,8 +174,9 @@ export class AdministracionController {
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoCartelEntity })
   async createCartel(
     @Body() dto: CreateCartelDto,
+    @CurrentMcUuid() author: string,
   ): Promise<GobiernoCartelEntity> {
-    return this.administracionService.createCartel(dto);
+    return this.administracionService.createCartel(dto, author);
   }
 
   @Patch('carteles/:id')
@@ -184,8 +190,9 @@ export class AdministracionController {
   async updateCartel(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCartelDto,
+    @CurrentMcUuid() actor: string,
   ): Promise<GobiernoCartelEntity> {
-    return this.administracionService.updateCartel(id, dto);
+    return this.administracionService.updateCartel(id, dto, actor);
   }
 
   @Delete('carteles/:id')
@@ -198,8 +205,9 @@ export class AdministracionController {
   @ApiResponse({ status: HttpStatus.OK })
   async deleteCartel(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: ActorBodyDto,
+    @Body() _dto: ActorBodyDto,
+    @CurrentMcUuid() actor: string,
   ): Promise<{ success: boolean }> {
-    return this.administracionService.deleteCartel(id, dto.actorUuid);
+    return this.administracionService.deleteCartel(id, actor);
   }
 }

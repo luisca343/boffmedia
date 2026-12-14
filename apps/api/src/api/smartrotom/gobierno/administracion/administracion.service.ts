@@ -60,13 +60,16 @@ export class AdministracionService {
     return this.toNpcSkinEntity(s);
   }
 
-  async createNpcSkin(dto: CreateNpcSkinDto): Promise<GobiernoNpcSkinEntity> {
+  async createNpcSkin(
+    dto: CreateNpcSkinDto,
+    actorUuid: string,
+  ): Promise<GobiernoNpcSkinEntity> {
     const existing = await this.administracionRepository.findNpcSkin(dto.skin);
     if (existing)
       throw new ConflictException(`Skin "${dto.skin}" already exists`);
     const s = await this.administracionRepository.createNpcSkin(dto);
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid,
       action: 'create',
       target: `npc-skin "${s.skin}"`,
       dep: 'administracion',
@@ -77,6 +80,7 @@ export class AdministracionService {
   async updateNpcSkin(
     skin: string,
     dto: UpdateNpcSkinDto,
+    actorUuid: string,
   ): Promise<GobiernoNpcSkinEntity> {
     const existing = await this.administracionRepository.findNpcSkin(skin);
     if (!existing) throw new NotFoundException(`Skin "${skin}" not found`);
@@ -88,7 +92,7 @@ export class AdministracionService {
       body: dto.body,
     });
     await this.auditoriaService.log({
-      actorUuid: dto.actorUuid || 'system',
+      actorUuid,
       action: 'update',
       target: `npc-skin "${skin}"`,
       dep: 'administracion',
@@ -98,13 +102,13 @@ export class AdministracionService {
 
   async deleteNpcSkin(
     skin: string,
-    actorUuid?: string,
+    actorUuid: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.administracionRepository.findNpcSkin(skin);
     if (!existing) throw new NotFoundException(`Skin "${skin}" not found`);
     await this.administracionRepository.deleteNpcSkin(skin);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || 'system',
+      actorUuid,
       action: 'delete',
       target: `npc-skin "${skin}"`,
       dep: 'administracion',
@@ -130,12 +134,13 @@ export class AdministracionService {
 
   async sendMegafonia(
     dto: SendMegafoniaDto,
+    byUuid: string,
   ): Promise<GobiernoMegafoniaEntity[]> {
     await this.wingullFacadeService.globalchat(
-      dto.byUuid,
+      byUuid,
       `[${dto.speaker}] ${dto.text}`,
     );
-    await this.administracionRepository.recordMegafonia(dto);
+    await this.administracionRepository.recordMegafonia(dto, byUuid);
 
     // Reaches the bell. `create` with no userId is the existing broadcast path —
     // it fans out a row per user, so an announcement survives for players who
@@ -147,7 +152,7 @@ export class AdministracionService {
     });
 
     await this.auditoriaService.log({
-      actorUuid: dto.byUuid,
+      actorUuid: byUuid,
       action: 'send',
       target: `megafonía como "${dto.speaker}"`,
       dep: 'administracion',
@@ -187,10 +192,13 @@ export class AdministracionService {
     return this.toCartelEntity(c, names);
   }
 
-  async createCartel(dto: CreateCartelDto): Promise<GobiernoCartelEntity> {
-    const c = await this.administracionRepository.createCartel(dto);
+  async createCartel(
+    dto: CreateCartelDto,
+    createdBy: string,
+  ): Promise<GobiernoCartelEntity> {
+    const c = await this.administracionRepository.createCartel(dto, createdBy);
     await this.auditoriaService.log({
-      actorUuid: dto.createdBy,
+      actorUuid: createdBy,
       action: 'create',
       target: `cartel "${c.name}"`,
       dep: 'administracion',
@@ -201,6 +209,7 @@ export class AdministracionService {
   async updateCartel(
     id: number,
     dto: UpdateCartelDto,
+    actorUuid: string,
   ): Promise<GobiernoCartelEntity> {
     const existing = await this.administracionRepository.findCartel(id);
     if (!existing) throw new NotFoundException(`Cartel ${id} not found`);
@@ -210,7 +219,7 @@ export class AdministracionService {
       destinations: dto.destinations,
     });
     await this.auditoriaService.log({
-      actorUuid: existing.createdByUuid,
+      actorUuid,
       action: 'update',
       target: `cartel "${existing.name}"`,
       dep: 'administracion',
@@ -220,13 +229,13 @@ export class AdministracionService {
 
   async deleteCartel(
     id: number,
-    actorUuid?: string,
+    actorUuid: string,
   ): Promise<{ success: boolean }> {
     const existing = await this.administracionRepository.findCartel(id);
     if (!existing) throw new NotFoundException(`Cartel ${id} not found`);
     await this.administracionRepository.deleteCartel(id);
     await this.auditoriaService.log({
-      actorUuid: actorUuid || existing.createdByUuid,
+      actorUuid,
       action: 'delete',
       target: `cartel "${existing.name}"`,
       dep: 'administracion',

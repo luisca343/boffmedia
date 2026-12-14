@@ -38,8 +38,6 @@ import { FtQuioscoChapter } from "./_chapters/FtQuioscoChapter"
 import { PcBasesChapter } from "./_chapters/PcBasesChapter"
 import { PcPrimitivasChapter } from "./_chapters/PcPrimitivasChapter"
 import { PcAlmacenChapter } from "./_chapters/PcAlmacenChapter"
-import { GtBasesChapter } from "./_chapters/GtBasesChapter"
-import { GtPrimitivasChapter } from "./_chapters/GtPrimitivasChapter"
 import { RkBasesChapter } from "./_chapters/RkBasesChapter"
 import { RkPrimitivasChapter } from "./_chapters/RkPrimitivasChapter"
 import { WpBasesChapter } from "./_chapters/WpBasesChapter"
@@ -81,8 +79,6 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "PC/Bases": PcBasesChapter,
   "PC/Primitivas": PcPrimitivasChapter,
   "PC/Almacén": PcAlmacenChapter,
-  "Gobierno/Bases": GtBasesChapter,
-  "Gobierno/Primitivas": GtPrimitivasChapter,
   "Rooker/Bases": RkBasesChapter,
   "Rooker/Primitivas": RkPrimitivasChapter,
   "Rooker/Nido": RkNidoChapter,

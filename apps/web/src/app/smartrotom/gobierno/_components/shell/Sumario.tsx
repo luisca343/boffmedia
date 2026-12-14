@@ -10,7 +10,6 @@ import { useTramites } from "../../_hooks/useTramites"
 import { areaOf, hrefOf, isCurrent, ITEMS_BY_AREA } from "../../_utils/boletinNav"
 import { bandeja } from "../../_utils/cases"
 import { Icon } from "../boletin"
-import { LegacyTools } from "./LegacyTools"
 
 const pad = (n: number) => String(n).padStart(2, "0")
 
@@ -39,7 +38,6 @@ export function Sumario() {
   const { toActCount } = useTramites()
   const { cases } = useCases()
   const duty = useServicio()
-  const [legacyOpen, setLegacyOpen] = useState(false)
 
   // A caller deep-linking into an area their post does not reach reads «Acceso reservado» beside the Sede list, never beside that area's items.
   const asked = areaOf(pathname)
@@ -70,12 +68,6 @@ export function Sumario() {
           </button>
         )
       })}
-      {rank >= 1 && (
-        <button type="button" className="nv" title={t("legacy")} aria-haspopup="dialog" onClick={() => setLegacyOpen(true)}>
-          <Icon name="ext" />
-          <span className="lb">{t("legacy")}</span>
-        </button>
-      )}
       <div className="foot">
         <div className="kick" style={{ padding: 0 }}>
           {ts("officialClock")}
@@ -87,7 +79,6 @@ export function Sumario() {
           </div>
         )}
       </div>
-      {legacyOpen && <LegacyTools onClose={() => setLegacyOpen(false)} />}
     </nav>
   )
 }

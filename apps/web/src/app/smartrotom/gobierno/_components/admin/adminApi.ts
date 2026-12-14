@@ -7,10 +7,11 @@ import { useApiError } from "@/hooks/useApiError"
 import type { SendNotificationPayload } from "@/services/api/smartrotom/notificationsService"
 import type { NotificationResponseDto } from "@boffmedia/shared"
 import type { RotomApp as SmartRotomApp, RotomUser as SmartRotomUser } from "@boffmedia/shared"
-import { toast } from "../ui"
+import { useShell } from "../shell/ShellContext"
 
 /**
- * Jugadores, Apps de jugador and Notificaciones predate the Gobierno API and still talk
+ * Every write answers through the Boletín shell's one-line flash (`useShell().flash`), so these hooks
+ * only run inside the shell. Jugadores, Apps de jugador and Notificaciones predate the Gobierno API and still talk
  * to the original SmartRotom endpoints directly — there is no /gobierno endpoint for the
  * player/app/notification catalog.
  */
@@ -44,40 +45,43 @@ export const useAdminPlayerApps = (uuid: string | null) =>
   })
 
 export const useAdminAddApp = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin.admin.flash")
+  const { flash } = useShell()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ uuid, id }: { uuid: string; id: number }) =>
       rotomAuthedPOSTOrThrow("/apps/player/add", { id, uuid }),
     onSuccess: (_d, { uuid }) => {
       qc.invalidateQueries({ queryKey: adminKeys.playerApps(uuid) })
-      toast.success(t("apps.appAnadida"))
+      flash(t("appAdded"))
     },
-    onError: (e: unknown) => toast.error(userMessageFrom(e, t("apps.errorAnadir"))),
+    onError: (e: unknown) => flash(userMessageFrom(e, t("appAddFailed"))),
   })
 }
 
 export const useAdminRemoveApp = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin.admin.flash")
+  const { flash } = useShell()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ uuid, id }: { uuid: string; id: number }) =>
       rotomAuthedPOSTOrThrow("/apps/player/remove", { id, uuid }),
     onSuccess: (_d, { uuid }) => {
       qc.invalidateQueries({ queryKey: adminKeys.playerApps(uuid) })
-      toast.info(t("apps.appEliminada"))
+      flash(t("appRemoved"))
     },
-    onError: (e: unknown) => toast.error(userMessageFrom(e, t("apps.errorEliminar"))),
+    onError: (e: unknown) => flash(userMessageFrom(e, t("appRemoveFailed"))),
   })
 }
 
 export const useSendNotification = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin.admin.flash")
+  const { flash } = useShell()
   return useMutation({
     mutationFn: (payload: SendNotificationPayload) =>
       rotomAuthedPOSTOrThrow<NotificationResponseDto>("/notifications/send", payload),
-    onSuccess: () => toast.success(t("notificaciones.notifEnviada")),
-    onError: (e: unknown) => toast.error(userMessageFrom(e, t("notificaciones.errorEnviar"))),
+    onSuccess: () => flash(t("notifSent")),
+    onError: (e: unknown) => flash(userMessageFrom(e, t("notifFailed"))),
   })
 }
 
@@ -89,13 +93,14 @@ export const useSendNotification = () => {
  * JwtAuthGuard + RolesGuard, and the plain helper sends no Bearer.
  */
 export const useAdminTeleport = () => {
-  const t = useTranslations("gobierno")
+  const t = useTranslations("boletin.admin.flash")
+  const { flash } = useShell()
   const apiError = useApiError()
   return useMutation({
     mutationFn: (payload: { uuid: string; stopId: string; reason?: string }) =>
       rotomAuthedPOSTOrThrow<void>("/taxi/admin/teleport", payload),
-    onSuccess: () => toast.success(t("traslado.trasladado")),
-    onError: (e: unknown) => toast.error(apiError(e, t("traslado.errorTrasladar"))),
+    onSuccess: () => flash(t("teleported")),
+    onError: (e: unknown) => flash(apiError(e, t("teleportFailed"))),
   })
 }
 

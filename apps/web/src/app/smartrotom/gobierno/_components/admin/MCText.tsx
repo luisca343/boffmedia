@@ -60,8 +60,8 @@ type Segment = {
 }
 
 // The un-coloured/§r base state is our own ink token, not a Minecraft colour — expressed
-// as the real CSS custom property rather than a hardcoded hex duplicate of gt-ink-800.
-const BASE_COLOR = "rgb(var(--gt-ink-800))"
+// as the Boletín kit ink variable (--i).
+const BASE_COLOR = "var(--i)"
 
 function parse(format: string): Segment[] {
   const out: Segment[] = []
@@ -90,9 +90,9 @@ function parse(format: string): Segment[] {
 }
 
 export function MCText({ format, fallback = "Vista previa" }: { format: string | undefined; fallback?: string }) {
-  if (!format) return <span className="text-gt-ink-400">{fallback}</span>
+  if (!format) return <span className="mut">{fallback}</span>
   return (
-    <span className="font-gt-mono">
+    <span className="mono">
       {parse(format).map((seg, i) => (
         <span
           key={i}

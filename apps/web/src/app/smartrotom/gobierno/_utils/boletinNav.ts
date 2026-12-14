@@ -1,7 +1,6 @@
 import type { IconName } from "../_components/boletin/Icon"
 
-// The three area item lists of the Boletín shell. An item exists only from the slice its screen
-// ships (no dead links); each slice adds its rows and deletes its LEGACY_TOOLS rows.
+// The three area item lists of the Boletín shell. An item exists only when its screen does (no dead links).
 
 export const GOBIERNO_ROOT = "/smartrotom/gobierno"
 
@@ -42,36 +41,19 @@ export const DESPACHO_ITEMS: readonly BoletinNavItem[] = [
   { id: "auditoria", slug: "despacho/auditoria", labelKey: "auditoria", icon: "auditoria" },
 ]
 
-/** Administración's screens ship in the last slice; until then the area has no entry point. */
-export const ADMIN_ITEMS: readonly BoletinNavItem[] = []
+export const ADMIN_ITEMS: readonly BoletinNavItem[] = [
+  { id: "jugadores", slug: "admin/jugadores", labelKey: "jugadores", icon: "jugadores" },
+  { id: "megafonia", slug: "admin/megafonia", labelKey: "megafonia", icon: "megafonia" },
+  { id: "senalizacion", slug: "admin/senalizacion", labelKey: "senal", icon: "senal" },
+  { id: "skins", slug: "admin/skins", labelKey: "skins", icon: "skins" },
+  { id: "rendimiento", slug: "admin/rendimiento", labelKey: "rendimiento", icon: "rendimiento" },
+]
 
 export const ITEMS_BY_AREA: Record<Area, readonly BoletinNavItem[]> = {
   sede: SEDE_ITEMS,
   despacho: DESPACHO_ITEMS,
   administracion: ADMIN_ITEMS,
 }
-
-export type LegacyTool = {
-  /** Route segment of the page that still lives in the (anteriores) group. */
-  slug: string
-  /** Key under `boletin.legacy`. */
-  labelKey: string
-  /** The slice that ships its replacement and deletes this row. */
-  replacedIn: string
-  adminOnly?: boolean
-}
-
-/** «Herramientas anteriores»: what Despacho still needs from the old pages, for rank >= 1. */
-export const LEGACY_TOOLS: readonly LegacyTool[] = [
-  { slug: "admin/jugadores", labelKey: "adminJugadores", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/megafonia", labelKey: "adminMegafonia", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/traslado", labelKey: "adminTraslado", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/notificaciones", labelKey: "adminNotificaciones", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/senalizacion", labelKey: "adminSenalizacion", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/skins", labelKey: "adminSkins", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/apps", labelKey: "adminApps", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/rendimiento", labelKey: "adminRendimiento", replacedIn: "SL10", adminOnly: true },
-]
 
 export const hrefOf = (slug: string): string => (slug ? `${GOBIERNO_ROOT}/${slug}` : GOBIERNO_ROOT)
 

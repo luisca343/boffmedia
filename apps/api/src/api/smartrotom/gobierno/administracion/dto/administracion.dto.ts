@@ -58,7 +58,8 @@ export class CreateNpcSkinDto extends BaseDto {
 
   @ApiPropertyOptional({
     example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
-    description: 'Officer performing the action, for the audit log',
+    deprecated: true,
+    description: 'Deprecated and ignored: the actor is taken from the session',
   })
   @IsOptional()
   @IsUUID()
@@ -81,9 +82,14 @@ export class SendMegafoniaDto extends BaseDto {
   @IsString()
   text: string;
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description: 'Deprecated and ignored: the sender is taken from the session',
+  })
+  @IsOptional()
   @IsUUID()
-  byUuid: string;
+  byUuid?: string;
 }
 
 export class ListMegafoniaQueryDto {
@@ -128,9 +134,14 @@ export class CreateCartelDto extends BaseDto {
   @IsArray()
   destinations?: CartelDestinationDto[];
 
-  @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description: 'Deprecated and ignored: the author is taken from the session',
+  })
+  @IsOptional()
   @IsUUID()
-  createdBy: string;
+  createdBy?: string;
 }
 
 export class UpdateCartelDto extends PartialType(

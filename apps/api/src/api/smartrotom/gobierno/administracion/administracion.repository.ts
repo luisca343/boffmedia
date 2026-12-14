@@ -86,11 +86,11 @@ export class AdministracionRepository {
       .limit(limit);
   }
 
-  async recordMegafonia(data: SendMegafoniaDto): Promise<void> {
+  async recordMegafonia(data: SendMegafoniaDto, byUuid: string): Promise<void> {
     await this.db.insert(gobiernoMegafonia).values({
       speaker: data.speaker,
       text: data.text,
-      byUuid: data.byUuid,
+      byUuid,
     });
   }
 
@@ -113,12 +113,15 @@ export class AdministracionRepository {
     return rows[0] ?? null;
   }
 
-  async createCartel(data: CreateCartelDto): Promise<GobiernoCartel> {
+  async createCartel(
+    data: CreateCartelDto,
+    createdBy: string,
+  ): Promise<GobiernoCartel> {
     const result = await this.db.insert(gobiernoCarteles).values({
       name: data.name,
       highway: data.highway,
       destinations: data.destinations,
-      createdByUuid: data.createdBy,
+      createdByUuid: createdBy,
     });
     return (await this.findCartel(result[0].insertId)) as GobiernoCartel;
   }

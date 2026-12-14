@@ -32,7 +32,7 @@ export const sideLink = cn(
 // app's layout — the same classes, so a primitive looks here exactly as it does in
 // the app. `sr` is deliberately a no-op: the chrome has no scope root, it's global.
 export type AppKey =
-  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "tx" | "ms" | "ar" | "ft" | "pc" | "gt" | "rk" | "wp" | "ps"
+  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "tx" | "ms" | "ar" | "ft" | "pc" | "rk" | "wp" | "ps"
 
 // The scope CLASS is what makes an app's tokens resolve: `ca`/`nt` are CSS-var
 // backed and their vars are declared on `.ca-app`/`.nt-app` base layers, so
@@ -51,7 +51,6 @@ const SCOPE_VARS: Record<AppKey, string> = {
   ar: "ar-app",
   ft: "ft-app",
   pc: "pc-app",
-  gt: "gt-app",
   rk: "rk-app",
   wp: "wp-app",
   ps: "ps-app",
@@ -79,9 +78,6 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   ft: "font-ft text-ft-ink antialiased",
   // The PC's canvas is the slate void the glass panels float on.
   pc: "pc-canvas font-pc text-pc-fg antialiased",
-  // The Gobierno's canvas is warm paper: `gt-paper` lays the grain and the engraved
-  // guilloché over it, the way an official document is printed on stock, not on white.
-  gt: "gt-paper bg-gt-paper-bg font-gt text-gt-ink-800 antialiased",
   // Rooker's canvas is the timeline itself. With no `data-theme` it paints Tenue, the
   // default of its three.
   rk: "bg-rk-bg font-rk text-rk-fg antialiased",

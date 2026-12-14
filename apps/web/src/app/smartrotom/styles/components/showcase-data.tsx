@@ -66,10 +66,6 @@ const PRIM_EXTRAS: Partial<Record<AppKey, SecMeta[]>> = {
   ],
   tx: [{ id: "tx-cifras", label: "Cifras" }],
   ft: [{ id: "ft-avatares", label: "Avatares y cifras" }],
-  gt: [
-    { id: "gt-datos", label: "Datos" },
-    { id: "gt-identidad", label: "Sello, avatares e iconos" },
-  ],
   rk: [
     { id: "rk-identidad", label: "Identidad" },
     { id: "rk-cabeceras", label: "Cabeceras" },
@@ -390,23 +386,6 @@ export const CHAPTERS: Chapter[] = [
       { id: "pc-tipos", label: "Tipos" },
     ],
   },
-  // ── Gobierno de Teras · gt-* ───────────────────────────────────────────────
-  {
-    name: "Bases",
-    dom: "Gobierno",
-    app: "gt",
-    sections: [
-      { id: "gt-color", label: "Color" },
-      { id: "gt-tipografia", label: "Tipografía" },
-      { id: "gt-geometria", label: "Geometría" },
-    ],
-  },
-  {
-    name: "Primitivas",
-    dom: "Gobierno",
-    app: "gt",
-    sections: primSections("gt"),
-  },
   // ── Rooker · rk-* ──────────────────────────────────────────────────────────
   {
     name: "Bases",
@@ -497,7 +476,6 @@ export const DOMAIN_ORDER = [
   "Misiones",
   "Furret Today",
   "PC",
-  "Gobierno",
   "Rooker",
   "Wigglypop",
   "Pasaporte",
@@ -559,7 +537,6 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
   ar: { avisos: "las pantallas usan párrafos role=alert, sin componente propio" },
   ft: { progreso: "ReadingProgress dibuja su barra con un div propio" },
   pc: {},
-  gt: { progreso: "las barras son divs con width en % dentro de cada pantalla" },
   rk: { paneles: "RightRail usa un Box local con rounded-rk y bg-rk-card" },
   wp: {},
   ps: {
@@ -643,7 +620,6 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   Misiones: { ns: "ms-*", note: "Taberna · pergamino y cera, oscuro" },
   "Furret Today": { ns: "ft-*", note: "Revista pop · papel de periódico, claro" },
   PC: { ns: "pc-*", note: "Consola de almacenamiento · pizarra y cristal, oscuro" },
-  Gobierno: { ns: "gt-*", note: "Institución cívica · papel y sello grabado, claro" },
   Rooker: { ns: "rk-*", note: "El nido social · tres lienzos, seis acentos" },
   Wigglypop: { ns: "wp-*", note: "Mercado burbuja · rosa globo y verde azulado dinero, claro" },
   Pasaporte: { ns: "ps-*", note: "Documento de estado · lienzo fijo: azul noche y papel crema en una raíz" },

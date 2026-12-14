@@ -7,6 +7,7 @@ import { useBoffSession } from "@/services/useBoffSession"
 import { useGobOnline } from "../../_hooks/useGobOnline"
 import { Button, Flash, OfflineBanner, Skeleton, Stamp } from "../boletin"
 import { Masthead } from "./Masthead"
+import { Palette, usePaletteHotkey } from "./Palette"
 import { ShellProvider, type ShellApi } from "./ShellContext"
 import { Sumario } from "./Sumario"
 
@@ -52,14 +53,18 @@ function SignedOut() {
   )
 }
 
-/** Masthead, Sumario, the page, and the two hosts every screen shares: result flash and dialog. */
+/** Masthead, Sumario, the page, the search palette, and the two hosts every screen shares: result flash and dialog. */
 function Shell({ children }: { children: ReactNode }) {
   const t = useTranslations("boletin.shell")
   const { offline, retry } = useGobOnline()
   const [flash, setFlash] = useState<string | null>(null)
   const [dialog, setDialog] = useState<((close: () => void) => ReactNode) | null>(null)
 
+  const [searching, setSearching] = useState(false)
+
   const closeDialog = useCallback(() => setDialog(null), [])
+  const closeSearch = useCallback(() => setSearching(false), [])
+  usePaletteHotkey(useCallback(() => setSearching((open) => !open), []))
   const api = useMemo<ShellApi>(
     () => ({
       flash: setFlash,
@@ -78,7 +83,7 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {t("skipToContent")}
       </a>
-      <Masthead />
+      <Masthead onSearch={() => setSearching(true)} />
       <div className="rule2" />
       {offline && <OfflineBanner onRetry={retry} />}
       <div className="body">
@@ -88,6 +93,7 @@ function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
       {dialog?.(closeDialog)}
+      <Palette open={searching} onClose={closeSearch} />
       {flash && <Flash message={flash} onClose={() => setFlash(null)} />}
     </ShellProvider>
   )

@@ -7,15 +7,15 @@ import { useBoffSession } from "@/services/useBoffSession"
 import { intlLocale } from "@boffmedia/ui/locale"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { ADMIN_ITEMS, areaHref, areaOf, type Area } from "../../_utils/boletinNav"
-import { Head } from "../boletin"
+import { Head, Icon } from "../boletin"
 import { BellPanel } from "./BellPanel"
 
 /**
- * Seal, title, edition line, the area switch and the person. There is no search button: the
- * search palette ships in the last slice (owner Qd1), and a control with no action is not drawn.
- * The bell opens the Boletín notices panel (the legacy pages keep their own header and bell).
+ * Seal, title, edition line, the area switch, the search button and the person. The search button
+ * opens the palette the shell hosts (Ctrl K and F10 do the same). The bell opens the Boletín
+ * notices panel.
  */
-export function Masthead() {
+export function Masthead({ onSearch }: { onSearch: () => void }) {
   const t = useTranslations("boletin.shell")
   const ta = useTranslations("boletin.areas")
   const tr = useTranslations("boletin.ranks")
@@ -60,6 +60,13 @@ export function Masthead() {
       ) : (
         <span className="right" />
       )}
+      <button type="button" className="srch" onClick={onSearch} aria-label={t("search")} aria-haspopup="dialog">
+        <Icon name="search" />
+        <span className="tx gb-grow">{t("search")}</span>
+        <span className="kb mono" style={{ fontSize: 11 }} aria-hidden="true">
+          Ctrl K
+        </span>
+      </button>
       <BellPanel />
       <div className="me">
         <Head name={username} size={32} />
