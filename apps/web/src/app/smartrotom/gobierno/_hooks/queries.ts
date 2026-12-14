@@ -1,6 +1,6 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import { userMessageFrom } from "@/services/boffAPI"
@@ -79,6 +79,8 @@ export const gobKeys = {
   historial: (q?: Query) => ["gob", "historial", q ?? {}] as const,
   parcelaHistorial: (regionId: string) => ["gob", "parcela-historial", regionId] as const,
   subastas: (q?: Query) => ["gob", "subastas", q ?? {}] as const,
+  /** Under ["gob","subastas"], so every auction mutation refetches the detail with the list. */
+  subasta: (id: number) => ["gob", "subastas", "detail", id] as const,
   denuncias: (q?: Query) => ["gob", "denuncias", q ?? {}] as const,
   buscados: (q?: Query) => ["gob", "buscados", q ?? {}] as const,
   avisos: (q?: Query) => ["gob", "avisos", q ?? {}] as const,
@@ -153,6 +155,36 @@ export const useSubastas = (q?: Query) =>
     queryKey: gobKeys.subastas(q),
     queryFn: () => GobiernoService.subastas(q).then((d) => mapPaged(d, normalizeSubasta)) as Promise<Paged<Subasta>>,
   })
+
+/** One auction with its last 20 bids (the list endpoint carries none). */
+export const useSubasta = (id: number | null, enabled = true) =>
+  useQuery({
+    queryKey: gobKeys.subasta(id ?? 0),
+    enabled: enabled && id != null,
+    queryFn: () => GobiernoService.subasta(id as number).then(normalizeSubasta) as Promise<Subasta>,
+  })
+
+/**
+ * Who is on each auction's bid history (last 20 bids), for the auctions that have bids. The list
+ * endpoint carries no bids, so «Con pujas tuyas» and the player's position need one detail read per
+ * auction with bids; they share the detail cache, so opening one costs nothing more.
+ */
+export function useSubastaBidders(items: readonly Subasta[]) {
+  const withBids = items.filter((s) => s.bids > 0)
+  const results = useQueries({
+    queries: withBids.map((s) => ({
+      queryKey: gobKeys.subasta(s.id),
+      queryFn: () => GobiernoService.subasta(s.id).then(normalizeSubasta) as Promise<Subasta>,
+      staleTime: 30_000,
+    })),
+  })
+  const bidders = new Map<number, string[]>()
+  withBids.forEach((s, i) => {
+    const bids = results[i]?.data?.recentBids ?? []
+    bidders.set(s.id, bids.map((b) => b.bidder.uuid))
+  })
+  return { bidders, isLoading: results.some((r) => r.isLoading) }
+}
 
 export const useDenuncias = (q?: Query) =>
   useQuery({
@@ -498,30 +530,44 @@ export const useResolveAviso = () =>
     { keys: [["gob", "buscados"], ["gob", "avisos"]], scope: "officer" },
   )
 
-export const useCreateSubasta = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<unknown, Subasta>((b) => GobiernoService.createSubasta(b).then(normalizeSubasta), {
+/** An Inspector convokes an auction on a vacant or seized plot. No money moves; the dialog confirms with its own flash. */
+export const useCreateSubasta = () =>
+  useGobMutation<unknown, Subasta>((b) => GobiernoService.createSubasta(withoutActor(b)).then(normalizeSubasta), {
     keys: [["gob", "subastas"], ["gob", "parcelas"]],
-    success: (s) => t("toast.subastaAbierta", { code: s.code }),
+    scope: "officer",
   })
-}
 
-export const usePuja = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<{ id: number; uuid: string; amount: number }, Subasta>(
+/**
+ * A citizen bids. The server checks the minimum, the closing time and that the balance covers it
+ * right now, and holds nothing: the money moves only when the auction closes. `scope: "citizen"`
+ * refetches `me` so the balance in the next dialog is current. The caller's flash is the confirmation.
+ */
+export const usePuja = () =>
+  useGobMutation<{ id: number; uuid: string; amount: number }, Subasta>(
     ({ id, ...b }) => GobiernoService.puja(id, b).then(normalizeSubasta),
-    { keys: [["gob", "subastas"]], success: (s) => t("toast.pujaRegistrada", { code: s.code }) },
+    { keys: [["gob", "subastas"]], scope: "citizen" },
   )
-}
 
-export const useCloseSubasta = () => {
-  const t = useTranslations("gobierno")
-  return useGobMutation<number, Subasta>((id) => GobiernoService.closeSubasta(id).then(normalizeSubasta), {
+/**
+ * «Cerrar ahora y cobrar»: the server pings the game first (503 «El juego no responde» leaves the
+ * auction live), then settles. This is the only path that charges, and it is the server's.
+ */
+export const useCloseSubasta = () =>
+  useGobMutation<number, Subasta>((id) => GobiernoService.closeSubasta(id).then(normalizeSubasta), {
     keys: [["gob", "subastas"], ["gob", "parcelas"]],
     money: true,
-    success: (s) => t("toast.subastaAdjudicada", { code: s.code }),
+    scope: "officer",
   })
-}
+
+/** Extend a live auction by 1, 3 or 7 days, or cancel it with a written reason. Nobody is charged by either. */
+export const useUpdateSubasta = () =>
+  useGobMutation<{ id: number; extendDays: number } | { id: number; cancelReason: string }, Subasta>(
+    (args) =>
+      GobiernoService.updateSubasta(args.id, "extendDays" in args ? { extendDays: args.extendDays } : { status: "cancelled", cancelReason: args.cancelReason }).then(
+        normalizeSubasta,
+      ),
+    { keys: [["gob", "subastas"], ["gob", "parcelas"]], scope: "officer" },
+  )
 
 export const useResolveApelacion = () => {
   const t = useTranslations("gobierno")

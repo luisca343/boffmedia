@@ -2,7 +2,10 @@ import { HttpException, Injectable } from '@nestjs/common';
 import { AxiosResponse } from 'axios';
 import { wingullHttp } from '@/api/_utils/http/wingull-http';
 import { Weather } from '../entities/weather.entity';
-import { IWingullWorldRepository } from './interfaces/wingull-world.repository.interface';
+import {
+  IWingullWorldRepository,
+  PlotOwnerKind,
+} from './interfaces/wingull-world.repository.interface';
 import { Performance } from '../entities/performance.entity';
 import { Region } from '../entities/region.entity';
 import { SuccessResponse } from '@api/_utils/entities/common-response.entity';
@@ -114,6 +117,54 @@ export class WingullWorldRepository implements IWingullWorldRepository {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`NPCs update failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Tells the game server who owns a plot (`ownerUuid` null clears it). The server answers
+   * `{changed}`: false when the owner was already that one, so the call is safe to repeat. A 404
+   * (unknown region) or 503 (its store is unavailable) rejects as an axios error; the caller
+   * decides what that means for the sale.
+   */
+  async setPlotOwnerInAPI(
+    regionId: string,
+    ownerUuid: string | null,
+    kind: PlotOwnerKind,
+    price: number,
+  ): Promise<{ changed: boolean }> {
+    if (!this.WINGULL_API_BASE_URL) {
+      throw new Error('WINGULL_API environment variable is not configured');
+    }
+    try {
+      const response: AxiosResponse = await wingullHttp.post(
+        `${this.WINGULL_API_BASE_URL}/plotOwner`,
+        { regionId, ownerUuid, kind, price },
+        {
+          timeout: this.DEFAULT_TIMEOUT,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+      const body = response.data?.data ?? response.data;
+      return { changed: body?.changed === true };
+    } catch (error: any) {
+      this.logger.error('Failed to set the plot owner:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Plot owner update failed: ${error.message}`);
+    }
+  }
+
+  /** Resolves when the game server answers GET /ping; rejects when it does not. */
+  async pingAPI(): Promise<void> {
+    if (!this.WINGULL_API_BASE_URL) {
+      throw new Error('WINGULL_API environment variable is not configured');
+    }
+    try {
+      await wingullHttp.get(`${this.WINGULL_API_BASE_URL}/ping`, {
+        timeout: 3000,
+      });
+    } catch (error: any) {
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Game server did not answer: ${error.message}`);
     }
   }
 

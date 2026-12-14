@@ -188,6 +188,13 @@ export class GobiernoSubastaEntity {
     description: 'Most recent bids for this auction (last 20)',
   })
   recentBids?: GobiernoPujaEntity[];
+
+  @ApiPropertyOptional({
+    enum: ['done', 'pending'],
+    description:
+      "Only on the officer's early close: 'done' when the game took the new owner, 'pending' when it did not and the mod's periodic reconcile will apply it within minutes",
+  })
+  handover?: 'done' | 'pending';
 }
 
 export class GobiernoSubastaListEntity {
@@ -202,4 +209,34 @@ export class GobiernoSubastaListEntity {
 
   @ApiProperty({ example: 20 })
   pageSize: number;
+}
+
+export class SettleSubastaEntity {
+  @ApiProperty({ enum: ['closed', 'cancelled'], example: 'closed' })
+  status: 'closed' | 'cancelled';
+
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    nullable: true,
+    type: String,
+    description: 'The winner; null when nobody was charged',
+  })
+  winnerUuid: string | null;
+
+  @ApiProperty({ example: 'pueblo_mizu__parcela_1' })
+  regionId: string;
+
+  @ApiProperty({ example: 21000, description: 'What the winner was charged' })
+  amount: number;
+
+  @ApiProperty({
+    description:
+      'The game server should make winnerUuid the owner of regionId now',
+  })
+  transfer: boolean;
+
+  @ApiProperty({
+    description: 'This call only reported a settlement made earlier',
+  })
+  alreadySettled: boolean;
 }

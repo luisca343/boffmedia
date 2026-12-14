@@ -133,6 +133,9 @@ const CITIZEN_WRITES = new Set([
   'JusticiaController.createApelacion',
   'HaciendaController.payMulta',
   'UrbanismoController.placeBid',
+  // The game server's closer (server token) or an Inspector+: the service checks which, there is no
+  // rank decorator because the server carries no rank.
+  'UrbanismoController.settleSubasta',
   'EventosController.voteObra',
   // A citizen's vote: any signed-in identity; the voter is the session, never a body value.
   'ConsultasController.vote',

@@ -11,6 +11,7 @@ import { PlayerPosition } from './entities/player-position.entity';
 import { TeleportOutcome } from './entities/teleport-outcome.entity';
 import { PokemonW } from './entities/pokemon-w.entity';
 import { PlayerStats } from './entities/player-stats.entity';
+import { PlotOwnerKind } from './repositories/interfaces/wingull-world.repository.interface';
 import { Logger } from 'nestjs-pino';
 
 @Injectable()
@@ -327,6 +328,38 @@ export class WingullFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to get weather data: ${error.message}`);
+    }
+  }
+
+  /** Sets (or with null clears) the in-game owner of a plot. `changed` is false when it already was. */
+  async setPlotOwner(
+    regionId: string,
+    ownerUuid: string | null,
+    kind: PlotOwnerKind,
+    price: number,
+  ): Promise<{ changed: boolean }> {
+    try {
+      return await this.wingullWorldService.setPlotOwner(
+        regionId,
+        ownerUuid,
+        kind,
+        price,
+      );
+    } catch (error: any) {
+      this.logger.error(`Error setting the owner of ${regionId}:`, error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to set the plot owner: ${error.message}`);
+    }
+  }
+
+  /** Resolves when the game server answers; throws when it does not. */
+  async ping(): Promise<void> {
+    try {
+      await this.wingullWorldService.ping();
+    } catch (error: any) {
+      this.logger.error('The game server did not answer the ping:', error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Game server did not answer: ${error.message}`);
     }
   }
 

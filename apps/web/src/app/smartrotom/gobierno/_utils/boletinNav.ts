@@ -23,6 +23,7 @@ export const SEDE_ITEMS: readonly BoletinNavItem[] = [
   { id: "tramites", slug: "tramites", labelKey: "tramites", icon: "tramites", badge: "tramites" },
   { id: "tablon", slug: "tablon", labelKey: "tablon", icon: "tablon" },
   { id: "sebusca", slug: "se-busca", labelKey: "sebusca", icon: "sebusca" },
+  { id: "subastas", slug: "subastas", labelKey: "subastas", icon: "subastas" },
   { id: "eventos", slug: "eventos", labelKey: "eventos", icon: "eventos" },
   { id: "consultas", slug: "consultas", labelKey: "consultas", icon: "consultas" },
   { id: "normativa", slug: "normativa", labelKey: "normativa", icon: "normativa" },
@@ -55,7 +56,6 @@ export type LegacyTool = {
 
 /** «Herramientas anteriores»: what Despacho still needs from the old pages, for rank >= 1. */
 export const LEGACY_TOOLS: readonly LegacyTool[] = [
-  { slug: "subastas", labelKey: "subastas", replacedIn: "SL6" },
   { slug: "mapa", labelKey: "mapa", replacedIn: "SL7" },
   { slug: "parcelas", labelKey: "parcelas", replacedIn: "SL7" },
   { slug: "zonas", labelKey: "zonas", replacedIn: "SL7" },

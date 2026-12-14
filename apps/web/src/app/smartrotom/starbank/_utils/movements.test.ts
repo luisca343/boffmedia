@@ -82,6 +82,8 @@ describe("relatedLink", () => {
     expect(relatedLink("Pago de multa MUL-AB12: exceso de velocidad")).toMatchObject({ kind: "fine", code: "MUL-AB12" })
     expect(relatedLink("Devolución de multa MUL-AB12 (apelación APE-9 estimada)")).toMatchObject({ kind: "fineRefund", code: "MUL-AB12" })
     expect(relatedLink("Subasta SUB-7Q — parcela Pueblo #4")).toMatchObject({ kind: "auction", code: "SUB-7Q" })
+    expect(relatedLink("Subasta S-0008 · 21.000 ₽")).toEqual({ kind: "auction", code: "S-0008", href: "/smartrotom/gobierno/subastas?id=8" })
+    expect(relatedLink("Subasta S-0008 — parcela pueblo #3")).toMatchObject({ kind: "auction", code: "S-0008", href: "/smartrotom/gobierno/subastas?id=8" })
   })
 
   it("resolves nothing for plain concepts and never for taxi", () => {

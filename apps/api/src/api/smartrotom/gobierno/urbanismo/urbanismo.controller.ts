@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   ParseIntPipe,
@@ -53,6 +54,7 @@ import {
   GobiernoParcelaHistorialListEntity,
   GobiernoSubastaEntity,
   GobiernoSubastaListEntity,
+  SettleSubastaEntity,
 } from './entities/urbanismo.entity';
 
 @ApiTags('SmartRotom | Gobierno | Urbanismo')
@@ -348,5 +350,28 @@ export class UrbanismoController {
     @CurrentMcUuid() officer: string,
   ): Promise<GobiernoSubastaEntity> {
     return this.urbanismoService.closeSubasta(id, officer, dto.actorUuid);
+  }
+
+  // Called by the game server's closer with its server token (or by an Inspector+). A repeat
+  // never charges twice: it returns the stored result with alreadySettled set.
+  @Post('subastas/:id/settle')
+  @Public()
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Settle a due subasta: charge the winner once and report the result',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: SettleSubastaEntity })
+  @HttpCode(HttpStatus.OK)
+  async settleSubasta(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request & { user?: { roles?: string[] } },
+  ): Promise<SettleSubastaEntity> {
+    return this.urbanismoService.settleSubasta(id, {
+      ...resolveActor(req),
+      roles: req.user?.roles,
+    });
   }
 }

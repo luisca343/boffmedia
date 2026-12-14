@@ -35,7 +35,6 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { slug: "parcelas", labelKey: "nav.parcelas", icon: "mapPin" },
       { slug: "zonas", labelKey: "nav.zonas", icon: "layers" },
-      { slug: "subastas", labelKey: "nav.subastas", icon: "gavel" },
       { slug: "historial", labelKey: "nav.historial", icon: "history" },
     ],
   },

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import { userMessageFrom } from "@/services/boffAPI"
@@ -15,6 +14,7 @@ import {
   useCancelMulta,
   useCaptureBuscado,
   useCloseExpediente,
+  useCloseSubasta,
   useCreateBuscado,
   useCreateExpediente,
   useCreateMulta,
@@ -25,13 +25,15 @@ import {
   useRemindMulta,
   useReviewDenuncia,
   useTesoreria,
+  useUpdateSubasta,
   useWithdrawBuscado,
 } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
-import type { Apelacion, Aviso, Buscado, Case, Ciudadano, Denuncia, Multa, Paged } from "../../_types"
-import { hrefOf } from "../../_utils/boletinNav"
+import type { Apelacion, Aviso, Buscado, Case, Ciudadano, Denuncia, Multa, Paged, Subasta } from "../../_types"
 import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
 import { gate, type Lock } from "../../_utils/locks"
+import { townName } from "../../_utils/format"
+import { EXTEND_DAYS, MIN_CANCEL_REASON, auctionRef, endsAtMs, extendedEnd, outcomeOf } from "../../_utils/subastas"
 import { AreaField, Dialog, InfoField, MoneyField, WrittenNoteDialog, PersonField, SegField, SelectField, TextField, type ButtonTone } from "../boletin"
 import { useLockText, useShell } from "../shell/ShellContext"
 
@@ -72,14 +74,13 @@ function parseAmount(raw: string): number | null {
  * SL1: denuncias are reviewed, resolved, archived, fined or escalated; fines are voided only while
  * unpaid (a paid fine is refunded only by an upheld appeal); appeals are decided; expedientes take
  * diligencias and close; sightings are confirmed or discarded; a wanted order is captured (the
- * officer picks who is paid) or withdrawn by an Inspector. Auctions still live in the previous
- * tool, so their one action is a link there until their own slice.
+ * officer picks who is paid) or withdrawn by an Inspector. A live auction is closed and charged
+ * (the server settles it), extended by 1, 3 or 7 days, or cancelled with a reason.
  */
 export function useCaseActions(c: Case, cases: readonly Case[]): { actions: CaseAction[]; note: string | null } {
   const t = useTranslations("boletin.despacho.caso")
   const tf = useTranslations("boletin.despacho.flash")
   const format = useFormatter()
-  const router = useRouter()
   const shell = useShell()
   const { me, uuid } = useGobMe()
   const review = useReviewDenuncia()
@@ -173,7 +174,11 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
       actions.push(make("uphold", t("actions.uphold"), lockFor("apelacion", { state }), () => {}))
     }
   } else if (c.kind === "subasta") {
-    actions.push(make("auctions", t("actions.openAuctions"), lockFor("subasta", { money: false }), () => router.push(hrefOf("subastas")), "pri"))
+    const a = c.raw as Subasta
+    actions.push(make("closeAuction", t("actions.closeAuction"), lockFor("subasta"), () => shell.openDialog((close) => <CloseAuctionDialog subasta={a} onClose={close} />), "pri"))
+    const ended = endsAtMs(a) <= Date.now() ? t("locks.auctionEnded") : null
+    actions.push(make("extendAuction", t("actions.extendAuction"), lockFor("subasta", { state: ended }), () => shell.openDialog((close) => <ExtendAuctionDialog subasta={a} onClose={close} />)))
+    actions.push(make("cancelAuction", t("actions.cancelAuction"), lockFor("subasta", { state: ended }), () => shell.openDialog((close) => <CancelAuctionDialog subasta={a} onClose={close} />), "dan"))
   } else if (c.kind === "buscado") {
     const b = c.raw as Buscado
     // The person an order names never acts on their own order, even when they are an officer (the server refuses too).
@@ -829,6 +834,179 @@ function WithdrawOrderDialog({ buscado, onClose }: { buscado: Buscado; onClose: 
         onChange={(v) => {
           setReason(v)
           if (fieldError && v.trim().length >= MIN_WITHDRAW_REASON) setFieldError(null)
+        }}
+      />
+    </Dialog>
+  )
+}
+
+// ─── Auctions ─────────────────────────────────────────────────────────────────
+
+/**
+ * «Cerrar ahora y cobrar»: shows who leads and what will be charged before anything is. The charge
+ * and the plot transfer are the server's: it pings the game first, so when the game does not answer
+ * the server refuses with «El juego no responde» and the auction stays live; that sentence shows
+ * in the dialog, which stays open. The dialog never computes an amount.
+ */
+function CloseAuctionDialog({ subasta, onClose }: { subasta: Subasta; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.auctionClose")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+  const close = useCloseSubasta()
+  const lock = gate(me, "subasta", { offline: shell.offline, money: true })
+  const [error, setError] = useState<string | null>(null)
+  const money = (n: number) => `${format.number(n)} ₽`
+  const sale = subasta.bidder != null
+  const code = auctionRef(subasta.id)
+
+  const submit = async () => {
+    setError(null)
+    if (lock.off) return
+    try {
+      const done = await close.mutateAsync(subasta.id)
+      const outcome = outcomeOf(done)
+      shell.flash(
+        outcome === "sold" && done.bidder
+          ? tf(done.handover === "pending" ? "auctionSoldPending" : "auctionSold", { code, name: done.bidder.username, amount: money(done.currentBid) })
+          : outcome === "unsold"
+            ? tf("auctionUnsold", { code })
+            : outcome === "empty"
+              ? tf("auctionEmpty", { code })
+              : tf("auctionClosed", { code }),
+      )
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code })}
+      title={t("title")}
+      intro={sale ? t("introSale") : t("introEmpty")}
+      okLabel={sale ? t("ok", { amount: money(subasta.currentBid) }) : t("okEmpty")}
+      okTone="dan"
+      okDisabled={lock.off}
+      okNote={lockText(lock)}
+      busy={close.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("plot")}>{`${townName(subasta.town)} #${subasta.number}`}</InfoField>
+      <InfoField label={t("leader")}>{subasta.bidder ? subasta.bidder.username : t("none")}</InfoField>
+      <InfoField label={t("amount")}>{sale ? money(subasta.currentBid) : "—"}</InfoField>
+    </Dialog>
+  )
+}
+
+/** «Ampliar»: 1, 3 or 7 days from the later of the closing time and now (the server's rule); the leader is told. */
+function ExtendAuctionDialog({ subasta, onClose }: { subasta: Subasta; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.auctionExtend")
+  const tf = useTranslations("boletin.despacho.flash")
+  const format = useFormatter()
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+  const update = useUpdateSubasta()
+  const lock = gate(me, "subasta", { offline: shell.offline, money: true })
+  const [days, setDays] = useState(String(EXTEND_DAYS[0]))
+  const [error, setError] = useState<string | null>(null)
+  const when = (ms: number) => format.dateTime(new Date(ms), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+  const code = auctionRef(subasta.id)
+
+  const submit = async () => {
+    setError(null)
+    if (lock.off) return
+    try {
+      await update.mutateAsync({ id: subasta.id, extendDays: Number(days) })
+      shell.flash(tf("auctionExtended", { code, days: Number(days) }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code })}
+      title={t("title")}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      okDisabled={lock.off}
+      okNote={lockText(lock)}
+      busy={update.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("plot")}>{`${townName(subasta.town)} #${subasta.number}`}</InfoField>
+      <InfoField label={t("current")}>{when(endsAtMs(subasta))}</InfoField>
+      <SegField label={t("days")} value={days} onChange={setDays} options={EXTEND_DAYS.map((d) => ({ value: String(d), label: t("option", { days: d }) }))} />
+      <InfoField label={t("next")}>{when(extendedEnd(endsAtMs(subasta), Date.now(), Number(days)))}</InfoField>
+    </Dialog>
+  )
+}
+
+/** «Cancelar»: voids the bids with a written reason the leader reads. Nobody is charged; the plot is vacant again. */
+function CancelAuctionDialog({ subasta, onClose }: { subasta: Subasta; onClose: () => void }) {
+  const t = useTranslations("boletin.despacho.dialogs.auctionCancel")
+  const ts = useTranslations("boletin.despacho.dialogs")
+  const tf = useTranslations("boletin.despacho.flash")
+  const lockText = useLockText()
+  const shell = useShell()
+  const { me } = useGobMe()
+  const update = useUpdateSubasta()
+  const lock = gate(me, "subasta", { offline: shell.offline, money: true })
+  const [reason, setReason] = useState("")
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const code = auctionRef(subasta.id)
+
+  const submit = async () => {
+    setError(null)
+    if (lock.off) return
+    if (reason.trim().length < MIN_CANCEL_REASON) {
+      setFieldError(ts("short", { min: MIN_CANCEL_REASON }))
+      return
+    }
+    setFieldError(null)
+    try {
+      await update.mutateAsync({ id: subasta.id, cancelReason: reason.trim() })
+      shell.flash(tf("auctionCancelled", { code }))
+      onClose()
+    } catch (e) {
+      setError(userMessageFrom(e, t("failed")))
+    }
+  }
+
+  return (
+    <Dialog
+      kicker={t("kicker", { code })}
+      title={t("title")}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      okTone="dan"
+      okDisabled={lock.off}
+      okNote={lockText(lock)}
+      busy={update.isPending}
+      blockError={error}
+      onOk={() => void submit()}
+      onClose={onClose}
+    >
+      <InfoField label={t("plot")}>{`${townName(subasta.town)} #${subasta.number}`}</InfoField>
+      <InfoField label={t("leader")}>{subasta.bidder ? subasta.bidder.username : t("none")}</InfoField>
+      <AreaField
+        label={t("label")}
+        value={reason}
+        error={fieldError}
+        onChange={(v) => {
+          setReason(v)
+          if (fieldError && v.trim().length >= MIN_CANCEL_REASON) setFieldError(null)
         }}
       />
     </Dialog>

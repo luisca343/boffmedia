@@ -1,7 +1,9 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ActorContext, assertActsAsSelfStrict } from '@api/_utils/auth/actor';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
@@ -9,13 +11,25 @@ import { Logger } from 'nestjs-pino';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
-import { GOB_RULES, officerOf } from '../_shared/ranks';
+import {
+  GOB_NEEDS,
+  GOB_RULES,
+  officerOf,
+  rankOf,
+  rankWhy,
+} from '../_shared/ranks';
+import { GobiernoNoticesService } from '../_shared/gobierno-notices.service';
 import { TreasuryService } from '../_shared/treasury.service';
-import { TransactionType } from '../../starbank/enums/transaction-type.enum';
+import { GobiernoSubasta } from '@/_db/schema/SmartRotomGobierno';
 import { toPersonRef } from '../_shared/entities/person-ref.entity';
 import { generateGobCode } from '../_shared/code.util';
 import { resolvePageSize } from '../_shared/dto/paged-query.dto';
 import { UrbanismoRepository } from './urbanismo.repository';
+import {
+  SETTLE_SYSTEM_ACTOR,
+  SubastaSettlementService,
+  subastaRef,
+} from './services/subasta-settlement.service';
 import {
   CreateZonaDto,
   UpdateZonaDto,
@@ -37,6 +51,7 @@ import {
   GobiernoParcelaHistorialListEntity,
   GobiernoSubastaEntity,
   GobiernoSubastaListEntity,
+  SettleSubastaEntity,
 } from './entities/urbanismo.entity';
 
 type Plot = {
@@ -73,6 +88,8 @@ export class UrbanismoService {
     private readonly peopleRepository: PeopleRepository,
     private readonly auditoriaService: AuditoriaService,
     private readonly treasuryService: TreasuryService,
+    private readonly settlement: SubastaSettlementService,
+    private readonly noticesService: GobiernoNoticesService,
   ) {}
 
   // ==================== ZONAS ====================
@@ -463,6 +480,42 @@ export class UrbanismoService {
     officerUuid: string,
   ): Promise<GobiernoSubastaEntity> {
     const creator = officerOf(officerUuid, dto.createdBy);
+
+    // Only a vacant or seized plot goes to auction, and never one that already is.
+    if (await this.urbanismoRepository.findLiveSubastaByRegion(dto.regionId)) {
+      throw new BadRequestException({
+        message: `Plot ${dto.regionId} already has a live auction`,
+        userMessage: 'Esta parcela ya está en subasta.',
+      });
+    }
+    const meta = await this.urbanismoRepository.findParcelaByRegion(
+      dto.regionId,
+    );
+    let plotStatus = meta?.status;
+    if (!plotStatus) {
+      const plot = (await this.getPlots()).find(
+        (p) => p.regionId === dto.regionId,
+      );
+      if (!plot) {
+        throw new BadRequestException(
+          `No ownable region matches ${dto.regionId}`,
+        );
+      }
+      plotStatus = plot.ownerUuid ? 'ocupada' : 'vacante';
+    }
+    if (plotStatus === 'subasta') {
+      throw new BadRequestException({
+        message: `Plot ${dto.regionId} is already in auction`,
+        userMessage: 'Esta parcela ya está en subasta.',
+      });
+    }
+    if (plotStatus !== 'vacante' && plotStatus !== 'embargada') {
+      throw new BadRequestException({
+        message: `Plot ${dto.regionId} is ${plotStatus}, not vacante or embargada`,
+        userMessage: 'Solo se pueden subastar parcelas vacantes o embargadas.',
+      });
+    }
+
     const code = generateGobCode('SUB');
     const subasta = await this.urbanismoRepository.createSubasta({
       ...dto,
@@ -470,6 +523,12 @@ export class UrbanismoService {
       // the column is `created_by_uuid` because it holds a player uuid.
       createdByUuid: creator,
       code,
+    });
+    await this.urbanismoRepository.upsertParcela({
+      regionId: dto.regionId,
+      town: dto.town,
+      number: dto.number,
+      status: 'subasta',
     });
     await this.auditoriaService.log({
       actorUuid: creator,
@@ -487,12 +546,36 @@ export class UrbanismoService {
   ): Promise<GobiernoSubastaEntity> {
     const existing = await this.urbanismoRepository.findSubasta(id);
     if (!existing) throw new NotFoundException(`Subasta ${id} not found`);
+    if (existing.status !== 'live') {
+      throw new BadRequestException({
+        message: `Auction ${existing.code} is already ${existing.status}`,
+        userMessage: 'Esta subasta ya no está abierta.',
+      });
+    }
+    // Closing is a settlement (it charges someone): it has its own route, never a status write.
+    if (dto.status && dto.status !== 'live' && dto.status !== 'cancelled') {
+      throw new BadRequestException({
+        message: 'An auction is closed through POST :id/close, not by status',
+        userMessage: 'Para cerrar una subasta usa «Cerrar ahora y cobrar».',
+      });
+    }
+    if (dto.status === 'cancelled') {
+      return this.cancelSubasta(existing, dto.cancelReason, officerUuid);
+    }
+    if (dto.extendDays !== undefined) {
+      if (dto.endsAt) {
+        throw new BadRequestException({
+          message: 'Send extendDays or endsAt, not both',
+          userMessage: 'Elige cuántos días ampliar o una fecha, no las dos.',
+        });
+      }
+      return this.extendSubasta(existing, dto.extendDays, officerUuid);
+    }
 
     const subasta = await this.urbanismoRepository.updateSubasta(id, {
       startBid: dto.startBid,
       reason: dto.reason,
       endsAt: dto.endsAt,
-      status: dto.status,
     });
     await this.auditoriaService.log({
       actorUuid: officerUuid,
@@ -501,6 +584,97 @@ export class UrbanismoService {
       dep: 'urbanismo',
     });
     return this.toSubastaEntity(subasta, false);
+  }
+
+  // Only while the auction has not ended (enforced in the UPDATE): a finished auction is settled.
+  private async extendSubasta(
+    existing: GobiernoSubasta,
+    days: number,
+    officerUuid: string,
+  ): Promise<GobiernoSubastaEntity> {
+    const endsAt = new Date(
+      existing.endsAt.getTime() + days * 24 * 60 * 60 * 1000,
+    );
+    const moved = await this.urbanismoRepository.extendSubasta(
+      existing.id,
+      endsAt,
+      new Date(),
+    );
+    if (!moved) {
+      const fresh = await this.urbanismoRepository.findSubasta(existing.id);
+      if (fresh?.status === 'live') {
+        throw new BadRequestException({
+          message: `Auction ${existing.code} has ended; close it to settle it`,
+          userMessage: 'La subasta ya ha terminado: ciérrala para liquidarla.',
+        });
+      }
+      throw new BadRequestException({
+        message: `Auction ${existing.code} is no longer live`,
+        userMessage: 'Esta subasta ya no está abierta.',
+      });
+    }
+    await this.auditoriaService.log({
+      actorUuid: officerUuid,
+      action: 'update',
+      target: `subasta ${existing.code} ampliada ${days} d`,
+      dep: 'urbanismo',
+    });
+    await this.noticesService.notify(existing.bidderUuid, {
+      title: 'Se ha ampliado una subasta',
+      body: `La subasta de la parcela ${existing.town} #${existing.number} (${subastaRef(existing.id)}) se amplía ${days} ${days === 1 ? 'día' : 'días'}. Sigues ganando.`,
+      link: `/smartrotom/gobierno/subastas?id=${existing.id}`,
+    });
+    return this.getSubasta(existing.id);
+  }
+
+  // Voids the bids: nobody is charged (funds are never held), the plot is vacant again.
+  private async cancelSubasta(
+    existing: GobiernoSubasta,
+    rawReason: string | undefined,
+    officerUuid: string,
+  ): Promise<GobiernoSubastaEntity> {
+    const reason = rawReason?.trim() ?? '';
+    if (reason.length < 3) {
+      throw new BadRequestException({
+        message: 'Cancelling an auction needs a reason',
+        userMessage: 'Escribe el motivo de la cancelación.',
+      });
+    }
+    const done = await this.urbanismoRepository.cancelSubastaIfLive(
+      existing.id,
+      new Date(),
+    );
+    if (!done) {
+      const fresh = await this.urbanismoRepository.findSubasta(existing.id);
+      if (fresh?.status === 'live') {
+        throw new BadRequestException({
+          message: `Auction ${existing.code} has ended; close it to settle it`,
+          userMessage: 'La subasta ya ha terminado: ciérrala para liquidarla.',
+        });
+      }
+      throw new BadRequestException({
+        message: `Auction ${existing.code} is no longer live`,
+        userMessage: 'Esta subasta ya no está abierta.',
+      });
+    }
+    await this.urbanismoRepository.upsertParcela({
+      regionId: existing.regionId,
+      town: existing.town,
+      number: existing.number,
+      status: 'vacante',
+    });
+    await this.auditoriaService.log({
+      actorUuid: officerUuid,
+      action: 'cancel',
+      target: `subasta ${existing.code} cancelada: ${reason}`,
+      dep: 'urbanismo',
+    });
+    await this.noticesService.notify(existing.bidderUuid, {
+      title: 'Se ha cancelado una subasta',
+      body: `Se ha cancelado la subasta de la parcela ${existing.town} #${existing.number} (${subastaRef(existing.id)}): ${reason}. No se te ha cobrado nada.`,
+      link: `/smartrotom/gobierno/subastas?id=${existing.id}`,
+    });
+    return this.getSubasta(existing.id);
   }
 
   async deleteSubasta(
@@ -558,25 +732,54 @@ export class UrbanismoService {
       });
     }
 
+    // A due auction takes no more bids; the repository decides it in the same UPDATE that moves
+    // the leader, so a bid can never slip in after the settlement has read the winner.
     const updated = await this.urbanismoRepository.placeBid(
       id,
       dto.uuid,
       dto.amount,
+      new Date(),
     );
+    if (!updated) {
+      // Refused by the UPDATE: closed or due, or another bid got there first and this one is no
+      // longer high enough. Say which, from what is stored now.
+      const fresh = await this.urbanismoRepository.findSubasta(id);
+      if (fresh && fresh.status === 'live' && fresh.endsAt > new Date()) {
+        const floor = fresh.bidderUuid
+          ? fresh.currentBid + GOB_RULES.bidStep
+          : fresh.startBid;
+        throw new BadRequestException({
+          message: `Bid must be at least ${floor}`,
+          userMessage: `Te han superado: la puja mínima es ahora ${floor} ₽.`,
+        });
+      }
+      throw new BadRequestException({
+        message: `Auction ${existing.code} no longer takes bids`,
+        userMessage: 'Esta subasta ya ha cerrado.',
+      });
+    }
     await this.auditoriaService.log({
       actorUuid: dto.uuid,
       action: 'update',
       target: `puja en subasta ${existing.code}`,
       dep: 'urbanismo',
     });
+    await this.noticesService.notify(existing.bidderUuid, {
+      title: 'Te han superado en una subasta',
+      body: `Han pujado ${dto.amount} ₽ por la parcela ${existing.town} #${existing.number} (${subastaRef(existing.id)}). Puedes volver a pujar.`,
+      link: `/smartrotom/gobierno/subastas?id=${existing.id}`,
+    });
     return this.toSubastaEntity(updated, true);
   }
 
+  // The officer's «Cerrar ahora y cobrar». The game server must be reachable first: the sale ends
+  // with the plot changing hands in game, and a close that cannot do that is not started.
   async closeSubasta(
     id: number,
     officerUuid: string,
     claimedActor?: string,
   ): Promise<GobiernoSubastaEntity> {
+    const actor = officerOf(officerUuid, claimedActor);
     const existing = await this.urbanismoRepository.findSubasta(id);
     if (!existing) throw new NotFoundException(`Subasta ${id} not found`);
     if (existing.status !== 'live') {
@@ -585,23 +788,97 @@ export class UrbanismoService {
       );
     }
 
-    let settledTxId: number | null = null;
-    if (existing.bidderUuid && existing.currentBid > 0) {
-      settledTxId = await this.treasuryService.credit(
-        existing.bidderUuid,
-        existing.currentBid,
-        TransactionType.SUBASTA,
-        `Subasta ${existing.code} — parcela ${existing.town} #${existing.number}`,
-      );
+    try {
+      await this.wingullFacadeService.ping();
+    } catch {
+      throw new ServiceUnavailableException({
+        message: 'The game server did not answer; the auction stays live',
+        userMessage: 'El juego no responde. La subasta sigue abierta.',
+      });
     }
 
-    const closed = await this.urbanismoRepository.closeSubasta(id, settledTxId);
-    await this.auditoriaService.log({
-      actorUuid: officerOf(officerUuid, claimedActor),
-      action: 'close',
-      target: `subasta ${existing.code}`,
-      dep: 'urbanismo',
+    const outcome = await this.settlement.settle(id, {
+      actor,
+      early: true,
     });
-    return this.toSubastaEntity(closed, true);
+    if (outcome.kind === 'missing') {
+      throw new NotFoundException(`Subasta ${id} not found`);
+    }
+    if (outcome.kind === 'not_due') {
+      // A bid or an extension landed while closing: the charge was undone and the auction stays live.
+      throw new BadRequestException({
+        message: `Subasta ${id} changed while it was being closed; nothing was charged`,
+        userMessage:
+          'La subasta ha cambiado mientras se cerraba. No se ha cobrado nada; revísala y vuelve a intentarlo.',
+      });
+    }
+    // 'pending': the sale stands but the game did not take the new owner; the mod's periodic
+    // reconcile applies it within minutes.
+    const handover =
+      outcome.kind === 'done' && outcome.result.transfer
+        ? (await this.applyOwner(outcome.result))
+          ? 'done'
+          : 'pending'
+        : 'done';
+    return { ...(await this.getSubasta(id)), handover };
+  }
+
+  // The game server's closer (or an officer) asks for a due auction to be settled. A repeat
+  // returns what was stored, so the closer may call it every minute and on every restart.
+  async settleSubasta(
+    id: number,
+    caller: { serverAuthed: boolean; mcUuid?: string; roles?: string[] },
+  ): Promise<SettleSubastaEntity> {
+    let actor = SETTLE_SYSTEM_ACTOR;
+    if (!caller.serverAuthed) {
+      const need = GOB_NEEDS.subasta;
+      if (rankOf(caller.roles) < need) {
+        throw new ForbiddenException({
+          message: `Rank ${need} required for subasta`,
+          code: ApiErrorCode.RANK_INSUFFICIENT,
+          userMessage: rankWhy(need),
+        });
+      }
+      if (!caller.mcUuid) {
+        throw new ForbiddenException({
+          message: 'Staff actions need a linked Minecraft identity',
+          code: ApiErrorCode.ACTOR_NOT_SELF,
+          userMessage:
+            'Vincula tu cuenta de Minecraft para actuar como oficial.',
+        });
+      }
+      actor = caller.mcUuid;
+    }
+
+    const outcome = await this.settlement.settle(id, { actor, early: false });
+    if (outcome.kind === 'missing') {
+      throw new NotFoundException(`Subasta ${id} not found`);
+    }
+    if (outcome.kind === 'not_due') {
+      throw new BadRequestException({
+        message: `Subasta ${id} ends at ${outcome.endsAt.toISOString()}`,
+        userMessage: 'Esta subasta aún no ha terminado.',
+      });
+    }
+    return outcome.result;
+  }
+
+  // Tells the game who owns the plot now. When this fails the sale still stands: the closer's
+  // reconcile (RF-64) repeats it from the settled auction.
+  private async applyOwner(result: SettleSubastaEntity): Promise<boolean> {
+    try {
+      await this.wingullFacadeService.setPlotOwner(
+        result.regionId,
+        result.winnerUuid,
+        'auction',
+        result.amount,
+      );
+      return true;
+    } catch (error: any) {
+      this.logger.warn(
+        `Could not set the owner of ${result.regionId} in game; the closer will reconcile: ${error?.message}`,
+      );
+      return false;
+    }
   }
 }

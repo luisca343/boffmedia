@@ -23,6 +23,8 @@ function build() {
     { findUsernames: jest.fn() } as any,
     { log: jest.fn() } as any,
     {} as any,
+    {} as any,
+    { notify: jest.fn() } as any,
   );
   return { service, repo };
 }
@@ -88,6 +90,8 @@ function buildBid(subasta: Record<string, unknown>, balance: number) {
     { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
     { log: jest.fn() } as any,
     treasury as any,
+    {} as any,
+    { notify: jest.fn() } as any,
   );
   return { service, repo, treasury };
 }
@@ -120,7 +124,40 @@ describe('UrbanismoService.placeBid — rules', () => {
       10000,
     );
     await service.placeBid(1, { uuid: PLAYER, amount: 2200 } as any, SELF);
-    expect(repo.placeBid).toHaveBeenCalledWith(1, PLAYER, 2200);
+    expect(repo.placeBid).toHaveBeenCalledWith(
+      1,
+      PLAYER,
+      2200,
+      expect.any(Date),
+    );
+  });
+
+  it('a bid refused by the UPDATE because another bid got there first says the new minimum', async () => {
+    const { service, repo } = buildBid({}, 10000);
+    repo.placeBid.mockResolvedValue(null);
+    repo.findSubasta
+      .mockResolvedValueOnce({
+        id: 1,
+        code: 'SUB-1',
+        status: 'live',
+        startBid: 1000,
+        currentBid: 0,
+        bidderUuid: null,
+      })
+      .mockResolvedValueOnce({
+        id: 1,
+        code: 'SUB-1',
+        status: 'live',
+        startBid: 1000,
+        currentBid: 3000,
+        bidderUuid: LEADER,
+        endsAt: new Date(Date.now() + 3600_000),
+      });
+    const err = await service
+      .placeBid(1, { uuid: PLAYER, amount: 2500 } as any, SELF)
+      .catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(err.getResponse().userMessage).toContain('3200');
   });
 
   it('a bid over the balance is 400 BANK_INSUFFICIENT_FUNDS with the missing amount', async () => {

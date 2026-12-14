@@ -171,7 +171,16 @@
         "consultaKicker": "Poll",
         "consultaVoted": "You voted",
         "consultaOpen": "Open",
-        "consultaCloses": "closes on {date}"
+        "consultaCloses": "closes on {date}",
+        "auctionsTitle": "Open auctions",
+        "auctionsSub": "Plots for sale: bid from your Starbank balance",
+        "auctionsAll": "See the auctions",
+        "auctionBest": "Highest bid {amount}",
+        "auctionStart": "Starts at {amount}",
+        "auctionLeft": "{time} left",
+        "matterOutbid": "You have been outbid in auction {code}",
+        "matterOutbidMeta": "Plot {number} in {town} · highest bid {amount}",
+        "bid": "Bid"
       },
       "tramites": {
         "title": "My filings",
@@ -607,6 +616,105 @@
         "titleKicker": "Title {number}",
         "sanction": "Penalty",
         "openArticle": "Read article {number} in the Regulations"
+      },
+      "subastas": {
+        "title": "Auctions",
+        "subBalance": "Your Starbank balance: {amount}",
+        "subNoIdentity": "Link your Minecraft account to bid. You can browse the auctions without one.",
+        "chipsLabel": "Filter the auctions",
+        "chips": {
+          "curso": "Open",
+          "mias": "With your bids",
+          "cerradas": "Closed"
+        },
+        "kind": "Auction",
+        "plot": "Plot {number} in {town}",
+        "metaStart": "Starts at {amount}",
+        "metaBest": "Highest bid {amount}",
+        "closesOn": "closes {date}",
+        "closedOn": "closed {date}",
+        "tag": {
+          "leading": "You are leading",
+          "outbid": "Outbid",
+          "live": "Open",
+          "closing": "Closing",
+          "won": "Awarded to you",
+          "sold": "Awarded",
+          "unsold": "Not awarded",
+          "empty": "No bids",
+          "cancelled": "Cancelled"
+        },
+        "emptyCursoTitle": "No auctions are open",
+        "emptyCursoBody": "Urban Planning announces every auction on the Notice board.",
+        "emptyMiasTitle": "You have not bid yet",
+        "emptyMiasBody": "When you bid in an auction, it will show up here with your position.",
+        "emptyCerradasTitle": "No closed auctions",
+        "emptyCerradasBody": "Awarded, empty and cancelled auctions will be kept here.",
+        "seeLive": "See the open auctions",
+        "noneTitle": "No auction open",
+        "noneBody": "Pick one from the list to see the bids and take part.",
+        "back": "Back to the auctions",
+        "detailKicker": "{code} · Auction · Urban Planning",
+        "priceStart": "Starting price",
+        "priceBest": "Highest bid",
+        "priceFinal": "Final bid",
+        "closes": "Closes {date}",
+        "closed": "Closed {date}",
+        "left": "{time} left",
+        "overdue": "The deadline has passed: the auction will close shortly.",
+        "facts": {
+          "plot": "Plot",
+          "start": "Starts at",
+          "pay": "Payment",
+          "payValue": "Once, when it is awarded",
+          "reason": "Reason",
+          "bids": "Bids"
+        },
+        "bidsTitle": "Bids",
+        "bidsWhen": "When",
+        "bidsWho": "Who",
+        "bidsAmount": "Amount",
+        "bidsNone": "Nobody has bid yet. The first bid has to cover the starting price.",
+        "bidsLast": "Showing the last {count} bids.",
+        "bidsYou": "{name} (you)",
+        "outcome": {
+          "sold": "Awarded to {name} for {amount}. The payment was taken once.",
+          "won": "It is yours: {amount} was taken from your Starbank account, once.",
+          "unsold": "Closed without an award: the highest bidder could not pay their bid. Nothing was charged and the plot is vacant again.",
+          "empty": "Closed with no bids. The plot is vacant again.",
+          "cancelled": "Cancelled by the Government. Nothing was charged."
+        },
+        "bid": "Bid",
+        "locks": {
+          "leading": "You already hold the highest bid.",
+          "ended": "The deadline for this auction has passed.",
+          "closed": "This auction is no longer open."
+        },
+        "flash": {
+          "bid": "Bid of {amount} placed on {code}. Nothing is charged until the auction closes."
+        },
+        "dialog": {
+          "kicker": "{code} · Auction",
+          "title": "Bid on plot {number} in {town}",
+          "intro": "Nothing is charged now. If you are still the highest bidder when the auction closes, your bid is taken from your Starbank account, once and with no refund. If you do not have the balance then, the auction ends without an award.",
+          "closes": "Closes",
+          "closesValue": "{date} · {time} left",
+          "balance": "Your balance",
+          "current": "Highest bid",
+          "start": "Starting price",
+          "field": "Your bid",
+          "minimum": "Minimum bid: {amount}",
+          "quick": "Raise the bid",
+          "ok": "Bid {amount}",
+          "okEmpty": "Bid",
+          "issue": {
+            "empty": "Enter the amount of your bid.",
+            "notNumber": "Enter an amount in digits.",
+            "belowMinimum": "The minimum bid right now is {amount}.",
+            "overBalance": "You are {amount} short of covering that bid."
+          },
+          "failed": "The bid could not be placed. Nothing was charged."
+        }
       }
     },
     "despacho": {
@@ -644,7 +752,8 @@
           "expediente": "Files"
         },
         "emptyTitle": "There are no cases yet",
-        "emptyBody": "Reports, fines, auctions and wanted orders will appear here as they come in."
+        "emptyBody": "Reports, fines, auctions and wanted orders will appear here as they come in.",
+        "convoke": "Convoke an auction"
       },
       "caso": {
         "back": "Back to the list",
@@ -817,14 +926,17 @@
           "uphold": "Uphold the fine",
           "addNote": "Add a note",
           "closeFile": "Close the file",
-          "openAuctions": "Manage in Auctions (previous)",
           "remind": "Send reminder",
           "capture": "Confirm the capture",
           "withdrawOrder": "Withdraw the order",
           "confirmAviso": "Confirm the sighting",
-          "discardAviso": "Discard the sighting"
+          "discardAviso": "Discard the sighting",
+          "closeAuction": "Close now and charge",
+          "extendAuction": "Extend the deadline",
+          "cancelAuction": "Cancel the auction"
         },
         "locks": {
+          "auctionEnded": "The auction has ended: close it to settle it.",
           "noAccused": "The accused still has to be identified.",
           "issuer": "You cannot review a fine you issued.",
           "fineMissing": "The fine this appeal is about could not be found.",
@@ -1010,6 +1122,61 @@
           "label": "Reason",
           "ok": "Withdraw the order",
           "failed": "The order could not be withdrawn. Nothing was changed."
+        },
+        "auctionClose": {
+          "kicker": "{code} · Auction",
+          "title": "Close now and charge",
+          "introSale": "The highest bidder is charged now and the plot passes to them in the game. It is final and cannot be undone. If they do not have the balance to pay their bid, the auction closes without an award.",
+          "introEmpty": "Nobody has bid: the auction will close without an award and the plot will be vacant again.",
+          "plot": "Plot",
+          "leader": "Highest bidder",
+          "amount": "Amount to charge",
+          "none": "No bids",
+          "ok": "Close and charge {amount}",
+          "okEmpty": "Close without an award",
+          "failed": "The auction could not be closed. Nothing was charged."
+        },
+        "auctionExtend": {
+          "kicker": "{code} · Auction",
+          "title": "Extend the deadline",
+          "intro": "The deadline is pushed back from the current closing time and the highest bidder is told. Nobody pays anything for this.",
+          "plot": "Plot",
+          "current": "Closes now",
+          "days": "Extend by",
+          "option": "{days, plural, one {# day} other {# days}}",
+          "next": "New closing time",
+          "ok": "Extend the deadline",
+          "failed": "The deadline could not be extended. Nothing was changed."
+        },
+        "auctionCancel": {
+          "kicker": "{code} · Auction",
+          "title": "Cancel the auction",
+          "intro": "The bids are voided: nobody is charged, the plot is vacant again and the highest bidder is told the reason. It cannot be undone.",
+          "plot": "Plot",
+          "leader": "Highest bidder",
+          "none": "No bids",
+          "label": "Reason",
+          "ok": "Cancel the auction",
+          "failed": "The auction could not be cancelled. Nothing was changed."
+        },
+        "convoke": {
+          "kicker": "Urban Planning",
+          "title": "Convoke an auction",
+          "intro": "Puts a vacant or seized plot up for auction. It becomes «In auction» and any citizen can bid from Auctions. Nothing is charged until it closes.",
+          "noPlots": "There are no vacant or seized plots registered in the cadastre. When there is one, you can convoke it from here.",
+          "plot": "Plot",
+          "plotOption": "{town} #{number} · {status}",
+          "vacante": "Vacant",
+          "embargada": "Seized",
+          "start": "Starting bid",
+          "startInvalid": "Enter an amount in digits, 1 ₽ or more.",
+          "days": "Runs for",
+          "option": "{days, plural, one {# day} other {# days}}",
+          "closes": "Closes {date}",
+          "reason": "Reason (optional)",
+          "reasonPlaceholder": "Unpaid taxes…",
+          "ok": "Convoke the auction",
+          "failed": "The auction could not be convoked. Nothing was created."
         }
       },
       "flash": {
@@ -1032,7 +1199,15 @@
         "avisoDiscarded": "Sighting {code} discarded.",
         "capturedPaid": "Order {code} captured. {amount} from the Treasury to {name}.",
         "capturedNobody": "Order {code} captured. No reward was paid.",
-        "orderWithdrawn": "Order {code} withdrawn. No reward is paid."
+        "orderWithdrawn": "Order {code} withdrawn. No reward is paid.",
+        "auctionSold": "Auction {code} closed: {name} pays {amount} and the plot is theirs.",
+        "auctionSoldPending": "Auction {code} closed: {name} pays {amount} and the plot is theirs. The game did not answer in time: the plot will be handed over in game in a few minutes.",
+        "auctionUnsold": "Auction {code} closed without an award: the highest bidder could not pay. The plot is vacant.",
+        "auctionEmpty": "Auction {code} closed with no bids. The plot is vacant.",
+        "auctionClosed": "Auction {code} closed.",
+        "auctionExtended": "Auction {code} extended by {days, plural, one {# day} other {# days}}.",
+        "auctionCancelled": "Auction {code} cancelled. Nobody was charged.",
+        "auctionConvoked": "Auction {code} convoked for plot {plot}."
       },
       "publicar": {
         "title": "Publish",
@@ -1413,7 +1588,6 @@
     "legacy": {
       "buscados": "Wanted",
       "recompensas": "Rewards",
-      "subastas": "Auctions",
       "mapa": "Map",
       "parcelas": "Plots",
       "zonas": "Districts",

@@ -60,6 +60,7 @@ export class GobiernoService {
   static historial = (q?: Query) => rotomGET<unknown>(`${URB}/historial${qs(q)}`)
 
   static subastas = (q?: Query) => rotomGET<unknown>(`${URB}/subastas${qs(q)}`)
+  static subasta = (id: number) => rotomGET<unknown>(`${URB}/subastas/${id}`)
   static createSubasta = (body: unknown) => rotomPOST<unknown>(`${URB}/subastas`, body)
   static updateSubasta = (id: number, body: unknown) => rotomPATCH<unknown>(`${URB}/subastas/${id}`, body)
   static puja = (id: number, body: unknown) => rotomPOST<unknown>(`${URB}/subastas/${id}/puja`, body)

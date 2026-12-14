@@ -1,7 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
-import { IWingullWorldRepository } from '../repositories/interfaces/wingull-world.repository.interface';
+import {
+  IWingullWorldRepository,
+  PlotOwnerKind,
+} from '../repositories/interfaces/wingull-world.repository.interface';
 import { WINGULL_WORLD_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { Performance } from '../entities/performance.entity';
 import { Region } from '../entities/region.entity';
@@ -65,6 +68,24 @@ export class WingullWorldService {
       if (error instanceof HttpException) throw error;
       throw new Error(`NPCs update failed: ${error.message}`);
     }
+  }
+
+  async setPlotOwner(
+    regionId: string,
+    ownerUuid: string | null,
+    kind: PlotOwnerKind,
+    price: number,
+  ): Promise<{ changed: boolean }> {
+    return this.wingullWorldRepository.setPlotOwnerInAPI(
+      regionId,
+      ownerUuid,
+      kind,
+      price,
+    );
+  }
+
+  async ping(): Promise<void> {
+    return this.wingullWorldRepository.pingAPI();
   }
 
   async getAllTowns(): Promise<string[]> {

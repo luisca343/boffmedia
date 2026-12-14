@@ -171,7 +171,16 @@
         "consultaKicker": "Consulta",
         "consultaVoted": "Has votado",
         "consultaOpen": "Abierta",
-        "consultaCloses": "cierra el {date}"
+        "consultaCloses": "cierra el {date}",
+        "auctionsTitle": "Subastas en curso",
+        "auctionsSub": "Parcelas a la venta: puja desde tu saldo de Starbank",
+        "auctionsAll": "Ver las subastas",
+        "auctionBest": "Puja más alta {amount}",
+        "auctionStart": "Sale por {amount}",
+        "auctionLeft": "quedan {time}",
+        "matterOutbid": "Te han superado en la subasta {code}",
+        "matterOutbidMeta": "Parcela {number} de {town} · puja más alta {amount}",
+        "bid": "Pujar"
       },
       "tramites": {
         "title": "Mis trámites",
@@ -607,6 +616,105 @@
         "titleKicker": "Título {number}",
         "sanction": "Sanción",
         "openArticle": "Leer el artículo {number} en la Normativa"
+      },
+      "subastas": {
+        "title": "Subastas",
+        "subBalance": "Tu saldo en Starbank: {amount}",
+        "subNoIdentity": "Vincula tu cuenta de Minecraft para pujar. Puedes ver las subastas sin cuenta.",
+        "chipsLabel": "Filtrar las subastas",
+        "chips": {
+          "curso": "En curso",
+          "mias": "Con pujas tuyas",
+          "cerradas": "Cerradas"
+        },
+        "kind": "Subasta",
+        "plot": "Parcela {number} de {town}",
+        "metaStart": "Sale por {amount}",
+        "metaBest": "Puja más alta {amount}",
+        "closesOn": "cierra el {date}",
+        "closedOn": "cerró el {date}",
+        "tag": {
+          "leading": "Vas ganando",
+          "outbid": "Superado",
+          "live": "En curso",
+          "closing": "Por cerrar",
+          "won": "Adjudicada a ti",
+          "sold": "Adjudicada",
+          "unsold": "Sin adjudicar",
+          "empty": "Desierta",
+          "cancelled": "Cancelada"
+        },
+        "emptyCursoTitle": "No hay subastas abiertas",
+        "emptyCursoBody": "Urbanismo anuncia cada convocatoria en el Tablón.",
+        "emptyMiasTitle": "Todavía no has pujado",
+        "emptyMiasBody": "Cuando pujes en una subasta, aparecerá aquí con tu posición.",
+        "emptyCerradasTitle": "Ninguna subasta cerrada",
+        "emptyCerradasBody": "Las subastas adjudicadas, desiertas o canceladas se guardarán aquí.",
+        "seeLive": "Ver las subastas en curso",
+        "noneTitle": "Ninguna subasta abierta",
+        "noneBody": "Elige una de la lista para ver las pujas y participar.",
+        "back": "Volver a las subastas",
+        "detailKicker": "{code} · Subasta · Urbanismo",
+        "priceStart": "Precio de salida",
+        "priceBest": "Puja más alta",
+        "priceFinal": "Remate",
+        "closes": "Cierra el {date}",
+        "closed": "Cerró el {date}",
+        "left": "Quedan {time}",
+        "overdue": "El plazo ha terminado: la subasta se cerrará en breve.",
+        "facts": {
+          "plot": "Parcela",
+          "start": "Salida",
+          "pay": "Pago",
+          "payValue": "Una sola vez, al adjudicarse",
+          "reason": "Motivo",
+          "bids": "Pujas"
+        },
+        "bidsTitle": "Pujas",
+        "bidsWhen": "Cuándo",
+        "bidsWho": "Quién",
+        "bidsAmount": "Importe",
+        "bidsNone": "Nadie ha pujado todavía. La primera puja tiene que cubrir el precio de salida.",
+        "bidsLast": "Se muestran las últimas {count} pujas.",
+        "bidsYou": "{name} (tú)",
+        "outcome": {
+          "sold": "Adjudicada a {name} por {amount}. El pago se cobró una sola vez.",
+          "won": "Es tuya: se han cobrado {amount} de tu cuenta de Starbank, una sola vez.",
+          "unsold": "Cerrada sin adjudicar: el mejor postor no pudo pagar su puja. No se ha cobrado nada y la parcela vuelve a estar vacante.",
+          "empty": "Cerrada sin pujas. La parcela vuelve a estar vacante.",
+          "cancelled": "Cancelada por el Gobierno. No se ha cobrado nada."
+        },
+        "bid": "Pujar",
+        "locks": {
+          "leading": "Ya tienes la puja más alta.",
+          "ended": "El plazo de esta subasta ha terminado.",
+          "closed": "Esta subasta ya no está abierta."
+        },
+        "flash": {
+          "bid": "Puja de {amount} registrada en {code}. No se cobra nada hasta que cierre la subasta."
+        },
+        "dialog": {
+          "kicker": "{code} · Subasta",
+          "title": "Pujar por la parcela {number} de {town}",
+          "intro": "No se cobra nada ahora. Si al cerrarse la subasta sigues siendo el mejor postor, se cobra tu puja de tu cuenta de Starbank, una sola vez y sin devolución. Si entonces no tienes saldo, la subasta queda sin adjudicar.",
+          "closes": "Cierra",
+          "closesValue": "{date} · quedan {time}",
+          "balance": "Tu saldo",
+          "current": "Puja más alta",
+          "start": "Precio de salida",
+          "field": "Tu puja",
+          "minimum": "Puja mínima: {amount}",
+          "quick": "Subir la puja",
+          "ok": "Pujar {amount}",
+          "okEmpty": "Pujar",
+          "issue": {
+            "empty": "Escribe el importe de tu puja.",
+            "notNumber": "Escribe un importe en números.",
+            "belowMinimum": "La puja mínima ahora es de {amount}.",
+            "overBalance": "Te faltan {amount} para cubrir esa puja."
+          },
+          "failed": "No se ha podido registrar la puja. No se ha cobrado nada."
+        }
       }
     },
     "despacho": {
@@ -644,7 +752,8 @@
           "expediente": "Expedientes"
         },
         "emptyTitle": "Todavía no hay casos",
-        "emptyBody": "Aquí aparecerán las denuncias, multas, subastas y órdenes a medida que lleguen."
+        "emptyBody": "Aquí aparecerán las denuncias, multas, subastas y órdenes a medida que lleguen.",
+        "convoke": "Convocar subasta"
       },
       "caso": {
         "back": "Volver a la lista",
@@ -817,14 +926,17 @@
           "uphold": "Mantener la multa",
           "addNote": "Añadir diligencia",
           "closeFile": "Cerrar el expediente",
-          "openAuctions": "Gestionar en Subastas (anterior)",
           "remind": "Enviar recordatorio",
           "capture": "Confirmar la captura",
           "withdrawOrder": "Retirar la orden",
           "confirmAviso": "Confirmar el aviso",
-          "discardAviso": "Descartar el aviso"
+          "discardAviso": "Descartar el aviso",
+          "closeAuction": "Cerrar ahora y cobrar",
+          "extendAuction": "Ampliar el plazo",
+          "cancelAuction": "Cancelar la subasta"
         },
         "locks": {
+          "auctionEnded": "La subasta ya ha terminado: ciérrala para liquidarla.",
           "noAccused": "Falta identificar al denunciado.",
           "issuer": "No puedes revisar una multa que emitiste.",
           "fineMissing": "No se encuentra la multa de esta apelación.",
@@ -1010,6 +1122,61 @@
           "label": "Motivo",
           "ok": "Retirar la orden",
           "failed": "No se ha podido retirar la orden. No se ha cambiado nada."
+        },
+        "auctionClose": {
+          "kicker": "{code} · Subasta",
+          "title": "Cerrar ahora y cobrar",
+          "introSale": "Se cobra al mejor postor ahora y la parcela pasa a su nombre en el juego. Es definitivo y no se puede deshacer. Si no tiene saldo para pagar su puja, la subasta se cierra sin adjudicar.",
+          "introEmpty": "Nadie ha pujado: la subasta se cerrará sin adjudicar y la parcela volverá a estar vacante.",
+          "plot": "Parcela",
+          "leader": "Mejor postor",
+          "amount": "Importe a cobrar",
+          "none": "Sin pujas",
+          "ok": "Cerrar y cobrar {amount}",
+          "okEmpty": "Cerrar sin adjudicar",
+          "failed": "No se ha podido cerrar la subasta. No se ha cobrado nada."
+        },
+        "auctionExtend": {
+          "kicker": "{code} · Subasta",
+          "title": "Ampliar el plazo",
+          "intro": "El plazo se alarga desde el cierre actual y se avisa al mejor postor. Nadie paga nada con esto.",
+          "plot": "Parcela",
+          "current": "Cierra ahora",
+          "days": "Ampliar",
+          "option": "{days, plural, one {# día} other {# días}}",
+          "next": "Nuevo cierre",
+          "ok": "Ampliar el plazo",
+          "failed": "No se ha podido ampliar el plazo. No se ha cambiado nada."
+        },
+        "auctionCancel": {
+          "kicker": "{code} · Subasta",
+          "title": "Cancelar la subasta",
+          "intro": "Se anulan las pujas: no se cobra a nadie, la parcela vuelve a estar vacante y se avisa al mejor postor con el motivo. No se puede deshacer.",
+          "plot": "Parcela",
+          "leader": "Mejor postor",
+          "none": "Sin pujas",
+          "label": "Motivo",
+          "ok": "Cancelar la subasta",
+          "failed": "No se ha podido cancelar la subasta. No se ha cambiado nada."
+        },
+        "convoke": {
+          "kicker": "Urbanismo",
+          "title": "Convocar una subasta",
+          "intro": "Saca a subasta una parcela vacante o embargada. Pasa a «En subasta» y cualquier ciudadano puede pujar desde Subastas. No se cobra nada hasta el cierre.",
+          "noPlots": "No hay parcelas vacantes ni embargadas registradas en el catastro. Cuando haya una, podrás convocarla desde aquí.",
+          "plot": "Parcela",
+          "plotOption": "{town} #{number} · {status}",
+          "vacante": "Vacante",
+          "embargada": "Embargada",
+          "start": "Puja de salida",
+          "startInvalid": "Escribe un importe en números, de 1 ₽ o más.",
+          "days": "Dura",
+          "option": "{days, plural, one {# día} other {# días}}",
+          "closes": "Cierra el {date}",
+          "reason": "Motivo (opcional)",
+          "reasonPlaceholder": "Impago de impuestos…",
+          "ok": "Convocar la subasta",
+          "failed": "No se ha podido convocar la subasta. No se ha creado nada."
         }
       },
       "flash": {
@@ -1032,7 +1199,15 @@
         "avisoDiscarded": "Aviso {code} descartado.",
         "capturedPaid": "Orden {code} capturada. {amount} de la Tesorería para {name}.",
         "capturedNobody": "Orden {code} capturada. No se ha pagado recompensa.",
-        "orderWithdrawn": "Orden {code} retirada. No se paga recompensa."
+        "orderWithdrawn": "Orden {code} retirada. No se paga recompensa.",
+        "auctionSold": "Subasta {code} cerrada: {name} paga {amount} y la parcela es suya.",
+        "auctionSoldPending": "Subasta {code} cerrada: {name} paga {amount} y la parcela es suya. El juego no ha respondido a tiempo: la parcela se le entregará en el juego en unos minutos.",
+        "auctionUnsold": "Subasta {code} cerrada sin adjudicar: el mejor postor no pudo pagar. La parcela queda vacante.",
+        "auctionEmpty": "Subasta {code} cerrada sin pujas. La parcela queda vacante.",
+        "auctionClosed": "Subasta {code} cerrada.",
+        "auctionExtended": "Subasta {code} ampliada {days, plural, one {# día} other {# días}}.",
+        "auctionCancelled": "Subasta {code} cancelada. No se ha cobrado nada a nadie.",
+        "auctionConvoked": "Subasta {code} convocada para la parcela {plot}."
       },
       "publicar": {
         "title": "Publicar",
@@ -1413,7 +1588,6 @@
     "legacy": {
       "buscados": "Buscados",
       "recompensas": "Recompensas",
-      "subastas": "Subastas",
       "mapa": "Mapa",
       "parcelas": "Parcelas",
       "zonas": "Zonas",

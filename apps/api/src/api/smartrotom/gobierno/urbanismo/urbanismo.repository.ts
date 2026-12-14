@@ -1,6 +1,19 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { GOB_RULES } from '../_shared/ranks';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   gobiernoZonas,
@@ -10,6 +23,7 @@ import {
   gobiernoPujas,
   GobiernoZona,
   GobiernoParcela,
+  GobiernoParcelaHistorial,
   GobiernoSubasta,
 } from '@/_db/schema/SmartRotomGobierno';
 import {
@@ -229,6 +243,43 @@ export class UrbanismoRepository {
     return this.listHistorial(regionId);
   }
 
+  /** The newest row of a plot's ownership history (ties on the second broken by id). */
+  async latestHistorial(
+    regionId: string,
+  ): Promise<GobiernoParcelaHistorial | null> {
+    const rows = await this.db
+      .select()
+      .from(gobiernoParcelaHistorial)
+      .where(eq(gobiernoParcelaHistorial.regionId, regionId))
+      .orderBy(
+        desc(gobiernoParcelaHistorial.changedAt),
+        desc(gobiernoParcelaHistorial.id),
+      )
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /** Every history row of a plot whose reason starts with `prefix` (an auction's own rows). */
+  async historialByReasonPrefix(
+    regionId: string,
+    prefix: string,
+  ): Promise<GobiernoParcelaHistorial[]> {
+    const rows = await this.listHistorial(regionId);
+    return rows.filter((r) => r.reason?.startsWith(prefix));
+  }
+
+  async insertHistorial(data: {
+    regionId: string;
+    town: string;
+    number: number;
+    previousOwnerUuid: string | null;
+    newOwnerUuid: string | null;
+    reason: string;
+  }): Promise<number> {
+    const result = await this.db.insert(gobiernoParcelaHistorial).values(data);
+    return result[0].insertId;
+  }
+
   // ==================== SUBASTAS ====================
 
   async listSubastas(
@@ -319,21 +370,96 @@ export class UrbanismoRepository {
     return result[0].affectedRows > 0;
   }
 
+  /**
+   * Records a bid, but only on an auction that is still live AND not past its end time, decided in
+   * the same UPDATE that moves the leader. A due auction takes no more bids, which is what lets the
+   * closer charge the leader it read. The amount is checked in that same UPDATE too (opening price
+   * on a first bid, the leader's bid + the minimum raise after that), so two near-simultaneous bids
+   * can never leave the lower one leading. Null when the auction no longer accepts that bid.
+   */
   async placeBid(
     id: number,
     uuid: string,
     amount: number,
-  ): Promise<GobiernoSubasta> {
-    await this.db.insert(gobiernoPujas).values({ subastaId: id, uuid, amount });
-    await this.db
+    now: Date,
+  ): Promise<GobiernoSubasta | null> {
+    const result = await this.db
       .update(gobiernoSubastas)
       .set({
         currentBid: amount,
         bidderUuid: uuid,
         bids: sql`${gobiernoSubastas.bids} + 1`,
       })
-      .where(eq(gobiernoSubastas.id, id));
-    return (await this.findSubasta(id)) as GobiernoSubasta;
+      .where(
+        and(
+          eq(gobiernoSubastas.id, id),
+          eq(gobiernoSubastas.status, 'live'),
+          gt(gobiernoSubastas.endsAt, now),
+          or(
+            and(
+              isNull(gobiernoSubastas.bidderUuid),
+              lte(gobiernoSubastas.startBid, amount),
+            ),
+            and(
+              isNotNull(gobiernoSubastas.bidderUuid),
+              lte(
+                sql`${gobiernoSubastas.currentBid} + ${GOB_RULES.bidStep}`,
+                amount,
+              ),
+            ),
+          ),
+        ),
+      );
+    if (result[0].affectedRows === 0) return null;
+    await this.db.insert(gobiernoPujas).values({ subastaId: id, uuid, amount });
+    return this.findSubasta(id);
+  }
+
+  /** The live auction of a plot, when there is one. */
+  async findLiveSubastaByRegion(
+    regionId: string,
+  ): Promise<GobiernoSubasta | null> {
+    const rows = await this.db
+      .select()
+      .from(gobiernoSubastas)
+      .where(
+        and(
+          eq(gobiernoSubastas.regionId, regionId),
+          eq(gobiernoSubastas.status, 'live'),
+        ),
+      );
+    return rows[0] ?? null;
+  }
+
+  /**
+   * Freezes a live auction's bidding by pulling its end time back to `now` (it is never moved
+   * later). After this a bid is refused, so what the settlement reads next is final.
+   */
+  async fenceSubasta(id: number, now: Date): Promise<void> {
+    await this.db
+      .update(gobiernoSubastas)
+      .set({ endsAt: sql`LEAST(${gobiernoSubastas.endsAt}, ${now})` })
+      .where(
+        and(eq(gobiernoSubastas.id, id), eq(gobiernoSubastas.status, 'live')),
+      );
+  }
+
+  /**
+   * Moves a live auction's end time, only while it has not ended (one conditional UPDATE): a
+   * finished auction is always settled, never revived. False when it was not extendable.
+   */
+  async extendSubasta(id: number, endsAt: Date, now: Date): Promise<boolean> {
+    const result = await this.db
+      .update(gobiernoSubastas)
+      .set({ endsAt })
+      .where(
+        and(
+          eq(gobiernoSubastas.id, id),
+          eq(gobiernoSubastas.status, 'live'),
+          gt(gobiernoSubastas.endsAt, now),
+        ),
+      );
+    return result[0].affectedRows > 0;
   }
 
   async listPujas(subastaId: number) {
@@ -344,14 +470,53 @@ export class UrbanismoRepository {
       .orderBy(desc(gobiernoPujas.createdAt));
   }
 
-  async closeSubasta(
+  /**
+   * Closes an auction only while it is still live AND still in the state the settlement read
+   * (`expected`: the leader and the bid count it charged or judged). False when another caller
+   * closed or cancelled it first, or a new bid arrived after an extension: the caller then undoes
+   * what it did for that state.
+   */
+  async closeSubastaIfLive(
     id: number,
     settledTxId: number | null,
-  ): Promise<GobiernoSubasta> {
-    await this.db
+    expected: { bidderUuid: string | null; bids: number },
+    now: Date,
+  ): Promise<boolean> {
+    const result = await this.db
       .update(gobiernoSubastas)
       .set({ status: 'closed', settledTxId })
-      .where(eq(gobiernoSubastas.id, id));
-    return (await this.findSubasta(id)) as GobiernoSubasta;
+      .where(
+        and(
+          eq(gobiernoSubastas.id, id),
+          eq(gobiernoSubastas.status, 'live'),
+          // Due: an extension that landed after the settle read it keeps the auction live. An
+          // early close fences ends_at to `now` first, so it satisfies this too.
+          lte(gobiernoSubastas.endsAt, now),
+          expected.bidderUuid === null
+            ? isNull(gobiernoSubastas.bidderUuid)
+            : eq(gobiernoSubastas.bidderUuid, expected.bidderUuid),
+          eq(gobiernoSubastas.bids, expected.bids),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /**
+   * Cancels an auction only while it is live AND its end time has not come, in one UPDATE. Once it
+   * has ended it can only be settled (a crash after the charge is healed by re-running the settle).
+   * False when it was not cancellable.
+   */
+  async cancelSubastaIfLive(id: number, now: Date): Promise<boolean> {
+    const result = await this.db
+      .update(gobiernoSubastas)
+      .set({ status: 'cancelled' })
+      .where(
+        and(
+          eq(gobiernoSubastas.id, id),
+          eq(gobiernoSubastas.status, 'live'),
+          gt(gobiernoSubastas.endsAt, now),
+        ),
+      );
+    return result[0].affectedRows > 0;
   }
 }

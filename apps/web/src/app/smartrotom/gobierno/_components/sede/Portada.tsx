@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import { gobKeys, useAnuncios, useBuscados, useConsultas, useEventos } from "../../_hooks/queries"
+import { gobKeys, useAnuncios, useBuscados, useConsultas, useEventos, useSubastaBidders, useSubastas } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { useTramites } from "../../_hooks/useTramites"
 import type { Buscado, Paged } from "../../_types"
@@ -14,6 +14,8 @@ import { isConsultaOpen } from "../../_utils/consultas"
 import { PHASE_TONE, isOpenPhase, phaseOf, relevantDate, sortEventos } from "../../_utils/eventos"
 import { townName } from "../../_utils/format"
 import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
+import { auctionRef, positionOf, priceOf, takesBids } from "../../_utils/subastas"
+import { timeLeft } from "../../_utils/format"
 import { Button, Head, LoadError, Skeleton, Tag, Why } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
 import { ReportDialog } from "./ReportDialog"
@@ -42,8 +44,8 @@ type Matter = { key: string; title: string; meta: string; cta?: string; civ?: bo
  * announcement and three briefs); the right is «Tus asuntos», what waits on the player, ordered by
  * rule: an order against them, fines to pay, then reports and appeals they are following. Under the
  * briefs, what is open in Eventos and Consultas today and the top wanted posters tease their screens.
- * A consulta the player has not voted in also waits under «Tus asuntos». Pieces whose screens are not
- * built yet (auctions) are not teased.
+ * A consulta the player has not voted in also waits under «Tus asuntos», and so does an auction they
+ * have been outbid in. The open auctions are teased too, soonest closing first.
  */
 export function Portada() {
   const t = useTranslations("boletin.sede.portada")
@@ -62,6 +64,7 @@ export function Portada() {
   const posters = useBuscados({ status: "active", pageSize: 20 })
   const events = useEventos()
   const consultas = useConsultas(uuid)
+  const auctions = useSubastas({ status: "live", pageSize: 100 })
 
   const day = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "short" })
   const money = (n: number) => `${format.number(n)} ₽`
@@ -79,6 +82,11 @@ export function Portada() {
     () => (consultas.data ?? []).filter((c) => isConsultaOpen(c, Date.now())).sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt)),
     [consultas.data],
   )
+  const liveAuctions = useMemo(
+    () => (auctions.data?.items ?? []).filter((s) => takesBids(s, Date.now())).sort((a, b) => Date.parse(a.endsAt as unknown as string) - Date.parse(b.endsAt as unknown as string)),
+    [auctions.data],
+  )
+  const { bidders } = useSubastaBidders(liveAuctions)
   const lead = notices[0]
   const briefs = notices.slice(1, 4)
   const kicker = (a: (typeof notices)[number]) => `${tn(a.kind)} · ${a.town ? townName(a.town) : t("allTeras")} · ${day(a.publishedAt)}`
@@ -114,6 +122,18 @@ export function Portada() {
   for (const c of openConsultas) {
     if (c.myVote == null)
       matters.push({ key: `consulta:${c.id}`, title: t("matterConsulta"), meta: c.question, cta: t("vote"), go: () => router.push(`${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`) })
+  }
+
+  for (const s of liveAuctions) {
+    if (positionOf(s, uuid, bidders.get(s.id) ?? []) === "outbid")
+      matters.push({
+        key: `subasta:${s.id}`,
+        title: t("matterOutbid", { code: auctionRef(s.id) }),
+        meta: t("matterOutbidMeta", { number: s.number, town: townName(s.town), amount: money(s.currentBid) }),
+        cta: t("bid"),
+        civ: true,
+        go: () => router.push(`${GOBIERNO_ROOT}/subastas?id=${s.id}`),
+      })
   }
 
   const report = citizenLock(me, { offline: shell.offline, money: true })
@@ -206,6 +226,36 @@ export function Portada() {
                     </button>
                   )
                 })}
+              </div>
+            </section>
+          )}
+          {liveAuctions.length > 0 && (
+            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("auctionsTitle")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h2 className="h3">{t("auctionsTitle")}</h2>
+                  <p className="mut text-[13px]">{t("auctionsSub")}</p>
+                </div>
+                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/subastas`)}>
+                  {t("auctionsAll")}
+                </Button>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
+                {liveAuctions.slice(0, 3).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
+                    onClick={() => router.push(`${GOBIERNO_ROOT}/subastas?id=${s.id}`)}
+                  >
+                    <span className="kick">{auctionRef(s.id)}</span>
+                    <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{`${townName(s.town)} #${s.number}`}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
+                      <span className="font-semibold tabular-nums text-[var(--i)]">{s.bidder ? t("auctionBest", { amount: money(priceOf(s)) }) : t("auctionStart", { amount: money(priceOf(s)) })}</span>
+                      {t("auctionLeft", { time: timeLeft(s.endsAt) })}
+                    </span>
+                  </button>
+                ))}
               </div>
             </section>
           )}

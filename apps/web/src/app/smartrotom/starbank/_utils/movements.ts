@@ -13,7 +13,7 @@ export function movementRef(id: number): string {
 /**
  * The record a movement points at, read from the REAL reason strings the API writes
  * ("Wigglypop ORD-4B7C09EE — compra", "Pago de multa MUL-…: …", "Devolución de multa …",
- * "Subasta SUB-… — parcela …"). Null when the reason carries no code: nothing is guessed,
+ * "Subasta S-0008 · …" / "Subasta S-0008 — parcela …"; the older "Subasta SUB-… — parcela …" still matches). Null when the reason carries no code: nothing is guessed,
  * and a taxi trip never resolves (its reason has no trip id).
  */
 export function relatedLink(reason: string | undefined | null): RelatedLink | null {
@@ -24,6 +24,9 @@ export function relatedLink(reason: string | undefined | null): RelatedLink | nu
   if (refund) return { kind: "fineRefund", code: refund[1], href: `/smartrotom/gobierno/tramites?id=${refund[1]}` };
   const fine = r.match(/Pago de multa\s+([A-Z]{2,4}-[A-Z0-9_-]+)/);
   if (fine) return { kind: "fine", code: fine[1], href: `/smartrotom/gobierno/tramites?id=${fine[1]}` };
+  // The ledger names the auction «S-0008»: its numeric id is that number, which the Subastas page takes as ?id=.
+  const auctionNo = r.match(/Subasta\s+(S-(\d+))\b/);
+  if (auctionNo) return { kind: "auction", code: auctionNo[1], href: `/smartrotom/gobierno/subastas?id=${Number(auctionNo[2])}` };
   const auction = r.match(/Subasta\s+([A-Z]{2,4}-[A-Z0-9_-]+)/);
   if (auction) return { kind: "auction", code: auction[1], href: "/smartrotom/gobierno/subastas" };
   return null;

@@ -13,6 +13,7 @@ import { Button, ChipGroup, Empty, LoadError, LoadMore, Row, Rows, Seg, Skeleton
 import { useLockText, useShell } from "../shell/ShellContext"
 import { CaseDetail, DEP_INK, statusKeyOf, toneOf, useCaseText } from "./CaseDetail"
 import { OpenFileDialog } from "./caseActions"
+import { ConvokeAuctionDialog } from "./ConvokeAuctionDialog"
 
 const SCOPES: CaseState[] = ["abiertos", "cerrados", "todos"]
 
@@ -52,6 +53,8 @@ export function Casos() {
 
   const openFile = gate(me, "expediente", { offline: shell.offline, money: true })
   const openFileWhy = lockText(openFile)
+  const convoke = gate(me, "subasta", { offline: shell.offline, money: true })
+  const convokeWhy = lockText(convoke)
   const filtered = q.trim() !== "" || kind !== "todo" || scope !== "abiertos"
   const reset = () => {
     setQ("")
@@ -78,6 +81,18 @@ export function Casos() {
       />
     ))
 
+  const openConvoke = () =>
+    shell.openDialog((close) => (
+      <ConvokeAuctionDialog
+        onClose={close}
+        onDone={(created, plot) => {
+          shell.flash(tf("auctionConvoked", { code: created, plot }))
+          reset()
+          select(created)
+        }}
+      />
+    ))
+
   return (
     <Split
       open={Boolean(code && selected)}
@@ -86,6 +101,9 @@ export function Casos() {
         <>
           <div className="hstack">
             <h1 className="h1 gb-grow">{t("title")}</h1>
+            <Button size="sm" icon="subastas" disabled={convoke.off} aria-describedby={convokeWhy ? (convokeWhy === openFileWhy ? "gb-casos-why" : "gb-casos-convoke-why") : undefined} onClick={openConvoke}>
+              {t("convoke")}
+            </Button>
             <Button size="sm" tone="pri" icon="plus" disabled={openFile.off} aria-describedby={openFileWhy ? "gb-casos-why" : undefined} onClick={openDialog}>
               {t("openFile")}
             </Button>
@@ -93,6 +111,11 @@ export function Casos() {
           {openFileWhy && (
             <div style={{ marginTop: 6 }}>
               <Why id="gb-casos-why">{openFileWhy}</Why>
+            </div>
+          )}
+          {convokeWhy && convokeWhy !== openFileWhy && (
+            <div style={{ marginTop: 6 }}>
+              <Why id="gb-casos-convoke-why">{convokeWhy}</Why>
             </div>
           )}
           <div className="hstack" style={{ marginTop: 12 }}>

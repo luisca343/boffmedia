@@ -236,12 +236,6 @@ export const EXPEDIENTE_STATUS: Labelled = {
   closed: { labelKey: "expedientes.status.archived", tone: "neutral" },
 }
 
-export const SUBASTA_STATUS: Labelled = {
-  live: { labelKey: "subastaStatus.live", tone: "ok" },
-  closed: { labelKey: "subastaStatus.closed", tone: "neutral" },
-  cancelled: { labelKey: "subastaStatus.cancelled", tone: "bad" },
-}
-
 export const PARCELA_STATUS: Labelled = {
   ocupada: { labelKey: "parcelaStatus.ocupada", tone: "civic" },
   vacante: { labelKey: "parcelaStatus.vacante", tone: "neutral" },

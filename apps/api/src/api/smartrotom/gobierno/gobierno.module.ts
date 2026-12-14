@@ -32,6 +32,7 @@ import { NotasController } from './notas/notas.controller';
 // Urbanismo
 import { UrbanismoRepository } from './urbanismo/urbanismo.repository';
 import { UrbanismoService } from './urbanismo/urbanismo.service';
+import { SubastaSettlementService } from './urbanismo/services/subasta-settlement.service';
 import { UrbanismoController } from './urbanismo/urbanismo.controller';
 
 // Seguridad
@@ -136,6 +137,7 @@ import { AdministracionController } from './administracion/administracion.contro
 
     UrbanismoRepository,
     UrbanismoService,
+    SubastaSettlementService,
 
     SeguridadRepository,
     SeguridadService,

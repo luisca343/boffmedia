@@ -6,6 +6,7 @@ import {
 } from '@nestjs/swagger';
 import {
   IsDateString,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -237,14 +238,31 @@ export class UpdateSubastaDto extends PartialType(
   ] as const),
 ) {
   @ApiPropertyOptional({
-    enum: ['live', 'closed', 'cancelled'],
+    enum: ['live', 'cancelled'],
     description:
-      'Manual status override — prefer POST :id/close to settle a live auction',
+      'Only "cancelled" changes anything (with cancelReason); closing is POST :id/close',
   })
   @IsOptional()
   @IsString()
   @MaxLength(16)
   status?: string;
+
+  @ApiPropertyOptional({
+    enum: [1, 3, 7],
+    description: 'Extends a live auction by this many days from its end time',
+  })
+  @IsOptional()
+  @IsIn([1, 3, 7])
+  extendDays?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Required with status "cancelled": why the auction is called off',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  cancelReason?: string;
 }
 
 export class ListSubastasQueryDto extends PagedQueryDto {
