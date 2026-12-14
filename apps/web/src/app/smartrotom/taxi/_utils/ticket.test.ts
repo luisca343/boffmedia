@@ -326,6 +326,15 @@ describe("ticketModel", () => {
       expect(t.bono).toEqual({ key: "ticket.bono.receiptUsed" })
     })
 
+    it("a free trip over the cap stamps Paid: the receipt shows what was charged, like Mis viajes", () => {
+      const t = model({
+        phase: "receipt",
+        receipt: { stopId: bid.id, charged: 100, distance: 3000, transactionId: 912, tripId: 78, kind: "free", sealedBox: null, riders: 0, leftBehind: [], at: 1, balanceAfter: 1900 },
+      })
+      expect(t.seal).toEqual({ key: "ticket.sealPaid" })
+      expect(t.bono).toEqual({ key: "ticket.bono.receiptUsed" })
+    })
+
     it("a paid receipt says which box was sealed", () => {
       const t = model({
         phase: "receipt",

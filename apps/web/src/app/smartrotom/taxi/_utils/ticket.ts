@@ -325,7 +325,9 @@ function baseModel(ctx: TicketCtx): TicketModel {
     t.title = m("ticket.titleArrived", { stop: stop.name })
     t.sub = ctx.formatAt(r.at)
     t.more = m("ticket.moreReceipt")
-    t.seal = m(r.kind === "free" ? "ticket.sealFree" : "ticket.sealPaid")
+    // «Gratis» only when nothing was charged (owner 2026-12-14): a Bonotaxi trip over the cap, or a
+    // free group trip that charged the riders' share, stamps «Pagado» like Mis viajes shows it.
+    t.seal = m(r.kind === "free" && r.charged === 0 ? "ticket.sealFree" : "ticket.sealPaid")
     t.lines = [
       { label: m("ticket.lines.charged"), value: yen(fmt, r.charged), tone: "strong" },
       { label: m("ticket.lines.distance"), value: m("ticket.blocks", { n: fmt(r.distance) }) },
