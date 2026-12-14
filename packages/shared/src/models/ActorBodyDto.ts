@@ -7,6 +7,10 @@ export type ActorBodyDto = {
      * Server UUID (automatically added by middleware)
      */
     server?: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
     actorUuid?: string;
 };
 

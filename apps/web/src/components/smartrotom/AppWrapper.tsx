@@ -236,11 +236,13 @@ export default function AppWrapper({
   }
 
   return (
-    // --sr-nav-h is the bar's height. Every app layout that sizes itself to "below the
-    // bar" reads it instead of hard-coding 3rem, so the bar can change in one place.
+    // --sr-bar-h is the Rotom bar's own height. --sr-nav-h is everything fixed above the
+    // apps: the bar plus the connection banner while it shows (RotomConnectionBanner writes
+    // --sr-banner-h here). Every app layout sizes itself to "below --sr-nav-h", so the
+    // banner pushes the apps down instead of covering their top controls.
     <section
       id="smartrotom"
-      className={`roboto flex h-screen flex-col ${tema} text-black bg-transparent [--sr-nav-h:3rem]`}
+      className={`roboto flex h-screen flex-col ${tema} text-black bg-transparent [--sr-bar-h:3rem] [--sr-nav-h:calc(var(--sr-bar-h)_+_var(--sr-banner-h,0px))]`}
     >
       <RotomNav />
       <ToastContainer position="bottom-right" theme="dark" />

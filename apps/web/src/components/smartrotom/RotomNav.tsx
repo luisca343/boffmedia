@@ -90,7 +90,7 @@ export function RotomNav() {
 
   return (
     <nav
-      className={`h-[var(--sr-nav-h)] z-20 flex items-center gap-0.5 px-2 fixed w-full border-b border-sr-line backdrop-blur-sm ${
+      className={`h-[var(--sr-bar-h,3rem)] z-20 flex items-center gap-0.5 px-2 fixed w-full border-b border-sr-line backdrop-blur-sm ${
         pathname.includes("pokedex") ? "bg-sr-bg" : "bg-sr-panel"
       }`}
     >

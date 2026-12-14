@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type EventoWeightsDto = {
-    tamano?: number;
-    ivs?: number;
-    shiny?: number;
-    nivel?: number;
-    especie?: number;
+    tamano: number;
+    ivs: number;
+    shiny: number;
+    nivel: number;
+    especie: number;
 };
 

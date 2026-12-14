@@ -10,10 +10,18 @@ export type CreateMultaDto = {
     playerUuid: string;
     amount: number;
     reason: string;
-    issuedBy: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    issuedBy?: string;
     /**
      * Related denuncia, if any
      */
     denunciaId?: number;
+    /**
+     * Normativa article the fine cites; must exist in the stored Normativa
+     */
+    article?: string;
 };
 

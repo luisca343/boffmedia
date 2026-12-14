@@ -50,12 +50,13 @@ export type UpdateEventoDto = {
     closesAt?: string;
     rules?: string;
     /**
-     * caza: public scoring weights
+     * caza: public scoring weights, five integers summing 100
      */
     weights?: EventoWeightsDto;
     status?: UpdateEventoDto.status;
     /**
-     * construcción: winning town
+     * Ignored: the winning town is computed by the server when a construcción closes
+     * @deprecated
      */
     winnerTown?: string;
 };

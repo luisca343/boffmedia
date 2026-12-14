@@ -18,6 +18,7 @@ apps/api/*.json
 !apps/api/tsconfig.spec.json
 
 /public/
+/public.backup-20261214/
 /.pixelmon-model-report.toon
 /scripts/tools/__pycache__/
 apps/*/public/

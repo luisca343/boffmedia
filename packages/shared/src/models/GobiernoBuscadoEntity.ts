@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { GobiernoBuscadoOutcomeEntity } from './GobiernoBuscadoOutcomeEntity';
 import type { PersonRefEntity } from './PersonRefEntity';
 export type GobiernoBuscadoEntity = {
     id: number;
@@ -17,6 +18,14 @@ export type GobiernoBuscadoEntity = {
     capturedBy?: PersonRefEntity | null;
     capturedAt?: string | null;
     payoutTxId?: number | null;
+    /**
+     * Avisos received (pending or confirmed)
+     */
+    noticeCount: number;
+    /**
+     * Only once the order is captured
+     */
+    outcome?: GobiernoBuscadoOutcomeEntity | null;
     createdAt: string;
     updatedAt: string;
 };

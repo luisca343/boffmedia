@@ -15,7 +15,8 @@ export type CreateZonaDto = {
     kind: string;
     description?: string;
     /**
-     * Officer performing the action, for the audit log (zonas has no owner column)
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
      */
     actorUuid?: string;
 };

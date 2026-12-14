@@ -11,7 +11,11 @@ export type CreateBuscadoDto = {
     severity: CreateBuscadoDto.severity;
     bounty?: number;
     offense: string;
-    reportedBy: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    reportedBy?: string;
     lastSeen?: string;
     notes?: string;
 };

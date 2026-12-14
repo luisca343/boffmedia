@@ -12,6 +12,14 @@ export type UpdateBuscadoDto = {
     offense?: string;
     lastSeen?: string;
     notes?: string;
+    /**
+     * Withdraw the order: it leaves the posters and no bounty is paid. Needs Inspector and a reason
+     */
+    status?: UpdateBuscadoDto.status;
+    /**
+     * Why the order is withdrawn (6 to 255 characters)
+     */
+    reason?: string;
 };
 export namespace UpdateBuscadoDto {
     export enum severity {
@@ -19,6 +27,12 @@ export namespace UpdateBuscadoDto {
         MEDIUM = 'medium',
         HIGH = 'high',
         CRITICAL = 'critical',
+    }
+    /**
+     * Withdraw the order: it leaves the posters and no bounty is paid. Needs Inspector and a reason
+     */
+    export enum status {
+        WITHDRAWN = 'withdrawn',
     }
 }
 

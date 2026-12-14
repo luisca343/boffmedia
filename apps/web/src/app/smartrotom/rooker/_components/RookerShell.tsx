@@ -25,7 +25,8 @@ import { usePaneStore } from "../_stores/paneStore"
  *   rkq-phone  one column, a header and the TabBar; the pane is the whole screen
  *
  * Escape closes what is open, innermost first, and focus goes back to the control that
- * opened it. The Rotom connection banner is the platform's, mounted above every app.
+ * opened it. The Rotom connection banner is the platform's: while it shows it
+ * grows --sr-nav-h, so the shell's height (layout-client) shrinks below it.
  */
 export function RookerShell({ children }: { children: ReactNode }) {
   const t = useTranslations("rooker")

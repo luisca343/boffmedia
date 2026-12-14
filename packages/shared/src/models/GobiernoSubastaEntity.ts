@@ -25,5 +25,18 @@ export type GobiernoSubastaEntity = {
      * Most recent bids for this auction (last 20)
      */
     recentBids?: Array<GobiernoPujaEntity>;
+    /**
+     * Only on the officer's early close: 'done' when the game took the new owner, 'pending' when it did not and the mod's periodic reconcile will apply it within minutes
+     */
+    handover?: GobiernoSubastaEntity.handover;
 };
+export namespace GobiernoSubastaEntity {
+    /**
+     * Only on the officer's early close: 'done' when the game took the new owner, 'pending' when it did not and the mod's periodic reconcile will apply it within minutes
+     */
+    export enum handover {
+        DONE = 'done',
+        PENDING = 'pending',
+    }
+}
 

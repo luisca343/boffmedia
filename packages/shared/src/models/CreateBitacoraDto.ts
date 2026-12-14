@@ -8,7 +8,11 @@ export type CreateBitacoraDto = {
      */
     server?: string;
     patrullaId?: number;
-    uuid: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    uuid?: string;
     text: string;
     tone?: CreateBitacoraDto.tone;
 };

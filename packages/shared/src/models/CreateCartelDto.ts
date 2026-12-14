@@ -11,6 +11,10 @@ export type CreateCartelDto = {
     name: string;
     highway: string;
     destinations?: Array<CartelDestinationDto>;
-    createdBy: string;
+    /**
+     * Deprecated and ignored: the author is taken from the session
+     * @deprecated
+     */
+    createdBy?: string;
 };
 

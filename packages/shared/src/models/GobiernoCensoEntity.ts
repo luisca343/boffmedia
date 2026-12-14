@@ -8,7 +8,7 @@ export type GobiernoCensoEntity = {
     /**
      * sancionado = active buscado · observado = pending multa · bueno = neither
      */
-    standing: GobiernoCensoEntity.standing;
+    standing?: GobiernoCensoEntity.standing;
     /**
      * Number of parcelas owned (from the Teras region catalog)
      */
@@ -18,13 +18,17 @@ export type GobiernoCensoEntity = {
      */
     towns: Array<string>;
     /**
-     * Count of pending multas
+     * Count of pending multas (omitted below rank 1)
      */
-    multasPendientes: number;
+    multasPendientes?: number;
     /**
      * Has an active buscado notice
      */
     buscado: boolean;
+    /**
+     * Seen in game within the last 5 minutes
+     */
+    online: boolean;
 };
 export namespace GobiernoCensoEntity {
     /**

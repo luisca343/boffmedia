@@ -9,6 +9,10 @@ export type SendMegafoniaDto = {
     server?: string;
     speaker: string;
     text: string;
-    byUuid: string;
+    /**
+     * Deprecated and ignored: the sender is taken from the session
+     * @deprecated
+     */
+    byUuid?: string;
 };
 

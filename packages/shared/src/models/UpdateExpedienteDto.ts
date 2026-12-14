@@ -10,6 +10,10 @@ export type UpdateExpedienteDto = {
     title?: string;
     dep?: string;
     severity?: UpdateExpedienteDto.severity;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
     leadUuid?: string;
     status?: UpdateExpedienteDto.status;
 };

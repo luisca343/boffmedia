@@ -17,7 +17,8 @@ export type CreateNpcSkinDto = {
     head?: number;
     body?: number;
     /**
-     * Officer performing the action, for the audit log
+     * Deprecated and ignored: the actor is taken from the session
+     * @deprecated
      */
     actorUuid?: string;
 };

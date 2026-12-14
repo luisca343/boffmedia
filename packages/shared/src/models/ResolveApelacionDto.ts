@@ -9,7 +9,11 @@ export type ResolveApelacionDto = {
     server?: string;
     outcome: ResolveApelacionDto.outcome;
     decision: string;
-    reviewerUuid: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    reviewerUuid?: string;
 };
 export namespace ResolveApelacionDto {
     export enum outcome {

@@ -8,6 +8,14 @@ export type GobiernoAnuncioEntity = {
     kind: string;
     title: string;
     body: string;
+    /**
+     * First paragraph of the body, derived (no stored column)
+     */
+    standfirst: string;
+    /**
+     * Related screen, derived from the kind and town
+     */
+    link?: string | null;
     town?: string | null;
     author: PersonRefEntity;
     pinned: boolean;

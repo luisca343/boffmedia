@@ -7,11 +7,18 @@ export type UpdateAnuncioDto = {
      * Server UUID (automatically added by middleware)
      */
     server?: string;
-    kind?: string;
+    kind?: UpdateAnuncioDto.kind;
     title?: string;
     body?: string;
     town?: string;
     pinned?: boolean;
     audience?: string;
 };
+export namespace UpdateAnuncioDto {
+    export enum kind {
+        ANUNCIO = 'anuncio',
+        ALERTA = 'alerta',
+        EVENTO = 'evento',
+    }
+}
 

@@ -13,6 +13,10 @@ export type CreateSubastaDto = {
     startBid: number;
     reason?: string;
     endsAt: string;
-    createdBy: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    createdBy?: string;
 };
 

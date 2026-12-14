@@ -9,7 +9,11 @@ export type ResolveDenunciaDto = {
     server?: string;
     status: ResolveDenunciaDto.status;
     resolution: string;
-    resolvedBy: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    resolvedBy?: string;
 };
 export namespace ResolveDenunciaDto {
     export enum status {

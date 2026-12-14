@@ -15,7 +15,8 @@ export type UpdateObraDto = {
      */
     builders?: Array<string>;
     /**
-     * Officer performing the action, for the audit log
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
      */
     actorUuid?: string;
 };

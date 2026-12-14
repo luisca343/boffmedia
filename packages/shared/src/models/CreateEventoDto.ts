@@ -51,10 +51,14 @@ export type CreateEventoDto = {
     closesAt?: string;
     rules?: string;
     /**
-     * caza: public scoring weights
+     * caza: public scoring weights, five integers summing 100
      */
     weights?: EventoWeightsDto;
-    createdBy: string;
+    /**
+     * Deprecated: the officer is taken from the session; a value here must match it
+     * @deprecated
+     */
+    createdBy?: string;
 };
 export namespace CreateEventoDto {
     export enum type {
