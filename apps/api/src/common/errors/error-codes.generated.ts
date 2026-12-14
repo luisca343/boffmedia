@@ -117,6 +117,7 @@ export const ApiErrorCode = {
   MODERATION_REPORT_NOT_FOUND: 'MODERATION_REPORT_NOT_FOUND',
   MODERATION_SELF_REPORT: 'MODERATION_SELF_REPORT',
   PB_ALREADY_OWNED: 'PB_ALREADY_OWNED',
+  PB_GIFT_INVALID: 'PB_GIFT_INVALID',
   PB_QUOTE_CHANGED: 'PB_QUOTE_CHANGED',
   RANK_INSUFFICIENT: 'RANK_INSUFFICIENT',
   SERVICE_DATABASE_UNAVAILABLE: 'SERVICE_DATABASE_UNAVAILABLE',
@@ -315,6 +316,7 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'No hay ningún reporte abierto sobre este contenido.',
   MODERATION_SELF_REPORT: 'No puedes reportar tu propio contenido.',
   PB_ALREADY_OWNED: 'Ya tienes esta prenda.',
+  PB_GIFT_INVALID: 'No se puede regalar esta prenda a ese jugador.',
   PB_QUOTE_CHANGED: 'La cesta ha cambiado. Revísala antes de pagar.',
   RANK_INSUFFICIENT: 'Reservado a un rango superior.',
   SERVICE_DATABASE_UNAVAILABLE:

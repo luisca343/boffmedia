@@ -160,7 +160,9 @@
       "balanceAfter": "Saldo en StarBank",
       "waiting": "{count, plural, one {Tu prenda ya es tuya y te espera en Recogida.} other {Tus prendas ya son tuyas y te esperan en Recogida.}}",
       "toRecogida": "Ir a Recogida",
-      "toArmario": "Ver mi armario"
+      "toArmario": "Ver mi armario",
+      "giftToFallback": "un jugador",
+      "waitingGift": "{count, plural, one {Tu regalo le llegará a su Recogida con tu nota.} other {Tus regalos les llegarán a su Recogida con tu nota.}}"
     },
     "armario": {
       "title": "Tu armario",
@@ -260,6 +262,44 @@
       "probador": {
         "title": "Conjuntos",
         "hint": "Ponte uno entero y cambia lo que quieras"
+      }
+    },
+    "gift": {
+      "added": "Regalo para {name} en la cesta",
+      "from": "Regalo de {name}",
+      "fromUnknown": "Regalo",
+      "panel": {
+        "gift": "Regalar"
+      },
+      "line": {
+        "gift": "Regalar",
+        "for": "Regalo para {name}",
+        "theyOwn": "{name} ya tiene esta prenda. Quita el regalo.",
+        "invalid": "Este regalo ya no se puede hacer. Quítalo.",
+        "change": "Cambiar",
+        "remove": "Quitar regalo",
+        "removeLine": "Quitar el regalo de {name} para {to}"
+      },
+      "sheet": {
+        "title": "Regalar {name}",
+        "who": "¿Para quién?",
+        "placeholder": "Nombre de jugador",
+        "hint": "Escribe al menos dos letras del nombre.",
+        "searching": "Buscando…",
+        "searchFailed": "No hemos podido buscar. Inténtalo de nuevo.",
+        "none": "No encontramos a nadie con ese nombre.",
+        "owned": "Ya la tiene",
+        "invalid": "No disponible",
+        "ownedWarn": "{name} ya tiene esta prenda. Elige otra o a otra persona.",
+        "note": {
+          "label": "Nota (opcional, {max} caracteres)",
+          "placeholder": "Unas palabras para quien la reciba"
+        },
+        "cancel": "Cancelar",
+        "pick": "Elige a quién",
+        "confirm": "Regalar a {name}",
+        "save": "Guardar el regalo para {name}",
+        "foot": "Se paga con el resto de la cesta. Le llega a su Armario y a su Recogida con tu nota."
       }
     }
   }

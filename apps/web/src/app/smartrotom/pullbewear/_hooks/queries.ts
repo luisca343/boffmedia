@@ -8,7 +8,7 @@ import { darCaja, getMcUserData } from "@/services/mcef/mcefApi"
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import type { PbCatalogue, PbQuote, PbTicket, PbWardrobeItem } from "../_types"
+import type { GiftLine, PbCatalogue, PbPlayer, PbQuote, PbTicket, PbWardrobeItem } from "../_types"
 import { useBasketStore } from "../_stores/basketStore"
 
 export const pbKeys = {
@@ -16,6 +16,7 @@ export const pbKeys = {
   wardrobe: (uuid?: string | null) => ["pullbewear", "wardrobe", uuid ?? ""] as const,
   balance: (uuid?: string | null) => ["pullbewear", "balance", uuid ?? ""] as const,
   quote: ["pullbewear", "quote"] as const,
+  players: (q: string) => ["pullbewear", "players", q] as const,
   jar: ["pullbewear", "jar"] as const,
 }
 
@@ -91,13 +92,15 @@ export function useBalance() {
  * while the Cesta is open, and refetched on every open: the price, the sale window and the
  * ownership are the server's, and the sheet only draws them.
  */
-export function useQuote(lines: string[], enabled: boolean) {
+export function useQuote(lines: string[], gifts: GiftLine[], enabled: boolean) {
   const { uuid, offline } = useAccount()
   const sorted = [...lines].sort()
+  const giftIds = gifts.map((g) => `${g.garmentId}|${g.to}`).sort()
+  const body = { lines: [...sorted.map((garmentId) => ({ garmentId })), ...giftIds.map((id) => ({ garmentId: id.split("|")[0], giftTo: id.split("|")[1] }))] }
   return useQuery({
-    queryKey: [...pbKeys.quote, uuid ?? "", sorted.join(",")] as const,
-    queryFn: () => rotomAuthedPOSTOrThrow<PbQuote>("/pullbewear/quote", { lines: sorted.map((garmentId) => ({ garmentId })) }),
-    enabled: enabled && Boolean(uuid) && sorted.length > 0 && !offline,
+    queryKey: [...pbKeys.quote, uuid ?? "", sorted.join(","), giftIds.join(",")] as const,
+    queryFn: () => rotomAuthedPOSTOrThrow<PbQuote>("/pullbewear/quote", body),
+    enabled: enabled && Boolean(uuid) && body.lines.length > 0 && !offline,
     staleTime: 0,
     refetchOnMount: "always",
     retry: false,
@@ -107,6 +110,7 @@ export function useQuote(lines: string[], enabled: boolean) {
 
 export interface CheckoutInput {
   lines: string[]
+  gifts: GiftLine[]
   basketKey: string
   expectedTotal: number
 }
@@ -122,9 +126,12 @@ export function useCheckout() {
   const qc = useQueryClient()
   const paid = useBasketStore((s) => s.paid)
   return useMutation({
-    mutationFn: ({ lines, basketKey, expectedTotal }: CheckoutInput) =>
+    mutationFn: ({ lines, gifts, basketKey, expectedTotal }: CheckoutInput) =>
       rotomAuthedPOSTOrThrow<PbTicket>("/pullbewear/checkout", {
-        lines: lines.map((garmentId) => ({ garmentId })),
+        lines: [
+          ...lines.map((garmentId) => ({ garmentId })),
+          ...gifts.map((g) => ({ garmentId: g.garmentId, giftTo: g.to, ...(g.note ? { note: g.note } : {}) })),
+        ],
         basketKey,
         expectedTotal,
       }),
@@ -138,6 +145,18 @@ export function useCheckout() {
     onError: () => {
       void qc.invalidateQueries({ queryKey: pbKeys.quote })
     },
+  })
+}
+
+/** Players whose name starts with `q`, off the note-sharing search (session, 2+ characters, at most 10). */
+export function usePlayerSearch(q: string) {
+  const { uuid, offline } = useAccount()
+  return useQuery({
+    queryKey: pbKeys.players(q),
+    queryFn: () => rotomAuthedGETOrThrow<PbPlayer[]>(`/documents/players?q=${encodeURIComponent(q)}`),
+    enabled: Boolean(uuid) && !offline && q.length >= 2,
+    staleTime: 30_000,
+    retry: false,
   })
 }
 

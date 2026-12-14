@@ -16,6 +16,8 @@ export function Receipt({ ticket, onNavigate }: { ticket: PbTicket; onNavigate: 
   const ts = useTranslations("pullbewear.sets")
   const catalogue = useCatalogue()
   const setNames = new Map(setsOf(catalogue.data).map((x) => [x.id, x.name]))
+  const giftCount = ticket.lines.filter((l) => l.giftTo).length
+  const ownCount = ticket.lines.length - giftCount
   const savings = (ticket.sets ?? []).filter((x) => x.saved > 0)
   return (
     <>
@@ -28,7 +30,10 @@ export function Receipt({ ticket, onNavigate }: { ticket: PbTicket; onNavigate: 
           <hr />
           {ticket.lines.map((l) => (
             <div key={l.garmentId} className="pb-sumrow">
-              <span>{l.name}</span>
+              <span>
+                {l.name}
+                {l.giftTo ? ` → ${l.giftToName ?? t("giftToFallback")}` : ""}
+              </span>
               <b>{fmtMoney(l.pricePaid)}</b>
             </div>
           ))}
@@ -50,7 +55,11 @@ export function Receipt({ ticket, onNavigate }: { ticket: PbTicket; onNavigate: 
           <hr />
           <div className="pb-bars" aria-hidden="true" />
         </div>
-        <p role="status">{t("waiting", { count: ticket.lines.length })}</p>
+        <p role="status">
+          {ownCount > 0 ? t("waiting", { count: ownCount }) : null}
+          {ownCount > 0 && giftCount > 0 ? " " : null}
+          {giftCount > 0 ? t("waitingGift", { count: giftCount }) : null}
+        </p>
       </div>
       <div className="pb-sheet-f">
         <div className="pb-row">

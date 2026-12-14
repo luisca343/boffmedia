@@ -8,6 +8,7 @@ import {
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
 import { WingullModule } from '../wingull/wingull.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { StarbankAccountRepository } from '../starbank/repositories/starbank-account.repository';
 import { StarbankTransactionRepository } from '../starbank/repositories/starbank-transaction.repository';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
@@ -18,7 +19,13 @@ import { BasketService } from './services/basket.service';
 import { CheckoutService } from './services/checkout.service';
 
 @Module({
-  imports: [LoggerModule, ResponseModule, DrizzleModule, WingullModule],
+  imports: [
+    LoggerModule,
+    ResponseModule,
+    DrizzleModule,
+    WingullModule,
+    NotificationsModule,
+  ],
   controllers: [PullbewearController],
   providers: [
     // Reused directly from StarBank (fresh instances, same DB), as the taxi does, so the

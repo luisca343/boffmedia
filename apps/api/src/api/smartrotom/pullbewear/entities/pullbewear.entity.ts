@@ -1,9 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PB_OWNED_ORIGINS } from '@/_db/schema/SmartRotomPullbewear';
 import { PB_SLOTS } from '../catalogue';
 
 const SALE_STATES = ['upcoming', 'on', 'ended'] as const;
-const LINE_STATUSES = ['ok', 'owned', 'ended', 'unknown'] as const;
+const LINE_STATUSES = ['ok', 'owned', 'ended', 'unknown', 'invalid'] as const;
 const WARDROBE_STATES = ['pending', 'delivered'] as const;
 
 export class PbCollection {
@@ -75,7 +75,17 @@ export class PbQuoteSet {
 
 export class PbQuoteLine {
   @ApiProperty({ example: 'luffy-torso' }) garmentId: string;
-  @ApiProperty({ enum: LINE_STATUSES }) status: string;
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Recipient uuid when this line is a gift',
+  })
+  giftTo?: string;
+  @ApiProperty({
+    enum: LINE_STATUSES,
+    description:
+      'invalid = a gift to oneself, to nobody, or of a garment no longer sold',
+  })
+  status: string;
   @ApiProperty({ description: 'What the line costs now (0 when unknown)' })
   price: number;
   @ApiProperty({ description: 'The list price' }) listPrice: number;
@@ -99,6 +109,14 @@ export class PbTicketLine {
   @ApiProperty() name: string;
   @ApiProperty({ description: 'Price paid for this garment' })
   pricePaid: number;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Recipient uuid when the line was a gift',
+  })
+  giftTo: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  giftToName: string | null;
 }
 
 export class PbTicket {
@@ -139,4 +157,16 @@ export class PbWardrobeItem {
     description: 'ISO instant it was collected',
   })
   deliveredAt: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Who gave it, when origin is regalo',
+  })
+  giverName: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "The giver's note, at most 80 characters",
+  })
+  note: string | null;
 }

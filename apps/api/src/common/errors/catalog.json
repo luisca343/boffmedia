@@ -441,6 +441,10 @@
       "es": "La cesta ha cambiado. Revísala antes de pagar.",
       "where": "smartrotom/pullbewear/services/checkout.service.ts"
     },
+    "PB_GIFT_INVALID": {
+      "es": "No se puede regalar esta prenda a ese jugador.",
+      "where": "smartrotom/pullbewear/services/checkout.service.ts"
+    },
     "BIDKEA_FAILED": {
       "es": "No hemos podido completar la compra. Vuelve a intentarlo.",
       "where": "smartrotom/bidkea/services/checkout.service.ts"

@@ -160,7 +160,9 @@
       "balanceAfter": "StarBank balance",
       "waiting": "{count, plural, one {Your garment is yours now and waits for you in Recogida.} other {Your garments are yours now and wait for you in Recogida.}}",
       "toRecogida": "Go to Recogida",
-      "toArmario": "See my wardrobe"
+      "toArmario": "See my wardrobe",
+      "giftToFallback": "a player",
+      "waitingGift": "{count, plural, one {Your gift will reach their Recogida with your note.} other {Your gifts will reach their Recogida with your notes.}}"
     },
     "armario": {
       "title": "Your wardrobe",
@@ -260,6 +262,44 @@
       "probador": {
         "title": "Sets",
         "hint": "Put one on whole and change what you like"
+      }
+    },
+    "gift": {
+      "added": "Gift for {name} added to the Cesta",
+      "from": "Gift from {name}",
+      "fromUnknown": "Gift",
+      "panel": {
+        "gift": "Gift it"
+      },
+      "line": {
+        "gift": "Gift it",
+        "for": "Gift for {name}",
+        "theyOwn": "{name} already has this garment. Remove the gift.",
+        "invalid": "This gift can no longer be made. Remove it.",
+        "change": "Change",
+        "remove": "Remove gift",
+        "removeLine": "Remove the gift of {name} for {to}"
+      },
+      "sheet": {
+        "title": "Gift {name}",
+        "who": "Who is it for?",
+        "placeholder": "Player name",
+        "hint": "Type at least two letters of the name.",
+        "searching": "Searching…",
+        "searchFailed": "We could not search. Try again.",
+        "none": "Nobody found with that name.",
+        "owned": "Already has it",
+        "invalid": "Unavailable",
+        "ownedWarn": "{name} already has this garment. Pick another garment or another player.",
+        "note": {
+          "label": "Note (optional, {max} characters)",
+          "placeholder": "A few words for whoever gets it"
+        },
+        "cancel": "Cancel",
+        "pick": "Pick who",
+        "confirm": "Gift to {name}",
+        "save": "Save the gift for {name}",
+        "foot": "Paid with the rest of the Cesta. It arrives in their Armario and Recogida with your note."
       }
     }
   }

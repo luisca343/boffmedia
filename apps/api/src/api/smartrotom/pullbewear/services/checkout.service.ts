@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PULLBEWEAR_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
-import { ConflictError } from '@/common/errors/domain-error';
+import { ConflictError, ValidationError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
 import { PULLBEWEAR_ACCOUNT } from '../../starbank/house-accounts';
@@ -18,10 +18,10 @@ import type {
   OrderRow,
   PurchaseLine,
 } from '../repositories/interfaces/pullbewear.repository.interface';
-import { BasketService } from './basket.service';
+import { BasketService, loadGiftContext } from './basket.service';
 
 export interface CheckoutInput {
-  lines: { garmentId: string }[];
+  lines: { garmentId: string; giftTo?: string; note?: string }[];
   basketKey: string;
   expectedTotal: number;
 }
@@ -30,6 +30,9 @@ export interface TicketLine {
   garmentId: string;
   name: string;
   pricePaid: number;
+  /** Recipient uuid when the line was a gift for another player. */
+  giftTo: string | null;
+  giftToName: string | null;
 }
 
 export interface Ticket {
@@ -79,14 +82,17 @@ export class CheckoutService {
     now: Date = new Date(),
   ): Promise<Ticket> {
     const ids = input.lines.map((l) => l.garmentId);
+    const ownKeys = input.lines.map(
+      (l) => `${l.giftTo ?? uuid}|${l.garmentId}`,
+    );
 
     // 2. Replay probe: the same basketKey already paid?
     const stored = await this.repository.findOrder(uuid, input.basketKey);
     if (stored.length > 0) {
       if (
         !sameSet(
-          stored.map((r) => r.garmentId),
-          ids,
+          stored.map((r) => `${r.uuid}|${r.garmentId}`),
+          ownKeys,
         )
       ) {
         throw new ConflictError(
@@ -98,14 +104,26 @@ export class CheckoutService {
     }
 
     // 3. Re-price from the catalogue; the client's total is only a freshness check.
+    const own = input.lines.filter((l) => !l.giftTo);
     const owned = await this.repository.ownedAmong(
-      quoteScope(ids).map((garmentId) => ({ uuid, garmentId })),
+      quoteScope(own.map((l) => l.garmentId)).map((garmentId) => ({
+        uuid,
+        garmentId,
+      })),
     );
+    const gifts = await loadGiftContext(this.repository, uuid, input.lines);
     const quote = this.basket.quote(
       input.lines,
       owned.map((o) => o.garmentId),
       now,
+      gifts,
     );
+    if (quote.lines.some((l) => l.status === 'invalid')) {
+      throw new ValidationError(
+        ApiErrorCode.PB_GIFT_INVALID,
+        'A gift in the basket cannot be given to that player',
+      );
+    }
     if (quote.lines.some((l) => l.status === 'owned')) {
       throw new ConflictError(
         ApiErrorCode.PB_ALREADY_OWNED,
@@ -126,14 +144,15 @@ export class CheckoutService {
       PULLBEWEAR_ACCOUNT,
       uuid,
     );
-    const lines: PurchaseLine[] = quote.lines.map((l) => {
+    const lines: PurchaseLine[] = quote.lines.map((l, i) => {
       const garment = garmentById(l.garmentId)!;
+      const gift = l.giftTo !== undefined;
       return {
-        ownerUuid: uuid,
+        ownerUuid: l.giftTo ?? uuid,
         garmentId: l.garmentId,
-        origin: 'compra',
-        giverUuid: null,
-        note: null,
+        origin: gift ? 'regalo' : 'compra',
+        giverUuid: gift ? uuid : null,
+        note: gift ? input.lines[i].note?.trim() || null : null,
         pricePaid: l.price,
         itemId: CARRIER_ITEM,
         itemType: `skin:${skinTypeFor(garment.slot)}`,
@@ -186,12 +205,17 @@ export class CheckoutService {
 
     // 5. After commit: mirror the balance to the game (failure only logs).
     await this.houseAccounts.refreshGameBalance(uuid);
+    const names = await this.repository.usernamesOf(
+      quote.lines.flatMap((l) => (l.giftTo ? [l.giftTo] : [])),
+    );
     return {
       ticketNumber: result.txId,
       lines: quote.lines.map((l) => ({
         garmentId: l.garmentId,
         name: garmentById(l.garmentId)?.name ?? l.garmentId,
         pricePaid: l.price,
+        giftTo: l.giftTo ?? null,
+        giftToName: l.giftTo ? (names.get(l.giftTo) ?? null) : null,
       })),
       total: quote.total,
       sets: quote.sets,
@@ -205,12 +229,17 @@ export class CheckoutService {
     rows: OrderRow[],
     replayed: boolean,
   ): Promise<Ticket> {
+    const names = await this.repository.usernamesOf(
+      rows.filter((r) => r.uuid !== uuid).map((r) => r.uuid),
+    );
     return {
       ticketNumber: rows[0]?.txId ?? 0,
       lines: rows.map((r) => ({
         garmentId: r.garmentId,
         name: garmentById(r.garmentId)?.name ?? r.garmentId,
         pricePaid: r.pricePaid,
+        giftTo: r.uuid !== uuid ? r.uuid : null,
+        giftToName: r.uuid !== uuid ? (names.get(r.uuid) ?? null) : null,
       })),
       total: rows.reduce((sum, r) => sum + r.pricePaid, 0),
       sets: savedSets(rows),

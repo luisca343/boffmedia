@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
-import { rotomInventory } from '@/_db/schema/SmartRotom';
+import { rotomInventory, rotomUsers } from '@/_db/schema/SmartRotom';
 import { rotomPbOwned } from '@/_db/schema/SmartRotomPullbewear';
 import {
   IPullbewearRepository,
@@ -38,6 +38,7 @@ export class PullbewearRepository implements IPullbewearRepository {
         garmentId: rotomPbOwned.garmentId,
         origin: rotomPbOwned.origin,
         giverUuid: rotomPbOwned.giverUuid,
+        giverName: rotomUsers.username,
         note: rotomPbOwned.note,
         pricePaid: rotomPbOwned.pricePaid,
         txId: rotomPbOwned.txId,
@@ -49,8 +50,27 @@ export class PullbewearRepository implements IPullbewearRepository {
       })
       .from(rotomPbOwned)
       .leftJoin(rotomInventory, eq(rotomPbOwned.inventoryId, rotomInventory.id))
+      .leftJoin(rotomUsers, eq(rotomPbOwned.giverUuid, rotomUsers.uuid))
       .where(eq(rotomPbOwned.uuid, uuid))
       .orderBy(sql`${rotomPbOwned.createdAt} desc`, rotomPbOwned.garmentId);
+  }
+
+  async userExists(uuid: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ uuid: rotomUsers.uuid })
+      .from(rotomUsers)
+      .where(eq(rotomUsers.uuid, uuid))
+      .limit(1);
+    return rows.length > 0;
+  }
+
+  async usernamesOf(uuids: string[]): Promise<Map<string, string>> {
+    if (uuids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ uuid: rotomUsers.uuid, name: rotomUsers.username })
+      .from(rotomUsers)
+      .where(inArray(rotomUsers.uuid, uuids));
+    return new Map(rows.map((r) => [r.uuid, r.name]));
   }
 
   async ownedAmong(pairs: OwnedRow[]): Promise<OwnedRow[]> {

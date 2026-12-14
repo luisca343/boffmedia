@@ -147,6 +147,58 @@ describe('PullbewearController — integration', () => {
     expect(facade.checkout).not.toHaveBeenCalled();
   });
 
+  it('accepts a gift line and trims its note', async () => {
+    const res = await checkout({
+      lines: [
+        {
+          garmentId: 'luffy-torso',
+          giftTo: '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001',
+          note: '  Feliz cumple ',
+        },
+      ],
+      basketKey: KEY,
+      expectedTotal: 5,
+    });
+    expect(res.status).toBe(201);
+    expect(facade.checkout.mock.calls[0][1].lines[0].note).toBe('Feliz cumple');
+  });
+
+  it('rejects a note over 80 characters and a bad recipient', async () => {
+    const to = '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001';
+    const long = await checkout({
+      lines: [{ garmentId: 'a', giftTo: to, note: 'x'.repeat(81) }],
+      basketKey: KEY,
+      expectedTotal: 0,
+    });
+    expect(long.status).toBe(400);
+    const bad = await checkout({
+      lines: [{ garmentId: 'a', giftTo: 'kaede' }],
+      basketKey: KEY,
+      expectedTotal: 0,
+    });
+    expect(bad.status).toBe(400);
+    expect(facade.checkout).not.toHaveBeenCalled();
+  });
+
+  it('allows the same garment for oneself and as a gift, not twice for the same player', async () => {
+    const to = '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001';
+    const ok = await checkout({
+      lines: [line('a'), { garmentId: 'a', giftTo: to }],
+      basketKey: KEY,
+      expectedTotal: 0,
+    });
+    expect(ok.status).toBe(201);
+    const dup = await checkout({
+      lines: [
+        { garmentId: 'a', giftTo: to },
+        { garmentId: 'a', giftTo: to },
+      ],
+      basketKey: KEY,
+      expectedTotal: 0,
+    });
+    expect(dup.status).toBe(400);
+  });
+
   it('answers a facade ConflictError with 409 and its code', async () => {
     facade.checkout.mockRejectedValue(
       new ConflictError(ApiErrorCode.PB_QUOTE_CHANGED, 'changed'),

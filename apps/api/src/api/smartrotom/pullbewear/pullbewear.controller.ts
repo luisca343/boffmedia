@@ -85,7 +85,8 @@ export class PullbewearController {
   @ApiResponse({ status: HttpStatus.CREATED, type: PbTicket })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid basket.',
+    description:
+      'Invalid basket, or PB_GIFT_INVALID: a gift to oneself, to nobody or of a garment no longer sold.',
   })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
@@ -94,7 +95,7 @@ export class PullbewearController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'PB_ALREADY_OWNED, PB_QUOTE_CHANGED, BANK_INSUFFICIENT_FUNDS_PURCHASE or BANK_IDEMPOTENCY_CONFLICT.',
+      'PB_ALREADY_OWNED (also when the recipient of a gift has it), PB_QUOTE_CHANGED, BANK_INSUFFICIENT_FUNDS_PURCHASE or BANK_IDEMPOTENCY_CONFLICT.',
   })
   checkout(
     @CurrentMcUuid() uuid: string,

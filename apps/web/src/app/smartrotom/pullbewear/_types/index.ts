@@ -55,10 +55,13 @@ export interface PbQuoteSet {
   saved: number
 }
 
-export type PbLineStatus = "ok" | "owned" | "ended" | "unknown"
+/** `invalid`: a gift to oneself, to nobody, or of a garment no longer sold. */
+export type PbLineStatus = "ok" | "owned" | "ended" | "unknown" | "invalid"
 
 export interface PbQuoteLine {
   garmentId: string
+  /** Recipient uuid; absent on a line the caller keeps. */
+  giftTo?: string
   status: PbLineStatus
   price: number
   listPrice: number
@@ -75,6 +78,9 @@ export interface PbTicketLine {
   garmentId: string
   name: string
   pricePaid: number
+  /** Recipient uuid and name when the line was a gift. */
+  giftTo?: string | null
+  giftToName?: string | null
 }
 
 export interface PbTicket {
@@ -94,4 +100,26 @@ export interface PbWardrobeItem {
   inventoryId: number | null
   state: "pending" | "delivered"
   deliveredAt: string | null
+  /** Who gave it, and the note they left, when `origin` is `regalo`. */
+  giverName?: string | null
+  note?: string | null
 }
+
+/** A player found by name, off the existing note-sharing search. */
+export interface PbPlayer {
+  uuid: string
+  name: string
+}
+
+/** A garment in the basket that someone else will own. */
+export interface GiftLine {
+  garmentId: string
+  /** Recipient uuid. */
+  to: string
+  /** Recipient name, for the lines and the ticket. */
+  name: string
+  /** At most `NOTE_MAX` characters; empty when none. */
+  note: string
+}
+
+export const NOTE_MAX = 80

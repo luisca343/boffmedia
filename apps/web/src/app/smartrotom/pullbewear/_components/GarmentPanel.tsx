@@ -18,6 +18,8 @@ export interface GarmentPanelProps {
   canBuy: boolean
   onAdd: (garmentId: string) => void
   onRemove: (garmentId: string) => void
+  /** Opens the gift sheet for this garment. */
+  onGift: (garmentId: string) => void
   onClose: () => void
 }
 
@@ -26,7 +28,7 @@ export interface GarmentPanelProps {
  * shop behind stays live on a wide window. Escape and the close button hand focus back to whatever
  * opened it, the card.
  */
-export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onAdd, onRemove, onClose }: GarmentPanelProps) {
+export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onAdd, onRemove, onGift, onClose }: GarmentPanelProps) {
   const t = useTranslations("pullbewear")
   const closeRef = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -118,6 +120,12 @@ export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onA
             </button>
           </>
         )}
+        {sale && canBuy ? (
+          <button type="button" className="pb-btn" onClick={() => onGift(garment.id)}>
+            <PbIcon name="gift" />
+            {t("gift.panel.gift")}
+          </button>
+        ) : null}
       </div>
     </aside>
   )

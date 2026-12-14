@@ -1,4 +1,4 @@
-import { BasketService } from './basket.service';
+import { BasketService, type GiftContext } from './basket.service';
 import * as catalogue from '../catalogue';
 
 describe('BasketService.quote', () => {
@@ -229,6 +229,79 @@ describe('BasketService.quote', () => {
       const q = service.quote(ids('a-cabeza'), all, NOW);
       expect(q.lines[0].price).toBe(q.lines[0].listPrice);
       expect(q.sets).toEqual([]);
+    });
+  });
+  describe('gift lines', () => {
+    const PAYER = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+    const FRIEND = '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001';
+    const ctx = (over: Partial<GiftContext> = {}): GiftContext => ({
+      payer: PAYER,
+      recipients: new Set([FRIEND]),
+      recipientOwned: new Set(),
+      ...over,
+    });
+
+    it('prices at list price and totals like any ok line', () => {
+      const q = service.quote(
+        [{ garmentId: 'luffy-torso', giftTo: FRIEND }],
+        [],
+        NOW,
+        ctx(),
+      );
+      expect(q.lines[0]).toMatchObject({ status: 'ok', giftTo: FRIEND });
+      expect(q.total).toBe(q.lines[0].listPrice);
+    });
+
+    it('is invalid for oneself, for an unknown player and with no context', () => {
+      const line = (giftTo: string) => [{ garmentId: 'luffy-torso', giftTo }];
+      expect(service.quote(line(PAYER), [], NOW, ctx()).lines[0].status).toBe(
+        'invalid',
+      );
+      expect(
+        service.quote(line('nobody'), [], NOW, ctx()).lines[0].status,
+      ).toBe('invalid');
+      expect(service.quote(line(FRIEND), [], NOW).lines[0].status).toBe(
+        'invalid',
+      );
+    });
+
+    it('is owned when the recipient has it, whatever the giver owns', () => {
+      const q = service.quote(
+        [{ garmentId: 'luffy-torso', giftTo: FRIEND }],
+        ['luffy-torso'],
+        NOW,
+        ctx({ recipientOwned: new Set([`${FRIEND}|luffy-torso`]) }),
+      );
+      expect(q.lines[0].status).toBe('owned');
+      const mine = service.quote(
+        [{ garmentId: 'luffy-torso', giftTo: FRIEND }],
+        ['luffy-torso'],
+        NOW,
+        ctx(),
+      );
+      expect(mine.lines[0].status).toBe('ok');
+    });
+
+    it('never takes a set share and never completes a set', () => {
+      const set = catalogue.setById('luffy')!;
+      const [first, ...rest] = set.items;
+      const asGifts = service.quote(
+        set.items.map((garmentId) => ({ garmentId, giftTo: FRIEND })),
+        [],
+        NOW,
+        ctx(),
+      );
+      expect(asGifts.sets).toEqual([]);
+      expect(asGifts.lines.every((l) => l.price === l.listPrice)).toBe(true);
+      // The giver owns every other piece: a gift of the last one is still list price.
+      const last = service.quote(
+        [{ garmentId: first, giftTo: FRIEND }],
+        rest,
+        NOW,
+        ctx(),
+      );
+      expect(last.sets).toEqual([]);
+      expect(last.lines[0].price).toBe(last.lines[0].listPrice);
     });
   });
 });

@@ -21,6 +21,8 @@ export interface WardrobeRow {
   garmentId: string;
   origin: PbOwnedOrigin;
   giverUuid: string | null;
+  /** The giver's player name; null for a purchase, or when the giver's account is gone. */
+  giverName: string | null;
   note: string | null;
   pricePaid: number;
   txId: number | null;
@@ -59,6 +61,10 @@ export type PurchaseResult =
 
 export interface IPullbewearRepository {
   findWardrobe(uuid: string): Promise<WardrobeRow[]>;
+  /** Whether a SmartRotom player with this Minecraft uuid exists. */
+  userExists(uuid: string): Promise<boolean>;
+  /** Player names by uuid; unknown uuids are absent from the map. */
+  usernamesOf(uuids: string[]): Promise<Map<string, string>>;
   /** Which of the given (player, garment) pairs are already owned. */
   ownedAmong(pairs: OwnedRow[]): Promise<OwnedRow[]>;
   /** Rows of an order the player paid for or received. */

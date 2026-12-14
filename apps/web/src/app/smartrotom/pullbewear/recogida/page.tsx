@@ -128,7 +128,9 @@ export default function RecogidaPage() {
                     <b>{garment.name}</b>
                     <small>
                       {t(`tienda.slots.${garment.slot}`)} · {dateLabel(item.createdAt)}
+                      {item.origin === "regalo" ? ` · ${item.giverName ? t("gift.from", { name: item.giverName }) : t("gift.fromUnknown")}` : ""}
                     </small>
+                    {item.origin === "regalo" && item.note ? <p className="pb-quote">«{item.note}»</p> : null}
                   </div>
                   {canCollect && item.inventoryId != null ? (
                     <button type="button" className="pb-btn sm" disabled={collect.isPending} onClick={() => collectIds([item.inventoryId!])}>

@@ -38,6 +38,12 @@ const GLYPHS = {
       <path d="m6.3 6.3 11.4 11.4" />
     </>
   ),
+  gift: (
+    <>
+      <path d="M4 9h16v4H4zM5 13h14v7H5zM12 9v11" />
+      <path d="M12 9C11 5.5 7 5.5 7 7.5S10 9 12 9zM12 9c1-3.5 5-3.5 5-1.5S14 9 12 9z" />
+    </>
+  ),
   turnLeft: <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4" />,
   turnRight: <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" />,
   offline: <path d="M3 3l18 18M5 12a10 10 0 0 1 3-2M19 12a10 10 0 0 0-6-3M8.5 15.5a5 5 0 0 1 7 0M12 19v.5" />,

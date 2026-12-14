@@ -9,7 +9,7 @@ import { toast } from "@/components/smartrotom/behavior/toast"
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
 import { useAccount, useBalance, useCatalogue, useCheckout, useQuote } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
-import { lineMarks, payableLines } from "../_utils/basket"
+import { giftKey, giftMarks, lineCount, lineMarks, payableGifts, payableLines } from "../_utils/basket"
 import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 import { GarmentStill } from "./GarmentCard"
@@ -18,7 +18,7 @@ import { EmptyState } from "./states"
 import { PbIcon } from "./ui/PbIcon"
 
 /** Server refusals the sheet explains in the server's own words (via the error catalogue). */
-const EXPLAINED = new Set(["PB_ALREADY_OWNED", "PB_QUOTE_CHANGED", "BANK_INSUFFICIENT_FUNDS_PURCHASE"])
+const EXPLAINED = new Set(["PB_ALREADY_OWNED", "PB_QUOTE_CHANGED", "PB_GIFT_INVALID", "BANK_INSUFFICIENT_FUNDS_PURCHASE"])
 
 /**
  * The Cesta: a sheet over the shop. Lines, prices and ownership are the server's quote; the sheet
@@ -33,12 +33,14 @@ export function CestaSheet() {
   const basket = useBasketStore((s) => s.basket)
   const receipt = useBasketStore((s) => s.receipt)
   const remove = useBasketStore((s) => s.remove)
+  const removeGift = useBasketStore((s) => s.removeGift)
+  const openGift = useBasketStore((s) => s.openGift)
   const applyQuote = useBasketStore((s) => s.applyQuote)
   const rekey = useBasketStore((s) => s.rekey)
   const closeCesta = useBasketStore((s) => s.closeCesta)
   const catalogue = useCatalogue()
   const balanceQuery = useBalance()
-  const quote = useQuote(basket.lines, !receipt)
+  const quote = useQuote(basket.lines, basket.gifts, !receipt)
   const checkout = useCheckout()
   const [failure, setFailure] = useState<{ message: string } | null>(null)
 
@@ -74,21 +76,25 @@ export function CestaSheet() {
   const marks = lineMarks(quoteData)
   const setNames = new Map(setsOf(catalogue.data).map((x) => [x.id, x.name]))
   const savings = (quoteData?.sets ?? []).filter((x) => x.saved > 0)
-  const priceOf = (id: string) => quoteData?.lines.find((l) => l.garmentId === id)?.price ?? garments.get(id)?.price ?? 0
+  const gMarks = giftMarks(quoteData)
+  const quoted = (id: string, to?: string) => quoteData?.lines.find((l) => l.garmentId === id && l.giftTo === to)
+  const priceOf = (id: string, to?: string) => quoted(id, to)?.price ?? garments.get(id)?.price ?? 0
 
-  const listOf = (id: string) => quoteData?.lines.find((l) => l.garmentId === id)?.listPrice ?? 0
+  const listOf = (id: string, to?: string) => quoted(id, to)?.listPrice ?? 0
   const total = quoteData?.total ?? 0
   const balance = quoteData?.balance ?? balanceQuery.data
   const left = balance != null ? balance - total : null
   const short = balance != null && total > balance
   const lines = payableLines(basket, quoteData)
-  const loadingQuote = account.state === "ready" && basket.lines.length > 0 && !quoteData && !quote.isError
+  const gifts = payableGifts(basket, quoteData)
+  const count = lineCount(basket)
+  const loadingQuote = account.state === "ready" && count > 0 && !quoteData && !quote.isError
   const stale = quote.isFetching || quote.isPlaceholderData
 
   const { submit, isPending } = useGuardedSubmit(
     async () => {
       setFailure(null)
-      await checkout.mutateAsync({ lines, basketKey: basket.key, expectedTotal: total })
+      await checkout.mutateAsync({ lines, gifts, basketKey: basket.key, expectedTotal: total })
     },
     {
       onError: (error) => {
@@ -106,7 +112,7 @@ export function CestaSheet() {
     : account.state === "unlinked" ? t("cesta.unlinked")
     : null
 
-  const canPay = !blocker && !isPending && !short && lines.length > 0 && quoteData != null && !stale
+  const canPay = !blocker && !isPending && !short && lines.length + gifts.length > 0 && quoteData != null && !stale
   const title = receipt ? t("receipt.title") : t("cesta.title")
 
   return (
@@ -123,7 +129,7 @@ export function CestaSheet() {
 
         {receipt ? (
           <Receipt ticket={receipt} onNavigate={closeCesta} />
-        ) : basket.lines.length === 0 ? (
+        ) : count === 0 ? (
           <div className="pb-sheet-s">
             <EmptyState title={t("cesta.empty.title")} text={t("cesta.empty.text")}>
               <button type="button" className="pb-btn pri" onClick={closeCesta}>
@@ -147,6 +153,12 @@ export function CestaSheet() {
                         <b>{name}</b>
                         {garment ? <small>{t(`tienda.slots.${garment.slot}`)}</small> : null}
                         {gone ? <span className="pb-why">{t("cesta.line.gone")}</span> : null}
+                        {!gone && account.state === "ready" ? (
+                          <button type="button" className="pb-link" onClick={() => openGift(id, { fromOwn: true })}>
+                            <PbIcon name="gift" />
+                            {t("gift.line.gift")}
+                          </button>
+                        ) : null}
                       </div>
                       <span className="pb-li-p">
                         <b style={{ fontFamily: "var(--pb-fm)", textDecoration: gone ? "line-through" : undefined }}>{fmtMoney(priceOf(id))}</b>
@@ -158,6 +170,50 @@ export function CestaSheet() {
                         ) : null}
                       </span>
                       <button type="button" className="pb-ib sm" onClick={() => remove(id)} aria-label={t("cesta.line.remove", { name })}>
+                        <PbIcon name="trash" />
+                      </button>
+                    </li>
+                  )
+                })}
+                {basket.gifts.map((gift) => {
+                  const garment = garments.get(gift.garmentId)
+                  const status = gMarks[giftKey(gift.garmentId, gift.to)]
+                  const gone = status === "ended" || status === "unknown" || status === "invalid"
+                  const theyOwn = status === "owned"
+                  const name = garment?.name ?? gift.garmentId
+                  const off = gone || theyOwn
+                  return (
+                    <li key={giftKey(gift.garmentId, gift.to)} className="pb-li" style={{ alignItems: "flex-start" }}>
+                      <span className="pb-thumb">{garment ? <GarmentStill garment={garment} /> : null}</span>
+                      <div className="pb-li-t">
+                        <b>{name}</b>
+                        {garment ? <small>{t(`tienda.slots.${garment.slot}`)}</small> : null}
+                        <div className="pb-gift">
+                          <span>
+                            <b style={{ fontWeight: 700 }}>{t("gift.line.for", { name: gift.name })}</b>
+                            {gift.note ? <> · «{gift.note}»</> : null}
+                          </span>
+                          {theyOwn ? <span className="pb-why">{t("gift.line.theyOwn", { name: gift.name })}</span> : null}
+                          {gone ? <span className="pb-why">{t("gift.line.invalid")}</span> : null}
+                          <span className="pb-row">
+                            <button type="button" className="pb-link" onClick={() => openGift(gift.garmentId, { editing: gift })}>
+                              {t("gift.line.change")}
+                            </button>
+                            <button type="button" className="pb-link" onClick={() => removeGift(gift.garmentId, gift.to)}>
+                              {t("gift.line.remove")}
+                            </button>
+                          </span>
+                        </div>
+                      </div>
+                      <span className="pb-li-p">
+                        <b style={{ fontFamily: "var(--pb-fm)", textDecoration: off ? "line-through" : undefined }}>{fmtMoney(priceOf(gift.garmentId, gift.to))}</b>
+                      </span>
+                      <button
+                        type="button"
+                        className="pb-ib sm"
+                        onClick={() => removeGift(gift.garmentId, gift.to)}
+                        aria-label={t("gift.line.removeLine", { name, to: gift.name })}
+                      >
                         <PbIcon name="trash" />
                       </button>
                     </li>

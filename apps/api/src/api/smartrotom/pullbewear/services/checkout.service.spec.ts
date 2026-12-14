@@ -1,9 +1,10 @@
-import { ConflictError } from '@/common/errors/domain-error';
+import { ConflictError, ValidationError } from '@/common/errors/domain-error';
 import { CheckoutService } from './checkout.service';
 import { BasketService } from './basket.service';
 import { garmentById, setById, setShares } from '../catalogue';
 
 const PAYER = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
+const FRIEND = '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001';
 const KEY = '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365';
 const NOW = new Date('2026-12-25T12:00:00.000Z');
 const TORSO = 'luffy-torso';
@@ -16,6 +17,8 @@ describe('CheckoutService', () => {
     ownedAmong: jest.fn(),
     purchase: jest.fn(),
     findWardrobe: jest.fn(),
+    userExists: jest.fn(),
+    usernamesOf: jest.fn(),
   };
   const houseAccounts = {
     resolveCreditAccounts: jest.fn(),
@@ -59,6 +62,8 @@ describe('CheckoutService', () => {
     );
     repository.findOrder.mockResolvedValue([]);
     repository.ownedAmong.mockResolvedValue([]);
+    repository.userExists.mockResolvedValue(true);
+    repository.usernamesOf.mockResolvedValue(new Map([[FRIEND, 'Kaede']]));
     houseAccounts.resolveCreditAccounts.mockResolvedValue({ from: 5, to: 77 });
     houseAccounts.creditInTransaction.mockResolvedValue({
       transactionId: 900,
@@ -259,6 +264,98 @@ describe('CheckoutService', () => {
       const ticket = await run(set().items);
       expect(ticket.replayed).toBe(true);
       expect(ticket.sets).toEqual([{ setId: 'luffy', saved: list.length }]);
+    });
+  });
+  describe('gifts', () => {
+    const gift = (
+      garmentId: string,
+      giftTo: string | undefined = FRIEND,
+      note?: string,
+    ) =>
+      service.checkout(
+        PAYER,
+        {
+          lines: [{ garmentId, giftTo, note }],
+          basketKey: KEY,
+          expectedTotal: price(garmentId),
+        },
+        NOW,
+      );
+    const invalid = async (p: Promise<unknown>) => {
+      try {
+        await p;
+      } catch (e) {
+        expect(e).toBeInstanceOf(ValidationError);
+        return (e as ValidationError).code;
+      }
+      throw new Error('expected a ValidationError');
+    };
+
+    it('charges the giver the list price and gives the recipient the row, with giver and note', async () => {
+      const ticket = await gift(TORSO, FRIEND, '  Feliz cumple  ');
+      expect(houseAccounts.creditInTransaction.mock.calls[0][1].amount).toBe(
+        price(TORSO),
+      );
+      const [{ lines }] = repository.purchase.mock.calls[0];
+      expect(lines[0]).toMatchObject({
+        ownerUuid: FRIEND,
+        origin: 'regalo',
+        giverUuid: PAYER,
+        note: 'Feliz cumple',
+        pricePaid: price(TORSO),
+      });
+      expect(ticket.lines[0]).toMatchObject({
+        giftTo: FRIEND,
+        giftToName: 'Kaede',
+      });
+    });
+
+    it('a gift to oneself is PB_GIFT_INVALID and nothing is charged', async () => {
+      expect(await invalid(gift(TORSO, PAYER))).toBe('PB_GIFT_INVALID');
+      expect(repository.purchase).not.toHaveBeenCalled();
+    });
+
+    it('a gift to nobody is PB_GIFT_INVALID', async () => {
+      repository.userExists.mockResolvedValue(false);
+      expect(await invalid(gift(TORSO))).toBe('PB_GIFT_INVALID');
+      expect(repository.purchase).not.toHaveBeenCalled();
+    });
+
+    it('a gift of an archived garment is PB_GIFT_INVALID', async () => {
+      const catalogue = await import('../catalogue');
+      const col = catalogue.PB_COLLECTIONS[0] as { saleEnd?: string };
+      col.saleEnd = '2026-12-01T00:00:00.000Z';
+      try {
+        expect(await invalid(gift(TORSO))).toBe('PB_GIFT_INVALID');
+      } finally {
+        delete col.saleEnd;
+      }
+      expect(repository.purchase).not.toHaveBeenCalled();
+    });
+
+    it('a recipient who owns it is PB_ALREADY_OWNED (409) and nothing is charged', async () => {
+      repository.ownedAmong.mockResolvedValue([
+        { uuid: FRIEND, garmentId: TORSO },
+      ]);
+      expect(await code(gift(TORSO))).toBe('PB_ALREADY_OWNED');
+      expect(houseAccounts.creditInTransaction).not.toHaveBeenCalled();
+    });
+
+    it('the giver may own the garment they give away a copy of: only the recipient is checked', async () => {
+      repository.ownedAmong.mockImplementation(async (pairs: any[]) =>
+        pairs.filter((p) => p.uuid === PAYER),
+      );
+      await expect(gift(TORSO)).resolves.toMatchObject({ replayed: false });
+    });
+
+    it('a replay of a gift basket answers with the stored ticket', async () => {
+      repository.findOrder.mockResolvedValue([
+        { uuid: FRIEND, garmentId: TORSO, pricePaid: price(TORSO), txId: 70 },
+      ]);
+      const ticket = await gift(TORSO);
+      expect(ticket).toMatchObject({ ticketNumber: 70, replayed: true });
+      expect(ticket.lines[0]).toMatchObject({ giftTo: FRIEND });
+      expect(repository.purchase).not.toHaveBeenCalled();
     });
   });
 });

@@ -5,13 +5,15 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { useTranslations } from "next-intl"
-import { useToasts } from "@/components/smartrotom/behavior/toast"
+import { toast, useToasts } from "@/components/smartrotom/behavior/toast"
 import { useAccount, useBalance, useCatalogue, useOwnedIds, useWardrobe } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
+import { lineCount } from "../_utils/basket"
 import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 import { CestaSheet } from "./CestaSheet"
 import { GarmentPanel } from "./GarmentPanel"
+import { GiftSheet } from "./GiftSheet"
 import { SetPanel } from "./SetPanel"
 import { Banner } from "./states"
 import { BewearMark } from "./ui/BewearMark"
@@ -71,10 +73,14 @@ export function PbShell({ children }: { children: ReactNode }) {
   const closeGarment = useBasketStore((s) => s.closeGarment)
   const openSetId = useBasketStore((s) => s.openSetId)
   const closeSet = useBasketStore((s) => s.closeSet)
+  const giftDraft = useBasketStore((s) => s.giftDraft)
+  const openGift = useBasketStore((s) => s.openGift)
+  const closeGift = useBasketStore((s) => s.closeGift)
+  const commitGift = useBasketStore((s) => s.commitGift)
 
   const section = sectionOf(pathname)
   const pending = useMemo(() => (wardrobe.data ?? []).filter((i) => i.state === "pending").length, [wardrobe.data])
-  const count = basket.lines.length
+  const count = lineCount(basket)
 
   // The panel belongs to the screen that opened it.
   useEffect(() => {
@@ -84,6 +90,8 @@ export function PbShell({ children }: { children: ReactNode }) {
 
   const garment = openGarmentId ? catalogue.data?.garments.find((g) => g.id === openGarmentId) : undefined
   const collection = garment ? catalogue.data?.collections.find((c) => c.id === garment.collectionId) : undefined
+
+  const giftGarment = giftDraft ? catalogue.data?.garments.find((g) => g.id === giftDraft.garmentId) : undefined
 
   const set = openSetId ? setsOf(catalogue.data).find((x) => x.id === openSetId) : undefined
   const setCollection = set ? catalogue.data?.collections.find((c) => c.id === set.collectionId) : undefined
@@ -160,6 +168,7 @@ export function PbShell({ children }: { children: ReactNode }) {
             canBuy={account.state === "ready"}
             onAdd={add}
             onRemove={remove}
+            onGift={(id) => openGift(id)}
             onClose={closeGarment}
           />
         ) : null}
@@ -190,6 +199,18 @@ export function PbShell({ children }: { children: ReactNode }) {
       </nav>
 
       {cestaOpen ? <CestaSheet /> : null}
+      {giftGarment && giftDraft ? (
+        <GiftSheet
+          key={`${giftDraft.garmentId}|${giftDraft.editing?.to ?? ""}`}
+          garment={giftGarment}
+          editing={giftDraft.editing}
+          onClose={closeGift}
+          onConfirm={(gift) => {
+            commitGift(gift)
+            toast(t("gift.added", { name: gift.name }), "success", 3600)
+          }}
+        />
+      ) : null}
       <ToastHost />
     </>
   )

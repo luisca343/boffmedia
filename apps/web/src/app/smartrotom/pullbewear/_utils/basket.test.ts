@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { PbQuote } from "../_types"
-import { MAX_LINES, addLine, applyQuote, emptyBasket, payableLines, removeLine } from "./basket"
+import type { GiftLine, PbQuote } from "../_types"
+import { MAX_LINES, addLine, applyQuote, emptyBasket, giftKey, payableGifts, payableLines, putGift, removeGift, removeLine } from "./basket"
 
 function counter() {
   let n = 0
@@ -62,5 +62,59 @@ describe("basket", () => {
     const b = addLine(emptyBasket(mk), "a", mk)
     const res = applyQuote(b, quote([line("a", "ok")]), mk)
     expect(res.basket).toBe(b)
+  })
+
+  describe("gifts", () => {
+    const gift = (garmentId: string, to = "u1", note = ""): GiftLine => ({ garmentId, to, name: "Kaede", note })
+
+    it("adds a gift beside the same garment kept for oneself, and changes the key", () => {
+      const mk = counter()
+      let b = addLine(emptyBasket(mk), "a", mk)
+      const key = b.key
+      b = putGift(b, gift("a"), null, mk)
+      expect(b.lines).toEqual(["a"])
+      expect(b.gifts).toHaveLength(1)
+      expect(b.key).not.toBe(key)
+    })
+
+    it("replaces the edited gift and merges a second gift for the same player", () => {
+      const mk = counter()
+      let b = putGift(emptyBasket(mk), gift("a", "u1", "uno"), null, mk)
+      b = putGift(b, gift("a", "u2", "dos"), gift("a", "u1", "uno"), mk)
+      expect(b.gifts.map((g) => g.to)).toEqual(["u2"])
+      b = putGift(b, gift("a", "u2", "tres"), null, mk)
+      expect(b.gifts).toHaveLength(1)
+      expect(b.gifts[0].note).toBe("tres")
+    })
+
+    it("counts gifts against the cap", () => {
+      const mk = counter()
+      let b = emptyBasket(mk)
+      for (let i = 0; i < MAX_LINES; i++) b = addLine(b, `g${i}`, mk)
+      expect(putGift(b, gift("x"), null, mk)).toBe(b)
+    })
+
+    it("removes a gift; an unknown one is the same basket", () => {
+      const mk = counter()
+      const b = putGift(emptyBasket(mk), gift("a"), null, mk)
+      expect(removeGift(b, "zzz", "u1", mk)).toBe(b)
+      expect(removeGift(b, "a", "u1", mk).gifts).toEqual([])
+    })
+
+    it("marks gift lines apart from the lines kept, and pays only the ok ones", () => {
+      const mk = counter()
+      let b = addLine(emptyBasket(mk), "a", mk)
+      b = putGift(b, gift("a", "u1"), null, mk)
+      b = putGift(b, gift("b", "u1"), null, mk)
+      const q = quote([
+        line("a", "ok"),
+        { ...line("a", "owned"), giftTo: "u1" },
+        { ...line("b", "invalid"), giftTo: "u1" },
+      ])
+      expect(payableLines(b, q)).toEqual(["a"])
+      expect(payableGifts(b, q)).toEqual([])
+      expect(applyQuote(b, q, mk).basket).toBe(b)
+      expect(giftKey("a", "u1")).toBe("a|u1")
+    })
   })
 })

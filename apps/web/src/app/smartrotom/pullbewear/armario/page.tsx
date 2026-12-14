@@ -99,10 +99,12 @@ export default function ArmarioPage() {
                       </div>
                       <div className="pb-card-b">
                         <span className="pb-mono">
-                          {collections.get(garment.collectionId)?.name ?? ""} · {t(`armario.origin.${item.origin}`)}
+                          {collections.get(garment.collectionId)?.name ?? ""} ·{" "}
+                          {item.origin === "regalo" && item.giverName ? t("gift.from", { name: item.giverName }) : t(`armario.origin.${item.origin}`)}
                         </span>
                         <b className="pb-name">{garment.name}</b>
                         <span className="pb-mono">{dateLabel(item.createdAt)}</span>
+                        {item.origin === "regalo" && item.note ? <p className="pb-quote">«{item.note}»</p> : null}
                         <div className="pb-card-f">
                           <span className={`pb-st${item.state === "pending" ? " wait" : ""}`}>
                             {t(item.state === "pending" ? "armario.mark.pending" : "armario.mark.delivered")}
