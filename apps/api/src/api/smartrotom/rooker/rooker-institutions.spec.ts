@@ -22,6 +22,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerTodayService } =
+  require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const {
   INSTITUTION_UUIDS,
   ROOKER_INSTITUTION_ROLES,
@@ -119,6 +121,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
       controllers: [RookerController],
       providers: [
         { provide: RookerService, useValue: service },
+        { provide: RookerTodayService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

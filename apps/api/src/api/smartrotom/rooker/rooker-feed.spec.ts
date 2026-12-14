@@ -20,6 +20,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerTodayService } =
+  require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { JwtStrategy } =
   require('@api/auth/jwt.strategy') as typeof import('@api/auth/jwt.strategy');
 const { JwtAuthGuard } =
@@ -67,6 +69,7 @@ describe('GET feed — type filter (controller)', () => {
       controllers: [RookerController],
       providers: [
         { provide: RookerService, useValue: rooker },
+        { provide: RookerTodayService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

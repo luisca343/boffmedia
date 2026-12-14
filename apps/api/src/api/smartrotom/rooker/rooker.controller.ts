@@ -21,6 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { RookerService } from './rooker.service';
+import { RookerTodayService } from './services/rooker-today.service';
 import {
   CurrentMcUuid,
   CurrentMcUuidOptional,
@@ -58,6 +59,7 @@ import {
   RookerProfileEntity,
   RookerSearchEntity,
   RookerSuggestionListEntity,
+  RookerTodayEntity,
   RookerThreadEntity,
   RookerTrendListEntity,
 } from './entities/rooker.entity';
@@ -70,7 +72,10 @@ import {
 @Public()
 @Controller('smartrotom/rooker')
 export class RookerController {
-  constructor(private readonly rookerService: RookerService) {}
+  constructor(
+    private readonly rookerService: RookerService,
+    private readonly todayService: RookerTodayService,
+  ) {}
 
   // ==================== FEED ====================
 
@@ -135,6 +140,24 @@ export class RookerController {
     @Query() query: TrendsQueryDto,
   ): Promise<RookerTrendListEntity> {
     return this.rookerService.getTrends(query.limit ?? 10);
+  }
+
+  // D9: the viewer (follow flags, reaction flags) comes from the session; a guest reads it too.
+  @RequireSession()
+  @OptionalAuth()
+  @Get('today')
+  @ApiOperation({
+    summary:
+      '«Hoy en el nido»: the trino with the most reactions in the last 24 h and the players ' +
+      'connected now (followed first). Read when the idle pane opens, never polled.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerTodayEntity })
+  async getToday(
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerTodayEntity> {
+    return this.todayService.getToday(
+      viewer,
+    ) as unknown as Promise<RookerTodayEntity>;
   }
 
   @RequireSession()

@@ -1059,6 +1059,84 @@ export class RookerRepository {
     }));
   }
 
+  /**
+   * «Lo más sonado hoy»: the top-level trino that gathered the most reactions since `since`
+   * (a reaction counts on the day it was left, not the day the trino was written). Hidden
+   * and deleted trinos never qualify; ties go to the newest trino. One row, or null.
+   */
+  async topReactedSince(since: Date): Promise<FeedRow | null> {
+    const reactions = sql<number>`count(${rookerReactions.uuid})`;
+    const rows = await this.db
+      .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
+      .from(rookerReactions)
+      .innerJoin(rookerPosts, eq(rookerPosts.id, rookerReactions.postId))
+      .where(
+        and(
+          gte(rookerReactions.createdAt, since),
+          isNull(rookerPosts.parentId),
+          notHidden(rookerPosts.id),
+          notDeleted(),
+        ),
+      )
+      .groupBy(rookerPosts.id, rookerPosts.createdAt)
+      .orderBy(
+        desc(reactions),
+        desc(rookerPosts.createdAt),
+        desc(rookerPosts.id),
+      )
+      .limit(1);
+
+    const top = rows[0];
+    if (!top) return null;
+    return {
+      postId: top.postId,
+      surfacedAt: top.createdAt ?? new Date(),
+      retrinoByUuid: null,
+    };
+  }
+
+  /** Profiles (with username and follower count) for a set of uuids; players with no Rooker profile are absent. */
+  async profilesByUuids(uuids: string[]): Promise<SuggestionItem[]> {
+    if (uuids.length === 0) return [];
+    const rows = await this.db
+      .select({
+        uuid: rookerProfiles.uuid,
+        handle: rookerProfiles.handle,
+        displayName: rookerProfiles.displayName,
+        partnerPokemonId: rookerProfiles.partnerPokemonId,
+        username: rotomUsers.username,
+        followers: sql<number>`count(${rookerFollows.followerUuid})`,
+      })
+      .from(rookerProfiles)
+      .innerJoin(rotomUsers, eq(rotomUsers.uuid, rookerProfiles.uuid))
+      .leftJoin(
+        rookerFollows,
+        eq(rookerFollows.followeeUuid, rookerProfiles.uuid),
+      )
+      .where(
+        and(
+          inArray(rookerProfiles.uuid, uuids),
+          isNull(rookerProfiles.institution),
+        ),
+      )
+      .groupBy(
+        rookerProfiles.uuid,
+        rookerProfiles.handle,
+        rookerProfiles.displayName,
+        rookerProfiles.partnerPokemonId,
+        rotomUsers.username,
+      );
+
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      username: r.username,
+      handle: r.handle,
+      displayName: r.displayName ?? null,
+      partnerPokemonId: r.partnerPokemonId ?? null,
+      followers: Number(r.followers),
+    }));
+  }
+
   async searchUsers(term: string, limit: number): Promise<SuggestionItem[]> {
     const rows = await this.db
       .select({

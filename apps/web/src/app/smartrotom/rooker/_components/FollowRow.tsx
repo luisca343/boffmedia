@@ -1,6 +1,7 @@
 "use client"
 
 import { useTranslations } from "next-intl"
+import { PresenceBadge } from "@/components/smartrotom/PresenceBadge"
 import { Avatar, Button, Verified } from "./ui"
 import { useFollow, useRookerUuid } from "../_hooks/queries"
 import { usePane } from "../_hooks/usePane"
@@ -21,10 +22,13 @@ export function FollowRow({
   user,
   isFollowing = false,
   showFollow = true,
+  status,
 }: {
   user: RookerSuggestion
   isFollowing?: boolean
   showFollow?: boolean
+  /** «Jugando ahora»: the player's connection, drawn beside the handle. */
+  status?: "online" | "ingame"
 }) {
   const t = useTranslations("rooker")
   const uuid = useRookerUuid()
@@ -48,7 +52,10 @@ export function FollowRow({
           </span>
           {user.isVerified && <Verified size={13} />}
         </div>
-        <div className="truncate text-[0.8125rem] text-rk-fg-muted">@{user.handle}</div>
+        <div className="flex items-center gap-1.5 text-[0.8125rem] text-rk-fg-muted">
+          <span className="truncate">@{user.handle}</span>
+          {status && <PresenceBadge status={status} className="flex-none" />}
+        </div>
       </button>
 
       {showFollow && !isMe && (

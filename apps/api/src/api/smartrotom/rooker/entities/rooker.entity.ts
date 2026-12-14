@@ -226,6 +226,37 @@ export class RookerSuggestionListEntity {
   items: RookerSuggestionEntity[];
 }
 
+export class RookerPlayingEntity {
+  @ApiProperty({ type: RookerSuggestionEntity })
+  profile: RookerSuggestionEntity;
+
+  @ApiProperty({ enum: ['online', 'ingame'], example: 'ingame' })
+  status: 'online' | 'ingame';
+
+  @ApiProperty({
+    example: false,
+    description: 'Whether the viewer follows this player; false for a guest.',
+  })
+  isFollowing: boolean;
+}
+
+export class RookerTodayEntity {
+  @ApiProperty({
+    type: RookerPostEntity,
+    nullable: true,
+    description:
+      'The top-level trino with the most reactions left in the last 24 h; null when none.',
+  })
+  top: RookerPostEntity | null;
+
+  @ApiProperty({
+    type: [RookerPlayingEntity],
+    description:
+      'Up to 6 connected players, followed first. Never the viewer or an institution.',
+  })
+  playing: RookerPlayingEntity[];
+}
+
 export class RookerSearchEntity {
   @ApiProperty({ type: [RookerSuggestionEntity] })
   users: RookerSuggestionEntity[];

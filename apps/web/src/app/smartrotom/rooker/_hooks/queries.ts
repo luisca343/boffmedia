@@ -53,6 +53,8 @@ export const rookerKeys = {
     ["rooker", "profile", handle, "posts", tab, uuid] as const,
   trends: () => ["rooker", "trends"] as const,
   suggestions: (uuid?: string | null) => ["rooker", "suggestions", uuid] as const,
+  // The top trino rides in here, but it is read-only on the idle pane, so it stays out of POST_NAMESPACES.
+  today: (uuid?: string | null) => ["rooker", "today", uuid] as const,
   search: (q: string, uuid?: string | null) => ["rooker", "search", q, uuid] as const,
   notifications: (uuid: string) => ["rooker", "notifications", uuid] as const,
   bookmarks: (uuid: string) => ["rooker", "bookmarks", uuid] as const,
@@ -216,6 +218,21 @@ export function useSuggestions(limit = 3) {
   return useQuery({
     queryKey: rookerKeys.suggestions(uuid),
     queryFn: async () => (await RookerService.getSuggestions(limit))?.items ?? [],
+  })
+}
+
+/**
+ * «Lo más sonado hoy» and «Jugando ahora». The idle pane mounts only while nothing is open,
+ * so refetching on mount is "refetch when the pane opens": there is no interval and no focus
+ * refetch. A refetch replaces the data in place, so what the reader already sees stays put.
+ */
+export function useToday() {
+  const uuid = useRookerUuid()
+  return useQuery({
+    queryKey: rookerKeys.today(uuid),
+    queryFn: () => RookerService.getToday(),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
   })
 }
 

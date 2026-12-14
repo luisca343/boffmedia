@@ -29,6 +29,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerTodayService } =
+  require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { JwtStrategy } =
   require('@api/auth/jwt.strategy') as typeof import('@api/auth/jwt.strategy');
 const { JwtAuthGuard } =
@@ -68,6 +70,7 @@ const rooker = {
   getProfile: jest.fn(),
   getProfilePosts: jest.fn(),
   getSuggestions: jest.fn(),
+  getToday: jest.fn(),
   search: jest.fn(),
   createPost: jest.fn(),
 };
@@ -103,6 +106,8 @@ describe('RookerController — ownership', () => {
       controllers: [RookerController],
       providers: [
         { provide: RookerService, useValue: rooker },
+        // The same fake answers both services: the arguments it receives are the assertion.
+        { provide: RookerTodayService, useValue: rooker },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },
@@ -151,6 +156,7 @@ describe('RookerController — ownership', () => {
     rooker.getProfile.mockResolvedValue({});
     rooker.getProfilePosts.mockResolvedValue({ items: [], hasMore: false });
     rooker.getSuggestions.mockResolvedValue({ items: [] });
+    rooker.getToday.mockResolvedValue({ top: null, playing: [] });
     rooker.search.mockResolvedValue({ users: [], posts: [], tags: [] });
     rooker.createPost.mockResolvedValue({ id: 1 });
     moderationRepo.findActiveContentBan.mockImplementation(
@@ -276,6 +282,7 @@ describe('RookerController — ownership', () => {
       ['profile/ash/posts', 'getProfilePosts', 2],
       ['search?q=ash', 'search', 1],
       ['suggestions', 'getSuggestions', 0],
+      ['today', 'getToday', 0],
     ] as const;
 
     const withUuid = (route: string, uuid: string) =>

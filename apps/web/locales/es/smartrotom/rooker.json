@@ -347,7 +347,11 @@
       "trends": "Tendencias",
       "last7": "Últimos 7 días",
       "trendsEmpty": "Todavía no hay tendencias. Las #etiquetas de los trinos de los últimos siete días aparecen aquí.",
-      "officialNotice": "Aviso oficial"
+      "officialNotice": "Aviso oficial",
+      "hot": "Lo más sonado hoy",
+      "hotReplies": "{count, plural, one {# respuesta} other {# respuestas}}",
+      "playing": "Jugando ahora",
+      "playingCount": "{count, plural, one {# conectado} other {# conectados}}"
     },
     "thread": {
       "viewParent": "Ver el trino original",

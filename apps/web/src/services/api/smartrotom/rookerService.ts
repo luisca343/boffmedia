@@ -42,6 +42,7 @@ import type {
   RookerProfile,
   RookerSearchResults,
   RookerSuggestion,
+  RookerToday,
   RookerTrend,
 } from "@/app/smartrotom/rooker/_types"
 import type { ReactionType } from "@/app/smartrotom/rooker/_utils/reactions"
@@ -185,6 +186,11 @@ export class RookerService {
 
   static getSuggestions(limit = 3): Promise<{ items: RookerSuggestion[] }> {
     return rotomAuthedGETOrThrow<{ items: RookerSuggestion[] }>(`/rooker/suggestions${qs({ limit })}`)
+  }
+
+  /** The idle pane's two live blocks. Read when the pane opens, never on a timer. */
+  static getToday(): Promise<RookerToday> {
+    return rotomAuthedGETOrThrow<RookerToday>("/rooker/today")
   }
 
   static search(q: string): Promise<RookerSearchResults> {

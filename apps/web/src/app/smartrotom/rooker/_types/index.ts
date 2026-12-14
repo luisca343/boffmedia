@@ -161,6 +161,19 @@ export interface RookerSuggestion
   isVerified?: boolean
 }
 
+/** A connected player in «Jugando ahora»: who, where they are, and whether the reader follows them. */
+export interface RookerPlaying {
+  profile: RookerSuggestion
+  status: "online" | "ingame"
+  isFollowing: boolean
+}
+
+/** «Hoy en el nido»: the top trino of the last 24 h (null when none) and who is connected now. */
+export interface RookerToday {
+  top: RookerPost | null
+  playing: RookerPlaying[]
+}
+
 export interface RookerSearchResults extends Omit<RookerSearchEntity, "users" | "posts" | "tags"> {
   users: RookerSuggestion[]
   posts: RookerPost[]

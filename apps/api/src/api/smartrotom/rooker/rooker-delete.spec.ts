@@ -23,6 +23,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerTodayService } =
+  require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { notDeleted } =
   require('./rooker.repository') as typeof import('./rooker.repository');
 const { JwtStrategy } =
@@ -243,6 +245,7 @@ describe('RookerController — feed/new, delete and restore routes', () => {
       controllers: [RookerController],
       providers: [
         { provide: RookerService, useValue: rooker },
+        { provide: RookerTodayService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

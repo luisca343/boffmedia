@@ -347,7 +347,11 @@
       "trends": "Trends",
       "last7": "Last 7 days",
       "trendsEmpty": "No trends yet. The #tags of the last seven days' trinos show up here.",
-      "officialNotice": "Official notice"
+      "officialNotice": "Official notice",
+      "hot": "Hottest today",
+      "hotReplies": "{count, plural, one {# reply} other {# replies}}",
+      "playing": "Playing now",
+      "playingCount": "{count} online"
     },
     "thread": {
       "viewParent": "View the original trino",
