@@ -32,7 +32,7 @@ export function PlaceCard({ place }: { place: RookerPlace }) {
         <Icon name="location" size={22} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-rk-display text-[0.6875rem] font-bold uppercase leading-tight tracking-[.08em] text-rk-fg-muted">
+        <span className="font-rk-display text-[0.8125rem] font-bold leading-tight text-rk-fg-muted">
           {t("card.place.kicker")}
         </span>
         <span className="truncate font-rk-display text-[1.0625rem] font-extrabold leading-tight text-rk-fg">

@@ -27,13 +27,13 @@ import type { NotificationTab, RookerNotification, RookerNotificationKind } from
  * over this column, a profile is its own column. «Marcar todas como leídas» marks only
  * Rooker's rows; whatever other apps put in the bell stays unread.
  */
-const GLYPH: Record<RookerNotificationKind, { icon: IconName; tone: string; wash: string }> = {
-  reaction: { icon: "heart", tone: "text-rk-bad-ink", wash: "bg-rk-bad/15" },
-  retrino: { icon: "retrino", tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" },
-  reply: { icon: "reply", tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" },
-  mention: { icon: "user", tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" },
-  follow: { icon: "users", tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" },
-  legacy: { icon: "bell", tone: "text-rk-fg-muted", wash: "bg-rk-elevated" },
+const GLYPH: Record<RookerNotificationKind, { icon: IconName; tone: string }> = {
+  reaction: { icon: "heart", tone: "text-rk-bad-ink" },
+  retrino: { icon: "retrino", tone: "text-rk-ok-ink" },
+  reply: { icon: "reply", tone: "text-rk-accent-ink" },
+  mention: { icon: "user", tone: "text-rk-accent-ink" },
+  follow: { icon: "users", tone: "text-rk-ok-ink" },
+  legacy: { icon: "bell", tone: "text-rk-fg-muted" },
 }
 
 const TABS: NotificationTab[] = ["todas", "menciones", "respuestas"]
@@ -68,7 +68,7 @@ export default function NotificacionesPage() {
   if (!uuid) {
     return (
       <div>
-        <SubHeader title={t("notifications.title")} />
+        <h1 className="sr-only">{t("notifications.title")}</h1>
         <EmptyState icon="bell" title={t("common.loginRequiredTitle")} body={t("notifications.loggedOutBody")} />
       </div>
     )
@@ -82,6 +82,7 @@ export default function NotificacionesPage() {
     <div>
       <SubHeader
         title={t("notifications.title")}
+        titleHidden
         right={
           unread > 0 ? (
             <Button variant="ghost" size="sm" onClick={() => markRead.mutate(undefined)} loading={markRead.isPending && !markRead.variables}>
@@ -129,9 +130,7 @@ export default function NotificacionesPage() {
                     isUnread && "bg-rk-accent/[.07]",
                   )}
                 >
-                  <span className={cn("grid h-8 w-8 flex-none place-items-center rounded-rk-head", g.wash)}>
-                    <Icon name={g.icon} size={17} className={g.tone} />
-                  </span>
+                  <Icon name={g.icon} size={20} className={cn("mt-0.5 flex-none", g.tone)} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[0.9375rem] leading-snug text-rk-fg">
                       <RowTitle n={n} unread={isUnread} />
@@ -140,11 +139,9 @@ export default function NotificacionesPage() {
                     {preview && <p className="mt-0.5 line-clamp-2 text-[0.875rem] text-rk-fg-muted">{preview}</p>}
                   </div>
                   {isUnread && (
-                    <span
-                      role="img"
-                      aria-label={t("notifications.unread")}
-                      className="mt-1.5 h-2 w-2 flex-none rounded-full bg-rk-accent"
-                    />
+                    <span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-rk-accent">
+                      <span className="sr-only">{t("notifications.unread")}</span>
+                    </span>
                   )}
                 </div>
               )

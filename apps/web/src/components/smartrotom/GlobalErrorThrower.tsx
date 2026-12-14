@@ -11,7 +11,7 @@ export function GlobalErrorThrower({ children }: { children: React.ReactNode }) 
     if (error instanceof RotomAppError) {
       return <RotomErrorPage error={error.message} help={error.help} />;
     }
-    return <RotomErrorPage error={error.message || t("unknown")} />;
+    return <RotomErrorPage details={error.message || t("unknown")} />;
   }
 
   return children;

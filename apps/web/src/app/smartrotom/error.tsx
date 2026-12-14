@@ -25,6 +25,6 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
     );
   }
   return (
-    <RotomErrorPage error={error.message || undefined} onAction={reset} />
+    <RotomErrorPage details={error.message} onAction={reset} />
   );
 }

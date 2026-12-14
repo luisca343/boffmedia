@@ -11,7 +11,7 @@ import { usePane } from "../_hooks/usePane"
 function Block({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-rk-line px-rk-x py-4">
-      <h3 className="mb-3 flex items-center justify-between gap-2 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+      <h3 className="mb-3 flex items-center justify-between gap-2 font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
         {title}
         {aside && <span className="text-[0.78125rem] font-medium normal-case tracking-normal">{aside}</span>}
       </h3>
@@ -115,7 +115,7 @@ function PlayingNow() {
   if (!playing?.length) return null
   return (
     <section className="border-b border-rk-line py-4">
-      <h3 className="mb-1 flex items-center justify-between gap-2 px-rk-x font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+      <h3 className="mb-1 flex items-center justify-between gap-2 px-rk-x font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
         {t("idle.playing")}
         <span className="text-[0.78125rem] font-medium normal-case tracking-normal">
           {t("idle.playingCount", { count: playing.length })}
@@ -193,7 +193,7 @@ export function IdlePane() {
       {!settling && <PlayingNow />}
 
       <section className="px-0 py-4">
-        <h3 className="mb-1 px-rk-x font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+        <h3 className="mb-1 px-rk-x font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
           {t("common.whoToFollow")}
         </h3>
         {settling ? (

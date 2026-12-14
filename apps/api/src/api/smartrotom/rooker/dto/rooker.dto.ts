@@ -137,7 +137,7 @@ export class PollDto {
 
 /** The only place a trino's photo may live: what POST uploads hands back. */
 export const ROOKER_MEDIA_URL_RE =
-  /^\/uploads\/rooker\/[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
+  /^\/uploads\/rooker\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 
 export class PlaceDto {
   @ApiPropertyOptional({

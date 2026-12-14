@@ -290,6 +290,7 @@
         "seguidores": "Seguidores",
         "siguiendo": "Siguiendo"
       },
+      "someHidden": "Algunas cuentas no aparecen aquí: las que has bloqueado o silenciado, o que te han bloqueado.",
       "more": "Ver más",
       "error": {
         "title": "No se pudo cargar la lista",
@@ -441,6 +442,7 @@
         "addOption": "Añadir opción",
         "duration": "Duración",
         "needTwo": "Escribe al menos dos opciones para añadir la encuesta.",
+        "repeated": "Dos opciones no pueden ser iguales.",
         "add": "Añadir encuesta",
         "remove": "Quitar encuesta"
       },

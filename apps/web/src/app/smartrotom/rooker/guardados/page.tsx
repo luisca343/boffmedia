@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { Button, EmptyState, FeedSkeleton, PostSkeleton, SubHeader } from "../_components/ui"
+import { Button, EmptyState, FeedSkeleton, PostSkeleton } from "../_components/ui"
 import { PostCard } from "../_components/PostCard"
 import { useBookmarks, useRookerUuid } from "../_hooks/queries"
 import { mergeById } from "../_utils/pages"
@@ -24,7 +24,7 @@ export default function GuardadosPage() {
   if (!uuid) {
     return (
       <div>
-        <SubHeader title={t("saved.title")} />
+        <h1 className="sr-only">{t("saved.title")}</h1>
         <EmptyState icon="bookmark" title={t("common.loginRequiredTitle")} body={t("saved.loggedOutBody")} />
       </div>
     )
@@ -32,7 +32,7 @@ export default function GuardadosPage() {
 
   return (
     <div>
-      <SubHeader title={t("saved.title")} />
+      <h1 className="sr-only">{t("saved.title")}</h1>
 
       {feed.isLoading ? (
         <FeedSkeleton rows={4} />

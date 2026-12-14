@@ -34,9 +34,14 @@ export function AppErrorFallback({
 
   return (
     <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-3 px-6 text-center text-current">
-      <p className="text-xs uppercase tracking-widest opacity-60">{appName}</p>
-      <h2 className="text-xl font-semibold">{t("crashed")}</h2>
-      <p className="max-w-sm text-sm opacity-70">{error.message || t("crashed")}</p>
+            <h2 className="text-xl font-semibold">{t("crashed")}</h2>
+      <p className="max-w-sm text-sm opacity-70">{t("body", { app: appName })}</p>
+      {error.message && (
+        <details className="max-w-sm text-xs opacity-60">
+          <summary className="cursor-pointer select-none">{t("details")}</summary>
+          <p className="mt-2 break-words font-mono">{error.message}</p>
+        </details>
+      )}
       <div className="mt-2 flex items-center gap-3">
         <button
           type="button"

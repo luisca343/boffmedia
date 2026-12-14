@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, EmptyState, FeedSkeleton, PostSkeleton, SegTabs } from "./ui"
 import { FollowRow } from "./FollowRow"
-import { useFollowList } from "../_hooks/queries"
+import { useFollowList, useProfile } from "../_hooks/queries"
 import type { FollowListKind, RookerFollowListItem } from "../_types"
 
 /**
@@ -21,6 +21,7 @@ export function FollowListPane({ handle, tab: initial }: { handle: string; tab: 
   const t = useTranslations("rooker")
   const [tab, setTab] = useState<FollowListKind>(initial)
   const list = useFollowList(handle, tab)
+  const { data: profile } = useProfile(handle)
   // One row per player: a follow made while the reader pages shifts the offset window.
   const items = useMemo(() => {
     const seen = new Set<string>()
@@ -34,6 +35,10 @@ export function FollowListPane({ handle, tab: initial }: { handle: string; tab: 
     }
     return out
   }, [list.data])
+  // The count on the profile is everyone; the list leaves out the players the reader blocked or
+  // muted (and who blocked them). When the list has ended short of the count, say why.
+  const total = profile ? (tab === "seguidores" ? profile.counts.followers : profile.counts.following) : 0
+  const filteredOut = !list.isLoading && !list.hasNextPage && !list.isError && items.length < total
 
   return (
     <div>
@@ -84,6 +89,9 @@ export function FollowListPane({ handle, tab: initial }: { handle: string; tab: 
           title={t(`followList.empty.${tab}.title`)}
           body={t(`followList.empty.${tab}.body`, { handle })}
         />
+      )}
+      {filteredOut && (
+        <p className="px-rk-x py-3 text-[0.8125rem] leading-snug text-rk-fg-muted">{t("followList.someHidden")}</p>
       )}
     </div>
   )

@@ -1,6 +1,7 @@
 import { RookerService } from './rooker.service';
 import { RookerRepository } from './rooker.repository';
 import { RookerPollsService } from './services/rooker-polls.service';
+import { RookerSafetyService } from './services/rooker-safety.service';
 
 const ME = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const OTHER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
@@ -44,6 +45,25 @@ describe('RookerPollsService.validate (RF-91)', () => {
   });
 });
 
+describe('RookerPollsService.validate: duplicate options (F7)', () => {
+  const service = new RookerPollsService({} as never);
+
+  it('rejects the same option twice, ignoring case and surrounding spaces (400)', () => {
+    expect(() =>
+      service.validate({ options: ['Sí', ' sí '], duration: '1d' }),
+    ).toThrow(/repeat/);
+    expect(() =>
+      service.validate({ options: ['a', 'b', 'A'], duration: '1d' }),
+    ).toThrow(/repeat/);
+  });
+
+  it('keeps distinct options', () => {
+    expect(
+      service.validate({ options: ['Sí', 'No'], duration: '1d' }).options,
+    ).toEqual(['Sí', 'No']);
+  });
+});
+
 describe('RookerPollsService.vote', () => {
   const make = (poll: unknown, inserted = true) => {
     const repo = {
@@ -84,6 +104,44 @@ describe('RookerPollsService.vote', () => {
     await expect(make(null).service.vote(1, ME, 0)).rejects.toMatchObject({
       status: 404,
     });
+  });
+});
+
+describe('RookerService.vote: a block in either direction (F6)', () => {
+  // The real safety service decides; only the block lookup is a stub.
+  const run = async (rel: { viewerBlocked: boolean; blockedYou: boolean }) => {
+    const polls = { vote: jest.fn() };
+    const blocks = {
+      relationBetween: jest
+        .fn()
+        .mockResolvedValue({ viewerMuted: false, ...rel }),
+    };
+    const repo = {
+      findPost: jest.fn().mockResolvedValue({ id: 5, uuid: OTHER }),
+    };
+    const service = new RookerService(
+      repo as never,
+      {} as never,
+      {} as never,
+      new RookerSafetyService(blocks as never),
+      polls as never,
+    );
+    return { polls, result: service.vote(5, ME, 0) };
+  };
+
+  it.each([
+    [
+      'the voter blocked the author',
+      { viewerBlocked: true, blockedYou: false },
+    ],
+    [
+      'the author blocked the voter',
+      { viewerBlocked: false, blockedYou: true },
+    ],
+  ])('403 and no vote written when %s', async (_name, rel) => {
+    const { polls, result } = await run(rel);
+    await expect(result).rejects.toMatchObject({ status: 403 });
+    expect(polls.vote).not.toHaveBeenCalled();
   });
 });
 

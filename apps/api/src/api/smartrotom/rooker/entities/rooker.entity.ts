@@ -375,9 +375,7 @@ export class RookerSearchUserEntity extends RookerSuggestionEntity {
     description: 'Whether the reader follows this player; false for a guest.',
   })
   isFollowing: boolean;
-}
 
-export class RookerFollowListItemEntity extends RookerSearchUserEntity {
   @ApiProperty({
     enum: ROOKER_INSTITUTIONS,
     enumName: 'RookerInstitution',
@@ -387,6 +385,8 @@ export class RookerFollowListItemEntity extends RookerSearchUserEntity {
 
   @ApiProperty({ example: false }) isVerified: boolean;
 }
+
+export class RookerFollowListItemEntity extends RookerSearchUserEntity {}
 
 export class RookerFollowListEntity {
   @ApiProperty({ type: [RookerFollowListItemEntity] })

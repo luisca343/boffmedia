@@ -14,7 +14,7 @@ export interface SectionTitleProps {
 export function SectionTitle({ icon, title, action }: SectionTitleProps) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+      <h2 className="flex items-center gap-2 font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
         <Icon name={icon} size={15} className="flex-none text-rk-accent-ink" />
         {title}
       </h2>

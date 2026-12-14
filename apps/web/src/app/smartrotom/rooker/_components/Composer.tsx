@@ -100,7 +100,7 @@ const POLL_DURATIONS = ["1d", "3d", "1w"] as const
 /**
  * The poll being built. It edits local values and only «Añadir encuesta» writes them to the
  * draft, so a half-written poll never reaches the publish button. That button is held (with its
- * reason printed in the same spot) until two options are filled. Empty options are dropped on
+ * reason printed in the same spot) until two different options are filled. Empty options are dropped on
  * add, which is why 2 to 4 boxes can be open while the poll holds fewer.
  */
 function PollEditor({
@@ -118,7 +118,9 @@ function PollEditor({
   )
   const [duration, setDuration] = useState<DraftPoll["duration"]>(initial?.duration ?? "1d")
   const filled = options.map((o) => o.trim()).filter((o) => o !== "")
-  const ready = filled.length >= POLL_MIN
+  // The server refuses the same option twice (ignoring case and spaces), so say so here.
+  const repeated = new Set(filled.map((o) => o.toLowerCase())).size !== filled.length
+  const ready = filled.length >= POLL_MIN && !repeated
 
   const setAt = (i: number, value: string) =>
     setOptions((all) => all.map((o, j) => (j === i ? value : o)))
@@ -179,7 +181,7 @@ function PollEditor({
           id="rk-poll-reason"
           className="min-w-0 flex-1 text-[0.8125rem] leading-snug text-rk-fg-muted"
         >
-          {ready ? "" : t("poll.editor.needTwo")}
+          {ready ? "" : repeated ? t("poll.editor.repeated") : t("poll.editor.needTwo")}
         </p>
         <Button
           variant="accent"
@@ -549,25 +551,6 @@ export function Composer() {
 
   return (
     <div className="flex min-h-full flex-col">
-      {sanctioned && (
-        <div role="alert" className="mx-rk-x mt-4 rounded-rk border border-rk-bad/50 bg-rk-bad/10 p-3.5">
-          <p className="flex items-center gap-2 font-rk-display text-[1rem] font-extrabold text-rk-bad-ink">
-            <Icon name="ban" size={18} />
-            {t("compose.sanctioned.title")}
-          </p>
-          <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg">
-            {ownBan?.expiresAt
-              ? t("compose.sanctioned.until", { date: fullTime(ownBan.expiresAt) })
-              : t("compose.sanctioned.indefinite")}
-          </p>
-          {ownBan?.reason && (
-            <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg-muted">
-              {t("compose.sanctioned.reason", { reason: ownBan.reason })}
-            </p>
-          )}
-        </div>
-      )}
-
       {replyTo && <ParentPreview id={replyTo.id} />}
 
       <div className="flex gap-3 px-rk-x pb-3 pt-4">
@@ -732,6 +715,27 @@ export function Composer() {
       )}
 
       <div className="flex-1" />
+
+      {/* Under the flexible gap, above Trinar: it fills the spare room, so when the read answers
+          nothing the writer is aiming at (field, toolbar) moves. */}
+      {sanctioned && (
+        <div role="alert" className="mx-rk-x mb-3 rounded-rk border border-rk-bad/50 bg-rk-bad/10 p-3.5">
+          <p className="flex items-center gap-2 font-rk-display text-[1rem] font-extrabold text-rk-bad-ink">
+            <Icon name="ban" size={18} />
+            {t("compose.sanctioned.title")}
+          </p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg">
+            {ownBan?.expiresAt
+              ? t("compose.sanctioned.until", { date: fullTime(ownBan.expiresAt) })
+              : t("compose.sanctioned.indefinite")}
+          </p>
+          {ownBan?.reason && (
+            <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg-muted">
+              {t("compose.sanctioned.reason", { reason: ownBan.reason })}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="sticky bottom-0 flex flex-none items-center gap-3 border-t border-rk-line bg-rk-panel px-rk-x py-3">
         <CharRing count={text.length} />

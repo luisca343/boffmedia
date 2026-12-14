@@ -20,7 +20,10 @@
       "signedOut": "No has iniciado sesión."
     },
     "error": {
-      "detected": "Error Detectado",
+      "detected": "Error detectado",
+      "crashed": "Algo ha salido mal",
+      "crashBody": "SmartRotom no ha podido cargar. Puedes intentarlo de nuevo; lo que hayas guardado sigue ahí.",
+      "details": "Detalles",
       "retry": "Reintentar",
       "showHelp": "Mostrar ayuda",
       "unknown": "Error desconocido",
@@ -62,7 +65,9 @@
       "home": "Volver al inicio"
     },
     "appError": {
-      "crashed": "Esta app ha fallado",
+      "crashed": "Algo ha salido mal",
+      "body": "{app} no ha podido cargar esta pantalla. Puedes intentarlo de nuevo; lo que hayas guardado sigue ahí.",
+      "details": "Detalles",
       "retry": "Reintentar",
       "backToMenu": "Volver al menú"
     },

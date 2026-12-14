@@ -53,7 +53,7 @@ export function CaptureCard({ data }: { data: RookerCapture }) {
       </div>
 
       <div className="flex min-w-0 flex-col justify-center gap-1.5 px-3.5 py-3">
-        <span className="font-rk-display text-[0.6875rem] font-bold uppercase leading-tight tracking-[.08em] text-rk-fg-muted">
+        <span className="font-rk-display text-[0.8125rem] font-bold leading-tight text-rk-fg-muted">
           {t("card.capture.kicker")}
         </span>
         <div className="flex flex-wrap items-center gap-2">

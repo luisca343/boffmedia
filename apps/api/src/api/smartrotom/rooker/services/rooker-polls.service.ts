@@ -51,6 +51,11 @@ export class RookerPollsService {
         `A poll option is at most ${POLL_OPTION_MAX_LENGTH} characters`,
       );
     }
+    // F7: «Sí» and «sí » are the same option, and a poll with two of them cannot be voted on
+    // meaningfully.
+    if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) {
+      throw new BadRequestException('A poll cannot repeat an option');
+    }
     const ms = DURATION_MS[input.duration];
     if (!ms) throw new BadRequestException('Unknown poll duration');
     return { options, expiresAt: new Date(Date.now() + ms) };

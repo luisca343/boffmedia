@@ -243,6 +243,24 @@ describe('RookerService applies block and mute', () => {
     expect(repo.createPost).not.toHaveBeenCalled();
   });
 
+  it('taking your own reaction or retrino back still works after a block (F4)', async () => {
+    safety.assertNotBlocked.mockRejectedValue(forbidden);
+    repo.findReaction.mockResolvedValue({ type: 'heart' });
+    repo.findRetrino.mockResolvedValue({ postId: 5 });
+    repo.hydrate.mockResolvedValue([{ id: 5 }]);
+    const repoWrites = repo as unknown as Record<string, jest.Mock>;
+    repoWrites.deleteReaction = jest.fn();
+    repoWrites.deleteRetrino = jest.fn();
+    await expect(service.react(5, ME, 'heart')).resolves.toBeDefined();
+    await expect(service.retrino(5, ME)).resolves.toBeDefined();
+    expect(repoWrites.deleteReaction).toHaveBeenCalledWith(5, ME);
+    expect(repoWrites.deleteRetrino).toHaveBeenCalledWith(5, ME);
+    // A new or different reaction is still refused.
+    await expect(service.react(5, ME, 'fuego')).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
   it('the profile carries the viewer’s relation', async () => {
     repo.findProfileByHandle.mockResolvedValue({
       uuid: OTHER,

@@ -290,6 +290,7 @@
         "seguidores": "Followers",
         "siguiendo": "Following"
       },
+      "someHidden": "Some accounts don't show here: the ones you blocked or muted, or that blocked you.",
       "more": "Show more",
       "error": {
         "title": "Couldn't load the list",
@@ -441,6 +442,7 @@
         "addOption": "Add option",
         "duration": "Duration",
         "needTwo": "Write at least two options to add the poll.",
+        "repeated": "Two options can't be the same.",
         "add": "Add poll",
         "remove": "Remove poll"
       },

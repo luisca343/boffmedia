@@ -20,7 +20,10 @@
       "signedOut": "You're not signed in."
     },
     "error": {
-      "detected": "Error Detected",
+      "detected": "Error detected",
+      "crashed": "Something went wrong",
+      "crashBody": "SmartRotom could not load. You can try again; anything you saved is still there.",
+      "details": "Details",
       "retry": "Retry",
       "showHelp": "Show help",
       "unknown": "Unknown error",
@@ -62,7 +65,9 @@
       "home": "Back to home"
     },
     "appError": {
-      "crashed": "This app has crashed",
+      "crashed": "Something went wrong",
+      "body": "{app} could not load this screen. You can try again; anything you saved is still there.",
+      "details": "Details",
       "retry": "Retry",
       "backToMenu": "Back to menu"
     },

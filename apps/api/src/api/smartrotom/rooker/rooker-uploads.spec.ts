@@ -276,10 +276,13 @@ describe('RookerController — Foto upload and Lugar (RF-100..RF-103)', () => {
       expect(rooker.createPost).not.toHaveBeenCalled();
     });
 
-    it('accepts a mediaUrl the upload returned', async () => {
-      const url = '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.jpg';
-      expect((await post({ mediaUrl: url })).status).toBe(201);
-    });
+    it.each(['jpg', 'png', 'webp'])(
+      'accepts a mediaUrl the upload returned (.%s)',
+      async (ext) => {
+        const url = `/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.${ext}`;
+        expect((await post({ mediaUrl: url })).status).toBe(201);
+      },
+    );
 
     it.each([
       'https://tracker.example/pixel.png',
@@ -288,6 +291,11 @@ describe('RookerController — Foto upload and Lugar (RF-100..RF-103)', () => {
       '/uploads/rooker/../furret/9.jpg',
       '/uploads/rooker/..',
       '/uploads/rooker/',
+      // F5: only what the upload names: <uuid>.(jpg|png|webp).
+      '/uploads/rooker/a.jpg',
+      '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.gif',
+      '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11.jpg.php',
+      '/uploads/rooker/6f1c2b1e-0c1e-4b0a-9a53-1f0d8f6a2c11',
     ])('refuses a mediaUrl outside /uploads/rooker/: %s (OQ7)', async (url) => {
       expect((await post({ text: 'x', mediaUrl: url })).status).toBe(400);
       expect(rooker.createPost).not.toHaveBeenCalled();

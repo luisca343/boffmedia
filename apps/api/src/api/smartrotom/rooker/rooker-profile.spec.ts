@@ -261,6 +261,15 @@ describe('RookerService — Vitrina, profile pin, follow lists, Pantalla (SL8)',
       expect(repo.setProfilePin).toHaveBeenCalledWith(ME, null);
     });
 
+    it('Quitar still works when the pinned trino was deleted since (S2)', async () => {
+      repo.findProfileByUuid.mockResolvedValue(profileRow({ pinnedPostId: 7 }));
+      repo.findPost.mockResolvedValue(null);
+      await expect(service.toggleProfilePin(7, ME)).resolves.toEqual({
+        pinnedPostId: null,
+      });
+      expect(repo.setProfilePin).toHaveBeenCalledWith(ME, null);
+    });
+
     it('403 for someone else’s trino', async () => {
       repo.findPost.mockResolvedValue(post({ uuid: OTHER }));
       await expect(service.toggleProfilePin(7, ME)).rejects.toMatchObject({

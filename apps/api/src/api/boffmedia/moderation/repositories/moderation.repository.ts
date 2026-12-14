@@ -49,6 +49,19 @@ export interface AuthorTally {
   totalReports: number;
 }
 
+/**
+ * An excerpt column is text, except a JSON one (a trino's `place`): then the queue shows its
+ * `name`, if it has one, and nothing otherwise.
+ */
+function excerptText(value: unknown): string | null {
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object') {
+    const name = (value as { name?: unknown }).name;
+    return typeof name === 'string' && name.trim() ? name : null;
+  }
+  return null;
+}
+
 @Injectable()
 export class ModerationRepository {
   constructor(
@@ -496,8 +509,8 @@ export class ModerationRepository {
 
     return {
       id: row.id as number | string,
-      excerpts: surface.excerptColumns.map(
-        (_, i) => (row[`excerpt${i}`] as string | null) ?? null,
+      excerpts: surface.excerptColumns.map((_, i) =>
+        excerptText(row[`excerpt${i}`]),
       ),
       authorUserId: (row.authorUserId as number | null) ?? null,
       authorUuid: (row.authorUuid as string | null) ?? null,

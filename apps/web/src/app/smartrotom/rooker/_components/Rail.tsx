@@ -43,7 +43,7 @@ interface RailLink {
 }
 
 /**
- * The left rail: the logo once, the four columns, Pantalla, Trinar and the reader's own
+ * The left rail: the bird mark once (the app name lives in the SmartRotom top bar), the four columns, Pantalla, Trinar and the reader's own
  * chip. Wide it carries labels; at `rkq-mid` it folds to a 72px icon strip (labels hide,
  * the unread badge moves onto the glyph); at `rkq-sheet` it tightens to 56px; at
  * `rkq-phone` it is gone and the TabBar takes over.
@@ -99,9 +99,6 @@ export function Rail() {
         )}
       >
         <RookerMark size={32} />
-        <b className="font-rk-display text-[1.4375rem] font-extrabold leading-none tracking-[-.01em] text-rk-fg rkq-mid:hidden">
-          Rooker
-        </b>
       </Link>
 
       {links.map((l) => {

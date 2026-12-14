@@ -41,7 +41,7 @@ export function BattleCard({ data, author }: { data: RookerBattle; author: Rooke
   return (
     <div className="rk-bat overflow-hidden rounded-rk-card border border-rk-line bg-rk-card">
       <div className="flex items-center justify-between gap-2 border-b border-rk-line px-3.5 py-2.5">
-        <span className="min-w-0 truncate font-rk-display text-[0.6875rem] font-bold uppercase leading-tight tracking-[.08em] text-rk-fg-muted">
+        <span className="min-w-0 truncate font-rk-display text-[0.8125rem] font-bold leading-tight text-rk-fg-muted">
           {t("card.battle.kicker")}
         </span>
         <span className="flex-none whitespace-nowrap text-[0.8125rem] text-rk-fg-muted">{relTime(data.createdAt)}</span>

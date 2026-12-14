@@ -80,6 +80,15 @@ describe('content registry', () => {
     }
   });
 
+  it('shows a trino’s place name in the report excerpt (SL10 F4)', () => {
+    const rooker = findSurface(REPORTABLE_CONTENT.ROOKER_POST)!;
+    expect(rooker.excerptColumns.map((c) => c.name)).toEqual([
+      'text',
+      'media_url',
+      'place',
+    ]);
+  });
+
   it('builds a hide filter bound to the surface the column belongs to', () => {
     const rooker = findSurface(REPORTABLE_CONTENT.ROOKER_POST)!;
     const filter = notHidden(rooker.idColumn);

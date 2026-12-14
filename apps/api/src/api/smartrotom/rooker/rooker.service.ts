@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { RookerRepository } from './rooker.repository';
@@ -51,6 +52,8 @@ const MAX_HANDLE_ATTEMPTS = 25;
 
 @Injectable()
 export class RookerService {
+  private readonly logger = new Logger(RookerService.name);
+
   constructor(
     private readonly repo: RookerRepository,
     private readonly notify: RookerNotifyService,
@@ -364,6 +367,7 @@ export class RookerService {
     }
 
     await this.repo.setPinned(id, !post.pinned);
+    this.logStaffAction(post.pinned ? 'unpin' : 'pin', id, uuid, post.uuid);
     return this.reload(id, uuid);
   }
 
@@ -378,6 +382,7 @@ export class RookerService {
       throw new ForbiddenException('Only the author can delete this trino');
     }
     await this.repo.softDelete(id);
+    this.logStaffAction('delete', id, uuid, post.uuid);
     return { ok: true, id };
   }
 
@@ -396,7 +401,10 @@ export class RookerService {
     if (!this.canManage(post.uuid, uuid, roles)) {
       throw new ForbiddenException('Only the author can restore this trino');
     }
-    if (post.deletedAt) await this.repo.restore(id);
+    if (post.deletedAt) {
+      await this.repo.restore(id);
+      this.logStaffAction('restore', id, uuid, post.uuid);
+    }
     return this.reload(id, uuid);
   }
 
@@ -409,14 +417,15 @@ export class RookerService {
   ): Promise<PostView> {
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
-    await this.safety.assertNotBlocked(uuid, post.uuid);
 
     const existing = await this.repo.findReaction(id, uuid);
 
     if (existing && existing.type === type) {
-      // Same reaction again → toggle OFF.
+      // Same reaction again → toggle OFF. Taking your own reaction back is never refused,
+      // even after a block either way (F4).
       await this.repo.deleteReaction(id, uuid);
     } else {
+      await this.safety.assertNotBlocked(uuid, post.uuid);
       // No reaction, or a different one → upsert (the composite PK replaces it).
       await this.repo.upsertReaction(id, uuid, type);
       await this.notify.reaction(post, uuid);
@@ -428,12 +437,13 @@ export class RookerService {
   async retrino(id: number, uuid: string): Promise<PostView> {
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
-    await this.safety.assertNotBlocked(uuid, post.uuid);
 
     const existing = await this.repo.findRetrino(id, uuid);
     if (existing) {
+      // Undoing is never refused after a block.
       await this.repo.deleteRetrino(id, uuid);
     } else {
+      await this.safety.assertNotBlocked(uuid, post.uuid);
       await this.repo.insertRetrino(id, uuid);
       await this.notify.retrino(post, uuid);
     }
@@ -668,6 +678,13 @@ export class RookerService {
     id: number,
     uuid: string,
   ): Promise<{ pinnedPostId: number | null }> {
+    const profile = await this.repo.findProfileByUuid(uuid);
+    // Unpinning what is pinned always works, even when that trino was deleted since (S2): the
+    // pin is the player's own row, so there is nothing of the trino to protect.
+    if (profile?.pinnedPostId === id) {
+      await this.repo.setProfilePin(uuid, null);
+      return { pinnedPostId: null };
+    }
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
     if (post.uuid !== uuid) {
@@ -676,10 +693,9 @@ export class RookerService {
     if (post.parentId !== null) {
       throw new BadRequestException('A reply cannot be pinned to a profile');
     }
-    const profile = await this.repo.findProfileByUuid(uuid);
     if (!profile) throw new NotFoundException('You have no Rooker profile yet');
 
-    const pinnedPostId = profile.pinnedPostId === id ? null : id;
+    const pinnedPostId = id;
     await this.repo.setProfilePin(uuid, pinnedPostId);
     return { pinnedPostId };
   }
@@ -834,6 +850,23 @@ export class RookerService {
       if (tags.size >= MAX_HASHTAGS_PER_POST) break;
     }
     return [...tags];
+  }
+
+  /**
+   * S3: one log line when staff act on an institution's trino, so «who unpinned that notice»
+   * has an answer (the author column only says the institution). Nothing is stored.
+   */
+  private logStaffAction(
+    action: 'pin' | 'unpin' | 'delete' | 'restore',
+    postId: number,
+    actorUuid: string,
+    authorUuid: string,
+  ): void {
+    const institution = institutionOfUuid(authorUuid);
+    if (!institution || actorUuid === authorUuid) return;
+    this.logger.log(
+      `rooker.institution.${action} post=${postId} institution=${institution} actor=${actorUuid}`,
+    );
   }
 
   /**

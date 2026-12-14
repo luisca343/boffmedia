@@ -201,13 +201,13 @@ export interface SuggestionItem {
 /** A search row: the suggestion plus whether the reader already follows the player. */
 export interface SearchUserItem extends SuggestionItem {
   isFollowing: boolean;
-}
-
-/** A row of a followers / following list: who, whether they are official, and the reader's follow state. */
-export interface FollowListItem extends SearchUserItem {
+  /** Set for an institution's house account; the web draws the seal from `isVerified`. */
   institution: RookerInstitution | null;
   isVerified: boolean;
 }
+
+/** A row of a followers / following list: who, whether they are official, and the reader's follow state. */
+export type FollowListItem = SearchUserItem;
 
 export interface SearchResult {
   users: SearchUserItem[];

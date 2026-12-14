@@ -145,15 +145,16 @@ export function DisplayPanel() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => d.setInk(key)}
-                className="flex w-14 flex-col items-center gap-1.5 text-[0.75rem] font-bold text-rk-fg-muted"
+                className="group flex w-14 flex-col items-center gap-1.5 text-[0.75rem] font-bold text-rk-fg-muted"
               >
                 {/* The swatch IS the ink, a runtime value, so its colour is inline:
                     a class built from the ink id would never compile. */}
                 <span
                   style={{ background: INKS[key].hex, color: INKS[key].fg }}
                   className={cn(
-                    "grid h-11 w-11 place-items-center rounded-rk-card transition-transform hover:scale-105",
-                    on && "ring-2 ring-rk-fg ring-offset-2 ring-offset-rk-panel",
+                    "grid h-11 w-11 place-items-center rounded-rk-card transition-shadow",
+                    "ring-2 ring-offset-2 ring-offset-rk-panel",
+                    on ? "ring-rk-fg" : "ring-transparent group-hover:ring-rk-line-strong",
                   )}
                 >
                   {on && <Icon name="check" size={18} stroke={3} />}

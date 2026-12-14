@@ -1,6 +1,7 @@
 "use client"
 
 import type { ComponentType } from "react"
+import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon } from "./ui"
@@ -56,12 +57,14 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
 export function ReadingPane() {
   const t = useTranslations("rooker")
   const { pane, overlay, canBack, back, close } = usePane()
+  // Explorar already carries Tendencias and A quién seguir in its own column: nothing idle repeats them.
+  const onExplorar = usePathname().startsWith("/smartrotom/rooker/buscar")
   const replying = useComposeStore((s) => s.replyTo !== null)
   const hosted = paneHosts(overlay) ? OVERLAYS[overlay as Overlay] : undefined
   const idle = !pane && !hosted
 
   let title = t("idle.title")
-  let body: React.ReactNode = <IdlePane />
+  let body: React.ReactNode = onExplorar ? null : <IdlePane />
   if (hosted) {
     title = hosted.title(t, replying)
     body = <hosted.View />
@@ -94,7 +97,12 @@ export function ReadingPane() {
             <Icon name="back" size={20} />
           </IconBtn>
         )}
-        <h2 className="min-w-0 flex-1 truncate font-rk-display text-[1.125rem] font-extrabold leading-tight text-rk-fg">
+        <h2
+          className={cn(
+            "min-w-0 flex-1 truncate font-rk-display text-[1.125rem] font-extrabold leading-tight text-rk-fg",
+            idle && onExplorar && "sr-only",
+          )}
+        >
           {title}
         </h2>
         {!idle && (

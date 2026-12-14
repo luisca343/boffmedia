@@ -278,6 +278,7 @@ describe('RookerNotificationRefsRepository', () => {
       'offset',
       'update',
       'set',
+      'as',
     ]) {
       chain[m] = () => chain;
     }
@@ -339,9 +340,30 @@ describe('RookerNotificationRefsRepository', () => {
     }));
     const { db } = fakeDb([
       [
-        { repId: 25, kind: 'reaction', postId: 4, createdAt: t(10) },
-        { repId: 30, kind: null, postId: null, createdAt: t(8) },
-        { repId: 11, kind: 'follow', postId: null, createdAt: t(7) },
+        {
+          repId: 25,
+          kind: 'reaction',
+          postId: 4,
+          createdAt: t(10),
+          actorCount: 5,
+          unreadCount: 3,
+        },
+        {
+          repId: 30,
+          kind: null,
+          postId: null,
+          createdAt: t(8),
+          actorCount: 0,
+          unreadCount: 0,
+        },
+        {
+          repId: 11,
+          kind: 'follow',
+          postId: null,
+          createdAt: t(7),
+          actorCount: 1,
+          unreadCount: 1,
+        },
       ],
       [{ c: 3 }],
       [
@@ -398,5 +420,56 @@ describe('RookerNotificationRefsRepository', () => {
     expect(legacy.actors).toEqual([]);
     expect(follow).toMatchObject({ kind: 'follow', ids: [11], actorCount: 1 });
     expect(follow.title).toBeNull();
+  });
+
+  it('the actor count comes from SQL, not from the capped member set (W2)', async () => {
+    const t = new Date(2026, 11, 10);
+    const members = [3, 2, 1].map((id) => ({
+      id,
+      isRead: false,
+      createdAt: t,
+      title: 't',
+      body: 'b',
+      link: null,
+      kind: 'reaction',
+      postId: 4,
+      actorUuid: `u${id}`,
+      username: `p${id}`,
+      handle: `p${id}`,
+      displayName: null,
+    }));
+    const { db } = fakeDb([
+      [
+        {
+          repId: 3,
+          kind: 'reaction',
+          postId: 4,
+          createdAt: t,
+          actorCount: 450,
+          unreadCount: 450,
+        },
+      ],
+      [{ c: 1 }],
+      members,
+    ]);
+    const { items } = await new RookerNotificationRefsRepository(
+      db as never,
+    ).groupedInbox(ME, 'todas', 20, 0);
+    expect(items[0].actorCount).toBe(450);
+    expect(items[0].actors).toHaveLength(3);
+    expect(items[0].isRead).toBe(false);
+  });
+
+  it('a ref-less row pointing at a deleted trino or profile is left out of the inbox (S2)', async () => {
+    const { db, wheres } = fakeDb([[], [{ c: 0 }]]);
+    await new RookerNotificationRefsRepository(db as never).groupedInbox(
+      ME,
+      'todas',
+      20,
+      0,
+    );
+    const q = render(wheres[0]);
+    expect(q.sql).toContain('NOT EXISTS');
+    expect(q.sql).toContain('/smartrotom/rooker/trino/%');
   });
 });

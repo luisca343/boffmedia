@@ -7,6 +7,8 @@ import {
   eq,
   inArray,
   isNull,
+  lte,
+  not,
   or,
   sql,
   type SQL,
@@ -16,6 +18,7 @@ import { rotomNotifications, rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   RookerNotificationKind,
   rookerNotificationRefs,
+  rookerPosts,
   rookerProfiles,
 } from '@/_db/schema/SmartRotomRooker';
 import type { RookerInboxFilter } from '../types/rooker.types';
@@ -66,6 +69,18 @@ const r = rookerNotificationRefs;
 // raw SQL (not bound parameters) so MySQL can see that the SELECT and GROUP BY expressions
 // are the same one under ONLY_FULL_GROUP_BY.
 const GROUP_KEY = sql`CASE WHEN ${r.kind} IN ('reaction', 'retrino') AND ${r.postId} IS NOT NULL THEN CONCAT(${r.kind}, ':', ${r.postId}) ELSE CONCAT('n:', ${n.id}) END`;
+
+// S2: a trino or an actor that was hard-deleted takes its ref with it (FK cascade) but leaves
+// the bell row behind, which would then read as a stale «legacy» row. A row with no ref whose
+// link names a trino (or a profile) that no longer exists is such a leftover, so it drops out of
+// the inbox. Real pre-SL7 rows keep showing: their link still resolves.
+const LINK_TAIL = sql`SUBSTRING_INDEX(${n.link}, '/', -1)`;
+const ORPHAN = sql`(${r.notificationId} IS NULL AND (
+  (${n.link} LIKE '/smartrotom/rooker/trino/%' AND NOT EXISTS (
+    SELECT 1 FROM ${rookerPosts} WHERE ${rookerPosts.id} = CAST(${LINK_TAIL} AS UNSIGNED)))
+  OR (${n.link} LIKE '/smartrotom/rooker/%' AND ${n.link} NOT LIKE '/smartrotom/rooker/trino/%' AND NOT EXISTS (
+    SELECT 1 FROM ${rookerProfiles} WHERE ${rookerProfiles.handle} = ${LINK_TAIL}))
+))`;
 
 function kindsFor(filter: RookerInboxFilter): RookerNotificationKind[] | null {
   if (filter === 'menciones') return ['mention'];
@@ -125,6 +140,7 @@ export class RookerNotificationRefsRepository {
       eq(n.userUuid, recipient),
       eq(n.type, 'rooker'),
       kinds ? inArray(r.kind, kinds) : undefined,
+      not(ORPHAN),
     );
 
     const latest = sql<Date>`MAX(${n.createdAt})`;
@@ -135,6 +151,9 @@ export class RookerNotificationRefsRepository {
           kind: sql<RookerNotificationKind | null>`MIN(${r.kind})`,
           postId: sql<number | null>`MIN(${r.postId})`,
           createdAt: latest,
+          // Per group, counted in SQL: the members themselves are capped below.
+          actorCount: sql<number>`COUNT(DISTINCT ${r.actorUuid})`,
+          unreadCount: sql<number>`SUM(CASE WHEN ${n.isRead} = 0 THEN 1 ELSE 0 END)`,
         })
         .from(n)
         .leftJoin(r, eq(r.notificationId, n.id))
@@ -164,7 +183,9 @@ export class RookerNotificationRefsRepository {
           : eq(n.id, Number(h.repId)),
       );
     }
-    const members = await this.db
+    // W2: at most MAX_GROUP_IDS members per group leave the database (the window ranks each
+    // group's rows, unread first), however many people reacted to one trino.
+    const ranked = this.db
       .select({
         id: n.id,
         isRead: n.isRead,
@@ -178,6 +199,9 @@ export class RookerNotificationRefsRepository {
         username: rotomUsers.username,
         handle: rookerProfiles.handle,
         displayName: rookerProfiles.displayName,
+        rn: sql<number>`ROW_NUMBER() OVER (PARTITION BY ${GROUP_KEY} ORDER BY ${n.isRead} ASC, ${n.createdAt} DESC, ${n.id} DESC)`.as(
+          'rn',
+        ),
       })
       .from(n)
       .leftJoin(r, eq(r.notificationId, n.id))
@@ -190,7 +214,12 @@ export class RookerNotificationRefsRepository {
           or(...memberFilters),
         ),
       )
-      .orderBy(desc(n.createdAt), desc(n.id));
+      .as('ranked');
+    const members = await this.db
+      .select()
+      .from(ranked)
+      .where(lte(ranked.rn, MAX_GROUP_IDS))
+      .orderBy(desc(ranked.createdAt), desc(ranked.id));
 
     const items = heads.map((h): NotificationGroup => {
       const grouped =
@@ -215,13 +244,15 @@ export class RookerNotificationRefsRepository {
       const unread = mine.filter((m) => !m.isRead).map((m) => m.id);
       const read = mine.filter((m) => m.isRead).map((m) => m.id);
       const legacy = h.kind === null;
+      // The count comes from SQL (the member set above is capped); a standalone row is one.
+      const actorCount = legacy ? 0 : Math.max(Number(h.actorCount), 1);
       return {
         kind: legacy ? 'legacy' : (h.kind as RookerNotificationKind),
         postId: h.postId === null ? null : Number(h.postId),
         actors: [...actorsSeen.values()].slice(0, MAX_GROUP_ACTORS),
-        actorCount: actorsSeen.size,
+        actorCount: legacy ? actorsSeen.size : actorCount,
         ids: [...unread, ...read].slice(0, MAX_GROUP_IDS),
-        isRead: unread.length === 0,
+        isRead: Number(h.unreadCount) === 0,
         createdAt: head?.createdAt ?? null,
         title: legacy ? (head?.title ?? null) : null,
         // The words of a reply or mention are the preview; reactions, retrinos and follows
@@ -250,6 +281,7 @@ export class RookerNotificationRefsRepository {
           eq(n.userUuid, recipient),
           eq(n.type, 'rooker'),
           eq(n.isRead, false),
+          not(ORPHAN),
         ),
       );
     return Number(rows[0]?.c ?? 0);

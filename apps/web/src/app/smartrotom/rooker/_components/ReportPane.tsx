@@ -77,7 +77,7 @@ export function ReportPane() {
         <p className="text-[0.9375rem] leading-relaxed text-rk-fg-muted">{t("report.intro")}</p>
 
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1.5 text-[0.8125rem] font-bold uppercase tracking-wide text-rk-fg-muted">
+          <legend className="mb-1.5 text-[0.8125rem] font-bold text-rk-fg-muted">
             {t("report.reasonLabel")}
           </legend>
           {REPORT_REASONS.map((r) => (
@@ -104,7 +104,7 @@ export function ReportPane() {
         </fieldset>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[0.8125rem] font-bold uppercase tracking-wide text-rk-fg-muted">
+          <span className="text-[0.8125rem] font-bold text-rk-fg-muted">
             {t("report.detailLabel")}
           </span>
           <Textarea

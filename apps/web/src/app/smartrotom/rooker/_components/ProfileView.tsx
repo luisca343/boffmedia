@@ -196,7 +196,7 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
   // An institution's house account (Gobierno, Liga Boff) is not a trainer: no pokédex stats,
   // no shelf, no presence and no chat to open. The seal and the glyph avatar say what it is.
   const official = profile.institution != null
-  const shelf = official ? [] : profile.vitrina.slice(0, 8)
+  const shelf = official ? [] : (profile.vitrina ?? []).slice(0, 8)
   const openList = (tab: FollowListKind) => open({ kind: "list", handle: profile.handle, tab })
   // Safety (RF-61, RF-62): the reader's own relation to this trainer, and theirs to the reader.
   const relation = { uuid: profile.uuid, name }
@@ -470,7 +470,9 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
                 </div>
               )}
             </>
-          ) : (
+          ) : profile.blockedYou ? null : (
+            // Blocked by them: the note above already says why there is nothing here, so the
+            // empty state would be a second message about the same thing.
             <EmptyState
               title={t("profile.noPosts.title")}
               body={isMe ? t("profile.noPosts.bodyMe") : t("profile.noPosts.bodyOther", { handle: profile.handle })}

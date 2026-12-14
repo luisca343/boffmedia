@@ -40,7 +40,9 @@ import type { RookerPost } from "../_types"
  * retrinoed the control opens a two-entry menu; once retrinoed it is a plain toggle that undoes
  * it (nothing to choose). The menu is `absolute` and anchored to the control, so opening it never
  * moves the action row. It opens upward in the card (`up`) because the cards below paint over a
- * downward panel; the thread pane, which has room below its action row, asks for `down`.
+ * downward panel; the thread pane, which has room below its action row, asks for `down`. At the top
+ * of a scrolling column there is no room above, so an `up` menu measures the nearest scroller (as
+ * PostMenu does for the bottom) and opens downward instead of being clipped.
  */
 export function RetrinoAction({
   post,
@@ -57,6 +59,7 @@ export function RetrinoAction({
   const startQuote = useComposeStore((s) => s.startQuote)
   const openOverlay = usePaneStore((s) => s.openOverlay)
   const [open, setOpen] = useState(false)
+  const [flipped, setFlipped] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
   const first = useRef<HTMLButtonElement>(null)
 
@@ -84,8 +87,23 @@ export function RetrinoAction({
 
   const choose = () => {
     if (!requireSignIn("retrino")) return
-    if (post.me.retrino) retrino.mutate(post.id)
-    else setOpen((v) => !v)
+    if (post.me.retrino) {
+      retrino.mutate(post.id)
+      return
+    }
+    if (!open && wrap.current && placement === "up") {
+      // Two entries and their padding: about 6rem. Look for the scroller that would clip it.
+      let top = 0
+      for (let el = wrap.current.parentElement; el; el = el.parentElement) {
+        const overflowY = getComputedStyle(el).overflowY
+        if (overflowY === "auto" || overflowY === "scroll") {
+          top = el.getBoundingClientRect().top
+          break
+        }
+      }
+      setFlipped(wrap.current.getBoundingClientRect().top - 96 < top)
+    }
+    setOpen((v) => !v)
   }
 
   const entry =
@@ -113,7 +131,7 @@ export function RetrinoAction({
           className={cn(
             "absolute left-0 z-20 min-w-[11rem] animate-[rk-fadeup_.14s_ease-out] rounded-[0.8125rem] border border-rk-line-strong bg-rk-elevated p-1.5",
             "shadow-[0_14px_36px_rgb(0_0_0/.42)] motion-reduce:animate-none",
-            placement === "up" ? "bottom-full mb-1" : "top-full mt-1",
+            placement === "up" && !flipped ? "bottom-full mb-1" : "top-full mt-1",
           )}
         >
           <button

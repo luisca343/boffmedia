@@ -17,9 +17,11 @@ export interface SubHeaderProps {
   back?: boolean
   onBack?: () => void
   right?: ReactNode
+  /** Keeps the heading for screen readers only, when the rail already names the page. */
+  titleHidden?: boolean
 }
 
-export function SubHeader({ title, subtitle, back = false, onBack, right }: SubHeaderProps) {
+export function SubHeader({ title, subtitle, back = false, onBack, right, titleHidden = false }: SubHeaderProps) {
   const router = useRouter()
   const t = useTranslations("rooker")
 
@@ -36,7 +38,13 @@ export function SubHeader({ title, subtitle, back = false, onBack, right }: SubH
         </button>
       )}
       <div className="min-w-0 flex-1 py-2">
-        <h1 className="truncate font-rk-display text-[1.25rem] font-extrabold leading-none text-rk-fg">{title}</h1>
+        <h1
+          className={
+            titleHidden
+              ? "sr-only"
+              : "truncate font-rk-display text-[1.25rem] font-extrabold leading-none text-rk-fg"
+          }
+        >{title}</h1>
         {subtitle && <p className="mt-1 truncate text-[0.8125rem] leading-none text-rk-fg-muted">{subtitle}</p>}
       </div>
       {right}

@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { RookerInstitution } from './RookerInstitution';
 export type RookerSearchUserEntity = {
     uuid: string;
     username: string;
@@ -13,5 +14,7 @@ export type RookerSearchUserEntity = {
      * Whether the reader follows this player; false for a guest.
      */
     isFollowing: boolean;
+    institution: RookerInstitution | null;
+    isVerified: boolean;
 };
 

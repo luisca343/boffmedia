@@ -1474,6 +1474,7 @@ export class RookerRepository {
         handle: rookerProfiles.handle,
         displayName: rookerProfiles.displayName,
         partnerPokemonId: rookerProfiles.partnerPokemonId,
+        institution: rookerProfiles.institution,
         username: rotomUsers.username,
         followers: sql<number>`count(${rookerFollows.followerUuid})`,
       })
@@ -1500,6 +1501,7 @@ export class RookerRepository {
         rookerProfiles.handle,
         rookerProfiles.displayName,
         rookerProfiles.partnerPokemonId,
+        rookerProfiles.institution,
         rotomUsers.username,
       )
       // A capped search with no order returned an arbitrary subset, so the same
@@ -1522,6 +1524,8 @@ export class RookerRepository {
       displayName: r.displayName ?? null,
       partnerPokemonId: r.partnerPokemonId ?? null,
       followers: Number(r.followers),
+      institution: r.institution ?? null,
+      isVerified: r.institution !== null,
       isFollowing: following.has(r.uuid),
     }));
   }

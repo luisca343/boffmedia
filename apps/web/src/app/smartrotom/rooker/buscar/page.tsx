@@ -15,7 +15,7 @@ function Heading({ title, aside, ruled }: { title: string; aside?: string; ruled
   return (
     <h2
       className={cn(
-        "flex items-center justify-between gap-2 px-rk-x pb-2 pt-4 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted",
+        "flex items-center justify-between gap-2 px-rk-x pb-2 pt-4 font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg",
         ruled && "border-t border-rk-line",
       )}
     >

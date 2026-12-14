@@ -74,7 +74,7 @@ export function ThreadPane({ id }: { id: number }) {
             <p className="mt-0.5 text-[0.84375rem] text-rk-fg-muted">{t("thread.tombstone.body")}</p>
           </div>
         </div>
-        <h3 className="flex items-center justify-between px-rk-x pb-1.5 pt-3 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+        <h3 className="flex items-center justify-between px-rk-x pb-1.5 pt-3 font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
           {t("thread.repliesTitle", { count: data.replies.length })}
         </h3>
         {data.replies.map((r, i) => (
@@ -245,7 +245,7 @@ export function ThreadPane({ id }: { id: number }) {
 
       {replies.length ? (
         <>
-          <h3 className="flex items-center justify-between px-rk-x pb-1.5 pt-3 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+          <h3 className="flex items-center justify-between px-rk-x pb-1.5 pt-3 font-rk-display text-[0.9375rem] font-extrabold leading-tight text-rk-fg">
             {t("thread.repliesTitle", { count: replies.length })}
           </h3>
           {replies.map((r, i) => (

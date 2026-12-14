@@ -121,7 +121,8 @@ export const CONTENT_SURFACES: readonly ContentSurface[] = [
     parseId: parseIntId,
     // Rooker is in-game identity only: its authors may have no website account.
     authorUuidColumn: rookerPosts.uuid,
-    excerptColumns: [rookerPosts.text, rookerPosts.mediaUrl],
+    // `place` is a JSON column: only its `name` reaches the queue (see excerptText).
+    excerptColumns: [rookerPosts.text, rookerPosts.mediaUrl, rookerPosts.place],
     createdAtColumn: rookerPosts.createdAt,
     hide: 'ledger',
   },

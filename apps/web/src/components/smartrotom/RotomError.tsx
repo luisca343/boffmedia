@@ -13,6 +13,8 @@ export interface RotomErrorHelp {
 
 export interface RotomErrorProps {
   error?: string;
+  /** Raw text of an unexpected crash: shown only inside a closed «Detalles», never as the message. */
+  details?: string;
   title?: string;
   help?: RotomErrorHelp;
   onAction?: () => void;
@@ -30,6 +32,7 @@ export function RotomErrorPage(props: RotomErrorProps) {
 
 export function RotomError({
   error,
+  details,
   title,
   help,
   onAction,
@@ -40,7 +43,8 @@ export function RotomError({
   const [showHelp, setShowHelp] = useState(initialShowHelp);
   const reduceMotion = useReducedMotion()
 
-  const resolvedTitle = title ?? t("detected")
+  const crash = details !== undefined && !error
+  const resolvedTitle = title ?? t(crash ? "crashed" : "detected")
   const resolvedActionText = actionText ?? t("retry")
 
   return (
@@ -69,7 +73,16 @@ export function RotomError({
         )}
       </div>
 
-      <p className="text-sm text-sr-txt-muted mb-4">{error || t("unknown")}</p>
+      <p className="text-sm text-sr-txt-muted mb-4">
+        {error || t(crash ? "crashBody" : "unknown")}
+      </p>
+
+      {details && (
+        <details className="mb-4 text-sm text-sr-txt-muted">
+          <summary className={`cursor-pointer w-fit ${SR_FOCUS_RING}`}>{t("details")}</summary>
+          <p className="mt-2 break-words font-mono text-xs">{details}</p>
+        </details>
+      )}
 
       {showHelp && help && (
         <div className="mb-4">
