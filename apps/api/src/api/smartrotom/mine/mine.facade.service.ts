@@ -17,6 +17,7 @@ import {
 } from '@api/smartrotom/mine/repositories/mine.repository';
 import { Logger } from 'nestjs-pino';
 import {
+  HistoryPage,
   PlayerStatistics,
   UnclaimedItem,
 } from './repositories/interfaces/mine.repository.interface';
@@ -138,9 +139,14 @@ export class MineFacadeService {
 
   // ==================== PLAYER MANAGEMENT ====================
 
-  async getPlayerHistory(uuid: string): Promise<PlayerHistory> {
+  async getPlayerHistory(
+    uuid: string,
+    page?: HistoryPage,
+  ): Promise<PlayerHistory> {
     try {
-      return await this.playerService.getPlayerHistory(uuid);
+      return page
+        ? await this.playerService.getPlayerHistory(uuid, page)
+        : await this.playerService.getPlayerHistory(uuid);
     } catch (error: any) {
       this.logger.error(`Error getting history for player ${uuid}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;

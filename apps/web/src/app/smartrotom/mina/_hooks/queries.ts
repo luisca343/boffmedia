@@ -1,17 +1,19 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
 import { MinaService } from "@/services/api/smartrotom/minaService"
 import { orThrow } from "@/services/http/core"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
+import { HISTORY_PAGE_SIZE, pageRounds } from "../_utils/panels"
 
 /** Query keys. Per-player keys carry the uuid so a session switch never serves another player's data. */
 export const minaKeys = {
   energy: (uuid: string) => ["mina", "energy", uuid] as const,
   unclaimed: (uuid: string) => ["mina", "unclaimed", uuid] as const,
   history: (uuid: string) => ["mina", "history", uuid] as const,
+  historyPages: (uuid: string) => ["mina", "history", uuid, "pages"] as const,
   stats: (uuid: string) => ["mina", "stats", uuid] as const,
   rewards: () => ["mina", "rewards"] as const,
   ranking: () => ["mina", "ranking"] as const,
@@ -75,6 +77,24 @@ export function useMinaHistory() {
   return useQuery({
     queryKey: minaKeys.history(uuid ?? ""),
     queryFn: () => orThrow(MinaService.getPlayerHistory(uuid!)),
+    enabled: Boolean(uuid),
+  })
+}
+
+/**
+ * The Historial list, a page at a time. Each request asks for one round more than is shown: an
+ * 11th round means there is more, and the cursor is the id of the last round shown.
+ */
+export function useMinaHistoryPages() {
+  const { uuid } = useMinaAccount()
+  return useInfiniteQuery({
+    queryKey: minaKeys.historyPages(uuid ?? ""),
+    initialPageParam: undefined as number | undefined,
+    queryFn: ({ pageParam }) => orThrow(MinaService.getPlayerHistory(uuid!, { limit: HISTORY_PAGE_SIZE + 1, before: pageParam })),
+    getNextPageParam: (last) => {
+      const { hasMore, nextBefore } = pageRounds(last, HISTORY_PAGE_SIZE)
+      return hasMore ? nextBefore : undefined
+    },
     enabled: Boolean(uuid),
   })
 }

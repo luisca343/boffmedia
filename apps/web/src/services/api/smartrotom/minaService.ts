@@ -15,6 +15,12 @@ import type {
   PlayerStatistics,
 } from '@boffmedia/shared';
 
+/** Paging of the history endpoint: numbers only, never personal data. Both omitted = the whole history. */
+export interface HistoryPageParams {
+  limit?: number
+  before?: number
+}
+
 export class MinaService {
   // ==================== ENERGY OPERATIONS ====================
   
@@ -65,8 +71,12 @@ export class MinaService {
   /**
    * Get game history for a player
    */
-  static getPlayerHistory(uuid: string) {
-    return rotomAuthedGET<Record<string, PlayerHistory[]>>(`/mine/history/${uuid}`);
+  static getPlayerHistory(uuid: string, page?: HistoryPageParams) {
+    const query = new URLSearchParams()
+    if (page?.limit !== undefined) query.set('limit', String(page.limit))
+    if (page?.before !== undefined) query.set('before', String(page.before))
+    const qs = query.toString()
+    return rotomAuthedGET<Record<string, PlayerHistory[]>>(`/mine/history/${uuid}${qs ? `?${qs}` : ''}`);
   }
   
   /**

@@ -303,7 +303,36 @@ describe('MineController — integration (ValidationPipe + GlobalExceptionFilter
       );
 
       expect(res.status).toBe(200);
-      expect(mockFacade.getPlayerHistory).toHaveBeenCalledWith(VALID_UUID);
+      expect(mockFacade.getPlayerHistory).toHaveBeenCalledWith(
+        VALID_UUID,
+        undefined,
+      );
+    });
+
+    it.each(['limit=0', 'limit=51', 'limit=abc', 'before=0'])(
+      'returns 400 for %s',
+      async (qs) => {
+        const res = await request(app.getHttpServer()).get(
+          `/smartrotom/mine/history/${VALID_UUID}?${qs}`,
+        );
+
+        expect(res.status).toBe(400);
+        expect(mockFacade.getPlayerHistory).not.toHaveBeenCalled();
+      },
+    );
+
+    it('forwards limit and before as numbers', async () => {
+      mockFacade.getPlayerHistory.mockResolvedValue({});
+
+      const res = await request(app.getHttpServer()).get(
+        `/smartrotom/mine/history/${VALID_UUID}?limit=11&before=40`,
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockFacade.getPlayerHistory).toHaveBeenCalledWith(VALID_UUID, {
+        limit: 11,
+        before: 40,
+      });
     });
   });
 

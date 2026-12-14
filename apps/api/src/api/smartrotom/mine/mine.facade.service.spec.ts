@@ -212,6 +212,17 @@ describe('MineFacadeService', () => {
       expect(playerService.getPlayerHistory).toHaveBeenCalledWith('test-uuid');
       expect(result).toEqual(history);
     });
+
+    it('forwards the page', async () => {
+      playerService.getPlayerHistory.mockResolvedValue({} as any);
+
+      await service.getPlayerHistory('test-uuid', { limit: 11, before: 40 });
+
+      expect(playerService.getPlayerHistory).toHaveBeenCalledWith('test-uuid', {
+        limit: 11,
+        before: 40,
+      });
+    });
   });
 
   describe('getPlayerRanking', () => {

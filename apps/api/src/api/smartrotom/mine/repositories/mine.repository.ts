@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { eq, and, desc, inArray, max, sql } from 'drizzle-orm';
+import { eq, and, desc, inArray, lt, max, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   mineGames,
@@ -16,6 +16,7 @@ import {
   RotomInventoryItem,
 } from '@/_db/schema/SmartRotom';
 import { ResultSetHeader } from 'mysql2';
+import type { HistoryPage } from './interfaces/mine.repository.interface';
 
 export interface PlayerEnergy {
   energy: number;
@@ -226,7 +227,32 @@ export class MineRepository {
 
   // ==================== HISTORY OPERATIONS ====================
 
-  async findPlayerHistory(uuid: string): Promise<HistoryEntry[]> {
+  async findPlayerHistory(
+    uuid: string,
+    page?: HistoryPage,
+  ): Promise<HistoryEntry[]> {
+    let scope = eq(mineGames.uuid, uuid);
+    if (page) {
+      // Page by round, not by row: a round has one row per reward.
+      const games = await this.db
+        .select({ id: mineGames.id })
+        .from(mineGames)
+        .where(
+          page.before === undefined
+            ? eq(mineGames.uuid, uuid)
+            : and(eq(mineGames.uuid, uuid), lt(mineGames.id, page.before)),
+        )
+        .orderBy(desc(mineGames.id))
+        .limit(page.limit);
+      if (games.length === 0) return [];
+      scope = and(
+        eq(mineGames.uuid, uuid),
+        inArray(
+          mineGames.id,
+          games.map((g) => g.id),
+        ),
+      ) as typeof scope;
+    }
     return this.db
       .select({
         id: mineGames.id,
@@ -239,7 +265,7 @@ export class MineRepository {
       .from(mineGames)
       .leftJoin(mineGameRewards, eq(mineGames.id, mineGameRewards.gameId))
       .leftJoin(mineRewards, eq(mineRewards.id, mineGameRewards.rewardId))
-      .where(eq(mineGames.uuid, uuid))
+      .where(scope)
       .orderBy(desc(mineGames.createdAt)) as unknown as HistoryEntry[];
   }
 

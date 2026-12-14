@@ -171,6 +171,18 @@
         "title": "You haven't gone down the mine yet",
         "text": "Every round you play is logged here with what you pulled out.",
         "cta": "Play a round"
+      },
+      "stats": {
+        "games": "Games",
+        "points": "Points",
+        "avg": "Average per round",
+        "rank": "Rank",
+        "none": "—"
+      },
+      "more": "Load earlier rounds",
+      "pageError": {
+        "title": "Couldn't load more rounds",
+        "retry": "Retry"
       }
     },
     "rarity": {

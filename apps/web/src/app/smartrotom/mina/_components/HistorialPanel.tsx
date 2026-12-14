@@ -3,9 +3,9 @@
 import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 import { useFormat } from "@boffmedia/ui/useFormat"
-import { useMinaAccount, useMinaHistory } from "../_hooks/queries"
+import { useMinaAccount, useMinaHistoryPages, useMinaStats } from "../_hooks/queries"
 import { useStartRound } from "../_hooks/useRound"
-import { groupRounds } from "../_utils/panels"
+import { HISTORY_PAGE_SIZE, mergePages } from "../_utils/panels"
 import { ItemIcon } from "./ItemIcon"
 import { PanelBlock, PanelError, PanelGate, PanelLoading, PanelShell } from "./PanelShell"
 
@@ -16,17 +16,29 @@ export function HistorialPanel() {
   const t = useTranslations("mina")
   const fmt = useFormat()
   const account = useMinaAccount()
-  const history = useMinaHistory()
+  const history = useMinaHistoryPages()
+  const stats = useMinaStats()
   const startRound = useStartRound()
 
-  const rounds = useMemo(() => groupRounds(history.data), [history.data])
+  const rounds = useMemo(() => mergePages(history.data?.pages ?? [], HISTORY_PAGE_SIZE), [history.data])
+  // A failed «more» keeps the rounds already listed; a failed first load has none to keep.
+  const pageFailed = history.isFetchNextPageError
+
+  const dash = t("historial.stats.none")
+  const s = stats.data
+  const cells: { key: string; value: string }[] = [
+    { key: "games", value: s ? fmt.number(s.totalGames) : dash },
+    { key: "points", value: s ? fmt.number(s.totalValue) : dash },
+    { key: "avg", value: s ? fmt.number(Math.round(s.averageValue)) : dash },
+    { key: "rank", value: s?.ranking ? fmt.number(s.ranking.rank) : dash },
+  ]
 
   let body: React.ReactNode
   if (account.state === "signedOut" || account.state === "unlinked") {
     body = <PanelGate kind={account.state} />
   } else if (account.state === "loading" || history.isPending) {
     body = <PanelLoading />
-  } else if (history.isError) {
+  } else if (history.isError && !pageFailed) {
     body = <PanelError onRetry={() => void history.refetch()} />
   } else if (rounds.length === 0) {
     body = (
@@ -43,7 +55,16 @@ export function HistorialPanel() {
     )
   } else {
     body = (
-      <ol className="mn-rounds">
+      <>
+        <div className="mn-stats">
+          {cells.map((cell) => (
+            <div key={cell.key} className="mn-stat">
+              <span>{t(`historial.stats.${cell.key}`)}</span>
+              <b>{cell.value}</b>
+            </div>
+          ))}
+        </div>
+        <ol className="mn-rounds">
         {rounds.map((round) => (
           <li key={round.gameId} className="mn-round">
             <div className="mn-round-when">
@@ -66,7 +87,20 @@ export function HistorialPanel() {
             </div>
           </li>
         ))}
-      </ol>
+        </ol>
+        {pageFailed ? (
+          <div className="mn-muted" role="alert">
+            {t("historial.pageError.title")}
+            <button type="button" className="mn-btn mn-more" onClick={() => void history.fetchNextPage()}>
+              {t("historial.pageError.retry")}
+            </button>
+          </div>
+        ) : history.hasNextPage ? (
+          <button type="button" className="mn-btn mn-more" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+            {t("historial.more")}
+          </button>
+        ) : null}
+      </>
     )
   }
 

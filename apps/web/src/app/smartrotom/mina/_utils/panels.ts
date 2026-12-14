@@ -48,6 +48,39 @@ export function groupRounds(history: HistoryInput): HistoryRound[] {
   return rounds.sort((a, b) => b.gameId - a.gameId)
 }
 
+/** Rounds shown per page of the Historial; the request asks for one more to know whether there is a next page. */
+export const HISTORY_PAGE_SIZE = 10
+
+export interface RoundsPage {
+  /** At most `limit` rounds, newest first. */
+  rounds: HistoryRound[]
+  /** The page held more than `limit` rounds. */
+  hasMore: boolean
+  /** Cursor for the next page: the id of the last round shown. Null when the page is empty. */
+  nextBefore: number | null
+}
+
+/** One fetched page, cut to `limit` rounds. The extra round only proves there is more. */
+export function pageRounds(page: HistoryInput, limit: number): RoundsPage {
+  const all = groupRounds(page)
+  const rounds = all.slice(0, limit)
+  return { rounds, hasMore: all.length > limit, nextBefore: rounds.length > 0 ? rounds[rounds.length - 1].gameId : null }
+}
+
+/** Every page's shown rounds in order, without a round listed twice (a refetch can shift the cursor). */
+export function mergePages(pages: readonly HistoryInput[], limit: number): HistoryRound[] {
+  const seen = new Set<number>()
+  const merged: HistoryRound[] = []
+  for (const page of pages) {
+    for (const round of pageRounds(page, limit).rounds) {
+      if (seen.has(round.gameId)) continue
+      seen.add(round.gameId)
+      merged.push(round)
+    }
+  }
+  return merged
+}
+
 /** How many times each itemId has been found across every round. */
 export function foundCounts(history: HistoryInput): Record<string, number> {
   const counts: Record<string, number> = {}

@@ -171,6 +171,18 @@
         "title": "Todavía no has bajado a la mina",
         "text": "Cada ronda que juegues quedará apuntada aquí con lo que saques.",
         "cta": "Jugar una ronda"
+      },
+      "stats": {
+        "games": "Partidas",
+        "points": "Puntos",
+        "avg": "Media por ronda",
+        "rank": "Puesto",
+        "none": "—"
+      },
+      "more": "Cargar rondas anteriores",
+      "pageError": {
+        "title": "No se pudieron cargar más rondas",
+        "retry": "Reintentar"
       }
     },
     "rarity": {

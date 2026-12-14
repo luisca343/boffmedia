@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { claimList, dropsView, foundCounts, groupRounds } from "./panels"
+import { claimList, dropsView, foundCounts, groupRounds, mergePages, pageRounds } from "./panels"
 
 const rewards = [
   { id: 1, itemId: "minecraft:coal", name: "Carbón", type: "mineral", value: 10 },
@@ -84,5 +84,33 @@ describe("dropsView", () => {
   it("has no selection when nothing is listed", () => {
     expect(dropsView(rewards, "nope", 1).selectedId).toBeNull()
     expect(dropsView(undefined, null, null).listed).toEqual([])
+  })
+})
+
+describe("pageRounds / mergePages", () => {
+  const game = (id: number) => [{ id, itemId: "teras:gema", itemName: "Gema", value: 10, date: "2026-01-01T10:00:00Z" }]
+  const pageOf = (...ids: number[]) => Object.fromEntries(ids.map((id) => [String(id), game(id)]))
+
+  it("cuts the extra round and points the cursor at the last one shown", () => {
+    const page = pageRounds(pageOf(30, 29, 28), 2)
+    expect(page.rounds.map((r) => r.gameId)).toEqual([30, 29])
+    expect(page.hasMore).toBe(true)
+    expect(page.nextBefore).toBe(29)
+  })
+
+  it("has no more when the page is not over the limit", () => {
+    const page = pageRounds(pageOf(5, 4), 2)
+    expect(page.hasMore).toBe(false)
+    expect(page.rounds).toHaveLength(2)
+  })
+
+  it("an empty or missing page has no rounds and no cursor", () => {
+    expect(pageRounds({}, 10)).toEqual({ rounds: [], hasMore: false, nextBefore: null })
+    expect(pageRounds(undefined, 10).nextBefore).toBeNull()
+  })
+
+  it("merges pages in order without listing a round twice", () => {
+    const merged = mergePages([pageOf(30, 29, 28), pageOf(29, 28, 27)], 2)
+    expect(merged.map((r) => r.gameId)).toEqual([30, 29, 28])
   })
 })

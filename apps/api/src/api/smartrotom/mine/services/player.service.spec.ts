@@ -58,6 +58,29 @@ describe('PlayerService (mine)', () => {
       expect(result).toEqual({});
     });
 
+    it('forwards the page to the repository', async () => {
+      mockRepo.findPlayerHistory.mockResolvedValue([{ id: 7, item: 'gem' }]);
+
+      const result = await service.getPlayerHistory(UUID, {
+        limit: 11,
+        before: 40,
+      });
+
+      expect(mockRepo.findPlayerHistory).toHaveBeenCalledWith(UUID, {
+        limit: 11,
+        before: 40,
+      });
+      expect(result[7]).toHaveLength(1);
+    });
+
+    it('calls the repository without a page when none is given', async () => {
+      mockRepo.findPlayerHistory.mockResolvedValue([]);
+
+      await service.getPlayerHistory(UUID);
+
+      expect(mockRepo.findPlayerHistory).toHaveBeenCalledWith(UUID);
+    });
+
     it('throws BadRequestException when uuid is empty', async () => {
       await expect(service.getPlayerHistory('')).rejects.toThrow(
         BadRequestException,

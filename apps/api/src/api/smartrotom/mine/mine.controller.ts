@@ -1,10 +1,19 @@
-import { Body, Controller, Get, Param, Post, HttpStatus } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  HttpStatus,
+} from '@nestjs/common';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiParam,
+  ApiQuery,
   ApiBody,
   ApiOkResponse,
   getSchemaPath,
@@ -13,6 +22,7 @@ import {
 import { MineFacadeService } from './mine.facade.service';
 import { PlayGameDto } from './dto/play-game.dto';
 import { ClaimRewardsDto } from './dto/claim-rewards.dto';
+import { HistoryQueryDto } from './dto/history-query.dto';
 import { MineReward } from './entities/mine-reward.entity';
 import { EndGameDto } from './dto/game-reward.dto';
 import { EnergyStatus } from './entities/energy-status.entity';
@@ -191,11 +201,28 @@ export class MineController {
     description: 'Player not found.',
   })
   @ApiParam({ name: 'uuid', description: 'Player UUID' })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description:
+      'Rounds per page (1-50). Omit both params for the whole history.',
+  })
+  @ApiQuery({
+    name: 'before',
+    required: false,
+    description: 'Only rounds with an id lower than this one',
+  })
   async getHistory(
     @Param('uuid') _pathUuid: string,
     @CurrentMcUuid() uuid: string,
+    @Query() query: HistoryQueryDto,
   ) {
-    return await this.mineFacadeService.getPlayerHistory(uuid);
+    const { limit, before } = query;
+    const page =
+      limit === undefined && before === undefined
+        ? undefined
+        : { limit: limit ?? 50, before };
+    return await this.mineFacadeService.getPlayerHistory(uuid, page);
   }
 
   @Get('ranking')

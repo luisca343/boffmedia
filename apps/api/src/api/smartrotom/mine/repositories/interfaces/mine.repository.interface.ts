@@ -10,6 +10,12 @@ export interface HistoryEntry {
   date: Date;
 }
 
+/** One page of rounds, newest first: `before` is the id of the last round already shown. */
+export interface HistoryPage {
+  limit: number;
+  before?: number;
+}
+
 export interface RankingEntry {
   uuid: string;
   username: string;
@@ -70,7 +76,7 @@ export interface IMineRepository {
   hasGameRewards(gameId: number): Promise<boolean>;
 
   // History operations
-  findPlayerHistory(uuid: string): Promise<HistoryEntry[]>;
+  findPlayerHistory(uuid: string, page?: HistoryPage): Promise<HistoryEntry[]>;
 
   // Ranking operations
   findTopPlayers(limit?: number): Promise<RankingEntry[]>;

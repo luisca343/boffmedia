@@ -5,6 +5,7 @@ import {
   RankingEntry,
   UnclaimedItem,
   HistoryEntry,
+  HistoryPage,
 } from '../repositories/interfaces/mine.repository.interface';
 import { MINE_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
@@ -33,12 +34,17 @@ export class PlayerService {
     private readonly mineRepository: IMineRepository,
   ) {}
 
-  async getPlayerHistory(uuid: string): Promise<PlayerHistory> {
+  async getPlayerHistory(
+    uuid: string,
+    page?: HistoryPage,
+  ): Promise<PlayerHistory> {
     if (!uuid) {
       throw new BadRequestException('UUID is required');
     }
 
-    const historyEntries = await this.mineRepository.findPlayerHistory(uuid);
+    const historyEntries = page
+      ? await this.mineRepository.findPlayerHistory(uuid, page)
+      : await this.mineRepository.findPlayerHistory(uuid);
 
     // Group by game ID
     const groupedHistory = historyEntries.reduce((acc, entry) => {
