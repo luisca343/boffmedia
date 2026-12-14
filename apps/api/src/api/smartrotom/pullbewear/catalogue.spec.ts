@@ -2,8 +2,11 @@ import {
   CARRIER_ITEM,
   PB_COLLECTIONS,
   PB_GARMENTS,
+  PB_SETS,
   PB_SLOTS,
+  quoteScope,
   saleState,
+  setShares,
   skinTypeFor,
 } from './catalogue';
 
@@ -52,6 +55,67 @@ describe('pullbewear catalogue', () => {
       'feet',
     ]);
     expect(CARRIER_ITEM).toBe('armourers_workshop:skin');
+  });
+
+  describe('sets', () => {
+    it('has the two launch sets, each inside one collection', () => {
+      expect(PB_SETS.map((s) => s.id)).toEqual(['luffy', 'sayori']);
+      for (const set of PB_SETS) {
+        expect(PB_COLLECTIONS.some((c) => c.id === set.collectionId)).toBe(
+          true,
+        );
+        const pieces = set.items.map((id) =>
+          PB_GARMENTS.find((g) => g.id === id),
+        );
+        expect(pieces.every(Boolean)).toBe(true);
+        expect(pieces.every((g) => g!.collectionId === set.collectionId)).toBe(
+          true,
+        );
+        expect(Number.isInteger(set.price)).toBe(true);
+        expect(set.price).toBeGreaterThanOrEqual(0);
+        expect(set.name.startsWith('PLACEHOLDER')).toBe(true);
+      }
+    });
+
+    it('never shares a garment between two sets', () => {
+      const all = PB_SETS.flatMap((s) => s.items);
+      expect(new Set(all).size).toBe(all.length);
+    });
+
+    it.each(PB_SETS.map((s) => [s.id, s] as const))(
+      '%s: shares add up to the set price',
+      (_id, set) => {
+        const shares = setShares(set);
+        expect(Object.keys(shares).sort()).toEqual([...set.items].sort());
+        expect(Object.values(shares).reduce((a, b) => a + b, 0)).toBe(
+          set.price,
+        );
+        expect(Object.values(shares).every((n) => n > 0)).toBe(true);
+      },
+    );
+
+    it('shares are proportional to list prices, rounded to 5, remainder on the dearest', () => {
+      const garments = [
+        { id: 'a', price: 120 },
+        { id: 'b', price: 200 },
+        { id: 'c', price: 90 },
+      ];
+      // 410 list, set 330: a 96.6 -> 95, b 160.98 -> 160, c 72.4 -> 70; remainder +5 on b.
+      expect(
+        setShares({ price: 330, items: ['a', 'b', 'c'] }, garments),
+      ).toEqual({ a: 95, b: 165, c: 70 });
+      // set 333: a 97.5 -> 95, b 162.4 -> 160, c 73.1 -> 75; remainder +3 on b.
+      expect(
+        setShares({ price: 333, items: ['a', 'b', 'c'] }, garments),
+      ).toEqual({ a: 95, b: 163, c: 75 });
+    });
+
+    it('quoteScope adds the siblings of a set piece', () => {
+      expect(quoteScope(['luffy-torso']).sort()).toEqual(
+        [...PB_SETS[0].items].sort(),
+      );
+      expect(quoteScope(['a-cabeza'])).toEqual(['a-cabeza']);
+    });
   });
 
   describe('saleState', () => {

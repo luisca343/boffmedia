@@ -41,7 +41,7 @@
         "label": "Collection",
         "all": "All collections"
       },
-      "count": "{count, plural, one {# garment} other {# garments}}",
+      "count": "{count, plural, one {# item} other {# items}}",
       "band": {
         "on": "Collection on sale",
         "upcoming": "Coming soon",
@@ -224,6 +224,42 @@
       "unlinked": {
         "title": "Your player is not linked",
         "text": "Your session has no Minecraft account. Link it from SmartRotom and come back."
+      }
+    },
+    "sets": {
+      "chip": "Sets",
+      "noSale": "Not on sale",
+      "complete": "COMPLETE",
+      "kicker": {
+        "pieces": "{count, plural, one {Set · # piece} other {Set · # pieces}}",
+        "missing": "{count, plural, one {Set · # piece missing} other {Set · # pieces missing}}"
+      },
+      "card": {
+        "open": "Open {name}",
+        "add": "Add what is missing of {name} to the basket",
+        "inBasket": "In the basket"
+      },
+      "panel": {
+        "kicker": "{count, plural, one {Set · # piece} other {Set · # pieces}}",
+        "pieces": "The pieces",
+        "owned": "OWNED",
+        "was": "Separate price:",
+        "priceAll": "the whole set",
+        "priceSome": "{count, plural, one {for the piece you are missing} other {for the # you are missing}}",
+        "addMissing": "Add what is missing · {price}",
+        "addAll": "Add the set · {price}",
+        "completeNote": "You have the whole set. You will find it in your wardrobe."
+      },
+      "cesta": {
+        "setPrice": "{name}: you save",
+        "was": "Separate price:"
+      },
+      "receipt": {
+        "setPrice": "{name}: you saved"
+      },
+      "probador": {
+        "title": "Sets",
+        "hint": "Put one on whole and change what you like"
       }
     }
   }

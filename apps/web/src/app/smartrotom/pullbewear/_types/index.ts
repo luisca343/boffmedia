@@ -27,9 +27,32 @@ export interface PbGarment {
   asset: string
 }
 
+export interface PbSetItem {
+  garmentId: string
+  /** What this piece costs when buying it completes the set. */
+  share: number
+}
+
+export interface PbSet {
+  id: string
+  collectionId: string
+  name: string
+  ref: string
+  price: number
+  items: PbSetItem[]
+}
+
 export interface PbCatalogue {
   collections: PbCollection[]
   garments: PbGarment[]
+  /** Absent from a server that predates the sets: read it through `setsOf`. */
+  sets?: PbSet[]
+}
+
+export interface PbQuoteSet {
+  setId: string
+  /** Saved against the list prices; never negative. */
+  saved: number
 }
 
 export type PbLineStatus = "ok" | "owned" | "ended" | "unknown"
@@ -44,6 +67,7 @@ export interface PbQuoteLine {
 export interface PbQuote {
   lines: PbQuoteLine[]
   total: number
+  sets?: PbQuoteSet[]
   balance: number
 }
 
@@ -57,6 +81,7 @@ export interface PbTicket {
   ticketNumber: number
   lines: PbTicketLine[]
   total: number
+  sets?: PbQuoteSet[]
   balanceAfter: number
   replayed: boolean
 }

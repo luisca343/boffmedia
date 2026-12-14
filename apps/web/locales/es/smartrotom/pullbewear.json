@@ -41,7 +41,7 @@
         "label": "Colección",
         "all": "Todas las colecciones"
       },
-      "count": "{count, plural, one {# prenda} other {# prendas}}",
+      "count": "{count, plural, one {# artículo} other {# artículos}}",
       "band": {
         "on": "Colección en curso",
         "upcoming": "Próximamente",
@@ -224,6 +224,42 @@
       "unlinked": {
         "title": "Falta vincular tu jugador",
         "text": "Tu sesión no tiene una cuenta de Minecraft. Vincúlala desde el SmartRotom y vuelve."
+      }
+    },
+    "sets": {
+      "chip": "Conjuntos",
+      "noSale": "No está a la venta",
+      "complete": "COMPLETO",
+      "kicker": {
+        "pieces": "{count, plural, one {Conjunto · # prenda} other {Conjunto · # prendas}}",
+        "missing": "{count, plural, one {Conjunto · te falta #} other {Conjunto · te faltan #}}"
+      },
+      "card": {
+        "open": "Abrir {name}",
+        "add": "Añadir a la cesta lo que falta de {name}",
+        "inBasket": "En la cesta"
+      },
+      "panel": {
+        "kicker": "{count, plural, one {Conjunto · # prenda} other {Conjunto · # prendas}}",
+        "pieces": "Las prendas",
+        "owned": "TUYO",
+        "was": "Precio suelto:",
+        "priceAll": "el conjunto entero",
+        "priceSome": "{count, plural, one {por la prenda que te falta} other {por las # que te faltan}}",
+        "addMissing": "Añadir lo que falta · {price}",
+        "addAll": "Añadir el conjunto · {price}",
+        "completeNote": "Tienes el conjunto entero. Lo encontrarás en tu armario."
+      },
+      "cesta": {
+        "setPrice": "{name}: ahorras",
+        "was": "Precio suelto:"
+      },
+      "receipt": {
+        "setPrice": "{name}: has ahorrado"
+      },
+      "probador": {
+        "title": "Conjuntos",
+        "hint": "Ponte uno entero y cambia lo que quieras"
       }
     }
   }

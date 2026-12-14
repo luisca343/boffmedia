@@ -3,6 +3,8 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import type { PbTicket } from "../_types"
+import { useCatalogue } from "../_hooks/queries"
+import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 
 /**
@@ -11,6 +13,10 @@ import { fmtMoney } from "../_utils/shop"
  */
 export function Receipt({ ticket, onNavigate }: { ticket: PbTicket; onNavigate: () => void }) {
   const t = useTranslations("pullbewear.receipt")
+  const ts = useTranslations("pullbewear.sets")
+  const catalogue = useCatalogue()
+  const setNames = new Map(setsOf(catalogue.data).map((x) => [x.id, x.name]))
+  const savings = (ticket.sets ?? []).filter((x) => x.saved > 0)
   return (
     <>
       <div className="pb-sheet-s" style={{ paddingTop: 16 }}>
@@ -24,6 +30,12 @@ export function Receipt({ ticket, onNavigate }: { ticket: PbTicket; onNavigate: 
             <div key={l.garmentId} className="pb-sumrow">
               <span>{l.name}</span>
               <b>{fmtMoney(l.pricePaid)}</b>
+            </div>
+          ))}
+          {savings.map((x) => (
+            <div key={x.setId} className="pb-sumrow">
+              <span>{ts("receipt.setPrice", { name: setNames.get(x.setId) ?? x.setId })}</span>
+              <b>{fmtMoney(x.saved)}</b>
             </div>
           ))}
           <hr />

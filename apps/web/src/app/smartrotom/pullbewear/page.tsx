@@ -5,12 +5,16 @@ import { useTranslations } from "next-intl"
 import { useCatalogue, useOwnedIds } from "./_hooks/queries"
 import { useBasketStore } from "./_stores/basketStore"
 import { PB_SLOTS } from "./_types"
+import { filterSets, setsOf } from "./_utils/sets"
 import { ALL_COLLECTIONS, filterGarments, onSale, type SlotFilter } from "./_utils/shop"
 import { CollectionBand } from "./_components/CollectionBand"
 import { GarmentCard } from "./_components/GarmentCard"
+import { SetCard } from "./_components/SetCard"
 import { EmptyState, SkeletonGrid } from "./_components/states"
 
-const SLOT_CHIPS: SlotFilter[] = ["todo", ...PB_SLOTS]
+type ChipFilter = SlotFilter | "conjuntos"
+
+const SLOT_CHIPS: ChipFilter[] = ["todo", ...PB_SLOTS, "conjuntos"]
 
 /** Tienda: the running collections, the filters and the grid of garments. */
 export default function TiendaPage() {
@@ -21,18 +25,26 @@ export default function TiendaPage() {
   const query = useBasketStore((s) => s.query)
   const setQuery = useBasketStore((s) => s.setQuery)
   const openGarment = useBasketStore((s) => s.openGarment)
+  const openSet = useBasketStore((s) => s.openSet)
   const add = useBasketStore((s) => s.add)
 
-  const [slot, setSlot] = useState<SlotFilter>("todo")
+  const [slot, setSlot] = useState<ChipFilter>("todo")
   const [collectionId, setCollectionId] = useState(ALL_COLLECTIONS)
 
   const collections = catalogue.data?.collections
   const garments = catalogue.data?.garments
   const byId = useMemo(() => new Map((collections ?? []).map((c) => [c.id, c])), [collections])
   const shown = useMemo(
-    () => (garments && collections ? filterGarments(garments, collections, slot, collectionId, query) : []),
+    () => (garments && collections && slot !== "conjuntos" ? filterGarments(garments, collections, slot, collectionId, query) : []),
     [garments, collections, slot, collectionId, query],
   )
+  const garmentsById = useMemo(() => new Map((garments ?? []).map((g) => [g.id, g])), [garments])
+  const sets = setsOf(catalogue.data)
+  const shownSets = useMemo(
+    () => (collections && (slot === "todo" || slot === "conjuntos") ? filterSets(sets, collections, collectionId, ALL_COLLECTIONS, query) : []),
+    [sets, collections, slot, collectionId, query],
+  )
+  const addMany = (ids: string[]) => ids.forEach((id) => add(id))
   const filtering = slot !== "todo" || collectionId !== ALL_COLLECTIONS || query.trim() !== ""
   const clear = () => {
     setSlot("todo")
@@ -73,13 +85,13 @@ export default function TiendaPage() {
             <div className="pb-chips" role="group" aria-label={t("tienda.slotsLabel")}>
               {SLOT_CHIPS.map((s) => (
                 <button key={s} type="button" className={`pb-chip${slot === s ? " on" : ""}`} aria-pressed={slot === s} onClick={() => setSlot(s)}>
-                  {t(`tienda.slots.${s}`)}
+                  {s === "conjuntos" ? t("sets.chip") : t(`tienda.slots.${s}`)}
                 </button>
               ))}
             </div>
             <span className="pb-sp" />
             <span className="pb-mono" role="status">
-              {t("tienda.count", { count: shown.length })}
+              {t("tienda.count", { count: shown.length + shownSets.length })}
             </span>
             {collections!.length > 1 ? (
               <label>
@@ -96,7 +108,7 @@ export default function TiendaPage() {
             ) : null}
           </div>
 
-          {shown.length === 0 ? (
+          {shown.length + shownSets.length === 0 ? (
             <EmptyState title={t("tienda.noResults.title")} text={t("tienda.noResults.text")}>
               <button type="button" className="pb-btn" onClick={clear}>
                 {t("tienda.noResults.clear")}
@@ -104,6 +116,18 @@ export default function TiendaPage() {
             </EmptyState>
           ) : (
             <div className="pb-grid">
+              {shownSets.map((x) => (
+                <SetCard
+                  key={`set:${x.id}`}
+                  set={x}
+                  collection={byId.get(x.collectionId)}
+                  garments={garmentsById}
+                  owned={owned}
+                  basket={basket.lines}
+                  onOpen={openSet}
+                  onAdd={addMany}
+                />
+              ))}
               {shown.map((g) => (
                 <GarmentCard
                   key={g.id}

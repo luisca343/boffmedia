@@ -6,7 +6,13 @@ import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
 import { PULLBEWEAR_ACCOUNT } from '../../starbank/house-accounts';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
-import { CARRIER_ITEM, garmentById, skinTypeFor } from '../catalogue';
+import {
+  CARRIER_ITEM,
+  garmentById,
+  quoteScope,
+  setOf,
+  skinTypeFor,
+} from '../catalogue';
 import type {
   IPullbewearRepository,
   OrderRow,
@@ -31,6 +37,8 @@ export interface Ticket {
   ticketNumber: number;
   lines: TicketLine[];
   total: number;
+  /** Sets whose price applied, with what was saved against list prices. */
+  sets: { setId: string; saved: number }[];
   balanceAfter: number;
   /** True when this answer is the stored result of an earlier call with the same basketKey. */
   replayed: boolean;
@@ -91,7 +99,7 @@ export class CheckoutService {
 
     // 3. Re-price from the catalogue; the client's total is only a freshness check.
     const owned = await this.repository.ownedAmong(
-      ids.map((garmentId) => ({ uuid, garmentId })),
+      quoteScope(ids).map((garmentId) => ({ uuid, garmentId })),
     );
     const quote = this.basket.quote(
       input.lines,
@@ -186,6 +194,7 @@ export class CheckoutService {
         pricePaid: l.price,
       })),
       total: quote.total,
+      sets: quote.sets,
       balanceAfter: await this.houseAccounts.playerMainBalance(uuid),
       replayed: false,
     };
@@ -204,10 +213,25 @@ export class CheckoutService {
         pricePaid: r.pricePaid,
       })),
       total: rows.reduce((sum, r) => sum + r.pricePaid, 0),
+      sets: savedSets(rows),
       balanceAfter: await this.houseAccounts.playerMainBalance(uuid),
       replayed,
     };
   }
+}
+
+/** Rebuilds the set savings of a stored order: list price minus what was paid, per set. */
+function savedSets(rows: OrderRow[]): Ticket['sets'] {
+  const bySet = new Map<string, number>();
+  for (const r of rows) {
+    const set = setOf(r.garmentId);
+    if (!set) continue;
+    const list = garmentById(r.garmentId)?.price ?? r.pricePaid;
+    bySet.set(set.id, (bySet.get(set.id) ?? 0) + list - r.pricePaid);
+  }
+  return [...bySet]
+    .filter(([, saved]) => saved > 0)
+    .map(([setId, saved]) => ({ setId, saved }));
 }
 
 function sameSet(a: string[], b: string[]): boolean {

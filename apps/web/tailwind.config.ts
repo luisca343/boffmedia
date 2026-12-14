@@ -8180,6 +8180,11 @@ const config: Config = {
           { ".pb-own .pb-ic": { width: "14px", height: "14px", strokeWidth: "3" } },
           { ".pb-incesta": { display: "flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: "600", color: "var(--pb-ok)", marginTop: "4px" } },
           { ".pb-incesta .pb-ic": { width: "14px", height: "14px", strokeWidth: "3" } },
+          { ".pb-stack": { position: "absolute", inset: "0", display: "grid", gridTemplateColumns: "1fr 1fr", alignContent: "center" } },
+          { ".pb-stack-c": { position: "relative", aspectRatio: "1/1" } },
+          { ".pb-stack-c:last-child:nth-child(odd)": { gridColumn: "1 / -1", width: "50%", justifySelf: "center" } },
+          { ".pb-was": { font: `500 12px/1 ${fm}`, color: dim, textDecorationThickness: "1.5px" } },
+          { ".pb-li-p": { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" } },
           // skeleton, empty, note
           { ".pb-sk": { display: "block", background: soft, animation: "pb-sk 1.2s ease-in-out infinite alternate" } },
           { ".pb-skc": { background: paper, boxShadow: ins("1px", line), paddingBottom: "12px" } },

@@ -8,9 +8,11 @@ import { useTranslations } from "next-intl"
 import { useToasts } from "@/components/smartrotom/behavior/toast"
 import { useAccount, useBalance, useCatalogue, useOwnedIds, useWardrobe } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
+import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 import { CestaSheet } from "./CestaSheet"
 import { GarmentPanel } from "./GarmentPanel"
+import { SetPanel } from "./SetPanel"
 import { Banner } from "./states"
 import { BewearMark } from "./ui/BewearMark"
 import { PbIcon, type PbIconName } from "./ui/PbIcon"
@@ -67,6 +69,8 @@ export function PbShell({ children }: { children: ReactNode }) {
   const remove = useBasketStore((s) => s.remove)
   const openCesta = useBasketStore((s) => s.openCesta)
   const closeGarment = useBasketStore((s) => s.closeGarment)
+  const openSetId = useBasketStore((s) => s.openSetId)
+  const closeSet = useBasketStore((s) => s.closeSet)
 
   const section = sectionOf(pathname)
   const pending = useMemo(() => (wardrobe.data ?? []).filter((i) => i.state === "pending").length, [wardrobe.data])
@@ -75,10 +79,14 @@ export function PbShell({ children }: { children: ReactNode }) {
   // The panel belongs to the screen that opened it.
   useEffect(() => {
     closeGarment()
-  }, [pathname, closeGarment])
+    closeSet()
+  }, [pathname, closeGarment, closeSet])
 
   const garment = openGarmentId ? catalogue.data?.garments.find((g) => g.id === openGarmentId) : undefined
   const collection = garment ? catalogue.data?.collections.find((c) => c.id === garment.collectionId) : undefined
+
+  const set = openSetId ? setsOf(catalogue.data).find((x) => x.id === openSetId) : undefined
+  const setCollection = set ? catalogue.data?.collections.find((c) => c.id === set.collectionId) : undefined
 
   const onSearch = (value: string) => {
     setQuery(value)
@@ -153,6 +161,20 @@ export function PbShell({ children }: { children: ReactNode }) {
             onAdd={add}
             onRemove={remove}
             onClose={closeGarment}
+          />
+        ) : null}
+        {set && catalogue.data ? (
+          <SetPanel
+            key={set.id}
+            set={set}
+            collection={setCollection}
+            garments={catalogue.data.garments}
+            owned={owned}
+            basket={basket.lines}
+            canBuy={account.state === "ready"}
+            onAddMany={(ids) => ids.forEach(add)}
+            onRemoveMany={(ids) => ids.forEach(remove)}
+            onClose={closeSet}
           />
         ) : null}
       </div>

@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import { useAccount, useCatalogue, useOwnedIds, usePlayerSkin, useWardrobe } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
-import { PB_SLOTS } from "../_types"
+import { PB_SLOTS, type PbSet } from "../_types"
+import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 import { summarize, useLookStore, wornGarments } from "../_utils/probador"
 import { PbViewer } from "../_components/PbViewer"
@@ -29,6 +30,7 @@ export default function ProbadorPage() {
   const look = useLookStore((s) => s.look)
   const wear = useLookStore((s) => s.wear)
   const clear = useLookStore((s) => s.clear)
+  const garmentById = useMemo(() => new Map((catalogue.data?.garments ?? []).map((g) => [g.id, g])), [catalogue.data])
   const basket = useBasketStore((s) => s.basket)
   const add = useBasketStore((s) => s.add)
   const openCesta = useBasketStore((s) => s.openCesta)
@@ -49,6 +51,18 @@ export default function ProbadorPage() {
     const fresh = missing.filter((g) => !basket.lines.includes(g.id))
     for (const g of fresh) add(g.id)
     toast(t("probador.added", { count: fresh.length }), "success", 3200)
+  }
+
+  const sets = setsOf(catalogue.data)
+  const setWorn = (set: PbSet) => set.items.every((i) => look[garmentById.get(i.garmentId)?.slot ?? "cabeza"] === i.garmentId)
+  // A set is tried on whole: what was worn before comes off.
+  const wearSet = (set: PbSet) => {
+    clear()
+    if (setWorn(set)) return
+    for (const i of set.items) {
+      const g = garmentById.get(i.garmentId)
+      if (g) wear(g.slot, g.id)
+    }
   }
 
   const bySlot = (slot: (typeof PB_SLOTS)[number]) => (garments ?? []).filter((g) => g.slot === slot)
@@ -91,6 +105,21 @@ export default function ProbadorPage() {
                 </button>
               </div>
               <div className="pb-pro-slots">
+                {!loading && sets.length > 0 ? (
+                  <section className="pb-slot" aria-labelledby="pb-slot-sets">
+                    <h2 className="pb-sec pb-slot-h" id="pb-slot-sets">
+                      {t("sets.probador.title")}
+                      <small>{t("sets.probador.hint")}</small>
+                    </h2>
+                    <div className="pb-chips" role="group" aria-labelledby="pb-slot-sets">
+                      {sets.map((x) => (
+                        <button key={x.id} type="button" className={`pb-chip${setWorn(x) ? " on" : ""}`} aria-pressed={setWorn(x)} onClick={() => wearSet(x)}>
+                          {x.name}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                ) : null}
                 {loading ? (
                   <SkeletonGrid count={3} />
                 ) : (

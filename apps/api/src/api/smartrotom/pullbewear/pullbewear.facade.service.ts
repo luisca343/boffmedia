@@ -6,7 +6,10 @@ import {
   daysLeft,
   PB_COLLECTIONS,
   PB_GARMENTS,
+  PB_SETS,
+  quoteScope,
   saleState,
+  setShares,
 } from './catalogue';
 import { CheckoutDto, QuoteDto } from './dto/pullbewear.dto';
 import {
@@ -53,6 +56,22 @@ export class PullbewearFacadeService {
           asset: g.asset,
         }),
       ),
+      sets: PB_SETS.filter((set) => collectionById(set.collectionId)).map(
+        (set) => {
+          const shares = setShares(set);
+          return {
+            id: set.id,
+            collectionId: set.collectionId,
+            name: set.name,
+            ref: set.ref,
+            price: set.price,
+            items: set.items.map((garmentId) => ({
+              garmentId,
+              share: shares[garmentId],
+            })),
+          };
+        },
+      ),
     };
   }
 
@@ -76,7 +95,10 @@ export class PullbewearFacadeService {
     now: Date = new Date(),
   ): Promise<PbQuote> {
     const owned = await this.repository.ownedAmong(
-      lines.map((l) => ({ uuid, garmentId: l.garmentId })),
+      quoteScope(lines.map((l) => l.garmentId)).map((garmentId) => ({
+        uuid,
+        garmentId,
+      })),
     );
     const quote = this.basket.quote(
       lines,
@@ -91,6 +113,7 @@ export class PullbewearFacadeService {
         listPrice: l.listPrice,
       })),
       total: quote.total,
+      sets: quote.sets,
       balance: await this.houseAccounts.playerMainBalance(uuid),
     };
   }

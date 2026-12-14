@@ -10,6 +10,7 @@ import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSub
 import { useAccount, useBalance, useCatalogue, useCheckout, useQuote } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
 import { lineMarks, payableLines } from "../_utils/basket"
+import { setsOf } from "../_utils/sets"
 import { fmtMoney } from "../_utils/shop"
 import { GarmentStill } from "./GarmentCard"
 import { Receipt } from "./Receipt"
@@ -71,8 +72,11 @@ export function CestaSheet() {
 
   const garments = useMemo(() => new Map((catalogue.data?.garments ?? []).map((g) => [g.id, g])), [catalogue.data])
   const marks = lineMarks(quoteData)
+  const setNames = new Map(setsOf(catalogue.data).map((x) => [x.id, x.name]))
+  const savings = (quoteData?.sets ?? []).filter((x) => x.saved > 0)
   const priceOf = (id: string) => quoteData?.lines.find((l) => l.garmentId === id)?.price ?? garments.get(id)?.price ?? 0
 
+  const listOf = (id: string) => quoteData?.lines.find((l) => l.garmentId === id)?.listPrice ?? 0
   const total = quoteData?.total ?? 0
   const balance = quoteData?.balance ?? balanceQuery.data
   const left = balance != null ? balance - total : null
@@ -144,7 +148,15 @@ export function CestaSheet() {
                         {garment ? <small>{t(`tienda.slots.${garment.slot}`)}</small> : null}
                         {gone ? <span className="pb-why">{t("cesta.line.gone")}</span> : null}
                       </div>
-                      <b style={{ fontFamily: "var(--pb-fm)", textDecoration: gone ? "line-through" : undefined }}>{fmtMoney(priceOf(id))}</b>
+                      <span className="pb-li-p">
+                        <b style={{ fontFamily: "var(--pb-fm)", textDecoration: gone ? "line-through" : undefined }}>{fmtMoney(priceOf(id))}</b>
+                        {!gone && listOf(id) > priceOf(id) ? (
+                          <s className="pb-was">
+                            <span className="pb-vh">{t("sets.cesta.was")} </span>
+                            {fmtMoney(listOf(id))}
+                          </s>
+                        ) : null}
+                      </span>
                       <button type="button" className="pb-ib sm" onClick={() => remove(id)} aria-label={t("cesta.line.remove", { name })}>
                         <PbIcon name="trash" />
                       </button>
@@ -154,6 +166,12 @@ export function CestaSheet() {
               </ul>
             </div>
             <div className="pb-sheet-f">
+              {savings.map((x) => (
+                <div key={x.setId} className="pb-sumrow">
+                  <span>{t("sets.cesta.setPrice", { name: setNames.get(x.setId) ?? x.setId })}</span>
+                  <b>{fmtMoney(x.saved)}</b>
+                </div>
+              ))}
               {balance != null ? (
                 <div className="pb-sumrow">
                   <span>{t("cesta.balance")}</span>

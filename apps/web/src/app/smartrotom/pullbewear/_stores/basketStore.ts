@@ -40,6 +40,8 @@ interface BasketState {
   query: string
   /** The garment shown in the side panel. */
   openGarmentId: string | null
+  /** The set shown in the side panel. Never open together with a garment. */
+  openSetId: string | null
   /** The ticket of the payment just made; the Cesta shows it until dismissed. */
   receipt: PbTicket | null
   /** Reads the saved basket of `uuid`. Runs in an effect: there is no localStorage on the server. */
@@ -57,6 +59,8 @@ interface BasketState {
   closeCesta: () => void
   openGarment: (garmentId: string) => void
   closeGarment: () => void
+  openSet: (setId: string) => void
+  closeSet: () => void
 }
 
 export const useBasketStore = create<BasketState>((set, get) => {
@@ -70,6 +74,7 @@ export const useBasketStore = create<BasketState>((set, get) => {
     cestaOpen: false,
     query: "",
     openGarmentId: null,
+    openSetId: null,
     receipt: null,
     setQuery: (query) => set({ query }),
     hydrate: (uuid) => {
@@ -89,9 +94,11 @@ export const useBasketStore = create<BasketState>((set, get) => {
       commit(emptyBasket())
       set({ receipt: ticket })
     },
-    openCesta: () => set({ cestaOpen: true, openGarmentId: null }),
+    openCesta: () => set({ cestaOpen: true, openGarmentId: null, openSetId: null }),
     closeCesta: () => set({ cestaOpen: false, receipt: null }),
-    openGarment: (garmentId) => set({ openGarmentId: garmentId, cestaOpen: false }),
+    openGarment: (garmentId) => set({ openGarmentId: garmentId, openSetId: null, cestaOpen: false }),
     closeGarment: () => set({ openGarmentId: null }),
+    openSet: (setId) => set({ openSetId: setId, openGarmentId: null, cestaOpen: false }),
+    closeSet: () => set({ openSetId: null }),
   }
 })

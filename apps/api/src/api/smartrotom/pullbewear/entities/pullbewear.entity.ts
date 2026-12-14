@@ -39,9 +39,38 @@ export class PbGarment {
   @ApiProperty({ description: 'Preview asset key' }) asset: string;
 }
 
+export class PbSetItem {
+  @ApiProperty({ example: 'luffy-torso' }) garmentId: string;
+  @ApiProperty({
+    example: 140,
+    description: 'What this piece costs when buying it completes the set',
+  })
+  share: number;
+}
+
+export class PbSet {
+  @ApiProperty({ example: 'luffy' }) id: string;
+  @ApiProperty({ example: 'personajes' }) collectionId: string;
+  @ApiProperty() name: string;
+  @ApiProperty({ description: 'Source reference (character / series)' })
+  ref: string;
+  @ApiProperty({ description: 'Price of the whole set' }) price: number;
+  @ApiProperty({ type: [PbSetItem], description: 'Pieces, in shop order' })
+  items: PbSetItem[];
+}
+
 export class PbCatalogue {
   @ApiProperty({ type: [PbCollection] }) collections: PbCollection[];
   @ApiProperty({ type: [PbGarment] }) garments: PbGarment[];
+  @ApiProperty({ type: [PbSet] }) sets: PbSet[];
+}
+
+export class PbQuoteSet {
+  @ApiProperty({ example: 'luffy' }) setId: string;
+  @ApiProperty({
+    description: 'Saved against the list prices (never negative)',
+  })
+  saved: number;
 }
 
 export class PbQuoteLine {
@@ -56,6 +85,11 @@ export class PbQuote {
   @ApiProperty({ type: [PbQuoteLine] }) lines: PbQuoteLine[];
   @ApiProperty({ description: 'Sum of the lines with status ok' })
   total: number;
+  @ApiProperty({
+    type: [PbQuoteSet],
+    description: 'Sets whose price applies to this basket',
+  })
+  sets: PbQuoteSet[];
   @ApiProperty({ description: "The caller's main StarBank balance" })
   balance: number;
 }
@@ -72,6 +106,11 @@ export class PbTicket {
   ticketNumber: number;
   @ApiProperty({ type: [PbTicketLine] }) lines: PbTicketLine[];
   @ApiProperty() total: number;
+  @ApiProperty({
+    type: [PbQuoteSet],
+    description: 'Sets whose price was applied to this purchase',
+  })
+  sets: PbQuoteSet[];
   @ApiProperty({ description: 'Main balance after the purchase' })
   balanceAfter: number;
   @ApiProperty({

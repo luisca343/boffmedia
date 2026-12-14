@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { PB_SLOTS, type PbCatalogue, type PbGarment, type PbSlot } from "../_types"
+import { priceMissing } from "./sets"
 import { onSale } from "./shop"
 
 /** What is on the figure: one garment id per body part, or nothing. Never saved anywhere. */
@@ -33,7 +34,7 @@ export interface LookSummary {
   owned: number
   /** Worn pieces that are not owned and can still be bought: the ones the footer adds to the Cesta. */
   missing: PbGarment[]
-  /** What `missing` costs at list price. Owned pieces are never summed. */
+  /** What `missing` costs, with the set price where it completes a set. Owned pieces are never summed. */
   total: number
 }
 
@@ -42,7 +43,7 @@ export interface LookSummary {
  * collection is not on sale cannot be bought, so it is worn (you can see it) but is neither in
  * `missing` nor in the total.
  */
-export function summarize(look: Look, owned: ReadonlySet<string>, catalogue: Pick<PbCatalogue, "collections" | "garments">): LookSummary {
+export function summarize(look: Look, owned: ReadonlySet<string>, catalogue: Pick<PbCatalogue, "collections" | "garments" | "sets">): LookSummary {
   const worn = wornGarments(look, catalogue.garments)
   const sale = new Map(catalogue.collections.map((c) => [c.id, onSale(c)]))
   const missing = worn.filter((g) => !owned.has(g.id) && sale.get(g.collectionId) === true)
@@ -50,12 +51,16 @@ export function summarize(look: Look, owned: ReadonlySet<string>, catalogue: Pic
     worn: worn.length,
     owned: worn.filter((g) => owned.has(g.id)).length,
     missing,
-    total: missing.reduce((sum, g) => sum + g.price, 0),
+    total: priceMissing(
+      missing.map((g) => g.id),
+      owned,
+      catalogue,
+    ),
   }
 }
 
 /** The price of what is worn and not yet yours. */
-export function missingTotal(look: Look, owned: ReadonlySet<string>, catalogue: Pick<PbCatalogue, "collections" | "garments">): number {
+export function missingTotal(look: Look, owned: ReadonlySet<string>, catalogue: Pick<PbCatalogue, "collections" | "garments" | "sets">): number {
   return summarize(look, owned, catalogue).total
 }
 

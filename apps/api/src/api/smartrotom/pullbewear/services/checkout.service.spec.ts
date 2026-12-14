@@ -1,7 +1,7 @@
 import { ConflictError } from '@/common/errors/domain-error';
 import { CheckoutService } from './checkout.service';
 import { BasketService } from './basket.service';
-import { garmentById } from '../catalogue';
+import { garmentById, setById, setShares } from '../catalogue';
 
 const PAYER = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
 const KEY = '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365';
@@ -196,5 +196,69 @@ describe('CheckoutService', () => {
   it('other errors propagate untouched', async () => {
     repository.purchase.mockRejectedValue(new Error('db down'));
     await expect(run([TORSO])).rejects.toThrow('db down');
+  });
+
+  describe('set price', () => {
+    const CABEZA = 'luffy-cabeza';
+    const set = () => setById('luffy')!;
+
+    it('charges the shares of the missing pieces when an owned piece completes the set', async () => {
+      repository.ownedAmong.mockResolvedValue([
+        { uuid: PAYER, garmentId: CABEZA },
+      ]);
+      const shares = setShares(set());
+      const expected = shares[TORSO] + shares[PIERNAS];
+      const ticket = await run([TORSO, PIERNAS], expected);
+
+      // The ownership probe covers the siblings, not only the basket.
+      const probed = repository.ownedAmong.mock.calls[0][0].map(
+        (p: { garmentId: string }) => p.garmentId,
+      );
+      expect(probed).toEqual(expect.arrayContaining([CABEZA, TORSO, PIERNAS]));
+      expect(houseAccounts.creditInTransaction.mock.calls[0][1].amount).toBe(
+        expected,
+      );
+      const lines = repository.purchase.mock.calls[0][0].lines;
+      expect(lines.map((l: { pricePaid: number }) => l.pricePaid)).toEqual([
+        shares[TORSO],
+        shares[PIERNAS],
+      ]);
+      expect(ticket.total).toBe(expected);
+      expect(ticket.lines.map((l) => l.pricePaid)).toEqual([
+        shares[TORSO],
+        shares[PIERNAS],
+      ]);
+      expect(ticket.sets).toEqual([
+        { setId: 'luffy', saved: expect.any(Number) },
+      ]);
+    });
+
+    it('a client total at list prices is a stale quote once the set price applies', async () => {
+      repository.ownedAmong.mockResolvedValue([
+        { uuid: PAYER, garmentId: CABEZA },
+      ]);
+      const shares = setShares(set());
+      const listTotal = price(TORSO) + price(PIERNAS);
+      if (listTotal === shares[TORSO] + shares[PIERNAS]) return; // placeholder prices coincide
+      expect(await code(run([TORSO, PIERNAS], listTotal))).toBe(
+        'PB_QUOTE_CHANGED',
+      );
+      expect(houseAccounts.creditInTransaction).not.toHaveBeenCalled();
+    });
+
+    it('rebuilds the saving of a replayed set order from the stored rows', async () => {
+      const list = set().items.map((id) => price(id));
+      repository.findOrder.mockResolvedValue(
+        set().items.map((id, i) => ({
+          uuid: PAYER,
+          garmentId: id,
+          pricePaid: Math.max(0, list[i] - 1),
+          txId: 55,
+        })),
+      );
+      const ticket = await run(set().items);
+      expect(ticket.replayed).toBe(true);
+      expect(ticket.sets).toEqual([{ setId: 'luffy', saved: list.length }]);
+    });
   });
 });
