@@ -10,7 +10,13 @@ import {
 import { Type } from 'class-transformer';
 
 /** The sources a ticket may redeem. See CajaRepository for why this is a closed set. */
-export const CAJA_SOURCES = ['mine', 'arcade', 'daily_reward'] as const;
+export const CAJA_SOURCES = [
+  'mine',
+  'arcade',
+  'daily_reward',
+  'pullbewear',
+  'bidkea',
+] as const;
 export type CajaSource = (typeof CAJA_SOURCES)[number];
 
 /**

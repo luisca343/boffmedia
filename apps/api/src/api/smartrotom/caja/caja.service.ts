@@ -3,9 +3,12 @@ import { CajaRepository, ClaimedRow } from './repositories/caja.repository';
 import {
   ClaimCajaResponse,
   ConfirmCajaResponse,
+  ObjetoMC,
   ReserveCajaResponse,
 } from './entities/objeto-mc.entity';
 import { CajaSource } from './dto/claim-caja.dto';
+
+const SKIN_PREFIX = 'skin:';
 
 @Injectable()
 export class CajaService {
@@ -55,12 +58,27 @@ export class CajaService {
     return { confirmed };
   }
 
+  /**
+   * A row is a skinned item when `itemType` is `skin:<aw type>`: `itemId` stays the carrier item,
+   * `itemData` is the skin id. Every other row keeps the bare `{ id, cantidad }` shape, byte-identical.
+   */
+  private toObjeto(r: ClaimedRow): ObjetoMC {
+    const objeto: ObjetoMC = { id: r.itemId, cantidad: r.granted };
+    if (r.itemType.startsWith(SKIN_PREFIX) && r.itemData) {
+      objeto.skin = {
+        id: r.itemData,
+        type: r.itemType.slice(SKIN_PREFIX.length),
+      };
+    }
+    return objeto;
+  }
+
   /** Splits rows into the two delivery channels: items → `objetos` (chested), Pokémon → `pokemon` (party). Both empty = nothing owed. */
   private toGrant(rows: ClaimedRow[]): ClaimCajaResponse {
     return {
       objetos: rows
         .filter((r) => r.itemType !== 'pokemon')
-        .map((r) => ({ id: r.itemId, cantidad: r.granted })),
+        .map((r) => this.toObjeto(r)),
       pokemon: rows
         .filter((r) => r.itemType === 'pokemon')
         .map((r) => ({ spec: r.itemData || r.itemId, cantidad: r.granted })),

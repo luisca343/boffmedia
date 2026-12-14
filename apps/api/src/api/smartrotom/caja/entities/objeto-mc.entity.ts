@@ -13,6 +13,21 @@ export class ObjetoMC {
 
   @ApiProperty({ description: 'How many to grant', example: 5 })
   cantidad: number;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Present only for skinned items: `id` is then just the carrier item and the mod stamps this Armourer\'s Workshop skin on it. Absent for every other source.',
+    example: { id: 'ws:/bidkea/sofa', type: 'block_multi' },
+  })
+  skin?: { id: string; type: string };
+
+  @ApiProperty({
+    required: false,
+    description: 'Display name for the stack. Omitted when not set.',
+    example: 'Sofá',
+  })
+  name?: string;
 }
 
 /** A Pokémon to give to the player's party, by spec. Distinct from ObjetoMC: a mon is not a stack. */

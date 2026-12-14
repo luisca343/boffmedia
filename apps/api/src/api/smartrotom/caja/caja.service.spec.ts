@@ -1,5 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { CajaService } from './caja.service';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { ClaimCajaDto } from './dto/claim-caja.dto';
 import { CajaRepository } from './repositories/caja.repository';
 
 describe('CajaService', () => {
@@ -50,6 +53,53 @@ describe('CajaService', () => {
 
     expect(res.objetos).toEqual([{ id: 'minecraft:diamond', cantidad: 5 }]);
     expect(res.pokemon).toEqual([{ spec: 'Incineroar lvl:50', cantidad: 1 }]);
+  });
+
+  it('turns a skin:<type> row into a carrier item with a skin object', async () => {
+    spend.mockResolvedValue([
+      {
+        id: 3,
+        itemId: 'armourers_workshop:skin',
+        itemType: 'skin:block_multi',
+        itemData: 'ws:/bidkea/sofa',
+        granted: 2,
+      },
+      {
+        id: 4,
+        itemId: 'minecraft:diamond',
+        itemType: 'item',
+        itemData: null,
+        granted: 1,
+      },
+    ]);
+
+    const res = await service.claim('u', 'bidkea');
+
+    expect(res.objetos).toEqual([
+      {
+        id: 'armourers_workshop:skin',
+        cantidad: 2,
+        skin: { id: 'ws:/bidkea/sofa', type: 'block_multi' },
+      },
+      { id: 'minecraft:diamond', cantidad: 1 },
+    ]);
+    expect(Object.keys(res.objetos[1])).toEqual(['id', 'cantidad']);
+  });
+
+  it('accepts bidkea as a claim source', async () => {
+    const dto = plainToInstance(ClaimCajaDto, {
+      uuid: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+      source: 'bidkea',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('accepts pullbewear as a claim source', async () => {
+    const dto = plainToInstance(ClaimCajaDto, {
+      uuid: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+      source: 'pullbewear',
+    });
+    expect(await validate(dto)).toHaveLength(0);
   });
 
   it('falls back to itemId when a Pokémon row has no spec', async () => {
