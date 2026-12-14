@@ -183,6 +183,13 @@
       "when": 1797258521503,
       "tag": "0025_rooker_post_deleted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1797260821947,
+      "tag": "0026_rooker_profile_institution",
+      "breakpoints": true
     }
   ]
 }

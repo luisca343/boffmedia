@@ -1,5 +1,8 @@
 // Domain types for Rooker. Local to the module on purpose — apps/api must never
 // import @boffmedia/shared (it breaks `nest start`).
+import type { RookerInstitution } from '../../../../_db/schema/SmartRotomRooker';
+
+export type { RookerInstitution };
 
 export type RookerPostType = 'text' | 'media' | 'capture' | 'battle';
 export type RookerReactionType =
@@ -46,7 +49,9 @@ export interface PostAuthor {
   handle: string | null;
   displayName: string | null;
   partnerPokemonId: number | null;
+  // isVerified is true exactly when the profile is an institution's house account.
   isVerified: boolean;
+  institution: RookerInstitution | null;
 }
 
 export interface PostCounts {
@@ -115,6 +120,8 @@ export interface ProfileView {
   bio: string | null;
   link: string | null;
   partnerPokemonId: number | null;
+  institution: RookerInstitution | null;
+  isVerified: boolean;
   createdAt: Date | null;
   counts: ProfileCounts;
   stats: TrainerStats;

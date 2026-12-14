@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { RookerInstitution } from './RookerInstitution';
 import type { RookerProfileCountsEntity } from './RookerProfileCountsEntity';
 import type { RookerTrainerStatsEntity } from './RookerTrainerStatsEntity';
 export type RookerProfileEntity = {
@@ -12,6 +13,8 @@ export type RookerProfileEntity = {
     bio?: string | null;
     link?: string | null;
     partnerPokemonId?: number | null;
+    institution: RookerInstitution | null;
+    isVerified: boolean;
     createdAt?: string | null;
     counts: RookerProfileCountsEntity;
     stats: RookerTrainerStatsEntity;

@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   int,
+  mysqlEnum,
   mysqlTable,
   primaryKey,
   timestamp,
@@ -30,6 +31,12 @@ export const ROOKER_REACTION_TYPES = [
 ] as const;
 export type RookerReactionType = (typeof ROOKER_REACTION_TYPES)[number];
 
+// Official accounts (SL4). A profile row with an institution is the house account of
+// that institution: verified seal, institution avatar, and it is where staff publish
+// and pin official notices. NULL = an ordinary player.
+export const ROOKER_INSTITUTIONS = ['gobierno', 'liga'] as const;
+export type RookerInstitution = (typeof ROOKER_INSTITUTIONS)[number];
+
 export const rookerProfiles = mysqlTable('rotom_rooker_profiles', {
   uuid: char('uuid', { length: 36 })
     .primaryKey()
@@ -45,6 +52,7 @@ export const rookerProfiles = mysqlTable('rotom_rooker_profiles', {
   // (must be a caught species) by the service — no FK, since rotom_pokedex is
   // keyed by row id, not by species.
   partnerPokemonId: int('partner_pokemon_id'),
+  institution: mysqlEnum('institution', ROOKER_INSTITUTIONS),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
 });

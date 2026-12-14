@@ -4,8 +4,15 @@ import { useState, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { minecraftAvatarUrl } from "@boffmedia/asset-paths"
-import type { RookerAuthor } from "../../_types"
+import type { RookerAuthor, RookerInstitution } from "../../_types"
+import { Icon } from "./Icon"
 import { Sprite } from "./Sprite"
+
+/** The glyph an institution wears instead of a head (they are not Minecraft accounts). */
+const INSTITUTION_ICON: Record<RookerInstitution, "shield" | "trophy"> = {
+  gobierno: "shield",
+  liga: "trophy",
+}
 
 /**
  * A trainer's face.
@@ -20,12 +27,15 @@ import { Sprite } from "./Sprite"
  * `--rk-rh` (a rounded square in Plumaje, a circle in Clásico), and the partner badge is
  * hidden by a descendant selector on the scope root.
  *
+ * An institution's house account (Gobierno, Liga Boff) is not a Minecraft account, so it
+ * has no head to fetch: it wears its glyph on an accent tile, same shape as every head.
+ *
  * Rendered as a `span`, not a `button`, so it can nest inside the clickable rows and
  * post cards that already own the click — a button inside a button is invalid HTML and
  * React will not hydrate it.
  */
 export interface AvatarProps {
-  user: Pick<RookerAuthor, "uuid" | "username" | "partnerPokemonId">
+  user: Pick<RookerAuthor, "uuid" | "username" | "partnerPokemonId"> & { institution?: RookerInstitution | null }
   size?: number
   /** The partner badge (Plumaje) and the soft ring (Clásico). Off inside dense facepiles. */
   ring?: boolean
@@ -39,7 +49,8 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
   const interactive = Boolean(onClick)
   // The partner only fits beside a head big enough to carry it (the design hides it
   // under 36px and on the 88px profile head).
-  const badge = ring && user.partnerPokemonId != null && size >= 36 && size < 80 ? Math.round(size * 0.55) : 0
+  const institution = user.institution ?? null
+  const badge = ring && !institution && user.partnerPokemonId != null && size >= 36 && size < 80 ? Math.round(size * 0.55) : 0
 
   return (
     <span
@@ -75,7 +86,14 @@ export function Avatar({ user, size = 44, ring = true, onClick, className }: Ava
       )}
       style={{ width: size, height: size } as CSSProperties}
     >
-      {failed ? (
+      {institution ? (
+        <span
+          title={user.username}
+          className="grid h-full w-full place-items-center rounded-[inherit] bg-rk-accent text-rk-accent-fg"
+        >
+          <Icon name={INSTITUTION_ICON[institution]} size={Math.round(size * 0.52)} fill />
+        </span>
+      ) : failed ? (
         // The head service is a third party; when it is down the timeline still has
         // to render, so the initial stands in rather than a broken-image glyph.
         <span

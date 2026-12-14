@@ -34,6 +34,7 @@ import type {
   ProfileTab,
   RookerFeed,
   RookerFollowResult,
+  RookerInstitution,
   RookerNewTrinos,
   RookerNotification,
   RookerPost,
@@ -53,6 +54,8 @@ export interface CreatePostBody {
   mediaUrl?: string
   captureId?: number
   replayId?: number
+  /** Publish as this institution. Display-gated here, role-checked (403) by the server. */
+  asInstitution?: RookerInstitution
 }
 
 export interface UpdateProfileBody {
@@ -104,6 +107,14 @@ export class RookerService {
    */
   static restorePost(id: number, uuid: string): Promise<RookerPost> {
     return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/restore`, { uuid })
+  }
+
+  /**
+   * Fijar en el nido / Quitar de lo alto: toggles the pin on an institution's trino. Staff of
+   * that institution only (the server answers 403 to anyone else). Answers with the trino.
+   */
+  static togglePin(id: number, uuid: string): Promise<RookerPost> {
+    return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/pin`, { uuid })
   }
 
   /**

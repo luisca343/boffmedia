@@ -96,7 +96,10 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
 
   const isMe = uuid === profile.uuid
   const name = profile.displayName || profile.username
-  const shelf = (vitrina ?? []).slice(0, 8)
+  // An institution's house account (Gobierno, Liga Boff) is not a trainer: no pokédex stats,
+  // no shelf, no presence and no chat to open. The seal and the glyph avatar say what it is.
+  const official = profile.institution != null
+  const shelf = official ? [] : (vitrina ?? []).slice(0, 8)
 
   // The column is its own `rk-pane` size container too, so the pane's narrow rule
   // (`rkp-470`) also fits the column on a phone.
@@ -135,7 +138,7 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
               </Button>
             ) : (
               <>
-                {uuid && (
+                {uuid && !official && (
                   <Link
                     href="/smartrotom/chatapp"
                     aria-label={t("profile.sendMessageAriaLabel")}
@@ -165,7 +168,7 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[0.90625rem] text-rk-fg-muted">
             <span>@{profile.handle}</span>
-            {profile.uuid && <PresenceBadge status={getStatus(profile.uuid)} />}
+            {profile.uuid && !official && <PresenceBadge status={getStatus(profile.uuid)} />}
           </div>
 
           {profile.bio && (
@@ -207,12 +210,14 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
         </div>
 
         {/* Derived from the registry and the replay log: never posed. */}
-        <div className="mt-3.5 grid grid-cols-4 gap-2 rkp-470:grid-cols-2">
-          <StatPill value={exact(profile.stats.captures)} label={t("profile.stats.captures")} icon="plus" variant="accent" />
-          <StatPill value={exact(profile.stats.battles)} label={t("profile.stats.battles")} icon="sword" variant="fuego" />
-          <StatPill value={exact(profile.stats.shinies)} label={t("profile.stats.shinies")} icon="sparkle" variant="shiny" filled />
-          <StatPill value={`${Math.round(profile.stats.dexPct)}%`} label={t("profile.stats.dex")} icon="trophy" variant="choque" filled />
-        </div>
+        {!official && (
+          <div className="mt-3.5 grid grid-cols-4 gap-2 rkp-470:grid-cols-2">
+            <StatPill value={exact(profile.stats.captures)} label={t("profile.stats.captures")} icon="plus" variant="accent" />
+            <StatPill value={exact(profile.stats.battles)} label={t("profile.stats.battles")} icon="sword" variant="fuego" />
+            <StatPill value={exact(profile.stats.shinies)} label={t("profile.stats.shinies")} icon="sparkle" variant="shiny" filled />
+            <StatPill value={`${Math.round(profile.stats.dexPct)}%`} label={t("profile.stats.dex")} icon="trophy" variant="choque" filled />
+          </div>
+        )}
 
         {shelf.length > 0 && (
           <div className="mt-4">

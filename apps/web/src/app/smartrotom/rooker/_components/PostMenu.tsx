@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon, toast } from "./ui"
-import { useDeletePost, useRestorePost, useRookerUuid } from "../_hooks/queries"
+import { useDeletePost, useHeldInstitutions, usePinPost, useRestorePost, useRookerUuid } from "../_hooks/queries"
+import type { RookerInstitution } from "../_types"
 
 /**
  * The "···" menu on a trino. It is positioned `absolute` inside the card's own box (no
@@ -12,25 +13,38 @@ import { useDeletePost, useRestorePost, useRookerUuid } from "../_hooks/queries"
  * downward, or upward when the room below inside the root would cut it off.
  *
  * Copiar enlace copies the canonical share link (`/smartrotom/rooker/trino/<id>`, the route
- * that opens the thread in the pane). On the reader's own trino there is also Eliminar
- * trino: the trino leaves the lists at once and a toast offers Deshacer. Later slices add
- * their entries here; nothing is listed that does not work.
+ * that opens the thread in the pane). On the reader's own trino, and on a trino of an
+ * institution the reader's roles speak for, there is also Eliminar trino: the trino leaves the
+ * lists at once and a toast offers Deshacer. On that institution's trinos, Fijar en el nido /
+ * Quitar de lo alto pins it (the server re-checks the role for both). Later slices add their entries here; nothing is listed that does
+ * not work.
  */
 export function PostMenu({
   postId,
   authorUuid,
+  institution = null,
+  pinned = false,
   className,
 }: {
   postId: number
   /** The trino's author: the delete entry shows only when it is the signed-in reader. */
   authorUuid: string
+  /** The institution that authored the trino, when it is an official account's. */
+  institution?: RookerInstitution | null
+  /** Whether the trino is pinned at the top of the nido right now. */
+  pinned?: boolean
   className?: string
 }) {
   const t = useTranslations("rooker")
   const uuid = useRookerUuid()
   const del = useDeletePost()
   const restore = useRestorePost()
+  const pin = usePinPost()
+  const held = useHeldInstitutions()
   const own = uuid != null && uuid === authorUuid
+  const canPin = institution != null && held.includes(institution)
+  // Nobody signs in as an institution, so its staff manage its trinos (owner 2026-12-14).
+  const canDelete = own || canPin
   const [open, setOpen] = useState(false)
   const [up, setUp] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
@@ -62,7 +76,7 @@ export function PostMenu({
   const toggle = () => {
     if (!open && trigger.current) {
       const room = trigger.current.closest(".rk-app")?.getBoundingClientRect().bottom
-      setUp(room != null && trigger.current.getBoundingClientRect().bottom + 96 > room)
+      setUp(room != null && trigger.current.getBoundingClientRect().bottom + (canPin ? (canDelete ? 192 : 144) : 96) > room)
     }
     setOpen((v) => !v)
   }
@@ -75,6 +89,14 @@ export function PostMenu({
     } catch {
       toast(t("toast.linkCopyFailed"), "error")
     }
+  }
+
+  const togglePin = () => {
+    setOpen(false)
+    pin.mutateAsync(postId).then(
+      (post) => toast(post.pinned ? t("toast.pinned") : t("toast.unpinned")),
+      () => toast(t("toast.pinFailed"), "error"),
+    )
   }
 
   // `mutateAsync` and promise handlers, not per-call callbacks: the delete removes this very
@@ -137,7 +159,21 @@ export function PostMenu({
             <Icon name="copy" size={18} />
             {t("post.menu.copyLink")}
           </button>
-          {own && (
+          {canPin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                e.stopPropagation()
+                togglePin()
+              }}
+              className="flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-fg transition-colors hover:bg-rk-raised"
+            >
+              <Icon name="pin" size={18} />
+              {pinned ? t("post.menu.unpin") : t("post.menu.pin")}
+            </button>
+          )}
+          {canDelete && (
             <button
               type="button"
               role="menuitem"

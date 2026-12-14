@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { RookerInstitution } from './RookerInstitution';
 export type CreatePostDto = {
     /**
      * Server UUID (automatically added by middleware)
@@ -26,6 +27,10 @@ export type CreatePostDto = {
      * rotom_replays row id
      */
     replayId?: number;
+    /**
+     * Publish as this institution. 403 unless the session holds its role.
+     */
+    asInstitution?: RookerInstitution;
 };
 export namespace CreatePostDto {
     export enum type {

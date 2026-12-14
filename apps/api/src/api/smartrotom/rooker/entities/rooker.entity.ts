@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { POST_TYPES, REACTION_TYPES } from '../types/rooker.types';
+import { ROOKER_INSTITUTIONS } from '../../../../_db/schema/SmartRotomRooker';
 
 export class RookerReactionCountsEntity {
   @ApiProperty({ example: 3 }) heart: number;
@@ -21,9 +22,18 @@ export class RookerPostAuthorEntity {
 
   @ApiProperty({
     example: false,
-    description: 'Always false — no verification system exists yet.',
+    description:
+      'True exactly when this is an institution house account (Gobierno, Liga Boff).',
   })
   isVerified: boolean;
+
+  @ApiProperty({
+    enum: ROOKER_INSTITUTIONS,
+    enumName: 'RookerInstitution',
+    nullable: true,
+    description: 'The institution this account speaks for; null for a player.',
+  })
+  institution: (typeof ROOKER_INSTITUTIONS)[number] | null;
 }
 
 export class RookerPostCountsEntity {
@@ -175,6 +185,13 @@ export class RookerProfileEntity {
   @ApiPropertyOptional({ nullable: true }) bio: string | null;
   @ApiPropertyOptional({ nullable: true }) link: string | null;
   @ApiPropertyOptional({ nullable: true }) partnerPokemonId: number | null;
+  @ApiProperty({
+    enum: ROOKER_INSTITUTIONS,
+    enumName: 'RookerInstitution',
+    nullable: true,
+  })
+  institution: (typeof ROOKER_INSTITUTIONS)[number] | null;
+  @ApiProperty({ example: false }) isVerified: boolean;
   @ApiPropertyOptional({ nullable: true }) createdAt: Date | null;
 
   @ApiProperty({ type: RookerProfileCountsEntity })

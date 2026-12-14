@@ -340,7 +340,11 @@ describe('RookerController — feed/new, delete and restore routes', () => {
       .set('Authorization', bearer(PLAYER_A))
       .send({ uuid: PLAYER_B })
       .expect(200);
-    expect(rooker.restorePost).toHaveBeenCalledWith(7, PLAYER_A);
+    expect(rooker.restorePost).toHaveBeenCalledWith(
+      7,
+      PLAYER_A,
+      expect.any(Array),
+    );
   });
 
   it('restore without a session is a 401 and nothing runs', async () => {
@@ -357,6 +361,10 @@ describe('RookerController — feed/new, delete and restore routes', () => {
       .set('Authorization', bearer(PLAYER_A))
       .send({ uuid: PLAYER_B })
       .expect(200);
-    expect(rooker.deletePost).toHaveBeenCalledWith(7, PLAYER_A);
+    expect(rooker.deletePost).toHaveBeenCalledWith(
+      7,
+      PLAYER_A,
+      expect.any(Array),
+    );
   });
 });

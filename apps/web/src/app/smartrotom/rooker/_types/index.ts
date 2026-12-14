@@ -17,6 +17,12 @@ import type { ReactionCounts, ReactionType } from "../_utils/reactions"
 export type PostType = "text" | "media" | "capture" | "battle"
 
 /**
+ * The official accounts (Gobierno, Liga Boff). Restated as a plain union so the wire's
+ * generated enum does not leak into the screens; `null` is an ordinary player.
+ */
+export type RookerInstitution = "gobierno" | "liga"
+
+/**
  * A trainer as the timeline shows them.
  *
  * The avatar is NOT stored: it is `f(uuid)` through Crafatar, because a SmartRotom
@@ -26,7 +32,9 @@ export type PostType = "text" | "media" | "capture" | "battle"
  * their own Pokédex, so it is a real capture, not a costume.
  */
 export interface RookerAuthor
-  extends Omit<RookerPostAuthorEntity, "handle" | "displayName" | "partnerPokemonId"> {
+  extends Omit<RookerPostAuthorEntity, "handle" | "displayName" | "partnerPokemonId" | "institution"> {
+  /** Set when this is an institution's house account: seal and institution glyph, no Minecraft head. */
+  institution: RookerInstitution | null
   /**
    * Null until the trainer has a Rooker profile. Every existing `rotom_user` is
    * seeded with one, but a player who joins the server tomorrow appears in the graph
@@ -113,7 +121,12 @@ export interface RookerFeed extends Omit<RookerFeedEntity, "items"> {
 }
 
 export interface RookerProfile
-  extends Omit<RookerProfileEntity, "displayName" | "bio" | "link" | "partnerPokemonId" | "createdAt" | "counts" | "stats"> {
+  extends Omit<
+    RookerProfileEntity,
+    "displayName" | "bio" | "link" | "partnerPokemonId" | "createdAt" | "counts" | "stats" | "institution"
+  > {
+  /** Set when this profile is an institution's house account (it also carries `isVerified`). */
+  institution: RookerInstitution | null
   displayName: string | null
   bio: string | null
   link: string | null
@@ -121,13 +134,6 @@ export interface RookerProfile
   /** The wire's `createdAt` is `Date | null`. `joinedAt()` (the only reader, in
    * `[handle]/page.tsx`) is null-safe. */
   createdAt: string | null
-  /**
-   * [deferred] Same staff/gym-leader verification as `RookerAuthor.isVerified` — not on the
-   * profile entity itself, only on the post-author embed, but the check is inert everywhere
-   * (always pinned `false` server-side), so the shape is restated here rather than plumbed
-   * through a real join. See `_components/ui/Verified.tsx`.
-   */
-  isVerified?: boolean
   counts: {
     posts: number
     followers: number
@@ -151,7 +157,7 @@ export interface RookerSuggestion
   extends Omit<RookerSuggestionEntity, "displayName" | "partnerPokemonId"> {
   displayName: string | null
   partnerPokemonId: number | null
-  /** [deferred] see `RookerProfile.isVerified` — not on the wire suggestion either. */
+  /** Not on the wire suggestion: suggestions never list institution accounts. */
   isVerified?: boolean
 }
 

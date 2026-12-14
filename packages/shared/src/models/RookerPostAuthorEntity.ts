@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { RookerInstitution } from './RookerInstitution';
 export type RookerPostAuthorEntity = {
     uuid: string;
     username: string;
@@ -9,8 +10,12 @@ export type RookerPostAuthorEntity = {
     displayName?: string | null;
     partnerPokemonId?: number | null;
     /**
-     * Always false — no verification system exists yet.
+     * True exactly when this is an institution house account (Gobierno, Liga Boff).
      */
     isVerified: boolean;
+    /**
+     * The institution this account speaks for; null for a player.
+     */
+    institution: RookerInstitution | null;
 };
 

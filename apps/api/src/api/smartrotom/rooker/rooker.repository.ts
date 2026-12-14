@@ -112,6 +112,14 @@ export class RookerRepository {
       .where(and(eq(rookerPosts.id, id), notDeleted()));
   }
 
+  /** Pin or unpin a trino at the top of the nido (and its author's profile). */
+  async setPinned(id: number, pinned: boolean): Promise<void> {
+    await this.db
+      .update(rookerPosts)
+      .set({ pinned })
+      .where(eq(rookerPosts.id, id));
+  }
+
   async restore(id: number): Promise<void> {
     await this.db
       .update(rookerPosts)
@@ -213,6 +221,7 @@ export class RookerRepository {
           handle: rookerProfiles.handle,
           displayName: rookerProfiles.displayName,
           partnerPokemonId: rookerProfiles.partnerPokemonId,
+          institution: rookerProfiles.institution,
           newest: sql<number>`max(${rookerPosts.id})`,
         })
         .from(rookerPosts)
@@ -225,6 +234,7 @@ export class RookerRepository {
           rookerProfiles.handle,
           rookerProfiles.displayName,
           rookerProfiles.partnerPokemonId,
+          rookerProfiles.institution,
         )
         .orderBy(desc(sql`max(${rookerPosts.id})`))
         .limit(3),
@@ -238,7 +248,8 @@ export class RookerRepository {
         handle: a.handle ?? null,
         displayName: a.displayName ?? null,
         partnerPokemonId: a.partnerPokemonId ?? null,
-        isVerified: false,
+        isVerified: a.institution !== null,
+        institution: a.institution ?? null,
       })),
     };
   }
@@ -440,6 +451,7 @@ export class RookerRepository {
           handle: rookerProfiles.handle,
           displayName: rookerProfiles.displayName,
           partnerPokemonId: rookerProfiles.partnerPokemonId,
+          institution: rookerProfiles.institution,
         })
         .from(rotomUsers)
         .leftJoin(rookerProfiles, eq(rookerProfiles.uuid, rotomUsers.uuid))
@@ -546,7 +558,8 @@ export class RookerRepository {
           handle: a.handle ?? null,
           displayName: a.displayName ?? null,
           partnerPokemonId: a.partnerPokemonId ?? null,
-          isVerified: false,
+          isVerified: a.institution !== null,
+          institution: a.institution ?? null,
         },
       ]),
     );
@@ -601,6 +614,7 @@ export class RookerRepository {
           displayName: null,
           partnerPokemonId: null,
           isVerified: false,
+          institution: null,
         },
         text: p.text ?? null,
         type: p.type as RookerPostType,
@@ -789,6 +803,7 @@ export class RookerRepository {
         bio: rookerProfiles.bio,
         link: rookerProfiles.link,
         partnerPokemonId: rookerProfiles.partnerPokemonId,
+        institution: rookerProfiles.institution,
         createdAt: rookerProfiles.createdAt,
         username: rotomUsers.username,
       })
@@ -1002,7 +1017,8 @@ export class RookerRepository {
       exclude.push(viewer, ...(await this.findFollowees(viewer)));
     }
 
-    const conditions = [];
+    // Institution accounts are official voices, not people to follow by recommendation.
+    const conditions = [isNull(rookerProfiles.institution)];
     if (exclude.length > 0) {
       conditions.push(notInArray(rookerProfiles.uuid, exclude));
     }
@@ -1022,7 +1038,7 @@ export class RookerRepository {
         rookerFollows,
         eq(rookerFollows.followeeUuid, rookerProfiles.uuid),
       )
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .where(and(...conditions))
       .groupBy(
         rookerProfiles.uuid,
         rookerProfiles.handle,

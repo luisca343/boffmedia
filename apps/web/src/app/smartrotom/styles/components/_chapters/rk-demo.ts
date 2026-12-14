@@ -19,6 +19,7 @@ export const RK_DEMO_AUTHOR: RookerAuthor = {
   displayName: "Notch",
   partnerPokemonId: 25,
   isVerified: false,
+  institution: null,
 }
 
 export const RK_DEMO_REACTIONS: ReactionCounts = {

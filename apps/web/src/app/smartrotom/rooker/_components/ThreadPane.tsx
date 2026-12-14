@@ -153,7 +153,12 @@ export function ThreadPane({ id }: { id: number }) {
             </span>
             {post.author.handle && <span className="truncate text-[0.875rem] text-rk-fg-muted">@{post.author.handle}</span>}
           </div>
-          <PostMenu postId={post.id} authorUuid={post.author.uuid} />
+          <PostMenu
+            postId={post.id}
+            authorUuid={post.author.uuid}
+            institution={post.author.institution}
+            pinned={post.pinned}
+          />
         </div>
 
         {post.parentId != null && (

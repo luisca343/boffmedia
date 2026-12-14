@@ -3,9 +3,10 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { FollowRow } from "./FollowRow"
-import { Skeleton } from "./ui"
-import { useSuggestions, useTrends } from "../_hooks/queries"
+import { Avatar, Skeleton, Verified } from "./ui"
+import { useOfficialNotice, useSuggestions, useTrends } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
+import { usePane } from "../_hooks/usePane"
 
 function Block({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
@@ -20,7 +21,46 @@ function Block({ title, aside, children }: { title: string; aside?: string; chil
 }
 
 /**
- * What the pane shows when nothing is open: Tendencias and A quién seguir, both derived
+ * «Aviso oficial»: the pinned trino of an institution, when there is one. It reads the same
+ * data the nido's first row does, so there is nothing to curate; with no official pin the
+ * block is simply not there.
+ */
+function OfficialNotice() {
+  const t = useTranslations("rooker")
+  const { relTime } = useFormat()
+  const { open } = usePane()
+  const { data: notice } = useOfficialNotice()
+  if (!notice) return null
+  const { author } = notice
+  const name = author.displayName || author.username
+  return (
+    <Block title={t("idle.officialNotice")}>
+      <button
+        type="button"
+        onClick={() => open({ kind: "thread", id: notice.id })}
+        className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-rk px-2 py-2 text-left transition-colors hover:bg-rk-elevated"
+      >
+        <Avatar user={author} size={40} ring={false} />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-[0.9375rem]">
+            <b className="truncate text-rk-fg">{name}</b>
+            {author.isVerified && <Verified size={14} />}
+            <span className="flex-none text-rk-fg-muted">· {relTime(notice.createdAt)}</span>
+          </span>
+          {notice.text && (
+            <span className="mt-0.5 line-clamp-4 block whitespace-pre-wrap text-[0.9375rem] leading-snug text-rk-fg">
+              {notice.text}
+            </span>
+          )}
+        </span>
+      </button>
+    </Block>
+  )
+}
+
+/**
+ * What the pane shows when nothing is open: the official notice (when there is one), then
+ * Tendencias and A quién seguir, both derived
  * from what players actually did (a GROUP BY over the last seven days' hashtags, and the
  * most-followed trainers the reader does not follow yet). Nothing here is curated, so
  * each block has a real empty state instead of filler.
@@ -36,6 +76,7 @@ export function IdlePane() {
 
   return (
     <div>
+      <OfficialNotice />
       <Block title={t("idle.trends")} aside={t("idle.last7")}>
         {trendsLoading ? (
           <div className="space-y-3">

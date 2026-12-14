@@ -6,6 +6,12 @@ import { escape as escapeSql } from 'mysql2';
 import { HOUSE_ACCOUNTS } from '../api/smartrotom/starbank/house-accounts';
 import { AccountType } from '../api/smartrotom/starbank/enums/account-type.enum';
 import { CATEGORIES } from './forum-categories';
+import {
+  INSTITUTION_HANDLES,
+  INSTITUTION_NAMES,
+  INSTITUTION_UUIDS,
+} from '../api/smartrotom/rooker/institutions';
+import { ROOKER_INSTITUTIONS } from '../_db/schema/SmartRotomRooker';
 import { GOB_ROLES, NORMATIVA, TASAS } from './gobierno';
 import { REWARDS } from './mine-rewards';
 import {
@@ -367,10 +373,38 @@ function rooker(): string {
   const sanitised = "LOWER(REGEXP_REPLACE(r.username, '[^a-zA-Z0-9_]', '_'))";
   const truncated = `LEFT(${sanitised}, 32)`;
 
+  // The two institution accounts, ahead of the derived pass so those rotom_users rows are
+  // never handed an ordinary profile. A handle already owned by a player is left alone (the
+  // inserts are guarded, and the verify query reports institution_profiles below 2) — the
+  // TS seed throws there; plain SQL cannot, and must never touch the player's row.
+  const institutionRows = ROOKER_INSTITUTIONS.map((institution) => {
+    const uuid = q(INSTITUTION_UUIDS[institution]);
+    const handle = q(INSTITUTION_HANDLES[institution]);
+    const name = q(INSTITUTION_NAMES[institution]);
+    const owned = `EXISTS (SELECT 1 FROM rotom_rooker_profiles o WHERE o.handle = ${handle} AND o.uuid <> ${uuid})`;
+    return [
+      `-- ${INSTITUTION_NAMES[institution]} (${institution})`,
+      'INSERT INTO rotom_users (uuid, username)',
+      `SELECT ${uuid}, ${name} FROM DUAL`,
+      `WHERE NOT EXISTS (SELECT 1 FROM rotom_users WHERE uuid = ${uuid}) AND NOT ${owned};`,
+      '',
+      'INSERT INTO rotom_rooker_profiles (uuid, handle, display_name, institution)',
+      `SELECT ${uuid}, ${handle}, ${name}, ${q(institution)} FROM DUAL`,
+      `WHERE NOT EXISTS (SELECT 1 FROM rotom_rooker_profiles WHERE uuid = ${uuid}) AND NOT ${owned};`,
+      '',
+      `UPDATE rotom_rooker_profiles SET institution = ${q(institution)}, display_name = ${name}`,
+      `WHERE uuid = ${uuid} AND (institution IS NULL OR institution <> ${q(institution)});`,
+    ].join('\n');
+  });
+
   return (
-    header('Rooker profiles (derived)', 'seed/rooker.ts') +
+    header('Rooker profiles (institutions + derived)', 'seed/rooker.ts') +
     `
--- Run LAST — it derives one profile per existing rotom_users row.
+-- Institution accounts first (fixed non-Minecraft uuids), then the derived profiles.
+
+${institutionRows.join('\n\n')}
+
+-- Run LAST for the derived part — it derives one profile per existing rotom_users row.
 
 INSERT INTO rotom_rooker_profiles (uuid, handle, display_name)
 SELECT t.uuid, t.handle, t.username
@@ -412,7 +446,12 @@ WHERE NOT EXISTS (
 -- without_profile must be 0. A non-zero count means a handle collision was
 -- skipped rather than suffixed — run this file again and it will resolve.
 
+-- institution_profiles must be ${ROOKER_INSTITUTIONS.length}. Less means a player already owns an
+-- institution handle: that row was left alone; sort it out by hand.
+
 SELECT
+  (SELECT COUNT(*) FROM rotom_rooker_profiles
+    WHERE institution IS NOT NULL)                      AS institution_profiles,
   (SELECT COUNT(*) FROM rotom_users)                    AS users,
   (SELECT COUNT(*) FROM rotom_rooker_profiles)          AS profiles,
   (SELECT COUNT(*) FROM rotom_users r

@@ -4,19 +4,15 @@ import { useTranslations } from "next-intl"
 import { Icon } from "./Icon"
 
 /**
- * The staff check.
- *
- * [deferred] Nothing populates it yet: `rotom_users` has no role column, and the join
- * to `boffmedia_user_roles` (where ROTOM_ADMIN actually lives) is not wired, so the API
- * pins `isVerified` to `false` and this renders nothing at every call site. It is built
- * and specimened so that turning verification on is a server change alone.
- * Registered in docs/smartrotom/deferred/README.md.
+ * The official-account seal: shown only on an institution's house account (Gobierno, Liga
+ * Boff). The server sets `isVerified` from the profile's `institution`, never from a role, so
+ * no player carries it. The tooltip says what it means.
  */
 export function Verified({ size = 15 }: { size?: number }) {
   const t = useTranslations("rooker")
   return (
     <span
-      title={t("common.verifiedTrainer")}
+      title={t("common.officialAccount")}
       className="relative inline-grid flex-none place-items-center text-rk-verified"
       style={{ width: size, height: size }}
     >

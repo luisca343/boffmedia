@@ -13,7 +13,12 @@ import {
 import { Type } from 'class-transformer';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { POST_TYPES, REACTION_TYPES } from '../types/rooker.types';
-import type { RookerPostType, RookerReactionType } from '../types/rooker.types';
+import type {
+  RookerInstitution,
+  RookerPostType,
+  RookerReactionType,
+} from '../types/rooker.types';
+import { ROOKER_INSTITUTIONS } from '../../../../_db/schema/SmartRotomRooker';
 
 // Every @Body DTO extends BaseDto: `server` must survive ValidationPipe's
 // forbidNonWhitelisted, and MinecraftMiddleware 403s any non-GET without it.
@@ -132,6 +137,16 @@ export class CreatePostDto extends BaseDto {
   @Type(() => Number)
   @IsInt()
   replayId?: number;
+
+  @ApiPropertyOptional({
+    enum: ROOKER_INSTITUTIONS,
+    enumName: 'RookerInstitution',
+    description:
+      'Publish as this institution. 403 unless the session holds its role.',
+  })
+  @IsOptional()
+  @IsIn(ROOKER_INSTITUTIONS as readonly string[])
+  asInstitution?: RookerInstitution;
 }
 
 export class ActorDto extends BaseDto {

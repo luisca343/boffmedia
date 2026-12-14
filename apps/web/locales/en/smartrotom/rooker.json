@@ -8,7 +8,7 @@
       "followedEveryone": "You already follow the whole nest.",
       "postsCount": "{formatted} {count, plural, one {Trino} other {Trinos}}",
       "loginRequiredTitle": "Sign in",
-      "verifiedTrainer": "Verified trainer",
+      "officialAccount": "Official account",
       "follow": {
         "follow": "Follow",
         "following": "Following"
@@ -104,7 +104,11 @@
         "battle": "Battle",
         "remove": "Remove attachment"
       },
-      "draftSaved": "Draft saved"
+      "draftSaved": "Draft saved",
+      "publishAs": {
+        "label": "Publish as",
+        "self": "You"
+      }
     },
     "toast": {
       "postPublished": "Your Trino went out to the nest.",
@@ -127,7 +131,10 @@
         "retrino": "Sign in to retrino",
         "save": "Sign in to save trinos",
         "follow": "Sign in to follow trainers"
-      }
+      },
+      "pinned": "Trino pinned to the nest.",
+      "unpinned": "Trino unpinned from the top.",
+      "pinFailed": "Could not change the pinned trino."
     },
     "feed": {
       "tabs": {
@@ -285,7 +292,9 @@
       "menu": {
         "label": "More options",
         "copyLink": "Copy link",
-        "delete": "Delete trino"
+        "delete": "Delete trino",
+        "pin": "Pin to the nest",
+        "unpin": "Unpin from the top"
       }
     },
     "dexTile": {
@@ -337,7 +346,8 @@
       "title": "Today in the nest",
       "trends": "Trends",
       "last7": "Last 7 days",
-      "trendsEmpty": "No trends yet. The #tags of the last seven days' trinos show up here."
+      "trendsEmpty": "No trends yet. The #tags of the last seven days' trinos show up here.",
+      "officialNotice": "Official notice"
     },
     "thread": {
       "viewParent": "View the original trino",
@@ -366,6 +376,10 @@
         "title": "Pick a battle",
         "empty": "You have no League battles yet. Once you play one, you can attach it."
       }
+    },
+    "institution": {
+      "gobierno": "Gobierno",
+      "liga": "Liga Boff"
     }
   }
 }

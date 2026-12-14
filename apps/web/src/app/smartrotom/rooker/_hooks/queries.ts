@@ -11,16 +11,19 @@ import {
 } from "@tanstack/react-query"
 import { RookerService, type CreatePostBody, type UpdateProfileBody } from "@/services/api/smartrotom/rookerService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { useViewerRoles } from "@/services/useBoffSession"
 import type {
   FeedChip,
   FeedTab,
   ProfileTab,
   RookerFeed,
+  RookerInstitution,
   RookerNewTrinos,
   RookerNotification,
   RookerPost,
   RookerPostDetail,
 } from "../_types"
+import { publishAsFor } from "../_utils/institutions"
 import { mergeById } from "../_utils/pages"
 import { applyReaction, type ReactionType } from "../_utils/reactions"
 
@@ -43,6 +46,8 @@ export const rookerKeys = {
   newTrinos: (tab: FeedTab, chip: FeedChip, uuid: string | null | undefined, since: number) =>
     ["rooker", "newtrinos", tab, chip, uuid, since] as const,
   post: (id: number, uuid?: string | null) => ["rooker", "post", id, uuid] as const,
+  // A single post, not a post list: kept out of POST_NAMESPACES, refreshed by every `all` invalidation.
+  notice: (uuid?: string | null) => ["rooker", "notice", uuid] as const,
   profile: (handle: string, viewer?: string | null) => ["rooker", "profile", handle, viewer] as const,
   profilePosts: (handle: string, tab: ProfileTab, uuid?: string | null) =>
     ["rooker", "profile", handle, "posts", tab, uuid] as const,
@@ -148,6 +153,33 @@ export function usePost(id: number) {
     queryKey: rookerKeys.post(id, uuid),
     queryFn: () => RookerService.getPost(id),
     enabled: Number.isFinite(id) && id > 0,
+  })
+}
+
+/**
+ * The institutions the signed-in reader may publish and pin as. The roles come from the
+ * website session and are DISPLAY ONLY: the server decides on every publish and pin. Always
+ * empty in the game window (the in-game session carries no roles), so nothing shows there.
+ */
+export function useHeldInstitutions(): RookerInstitution[] {
+  const roles = useViewerRoles()
+  return useMemo(() => publishAsFor(roles), [roles])
+}
+
+/**
+ * «Aviso oficial» (RF-43): the first trino of the nido, but only when it is a pinned
+ * institution trino. No route of its own: it is the feed's first row, and when that row is
+ * not an official pin there is no notice (the block is absent, not empty).
+ */
+export function useOfficialNotice() {
+  const uuid = useRookerUuid()
+  return useQuery({
+    queryKey: rookerKeys.notice(uuid),
+    queryFn: () => RookerService.getFeed({ tab: "parati", limit: 1 }),
+    select: (feed: RookerFeed): RookerPost | null => {
+      const first = feed.items[0]
+      return first && first.pinned && first.author.institution != null ? first : null
+    },
   })
 }
 
@@ -415,6 +447,21 @@ export function useCreatePost() {
         queryKey: rookerKeys.all,
       })
     },
+  })
+}
+
+/**
+ * Fijar en el nido / Quitar de lo alto. The server flips the pin and answers with the trino;
+ * the cached copies take that answer, then every list refetches because a pin changes the ORDER
+ * of the nido (pinned first), which patching one row cannot express.
+ */
+export function usePinPost() {
+  const uuid = useRookerUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => RookerService.togglePin(id, uuid!),
+    onSuccess: (server) => patchPostEverywhere(qc, server.id, () => server),
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
   })
 }
 

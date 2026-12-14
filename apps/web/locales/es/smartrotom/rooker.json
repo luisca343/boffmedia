@@ -8,7 +8,7 @@
       "followedEveryone": "Ya sigues a todo el nido.",
       "postsCount": "{formatted} {count, plural, one {trino} other {trinos}}",
       "loginRequiredTitle": "Inicia sesión",
-      "verifiedTrainer": "Entrenador verificado",
+      "officialAccount": "Cuenta oficial",
       "follow": {
         "follow": "Seguir",
         "following": "Siguiendo"
@@ -104,7 +104,11 @@
         "battle": "Combate",
         "remove": "Quitar adjunto"
       },
-      "draftSaved": "Borrador guardado"
+      "draftSaved": "Borrador guardado",
+      "publishAs": {
+        "label": "Publicar como",
+        "self": "Tú"
+      }
     },
     "toast": {
       "postPublished": "Tu trino se publicó en el nido.",
@@ -127,7 +131,10 @@
         "retrino": "Inicia sesión para retrinar",
         "save": "Inicia sesión para guardar trinos",
         "follow": "Inicia sesión para seguir a entrenadores"
-      }
+      },
+      "pinned": "Trino fijado en el nido.",
+      "unpinned": "Trino quitado de lo alto.",
+      "pinFailed": "No se pudo cambiar el trino fijado."
     },
     "feed": {
       "tabs": {
@@ -285,7 +292,9 @@
       "menu": {
         "label": "Más opciones",
         "copyLink": "Copiar enlace",
-        "delete": "Eliminar trino"
+        "delete": "Eliminar trino",
+        "pin": "Fijar en el nido",
+        "unpin": "Quitar de lo alto"
       }
     },
     "dexTile": {
@@ -337,7 +346,8 @@
       "title": "Hoy en el nido",
       "trends": "Tendencias",
       "last7": "Últimos 7 días",
-      "trendsEmpty": "Todavía no hay tendencias. Las #etiquetas de los trinos de los últimos siete días aparecen aquí."
+      "trendsEmpty": "Todavía no hay tendencias. Las #etiquetas de los trinos de los últimos siete días aparecen aquí.",
+      "officialNotice": "Aviso oficial"
     },
     "thread": {
       "viewParent": "Ver el trino original",
@@ -366,6 +376,10 @@
         "title": "Elige un combate",
         "empty": "Todavía no tienes combates en la Liga. Cuando juegues uno, podrás adjuntarlo."
       }
+    },
+    "institution": {
+      "gobierno": "Gobierno",
+      "liga": "Liga Boff"
     }
   }
 }

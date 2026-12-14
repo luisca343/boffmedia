@@ -9,10 +9,11 @@ import { Avatar, Button, CharRing, Icon, MAX_CHARS, PokeBall, Textarea, toast } 
 import { AttachmentPicker, type PickerKind } from "./AttachmentPicker"
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
-import { useCreatePost, useMe, usePost } from "../_hooks/queries"
+import { useCreatePost, useHeldInstitutions, useMe, usePost } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
 import { hasDraft, useComposeStore, type DraftAttachment } from "../_stores/composeStore"
 import { usePaneStore } from "../_stores/paneStore"
+import type { RookerInstitution } from "../_types"
 
 /** The trino being answered, above the draft, so a reply is never written blind. */
 function ParentPreview({ id }: { id: number }) {
@@ -82,6 +83,10 @@ function AttachBtn({
  * (`AttachmentPicker`); there is no pasted-URL field, so what a trino shows is always
  * something that exists. A failed publish says so next to the Reintentar button and
  * leaves the draft as it was; a content ban says that instead of the generic message.
+ *
+ * Staff of an institution (Gobierno, Liga Boff) get «Publicar como» with themselves and the
+ * institutions their roles hold. It is shown only when there is something to choose, and the
+ * server re-checks the role, so it is a convenience, never the guard.
  */
 export function Composer() {
   const t = useTranslations("rooker")
@@ -93,6 +98,10 @@ export function Composer() {
   const setAttachment = useComposeStore((s) => s.setAttachment)
   const { data: me } = useMe()
   const create = useCreatePost()
+  const held = useHeldInstitutions()
+  // The chosen voice; falls back to the reader when the held role went away (session change).
+  const [chosen, setChosen] = useState<RookerInstitution | null>(null)
+  const publishAs = chosen !== null && held.includes(chosen) ? chosen : null
 
   const [picker, setPicker] = useState<PickerKind | null>(null)
   const [banned, setBanned] = useState(false)
@@ -119,6 +128,7 @@ export function Composer() {
         parentId: replyTo?.id,
         captureId: attachment?.kind === "capture" ? attachment.id : undefined,
         replayId: attachment?.kind === "battle" ? attachment.id : undefined,
+        asInstitution: publishAs ?? undefined,
       },
       {
         onSuccess: () => {
@@ -149,7 +159,15 @@ export function Composer() {
 
       <div className="flex gap-3 px-rk-x pb-3 pt-4">
         {me && (
-          <Avatar user={{ uuid: me.uuid, username: me.username, partnerPokemonId: me.partnerPokemonId }} size={44} />
+          <Avatar
+            user={{
+              uuid: me.uuid,
+              username: publishAs ? t(`institution.${publishAs}`) : me.username,
+              partnerPokemonId: publishAs ? null : me.partnerPokemonId,
+              institution: publishAs,
+            }}
+            size={44}
+          />
         )}
         <div ref={fieldWrap} className="min-w-0 flex-1">
           <Textarea
@@ -186,6 +204,31 @@ export function Composer() {
           onClick={() => toggle("battle")}
         />
       </div>
+
+      {held.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-rk-line px-2.5 py-1.5">
+          <span id="rk-publish-as" className="px-1.5 text-[0.8125rem] font-semibold text-rk-fg-muted">
+            {t("compose.publishAs.label")}
+          </span>
+          <div role="group" aria-labelledby="rk-publish-as" className="flex flex-wrap gap-1">
+            <AttachBtn
+              icon={<Icon name="user" size={17} />}
+              label={t("compose.publishAs.self")}
+              on={publishAs === null}
+              onClick={() => setChosen(null)}
+            />
+            {held.map((inst) => (
+              <AttachBtn
+                key={inst}
+                icon={<Icon name={inst === "gobierno" ? "shield" : "trophy"} size={17} />}
+                label={t(`institution.${inst}`)}
+                on={publishAs === inst}
+                onClick={() => setChosen(inst)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {picker && <AttachmentPicker kind={picker} selectedId={attachment?.kind === picker ? attachment.id : null} onPick={pick} />}
 
@@ -256,6 +299,7 @@ function AttachmentPreview({ attachment }: { attachment: DraftAttachment }) {
         handle: me.handle,
         partnerPokemonId: me.partnerPokemonId,
         isVerified: false,
+        institution: null,
       }}
     />
   )

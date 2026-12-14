@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, gte, inArray, like, sql, SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, like, notInArray, sql, SQL } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
@@ -14,6 +14,7 @@ import {
   gobiernoServicio,
 } from '@/_db/schema/SmartRotomGobierno';
 import { GOBIERNO_ROLE_NAMES } from './dto/poblacion.dto';
+import { INSTITUTION_UUID_LIST } from '../../rooker/institutions';
 
 export interface CensoFilters {
   search?: string;
@@ -31,8 +32,11 @@ export class PoblacionRepository {
 
   // ==================== CENSO ====================
 
-  private userWhere(f: CensoFilters): SQL | undefined {
+  // The Rooker institution accounts (Gobierno, Liga Boff) are rotom_users rows but not
+  // citizens: they never appear in the census list or its search.
+  userWhere(f: CensoFilters): SQL | undefined {
     return and(
+      notInArray(rotomUsers.uuid, INSTITUTION_UUID_LIST),
       f.search ? like(rotomUsers.username, `%${f.search}%`) : undefined,
       f.onlineSince ? gte(rotomUsers.lastSeenAt, f.onlineSince) : undefined,
       f.uuidIn ? inArray(rotomUsers.uuid, f.uuidIn) : undefined,

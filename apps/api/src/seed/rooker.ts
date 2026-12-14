@@ -6,16 +6,25 @@ import * as mysql from 'mysql2/promise';
 import { env } from '@/config/env';
 
 import { rotomUsers } from '../_db/schema/SmartRotom';
-import { rookerProfiles } from '../_db/schema/SmartRotomRooker';
+import {
+  ROOKER_INSTITUTIONS,
+  rookerProfiles,
+} from '../_db/schema/SmartRotomRooker';
 import pino from 'pino';
+import { eq } from 'drizzle-orm';
 
 // The same derivation the runtime uses when a player is created — one definition, so a
 // backfilled handle and a freshly minted one can never disagree.
 import { baseHandle, dedupeHandle } from '../api/smartrotom/rooker/handle';
+import {
+  INSTITUTION_HANDLES,
+  INSTITUTION_NAMES,
+  INSTITUTION_UUIDS,
+} from '../api/smartrotom/rooker/institutions';
 
 const logger = pino({ name: 'rooker-seed' });
 
-// Profiles are the only thing seeded. Trinos are NOT fabricated — the feed starts
+// Profiles are the only thing seeded (plus the two institution accounts). Trinos are NOT fabricated — the feed starts
 // empty and real players fill it. What makes Rooker usable on day one is that every
 // existing rotom_user already has a handle to be mentioned, followed and searched by.
 
@@ -25,6 +34,41 @@ export async function main() {
 
   const connection = await mysql.createConnection(DATABASE_URL);
   const db = drizzle(connection);
+
+  // Institution accounts FIRST: the derived-profile pass below would otherwise hand the
+  // Gobierno / Liga rotom_users rows an ordinary profile with no institution.
+  let institutions = 0;
+  for (const institution of ROOKER_INSTITUTIONS) {
+    const uuid = INSTITUTION_UUIDS[institution];
+    const handle = INSTITUTION_HANDLES[institution];
+    const name = INSTITUTION_NAMES[institution];
+
+    // Refuse rather than rename: a player who already owns the handle keeps it, and the
+    // owner decides what to do with the institution account.
+    const [owner] = await db
+      .select({ uuid: rookerProfiles.uuid })
+      .from(rookerProfiles)
+      .where(eq(rookerProfiles.handle, handle))
+      .limit(1);
+    if (owner && owner.uuid !== uuid) {
+      throw new Error(
+        `Handle @${handle} is already owned by ${owner.uuid}; refusing to seed the ${institution} institution account`,
+      );
+    }
+
+    await db
+      .insert(rotomUsers)
+      .values({ uuid, username: name })
+      .onDuplicateKeyUpdate({ set: { username: name } });
+    await db
+      .insert(rookerProfiles)
+      .values({ uuid, handle, displayName: name, institution })
+      .onDuplicateKeyUpdate({
+        set: { handle, displayName: name, institution },
+      });
+    institutions++;
+  }
+  logger.info(`${institutions} institution account(s) upserted`);
 
   const [users, existing] = await Promise.all([
     db

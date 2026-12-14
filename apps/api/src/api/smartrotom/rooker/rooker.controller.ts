@@ -24,7 +24,9 @@ import { RookerService } from './rooker.service';
 import {
   CurrentMcUuid,
   CurrentMcUuidOptional,
+  CurrentUser,
 } from '@api/_utils/decorators/current-user.decorator';
+import type { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
 import { ContentBanGuard } from '../../boffmedia/moderation/content-ban.guard';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
@@ -321,16 +323,19 @@ export class RookerController {
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
     description:
-      'MODERATION_CONTENT_BANNED — the account is under a content ban',
+      'MODERATION_CONTENT_BANNED — the account is under a content ban; ' +
+      'or asInstitution without the institution role',
   })
   async createPost(
     @Body() dto: CreatePostDto,
     @CurrentMcUuid() actorUuid: string,
+    @CurrentUser() principal: AuthPrincipal,
   ): Promise<RookerPostEntity> {
-    return this.rookerService.createPost({
-      ...dto,
-      uuid: actorUuid,
-    }) as unknown as Promise<RookerPostEntity>;
+    // The roles come off the token, never the body. An in-game principal has roles [].
+    return this.rookerService.createPost(
+      { ...dto, uuid: actorUuid },
+      principal.roles ?? [],
+    ) as unknown as Promise<RookerPostEntity>;
   }
 
   @RequireSession()
@@ -354,7 +359,7 @@ export class RookerController {
   @Delete('posts/:id')
   @ApiOperation({
     summary:
-      'Delete a trino (soft: replies stay attached, the author can restore it). Author only — 403 otherwise.',
+      'Delete a trino (soft: replies stay attached, the author can restore it). Author, or staff of the institution that authored it — 403 otherwise.',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: ActorDto })
@@ -364,8 +369,9 @@ export class RookerController {
     @Param('id', ParseIntPipe) id: number,
     @Body() _dto: ActorDto,
     @CurrentMcUuid() actorUuid: string,
+    @CurrentUser() principal: AuthPrincipal,
   ): Promise<RookerDeleteResultEntity> {
-    return this.rookerService.deletePost(id, actorUuid);
+    return this.rookerService.deletePost(id, actorUuid, principal.roles ?? []);
   }
 
   @RequireSession()
@@ -373,7 +379,7 @@ export class RookerController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Undo a delete. Author only — 403 otherwise; no time limit. Answers with the trino.',
+      'Undo a delete. Author, or staff of the institution that authored it — 403 otherwise; no time limit. Answers with the trino.',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: ActorDto })
@@ -383,10 +389,40 @@ export class RookerController {
     @Param('id', ParseIntPipe) id: number,
     @Body() _dto: ActorDto,
     @CurrentMcUuid() actorUuid: string,
+    @CurrentUser() principal: AuthPrincipal,
   ): Promise<RookerPostEntity> {
     return this.rookerService.restorePost(
       id,
       actorUuid,
+      principal.roles ?? [],
+    ) as unknown as Promise<RookerPostEntity>;
+  }
+
+  @RequireSession()
+  @Post('posts/:id/pin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Fijar en el nido / Quitar de lo alto: toggles the pin on an institution trino. ' +
+      'Staff of that institution only — 403 otherwise (including the in-game session).',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ActorDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerPostEntity })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Not an institution trino, or not its staff',
+  })
+  async togglePin(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _dto: ActorDto,
+    @CurrentMcUuid() actorUuid: string,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<RookerPostEntity> {
+    return this.rookerService.togglePin(
+      id,
+      actorUuid,
+      principal.roles ?? [],
     ) as unknown as Promise<RookerPostEntity>;
   }
 

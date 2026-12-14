@@ -25,6 +25,11 @@ import {
   TrendItem,
 } from './types/rooker.types';
 import { baseHandle, handleCandidates } from './handle';
+import {
+  INSTITUTION_UUIDS,
+  institutionOfUuid,
+  institutionsHeldBy,
+} from './institutions';
 
 // Every Rooker notification lands in the generic rotom_notifications table under
 // this single type — the GET filter keys off it exactly.
@@ -168,8 +173,32 @@ export class RookerService {
 
   // ==================== POSTS ====================
 
-  async createPost(dto: CreatePostDto): Promise<PostView> {
+  /**
+   * `dto.uuid` is the session actor (the controller overwrites it). `roles` are the session's
+   * roles: an in-game principal carries none, so it can never publish as an institution.
+   */
+  async createPost(
+    dto: CreatePostDto,
+    roles: readonly string[] = [],
+  ): Promise<PostView> {
     const type: RookerPostType = dto.type ?? 'text';
+
+    // The role check lives HERE, not in the client: the web only hides the control.
+    let authorUuid = dto.uuid;
+    if (dto.asInstitution) {
+      if (!institutionsHeldBy(roles).includes(dto.asInstitution)) {
+        throw new ForbiddenException(
+          'You do not hold the role to publish as this institution',
+        );
+      }
+      authorUuid = INSTITUTION_UUIDS[dto.asInstitution];
+      const account = await this.repo.findProfileByUuid(authorUuid);
+      if (account?.institution !== dto.asInstitution) {
+        throw new ConflictException(
+          `The ${dto.asInstitution} institution account is not seeded yet`,
+        );
+      }
+    }
 
     if (!dto.text && !dto.mediaUrl && !dto.captureId && !dto.replayId) {
       throw new BadRequestException(
@@ -186,7 +215,7 @@ export class RookerService {
     }
 
     const id = await this.repo.createPost({
-      uuid: dto.uuid,
+      uuid: authorUuid,
       text: dto.text ?? null,
       type,
       parentId: dto.parentId ?? null,
@@ -198,10 +227,10 @@ export class RookerService {
     const tags = this.parseHashtags(dto.text);
     if (tags.length > 0) await this.repo.insertHashtags(id, tags);
 
-    if (parent && parent.uuid !== dto.uuid) {
+    if (parent && parent.uuid !== authorUuid) {
       await this.notify(
         parent.uuid,
-        `${await this.mention(dto.uuid)} respondió tu trino`,
+        `${await this.mention(authorUuid)} respondió tu trino`,
         this.excerpt(dto.text) ?? 'Ha respondido a tu trino.',
         `/smartrotom/rooker/trino/${id}`,
       );
@@ -214,13 +243,41 @@ export class RookerService {
     return views[0];
   }
 
+  /**
+   * Fijar en el nido / Quitar de lo alto: toggles `pinned` on a trino authored by an
+   * institution the session holds the role for. 403 for any other trino or any other caller
+   * (a plain player, the in-game principal with no roles).
+   */
+  async togglePin(
+    id: number,
+    uuid: string,
+    roles: readonly string[] = [],
+  ): Promise<PostView> {
+    const post = await this.repo.findPost(id);
+    if (!post) throw new NotFoundException(`Trino ${id} not found`);
+
+    const institution = institutionOfUuid(post.uuid);
+    if (!institution || !institutionsHeldBy(roles).includes(institution)) {
+      throw new ForbiddenException(
+        'Only staff of the institution can pin its trinos',
+      );
+    }
+    if (post.parentId !== null) {
+      throw new BadRequestException('A reply cannot be pinned');
+    }
+
+    await this.repo.setPinned(id, !post.pinned);
+    return this.reload(id, uuid);
+  }
+
   async deletePost(
     id: number,
     uuid: string,
+    roles: readonly string[] = [],
   ): Promise<{ ok: true; id: number }> {
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
-    if (post.uuid !== uuid) {
+    if (!this.canManage(post.uuid, uuid, roles)) {
       throw new ForbiddenException('Only the author can delete this trino');
     }
     await this.repo.softDelete(id);
@@ -228,13 +285,18 @@ export class RookerService {
   }
 
   /**
-   * Undo a delete. Author only, no time limit (OQ9); the web offers it only in the Deshacer
-   * toast. Restoring a trino that is not deleted is a no-op that still answers with the trino.
+   * Undo a delete. Author only (or staff of the institution that authored it), no time limit
+   * (OQ9); the web offers it only in the Deshacer toast. Restoring a trino that is not deleted
+   * is a no-op that still answers with the trino.
    */
-  async restorePost(id: number, uuid: string): Promise<PostView> {
+  async restorePost(
+    id: number,
+    uuid: string,
+    roles: readonly string[] = [],
+  ): Promise<PostView> {
     const post = await this.repo.findPostAny(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
-    if (post.uuid !== uuid) {
+    if (!this.canManage(post.uuid, uuid, roles)) {
       throw new ForbiddenException('Only the author can restore this trino');
     }
     if (post.deletedAt) await this.repo.restore(id);
@@ -413,6 +475,8 @@ export class RookerService {
       bio: profile.bio ?? null,
       link: profile.link ?? null,
       partnerPokemonId: profile.partnerPokemonId ?? null,
+      institution: profile.institution ?? null,
+      isVerified: profile.institution !== null,
       createdAt: profile.createdAt ?? null,
       counts,
       stats,
@@ -561,12 +625,31 @@ export class RookerService {
     return profile ? `@${profile.handle}` : 'Alguien';
   }
 
+  /**
+   * Who may delete or restore a trino: its author or, for a trino an institution account
+   * authored, a session holding that institution's role (owner decision 2026-12-14). Nobody
+   * signs in as an institution, so without the role path its trinos could never be removed.
+   */
+  private canManage(
+    authorUuid: string,
+    actorUuid: string,
+    roles: readonly string[],
+  ): boolean {
+    if (authorUuid === actorUuid) return true;
+    const institution = institutionOfUuid(authorUuid);
+    return (
+      institution !== null && institutionsHeldBy(roles).includes(institution)
+    );
+  }
+
   private async notify(
     userUuid: string,
     title: string,
     body: string,
     link: string,
   ): Promise<void> {
+    // Institution accounts have no reader: nobody signs in as one, so a row for them is never seen.
+    if (institutionOfUuid(userUuid)) return;
     await this.notifications.createNotification({
       userUuid,
       type: NOTIF_TYPE,
