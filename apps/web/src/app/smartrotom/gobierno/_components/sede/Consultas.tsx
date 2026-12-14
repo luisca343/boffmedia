@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
 import { useConsultas, useVoteConsulta } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
+import { useNow } from "../../_hooks/useNow"
 import type { Consulta } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 import { isConsultaOpen, leadingOptions, sharePercent } from "../../_utils/consultas"
@@ -30,14 +31,14 @@ export function Consultas() {
   const params = useSearchParams()
   const { uuid, isLoading: meLoading } = useGobMe()
   const query = useConsultas(uuid)
-  const now = Date.now()
+  const now = useNow(30_000)
 
   const list = useMemo(() => {
     const at = (c: Consulta) => Date.parse(c.expiresAt)
-    const open = (query.data ?? []).filter((c) => isConsultaOpen(c, Date.now())).sort((a, b) => at(a) - at(b))
-    const closed = (query.data ?? []).filter((c) => !isConsultaOpen(c, Date.now())).sort((a, b) => at(b) - at(a))
+    const open = (query.data ?? []).filter((c) => isConsultaOpen(c, now)).sort((a, b) => at(a) - at(b))
+    const closed = (query.data ?? []).filter((c) => !isConsultaOpen(c, now)).sort((a, b) => at(b) - at(a))
     return [...open, ...closed]
-  }, [query.data])
+  }, [query.data, now])
 
   const code = params.get("id")
   const select = (next: string | null) => router.push(next ? `${pathname}?id=${encodeURIComponent(next)}` : pathname, { scroll: false })
@@ -102,18 +103,19 @@ export function Consultas() {
 
 function ConsultaDetail({ consulta: c, onBack }: { consulta: Consulta; onBack: () => void }) {
   const t = useTranslations("boletin.sede.consultas")
+  const tl = useTranslations("boletin.locks")
   const format = useFormatter()
   const shell = useShell()
   const lockText = useLockText()
   const { me } = useGobMe()
   const vote = useVoteConsulta()
-  const now = Date.now()
+  const now = useNow(30_000)
   const status = statusOf(c, now)
   const open = status !== "closed"
   const [picked, setPicked] = useState<number | null>(c.myVote)
   const [error, setError] = useState<string | null>(null)
 
-  const lock = citizenLock(me, { offline: shell.offline, money: true, state: picked != null && picked === c.myVote ? t("sameOption") : null })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineVote") : picked != null && picked === c.myVote ? t("sameOption") : null })
   const why = lockText(lock)
   const off = lock.off || picked == null || vote.isPending
   const myOption = c.options.find((o) => o.index === c.myVote)

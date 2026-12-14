@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { useBoffSession } from "@/services/useBoffSession"
 import { intlLocale } from "@boffmedia/ui/locale"
@@ -20,7 +21,6 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
   const ta = useTranslations("boletin.areas")
   const tr = useTranslations("boletin.ranks")
   const locale = useLocale()
-  const router = useRouter()
   const pathname = usePathname()
   const { session } = useBoffSession()
   const { rank, isAdmin, username } = useGobMe()
@@ -39,7 +39,7 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
 
   return (
     <header className="mast">
-      <svg className="seal" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#1A1814" aria-hidden="true">
+      <svg className="seal" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">
         <circle cx="24" cy="24" r="22.5" strokeWidth="1.5" />
         <circle cx="24" cy="24" r="18" strokeWidth="1" />
         <path d="M13 21 24 13l11 8Z" strokeWidth="1.5" strokeLinejoin="round" />
@@ -52,9 +52,9 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
       {areas.length > 1 ? (
         <nav className="areas" aria-label={t("areaNav")}>
           {areas.map((area) => (
-            <button key={area} type="button" aria-current={area === current ? "page" : undefined} onClick={() => router.push(areaHref(area))}>
+            <Link key={area} href={areaHref(area)} aria-current={area === current ? "page" : undefined}>
               {ta(area)}
-            </button>
+            </Link>
           ))}
         </nav>
       ) : (

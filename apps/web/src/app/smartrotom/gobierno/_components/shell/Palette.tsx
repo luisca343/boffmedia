@@ -24,7 +24,8 @@ const fold = (s: string): string => s.normalize("NFD").replace(/[̀-ͯ]/g, "").t
 
 /**
  * Ctrl K or F10 toggles the palette. ONE window listener, and it ignores auto-repeat and the MCEF
- * double event, so a held key or an echoed one never opens and instantly closes it.
+ * double event, so a held key or an echoed one never opens and instantly closes it. It also stays
+ * quiet while a shell dialog is open: the palette must not stack over a confirmation.
  */
 export function usePaletteHotkey(toggle: () => void): void {
   const toggleRef = useRef(toggle)
@@ -36,6 +37,7 @@ export function usePaletteHotkey(toggle: () => void): void {
       if (!ctrlK && e.key !== "F10") return
       e.preventDefault()
       if (e.repeat || e.timeStamp - last < ECHO_MS) return
+      if (document.querySelector('.gb-app [role="dialog"]:not([data-palette])')) return
       last = e.timeStamp
       toggleRef.current()
     }
@@ -234,7 +236,7 @@ function PaletteBody({ staff, useCaseHits, onClose }: { staff: boolean; useCaseH
 
   return (
     <div className="scrim" style={{ placeItems: "start center", paddingTop: 72 }} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="dlg" role="dialog" aria-modal="true" aria-label={t("ariaLabel")} onKeyDown={onKeyDown}>
+      <div ref={panel} className="dlg" data-palette="" role="dialog" aria-modal="true" aria-label={t("ariaLabel")} onKeyDown={onKeyDown}>
         <div className="dh" style={{ alignItems: "center" }}>
           <Icon name="search" />
           <input

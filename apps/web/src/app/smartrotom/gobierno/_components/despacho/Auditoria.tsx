@@ -6,16 +6,17 @@ import { useFormatter, useTranslations } from "next-intl"
 import { useAuditoria, useAuditoriaCounts, useOficiales } from "../../_hooks/queries"
 import type { AuditEntry } from "../../_types"
 import { GOBIERNO_ROOT, hrefOf } from "../../_utils/boletinNav"
-import { isReserved } from "../../_utils/personRef"
+import { isReserved, nameOf } from "../../_utils/personRef"
 import { Button, Chip, Dot, Empty, LoadError, LoadMore, Skeleton, Tabs, Tag } from "../boletin"
 import { useShell } from "../shell/ShellContext"
+import { useAuditVerb } from "./auditVerb"
 import { DEP_INK } from "./CaseDetail"
 
 type TabId = "registro" | "vivo"
 const TABS: TabId[] = ["registro", "vivo"]
 /** The civic departments the Registro filters by: the app's own slice of the log (`source: gobierno`). */
 const DEPS = ["urbanismo", "seguridad", "hacienda", "justicia", "poblacion", "gobierno"] as const
-const NEUTRAL_INK = "#57523F"
+const NEUTRAL_INK = "var(--m)"
 const PAGE = 30
 const LIVE_PAGE = 100
 const POLL_MS = 5000
@@ -38,6 +39,9 @@ function saveTxt(lines: string[], name: string) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** The actor as the screen prints it, for the .txt export: «Sistema» when there is none, «Reservado» for the masked person. */
+const actorText = (actor: AuditEntry["actor"], system: string, reserved: string) => (!actor ? system : nameOf(actor, reserved))
 
 /** The officer on a row: a link to their dossier, «Reservado» for the masked person, «Sistema» when there is none. */
 function Who({ actor }: { actor: AuditEntry["actor"] }) {
@@ -93,6 +97,8 @@ function RegistroTab() {
   const format = useFormatter()
   const router = useRouter()
   const shell = useShell()
+  const tTop = useTranslations("boletin.despacho.auditoria")
+  const verb = useAuditVerb()
   const [dep, setDep] = useState<string>("todas")
   const [who, setWho] = useState("")
   const [text, setText] = useState("")
@@ -115,7 +121,7 @@ function RegistroTab() {
 
   const exportTxt = () => {
     saveTxt(
-      rows.map((e) => `${when(e.createdAt)} · ${e.actor?.username ?? t("system")} · ${depLabel(e.dep)} · ${e.action} · ${e.target}`),
+      rows.map((e) => `${when(e.createdAt)} · ${actorText(e.actor, t("system"), tTop("reserved"))} · ${depLabel(e.dep)} · ${e.action} · ${e.target}`),
       `auditoria-${new Date().toISOString().slice(0, 10)}.txt`,
     )
     shell.flash(t("exported", { count: rows.length }))
@@ -221,8 +227,8 @@ function RegistroTab() {
                           </span>
                         </td>
                         <td>
-                          <span className="mono" style={{ fontSize: 12.5 }}>
-                            {e.action}
+                          <span className={verb(e.action) === e.action ? "mono" : undefined} style={{ fontSize: 13 }}>
+                            {verb(e.action)}
                           </span>
                         </td>
                         <td style={{ overflowWrap: "anywhere" }}>
@@ -272,6 +278,8 @@ function VivoTab() {
   const format = useFormatter()
   const router = useRouter()
   const shell = useShell()
+  const tTop = useTranslations("boletin.despacho.auditoria")
+  const verb = useAuditVerb()
   const visible = useDocumentVisible()
   const [paused, setPaused] = useState(false)
   const [frozen, setFrozen] = useState<AuditEntry[] | null>(null)
@@ -300,7 +308,7 @@ function VivoTab() {
   }
   const exportTxt = () => {
     saveTxt(
-      rows.map((e) => `${format.dateTime(new Date(e.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })} [${e.source}] ${e.actor?.username ?? t("system")} · ${e.action} · ${e.target}`),
+      rows.map((e) => `${format.dateTime(new Date(e.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })} [${e.source}] ${actorText(e.actor, t("system"), tTop("reserved"))} · ${e.action} · ${e.target}`),
       `actividad-${new Date().toISOString().slice(0, 10)}.txt`,
     )
     shell.flash(t("exported", { count: rows.length }))
@@ -385,8 +393,8 @@ function VivoTab() {
                       <Who actor={e.actor} />
                     </td>
                     <td style={{ overflowWrap: "anywhere" }}>
-                      <span className="mono" style={{ fontSize: 12.5 }}>
-                        {e.action}
+                      <span className={verb(e.action) === e.action ? "mono" : undefined} style={{ fontSize: 13 }}>
+                        {verb(e.action)}
                       </span>{" "}
                       · {e.target}
                       <span className="mut"> · {depLabel(e.dep)}</span>

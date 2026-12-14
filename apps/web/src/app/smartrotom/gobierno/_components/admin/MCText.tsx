@@ -4,7 +4,7 @@
  * allowed to paint with raw hex via inline `style` (SMARTROTOM_V3 hard rule #2) — darkened
  * from the game's bright palette so it stays legible on warm paper.
  */
-const MC_COLORS: Record<string, string> = {
+export const MC_COLORS: Record<string, string> = {
   "0": "#1a1a1a",
   "1": "#1f2f8a",
   "2": "#1f6f1f",
@@ -23,32 +23,18 @@ const MC_COLORS: Record<string, string> = {
   f: "#2a2517",
 }
 
-export const MC_SWATCHES: [string, string][] = [
-  ["0", "Negro"],
-  ["1", "Azul osc."],
-  ["2", "Verde osc."],
-  ["3", "Cian osc."],
-  ["4", "Rojo osc."],
-  ["5", "Púrpura"],
-  ["6", "Dorado"],
-  ["7", "Gris"],
-  ["8", "Gris osc."],
-  ["9", "Azul"],
-  ["a", "Lima"],
-  ["b", "Cian"],
-  ["c", "Rojo"],
-  ["d", "Rosa"],
-  ["e", "Amarillo"],
-  ["f", "Blanco"],
-]
+/** The 16 colour codes in game order. Their names live in i18n (`boletin.admin.megafonia.creator.colorNames`). */
+export const MC_COLOR_CODES = Object.keys(MC_COLORS)
 
-export const MC_STYLE_CODES: [string, string][] = [
-  ["l", "Negrita"],
-  ["o", "Cursiva"],
-  ["n", "Subray."],
-  ["m", "Tachado"],
-  ["r", "Reset"],
-]
+/** The style codes the voice creator offers. Their names live in i18n (`...creator.style`). */
+export const MC_STYLE_CODES = ["l", "o", "n", "m", "r"] as const
+
+/** True when black text reads better than white on this swatch. */
+export function isLightColor(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16)
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  return lum > 0.55
+}
 
 type Segment = {
   text: string
@@ -89,7 +75,10 @@ function parse(format: string): Segment[] {
   return out
 }
 
-export function MCText({ format, fallback = "Vista previa" }: { format: string | undefined; fallback?: string }) {
+/** The game paints these colours on a dark chat strip: the paper table, lifted towards white so it still reads there. */
+const onDarkColor = (color: string) => (color === BASE_COLOR ? "#fff" : `color-mix(in srgb, ${color} 40%, #fff)`)
+
+export function MCText({ format, fallback = "…", onDark = false }: { format: string | undefined; fallback?: string; onDark?: boolean }) {
   if (!format) return <span className="mut">{fallback}</span>
   return (
     <span className="mono">
@@ -97,7 +86,7 @@ export function MCText({ format, fallback = "Vista previa" }: { format: string |
         <span
           key={i}
           style={{
-            color: seg.color,
+            color: onDark ? onDarkColor(seg.color) : seg.color,
             fontWeight: seg.bold ? 700 : 400,
             fontStyle: seg.italic ? "italic" : "normal",
             textDecoration: [seg.underline && "underline", seg.strike && "line-through"].filter(Boolean).join(" ") || "none",

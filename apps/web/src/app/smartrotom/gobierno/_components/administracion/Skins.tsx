@@ -11,7 +11,8 @@ import { useGobMe } from "../../_hooks/useGobMe"
 import type { NpcSkin } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 import { BackButton, Button, DetailPane, Dialog, Empty, LoadError, Skeleton, Split, Tag, TextField, AreaField, Why } from "../boletin"
-import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { citizenLock, useShell } from "../shell/ShellContext"
+import { useAdminLockText } from "../admin/adminApi"
 
 const FLAGS = ["src", "face", "head", "body"] as const
 type Flag = (typeof FLAGS)[number]
@@ -102,7 +103,7 @@ export function Skins() {
 function Editor({ skin, all, onBack, onCreated }: { skin: NpcSkin | null; all: NpcSkin[]; onBack: () => void; onCreated: (name: string) => void }) {
   const t = useTranslations("boletin.admin.skins")
   const shell = useShell()
-  const lockText = useLockText()
+  const lockText = useAdminLockText()
   const qc = useQueryClient()
   const { me } = useGobMe()
   const [name, setName] = useState(skin?.skin ?? "")

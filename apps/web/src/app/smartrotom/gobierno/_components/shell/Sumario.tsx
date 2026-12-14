@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useServicio } from "../../_hooks/queries"
 import { useCases } from "../../_hooks/useCases"
@@ -33,7 +34,6 @@ export function Sumario() {
   const t = useTranslations("boletin.nav")
   const ts = useTranslations("boletin.shell")
   const pathname = usePathname()
-  const router = useRouter()
   const { rank, isAdmin } = useGobMe()
   const { toActCount } = useTramites()
   const { cases } = useCases()
@@ -54,18 +54,11 @@ export function Sumario() {
         const count = item.badge ? counts[item.badge] : 0
         const label = t(item.labelKey)
         return (
-          <button
-            key={item.id}
-            type="button"
-            className="nv"
-            title={label}
-            aria-current={isCurrent(item, pathname) ? "page" : undefined}
-            onClick={() => router.push(hrefOf(item.slug))}
-          >
+          <Link key={item.id} href={hrefOf(item.slug)} className="nv" title={label} aria-current={isCurrent(item, pathname) ? "page" : undefined}>
             <Icon name={item.icon} />
             <span className="lb">{label}</span>
             {count > 0 && <span className="n">{count}</span>}
-          </button>
+          </Link>
         )
       })}
       <div className="foot">

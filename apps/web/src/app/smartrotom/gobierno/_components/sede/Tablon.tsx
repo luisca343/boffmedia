@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAnuncios, useOficiales } from "../../_hooks/queries"
@@ -54,7 +54,13 @@ export function Tablon() {
 
   const id = Number(params.get("id"))
   const select = (next: number | null) => router.push(next ? `${pathname}?id=${next}` : pathname, { scroll: false })
-  const selected = list.find((a) => a.id === id) ?? (params.get("id") ? null : (list[0] ?? null))
+  // With no ?id the open notice is the first of the list, but a filter switch keeps the one already open while it is still listed.
+  const [seen, setSeen] = useState<number | null>(null)
+  const selected = list.find((a) => a.id === id) ?? (params.get("id") ? null : (list.find((a) => a.id === seen) ?? list[0] ?? null))
+  const selectedId = selected?.id ?? null
+  useEffect(() => {
+    if (!params.get("id") && selectedId != null) setSeen(selectedId)
+  }, [params, selectedId])
 
   if (notices.isLoading) return <Skeleton />
   if (notices.isError) return <LoadError onRetry={() => void notices.refetch()} onBack={() => router.push(GOBIERNO_ROOT)} />

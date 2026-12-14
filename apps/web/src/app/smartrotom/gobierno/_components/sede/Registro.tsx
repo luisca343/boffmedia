@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useBuscados, useCenso, useCiudadano, useOficiales, useParcelas } from "../../_hooks/queries"
@@ -22,6 +22,17 @@ function useDebounced(value: string, ms = 250): string {
     return () => clearTimeout(id)
   }, [value, ms])
   return out
+}
+
+/** Up/Down/Home/End walk the person rows, as the other list screens do (their rows are `.line`, not `.row`). */
+function walkRows(e: KeyboardEvent<HTMLDivElement>) {
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return
+  const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button.line"))
+  if (rows.length === 0) return
+  const at = rows.indexOf(document.activeElement as HTMLElement)
+  const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : e.key === "ArrowDown" ? Math.min(rows.length - 1, at + 1) : Math.max(0, at < 0 ? 0 : at - 1)
+  e.preventDefault()
+  rows[to]?.focus()
 }
 
 /**
@@ -111,7 +122,7 @@ export function Registro() {
           />
         ) : (
           <>
-            <div role="group" aria-label={t("title")}>
+            <div role="group" aria-label={t("title")} onKeyDown={walkRows}>
               {items.map((c) => (
                 <PersonRow key={c.uuid} person={c} officer={byUuid.get(c.uuid)} rankText={rankText(byUuid.get(c.uuid))} mine={c.uuid === uuid} current={c.uuid === selectedUuid} onPick={() => select(c.uuid)} />
               ))}

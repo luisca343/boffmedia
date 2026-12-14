@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
@@ -15,10 +15,7 @@ import {
   useCaptureBuscado,
   useCloseExpediente,
   useCloseSubasta,
-  useCreateBuscado,
   useCreateExpediente,
-  useCreateMulta,
-  useNormativa,
   useResolveApelacion,
   useResolveAviso,
   useResolveDenuncia,
@@ -30,17 +27,14 @@ import {
 } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Apelacion, Aviso, Buscado, Case, Ciudadano, Denuncia, Multa, Paged, Subasta } from "../../_types"
-import { PAY_DAYS, casesOfPerson } from "../../_utils/cases"
+import { casesOfPerson } from "../../_utils/cases"
 import { gate, type Lock } from "../../_utils/locks"
 import { townName } from "../../_utils/format"
 import { EXTEND_DAYS, MIN_CANCEL_REASON, auctionRef, endsAtMs, extendedEnd, outcomeOf } from "../../_utils/subastas"
-import { AreaField, Dialog, InfoField, MoneyField, WrittenNoteDialog, PersonField, SegField, SelectField, TextField, type ButtonTone } from "../boletin"
+import { AreaField, Dialog, InfoField, WrittenNoteDialog, PersonField, SegField, SelectField, TextField, type ButtonTone } from "../boletin"
 import { useLockText, useShell } from "../shell/ShellContext"
+import { FineDialog, SEVERITIES, WantedDialog } from "./personDialogs"
 
-/** The Normativa's fine cap and the shortest written reasons the server accepts. Mirrors GOB_RULES. */
-const FINE_MAX = 5000
-const MIN_FINE_REASON = 6
-const MIN_WANTED_OFFENSE = 6
 const MIN_VOID_REASON = 6
 const MIN_NOTE = 6
 const MIN_WITHDRAW_REASON = 6
@@ -60,13 +54,6 @@ export type CaseAction = {
   run: () => void
 }
 
-/** Whole, positive ₽ amount from what the officer typed; null when it is not one. */
-function parseAmount(raw: string): number | null {
-  const clean = raw.replace(/\s/g, "")
-  if (!/^\d+$/.test(clean)) return null
-  return Number(clean)
-}
-
 /**
  * The actions of one case for the signed-in officer, each already gated: no identity, offline
  * (money only), the rank table from `me`, then the record's own state. A locked action is returned
@@ -79,6 +66,7 @@ function parseAmount(raw: string): number | null {
  */
 export function useCaseActions(c: Case, cases: readonly Case[]): { actions: CaseAction[]; note: string | null } {
   const t = useTranslations("boletin.despacho.caso")
+  const td = useTranslations("boletin.despacho.dialogs")
   const tf = useTranslations("boletin.despacho.flash")
   const format = useFormatter()
   const shell = useShell()
@@ -110,6 +98,7 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
 
   if (c.kind === "denuncia") {
     const d = c.raw as Denuncia
+    const who = d.accused ? { uuid: d.accused.uuid, name: d.accused.username } : null
     const noAccused = d.accused ? null : t("locks.noAccused")
     actions.push(make("resolve", t("actions.resolve"), lockFor("resolver"), () => shell.openDialog((close) => <ResolveDenunciaDialog denuncia={d} dismiss={false} onClose={close} />), "pri"))
     if (d.status === "pending") {
@@ -129,8 +118,8 @@ export function useCaseActions(c: Case, cases: readonly Case[]): { actions: Case
         ),
       )
     }
-    actions.push(make("fine", t("actions.fine"), lockFor("multar", { state: noAccused }), () => shell.openDialog((close) => <FineDialog denuncia={d} onClose={close} />)))
-    actions.push(make("wanted", t("actions.wanted"), lockFor("buscar", { state: noAccused }), () => shell.openDialog((close) => <WantedDialog denuncia={d} onClose={close} />)))
+    actions.push(make("fine", t("actions.fine"), lockFor("multar", { state: noAccused }), () => who && shell.openDialog((close) => <FineDialog denuncia={d} subject={who} kicker={td("fine.kicker", { code: d.code })} onClose={close} />)))
+    actions.push(make("wanted", t("actions.wanted"), lockFor("buscar", { state: noAccused }), () => who && shell.openDialog((close) => <WantedDialog denuncia={d} subject={who} kicker={td("wanted.kicker", { code: d.code })} onClose={close} />)))
     actions.push(make("archive", t("actions.archive"), lockFor("archivar"), () => shell.openDialog((close) => <ResolveDenunciaDialog denuncia={d} dismiss onClose={close} />), "qui"))
   } else if (c.kind === "multa") {
     const m = c.raw as Multa
@@ -293,201 +282,6 @@ function ResolveDenunciaDialog({ denuncia, dismiss, onClose }: { denuncia: Denun
           if (fieldError && v.trim().length >= MIN_DECISION) setFieldError(null)
         }}
       />
-    </Dialog>
-  )
-}
-
-/**
- * Fine the accused: amount within the Normativa cap and a written reason, then close the report
- * with «Multa M-NNNN emitida». Two server calls, so once the fine exists a retry only closes the
- * report: it can never issue a second fine.
- */
-function FineDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => void }) {
-  const t = useTranslations("boletin.despacho.dialogs.fine")
-  const ts = useTranslations("boletin.despacho.dialogs")
-  const tf = useTranslations("boletin.despacho.flash")
-  const format = useFormatter()
-  const shell = useShell()
-  const createMulta = useCreateMulta()
-  const resolve = useResolveDenuncia()
-  const accused = denuncia.accused
-  const issued = useRef<{ code: string; amount: number; reason: string } | null>(null)
-  const [amount, setAmount] = useState("1000")
-  const [reason, setReason] = useState("")
-  const [article, setArticle] = useState("")
-  const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({})
-  const [error, setError] = useState<string | null>(null)
-  const normativa = useNormativa()
-  const money = (n: number) => `${format.number(n)} ₽`
-  const articles = (normativa.data?.titles ?? []).flatMap((x) => x.articles)
-  const cited = articles.find((a) => a.number === article)
-
-  const submit = async () => {
-    if (!accused) return
-    setError(null)
-    const value = parseAmount(amount)
-    const next: { amount?: string; reason?: string } = {}
-    if (!issued.current) {
-      if (value == null || value < 1 || value > FINE_MAX) next.amount = t("amountInvalid", { max: FINE_MAX })
-      if (reason.trim().length < MIN_FINE_REASON) next.reason = ts("short", { min: MIN_FINE_REASON })
-    }
-    setErrors(next)
-    if (next.amount || next.reason) return
-
-    if (!issued.current) {
-      try {
-        const created = await createMulta.mutateAsync({ playerUuid: accused.uuid, amount: value, reason: reason.trim(), denunciaId: denuncia.id, ...(article ? { article } : {}) })
-        issued.current = { code: created.code, amount: value as number, reason: reason.trim() }
-      } catch (e) {
-        setError(userMessageFrom(e, t("failed")))
-        return
-      }
-    }
-    const fine = issued.current
-    try {
-      await resolve.mutateAsync({ id: denuncia.id, status: "resolved", resolution: t("resolution", { code: fine.code, reason: fine.reason }) })
-      shell.flash(tf("fined", { fine: fine.code, name: accused.username, amount: money(fine.amount) }))
-      onClose()
-    } catch {
-      setError(t("closeFailed", { code: fine.code }))
-    }
-  }
-
-  return (
-    <Dialog
-      kicker={t("kicker", { code: denuncia.code })}
-      title={t("title", { name: accused?.username ?? "—" })}
-      intro={t("intro", { days: PAY_DAYS })}
-      okLabel={t("ok")}
-      okTone="dan"
-      busy={createMulta.isPending || resolve.isPending}
-      blockError={error}
-      onOk={() => void submit()}
-      onClose={onClose}
-    >
-      <MoneyField
-        label={t("amountLabel")}
-        value={amount}
-        onChange={setAmount}
-        hint={t("amountHint", { max: money(FINE_MAX) })}
-        error={errors.amount}
-        disabled={issued.current != null}
-      />
-      <SelectField
-        label={t("articleLabel")}
-        value={article}
-        onChange={setArticle}
-        disabled={issued.current != null || articles.length === 0}
-        hint={normativa.isError ? t("articleFailed") : cited?.sanction ? t("articleSanction", { sanction: cited.sanction }) : t("articleHint")}
-        options={[{ value: "", label: t("articleNone") }, ...articles.map((a) => ({ value: a.number, label: t("articleOption", { number: a.number, name: a.name }) }))]}
-      />
-      <TextField
-        label={t("reasonLabel")}
-        value={reason}
-        onChange={setReason}
-        maxLength={255}
-        error={errors.reason}
-        disabled={issued.current != null}
-      />
-    </Dialog>
-  )
-}
-
-const SEVERITIES = ["low", "medium", "high", "critical"] as const
-
-/**
- * Publish a wanted order for the accused. The reward is checked against what the Treasury holds
- * (shown beside the field) but not moved: it leaves the Treasury only when a capture is confirmed.
- * Then the report closes as «Escalada a busca y captura (B-…)»; a retry after a failure on that
- * second call never publishes a second order.
- */
-function WantedDialog({ denuncia, onClose }: { denuncia: Denuncia; onClose: () => void }) {
-  const t = useTranslations("boletin.despacho.dialogs.wanted")
-  const ts = useTranslations("boletin.despacho.dialogs")
-  const tc = useTranslations("boletin.despacho.caso")
-  const tf = useTranslations("boletin.despacho.flash")
-  const format = useFormatter()
-  const shell = useShell()
-  const createBuscado = useCreateBuscado()
-  const resolve = useResolveDenuncia()
-  const treasury = useTesoreria()
-  const accused = denuncia.accused
-  const published = useRef<string | null>(null)
-  const [severity, setSeverity] = useState<string>("medium")
-  const [bounty, setBounty] = useState("2000")
-  const [offense, setOffense] = useState("")
-  const [seen, setSeen] = useState(denuncia.town ? denuncia.town.replace(/_/g, " ") : "")
-  const [errors, setErrors] = useState<{ bounty?: string; offense?: string }>({})
-  const [error, setError] = useState<string | null>(null)
-  const money = (n: number) => `${format.number(n)} ₽`
-  const balance = treasury.data?.balance
-
-  const submit = async () => {
-    if (!accused) return
-    setError(null)
-    const value = parseAmount(bounty)
-    const next: { bounty?: string; offense?: string } = {}
-    if (!published.current) {
-      if (value == null) next.bounty = t("bountyInvalid")
-      else if (balance != null && value > balance) next.bounty = t("bountyOver", { balance: money(balance) })
-      if (offense.trim().length < MIN_WANTED_OFFENSE) next.offense = ts("short", { min: MIN_WANTED_OFFENSE })
-    }
-    setErrors(next)
-    if (next.bounty || next.offense) return
-
-    if (!published.current) {
-      try {
-        const created = await createBuscado.mutateAsync({
-          playerUuid: accused.uuid,
-          severity,
-          bounty: value,
-          offense: offense.trim(),
-          ...(seen.trim() && { lastSeen: seen.trim() }),
-        })
-        published.current = created.code
-      } catch (e) {
-        setError(userMessageFrom(e, t("failed")))
-        return
-      }
-    }
-    const code = published.current
-    try {
-      await resolve.mutateAsync({ id: denuncia.id, status: "resolved", resolution: t("resolution", { code }) })
-      shell.flash(tf("wanted", { code, name: accused.username }))
-      onClose()
-    } catch {
-      setError(t("closeFailed", { code }))
-    }
-  }
-
-  return (
-    <Dialog
-      kicker={t("kicker", { code: denuncia.code })}
-      title={t("title", { name: accused?.username ?? "—" })}
-      intro={t("intro")}
-      okLabel={t("ok")}
-      okTone="dan"
-      busy={createBuscado.isPending || resolve.isPending}
-      blockError={error}
-      onOk={() => void submit()}
-      onClose={onClose}
-    >
-      <SegField
-        label={t("severityLabel")}
-        value={severity}
-        onChange={setSeverity}
-        options={SEVERITIES.map((s) => ({ value: s, label: tc(`severity.${s}`) }))}
-      />
-      <MoneyField
-        label={t("bountyLabel")}
-        value={bounty}
-        onChange={setBounty}
-        hint={balance != null ? t("bountyHint", { balance: money(balance) }) : undefined}
-        error={errors.bounty}
-        disabled={published.current != null}
-      />
-      <TextField label={t("offenseLabel")} value={offense} onChange={setOffense} maxLength={255} error={errors.offense} disabled={published.current != null} />
-      <TextField label={t("seenLabel")} value={seen} onChange={setSeen} maxLength={128} placeholder={t("seenPlaceholder")} disabled={published.current != null} />
     </Dialog>
   )
 }

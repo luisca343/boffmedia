@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useParcela, useParcelas, useZonas } from "../../_hooks/queries"
@@ -13,6 +14,7 @@ import { Button, ChipGroup, Empty, Head, LoadError, Section, Skeleton, Tag, Why 
 import { MapaCanvas } from "../mapa/MapaCanvas"
 import { useGobRegions } from "../mapa/useGobRegions"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { LinkButton } from "./LinkButton"
 import { ReportDialog } from "./ReportDialog"
 
 const ALL = "todos"
@@ -22,6 +24,10 @@ const ALL = "todos"
  * the plot picked: its state, owner, zone rule, how it was acquired, its live auction or the reason it
  * was seized, and «Denunciar algo aquí» with the town and number already filled in. The reader's own
  * plot is picked when they arrive without one; `?id=<regionId>` picks any (a notice links to it).
+ *
+ * In the game window (the short container) the map takes the full width and the plot ficha slides over
+ * from the right: it opens when a plot is picked and closes back to the map with its button or Esc, and
+ * focus returns to the plot. Elsewhere the ficha stays beside the map.
  */
 export function Mapa() {
   const t = useTranslations("boletin.sede.mapa")
@@ -33,6 +39,10 @@ export function Mapa() {
   const zonas = useZonas()
   const regions = useGobRegions()
   const [town, setTown] = useState(ALL)
+  const [panelOpen, setPanelOpen] = useState(() => Boolean(params.get("id")))
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const focusPanel = useRef(false)
 
   const items = useMemo(() => plots.data?.items ?? [], [plots.data])
   const idParam = params.get("id")
@@ -43,7 +53,35 @@ export function Mapa() {
   const shown = shownTown === ALL ? items : items.filter((p) => p.town === shownTown)
   const towns = townsOf(items)
 
-  const select = (p: Parcela) => router.push(`${pathname}?id=${encodeURIComponent(p.regionId)}`, { scroll: false })
+  const select = (p: Parcela) => {
+    focusPanel.current = true
+    setPanelOpen(true)
+    router.push(`${pathname}?id=${encodeURIComponent(p.regionId)}`, { scroll: false })
+  }
+
+  // A link that arrives with a plot (a notice, the Registro) shows its ficha.
+  useEffect(() => {
+    if (idParam) setPanelOpen(true)
+  }, [idParam])
+
+  // The close button only has a box where the ficha slides over, so a box tells us which layout we are in.
+  const slideOver = () => closeRef.current !== null && closeRef.current.offsetParent !== null
+  useEffect(() => {
+    if (focusPanel.current && panelOpen && slideOver()) closeRef.current?.focus()
+    focusPanel.current = false
+  }, [panelOpen, selected?.regionId])
+
+  const closePanel = () => {
+    const id = selected?.regionId
+    setPanelOpen(false)
+    if (id) wrapRef.current?.querySelector<SVGGElement>(`[data-plot-id="${CSS.escape(id)}"]`)?.focus()
+  }
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape" && panelOpen && slideOver()) {
+      e.stopPropagation()
+      closePanel()
+    }
+  }
 
   if (plots.isLoading || zonas.isLoading || regions.isLoading) return <Skeleton />
   if (plots.isError || zonas.isError) {
@@ -67,7 +105,7 @@ export function Mapa() {
         )}
       </header>
       <div className="page scroll" style={{ paddingTop: 0 }}>
-        <div className="in grid items-start gap-6 grid-cols-[minmax(0,1fr)_340px] gbq-phone:grid-cols-1">
+        <div ref={wrapRef} onKeyDown={onKeyDown} className="in relative grid items-start gap-6 grid-cols-[minmax(0,1fr)_340px] gbq-short:grid-cols-1 gbq-phone:grid-cols-1">
           <div className="min-w-0">
             <div className="relative h-[540px] border border-[var(--i)] gbq-short:h-[320px]" role="group" aria-label={t("mapLabel")}>
               {regions.isError ? (
@@ -78,7 +116,15 @@ export function Mapa() {
             </div>
             <Legend />
           </div>
-          <aside className="min-w-0 border border-[var(--i)] bg-[var(--p)] p-[18px]" aria-label={t("panelLabel")}>
+          <aside
+            className={`min-w-0 border border-[var(--i)] bg-[var(--p)] p-[18px] gbq-short:absolute gbq-short:inset-y-0 gbq-short:right-0 gbq-short:z-10 gbq-short:w-[340px] gbq-short:max-w-full gbq-short:overflow-y-auto gbq-short:border-2 gbq-short:p-3.5 gbq-short:shadow-[-5px_0_0_rgba(26,24,20,.12)] gbq-short:transition-[transform,visibility] gbq-short:motion-reduce:transition-none ${panelOpen ? "" : "gbq-short:invisible gbq-short:translate-x-full"}`}
+            aria-label={t("panelLabel")}
+          >
+            <div className="mb-2 hidden justify-end gbq-short:flex">
+              <button ref={closeRef} type="button" className="btn sm" onClick={closePanel}>
+                {t("closeFicha")}
+              </button>
+            </div>
             {selected ? (
               <PlotPanel key={selected.regionId} plot={selected} mine={Boolean(uuid) && selected.owner?.uuid === uuid} />
             ) : idParam ? (
@@ -171,9 +217,9 @@ function PlotPanel({ plot, mine }: { plot: Parcela; mine: boolean }) {
           <div className="who" style={{ marginTop: 8 }}>
             <Head name={p.owner.username} size={40} />
             <span>
-              <button type="button" className="nm plink" onClick={() => router.push(`${hrefOf("registro")}?id=${encodeURIComponent(p.owner?.uuid ?? "")}`)}>
+              <Link className="nm plink text-[var(--i)]" href={`${hrefOf("registro")}?id=${encodeURIComponent(p.owner.uuid ?? "")}`}>
                 {p.owner.username}
-              </button>
+              </Link>
               {mine && (
                 <>
                   <br />
@@ -210,6 +256,9 @@ function PlotPanel({ plot, mine }: { plot: Parcela; mine: boolean }) {
             {p.acquisition}
             {p.acquiredAt && <span className="mut"> · {format.dateTime(new Date(p.acquiredAt), { day: "numeric", month: "short", year: "numeric" })}</span>}
           </div>
+          <p className="mut" style={{ marginTop: 4 }}>
+            {t("acquisitionOnce")}
+          </p>
         </Section>
       )}
 
@@ -217,9 +266,9 @@ function PlotPanel({ plot, mine }: { plot: Parcela; mine: boolean }) {
         <Callout kicker={t("auctionKick")}>
           <p>{p.liveAuctionCode ? t("auctionText", { code: p.liveAuctionCode }) : t("auctionTextBare")}</p>
           {p.liveAuctionId != null && (
-            <Button tone="civ" size="sm" icon="subastas" className="mt-2" onClick={() => router.push(`${hrefOf("subastas")}?id=${p.liveAuctionId}`)}>
+            <LinkButton tone="civ" size="sm" icon="subastas" className="mt-2" href={`${hrefOf("subastas")}?id=${p.liveAuctionId}`}>
               {t("goAuction")}
-            </Button>
+            </LinkButton>
           )}
         </Callout>
       )}

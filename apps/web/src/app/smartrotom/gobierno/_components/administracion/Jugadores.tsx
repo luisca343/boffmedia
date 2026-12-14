@@ -12,7 +12,7 @@ import { RANK_KEY, townName } from "../../_utils/format"
 import { gate } from "../../_utils/locks"
 import { BackButton, Button, ChipGroup, DetailPane, Dialog, Empty, Facts, Head, LoadError, SegField, Skeleton, Split, Tabs, Tag, TextField, AreaField, SelectField, Why } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
-import { useAdminAddApp, useAdminApps, useAdminPlayerApps, useAdminRemoveApp, useAdminTeleport, useAdminUsers, useSendNotification, type SmartRotomUser } from "../admin/adminApi"
+import { adminOfflineLock, useAdminLockText, useAdminAddApp, useAdminApps, useAdminPlayerApps, useAdminRemoveApp, useAdminTeleport, useAdminUsers, useSendNotification, type SmartRotomUser } from "../admin/adminApi"
 
 type TabId = "roles" | "apps" | "avisar" | "trasladar"
 const TABS: TabId[] = ["roles", "apps", "avisar", "trasladar"]
@@ -99,7 +99,8 @@ export function Jugadores() {
                   <span className="gb-b">{u.username}</span>
                   <br />
                   <span className="mut" style={{ fontSize: 12.5 }}>
-                    {cargoOf.get(u.uuid) ? t("cargoSet") : u.world ? t("inWorld", { world: u.world }) : t("offlineState")}
+                    {cargoOf.get(u.uuid) ? `${t("cargoSet")} · ` : ""}
+                    <span className="mono">{u.uuid.slice(0, 8)}</span>
                   </span>
                 </span>
                 <Tag tone={u.world ? "ok" : "neu"}>{u.world ? t("online") : t("offline")}</Tag>
@@ -145,7 +146,7 @@ function Detail({
   const last = user.lastCharge ? format.dateTime(new Date(user.lastCharge), { dateStyle: "medium", timeStyle: "short" }) : "—"
   return (
     <main className="det">
-      <div style={{ padding: "18px 40px 0", flex: "none" }}>
+      <div className="adm-jhead">
         <BackButton onClick={onBack} label={t("back")} />
         <div className="hstack" style={{ gap: 16, alignItems: "center" }}>
           <Head name={user.username} size={64} />
@@ -153,8 +154,13 @@ function Detail({
             <h2 className="h2">{user.username}</h2>
             <div className="hstack" style={{ gap: 8, marginTop: 6 }}>
               <Tag tone={user.world ? "ok" : "neu"}>{user.world ? t("online") : t("offline")}</Tag>
-              <span className="mut" style={{ fontSize: 14 }}>
-                {user.world ? t("inWorld", { world: user.world }) : t("offlineState")}
+              {user.world && (
+                <span className="mut" style={{ fontSize: 14 }}>
+                  {t("inWorld", { world: user.world })}
+                </span>
+              )}
+              <span className="mono mut ell" style={{ fontSize: 12 }}>
+                {t("uuid", { uuid: user.uuid })}
               </span>
             </div>
           </div>
@@ -172,9 +178,6 @@ function Detail({
             ]}
           />
         </div>
-        <p className="mono mut" style={{ fontSize: 12, marginTop: 8 }}>
-          {t("uuid", { uuid: user.uuid })}
-        </p>
       </div>
       <div style={{ marginTop: 14 }}>
         <Tabs label={t("tabsLabel")} idBase="gb-jug" items={TABS.map((x) => ({ id: x, label: t(`tabs.${x}`) }))} value={tab} onChange={(next) => onTab(next as TabId)} />
@@ -261,12 +264,11 @@ function AppsTab({ user }: { user: SmartRotomUser }) {
   const t = useTranslations("boletin.admin.jugadores.apps")
   const shell = useShell()
   const lockText = useLockText()
-  const { me } = useGobMe()
   const all = useAdminApps()
   const mine = useAdminPlayerApps(user.uuid)
   const add = useAdminAddApp()
   const remove = useAdminRemoveApp()
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = adminOfflineLock(shell.offline)
   const why = lockText(lock)
 
   if (all.isLoading || mine.isLoading) return <Skeleton />
@@ -297,7 +299,7 @@ function AppsTab({ user }: { user: SmartRotomUser }) {
               type="button"
               className="sw"
               aria-pressed={on}
-              aria-label={on ? t("removeLabel", { app: a.name }) : t("addLabel", { app: a.name })}
+              aria-label={a.name}
               disabled={lock.off || add.isPending || remove.isPending}
               onClick={() => (on ? remove.mutate({ uuid: user.uuid, id: a.id }) : add.mutate({ uuid: user.uuid, id: a.id }))}
             />
@@ -314,15 +316,15 @@ function AppsTab({ user }: { user: SmartRotomUser }) {
 function AvisarTab({ user }: { user: SmartRotomUser }) {
   const t = useTranslations("boletin.admin.jugadores.avisar")
   const shell = useShell()
-  const lockText = useLockText()
-  const { me } = useGobMe()
+  const lockText = useAdminLockText()
   const send = useSendNotification()
   const [from, setFrom] = useState<string>("system")
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [link, setLink] = useState("")
+  const t2 = useTranslations("boletin.admin.jugadores.avisar.preview")
   const [errors, setErrors] = useState<{ title?: string; body?: string }>({})
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = adminOfflineLock(shell.offline)
   const why = lockText(lock)
 
   const submit = () => {
@@ -341,17 +343,40 @@ function AvisarTab({ user }: { user: SmartRotomUser }) {
     )
   }
 
+  const appName = t(`froms.${from}`)
+
   return (
-    <div className="vstack" style={{ gap: 14, maxWidth: 560 }}>
-      <SelectField label={t("from")} value={from} onChange={setFrom} options={NOTIF_FROM.map((f) => ({ value: f, label: t(`froms.${f}`) }))} />
-      <TextField label={t("titleLabel")} value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} maxLength={120} error={errors.title} />
-      <AreaField label={t("body")} value={body} onChange={setBody} placeholder={t("bodyPlaceholder")} error={errors.body} />
-      <TextField label={t("link")} value={link} onChange={setLink} placeholder={t("linkPlaceholder")} hint={t("linkHint")} />
-      <div className="hstack" style={{ flexWrap: "wrap" }}>
-        <Button tone="pri" icon="bell" disabled={lock.off} loading={send.isPending} onClick={submit}>
-          {t("send", { name: user.username })}
-        </Button>
-        {why && <Why>{why}</Why>}
+    <div className="cols c2" style={{ gap: 28, alignItems: "start" }}>
+      <div className="vstack" style={{ gap: 14 }}>
+        <SelectField label={t("from")} value={from} onChange={setFrom} options={NOTIF_FROM.map((f) => ({ value: f, label: t(`froms.${f}`) }))} />
+        <TextField label={t("titleLabel")} value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} maxLength={120} error={errors.title} />
+        <AreaField label={t("body")} value={body} onChange={setBody} placeholder={t("bodyPlaceholder")} error={errors.body} />
+        <TextField label={t("link")} value={link} onChange={setLink} placeholder={t("linkPlaceholder")} hint={t("linkHint")} />
+      </div>
+      <div className="vstack" style={{ gap: 10 }}>
+        <span className="lbl">{t2("label", { name: user.username })}</span>
+        <div className="adm-notif" role="group" aria-label={t2("label", { name: user.username })}>
+          <span className="adm-tile" aria-hidden="true">
+            {appName.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="gb-grow">
+            <span className="kick">
+              {appName} · {t2("now")}
+            </span>
+            <div className="gb-b" style={{ marginTop: 3, fontSize: 15 }}>
+              {title.trim() || <span className="mut">{t("titlePlaceholder")}</span>}
+            </div>
+            <div className="hint" style={{ marginTop: 2, color: "var(--i)" }}>
+              {body.trim() || t("bodyPlaceholder")}
+            </div>
+          </div>
+        </div>
+        <div className="hstack" style={{ flexWrap: "wrap", marginTop: 6 }}>
+          <Button tone="pri" icon="bell" disabled={lock.off} loading={send.isPending} onClick={submit}>
+            {t("send", { name: user.username })}
+          </Button>
+          {why && <Why>{why}</Why>}
+        </div>
       </div>
     </div>
   )
@@ -363,7 +388,7 @@ function AvisarTab({ user }: { user: SmartRotomUser }) {
 function TrasladarTab({ user }: { user: SmartRotomUser }) {
   const t = useTranslations("boletin.admin.jugadores.trasladar")
   const shell = useShell()
-  const lockText = useLockText()
+  const lockText = useAdminLockText()
   const { me } = useGobMe()
   const stops = useStops()
   const [stop, setStop] = useState("")

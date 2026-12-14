@@ -137,6 +137,7 @@ export function SeBusca() {
 /** One order: the big poster, what to do when you see them, the facts and the citizen's own avisos. The bar holds the one action. */
 function SeBuscaDetail({ order: b, onBack }: { order: Buscado; onBack: () => void }) {
   const t = useTranslations("boletin.sede.sebusca")
+  const tl = useTranslations("boletin.locks")
   const tc = useTranslations("boletin.despacho.caso")
   const tst = useTranslations("boletin.status")
   const format = useFormatter()
@@ -153,7 +154,7 @@ function SeBuscaDetail({ order: b, onBack }: { order: Buscado; onBack: () => voi
 
   // The person an order names cannot report themselves; a closed order takes no sightings.
   const state = !isActive ? t("locks.closed") : uuid && b.player.uuid === uuid ? t("locks.own") : null
-  const lock = citizenLock(me, { offline: shell.offline, money: true, state })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineAviso") : state })
   const why = lockText(lock)
   const open = () =>
     shell.openDialog((close) => (
@@ -191,12 +192,9 @@ function SeBuscaDetail({ order: b, onBack }: { order: Buscado; onBack: () => voi
         </div>
         <div className="min-w-[240px] flex-1">
           <Stamp tone={STATUS_TONE[b.status]}>{tst(b.status)}</Stamp>
-          <div className="kick" style={{ color: "#2B5599", fontWeight: 600, marginTop: 6 }}>
+          <div className="kick" style={{ color: "var(--dep-seguridad)", fontWeight: 600, marginTop: 6 }}>
             {b.code} · {t("kind")}
           </div>
-          <p className="lead" style={{ marginTop: 8 }}>
-            {b.offense}
-          </p>
           {isActive ? (
             <div className="mt-3.5 max-w-[68ch] border border-[var(--i)] bg-[var(--g)] px-3.5 py-3">
               <div className="kick mb-1">{t("ifSeen")}</div>
@@ -217,7 +215,6 @@ function SeBuscaDetail({ order: b, onBack }: { order: Buscado; onBack: () => voi
           items={[
             { label: t("facts.severity"), value: tc(`severity.${b.severity}`) },
             { label: t("facts.lastSeen"), value: b.lastSeen || t("facts.lastSeenNone") },
-            { label: t("facts.issued"), value: day(b.createdAt) },
             { label: t("facts.notices"), value: String(b.noticeCount) },
           ]}
         />

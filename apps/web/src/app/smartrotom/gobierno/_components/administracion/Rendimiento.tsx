@@ -8,13 +8,19 @@ import { LoadError, Skeleton, Stamp, type Tone } from "../boletin"
 const POLL_MS = 4000
 const SAMPLES_MAX = 30
 
-type Band = { tone: Tone; key: "optimo" | "regular" | "critico"; color: string }
+/** `bar` is the kit class that carries the band by pattern (solid ink, hatched, solid red), so colour is never the only cue. */
+type Band = { tone: Tone; key: "optimo" | "regular" | "critico"; bar: "adm-bar-ok" | "adm-bar-warn" | "adm-bar-bad" }
+const BANDS: Band[] = [
+  { tone: "ok", key: "optimo", bar: "adm-bar-ok" },
+  { tone: "pend", key: "regular", bar: "adm-bar-warn" },
+  { tone: "bad", key: "critico", bar: "adm-bar-bad" },
+]
 
 /** Below 10 TPS the server is struggling, below 18 it is slipping, otherwise it holds 20. */
 function bandOf(tps: number): Band {
-  if (tps < 10) return { tone: "bad", key: "critico", color: "var(--bad)" }
-  if (tps < 18) return { tone: "pend", key: "regular", color: "var(--pend)" }
-  return { tone: "ok", key: "optimo", color: "var(--ok)" }
+  if (tps < 10) return BANDS[2]
+  if (tps < 18) return BANDS[1]
+  return BANDS[0]
 }
 
 /**
@@ -85,7 +91,7 @@ export function Rendimiento() {
             <span className="kick">{t("tps")}</span>
             <div className="num">{tpsOk ? tps.toFixed(2) : "—"}</div>
             <div className="meter" style={{ marginTop: 8 }} role="img" aria-label={t("tpsMeter", { tps: tpsOk ? tps.toFixed(1) : "—" })}>
-              <span style={{ width: `${tpsOk ? Math.min(100, Math.max(0, (tps / 20) * 100)) : 0}%`, background: band.color }} />
+              <span className={band.bar} style={{ width: `${tpsOk ? Math.min(100, Math.max(0, (tps / 20) * 100)) : 0}%` }} />
             </div>
             <div className="d">{t("tpsNote")}</div>
           </div>
@@ -93,7 +99,7 @@ export function Rendimiento() {
             <span className="kick">{t("memory")}</span>
             <div className="num">{Number.isFinite(memory) ? `${memory.toFixed(1)}%` : "—"}</div>
             <div className="meter" style={{ marginTop: 8 }} role="img" aria-label={t("memoryMeter", { pct: Number.isFinite(memory) ? memory.toFixed(0) : "—" })}>
-              <span style={{ width: `${Number.isFinite(memory) ? Math.min(100, Math.max(0, memory)) : 0}%`, background: memory > 85 ? "var(--bad)" : "var(--i)" }} />
+              <span className={memory > 85 ? "adm-bar-bad" : "adm-bar-ok"} style={{ width: `${Number.isFinite(memory) ? Math.min(100, Math.max(0, memory)) : 0}%` }} />
             </div>
             <div className="d">{t("memoryNote")}</div>
           </div>
@@ -116,14 +122,22 @@ export function Rendimiento() {
           <p className="hint" style={{ marginTop: 4 }}>
             {t("seriesNote", { seconds: POLL_MS / 1000 })}
           </p>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 130, marginTop: 12, borderBottom: "1px solid var(--i)" }} role="img" aria-label={t("seriesLabel", { count: samples.length })}>
+          <div className="adm-chart" role="img" aria-label={t("seriesLabel", { count: samples.length })}>
             {samples.map((v, i) => (
-              <div key={i} title={v.toFixed(1)} style={{ flex: 1, minHeight: 2, height: `${(v / maxSample) * 100}%`, background: bandOf(v).color }} />
+              <span key={i} className={bandOf(v).bar} title={v.toFixed(1)} style={{ height: `${(v / maxSample) * 100}%` }} />
             ))}
           </div>
           <div className="hstack mono mut" style={{ justifyContent: "space-between", fontSize: 12, marginTop: 6 }}>
             <span>{t("seriesMax")}</span>
             <span>{t("seriesNow", { tps: tpsOk ? tps.toFixed(1) : "—" })}</span>
+          </div>
+          <div className="adm-legend" style={{ marginTop: 10 }}>
+            {BANDS.map((b) => (
+              <span key={b.key} className="hint">
+                <span className={`adm-key ${b.bar}`} aria-hidden="true" />
+                {t(`legend.${b.key}`)}
+              </span>
+            ))}
           </div>
         </section>
       </div>

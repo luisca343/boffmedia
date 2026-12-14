@@ -31,13 +31,14 @@ export function ObraVoteDialog({
   onRefused: (why: string) => void
 }) {
   const t = useTranslations("boletin.sede.eventos.vote")
+  const tl = useTranslations("boletin.locks")
   const lockText = useLockText()
   const shell = useShell()
   const { me } = useGobMe()
   const vote = useVoteObra()
   const [scores, setScores] = useState({ diseno: 5, ambicion: 5, fidelidad: 5 })
   const [blockError, setBlockError] = useState<string | null>(null)
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineVote") : null })
 
   const submit = async () => {
     setBlockError(null)

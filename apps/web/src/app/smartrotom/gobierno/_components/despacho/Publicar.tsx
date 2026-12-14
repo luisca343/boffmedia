@@ -68,7 +68,7 @@ const DEFAULT_WEIGHTS: EventoWeights = { tamano: 30, ivs: 30, shiny: 15, nivel: 
 /**
  * Despacho › Publicar: the editing side of the Sede. Four tabs (`?tab=`): the Tablón notices, the
  * events, the consultas and the Normativa. Everything here is the Alcalde's: below that rank the page stays readable, every control
- * is disabled and ONE line at the top says why (the server's own sentence), not one per button.
+ * is disabled and the server's own sentence sits once beside the tab's primary button, which the tab's other disabled controls point at.
  * Every action confirms with a flash line; there is no undo, so withdrawing and closing ask first.
  */
 export function Publicar() {
@@ -98,13 +98,32 @@ export function Publicar() {
   )
 }
 
-/** The page-wide lock of a tab: no identity, offline, or below Alcalde. Its reason is printed once, at the top. */
+/** The page-wide lock of a tab: no identity, offline, or below Alcalde. Its reason is printed once, beside the tab's primary button. */
 function usePageLock(key: "publicar" | "evento" | "consulta" | "normativa"): { lock: Lock; why: string | null } {
   const { me } = useGobMe()
   const shell = useShell()
   const lockText = useLockText()
   const lock = gate(me, key, { offline: shell.offline, money: true })
   return { lock, why: lockText(lock) }
+}
+
+/**
+ * The strip every list tab opens with: its kicker and the one primary action. When the tab is locked
+ * the reason sits right under that button (once); the other disabled controls of the tab point at it
+ * with `aria-describedby`.
+ */
+function TabStrip({ kicker, label, icon, tone, lock, why, whyId, onClick }: { kicker: string; label: string; icon: "plus"; tone?: "pri"; lock: Lock; why: string | null; whyId: string; onClick: () => void }) {
+  return (
+    <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
+      <span className="kick gb-grow">{kicker}</span>
+      <span className="inline-flex flex-col items-end gap-1">
+        <Button tone={tone} size="sm" icon={icon} disabled={lock.off} aria-describedby={why ? whyId : undefined} onClick={onClick}>
+          {label}
+        </Button>
+        {why && <Why id={whyId}>{why}</Why>}
+      </span>
+    </div>
+  )
 }
 
 // ─── Shared dialogs ───────────────────────────────────────────────────────────
@@ -211,13 +230,7 @@ function TablonTab() {
   return (
     <div className="page scroll">
       <div className="in">
-        {why && <Why>{why}</Why>}
-        <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
-          <span className="kick gb-grow">{t("kicker")}</span>
-          <Button tone="pri" size="sm" icon="plus" disabled={lock.off} onClick={() => compose()}>
-            {t("new")}
-          </Button>
-        </div>
+        <TabStrip kicker={t("kicker")} label={t("new")} icon="plus" tone="pri" lock={lock} why={why} whyId="gb-publicar-why-tablon" onClick={() => compose()} />
         {notices.isError ? (
           <LoadError onRetry={() => void notices.refetch()} />
         ) : notices.isLoading ? (
@@ -241,13 +254,13 @@ function TablonTab() {
                 {a.standfirst}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" icon={a.pinned ? "unpin" : "pin"} disabled={lock.off || update.isPending} onClick={() => void pin(a)}>
+                <Button size="sm" icon={a.pinned ? "unpin" : "pin"} disabled={lock.off || update.isPending} aria-describedby={why ? "gb-publicar-why-tablon" : undefined} onClick={() => void pin(a)}>
                   {a.pinned ? t("unpin") : t("pin")}
                 </Button>
-                <Button size="sm" icon="edit" disabled={lock.off} onClick={() => compose(a)}>
+                <Button size="sm" icon="edit" disabled={lock.off} aria-describedby={why ? "gb-publicar-why-tablon" : undefined} onClick={() => compose(a)}>
                   {t("edit")}
                 </Button>
-                <Button size="sm" tone="dan" icon="trash" disabled={lock.off} onClick={() => withdraw(a)}>
+                <Button size="sm" tone="dan" icon="trash" disabled={lock.off} aria-describedby={why ? "gb-publicar-why-tablon" : undefined} onClick={() => withdraw(a)}>
                   {t("withdraw.cta")}
                 </Button>
               </div>
@@ -358,15 +371,13 @@ function EventosTab() {
         <>
           <div className="hstack">
             <span className="kick gb-grow">{t("title")}</span>
-            <Button size="sm" icon="plus" disabled={lock.off} onClick={create}>
-              {t("new")}
-            </Button>
+            <span className="inline-flex flex-col items-end gap-1">
+              <Button size="sm" icon="plus" disabled={lock.off} aria-describedby={why ? "gb-publicar-why-evento" : undefined} onClick={create}>
+                {t("new")}
+              </Button>
+              {why && <Why id="gb-publicar-why-evento">{why}</Why>}
+            </span>
           </div>
-          {why && (
-            <div style={{ marginTop: 8 }}>
-              <Why>{why}</Why>
-            </div>
-          )}
         </>
       }
       list={
@@ -798,13 +809,7 @@ function ConsultasTab() {
   return (
     <div className="page scroll">
       <div className="in">
-        {why && <Why>{why}</Why>}
-        <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
-          <span className="kick gb-grow">{t("kicker")}</span>
-          <Button tone="pri" size="sm" icon="plus" disabled={lock.off} onClick={compose}>
-            {t("new")}
-          </Button>
-        </div>
+        <TabStrip kicker={t("kicker")} label={t("new")} icon="plus" tone="pri" lock={lock} why={why} whyId="gb-publicar-why-consulta" onClick={compose} />
         {consultas.isError ? (
           <LoadError onRetry={() => void consultas.refetch()} />
         ) : consultas.isLoading ? (
@@ -851,7 +856,7 @@ function ConsultasTab() {
                   <span className="mut text-[13.5px]">{t("participation", { count: total })}</span>
                   {!open && leaders.length > 0 && <span className="gb-b right text-[14px]">{t("winner", { option: leaders.map((i) => c.options[i]?.label).join(" · ") })}</span>}
                   {open && (
-                    <Button size="sm" className="right" disabled={lock.off || close.isPending} onClick={() => closeEarly(c)}>
+                    <Button size="sm" className="right" disabled={lock.off || close.isPending} aria-describedby={why ? "gb-publicar-why-consulta" : undefined} onClick={() => closeEarly(c)}>
                       {t("close.cta")}
                     </Button>
                   )}
@@ -947,13 +952,7 @@ function NormativaTab() {
   return (
     <div className="page scroll">
       <div className="in">
-        {why && <Why>{why}</Why>}
-        <div className="mt-2 flex items-center gap-3 border-b border-[var(--i)] pb-2">
-          <span className="kick gb-grow">{t("kicker", { count: normativa.data?.articleCount ?? 0 })}</span>
-          <Button size="sm" icon="plus" disabled={lock.off} onClick={() => add(null)}>
-            {t("newTitle")}
-          </Button>
-        </div>
+        <TabStrip kicker={t("kicker", { count: normativa.data?.articleCount ?? 0 })} label={t("newTitle")} icon="plus" lock={lock} why={why} whyId="gb-publicar-why-normativa" onClick={() => add(null)} />
         {normativa.isError ? (
           <LoadError onRetry={() => void normativa.refetch()} />
         ) : normativa.isLoading ? (
@@ -965,7 +964,7 @@ function NormativaTab() {
             <section key={title.number} style={{ marginTop: 22 }}>
               <div className="flex items-center gap-3 border-b border-[var(--i)] pb-2">
                 <span className="kick gb-grow">{t("titleLine", { number: title.number, name: title.name, count: title.articles.length })}</span>
-                <Button size="sm" icon="plus" disabled={lock.off} onClick={() => add(title)}>
+                <Button size="sm" icon="plus" disabled={lock.off} aria-describedby={why ? "gb-publicar-why-normativa" : undefined} onClick={() => add(title)}>
                   {t("add")}
                 </Button>
               </div>
@@ -977,7 +976,7 @@ function NormativaTab() {
                     <span className="block text-[14px] text-[var(--m)]">{a.text}</span>
                   </span>
                   <span className="num text-[13.5px]">{a.sanction || t("noSanction")}</span>
-                  <Button size="sm" disabled={lock.off} onClick={() => edit(a)}>
+                  <Button size="sm" disabled={lock.off} aria-describedby={why ? "gb-publicar-why-normativa" : undefined} onClick={() => edit(a)}>
                     {t("edit")}
                   </Button>
                 </div>

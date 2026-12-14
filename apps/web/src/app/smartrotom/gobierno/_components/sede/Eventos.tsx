@@ -90,6 +90,7 @@ export function Eventos() {
 
 function EventoDetail({ evento: e, onBack }: { evento: Evento; onBack: () => void }) {
   const t = useTranslations("boletin.sede.eventos")
+  const tl = useTranslations("boletin.locks")
   const tp = useTranslations("boletin.sede.eventos.phase")
   const format = useFormatter()
   const lockText = useLockText()
@@ -104,7 +105,7 @@ function EventoDetail({ evento: e, onBack }: { evento: Evento; onBack: () => voi
   const date = (iso: string | null) => (iso ? format.dateTime(new Date(iso), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : t("noDate"))
   const closes = relevantDate(e)
   const huntOpen = hunt && phase === "live"
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineCapture") : null })
   const why = lockText(lock)
   const best = mine.data?.score
 
@@ -150,7 +151,7 @@ function EventoDetail({ evento: e, onBack }: { evento: Evento; onBack: () => voi
     >
       <BackButton onClick={onBack} label={t("back")} />
       <Stamp tone={PHASE_TONE[phase]}>{tp(phase)}</Stamp>
-      <div className="kick" style={{ color: "#476579", fontWeight: 600 }}>{`${e.code} · ${t(`type.${e.type}`)}`}</div>
+      <div className="kick" style={{ color: "var(--dep-poblacion)", fontWeight: 600 }}>{`${e.code} · ${t(`type.${e.type}`)}`}</div>
       <h2 className="h2" style={{ margin: "8px 0 8px", maxWidth: 520 }}>
         {e.title}
       </h2>
@@ -201,6 +202,7 @@ function BuildBody({ evento: e, phase }: { evento: Evento; phase: ReturnType<typ
 
 function ObraCard({ obra: o, eventTitle, rating, winner }: { obra: Obra; eventTitle: string; rating: boolean; winner: boolean }) {
   const t = useTranslations("boletin.sede.eventos.obras")
+  const tl = useTranslations("boletin.locks")
   const format = useFormatter()
   const lockText = useLockText()
   const shell = useShell()
@@ -209,7 +211,7 @@ function ObraCard({ obra: o, eventTitle, rating, winner }: { obra: Obra; eventTi
   const [rated, setRated] = useState<number | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const score = obraScore(o)
-  const lock = citizenLock(me, { offline: shell.offline, money: true, state: refused })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineVote") : refused })
   const why = lockText(lock)
   const whyId = `gb-obra-why-${o.id}`
 

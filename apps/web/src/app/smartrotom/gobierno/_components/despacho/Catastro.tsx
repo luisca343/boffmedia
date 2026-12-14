@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useParcelas, useSubastas, useZonas } from "../../_hooks/queries"
@@ -100,8 +100,30 @@ function MapaTab({ plots, zonas, id, onSelect }: { plots: Parcela[]; zonas: Zona
   const tk = useTranslations("boletin.catastro.status")
   const regions = useGobRegions()
   const open = Boolean(id && plots.some((p) => p.regionId === id))
+  // In the game window the ficha slides over the map (.gb-slide): Esc or «Atrás» closes it and focus returns to the plot.
+  const root = useRef<HTMLDivElement>(null)
+  const focusFicha = useRef(false)
+  const backBtn = () => {
+    const el = root.current?.querySelector<HTMLElement>(".back")
+    return el && el.offsetParent !== null ? el : null
+  }
+  useEffect(() => {
+    if (focusFicha.current && open) backBtn()?.focus()
+    focusFicha.current = false
+  }, [open, id])
+  const close = () => {
+    const was = id
+    onSelect(null)
+    if (was) root.current?.querySelector<SVGGElement>(`[data-plot-id="${CSS.escape(was)}"]`)?.focus()
+  }
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Escape" || !open || e.defaultPrevented || (e.target as HTMLElement).closest('[role="dialog"]') || !backBtn()) return
+    e.stopPropagation()
+    close()
+  }
 
   return (
+    <div ref={root} onKeyDown={onKeyDown} className="gb-slide flex min-h-0 flex-1 flex-col">
     <Split
       open={open}
       listLabel={t("label")}
@@ -131,12 +153,22 @@ function MapaTab({ plots, zonas, id, onSelect }: { plots: Parcela[]; zonas: Zona
           ) : regions.isError ? (
             <Empty title={t("regionsTitle")} body={t("regionsBody")} action={{ label: t("retry"), onClick: () => void regions.refetch() }} />
           ) : (
-            <MapaCanvas parcelas={plots} regions={regions.data ?? []} zonas={zonas} selectedPlotId={id} onSelectPlot={(p) => onSelect(p.regionId)} />
+            <MapaCanvas
+              parcelas={plots}
+              regions={regions.data ?? []}
+              zonas={zonas}
+              selectedPlotId={id}
+              onSelectPlot={(p) => {
+                focusFicha.current = true
+                onSelect(p.regionId)
+              }}
+            />
           )}
         </div>
       }
-      detail={<Ficha plots={plots} zonas={zonas} id={id} onBack={() => onSelect(null)} />}
+      detail={<Ficha plots={plots} zonas={zonas} id={id} onBack={close} />}
     />
+    </div>
   )
 }
 

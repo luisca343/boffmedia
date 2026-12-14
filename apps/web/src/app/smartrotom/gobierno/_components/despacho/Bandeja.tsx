@@ -54,7 +54,7 @@ export function Bandeja() {
       header={
         <>
           <h1 className="h1">{t("title")}</h1>
-          <p className="sub">{t("sub", { count: waiting.length })}</p>
+          <p className="sub">{t(hasMore ? "subAtLeast" : "sub", { count: waiting.length })}</p>
           <div style={{ marginTop: 12 }}>
             <ChipGroup
               label={t("chipsLabel")}

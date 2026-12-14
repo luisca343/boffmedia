@@ -612,7 +612,7 @@ for (const file of spanishSources) {
 // that either way.
 // 2026-12-12: 24 -> 23. The SmartRotom PC store's compare limit ("Máx. 4") became
 // the pc.json key compare.max.
-const HARDCODED_ES_BASELINE = 23;
+const HARDCODED_ES_BASELINE = 22;
 const hardcodedCount = hardcodedSpanish.length;
 if (hardcodedCount > HARDCODED_ES_BASELINE) {
   for (const { rel, sample } of hardcodedSpanish.slice(0, 40)) {

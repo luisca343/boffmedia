@@ -1,10 +1,7 @@
 "use client"
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useTranslations } from "next-intl"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
-import { userMessageFrom } from "@/services/boffAPI"
-import { toast } from "@/components/smartrotom/behavior/toast"
 import type { Captura, CapturasResponse, PagedList } from "../_utils/eventos"
 import type {
   Anuncio,
@@ -377,11 +374,13 @@ export const useNotas = (kind: string, id: number, enabled = true) =>
 
 /**
  * Every mutation lands in the audit log, and the money ones move the treasury too — so a
- * successful write always invalidates `auditoria` and `counters`, and the money ones also
- * invalidate `tesoreria`. Invalidating together is what keeps a paid fine from showing as
- * paid on one screen and pending on the next.
- */
-/**
+ * successful write always invalidates `auditoria`, and the money ones also invalidate
+ * `tesoreria`. Invalidating together is what keeps a paid fine from showing as paid on one
+ * screen and pending on the next.
+ *
+ * The hook gives no feedback of its own: the screen that calls it confirms with `shell.flash`
+ * and prints a failure inside its dialog (or flashes it), so there is one message, not two.
+ *
  * `scope` says whose screens change, on top of the explicit `keys`:
  *  - "citizen": the caller's own file, so `me` (balance, rank) and `tramites` refetch;
  *  - "officer": the case aggregate and the citizen-side `tramites` (the sanctioned person's
@@ -410,23 +409,18 @@ function useGobMutation<TArgs, TData>(
     keys: readonly unknown[][]
     money?: boolean
     scope?: GobScope
-    success?: (data: TData, args: TArgs) => string
   },
 ) {
   const qc = useQueryClient()
-  const t = useTranslations("boletin")
   return useMutation({
     mutationFn: (args: TArgs) => fn(args) as Promise<TData>,
-    onSuccess: (data, args) => {
-      const keys: (readonly unknown[])[] = [...opts.keys, ["gob", "auditoria"], ["gob", "counters"]]
+    onSuccess: () => {
+      const keys: (readonly unknown[])[] = [...opts.keys, ["gob", "auditoria"]]
       if (opts.scope === "citizen") keys.push(gobKeys.me, gobKeys.tramites)
       if (opts.scope === "officer") keys.push(gobKeys.cases, gobKeys.tramites)
       if (opts.money) keys.push(["gob", "tesoreria"], gobKeys.me, ["starbank"])
       keys.forEach((key) => qc.invalidateQueries({ queryKey: key }))
-      const msg = opts.success?.(data, args)
-      if (msg) toast.success(msg)
     },
-    onError: (e: unknown) => toast.error(userMessageFrom(e, t("toast.genericError"))),
   })
 }
 
@@ -438,7 +432,6 @@ function ownUuid(qc: ReturnType<typeof useQueryClient>): string {
 }
 
 export const useCreateDenuncia = () => {
-  const t = useTranslations("boletin")
   const qc = useQueryClient()
   return useGobMutation<unknown, Denuncia>(
     // The server wants the reporter's own uuid in the body and checks it against the session;
@@ -448,35 +441,29 @@ export const useCreateDenuncia = () => {
     {
     keys: [["gob", "denuncias"]],
     scope: "citizen",
-    success: (d) => t("toast.denunciaRegistrada", { code: d.code }),
     },
   )
 }
 
 export const useResolveDenuncia = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; resolution: string; status: string }, Denuncia>(
     ({ id, ...b }) => GobiernoService.resolveDenuncia(id, withoutActor(b)).then(normalizeDenuncia),
-    { keys: [["gob", "denuncias"]], scope: "officer", success: (d) => t("toast.denunciaResuelta", { code: d.code }) },
+    { keys: [["gob", "denuncias"]], scope: "officer" },
   )
 }
 
 export const useCreateMulta = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<unknown, Multa>((b) => GobiernoService.createMulta(withoutActor(b)).then(normalizeMulta), {
     keys: [["gob", "multas"], ["gob", "denuncias"]],
     scope: "officer",
-    success: (m) => t("toast.multaEmitida", { code: m.code }),
   })
 }
 
 export const usePayMulta = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<number, Multa>((id) => GobiernoService.payMulta(id).then(normalizeMulta), {
     keys: [["gob", "multas"], ["gob", "apelaciones"]],
     money: true,
     scope: "citizen",
-    success: (m) => t("toast.multaPagada", { code: m.code }),
   })
 }
 
@@ -485,26 +472,23 @@ export const usePayMulta = () => {
 // voided, so this moves no money; a paid fine is refunded only through an upheld appeal
 // (useResolveApelacion). The fine's pending state also shows in Starbank, so that refetches.
 export const useCancelMulta = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; reason: string }, Multa>(
     ({ id, reason }) => GobiernoService.cancelMulta(id, { reason }).then(normalizeMulta),
-    { keys: [["gob", "multas"], ["starbank"]], scope: "officer", success: (m) => t("toast.multaAnulada", { code: m.code }) },
+    { keys: [["gob", "multas"], ["starbank"]], scope: "officer" },
   )
 }
 
 export const useCreateBuscado = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<unknown, Buscado>((b) => GobiernoService.createBuscado(withoutActor(b)).then(normalizeBuscado), {
     keys: [["gob", "buscados"], ["gob", "denuncias"]],
     scope: "officer",
-    success: (b) => t("toast.buscadoAnadido", { username: b.player.username }),
   })
 }
 
 /**
  * Confirms a capture. The bounty goes Treasury -> payee once; the server refuses when the Treasury
  * holds less than the bounty. `payee` is the citizen behind an aviso (`avisoId`), the capturing
- * officer, or nobody. No success toast: the dialog confirms with its own flash line (no undo, Q7).
+ * officer, or nobody. The dialog confirms with its own flash line (no undo, Q7).
  */
 export const useCaptureBuscado = () =>
   useGobMutation<{ id: number; payee: "aviso" | "oficial" | "nadie"; avisoId?: number }, Buscado>(
@@ -577,39 +561,29 @@ export const useUpdateSubasta = () =>
   )
 
 export const useResolveApelacion = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; outcome: "upheld" | "overturned"; decision: string }, Apelacion>(
     ({ id, ...b }) => GobiernoService.resolveApelacion(id, withoutActor(b)).then(normalizeApelacion),
     {
       keys: [["gob", "apelaciones"], ["gob", "multas"]],
       money: true,
       scope: "officer",
-      success: (a) =>
-        a.status === "overturned"
-          ? t("toast.apelacionEstimada", { code: a.code })
-          : t("toast.apelacionDesestimada", { code: a.code }),
     },
   )
 }
 
 export const useCreateExpediente = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<unknown, Expediente>((b) => GobiernoService.createExpediente(withoutActor(b)).then(normalizeExpediente), {
     keys: [["gob", "expedientes"]],
     scope: "officer",
-    success: (e) => t("toast.expedienteAbierto", { code: e.code }),
   })
 }
 
 export const useAddExpedienteEvento = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; kind: string; text: string; ref?: string }, unknown>(
     ({ id, ...b }) => GobiernoService.addExpedienteEvento(id, withoutActor(b)),
-    { keys: [["gob", "expedientes"], ["gob", "expediente"]], scope: "officer", success: () => t("toast.notaAdded") },
+    { keys: [["gob", "expedientes"], ["gob", "expediente"]], scope: "officer" },
   )
 }
-
-// New in the Boletín: no success toast. The screens confirm with their own flash line (no undo, Q7).
 
 /** A citizen appeals one of their own fines. The server checks the fine is theirs and the window is open. */
 export const useCreateApelacion = () => {
@@ -640,26 +614,21 @@ export const useCloseExpediente = () =>
   )
 
 export const useCreateZona = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<unknown, Zona>((b) => GobiernoService.createZona(b), {
     keys: [["gob", "zonas"], ["gob", "parcelas"]],
-    success: (z) => t("toast.zonaCreada", { name: z.name }),
   })
 }
 
 export const useUpdateZona = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ id: number; [k: string]: unknown }, Zona>(({ id, ...b }) => GobiernoService.updateZona(id, b), {
     keys: [["gob", "zonas"], ["gob", "parcelas"]],
-    success: (z) => t("toast.zonaActualizada", { name: z.name }),
   })
 }
 
 export const useUpdateParcela = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<{ regionId: string; [k: string]: unknown }, Parcela>(
     ({ regionId, ...b }) => GobiernoService.updateParcela(regionId, b).then(normalizeParcela),
-    { keys: [["gob", "parcelas"], ["gob", "zonas"]], success: () => t("toast.parcelaActualizada") },
+    { keys: [["gob", "parcelas"], ["gob", "zonas"]] },
   )
 }
 
@@ -673,10 +642,8 @@ export const useChangeTitular = () =>
   )
 
 export const useAddBitacora = () => {
-  const t = useTranslations("boletin")
   return useGobMutation<unknown, BitacoraEntry>((b) => GobiernoService.addBitacora(b).then(normalizeBitacoraEntry), {
     keys: [["gob", "bitacora"], ["gob", "patrullas"]],
-    success: () => t("toast.bitacoraAnadida"),
   })
 }
 
@@ -780,7 +747,7 @@ export const useRegisterCaptura = () => {
 /**
  * Appoint, change a rank or remove a badge: the existing role routes, in order. Grant first, then
  * revoke what the person no longer holds, so a refusal on the revoke never leaves them without a post.
- * No toast: the caller flashes the one result line. The roster, the census «Con cargo» list and the
+ * The caller flashes the one result line. The roster, the census «Con cargo» list and the
  * duty roster (removing a badge puts the officer off duty) all refetch.
  */
 export const useSetOfficerRoles = () => {

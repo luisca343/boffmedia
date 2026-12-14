@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "next-intl"
@@ -16,8 +17,9 @@ import { townName } from "../../_utils/format"
 import { mapPaged, normalizeBuscado } from "../../_utils/personRef"
 import { auctionRef, positionOf, priceOf, takesBids } from "../../_utils/subastas"
 import { timeLeft } from "../../_utils/format"
-import { Button, Head, LoadError, Skeleton, Tag, Why } from "../boletin"
+import { Button, Head, LoadError, Skeleton, Tag, Why, type ButtonTone } from "../boletin"
 import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { LinkButton } from "./LinkButton"
 import { ReportDialog } from "./ReportDialog"
 import { dueAt, headline, isLate } from "./tramiteMeta"
 
@@ -37,7 +39,12 @@ function useWantedAgainstMe(uuid: string | null) {
   })
 }
 
-type Matter = { key: string; title: string; meta: string; cta?: string; civ?: boolean; go?: () => void }
+type Matter = { key: string; title: string; meta: string; cta?: string; civ?: boolean; href?: string }
+
+/** One thing open today (an event, an auction or a consulta), newest first in «En curso». */
+type Live = { key: string; at: number; kicker: string; ink: string; title: string; meta: ReactNode; big: string | null; cta: string; tone?: ButtonTone; href: string }
+
+const created = (iso: unknown) => Date.parse(iso as string) || 0
 
 /**
  * Sede › Portada: today's front page. The left column is the Government's own voice (the lead
@@ -45,13 +52,16 @@ type Matter = { key: string; title: string; meta: string; cta?: string; civ?: bo
  * rule: an order against them, fines to pay, then reports and appeals they are following. Under the
  * briefs, what is open in Eventos and Consultas today and the top wanted posters tease their screens.
  * A consulta the player has not voted in also waits under «Tus asuntos», and so does an auction they
- * have been outbid in. The open auctions are teased too, soonest closing first.
+ * have been outbid in. «En curso» is one list of what is open (events, auctions, consultas), newest first.
+ * A read that failed says so; the page never reports «nothing pending» over a read it could not make.
  */
 export function Portada() {
   const t = useTranslations("boletin.sede.portada")
   const tn = useTranslations("boletin.sede.portada.noticeKind")
   const tp = useTranslations("boletin.sede.eventos.phase")
   const te = useTranslations("boletin.sede.eventos")
+  const tsub = useTranslations("boletin.sede.subastas")
+  const tcon = useTranslations("boletin.sede.consultas")
   const ts = useTranslations("boletin.status")
   const format = useFormatter()
   const router = useRouter()
@@ -77,7 +87,7 @@ export function Portada() {
     [anuncios.data],
   )
   const topPosters = useMemo(() => [...(posters.data?.items ?? [])].filter((b) => b.status === "active").sort((a, b) => b.bounty - a.bounty).slice(0, 3), [posters.data])
-  const openEvents = useMemo(() => sortEventos(events.data ?? []).filter((e) => isOpenPhase(phaseOf(e))).slice(0, 3), [events.data])
+  const openEvents = useMemo(() => sortEventos(events.data ?? []).filter((e) => isOpenPhase(phaseOf(e))), [events.data])
   const openConsultas = useMemo(
     () => (consultas.data ?? []).filter((c) => isConsultaOpen(c, Date.now())).sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt)),
     [consultas.data],
@@ -94,7 +104,7 @@ export function Portada() {
   const matters: Matter[] = []
   for (const b of wanted.data?.items ?? []) {
     if (b.status === "active")
-      matters.push({ key: `buscado:${b.id}`, title: t("matterWanted"), meta: b.offense, cta: t("view"), go: () => router.push(`${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}`) })
+      matters.push({ key: `buscado:${b.id}`, title: t("matterWanted"), meta: b.offense, cta: t("view"), href: `${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}` })
   }
   for (const i of tramites.items) {
     if (i.kind === "multa" && i.toAct) {
@@ -105,23 +115,23 @@ export function Portada() {
         meta: due ? t(isLate(i.raw) ? "matterFineLate" : "matterFineDue", { code: i.code, date: day(due) }) : t("matterFineNoDue", { code: i.code }),
         cta: t("pay"),
         civ: true,
-        go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`),
+        href: `${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`,
       })
     }
   }
   for (const i of tramites.items) {
     const open = i.status === "pending" || i.status === "reviewing"
     if (i.kind === "denuncia" && open) {
-      matters.push({ key: i.key, title: t("matterReport", { code: i.code }), meta: `${ts(i.status)} · ${headline(i.raw, 60)}`, cta: t("follow"), go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`) })
+      matters.push({ key: i.key, title: t("matterReport", { code: i.code }), meta: `${ts(i.status)} · ${headline(i.raw, 60)}`, cta: t("follow"), href: `${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}` })
     }
     if (i.kind === "apelacion" && open) {
-      matters.push({ key: i.key, title: t("matterAppeal", { code: i.code }), meta: t("matterAppealMeta"), cta: t("view"), go: () => router.push(`${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}`) })
+      matters.push({ key: i.key, title: t("matterAppeal", { code: i.code }), meta: t("matterAppealMeta"), cta: t("view"), href: `${GOBIERNO_ROOT}/tramites?id=${encodeURIComponent(i.code)}` })
     }
   }
 
   for (const c of openConsultas) {
     if (c.myVote == null)
-      matters.push({ key: `consulta:${c.id}`, title: t("matterConsulta"), meta: c.question, cta: t("vote"), go: () => router.push(`${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`) })
+      matters.push({ key: `consulta:${c.id}`, title: t("matterConsulta"), meta: c.question, cta: t("vote"), href: `${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}` })
   }
 
   for (const s of liveAuctions) {
@@ -132,9 +142,75 @@ export function Portada() {
         meta: t("matterOutbidMeta", { number: s.number, town: townName(s.town), amount: money(s.currentBid) }),
         cta: t("bid"),
         civ: true,
-        go: () => router.push(`${GOBIERNO_ROOT}/subastas?id=${s.id}`),
+        href: `${GOBIERNO_ROOT}/subastas?id=${s.id}`,
       })
   }
+
+  const live: Live[] = [
+    ...openEvents.map((e): Live => {
+      const phase = phaseOf(e)
+      const until = relevantDate(e)
+      return {
+        key: `evento:${e.id}`,
+        at: created(e.createdAt),
+        kicker: te(`type.${e.type}`),
+        ink: "var(--dep-poblacion)",
+        title: e.title,
+        meta: (
+          <>
+            <Tag tone={PHASE_TONE[phase]}>{tp(phase)}</Tag>
+            {until && <span>{t("liveUntil", { date: day(until) })}</span>}
+          </>
+        ),
+        big: typeof e.capturas === "number" ? t("liveCaptures", { count: e.capturas }) : null,
+        cta: t("view"),
+        href: `${GOBIERNO_ROOT}/eventos?id=${encodeURIComponent(e.code)}`,
+      }
+    }),
+    ...liveAuctions.map(
+      (s): Live => ({
+        key: `subasta:${s.id}`,
+        at: created(s.createdAt),
+        kicker: tsub("kind"),
+        ink: "var(--dep-urbanismo)",
+        title: tsub("plot", { number: s.number, town: townName(s.town) }),
+        meta: (
+          <>
+            <span>{s.bidder ? t("auctionBest") : t("auctionStart")}</span>
+            <span>{t("auctionLeft", { time: timeLeft(s.endsAt) })}</span>
+          </>
+        ),
+        big: money(priceOf(s)),
+        cta: t("bid"),
+        href: `${GOBIERNO_ROOT}/subastas?id=${s.id}`,
+      }),
+    ),
+    ...openConsultas.map(
+      (c): Live => ({
+        key: `consulta:${c.id}`,
+        at: created(c.createdAt),
+        kicker: tcon("kind"),
+        ink: "var(--i)",
+        title: c.question,
+        meta: (
+          <>
+            <Tag tone={c.myVote != null ? "ok" : "live"}>{t(c.myVote != null ? "consultaVoted" : "consultaOpen")}</Tag>
+            <span>{t("consultaCloses", { date: day(c.expiresAt) })}</span>
+          </>
+        ),
+        big: c.resultsVisible && c.totalVotes != null ? t("liveVotes", { count: c.totalVotes }) : null,
+        cta: c.myVote != null ? t("view") : t("vote"),
+        tone: c.myVote != null ? undefined : "civ",
+        href: `${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`,
+      }),
+    ),
+  ].sort((a, b) => b.at - a.at)
+  const liveFailed = events.isError || consultas.isError || auctions.isError
+  const liveLoading = events.isLoading || consultas.isLoading || auctions.isLoading
+  const retryLive = () => void Promise.all([events.isError && events.refetch(), consultas.isError && consultas.refetch(), auctions.isError && auctions.refetch()])
+  // Orders, consultas and auctions feed «Tus asuntos»: when one of them did not load, an empty list proves nothing.
+  const mattersFailed = wanted.isError || consultas.isError || auctions.isError
+  const retryMatters = () => void Promise.all([wanted.isError && wanted.refetch(), consultas.isError && consultas.refetch(), auctions.isError && auctions.refetch()])
 
   const report = citizenLock(me, { offline: shell.offline, money: true })
   const reportWhy = lockText(report)
@@ -166,25 +242,26 @@ export function Portada() {
                 <h1 className="serif mb-3 mt-2 max-w-[17em] text-[46px] font-semibold leading-[1.04] tracking-[-0.02em] [text-wrap:balance] gbq-narrow:text-[38px] gbq-short:mb-1.5 gbq-short:mt-1 gbq-short:text-[27px] gbq-phone:text-[32px]">
                   {lead.title}
                 </h1>
-                <p className="lead max-w-[62ch] whitespace-pre-line">{lead.body}</p>
+                <p className="lead max-w-[62ch]">{standfirst(lead.body, 260)}</p>
                 <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <p className="mut">{t("signedBy", { by: lead.author.username, date: day(lead.publishedAt) })}</p>
-                  <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/tablon?id=${lead.id}`)}>
+                  <LinkButton size="sm" href={`${GOBIERNO_ROOT}/tablon?id=${lead.id}`}>
                     {t("readNotice")}
-                  </Button>
+                  </LinkButton>
                 </div>
               </article>
               {briefs.length > 0 && (
                 <div className="mt-5 grid grid-cols-3 gap-x-6 border-t border-[var(--i)] gbq-narrow:grid-cols-2 gbq-phone:grid-cols-1">
                   {briefs.map((b, i) => (
-                    <div
+                    <Link
                       key={b.id}
-                      className={`flex flex-col gap-1 py-3 gbq-short:py-2 gbq-phone:border-b gbq-phone:border-[var(--h)] ${i === 2 ? "gbq-narrow:hidden gbq-phone:flex" : ""}`}
+                      href={`${GOBIERNO_ROOT}/tablon?id=${b.id}`}
+                      className={`group flex flex-col gap-1 py-3 text-[var(--i)] no-underline gbq-short:py-2 gbq-phone:border-b gbq-phone:border-[var(--h)] ${i === 2 ? "gbq-narrow:hidden gbq-phone:flex" : ""}`}
                     >
                       <span className="kick">{kicker(b)}</span>
-                      <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{b.title}</span>
+                      <span className="serif text-[18px] font-semibold leading-[1.2] group-hover:underline gbq-short:text-[15px]">{b.title}</span>
                       <span className="line-clamp-3 text-[13px] text-[var(--m)]">{standfirst(b.body)}</span>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -195,115 +272,53 @@ export function Portada() {
               <p className="mut">{t("noLeadBody")}</p>
             </div>
           )}
-          {openEvents.length > 0 && (
-            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("liveTitle")}>
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <h2 className="h3">{t("liveTitle")}</h2>
-                  <p className="mut text-[13px]">{t("liveSub")}</p>
+          <section className="mt-6 border-t-2 border-[var(--i)] pt-2.5 gbq-short:mt-3" aria-label={t("liveTitle")}>
+            <div className="flex items-baseline justify-between gap-3 border-b border-[var(--i)] pb-2">
+              <h2 className="h3">{t("liveTitle")}</h2>
+              <span className="mut text-[13px]">{t("liveSub")}</span>
+            </div>
+            {liveFailed && <PartialRead onRetry={retryLive} />}
+            {liveLoading ? (
+              <Skeleton />
+            ) : live.length === 0 ? (
+              !liveFailed && <p className="mut py-3">{t("liveEmpty")}</p>
+            ) : (
+              live.map((l) => (
+                <div
+                  key={l.key}
+                  className="grid grid-cols-[132px_minmax(0,1fr)_auto_92px] items-center gap-3.5 border-b border-[var(--h)] py-2.5 gbq-narrow:grid-cols-[minmax(0,1fr)_auto_84px] gbq-short:gap-2.5 gbq-short:py-1.5 gbq-phone:grid-cols-[minmax(0,1fr)_84px]"
+                >
+                  <span className="kick font-semibold gbq-narrow:col-span-full gbq-narrow:-mb-1.5" style={{ color: l.ink }}>
+                    {l.kicker}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="serif text-[17px] font-semibold leading-[1.2] gbq-short:text-[14.5px]">{l.title}</span>
+                    <span className="mut flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">{l.meta}</span>
+                  </span>
+                  <span className="serif whitespace-nowrap text-right text-[19px] font-semibold tabular-nums gbq-short:text-[16px] gbq-phone:col-start-1 gbq-phone:row-start-3 gbq-phone:text-left">{l.big}</span>
+                  <LinkButton href={l.href} size="sm" tone={l.tone} className="w-full gbq-phone:col-start-2 gbq-phone:row-span-2 gbq-phone:row-start-2">
+                    {l.cta}
+                  </LinkButton>
                 </div>
-                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/eventos`)}>
-                  {t("liveAll")}
-                </Button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
-                {openEvents.map((e) => {
-                  const phase = phaseOf(e)
-                  const until = relevantDate(e)
-                  return (
-                    <button
-                      key={e.id}
-                      type="button"
-                      className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
-                      onClick={() => router.push(`${GOBIERNO_ROOT}/eventos?id=${encodeURIComponent(e.code)}`)}
-                    >
-                      <span className="kick">{te(`type.${e.type}`)}</span>
-                      <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{e.title}</span>
-                      <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
-                        <Tag tone={PHASE_TONE[phase]}>{tp(phase)}</Tag>
-                        {until && t("liveUntil", { date: day(until) })}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          )}
-          {liveAuctions.length > 0 && (
-            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("auctionsTitle")}>
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <h2 className="h3">{t("auctionsTitle")}</h2>
-                  <p className="mut text-[13px]">{t("auctionsSub")}</p>
-                </div>
-                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/subastas`)}>
-                  {t("auctionsAll")}
-                </Button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
-                {liveAuctions.slice(0, 3).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
-                    onClick={() => router.push(`${GOBIERNO_ROOT}/subastas?id=${s.id}`)}
-                  >
-                    <span className="kick">{auctionRef(s.id)}</span>
-                    <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{`${townName(s.town)} #${s.number}`}</span>
-                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
-                      <span className="font-semibold tabular-nums text-[var(--i)]">{s.bidder ? t("auctionBest", { amount: money(priceOf(s)) }) : t("auctionStart", { amount: money(priceOf(s)) })}</span>
-                      {t("auctionLeft", { time: timeLeft(s.endsAt) })}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {openConsultas.length > 0 && (
-            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("consultasTitle")}>
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <h2 className="h3">{t("consultasTitle")}</h2>
-                  <p className="mut text-[13px]">{t("consultasSub")}</p>
-                </div>
-                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/consultas`)}>
-                  {t("consultasAll")}
-                </Button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
-                {openConsultas.slice(0, 3).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="flex flex-col items-start gap-1 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
-                    onClick={() => router.push(`${GOBIERNO_ROOT}/consultas?id=${encodeURIComponent(c.code)}`)}
-                  >
-                    <span className="kick">{t("consultaKicker")}</span>
-                    <span className="serif text-[18px] font-semibold leading-[1.2] gbq-short:text-[15px]">{c.question}</span>
-                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--m)]">
-                      <Tag tone={c.myVote != null ? "ok" : "live"}>{t(c.myVote != null ? "consultaVoted" : "consultaOpen")}</Tag>
-                      {t("consultaCloses", { date: day(c.expiresAt) })}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {topPosters.length > 0 && (
-            <section className="mt-6 border-t border-[var(--i)] pt-3" aria-label={t("wantedTitle")}>
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="h3">{t("wantedTitle")}</h2>
-                <Button size="sm" onClick={() => router.push(`${GOBIERNO_ROOT}/se-busca`)}>
-                  {t("wantedAll")}
-                </Button>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
+              ))
+            )}
+          </section>
+          {(topPosters.length > 0 || posters.isError) && (
+          <section className="mt-6 border-t-2 border-[var(--i)] pt-2.5 gbq-short:mt-3" aria-label={t("wantedTitle")}>
+            <div className="flex items-baseline justify-between gap-3 border-b border-[var(--i)] pb-2">
+              <h2 className="h3">{t("wantedTitle")}</h2>
+              <Link href={`${GOBIERNO_ROOT}/se-busca`} className="plink">
+                {t("wantedAll")}
+              </Link>
+            </div>
+            {posters.isError && <PartialRead onRetry={() => void posters.refetch()} />}
+            {topPosters.length > 0 && (
+              <div className="grid grid-cols-3 gap-x-6 gbq-phone:grid-cols-1">
                 {topPosters.map((b) => (
-                  <button
+                  <Link
                     key={b.id}
-                    type="button"
-                    className="flex items-center gap-3 border-b border-[var(--h)] py-3 text-left gbq-short:py-2"
-                    onClick={() => router.push(`${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}`)}
+                    href={`${GOBIERNO_ROOT}/se-busca?id=${encodeURIComponent(b.code)}`}
+                    className="flex items-center gap-3 border-b border-[var(--h)] py-3 text-[var(--i)] no-underline gbq-short:py-2"
                   >
                     <Head name={b.player.username} size={40} />
                     <span className="gb-grow min-w-0">
@@ -311,10 +326,11 @@ export function Portada() {
                       <span className="block truncate text-[13px] text-[var(--m)]">{b.lastSeen ? t("seenIn", { place: b.lastSeen }) : b.offense}</span>
                       <span className="block text-[13px] font-semibold tabular-nums text-[var(--bad)]">{`${t("reward")} ${money(b.bounty)}`}</span>
                     </span>
-                  </button>
+                  </Link>
                 ))}
               </div>
-            </section>
+            )}
+          </section>
           )}
         </div>
 
@@ -327,22 +343,24 @@ export function Portada() {
             <LoadError onRetry={() => void tramites.refetch()} />
           ) : tramites.isLoading ? (
             <Skeleton />
-          ) : matters.length === 0 ? (
-            <p className="mut py-3">{t("mattersEmpty")}</p>
           ) : (
-            matters.map((m) => (
+            <>
+              {mattersFailed && <PartialRead onRetry={retryMatters} />}
+              {matters.length === 0 && !mattersFailed && <p className="mut py-3">{t("mattersEmpty")}</p>}
+              {matters.map((m) => (
               <div key={m.key} className="flex items-center gap-3 border-b border-[var(--h)] py-[11px] gbq-short:gap-2 gbq-short:py-[7px]">
                 <span className="gb-grow">
                   <span className="gb-b">{m.title}</span>
                   <span className="block text-[13px] text-[var(--m)]">{m.meta}</span>
                 </span>
-                {m.cta && m.go && (
-                  <Button size="sm" tone={m.civ ? "civ" : undefined} onClick={m.go}>
+                {m.cta && m.href && (
+                  <LinkButton size="sm" tone={m.civ ? "civ" : undefined} href={m.href}>
                     {m.cta}
-                  </Button>
+                  </LinkButton>
                 )}
               </div>
-            ))
+              ))}
+            </>
           )}
 
           <div className="flex items-baseline justify-between gap-2.5 border-b border-[var(--i)] py-3 gbq-short:py-2">
@@ -358,15 +376,31 @@ export function Portada() {
               {t("report")}
             </Button>
             {reportWhy && <Why id="gb-portada-why">{reportWhy}</Why>}
-            <Button icon="tramites" style={{ justifyContent: "flex-start" }} onClick={() => router.push(`${GOBIERNO_ROOT}/tramites`)}>
+            <LinkButton icon="tramites" style={{ justifyContent: "flex-start" }} href={`${GOBIERNO_ROOT}/tramites`}>
               {t("goTramites")}
-            </Button>
-            <Button icon="normativa" style={{ justifyContent: "flex-start" }} onClick={() => router.push(`${GOBIERNO_ROOT}/normativa`)}>
+            </LinkButton>
+            <LinkButton icon="normativa" style={{ justifyContent: "flex-start" }} href={`${GOBIERNO_ROOT}/normativa`}>
               {t("goNormativa")}
-            </Button>
+            </LinkButton>
+            <LinkButton icon="registro" style={{ justifyContent: "flex-start" }} href={`${GOBIERNO_ROOT}/registro`}>
+              {t("goRegistro")}
+            </LinkButton>
           </div>
         </aside>
       </div>
+    </div>
+  )
+}
+
+/** A read behind this part of the page failed: say so, so an empty list is never read as «nothing there». */
+function PartialRead({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations("boletin.sede.portada")
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-[var(--h)] py-3" role="alert">
+      <p className="err gb-grow">{t("partial")}</p>
+      <Button size="sm" onClick={onRetry}>
+        {t("retry")}
+      </Button>
     </div>
   )
 }

@@ -20,6 +20,7 @@ export const TEXT_MIN = 10
  */
 export function AvisoDialog({ buscado, onClose, onDone }: { buscado: Buscado; onClose: () => void; onDone: (code: string) => void }) {
   const t = useTranslations("boletin.sede.sebusca.aviso")
+  const tl = useTranslations("boletin.locks")
   const lockText = useLockText()
   const shell = useShell()
   const { me } = useGobMe()
@@ -28,7 +29,7 @@ export function AvisoDialog({ buscado, onClose, onDone }: { buscado: Buscado; on
   const [text, setText] = useState("")
   const [errors, setErrors] = useState<{ place?: string; text?: string }>({})
   const [blockError, setBlockError] = useState<string | null>(null)
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineAviso") : null })
   const lockNote = lockText(lock)
 
   const submit = async () => {

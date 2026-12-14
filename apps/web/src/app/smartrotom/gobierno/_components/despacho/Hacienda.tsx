@@ -1,27 +1,25 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
-import { userMessageFrom } from "@/services/boffAPI"
-import { useAuditoria, useCenso, useCreateMulta, useMultas, useNormativa, useTesoreria } from "../../_hooks/queries"
+import { useAuditoria, useMultas, useTesoreria } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Tesoreria } from "../../_types"
 import { GOBIERNO_ROOT, hrefOf } from "../../_utils/boletinNav"
-import { PAY_DAYS } from "../../_utils/cases"
 import { gate } from "../../_utils/locks"
 import { isReserved } from "../../_utils/personRef"
-import { Button, Dialog, Empty, LoadError, MoneyField, PersonField, SelectField, Skeleton, TextField, Why } from "../boletin"
+import { Button, Empty, LoadError, Skeleton, Why } from "../boletin"
 import { useLockText, useShell } from "../shell/ShellContext"
 import { DEP_INK } from "./CaseDetail"
 import { PagoDialog } from "./PagoDialog"
+import { useAuditVerb } from "./auditVerb"
+import { FineDialog } from "./personDialogs"
 
-/** The Normativa's fine cap and the shortest written reason the server accepts. Mirrors GOB_RULES. */
-const FINE_MAX = 5000
-const MIN_FINE_REASON = 6
 const MOVEMENTS = 12
 const INCOME_INK = DEP_INK.hacienda
-const SPEND_INK = "#D7C7A1"
+/** Spending reads in the kit gold (about 5:1 on paper); income in the Hacienda green. */
+const SPEND_INK = "var(--gold)"
 
 type Week = { start: string; income: number; expense: number }
 
@@ -58,6 +56,7 @@ export function Hacienda() {
   const pending = useMultas({ status: "pending", pageSize: 500 })
   const movements = useAuditoria({ dep: "hacienda", source: "gobierno", pageSize: MOVEMENTS })
 
+  const verb = useAuditVerb()
   const money = (n: number) => `${format.number(n)} ₽`
   const data = treasury.data
   const weeks = useMemo(() => weeksOf(data?.series ?? []), [data])
@@ -81,7 +80,7 @@ export function Hacienda() {
           <p className="sub">{data ? t("sub", { days: data.days }) : t("subLoading")}</p>
         </div>
         <div className="inline-flex flex-col items-end gap-1">
-          <Button icon="warn" disabled={fineLock.off} aria-describedby={fineWhy ? "gb-hc-fine-why" : undefined} onClick={() => shell.openDialog((close) => <FineDialog onClose={close} />)}>
+          <Button icon="warn" disabled={fineLock.off} aria-describedby={fineWhy ? "gb-hc-fine-why" : undefined} onClick={() => shell.openDialog((close) => <FineDialog kicker={t("fineDialog.kicker")} title={t("fineDialog.title")} onClose={close} />)}>
             {t("fine")}
           </Button>
           {fineWhy && <Why id="gb-hc-fine-why">{fineWhy}</Why>}
@@ -246,8 +245,8 @@ export function Hacienda() {
                           <tr key={m.id}>
                             <td className="wn">{format.dateTime(new Date(m.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
                             <td>
-                              <span className="mono" style={{ fontSize: 12.5 }}>
-                                {m.action}
+                              <span className={verb(m.action) === m.action ? "mono" : undefined} style={{ fontSize: 13 }}>
+                                {verb(m.action)}
                               </span>
                             </td>
                             <td style={{ overflowWrap: "anywhere" }}>{m.target}</td>
@@ -274,103 +273,5 @@ export function Hacienda() {
         </div>
       </div>
     </div>
-  )
-}
-
-/**
- * «Emitir multa» without a report: the person, an amount within the Normativa cap, an optional cited
- * article and a written reason. The issuing officer is the session's. Once it is emitted the dialog
- * closes with «Multa M-NNNN emitida».
- */
-function FineDialog({ onClose }: { onClose: () => void }) {
-  const t = useTranslations("boletin.despacho.hacienda.fineDialog")
-  const tf = useTranslations("boletin.despacho.dialogs.fine")
-  const ts = useTranslations("boletin.despacho.dialogs")
-  const tl = useTranslations("boletin.despacho.flash")
-  const format = useFormatter()
-  const shell = useShell()
-  const lockText = useLockText()
-  const { me } = useGobMe()
-  const create = useCreateMulta()
-  const normativa = useNormativa()
-  const [query, setQuery] = useState("")
-  const [term, setTerm] = useState("")
-  const [person, setPerson] = useState<{ uuid: string; name: string } | null>(null)
-  const [amount, setAmount] = useState("1000")
-  const [article, setArticle] = useState("")
-  const [reason, setReason] = useState("")
-  const [errors, setErrors] = useState<{ person?: string; amount?: string; reason?: string }>({})
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(query.trim()), 250)
-    return () => clearTimeout(id)
-  }, [query])
-  const census = useCenso({ search: term, pageSize: 6 }, { enabled: term.length >= 2 && !person })
-  const results = term.length >= 2 ? (census.data?.items ?? []) : []
-  const articles = (normativa.data?.titles ?? []).flatMap((x) => x.articles)
-  const cited = articles.find((a) => a.number === article)
-  const money = (n: number) => `${format.number(n)} ₽`
-  const lock = gate(me, "multar", { offline: shell.offline, money: true })
-  const lockWhy = lockText(lock)
-
-  const submit = async () => {
-    setError(null)
-    const clean = amount.replace(/\s/g, "")
-    const value = /^\d+$/.test(clean) ? Number(clean) : null
-    const next: { person?: string; amount?: string; reason?: string } = {}
-    if (!person) next.person = t("personRequired")
-    if (value == null || value < 1 || value > FINE_MAX) next.amount = tf("amountInvalid", { max: FINE_MAX })
-    if (reason.trim().length < MIN_FINE_REASON) next.reason = ts("short", { min: MIN_FINE_REASON })
-    setErrors(next)
-    if (!person || next.amount || next.reason || value == null) return
-    try {
-      const created = await create.mutateAsync({ playerUuid: person.uuid, amount: value, reason: reason.trim(), ...(article ? { article } : {}) })
-      shell.flash(tl("fined", { fine: created.code, name: person.name, amount: money(value) }))
-      onClose()
-    } catch (e) {
-      setError(userMessageFrom(e, tf("failed")))
-    }
-  }
-
-  return (
-    <Dialog
-      kicker={t("kicker")}
-      title={t("title")}
-      intro={tf("intro", { days: PAY_DAYS })}
-      okLabel={tf("ok")}
-      okTone="dan"
-      busy={create.isPending}
-      okDisabled={lock.off}
-      okNote={lockWhy}
-      blockError={error}
-      onOk={() => void submit()}
-      onClose={onClose}
-    >
-      <PersonField
-        label={t("personLabel")}
-        selected={person?.name ?? null}
-        query={query}
-        onQueryChange={setQuery}
-        results={results.map((r) => ({ name: r.username }))}
-        onPick={(name) => {
-          const hit = results.find((r) => r.username === name)
-          if (hit) setPerson({ uuid: hit.uuid, name: hit.username })
-        }}
-        onClear={() => setPerson(null)}
-        placeholder={t("personPlaceholder")}
-        error={errors.person}
-      />
-      <MoneyField label={tf("amountLabel")} value={amount} onChange={setAmount} hint={tf("amountHint", { max: money(FINE_MAX) })} error={errors.amount} />
-      <SelectField
-        label={tf("articleLabel")}
-        value={article}
-        onChange={setArticle}
-        disabled={articles.length === 0}
-        hint={normativa.isError ? tf("articleFailed") : cited?.sanction ? tf("articleSanction", { sanction: cited.sanction }) : tf("articleHint")}
-        options={[{ value: "", label: tf("articleNone") }, ...articles.map((a) => ({ value: a.number, label: tf("articleOption", { number: a.number, name: a.name }) }))]}
-      />
-      <TextField label={tf("reasonLabel")} value={reason} onChange={setReason} maxLength={255} error={errors.reason} />
-    </Dialog>
   )
 }

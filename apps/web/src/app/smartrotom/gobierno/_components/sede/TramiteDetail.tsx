@@ -72,8 +72,6 @@ export function TramiteDetail({
     const due = dueAt(m)
     const appeal = apelacionOfMulta(items, m)
     title = m.reason
-    bodyLabel = t("facts")
-    body = m.reason
     facts = [
       { label: t("amount"), value: money(m.amount) },
       m.paidAt ? { label: t("paid"), value: day(m.paidAt) } : { label: t("due"), value: due ? day(due) : t("noDue") },
@@ -298,13 +296,16 @@ export function TramiteDetail({
         <p>{next}</p>
       </div>
       <div className="mt-3.5 border-t-2 border-[var(--i)]">
+        {item.kind === "multa" && <div className="kick pt-3">{t("facts")}</div>}
         <Facts items={facts} />
       </div>
-      <Section kicker={bodyLabel}>
-        <p className="lead whitespace-pre-line" style={{ maxWidth: "64ch" }}>
-          {body}
-        </p>
-      </Section>
+      {body && (
+        <Section kicker={bodyLabel}>
+          <p className="lead whitespace-pre-line" style={{ maxWidth: "64ch" }}>
+            {body}
+          </p>
+        </Section>
+      )}
       {decision && (
         <Section kicker={t("resolution")}>
           <p className="whitespace-pre-line" style={{ maxWidth: "64ch", fontSize: 15 }}>

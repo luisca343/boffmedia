@@ -82,7 +82,10 @@
       "rankOnly": "Reservado a {rank}.",
       "offlineMoney": "Sin conexión: este trámite se activa de nuevo cuando vuelva la conexión.",
       "identity": "Vincula tu cuenta de Minecraft para hacer trámites.",
-      "rankGeneric": "Tu cargo no permite esta acción."
+      "rankGeneric": "Tu cargo no permite esta acción.",
+      "offlineVote": "Sin conexión: podrás votar de nuevo cuando vuelva la conexión.",
+      "offlineCapture": "Sin conexión: podrás registrar tu captura de nuevo cuando vuelva la conexión.",
+      "offlineAviso": "Sin conexión: podrás enviar el aviso de nuevo cuando vuelva la conexión."
     },
     "ranks": {
       "citizen": "Ciudadano",
@@ -160,26 +163,22 @@
           "evento": "Evento"
         },
         "matterFineNoDue": "{code} · sin plazo fijado",
-        "liveAll": "Ver los eventos",
         "liveUntil": "hasta el {date}",
         "matterConsulta": "Hay una consulta abierta en la que no has votado",
         "vote": "Votar",
-        "consultasTitle": "Consultas abiertas",
-        "consultasSub": "El Gobierno pregunta y tú decides",
-        "consultasAll": "Ver las consultas",
-        "consultaKicker": "Consulta",
         "consultaVoted": "Has votado",
         "consultaOpen": "Abierta",
         "consultaCloses": "cierra el {date}",
-        "auctionsTitle": "Subastas en curso",
-        "auctionsSub": "Parcelas a la venta: puja desde tu saldo de Starbank",
-        "auctionsAll": "Ver las subastas",
-        "auctionBest": "Puja más alta {amount}",
-        "auctionStart": "Sale por {amount}",
+        "auctionBest": "Puja más alta",
+        "auctionStart": "Precio de salida",
         "auctionLeft": "quedan {time}",
         "matterOutbid": "Te han superado en la subasta {code}",
         "matterOutbidMeta": "Parcela {number} de {town} · puja más alta {amount}",
-        "bid": "Pujar"
+        "bid": "Pujar",
+        "partial": "No se ha podido cargar todo. Puede que falte algo aquí.",
+        "retry": "Reintentar",
+        "liveCaptures": "{count} capturas",
+        "liveVotes": "{count} votos"
       },
       "tramites": {
         "title": "Mis trámites",
@@ -386,7 +385,6 @@
           "severity": "Gravedad",
           "lastSeen": "Última vez visto",
           "lastSeenNone": "Sin avistamientos",
-          "issued": "Emitida",
           "notices": "Avisos recibidos"
         },
         "mine": "Tus avisos",
@@ -731,7 +729,7 @@
         "notFoundTitle": "No encontramos esa parcela",
         "notFoundBody": "Puede que ya no figure en el catastro. Elige otra en el mapa.",
         "noneTitle": "Elige una parcela",
-        "noneBody": "Toca cualquier parcela del mapa para ver de quién es, en qué zona está y qué normas tiene. Las líneas discontinuas marcan las zonas.",
+        "noneBody": "Pulsa cualquier parcela del mapa para ver de quién es, en qué zona está y qué normas tiene. Las líneas discontinuas marcan las zonas.",
         "legendZone": "Zona (contorno)",
         "plotTitle": "Parcela {number}",
         "owner": "Titular",
@@ -752,7 +750,9 @@
         "report": "Denunciar algo aquí",
         "flash": {
           "reported": "Denuncia {code} registrada. Un oficial la revisará: síguela en Mis trámites."
-        }
+        },
+        "acquisitionOnce": "Se pagó una sola vez. No hay más pagos por tenerla.",
+        "closeFicha": "Cerrar la ficha"
       },
       "registro": {
         "title": "Registro",
@@ -806,6 +806,7 @@
         "emptyBody": "No queda nada esperando una decisión. Los asuntos resueltos siguen en Casos, con todas sus diligencias.",
         "seeAllCases": "Ver todos los casos",
         "sub": "{count, plural, one {# asunto espera una decisión.} other {# asuntos esperan una decisión.}}",
+        "subAtLeast": "Al menos {count, plural, one {# asunto espera una decisión.} other {# asuntos esperan una decisión.}}",
         "chipsLabel": "Filtrar por departamento"
       },
       "casos": {
@@ -843,6 +844,8 @@
         "bids": "Pujas",
         "linked": "Casos vinculados",
         "steps": "Diligencias",
+        "logFailed": "No se han podido cargar todas las diligencias de este caso.",
+        "logLoading": "Cargando las diligencias…",
         "closedNote": "Caso cerrado. Queda en el archivo con todas sus diligencias.",
         "noneTitle": "Ningún asunto abierto",
         "noneBody": "Elige uno de la lista para ver sus diligencias y decidir.",
@@ -891,7 +894,6 @@
         },
         "unknownAccused": "Sin identificar todavía",
         "noBidder": "Sin pujas todavía",
-        "fileLink": "Ver su ficha en el Censo (herramienta anterior)",
         "facts": {
           "category": "Categoría",
           "place": "Lugar",
@@ -915,7 +917,6 @@
           "opened": "Abierto",
           "closed": "Cerrado",
           "debt": "Multas pendientes",
-          "issuedOn": "Emitida",
           "notices": "Avisos recibidos",
           "order": "Orden",
           "seenAt": "Visto en",
@@ -1176,7 +1177,7 @@
         "capture": {
           "kicker": "{code} · Captura",
           "title": "Confirmar la captura de {name}",
-          "intro": "La orden pasa a capturada y los avisos que sigan pendientes se confirman. La recompensa sale de la Tesorería una sola vez, y no hay deshacer.",
+          "intro": "La orden pasa a capturada y los avisos que sigan pendientes se confirman. La recompensa sale de la Tesorería una sola vez, y no se puede revertir.",
           "bounty": "Recompensa",
           "treasury": "La Tesorería dispone de",
           "payeeLabel": "Quién cobra la recompensa",
@@ -1255,9 +1256,10 @@
           "option": "{days, plural, one {# día} other {# días}}",
           "closes": "Cierra el {date}",
           "reason": "Motivo (opcional)",
-          "reasonPlaceholder": "Impago de impuestos…",
+          "reasonPlaceholder": "Parcela abandonada tras el embargo…",
           "ok": "Convocar la subasta",
-          "failed": "No se ha podido convocar la subasta. No se ha creado nada."
+          "failed": "No se ha podido convocar la subasta. No se ha creado nada.",
+          "plotsFailed": "No se han podido cargar las parcelas. Cierra y vuelve a intentarlo."
         }
       },
       "flash": {
@@ -1885,7 +1887,9 @@
             "fine": "Emitir multa",
             "wanted": "Busca y captura",
             "file": "Abrir expediente"
-          }
+          },
+          "plotsFailed": "No se han podido cargar sus parcelas.",
+          "postFailed": "No se ha podido leer su cargo."
         },
         "dialogs": {
           "fine": {
@@ -2016,7 +2020,7 @@
       },
       "hacienda": {
         "title": "Hacienda",
-        "sub": "Tesorería de Teras · últimos {days} días",
+        "sub": "Últimos {days} días",
         "subLoading": "Tesorería de Teras",
         "fine": "Emitir multa",
         "pay": "Registrar pago",
@@ -2041,8 +2045,8 @@
           "week": "Semana del {date}",
           "in": "Entra {amount}",
           "out": "Sale {amount}",
-          "legendIn": "Ingresos (barra oscura)",
-          "legendOut": "Gastos (barra clara)"
+          "legendIn": "Ingresos",
+          "legendOut": "Gastos"
         },
         "items": {
           "label": "Gasto por partida",
@@ -2229,7 +2233,7 @@
         "chips": {
           "todos": "Todos",
           "online": "En línea",
-          "offline": "Desconectados"
+          "offline": "Desconectado"
         },
         "noMatchTitle": "Nadie coincide",
         "noMatchBody": "Ninguna persona responde a esa búsqueda con ese filtro.",
@@ -2238,9 +2242,8 @@
         "emptyBody": "El servidor aún no ha registrado a nadie.",
         "cargoSet": "Con cargo en el Gobierno",
         "inWorld": "En {world}",
-        "offlineState": "Desconectado",
         "online": "En línea",
-        "offline": "Fuera",
+        "offline": "Desconectado",
         "goneTitle": "Esa persona ya no está en la lista",
         "goneBody": "Elige a otra en la lista.",
         "noneTitle": "Elige a una persona",
@@ -2279,9 +2282,7 @@
           "emptyBody": "No hay apps activas que asignar.",
           "intro": "Asignada: la app está en el SmartRotom de {name}. Disponible: no lo está y se puede añadir. Quitarla no borra sus datos.",
           "assigned": "Asignada",
-          "available": "Disponible",
-          "removeLabel": "Quitar {app}",
-          "addLabel": "Añadir {app}"
+          "available": "Disponible"
         },
         "avisar": {
           "from": "Desde la app",
@@ -2291,7 +2292,7 @@
             "starbank": "Banco",
             "arcade": "Arcade",
             "misiones": "Misiones",
-            "bidkea": "Subastas",
+            "bidkea": "Bidkea",
             "admin": "Administración"
           },
           "titleLabel": "Título",
@@ -2303,11 +2304,15 @@
           "link": "Enlace (opcional)",
           "linkPlaceholder": "teras://pokedex/...",
           "linkHint": "Si lo pones, el aviso abre esa pantalla.",
-          "send": "Enviar a {name}"
+          "send": "Enviar a {name}",
+          "preview": {
+            "label": "Cómo la verá {name} en su SmartRotom",
+            "now": "ahora"
+          }
         },
         "trasladar": {
           "intro": "Mueve a la persona en el juego a un destino guardado. No cuesta nada ni queda en su pasaporte; el traslado se anota en la auditoría.",
-          "stop": "Destino guardado",
+          "stop": "Destino guardado (nombre en el taxi)",
           "pickStop": "Elige un destino",
           "stopRequired": "Elige un destino.",
           "reason": "Motivo (opcional)",
@@ -2325,14 +2330,13 @@
       "megafonia": {
         "title": "Megafonía",
         "sub": "Un mensaje del Gobierno al chat global del juego, con la voz que elijas.",
-        "composeLabel": "Redactar",
         "compose": "Redactar",
         "voice": "Voz",
         "newVoice": "Nueva voz",
         "message": "Mensaje",
         "messagePlaceholder": "Qué debe saber todo el mundo",
         "messageRequired": "Escribe el mensaje.",
-        "preview": "Así se ve en el chat",
+        "preview": "Así se ve en el juego",
         "previewDefault": "Sin formato",
         "send": "Enviar ahora",
         "sent": "Mensaje enviado al chat global.",
@@ -2351,7 +2355,7 @@
           "formatPlaceholder": "§l§f[§6Nombre§f]",
           "formatRequired": "Escribe el formato.",
           "colors": "Colores",
-          "swatch": "Código de color §{code}",
+          "swatch": "{name} §{code}",
           "styles": "Estilos",
           "style": {
             "l": "Negrita",
@@ -2364,7 +2368,40 @@
           "create": "Crear la voz",
           "cancel": "Cancelar",
           "created": "Voz «{name}» creada.",
-          "failed": "No se ha podido crear la voz."
+          "failed": "No se ha podido crear la voz.",
+          "colorNames": {
+            "0": "Negro",
+            "1": "Azul oscuro",
+            "2": "Verde oscuro",
+            "3": "Cian oscuro",
+            "4": "Rojo oscuro",
+            "5": "Púrpura",
+            "6": "Dorado",
+            "7": "Gris",
+            "8": "Gris oscuro",
+            "9": "Azul",
+            "a": "Verde claro",
+            "b": "Cian",
+            "c": "Rojo",
+            "d": "Rosa",
+            "e": "Amarillo",
+            "f": "Blanco"
+          }
+        },
+        "previewLabel": "Vista previa de la línea en el chat del juego",
+        "messageCount": "Mensaje · {n} / {max}",
+        "messageHint": "Llega al chat de todas las personas en línea.",
+        "messageTooLong": "El mensaje tiene más de {max} caracteres.",
+        "reach": "Llega a todas las personas en línea y no se puede retirar.",
+        "repeat": "Repetir",
+        "repeatLabel": "Repetir el mensaje n.º {id}",
+        "repeated": "Mensaje copiado al formulario. No se ha enviado nada.",
+        "confirm": {
+          "kicker": "Megafonía",
+          "title": "¿Enviar a todo el servidor?",
+          "intro": "Le llega ahora a todas las personas en línea, tal como se ve debajo. No se puede retirar ni corregir una vez enviado.",
+          "ok": "Enviar a todos",
+          "lineLabel": "La línea tal como saldrá en el chat"
         }
       },
       "senal": {
@@ -2384,14 +2421,6 @@
         "editKicker": "Cartel guardado",
         "newKicker": "Cartel nuevo",
         "newTitle": "Sin guardar",
-        "roadType": "Tipo de vía",
-        "roads": {
-          "autopista": "Autopista",
-          "nacional": "Nacional",
-          "comarcal": "Comarcal",
-          "rural": "Rural"
-        },
-        "roadTypeHint": "El tipo solo cambia el dibujo y el enlace; el cartel guardado se dibuja siempre como autopista.",
         "signName": "Nombre del cartel",
         "signNamePlaceholder": "Ej.: Salida norte",
         "nameRequired": "Escribe el nombre del cartel.",
@@ -2439,7 +2468,7 @@
         "emptyTitle": "Sin skins",
         "emptyBody": "Crea la primera y di qué NPCs la llevan.",
         "noNpcs": "Ningún NPC la lleva",
-        "renders": "{done} de {total}",
+        "renders": "{done} de {total} renders",
         "goneTitle": "Esa skin ya no existe",
         "goneBody": "Elige otra de la lista.",
         "noneTitle": "Elige una skin o crea una",
@@ -2456,7 +2485,7 @@
         "npcsHint": "Separados por comas. Quitar un NPC de la lista deja de dársela; ponerlo aquí se la da.",
         "rendersLabel": "Renders listos · {done} de {total}",
         "flags": {
-          "src": "Origen",
+          "src": "Archivo",
           "face": "Cara",
           "head": "Cabeza",
           "body": "Cuerpo"
@@ -2506,7 +2535,12 @@
         "seriesNote": "El servidor no guarda histórico: esta serie solo recoge lo leído desde que abriste la pantalla, una muestra cada {seconds} s. Al salir se pierde.",
         "seriesLabel": "{count, plural, =0 {Sin muestras todavía} one {# muestra} other {# muestras}} de TPS",
         "seriesMax": "Máximo 20 TPS",
-        "seriesNow": "Ahora {tps}"
+        "seriesNow": "Ahora {tps}",
+        "legend": {
+          "optimo": "Óptimo · 18 o más",
+          "regular": "Regular · de 10 a 18",
+          "critico": "Crítico · menos de 10"
+        }
       },
       "senalizacion": {
         "roadAutopista": "Autopista",
@@ -2517,6 +2551,9 @@
         "dirIzquierda": "← Izquierda",
         "dirDerecha": "→ Derecha",
         "dirSalida": "↓ Salida"
+      },
+      "locks": {
+        "needsAccount": "Necesitas una cuenta de Minecraft vinculada: el servidor registra quién hace esto."
       }
     },
     "palette": {
@@ -2528,7 +2565,7 @@
       "idle": "Escribe un nombre, un código como D-0142, «parcela 14» o un artículo de la Normativa.",
       "searching": "Buscando…",
       "noneTitle": "Sin resultados.",
-      "noneBody": "Prueba con el código del caso o el nombre exacto del entrenador.",
+      "noneBody": "Prueba con el código del caso o el nombre exacto de la persona.",
       "errorTitle": "No se pudo buscar.",
       "errorBody": "Vuelve a intentarlo en un momento.",
       "kinds": {
@@ -2541,23 +2578,6 @@
       "plotFree": "Sin titular",
       "lawTitle": "Art. {number} · {name}",
       "lawSub": "Título {number} · {name}"
-    },
-    "toast": {
-      "apelacionDesestimada": "Apelación {code} desestimada",
-      "apelacionEstimada": "Apelación {code} estimada",
-      "bitacoraAnadida": "Anotación registrada en la bitácora",
-      "buscadoAnadido": "{username} añadido a busca y captura",
-      "denunciaRegistrada": "Denuncia {code} registrada",
-      "denunciaResuelta": "Denuncia {code} resuelta",
-      "expedienteAbierto": "Expediente {code} abierto",
-      "genericError": "La solicitud al Gobierno de Teras ha fallado.",
-      "multaAnulada": "Multa {code} anulada",
-      "multaEmitida": "Multa {code} emitida",
-      "multaPagada": "Multa {code} pagada a la Tesorería",
-      "notaAdded": "Anotación añadida al expediente.",
-      "parcelaActualizada": "Parcela actualizada",
-      "zonaActualizada": "Zona «{name}» actualizada",
-      "zonaCreada": "Zona «{name}» creada"
     }
   }
 }

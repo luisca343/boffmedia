@@ -80,7 +80,7 @@ export function ConvokeAuctionDialog({
       okDisabled={lock.off || !plot}
       okNote={lockText(lock)}
       busy={create.isPending}
-      blockError={error}
+      blockError={error ?? (plots.isError ? t("plotsFailed") : null)}
       onOk={() => void submit()}
       onClose={onClose}
     >

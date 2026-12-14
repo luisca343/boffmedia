@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -11,30 +11,16 @@ import { userMessageFrom } from "@/services/boffAPI"
 import { useMegafonia } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
-import { Button, Empty, LoadError, SelectField, Skeleton, TextField, AreaField, Why } from "../boletin"
-import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
-import { MCText, MC_STYLE_CODES, MC_SWATCHES } from "../admin/MCText"
+import { Button, Dialog, Empty, LoadError, SelectField, Skeleton, TextField, AreaField, Why } from "../boletin"
+import { citizenLock, useShell } from "../shell/ShellContext"
+import { useAdminLockText } from "../admin/adminApi"
+import { MCText, MC_COLORS, MC_COLOR_CODES, MC_STYLE_CODES, isLightColor } from "../admin/MCText"
 
-// The 16 game colours as literal swatch fills: Minecraft §-code data, not Boletín tokens.
-const MC_HEX: Record<string, string> = {
-  "0": "#000000",
-  "1": "#0000AA",
-  "2": "#00AA00",
-  "3": "#00AAAA",
-  "4": "#AA0000",
-  "5": "#AA00AA",
-  "6": "#FFAA00",
-  "7": "#AAAAAA",
-  "8": "#555555",
-  "9": "#5555FF",
-  a: "#55FF55",
-  b: "#55FFFF",
-  c: "#FF5555",
-  d: "#FF55FF",
-  e: "#FFFF55",
-  f: "#FFFFFF",
-}
-const LIGHT_SWATCH = new Set(["6", "7", "3", "a", "b", "d", "e", "f"])
+/**
+ * The most a message may carry. The server (SendMegafoniaDto.text) states no limit, so this is the
+ * canvas's own: the game chat line wraps badly beyond it.
+ */
+const MEG_MAX = 120
 
 /**
  * Administración › Megafonía: one message to the in-game global chat, spoken by a voice (a named chat
@@ -46,7 +32,7 @@ export function Megafonia() {
   const router = useRouter()
   const format = useFormatter()
   const shell = useShell()
-  const lockText = useLockText()
+  const lockText = useAdminLockText()
   const qc = useQueryClient()
   const { me } = useGobMe()
   const { speakers, isLoading: speakersLoading, error: speakersError, refetch: refetchSpeakers } = useGetArceuSpeak()
@@ -80,8 +66,21 @@ export function Megafonia() {
       setMsgError(t("messageRequired"))
       return
     }
+    if (msg.trim().length > MEG_MAX) {
+      setMsgError(t("messageTooLong", { max: MEG_MAX }))
+      return
+    }
     setMsgError(null)
-    send.mutate({ speaker: voice, text: msg.trim() })
+    const text = msg.trim()
+    // Reaches everyone online and cannot be taken back: show the exact line and ask first.
+    shell.openDialog((close) => <ConfirmSend format={current?.format} voiceName={current?.name ?? voice} text={text} onOk={() => send.mutate({ speaker: voice, text })} onClose={close} />)
+  }
+
+  const repeat = (speaker: string, text: string) => {
+    if (speakers?.some((s) => s.value === speaker)) setVoice(speaker)
+    setMsg(text)
+    setMsgError(null)
+    shell.flash(t("repeated"))
   }
 
   return (
@@ -97,8 +96,10 @@ export function Megafonia() {
         </div>
 
         <div className="cols c21" style={{ marginTop: 22, gap: 28 }}>
-          <section aria-label={t("composeLabel")}>
-            <div className="kick">{t("compose")}</div>
+          <section aria-labelledby="gb-meg-compose">
+            <div className="kick" id="gb-meg-compose">
+              {t("compose")}
+            </div>
             <div className="vstack" style={{ gap: 16, marginTop: 12 }}>
               {speakersLoading ? (
                 <Skeleton />
@@ -124,16 +125,26 @@ export function Megafonia() {
                   onClose={() => setCreating(false)}
                 />
               )}
-              <AreaField label={t("message")} value={msg} onChange={setMsg} placeholder={t("messagePlaceholder")} error={msgError} />
+              <AreaField label={t("messageCount", { n: msg.length, max: MEG_MAX })} value={msg} onChange={(v) => { setMsg(v); setMsgError(null) }} placeholder={t("messagePlaceholder")} hint={t("messageHint")} error={msgError} />
               <div>
                 <span className="lbl">{t("preview")}</span>
-                <p style={{ marginTop: 6 }}>
-                  {current?.format ? <MCText format={current.format} /> : <span className="mut">{t("previewDefault")}</span>}
-                  <span>: {msg || <span className="mut">…</span>}</span>
-                </p>
+                <div className="adm-game" role="group" aria-label={t("previewLabel")} style={{ marginTop: 6 }}>
+                  <div className="adm-gchat">
+                    {current?.format ? <MCText format={current.format} onDark /> : <span>{current?.name ?? t("previewDefault")}</span>}
+                    <span>: {msg || "…"}</span>
+                  </div>
+                  <div className="adm-ghot" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                </div>
               </div>
             </div>
             <div className="hstack" style={{ flexWrap: "wrap", marginTop: 18 }}>
+              <span className="hint">{t("reach")}</span>
               <Button tone="pri" icon="megafonia" disabled={lock.off || !voice} loading={send.isPending} onClick={submit}>
                 {t("send")}
               </Button>
@@ -155,9 +166,14 @@ export function Megafonia() {
                   const hs = speakers?.find((x) => x.value === h.speaker)
                   return (
                     <div key={h.id} className="line" style={{ display: "block", padding: "10px 0" }}>
-                      <span className="mono mut" style={{ fontSize: 12 }}>
-                        {t("historyMeta", { id: h.id, when: format.dateTime(new Date(h.createdAt), { dateStyle: "medium", timeStyle: "short" }), by: h.by.username })}
-                      </span>
+                      <div className="hstack" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                        <span className="mono mut" style={{ fontSize: 12 }}>
+                          {t("historyMeta", { id: h.id, when: format.dateTime(new Date(h.createdAt), { dateStyle: "medium", timeStyle: "short" }), by: h.by.username })}
+                        </span>
+                        <Button size="sm" tone="qui" icon="arrow" aria-label={t("repeatLabel", { id: h.id })} onClick={() => repeat(h.speaker, h.text)}>
+                          {t("repeat")}
+                        </Button>
+                      </div>
                       <p style={{ marginTop: 4 }}>
                         {hs?.format ? <MCText format={hs.format} /> : <span className="gb-b">{h.speaker}</span>}
                         <span>: {h.text}</span>
@@ -226,15 +242,16 @@ function VoiceCreator({ onCreated, onClose }: { onCreated: (value: string) => Pr
       </div>
       <div className="fld">
         <span className="lbl">{t("colors")}</span>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(36px, 1fr))", gap: 4 }}>
-          {MC_SWATCHES.map(([c]) => (
+        <div className="adm-mcgrid">
+          {MC_COLOR_CODES.map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={t("swatch", { code: c })}
+              className="adm-mcsw mono"
+              data-light={isLightColor(MC_COLORS[c]) ? "" : undefined}
+              style={{ "--sw": MC_COLORS[c] } as CSSProperties}
+              aria-label={t("swatch", { name: t(`colorNames.${c}`), code: c })}
               onClick={() => insert(c)}
-              style={{ background: MC_HEX[c], color: LIGHT_SWATCH.has(c) ? "#000" : "#fff", height: 32, border: "1px solid rgba(0,0,0,.25)", textAlign: "center" }}
-              className="mono"
             >
               <span aria-hidden="true">{c}</span>
             </button>
@@ -244,7 +261,7 @@ function VoiceCreator({ onCreated, onClose }: { onCreated: (value: string) => Pr
       <div className="fld">
         <span className="lbl">{t("styles")}</span>
         <div className="hstack" style={{ flexWrap: "wrap", gap: 6 }}>
-          {MC_STYLE_CODES.map(([c]) => (
+          {MC_STYLE_CODES.map((c) => (
             <Button key={c} size="sm" onClick={() => insert(c)}>
               {t(`style.${c}`)} §{c}
             </Button>
@@ -263,5 +280,30 @@ function VoiceCreator({ onCreated, onClose }: { onCreated: (value: string) => Pr
         </Button>
       </div>
     </div>
+  )
+}
+
+/** «Enviar a todos»: the exact line as it will appear in the game chat, and the fact that it cannot be taken back. */
+function ConfirmSend({ format, voiceName, text, onOk, onClose }: { format: string | undefined; voiceName: string; text: string; onOk: () => void; onClose: () => void }) {
+  const t = useTranslations("boletin.admin.megafonia.confirm")
+  return (
+    <Dialog
+      kicker={t("kicker")}
+      title={t("title")}
+      intro={t("intro")}
+      okLabel={t("ok")}
+      onOk={() => {
+        onOk()
+        onClose()
+      }}
+      onClose={onClose}
+    >
+      <div className="adm-game" role="group" aria-label={t("lineLabel")}>
+        <div className="adm-gchat">
+          {format ? <MCText format={format} onDark /> : <span>{voiceName}</span>}
+          <span>: {text}</span>
+        </div>
+      </div>
+    </Dialog>
   )
 }

@@ -7,7 +7,8 @@ import { useApiError } from "@/hooks/useApiError"
 import type { SendNotificationPayload } from "@/services/api/smartrotom/notificationsService"
 import type { NotificationResponseDto } from "@boffmedia/shared"
 import type { RotomApp as SmartRotomApp, RotomUser as SmartRotomUser } from "@boffmedia/shared"
-import { useShell } from "../shell/ShellContext"
+import type { Lock } from "../../_utils/locks"
+import { useLockText, useShell } from "../shell/ShellContext"
 
 /**
  * Every write answers through the Boletín shell's one-line flash (`useShell().flash`), so these hooks
@@ -103,5 +104,19 @@ export const useAdminTeleport = () => {
     onError: (e: unknown) => flash(apiError(e, t("teleportFailed"))),
   })
 }
+
+/**
+ * The sentence printed beside an Administración control that the shell has locked. An admin without a
+ * linked Minecraft account is not asked to «hacer trámites»: the server needs that account to act, so
+ * it says so.
+ */
+export const useAdminLockText = (): ((lock: Lock) => string | null) => {
+  const t = useTranslations("boletin.admin.locks")
+  const lockText = useLockText()
+  return (lock) => (lock.reason === "identity" ? t("needsAccount") : lockText(lock))
+}
+
+/** The lock for an Administración action that does not need the admin's own Minecraft account: only the connection can switch it off. */
+export const adminOfflineLock = (offline: boolean): Lock => (offline ? { off: true, reason: "offline", why: null } : { off: false, reason: null, why: null })
 
 export type { SmartRotomApp, SmartRotomUser }

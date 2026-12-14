@@ -11,8 +11,9 @@ import { useCarteles } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Cartel } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
-import { BackButton, Button, DetailPane, Dialog, Empty, LoadError, Seg, SelectField, Skeleton, Split, TextField, Why } from "../boletin"
-import { citizenLock, useLockText, useShell } from "../shell/ShellContext"
+import { BackButton, Button, DetailPane, Dialog, Empty, LoadError, SelectField, Skeleton, Split, TextField, Why } from "../boletin"
+import { citizenLock, useShell } from "../shell/ShellContext"
+import { useAdminLockText } from "../admin/adminApi"
 import { DIR_OPTIONS, HighwaySign, ROAD_TYPES, type CartelDestinationInput, type CartelRoadType } from "../admin/HighwaySign"
 
 const MAX_DESTS = 4
@@ -26,6 +27,9 @@ function shareUrl(tipo: string, highway: string, destinations: Array<{ dest: str
   })
   return u
 }
+
+/** Every sign is drawn as an autopista (what a saved sign always was): there is no road-type choice to make. */
+const ROAD_TYPE: CartelRoadType = "autopista"
 
 const BLANK: CartelDestinationInput[] = [{ dest: "", dist: "", dir: "recto" }]
 
@@ -107,18 +111,17 @@ export function Senalizacion() {
 function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null; onBack: () => void; onSaved: (id: number) => void; onRemoved: () => void }) {
   const t = useTranslations("boletin.admin.senal")
   const shell = useShell()
-  const lockText = useLockText()
+  const lockText = useAdminLockText()
   const qc = useQueryClient()
   const { me } = useGobMe()
-  const [roadType, setRoadType] = useState<CartelRoadType>("autopista")
   const [name, setName] = useState(cartel?.name ?? "")
   const [highway, setHighway] = useState(cartel?.highway ?? "")
   const [dests, setDests] = useState<CartelDestinationInput[]>(cartel ? cartel.destinations.map((d) => ({ dest: d.dest, dist: String(d.dist), dir: d.dir })) : BLANK)
   const [errors, setErrors] = useState<{ name?: string; highway?: string }>({})
   const lock = citizenLock(me, { offline: shell.offline, money: true })
   const why = lockText(lock)
-  const rt = ROAD_TYPES.find((x) => x.value === roadType) ?? ROAD_TYPES[0]
-  const url = useMemo(() => shareUrl(roadType, highway, dests), [roadType, highway, dests])
+  const rt = ROAD_TYPES.find((x) => x.value === ROAD_TYPE) ?? ROAD_TYPES[0]
+  const url = useMemo(() => shareUrl(ROAD_TYPE, highway, dests), [highway, dests])
   const setDest = (i: number, patch: Partial<CartelDestinationInput>) => setDests((ds) => ds.map((d, j) => (j === i ? { ...d, ...patch } : d)))
   const refresh = () => qc.invalidateQueries({ queryKey: ["gob", "carteles"] })
 
@@ -181,11 +184,6 @@ function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null
 
       <div className="cols c2" style={{ marginTop: 18, gap: 28 }}>
         <div className="vstack" style={{ gap: 14 }}>
-          <div className="fld">
-            <span className="lbl">{t("roadType")}</span>
-            <Seg label={t("roadType")} value={roadType} onChange={(v) => setRoadType(v as CartelRoadType)} options={ROAD_TYPES.map((x) => ({ id: x.value, label: t(`roads.${x.value}`) }))} />
-            <span className="hint">{t("roadTypeHint")}</span>
-          </div>
           <TextField label={t("signName")} value={name} onChange={setName} placeholder={t("signNamePlaceholder")} error={errors.name} />
           <TextField label={t("roadName")} value={highway} onChange={setHighway} placeholder={rt.example} error={errors.highway} />
           <div className="fld">
@@ -214,7 +212,7 @@ function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null
         <div className="vstack" style={{ gap: 10 }}>
           <span className="lbl">{t("preview")}</span>
           <div className="tscroll" style={{ border: "1px solid var(--h)", padding: 16, display: "grid", placeItems: "center" }}>
-            <HighwaySign type={roadType} highway={highway} destinations={dests} width={340} />
+            <HighwaySign type={ROAD_TYPE} highway={highway} destinations={dests} width={340} />
           </div>
           <span className="hint mono" style={{ wordBreak: "break-all" }}>
             {url}

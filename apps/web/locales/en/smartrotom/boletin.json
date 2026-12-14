@@ -82,7 +82,10 @@
       "rankOnly": "Reserved for {rank}.",
       "offlineMoney": "Offline: this action is available again when the connection returns.",
       "identity": "Link your Minecraft account to file anything.",
-      "rankGeneric": "Your post does not allow this action."
+      "rankGeneric": "Your post does not allow this action.",
+      "offlineVote": "Offline: you can vote again when the connection returns.",
+      "offlineCapture": "Offline: you can register your catch again when the connection returns.",
+      "offlineAviso": "Offline: you can send the sighting again when the connection returns."
     },
     "ranks": {
       "citizen": "Citizen",
@@ -160,26 +163,22 @@
           "evento": "Event"
         },
         "matterFineNoDue": "{code} · no due date",
-        "liveAll": "See the events",
         "liveUntil": "until {date}",
         "matterConsulta": "A poll is open and you have not voted",
         "vote": "Vote",
-        "consultasTitle": "Open polls",
-        "consultasSub": "The Government asks and you decide",
-        "consultasAll": "See the polls",
-        "consultaKicker": "Poll",
         "consultaVoted": "You voted",
         "consultaOpen": "Open",
         "consultaCloses": "closes on {date}",
-        "auctionsTitle": "Open auctions",
-        "auctionsSub": "Plots for sale: bid from your Starbank balance",
-        "auctionsAll": "See the auctions",
-        "auctionBest": "Highest bid {amount}",
-        "auctionStart": "Starts at {amount}",
+        "auctionBest": "Highest bid",
+        "auctionStart": "Starting price",
         "auctionLeft": "{time} left",
         "matterOutbid": "You have been outbid in auction {code}",
         "matterOutbidMeta": "Plot {number} in {town} · highest bid {amount}",
-        "bid": "Bid"
+        "bid": "Bid",
+        "partial": "Not everything could be loaded. Something may be missing here.",
+        "retry": "Try again",
+        "liveCaptures": "{count} catches",
+        "liveVotes": "{count} votes"
       },
       "tramites": {
         "title": "My filings",
@@ -386,7 +385,6 @@
           "severity": "Severity",
           "lastSeen": "Last seen",
           "lastSeenNone": "No sightings",
-          "issued": "Issued",
           "notices": "Sightings received"
         },
         "mine": "Your sightings",
@@ -752,7 +750,9 @@
         "report": "Report something here",
         "flash": {
           "reported": "Report {code} filed. An officer will review it: follow it in My procedures."
-        }
+        },
+        "acquisitionOnce": "Paid once. There are no further payments for holding it.",
+        "closeFicha": "Close the plot card"
       },
       "registro": {
         "title": "Registry",
@@ -806,6 +806,7 @@
         "emptyBody": "Nothing is waiting for a decision. Resolved matters stay in Cases with all their steps.",
         "seeAllCases": "See all cases",
         "sub": "{count, plural, one {# item is waiting for a decision.} other {# items are waiting for a decision.}}",
+        "subAtLeast": "At least {count, plural, one {# item is waiting for a decision.} other {# items are waiting for a decision.}}",
         "chipsLabel": "Filter by department"
       },
       "casos": {
@@ -843,6 +844,8 @@
         "bids": "Bids",
         "linked": "Linked cases",
         "steps": "Steps",
+        "logFailed": "Not all the steps of this case could be loaded.",
+        "logLoading": "Loading the steps…",
         "closedNote": "Case closed. It stays on file with all its steps.",
         "noneTitle": "No matter open",
         "noneBody": "Pick one from the list to see its steps and decide.",
@@ -891,7 +894,6 @@
         },
         "unknownAccused": "Not identified yet",
         "noBidder": "No bids yet",
-        "fileLink": "See their record in the Census (previous tool)",
         "facts": {
           "category": "Category",
           "place": "Place",
@@ -915,7 +917,6 @@
           "opened": "Opened",
           "closed": "Closed",
           "debt": "Pending fines",
-          "issuedOn": "Issued",
           "notices": "Sightings received",
           "order": "Order",
           "seenAt": "Seen at",
@@ -1176,7 +1177,7 @@
         "capture": {
           "kicker": "{code} · Capture",
           "title": "Confirm the capture of {name}",
-          "intro": "The order becomes captured and any sightings still pending are confirmed. The reward leaves the Treasury once, and there is no undo.",
+          "intro": "The order becomes captured and any sightings still pending are confirmed. The reward leaves the Treasury once, and cannot be reversed.",
           "bounty": "Reward",
           "treasury": "The Treasury holds",
           "payeeLabel": "Who receives the reward",
@@ -1255,9 +1256,10 @@
           "option": "{days, plural, one {# day} other {# days}}",
           "closes": "Closes {date}",
           "reason": "Reason (optional)",
-          "reasonPlaceholder": "Unpaid taxes…",
+          "reasonPlaceholder": "Plot abandoned after the seizure…",
           "ok": "Convoke the auction",
-          "failed": "The auction could not be convoked. Nothing was created."
+          "failed": "The auction could not be convoked. Nothing was created.",
+          "plotsFailed": "The plots could not be loaded. Close and try again."
         }
       },
       "flash": {
@@ -1885,7 +1887,9 @@
             "fine": "Issue fine",
             "wanted": "Wanted order",
             "file": "Open file"
-          }
+          },
+          "plotsFailed": "Their plots could not be loaded.",
+          "postFailed": "Their post could not be read."
         },
         "dialogs": {
           "fine": {
@@ -2016,7 +2020,7 @@
       },
       "hacienda": {
         "title": "Treasury",
-        "sub": "Teras Treasury · last {days} days",
+        "sub": "Last {days} days",
         "subLoading": "Teras Treasury",
         "fine": "Issue fine",
         "pay": "Register payment",
@@ -2041,8 +2045,8 @@
           "week": "Week of {date}",
           "in": "In {amount}",
           "out": "Out {amount}",
-          "legendIn": "Income (dark bar)",
-          "legendOut": "Spending (light bar)"
+          "legendIn": "Income",
+          "legendOut": "Spending"
         },
         "items": {
           "label": "Spending by item",
@@ -2238,9 +2242,8 @@
         "emptyBody": "The server has not registered anyone yet.",
         "cargoSet": "Holds a Government post",
         "inWorld": "In {world}",
-        "offlineState": "Offline",
         "online": "Online",
-        "offline": "Away",
+        "offline": "Offline",
         "goneTitle": "That person is no longer in the list",
         "goneBody": "Pick someone else from the list.",
         "noneTitle": "Pick a person",
@@ -2279,9 +2282,7 @@
           "emptyBody": "There are no active apps to assign.",
           "intro": "Assigned: the app is on {name}'s SmartRotom. Available: it is not, and can be added. Removing it does not delete its data.",
           "assigned": "Assigned",
-          "available": "Available",
-          "removeLabel": "Remove {app}",
-          "addLabel": "Add {app}"
+          "available": "Available"
         },
         "avisar": {
           "from": "From the app",
@@ -2291,7 +2292,7 @@
             "starbank": "Bank",
             "arcade": "Arcade",
             "misiones": "Missions",
-            "bidkea": "Auctions",
+            "bidkea": "Bidkea",
             "admin": "Administration"
           },
           "titleLabel": "Title",
@@ -2303,11 +2304,15 @@
           "link": "Link (optional)",
           "linkPlaceholder": "teras://pokedex/...",
           "linkHint": "If you add one, the notice opens that screen.",
-          "send": "Send to {name}"
+          "send": "Send to {name}",
+          "preview": {
+            "label": "How {name} will see it on their SmartRotom",
+            "now": "now"
+          }
         },
         "trasladar": {
           "intro": "Moves the player in the game to a saved stop. It costs nothing and does not appear in their passport; the move is recorded in the audit.",
-          "stop": "Saved stop",
+          "stop": "Saved stop (name in the taxi app)",
           "pickStop": "Pick a stop",
           "stopRequired": "Pick a stop.",
           "reason": "Reason (optional)",
@@ -2325,14 +2330,13 @@
       "megafonia": {
         "title": "Megaphone",
         "sub": "A Government message to the game's global chat, in the voice you pick.",
-        "composeLabel": "Compose",
         "compose": "Compose",
         "voice": "Voice",
         "newVoice": "New voice",
         "message": "Message",
         "messagePlaceholder": "What everyone needs to know",
         "messageRequired": "Write the message.",
-        "preview": "How it looks in chat",
+        "preview": "How it looks in the game",
         "previewDefault": "No format",
         "send": "Send now",
         "sent": "Message sent to the global chat.",
@@ -2351,7 +2355,7 @@
           "formatPlaceholder": "§l§f[§6Name§f]",
           "formatRequired": "Write the format.",
           "colors": "Colours",
-          "swatch": "Colour code §{code}",
+          "swatch": "{name} §{code}",
           "styles": "Styles",
           "style": {
             "l": "Bold",
@@ -2364,7 +2368,40 @@
           "create": "Create the voice",
           "cancel": "Cancel",
           "created": "Voice \"{name}\" created.",
-          "failed": "The voice could not be created."
+          "failed": "The voice could not be created.",
+          "colorNames": {
+            "0": "Black",
+            "1": "Dark blue",
+            "2": "Dark green",
+            "3": "Dark aqua",
+            "4": "Dark red",
+            "5": "Purple",
+            "6": "Gold",
+            "7": "Gray",
+            "8": "Dark gray",
+            "9": "Blue",
+            "a": "Green",
+            "b": "Aqua",
+            "c": "Red",
+            "d": "Pink",
+            "e": "Yellow",
+            "f": "White"
+          }
+        },
+        "previewLabel": "Preview of the line in the game chat",
+        "messageCount": "Message · {n} / {max}",
+        "messageHint": "It reaches the chat of everyone online.",
+        "messageTooLong": "The message is longer than {max} characters.",
+        "reach": "It reaches everyone online and cannot be taken back.",
+        "repeat": "Repeat",
+        "repeatLabel": "Repeat message no. {id}",
+        "repeated": "Message copied to the form. Nothing has been sent.",
+        "confirm": {
+          "kicker": "Megaphone",
+          "title": "Send to the whole server?",
+          "intro": "It reaches everyone online right now, exactly as shown below. It cannot be taken back or corrected once sent.",
+          "ok": "Send to everyone",
+          "lineLabel": "The line as it will appear in the chat"
         }
       },
       "senal": {
@@ -2384,14 +2421,6 @@
         "editKicker": "Saved sign",
         "newKicker": "New sign",
         "newTitle": "Not saved",
-        "roadType": "Road type",
-        "roads": {
-          "autopista": "Motorway",
-          "nacional": "National",
-          "comarcal": "Regional",
-          "rural": "Rural"
-        },
-        "roadTypeHint": "The type only changes the drawing and the link; a saved sign is always drawn as a motorway.",
         "signName": "Sign name",
         "signNamePlaceholder": "E.g.: North exit",
         "nameRequired": "Write the sign name.",
@@ -2439,7 +2468,7 @@
         "emptyTitle": "No skins",
         "emptyBody": "Create the first one and say which NPCs wear it.",
         "noNpcs": "No NPC wears it",
-        "renders": "{done} of {total}",
+        "renders": "{done} of {total} renders",
         "goneTitle": "That skin no longer exists",
         "goneBody": "Pick another from the list.",
         "noneTitle": "Pick a skin or create one",
@@ -2456,7 +2485,7 @@
         "npcsHint": "Separated by commas. Taking an NPC off the list stops it wearing the skin; adding it here gives it the skin.",
         "rendersLabel": "Renders ready · {done} of {total}",
         "flags": {
-          "src": "Source",
+          "src": "File",
           "face": "Face",
           "head": "Head",
           "body": "Body"
@@ -2506,7 +2535,12 @@
         "seriesNote": "The server keeps no history: this series only holds what was read since you opened the screen, one sample every {seconds} s. It is lost when you leave.",
         "seriesLabel": "{count, plural, =0 {No samples yet} one {# TPS sample} other {# TPS samples}}",
         "seriesMax": "Max 20 TPS",
-        "seriesNow": "Now {tps}"
+        "seriesNow": "Now {tps}",
+        "legend": {
+          "optimo": "Optimal · 18 or more",
+          "regular": "Fair · 10 to 18",
+          "critico": "Critical · under 10"
+        }
       },
       "senalizacion": {
         "roadAutopista": "Highway",
@@ -2517,6 +2551,9 @@
         "dirIzquierda": "← Left",
         "dirDerecha": "→ Right",
         "dirSalida": "↓ Exit"
+      },
+      "locks": {
+        "needsAccount": "This needs a linked Minecraft account: the server records who does it."
       }
     },
     "palette": {
@@ -2528,7 +2565,7 @@
       "idle": "Type a name, a code such as D-0142, “plot 14” or an article of the Regulations.",
       "searching": "Searching…",
       "noneTitle": "No results.",
-      "noneBody": "Try the case code or the trainer's exact name.",
+      "noneBody": "Try the case code or the person's exact name.",
       "errorTitle": "Search failed.",
       "errorBody": "Try again in a moment.",
       "kinds": {
@@ -2541,23 +2578,6 @@
       "plotFree": "No owner",
       "lawTitle": "Art. {number} · {name}",
       "lawSub": "Title {number} · {name}"
-    },
-    "toast": {
-      "apelacionDesestimada": "Appeal {code} dismissed",
-      "apelacionEstimada": "Appeal {code} upheld",
-      "bitacoraAnadida": "Note recorded in the log",
-      "buscadoAnadido": "{username} added to the wanted list",
-      "denunciaRegistrada": "Complaint {code} registered",
-      "denunciaResuelta": "Complaint {code} resolved",
-      "expedienteAbierto": "Case file {code} opened",
-      "genericError": "The request to the Government of Teras failed.",
-      "multaAnulada": "Fine {code} cancelled",
-      "multaEmitida": "Fine {code} issued",
-      "multaPagada": "Fine {code} paid to the Treasury",
-      "notaAdded": "Note added to the case file.",
-      "parcelaActualizada": "Plot updated",
-      "zonaActualizada": "Zone «{name}» updated",
-      "zonaCreada": "Zone «{name}» created"
     }
   }
 }

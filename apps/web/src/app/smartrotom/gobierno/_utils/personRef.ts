@@ -3,8 +3,8 @@ import type { PlayerRef } from "../_types"
 /**
  * The one normalization boundary for every wire payload that embeds a `PersonRefEntity`.
  * The generated model allows `username` to be missing/null for any uuid the API can't
- * resolve a name for; the app-internal `PlayerRef` keeps `username: string` so the ~90
- * read sites across the app (every `PlayerLink`, `OficialCard`, `AuditoriaBoard`…) don't
+ * resolve a name for; the app-internal `PlayerRef` keeps `username: string` so the many
+ * read sites across the app (every screen that prints a name) don't
  * need a null guard — the miss is coalesced into "—" here, once, at the query/mutation
  * boundary in `_hooks/queries.ts`, rather than swept across those call sites.
  */

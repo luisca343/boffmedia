@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useGobMe } from "../../_hooks/useGobMe"
@@ -40,7 +40,13 @@ export function Tramites() {
 
   const filtered = useMemo(() => items.filter((i) => matchesFilter(i, filter)), [items, filter])
   const shown = filtered.slice(0, pages * CASE_PAGE_SIZE)
-  const selected = items.find((i) => i.code === code) ?? (code ? null : (filtered[0] ?? null))
+  // With no ?id the open detail is the first of the list, but a chip switch keeps the one already open while it is still listed.
+  const [seen, setSeen] = useState<string | null>(null)
+  const selected = items.find((i) => i.code === code) ?? (code ? null : (filtered.find((i) => i.code === seen) ?? filtered[0] ?? null))
+  const selectedCode = selected?.code ?? null
+  useEffect(() => {
+    if (!code && selectedCode) setSeen(selectedCode)
+  }, [code, selectedCode])
   const options: ChipOption[] = FILTERS.map((id) => ({
     id,
     label: t(`filters.${id}`),

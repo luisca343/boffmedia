@@ -37,6 +37,7 @@ export function CapturaDialog({
   onDone: (capture: Captura) => void
 }) {
   const t = useTranslations("boletin.sede.eventos.capture")
+  const tl = useTranslations("boletin.locks")
   const lockText = useLockText()
   const shell = useShell()
   const { me } = useGobMe()
@@ -48,7 +49,7 @@ export function CapturaDialog({
   const [shiny, setShiny] = useState(current?.shiny ? "yes" : "no")
   const [errors, setErrors] = useState<Errors>({})
   const [blockError, setBlockError] = useState<string | null>(null)
-  const lock = citizenLock(me, { offline: shell.offline, money: true })
+  const lock = citizenLock(me, { state: shell.offline ? tl("offlineCapture") : null })
 
   const submit = async () => {
     setBlockError(null)

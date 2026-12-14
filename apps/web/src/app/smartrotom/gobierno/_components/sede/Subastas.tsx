@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useParcela, useSubasta, useSubastaBidders, useSubastas, useZonas } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
+import { useNow } from "../../_hooks/useNow"
 import type { Subasta } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 import { plotHref } from "../../_utils/catastro"
@@ -38,16 +39,6 @@ function tagOf(s: Subasta, position: Position, now: number): TagKey {
   return outcome === "sold" ? "sold" : outcome === "unsold" ? "unsold" : outcome === "empty" ? "empty" : "cancelled"
 }
 
-/** Re-renders every `ms` so the «quedan …» lines and the closing state stay true on a page left open. */
-function useNow(ms: number): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), ms)
-    return () => clearInterval(id)
-  }, [ms])
-  return now
-}
-
 /**
  * Sede › Subastas: plots put up for auction by Urbanismo. Any citizen reads. The chips are En curso,
  * Con pujas tuyas and Cerradas, each with a count, and every row carries the player's position (Vas
@@ -78,7 +69,13 @@ export function Subastas() {
   const chip: Chip = picked ?? (linked ? chipOfStatus(linked) : "curso")
   const counts = Object.fromEntries(CHIPS.map((c) => [c, items.filter((s) => inChip(c, s, positionFor(s))).length])) as Record<Chip, number>
   const list = items.filter((s) => inChip(chip, s, positionFor(s)))
-  const selected = linked ?? (params.get("id") ? null : (list[0] ?? null))
+  // With no ?id the open auction is the first of the list, but a chip switch keeps the one already open while it is still listed.
+  const [seen, setSeen] = useState<number | null>(null)
+  const selected = linked ?? (params.get("id") ? null : (list.find((s) => s.id === seen) ?? list[0] ?? null))
+  const selectedId = selected?.id ?? null
+  useEffect(() => {
+    if (!params.get("id") && selectedId != null) setSeen(selectedId)
+  }, [params, selectedId])
   const select = (next: number | null) => router.push(next ? `${pathname}?id=${next}` : pathname, { scroll: false })
 
   if (auctions.isLoading) return <Skeleton />
@@ -119,7 +116,7 @@ export function Subastas() {
                   key={s.id}
                   id={auctionRef(s.id)}
                   kind={t("kind")}
-                  ink="#9A4E27"
+                  ink="var(--dep-urbanismo)"
                   title={t("plot", { number: s.number, town: townName(s.town) })}
                   meta={`${s.bidder ? t("metaBest", { amount: money(s.currentBid) }) : t("metaStart", { amount: money(s.startBid) })} · ${live ? t("closesOn", { date: when(s.endsAt) }) : t("closedOn", { date: when(s.endsAt) })}`}
                   status={t(`tag.${tag}`)}
@@ -203,7 +200,7 @@ function SubastaDetail({ subasta, position, now, onBack }: { subasta: Subasta; p
     >
       <BackButton onClick={onBack} label={t("back")} />
       <Stamp tone={TAG_TONE[tag]}>{t(`tag.${tag}`)}</Stamp>
-      <div className="kick" style={{ color: "#9A4E27", fontWeight: 600, marginTop: 6 }}>
+      <div className="kick" style={{ color: "var(--dep-urbanismo)", fontWeight: 600, marginTop: 6 }}>
         {t("detailKicker", { code: auctionRef(s.id) })}
       </div>
       <h2 className="h2" style={{ margin: "8px 0 6px" }}>

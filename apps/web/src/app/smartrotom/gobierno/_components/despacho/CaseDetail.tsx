@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { useAuditoria, useCiudadano, useExpediente, useNotas } from "../../_hooks/queries"
@@ -14,15 +14,16 @@ import { BackButton, Button, DetailPane, Facts, Parties, Section, Stamp, Tag, Ti
 import { ArticleLink } from "../sede/ArticleLink"
 import { outcomeText } from "../sede/outcomeText"
 import { useLockText } from "../shell/ShellContext"
+import { useAuditVerb } from "./auditVerb"
 import { useCaseActions } from "./caseActions"
 
-/** Department inks, the same hexes the kit uses for its code colours. */
+/** Department inks: the kit's `--dep-*` custom properties (set on `.gb-app`), so no hex lives in the screens. */
 export const DEP_INK: Record<CaseDep, string> = {
-  seguridad: "#2B5599",
-  justicia: "#862F4E",
-  urbanismo: "#9A4E27",
-  hacienda: "#1D6B47",
-  poblacion: "#476579",
+  seguridad: "var(--dep-seguridad)",
+  justicia: "var(--dep-justicia)",
+  urbanismo: "var(--dep-urbanismo)",
+  hacienda: "var(--dep-hacienda)",
+  poblacion: "var(--dep-poblacion)",
 }
 
 const TONE: Record<string, Tone> = {
@@ -181,18 +182,50 @@ export function CaseDetail({
   const td = useTranslations("boletin.despacho.deps")
   const tc = useTranslations("boletin.sede.report.categories")
   const tsb = useTranslations("boletin.sede.sebusca")
+  const tStates = useTranslations("boletin.states")
+  const verbOf = useAuditVerb()
   const format = useFormatter()
   const router = useRouter()
   const lockText = useLockText()
   const text = useCaseText(cases)
   const { money, multaOf } = text
   const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLSpanElement>(null)
+
+  // «Más» (in-game, short window) closes on Escape, on a click outside and when focus leaves it, and
+  // Escape hands focus back to its button.
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.stopPropagation()
+      setMoreOpen(false)
+      moreRef.current?.querySelector<HTMLButtonElement>("button.more")?.focus()
+    }
+    document.addEventListener("mousedown", onDown)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onDown)
+      document.removeEventListener("keydown", onKey)
+    }
+  }, [moreOpen])
 
   const file = useExpediente(item.kind === "expediente" ? item.id : null)
   const audit = useAuditoria({ ref: item.code, pageSize: 50 })
   // An expediente keeps its own diligencias as events; an «aviso» carries its own text and resolution, no notes.
   const notas = useNotas(item.kind, item.id, item.kind !== "expediente" && item.kind !== "aviso")
   const { actions, note } = useCaseActions(item, cases)
+  // The log is built from three reads. When one fails the case would look shorter than it is, so say so.
+  const logFailed = file.isError || audit.isError || notas.isError
+  const logLoading = file.isLoading || audit.isLoading || notas.isLoading
+  const retryLog = () => {
+    if (file.isError) void file.refetch()
+    if (audit.isError) void audit.refetch()
+    if (notas.isError) void notas.refetch()
+  }
 
   const statusKey = statusKeyOf(item)
   const day = (v: string | Date) => format.dateTime(new Date(v), { day: "numeric", month: "long", year: "numeric" })
@@ -352,11 +385,11 @@ export function CaseDetail({
   for (const a of audit.data?.items ?? []) {
     if (COVERED.has(a.action)) continue
     // «withdraw» is the reporter closing a report, or an Inspector closing a wanted order.
-    const verbKey = item.kind === "buscado" && a.action === "withdraw" ? "withdrawOrder" : a.action
-    const verb = t.has(`audit.${verbKey}`) ? t(`audit.${verbKey}`) : a.action
+    const verb = verbOf(a.action, item.kind)
     const byReporter = (a.action === "withdraw" && item.kind === "denuncia") || (!!hiddenReporter && a.actor?.uuid === hiddenReporter)
     const who = hiddenReporter && byReporter ? t("reserved") : a.actor ? nameOf(a.actor, t("reserved")) : sys
-    add(a.createdAt, who, `${verb} · ${a.target}`)
+    // The row's target is normally this very case: the header already says so, so it is not repeated.
+    add(a.createdAt, who, a.target && a.target !== item.code ? `${verb} · ${a.target}` : verb)
   }
 
   // Notes: the citizen's added information and the officers' diligencias, in the same log. When the
@@ -388,10 +421,18 @@ export function CaseDetail({
 
   const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))
 
-  // The bar: the first two actions in the open, the rest behind «Más» when the window is short.
+  // The bar: the first two actions in the open, the rest behind «Más» when the window is short. A locked
+  // action prints its reason once: in the bar for the two always visible, in the menu row for the rest
+  // (the bar copy of those hides with their buttons).
   const reasons = actions.map((a) => lockText(a.lock))
-  const unique = [...new Set(reasons.filter((r): r is string => Boolean(r)))]
-  const describedBy = (i: number) => (reasons[i] ? `gb-case-why-${unique.indexOf(reasons[i] as string)}` : undefined)
+  const whys: Array<{ text: string; short: boolean }> = []
+  reasons.forEach((r, i) => {
+    if (!r) return
+    const known = whys.find((w) => w.text === r)
+    if (known) known.short = known.short && i >= 2
+    else whys.push({ text: r, short: i >= 2 })
+  })
+  const describedBy = (i: number) => (reasons[i] ? `gb-case-why-${whys.findIndex((w) => w.text === reasons[i])}` : undefined)
   const extra = actions.slice(2)
 
   return (
@@ -412,32 +453,51 @@ export function CaseDetail({
             </Button>
           ))}
           {extra.length > 0 && (
-            <Button className="more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
-              {t("more")}
-            </Button>
+            <span
+              ref={moreRef}
+              style={{ display: "contents" }}
+              onBlur={(e) => {
+                if (moreOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMoreOpen(false)
+              }}
+            >
+              <Button className="more" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+                {t("more")}
+              </Button>
+              {moreOpen && (
+                <div className="menu" role="group" aria-label={t("bar.label")}>
+                  {extra.map((a, i) => {
+                    const why = reasons[i + 2]
+                    return (
+                      <button
+                        key={a.key}
+                        type="button"
+                        disabled={a.lock.off}
+                        aria-describedby={why ? `gb-case-mwhy-${a.key}` : undefined}
+                        onClick={() => {
+                          setMoreOpen(false)
+                          a.run()
+                        }}
+                      >
+                        {a.label}
+                        {why && <Why id={`gb-case-mwhy-${a.key}`}>{why}</Why>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </span>
           )}
-          {moreOpen && extra.length > 0 && (
-            <div className="menu" role="group" aria-label={t("bar.label")}>
-              {extra.map((a) => (
-                <button
-                  key={a.key}
-                  type="button"
-                  disabled={a.lock.off}
-                  onClick={() => {
-                    setMoreOpen(false)
-                    a.run()
-                  }}
-                >
-                  {a.label}
-                </button>
-              ))}
-            </div>
+          {whys.map((w, i) =>
+            w.short ? (
+              <span key={w.text} className="x2">
+                <Why id={`gb-case-why-${i}`}>{w.text}</Why>
+              </span>
+            ) : (
+              <Why key={w.text} id={`gb-case-why-${i}`}>
+                {w.text}
+              </Why>
+            ),
           )}
-          {unique.map((r, i) => (
-            <Why key={r} id={`gb-case-why-${i}`}>
-              {r}
-            </Why>
-          ))}
           {note && <span className="mut">{note}</span>}
         </>
       }
@@ -507,6 +567,19 @@ export function CaseDetail({
         </Section>
       )}
       <Section kicker={t("steps")}>
+        {logFailed && (
+          <div className="hstack" role="alert" style={{ gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+            <span style={{ color: "var(--bad)" }}>{t("logFailed")}</span>
+            <Button size="sm" onClick={retryLog}>
+              {tStates("retry")}
+            </Button>
+          </div>
+        )}
+        {logLoading && !logFailed && (
+          <p className="mut" role="status">
+            {t("logLoading")}
+          </p>
+        )}
         <Timeline entries={log} />
       </Section>
     </DetailPane>
