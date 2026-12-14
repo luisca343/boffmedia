@@ -134,16 +134,48 @@ describe('GameService', () => {
       expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
     });
 
-    it('accepts the same item found twice (one distinct reward row)', async () => {
-      mockRepo.findRewardsByIds.mockResolvedValue([mockRewards[0]]);
+    it('throws BadRequestException on duplicate ids', async () => {
+      await expect(
+        service.endGame(UUID, [
+          { id: 1, value: 300 },
+          { id: 1, value: 300 },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
+      expect(mockRepo.createInventoryEntries).not.toHaveBeenCalled();
+    });
 
-      const result = await service.endGame(UUID, [
-        { id: 1, value: 300 },
-        { id: 1, value: 300 },
+    it('throws BadRequestException on more than 5 ids', async () => {
+      const six = [1, 2, 3, 4, 5, 6].map((id) => ({ id, value: 10 }));
+
+      await expect(service.endGame(UUID, six)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockRepo.findRewardsByIds).not.toHaveBeenCalled();
+      expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
+    });
+
+    it('stores the table value, not the client value', async () => {
+      await service.endGame(UUID, [
+        { id: 1, value: 999999 },
+        { id: 2, value: 1 },
       ]);
 
-      expect(result.rewardsProcessed).toBe(2);
-      expect(mockRepo.createInventoryEntries.mock.calls[0][0]).toHaveLength(2);
+      expect(mockRepo.createGameRewards).toHaveBeenCalledWith(42, [
+        { rewardId: 1, value: 300 },
+        { rewardId: 2, value: 1200 },
+      ]);
+    });
+
+    it('derives rarity from the table value, not the client value', async () => {
+      await service.endGame(UUID, [
+        { id: 1, value: 999999 },
+        { id: 2, value: 1 },
+      ]);
+
+      const entries = mockRepo.createInventoryEntries.mock.calls[0][0];
+      expect(entries[0].rarity).toBe(ItemRarity.RARE);
+      expect(entries[1].rarity).toBe(ItemRarity.LEGENDARY);
     });
 
     it('throws BadRequestException when an id does not exist', async () => {

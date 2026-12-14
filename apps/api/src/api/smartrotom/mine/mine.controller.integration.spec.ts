@@ -207,6 +207,38 @@ describe('MineController — integration (ValidationPipe + GlobalExceptionFilter
       expect(res.status).toBe(400);
     });
 
+    it('returns 400 when more than 5 rewards are sent', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/mine/endgame')
+        .send({
+          ...VALID_ENDGAME,
+          rewards: [1, 2, 3, 4, 5, 6].map((id) => ({ id, value: 100 })),
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it('returns 400 when reward ids repeat', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/mine/endgame')
+        .send({
+          ...VALID_ENDGAME,
+          rewards: [
+            { id: 1, value: 100 },
+            { id: 1, value: 100 },
+          ],
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it('returns 201 when rewards is empty', async () => {
+      mockFacade.endGame.mockResolvedValue({ claimed: 0, totalValue: 0 });
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/mine/endgame')
+        .send({ ...VALID_ENDGAME, rewards: [] });
+      expect(res.status).toBe(201);
+    });
+
     it('returns 400 when reward id is below minimum (Min 1)', async () => {
       const res = await request(app.getHttpServer())
         .post('/smartrotom/mine/endgame')

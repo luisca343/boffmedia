@@ -4,6 +4,8 @@ import {
   IsString,
   IsUUID,
   IsArray,
+  ArrayMaxSize,
+  ArrayUnique,
   ValidateNested,
   IsNumber,
   Min,
@@ -20,7 +22,8 @@ class GameRewardDto {
   id: number;
 
   @ApiProperty({
-    description: 'Reward value',
+    description:
+      'Accepted for compatibility and ignored: the server always uses the reward table value',
     example: 100,
   })
   @IsNumber()
@@ -38,10 +41,13 @@ export class EndGameDto extends BaseDto {
   uuid: string;
 
   @ApiProperty({
-    description: 'Array of rewards obtained in the game',
+    description:
+      'Array of rewards obtained in the game (at most 5, distinct ids)',
     type: [GameRewardDto],
   })
   @IsArray()
+  @ArrayMaxSize(5)
+  @ArrayUnique((r: GameRewardDto) => r.id)
   @ValidateNested({ each: true })
   @Type(() => GameRewardDto)
   rewards: GameRewardDto[];

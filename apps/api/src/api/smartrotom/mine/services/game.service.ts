@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import { IMineRepository } from '../repositories/interfaces/mine.repository.interface';
 
+const MAX_ROUND_REWARDS = 5;
+
 export interface GameStartResponse {
   idPartida: number; // Keep legacy naming for backward compatibility
   success?: boolean;
@@ -70,42 +72,55 @@ export class GameService {
       throw new NotFoundException('No active game session found');
     }
 
+    // A round holds at most 5 distinct finds (non-DTO callers get the same rule).
+    const requestedIds = rewards.map((r) => r.id);
+    const distinctIds = new Set(requestedIds);
+    if (requestedIds.length > MAX_ROUND_REWARDS) {
+      throw new BadRequestException(
+        `A round holds at most ${MAX_ROUND_REWARDS} rewards`,
+      );
+    }
+    if (distinctIds.size !== requestedIds.length) {
+      throw new BadRequestException('Reward ids must be distinct');
+    }
+
     // A round's haul is saved once; a second call would double the grant.
     if (await this.mineRepository.hasGameRewards(gameSession.id)) {
       throw new ConflictException("This round's haul is already saved.");
     }
 
-    // Validate rewards exist (the same item can be found more than once)
-    const rewardIds = rewards.map((r) => r.id);
-    const distinctIds = new Set(rewardIds);
-    const validRewards = await this.mineRepository.findRewardsByIds(rewardIds);
+    // Validate rewards exist
+    const validRewards =
+      await this.mineRepository.findRewardsByIds(requestedIds);
 
     if (validRewards.length !== distinctIds.size) {
       throw new BadRequestException('Some rewards do not exist');
     }
 
-    // Create game rewards
+    // The stored value and rarity come from the reward table, never from the client.
+    const tableRow = (id: number) => validRewards.find((r) => r.id === id)!;
+
     await this.mineRepository.createGameRewards(
       gameSession.id,
       rewards.map((reward) => ({
         rewardId: reward.id,
-        value: reward.value,
+        value: tableRow(reward.id).value,
       })),
     );
 
     // Create inventory entries
     const inventoryEntries = rewards.map((reward) => {
-      const rewardData = validRewards.find((r) => r.id === reward.id);
+      const rewardData = tableRow(reward.id);
       return {
         uuid,
-        itemId: rewardData!.itemId,
-        itemType: rewardData!.type,
-        name: rewardData!.name,
+        itemId: rewardData.itemId,
+        itemType: rewardData.type,
+        name: rewardData.name,
         amount: 1,
         sourceType: 'mine',
         sourceId: gameSession.id,
         used: 0,
-        rarity: this.calculateRarityFromWeight(reward.value),
+        rarity: this.calculateRarityFromWeight(rewardData.value),
       };
     });
 
