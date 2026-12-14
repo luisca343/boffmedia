@@ -101,7 +101,8 @@
       },
       "mediaPlaceholder": "Paste your screenshot link…",
       "mediaAriaLabel": "Image link",
-      "charCountAriaLabel": "{count} of {max}"
+      "charCountAriaLabel": "{count} of {max}",
+      "banned": "You can't post: your account has an active content sanction."
     },
     "toast": {
       "postPublished": "Your Trino went out to the nest.",

@@ -87,11 +87,10 @@ describe('NotificationsController', () => {
       };
       notificationsService.getInbox.mockResolvedValue(mockInbox);
 
-      const result = await controller.getInbox({
-        uuid: TEST_UUID,
-        limit: undefined,
-        offset: undefined,
-      } as any);
+      const result = await controller.getInbox(
+        { limit: undefined, offset: undefined } as any,
+        TEST_UUID,
+      );
 
       expect(result).toEqual(mockInbox);
       expect(notificationsService.getInbox).toHaveBeenCalledWith(
@@ -105,11 +104,10 @@ describe('NotificationsController', () => {
       const mockInbox = { items: [], total: 0 };
       notificationsService.getInbox.mockResolvedValue(mockInbox);
 
-      const result = await controller.getInbox({
-        uuid: TEST_UUID,
-        limit: '10',
-        offset: '5',
-      } as any);
+      const result = await controller.getInbox(
+        { limit: '10', offset: '5' } as any,
+        TEST_UUID,
+      );
 
       expect(result).toEqual(mockInbox);
       expect(notificationsService.getInbox).toHaveBeenCalledWith(

@@ -42,9 +42,11 @@ import {
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  // The inbox is the session's own: a `?uuid=` is ignored, so nobody can read
+  // another player's notifications by naming them.
+  @RequireSession()
   @Get()
-  @ApiOperation({ summary: 'Fetch notification inbox for a user' })
-  @ApiQuery({ name: 'uuid', description: 'User UUID' })
+  @ApiOperation({ summary: 'Fetch the signed-in player notification inbox' })
   @ApiQuery({ name: 'limit', required: false, example: 20 })
   @ApiQuery({ name: 'offset', required: false, example: 0 })
   @ApiResponse({
@@ -54,26 +56,29 @@ export class NotificationsController {
   })
   async getInbox(
     @Query() query: GetInboxQueryDto,
+    @CurrentMcUuid() uuid: string,
   ): Promise<NotificationsInboxDto> {
     const limit = query.limit ? Number(query.limit) : 20;
     const offset = query.offset ? Number(query.offset) : 0;
     return this.notificationsService.getInbox(
-      query.uuid,
+      uuid,
       limit,
       offset,
     ) as unknown as NotificationsInboxDto;
   }
 
+  @RequireSession()
   @Get('unread-count')
-  @ApiOperation({ summary: 'Get unread notification count for a user (S10)' })
-  @ApiQuery({ name: 'uuid', description: 'User UUID' })
+  @ApiOperation({
+    summary: 'Get the signed-in player unread notification count (S10)',
+  })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Unread notification count',
     schema: { type: 'object', properties: { count: { type: 'number' } } },
   })
   async getUnreadCount(
-    @Query('uuid') uuid: string,
+    @CurrentMcUuid() uuid: string,
   ): Promise<{ count: number }> {
     const count = await this.notificationsService.getUnreadCount(uuid);
     return { count };

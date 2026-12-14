@@ -35,11 +35,10 @@ export function RotomNav() {
 
   const loadNotifications = useCallback(async () => {
     if (!session) return;
-    const uuid = getSmartRotomUser(session).uuid;
     setIsLoading(true);
     setLoadError(false);
     try {
-      const res = await NotificationsService.getNotifications(uuid);
+      const res = await NotificationsService.getNotifications();
       if (res.data) setNotifications(res.data.items);
       else setLoadError(true);
     } catch {

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { userMessageFrom } from "@/services/boffAPI"
+import { ApiErrorCode } from "@boffmedia/shared/error-codes"
+import { apiErrorCodeFrom, userMessageFrom } from "@/services/boffAPI"
 import { Avatar, Button, CharRing, Icon, Input, MAX_CHARS, Modal, Textarea, toast } from "./ui"
 import { useComposeStore } from "../_stores/composeStore"
 import { useCreatePost, useMe } from "../_hooks/queries"
@@ -29,6 +30,7 @@ export function ComposeModal() {
   const [text, setText] = useState("")
   const [mediaUrl, setMediaUrl] = useState("")
   const [showMedia, setShowMedia] = useState(false)
+  const [banned, setBanned] = useState(false)
   const fieldRef = useRef<HTMLDivElement>(null)
 
   // A fresh dialog every time: reopening with the last draft still in it is how you
@@ -38,6 +40,7 @@ export function ComposeModal() {
       setText("")
       setMediaUrl("")
       setShowMedia(false)
+      setBanned(false)
       fieldRef.current?.querySelector("textarea")?.focus()
     }
   }, [open])
@@ -48,6 +51,7 @@ export function ComposeModal() {
 
   const submit = () => {
     if (blocked) return
+    setBanned(false)
     create.mutate(
       {
         text: text.trim() || undefined,
@@ -60,7 +64,12 @@ export function ComposeModal() {
           close()
           toast(replyTo ? t("toast.replyPublished") : t("toast.postPublished"))
         },
-        onError: (err) => toast(userMessageFrom(err, t("toast.publishFailed"))),
+        // A content ban is a state the player can read, not a glitch: say so next to
+        // the draft (kept) instead of the generic failure toast.
+        onError: (err) =>
+          apiErrorCodeFrom(err) === ApiErrorCode.MODERATION_CONTENT_BANNED
+            ? setBanned(true)
+            : toast(userMessageFrom(err, t("toast.publishFailed"))),
       },
     )
   }
@@ -101,6 +110,12 @@ export function ComposeModal() {
               aria-label={replyTo ? t("compose.placeholder.reply") : t("compose.placeholder.new")}
               className="border-transparent bg-transparent px-2 text-[1.1875rem] leading-snug"
             />
+
+            {banned && (
+              <p role="alert" className="mt-2 px-2 text-[0.84375rem] text-rk-bad-ink">
+                {t("compose.banned")}
+              </p>
+            )}
 
             {showMedia && (
               <Input

@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 import { useFormat } from "@boffmedia/ui/useFormat"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { NotificationsService } from "@/services/api/smartrotom/notificationsService"
-import { rotomGETOrThrow, userMessageFrom } from "@/services/boffAPI"
+import { rotomAuthedGETOrThrow, userMessageFrom } from "@/services/boffAPI"
 import { gobKeys } from "../../_hooks/queries"
 import { Icon } from "../boletin"
 import { useShell } from "./ShellContext"
@@ -37,14 +37,14 @@ export function BellPanel() {
     queryKey: gobKeys.bellUnread(uuid),
     enabled: Boolean(uuid),
     staleTime: 30_000,
-    queryFn: () => rotomGETOrThrow<{ count: number }>(`/notifications/unread-count?uuid=${encodeURIComponent(uuid ?? "")}`),
+    queryFn: () => rotomAuthedGETOrThrow<{ count: number }>("/notifications/unread-count"),
   })
   const listQuery = useQuery({
     queryKey: gobKeys.bellList(uuid),
     enabled: Boolean(uuid) && open,
     staleTime: 30_000,
     queryFn: async () => {
-      const res = await NotificationsService.getNotifications(uuid ?? "", PAGE, 0)
+      const res = await NotificationsService.getNotifications(PAGE, 0)
       if (!res.data) throw new Error("notifications unavailable")
       return res.data.items
     },

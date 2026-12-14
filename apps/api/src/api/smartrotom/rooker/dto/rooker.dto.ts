@@ -21,7 +21,10 @@ import type { RookerPostType, RookerReactionType } from '../types/rooker.types';
 export const HANDLE_REGEX = /^[a-z0-9_]{3,32}$/;
 
 export class FeedQueryDto {
-  @ApiPropertyOptional({ description: 'Viewer UUID — drives the `me` block' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
+  })
   @IsOptional()
   @IsUUID()
   uuid?: string;
@@ -48,7 +51,10 @@ export class FeedQueryDto {
 }
 
 export class ViewerQueryDto {
-  @ApiPropertyOptional({ description: 'Viewer UUID — drives the `me` block' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
+  })
   @IsOptional()
   @IsUUID()
   uuid?: string;
@@ -162,7 +168,10 @@ export class UpdateProfileDto extends BaseDto {
 }
 
 export class ProfileQueryDto {
-  @ApiPropertyOptional({ description: 'Viewer UUID — drives isFollowedByMe' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
+  })
   @IsOptional()
   @IsUUID()
   viewer?: string;
@@ -183,7 +192,10 @@ export class ProfilePostsQueryDto {
   @IsIn(['trinos', 'capturas', 'combates', 'media'])
   tab?: 'trinos' | 'capturas' | 'combates' | 'media' = 'trinos';
 
-  @ApiPropertyOptional({ description: 'Viewer UUID — drives the `me` block' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
+  })
   @IsOptional()
   @IsUUID()
   uuid?: string;
@@ -216,7 +228,8 @@ export class TrendsQueryDto {
 
 export class SuggestionsQueryDto {
   @ApiPropertyOptional({
-    description: 'Viewer UUID — excludes already-followed',
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
   })
   @IsOptional()
   @IsUUID()
@@ -237,16 +250,23 @@ export class SearchQueryDto {
   @MaxLength(64)
   q: string;
 
-  @ApiPropertyOptional({ description: 'Viewer UUID — drives the `me` block' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The viewer is the signed-in session (or none when anonymous).',
+  })
   @IsOptional()
   @IsUUID()
   uuid?: string;
 }
 
 export class InboxQueryDto {
-  @ApiProperty({ description: 'User UUID' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The owner is the signed-in session; kept optional so older clients that still send it do not get a 400.',
+  })
+  @IsOptional()
   @IsUUID()
-  uuid: string;
+  uuid?: string;
 
   @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
   @IsOptional()
@@ -265,9 +285,13 @@ export class InboxQueryDto {
 }
 
 export class BookmarksQueryDto {
-  @ApiProperty({ description: 'User UUID' })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The owner is the signed-in session; kept optional so older clients that still send it do not get a 400.',
+  })
+  @IsOptional()
   @IsUUID()
-  uuid: string;
+  uuid?: string;
 
   @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
   @IsOptional()

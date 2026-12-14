@@ -67,10 +67,14 @@ export class NotificationsInboxDto {
 }
 
 export class GetInboxQueryDto {
-  @ApiProperty({ description: 'User UUID' })
+  @ApiProperty({
+    description:
+      'Ignored. The owner is the signed-in session; kept optional so older clients that still send it do not get a 400.',
+    required: false,
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  uuid: string;
+  uuid?: string;
 
   @ApiProperty({
     description: 'Max results to return',

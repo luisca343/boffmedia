@@ -11,6 +11,9 @@ export function useRookerUuid(): string | null {
   return useRotomUuid()
 }
 
+// Every read below goes out with the session token and the server takes the viewer
+// (or the owner) from it. The uuid in these keys only partitions the cache, so a
+// sign-in or sign-out never shows the other reader's flags or private lists.
 export const rookerKeys = {
   all: ["rooker"] as const,
   me: (uuid?: string | null) => ["rooker", "me", uuid] as const,
@@ -47,7 +50,7 @@ export function useFeed(tab: FeedTab) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.feed(tab, uuid),
-    queryFn: async () => (await RookerService.getFeed({ uuid: uuid ?? undefined, tab }))?.items ?? [],
+    queryFn: async () => (await RookerService.getFeed({ tab }))?.items ?? [],
     // "Siguiendo" is empty and meaningless for a signed-out reader — there is no
     // graph to follow — so it is only fetched once we know who is asking.
     enabled: tab === "parati" || Boolean(uuid),
@@ -58,7 +61,7 @@ export function usePost(id: number) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.post(id, uuid),
-    queryFn: () => RookerService.getPost(id, uuid ?? undefined),
+    queryFn: () => RookerService.getPost(id),
     enabled: Number.isFinite(id) && id > 0,
   })
 }
@@ -67,7 +70,7 @@ export function useProfile(handle: string) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.profile(handle, uuid),
-    queryFn: () => RookerService.getProfile(handle, uuid ?? undefined),
+    queryFn: () => RookerService.getProfile(handle),
     enabled: Boolean(handle),
   })
 }
@@ -77,7 +80,7 @@ export function useProfilePosts(handle: string, tab: ProfileTab) {
   return useQuery({
     queryKey: rookerKeys.profilePosts(handle, tab, uuid),
     queryFn: async () =>
-      (await RookerService.getProfilePosts(handle, { tab, uuid: uuid ?? undefined }))?.items ?? [],
+      (await RookerService.getProfilePosts(handle, { tab }))?.items ?? [],
     enabled: Boolean(handle),
   })
 }
@@ -94,7 +97,7 @@ export function useSuggestions(limit = 3) {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.suggestions(uuid),
-    queryFn: async () => (await RookerService.getSuggestions(uuid ?? undefined, limit))?.items ?? [],
+    queryFn: async () => (await RookerService.getSuggestions(limit))?.items ?? [],
   })
 }
 
@@ -103,7 +106,7 @@ export function useSearch(q: string) {
   const term = q.trim()
   return useQuery({
     queryKey: rookerKeys.search(term, uuid),
-    queryFn: () => RookerService.search(term, uuid ?? undefined),
+    queryFn: () => RookerService.search(term),
     enabled: term.length >= 2,
   })
 }
@@ -112,7 +115,7 @@ export function useNotifications() {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.notifications(uuid ?? ""),
-    queryFn: async () => (await RookerService.getNotifications(uuid!))?.items ?? [],
+    queryFn: async () => (await RookerService.getNotifications())?.items ?? [],
     enabled: Boolean(uuid),
   })
 }
@@ -121,7 +124,7 @@ export function useBookmarks() {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.bookmarks(uuid ?? ""),
-    queryFn: async () => (await RookerService.getBookmarks(uuid!))?.items ?? [],
+    queryFn: async () => (await RookerService.getBookmarks())?.items ?? [],
     enabled: Boolean(uuid),
   })
 }

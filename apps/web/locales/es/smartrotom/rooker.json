@@ -101,7 +101,8 @@
       },
       "mediaPlaceholder": "Pega el enlace de tu captura de pantalla…",
       "mediaAriaLabel": "Enlace de la imagen",
-      "charCountAriaLabel": "{count} de {max}"
+      "charCountAriaLabel": "{count} de {max}",
+      "banned": "No puedes publicar: tu cuenta tiene una sanción de contenido activa."
     },
     "toast": {
       "postPublished": "Tu trino se publicó en el nido.",

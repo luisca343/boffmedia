@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -20,7 +21,12 @@ import {
 } from '@nestjs/swagger';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { RookerService } from './rooker.service';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import {
+  CurrentMcUuid,
+  CurrentMcUuidOptional,
+} from '@api/_utils/decorators/current-user.decorator';
+import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
+import { ContentBanGuard } from '../../boffmedia/moderation/content-ban.guard';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 import {
   ActorDto,
@@ -64,6 +70,12 @@ export class RookerController {
 
   // ==================== FEED ====================
 
+  // D9: the viewer (bookmarked / myReaction / retrinoed flags, who is followed)
+  // comes from the session, never from a query uuid. @RequireSession flips the
+  // class-level @Public() so passport runs; @OptionalAuth lets an anonymous
+  // reader through with no viewer.
+  @RequireSession()
+  @OptionalAuth()
   @Get('feed')
   @ApiOperation({
     summary:
@@ -71,10 +83,13 @@ export class RookerController {
       'siguiendo = trinos authored or retrinoed by the uuids the viewer follows.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: RookerFeedEntity })
-  async getFeed(@Query() query: FeedQueryDto): Promise<RookerFeedEntity> {
+  async getFeed(
+    @Query() query: FeedQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerFeedEntity> {
     return this.rookerService.getFeed(
       query.tab ?? 'parati',
-      query.uuid,
+      viewer,
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerFeedEntity>;
@@ -94,6 +109,8 @@ export class RookerController {
     return this.rookerService.getTrends(query.limit ?? 10);
   }
 
+  @RequireSession()
+  @OptionalAuth()
   @Get('suggestions')
   @ApiOperation({
     summary: 'Who to follow — profiles the viewer does not follow yet.',
@@ -101,45 +118,60 @@ export class RookerController {
   @ApiResponse({ status: HttpStatus.OK, type: RookerSuggestionListEntity })
   async getSuggestions(
     @Query() query: SuggestionsQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<RookerSuggestionListEntity> {
-    return this.rookerService.getSuggestions(query.uuid, query.limit ?? 5);
+    return this.rookerService.getSuggestions(viewer, query.limit ?? 5);
   }
 
+  @RequireSession()
+  @OptionalAuth()
   @Get('search')
   @ApiOperation({
     summary: 'LIKE search over handles/display names, trino text and tags.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: RookerSearchEntity })
-  async search(@Query() query: SearchQueryDto): Promise<RookerSearchEntity> {
+  async search(
+    @Query() query: SearchQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerSearchEntity> {
     return this.rookerService.search(
       query.q,
-      query.uuid,
+      viewer,
     ) as unknown as Promise<RookerSearchEntity>;
   }
 
+  // The inbox belongs to the session: a query uuid is ignored, so nobody can read
+  // another player's notifications by naming them.
+  @RequireSession()
   @Get('notifications')
   @ApiOperation({
     summary: 'Rooker inbox — rotom_notifications filtered to type = "rooker".',
   })
   @ApiResponse({ status: HttpStatus.OK, type: RookerNotificationListEntity })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
   async getNotifications(
     @Query() query: InboxQueryDto,
+    @CurrentMcUuid() ownerUuid: string,
   ): Promise<RookerNotificationListEntity> {
     return this.rookerService.getNotifications(
-      query.uuid,
+      ownerUuid,
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerNotificationListEntity>;
   }
 
+  // Private to the session, like the inbox: a query uuid is ignored.
+  @RequireSession()
   @Get('bookmarks')
   @ApiOperation({ summary: 'Trinos the user bookmarked, newest first.' })
   @ApiResponse({ status: HttpStatus.OK, type: RookerFeedEntity })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
   async getBookmarks(
     @Query() query: BookmarksQueryDto,
+    @CurrentMcUuid() ownerUuid: string,
   ): Promise<RookerFeedEntity> {
     return this.rookerService.getBookmarks(
-      query.uuid,
+      ownerUuid,
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerFeedEntity>;
@@ -190,6 +222,8 @@ export class RookerController {
   // ownership-ok: public by design - require-session.decorator.ts states the model:
   // Rooker's timeline is readable by anyone, while posting, following and deleting
   // are not.
+  @RequireSession()
+  @OptionalAuth()
   @Get('profile/:handle')
   @ApiOperation({
     summary:
@@ -199,16 +233,19 @@ export class RookerController {
   @ApiResponse({ status: HttpStatus.OK, type: RookerProfileEntity })
   async getProfile(
     @Param('handle') handle: string,
-    @Query() query: ProfileQueryDto,
+    @Query() _query: ProfileQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<RookerProfileEntity> {
     return this.rookerService.getProfile(
       handle,
-      query.viewer,
+      viewer,
     ) as unknown as Promise<RookerProfileEntity>;
   }
 
   // ownership-ok: public by design - same social-timeline model. The viewer/uuid
   // query param is a like-state hint, not an authorization input.
+  @RequireSession()
+  @OptionalAuth()
   @Get('profile/:handle/posts')
   @ApiOperation({ summary: "A user's trinos, filtered by tab." })
   @ApiParam({ name: 'handle', example: 'luisca' })
@@ -216,11 +253,12 @@ export class RookerController {
   async getProfilePosts(
     @Param('handle') handle: string,
     @Query() query: ProfilePostsQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<RookerFeedEntity> {
     return this.rookerService.getProfilePosts(
       handle,
       query.tab ?? 'trinos',
-      query.uuid,
+      viewer,
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerFeedEntity>;
@@ -241,7 +279,10 @@ export class RookerController {
 
   // ==================== POSTS ====================
 
+  // ContentBanGuard runs after the global JwtAuthGuard has filled req.user (the
+  // guard reads it); it also covers replies, which are createPost with parentId.
   @RequireSession()
+  @UseGuards(ContentBanGuard)
   @Post('posts')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -250,6 +291,12 @@ export class RookerController {
   })
   @ApiBody({ type: CreatePostDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: RookerPostEntity })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'MODERATION_CONTENT_BANNED — the account is under a content ban',
+  })
   async createPost(
     @Body() dto: CreatePostDto,
     @CurrentMcUuid() actorUuid: string,
@@ -260,17 +307,20 @@ export class RookerController {
     }) as unknown as Promise<RookerPostEntity>;
   }
 
+  @RequireSession()
+  @OptionalAuth()
   @Get('posts/:id')
   @ApiOperation({ summary: 'A trino and its replies.' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: RookerThreadEntity })
   async getThread(
     @Param('id', ParseIntPipe) id: number,
-    @Query() query: ViewerQueryDto,
+    @Query() _query: ViewerQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
   ): Promise<RookerThreadEntity> {
     return this.rookerService.getThread(
       id,
-      query.uuid,
+      viewer,
     ) as unknown as Promise<RookerThreadEntity>;
   }
 

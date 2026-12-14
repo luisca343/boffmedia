@@ -1,4 +1,4 @@
-import { rotomGET, rotomPATCH, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
+import { rotomAuthedGET, rotomPATCH, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
 import { NotificationResponseDto, NotificationsInboxDto } from '@boffmedia/shared';
 
 export interface SendNotificationPayload {
@@ -11,15 +11,15 @@ export interface SendNotificationPayload {
 
 export class NotificationsService {
   /**
-   * Fetch the notification inbox for a user (paginated).
+   * Fetch the signed-in player's notification inbox (paginated). The owner is the
+   * session token: the API ignores any `uuid` in the query.
    */
   static getNotifications(
-    uuid: string,
     limit = 20,
     offset = 0,
   ): Promise<ApiResponse<NotificationsInboxDto>> {
-    return rotomGET<NotificationsInboxDto>(
-      `/notifications?uuid=${encodeURIComponent(uuid)}&limit=${limit}&offset=${offset}`,
+    return rotomAuthedGET<NotificationsInboxDto>(
+      `/notifications?limit=${limit}&offset=${offset}`,
     );
   }
 

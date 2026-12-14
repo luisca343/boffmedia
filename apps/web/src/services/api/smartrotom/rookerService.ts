@@ -1,13 +1,17 @@
 import {
   rotomGETOrThrow,
+  rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
   rotomAuthedPATCHOrThrow,
   rotomAuthedDELETEOrThrow,
 } from "@/services/boffAPI"
 
-// Reads stay anonymous (the timeline is public). Writes carry the Bearer: the
-// API takes the acting player from the token now, so the `uuid` still sent in
-// these bodies is ignored server-side.
+// The timeline is public, but every read goes through the authed client: a
+// signed-in reader sends the Bearer and the API takes the viewer (bookmarked,
+// reaction and follow flags) from it; a guest sends an empty Bearer and reads
+// anonymously. No read sends a `uuid` — the server ignores it. Writes carry the
+// Bearer too: the API takes the acting player from the token, so the `uuid` still
+// sent in these bodies is ignored server-side.
 
 /**
  * Rooker — the social nest.
@@ -70,16 +74,15 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 export class RookerService {
   // ── Timeline ───────────────────────────────────────────────────────────────
   static getFeed(params: {
-    uuid?: string
     tab?: FeedTab
     limit?: number
     offset?: number
   }): Promise<RookerFeed> {
-    return rotomGETOrThrow<RookerFeed>(`/rooker/feed${qs(params)}`)
+    return rotomAuthedGETOrThrow<RookerFeed>(`/rooker/feed${qs(params)}`)
   }
 
-  static getPost(id: number, uuid?: string): Promise<RookerPostDetail> {
-    return rotomGETOrThrow<RookerPostDetail>(`/rooker/posts/${id}${qs({ uuid })}`)
+  static getPost(id: number): Promise<RookerPostDetail> {
+    return rotomAuthedGETOrThrow<RookerPostDetail>(`/rooker/posts/${id}`)
   }
 
   static createPost(body: CreatePostBody): Promise<RookerPost> {
@@ -104,8 +107,9 @@ export class RookerService {
     return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/bookmark`, { uuid })
   }
 
-  static getBookmarks(uuid: string): Promise<RookerFeed> {
-    return rotomGETOrThrow<RookerFeed>(`/rooker/bookmarks${qs({ uuid })}`)
+  /** The session's own bookmarks: the owner comes from the token, not the query. */
+  static getBookmarks(params: { limit?: number; offset?: number } = {}): Promise<RookerFeed> {
+    return rotomAuthedGETOrThrow<RookerFeed>(`/rooker/bookmarks${qs(params)}`)
   }
 
   // ── The social graph ───────────────────────────────────────────────────────
@@ -123,15 +127,15 @@ export class RookerService {
     return rotomAuthedPOSTOrThrow<RookerFollowResult>("/rooker/follow", { uuid, targetUuid })
   }
 
-  static getProfile(handle: string, viewer?: string): Promise<RookerProfile> {
-    return rotomGETOrThrow<RookerProfile>(`/rooker/profile/${handle}${qs({ viewer })}`)
+  static getProfile(handle: string): Promise<RookerProfile> {
+    return rotomAuthedGETOrThrow<RookerProfile>(`/rooker/profile/${handle}`)
   }
 
   static getProfilePosts(
     handle: string,
-    params: { tab?: ProfileTab; uuid?: string } = {},
+    params: { tab?: ProfileTab } = {},
   ): Promise<RookerFeed> {
-    return rotomGETOrThrow<RookerFeed>(`/rooker/profile/${handle}/posts${qs(params)}`)
+    return rotomAuthedGETOrThrow<RookerFeed>(`/rooker/profile/${handle}/posts${qs(params)}`)
   }
 
   static updateProfile(body: UpdateProfileBody): Promise<RookerProfile> {
@@ -143,18 +147,20 @@ export class RookerService {
     return rotomGETOrThrow<{ items: RookerTrend[] }>(`/rooker/trends${qs({ limit })}`)
   }
 
-  static getSuggestions(uuid?: string, limit = 3): Promise<{ items: RookerSuggestion[] }> {
-    return rotomGETOrThrow<{ items: RookerSuggestion[] }>(`/rooker/suggestions${qs({ uuid, limit })}`)
+  static getSuggestions(limit = 3): Promise<{ items: RookerSuggestion[] }> {
+    return rotomAuthedGETOrThrow<{ items: RookerSuggestion[] }>(`/rooker/suggestions${qs({ limit })}`)
   }
 
-  static search(q: string, uuid?: string): Promise<RookerSearchResults> {
-    return rotomGETOrThrow<RookerSearchResults>(`/rooker/search${qs({ q, uuid })}`)
+  static search(q: string): Promise<RookerSearchResults> {
+    return rotomAuthedGETOrThrow<RookerSearchResults>(`/rooker/search${qs({ q })}`)
   }
 
   /** Rides on the generic `rotom_notifications` table, filtered to `type = 'rooker'`. */
   static getNotifications(
-    uuid: string,
+    params: { limit?: number; offset?: number } = {},
   ): Promise<{ items: RookerNotification[]; total: number }> {
-    return rotomGETOrThrow<{ items: RookerNotification[]; total: number }>(`/rooker/notifications${qs({ uuid })}`)
+    return rotomAuthedGETOrThrow<{ items: RookerNotification[]; total: number }>(
+      `/rooker/notifications${qs(params)}`,
+    )
   }
 }
