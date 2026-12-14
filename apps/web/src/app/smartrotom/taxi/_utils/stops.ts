@@ -1,5 +1,6 @@
 import type { TaxiStop } from "@boffmedia/shared"
 import type { EnrichedStop, Position, TaxiConfig } from "../_types"
+import type { StopEvent } from "./events"
 import { priceFor } from "./fare"
 import { bearing, compassKey, distance, placeName } from "./geo"
 
@@ -89,6 +90,14 @@ export function enrichStops(
       unaffordable: !here && balance != null && price != null && price > balance,
     }
   })
+}
+
+/** Marks each stop that has a hunt beside it; `events` comes ordered, so the first one per stop is the one closing first. */
+export function withEvents(stops: EnrichedStop[], events: StopEvent[]): EnrichedStop[] {
+  if (events.length === 0) return stops
+  const byStop = new Map<string, StopEvent>()
+  for (const e of events) if (!byStop.has(e.stopId)) byStop.set(e.stopId, e)
+  return stops.map((s) => (byStop.has(s.id) ? { ...s, event: byStop.get(s.id) } : s))
 }
 
 export type StopFilter = string // "all" | "reach" | a region label

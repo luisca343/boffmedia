@@ -1,4 +1,5 @@
 import type { TaxiStop } from "@boffmedia/shared"
+import type { StopEvent } from "../_utils/events"
 import type { CompassKey } from "../_utils/geo"
 
 /** A point on the X/Z plane. Y never matters: the fare only pays for ground travel. */
@@ -30,4 +31,6 @@ export interface EnrichedStop extends TaxiStop {
   here: boolean
   /** The balance is known and does not cover the fare. */
   unaffordable: boolean
+  /** A live hunt whose zone is nearest to this stop (the one closing first). */
+  event?: StopEvent
 }

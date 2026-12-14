@@ -81,6 +81,7 @@
       "layers": {
         "rings": "Fare rings",
         "reach": "Your balance’s reach",
+        "events": "Events",
         "visited": "Stops visited"
       },
       "reachFull": "Your balance reaches this far",
@@ -244,6 +245,17 @@
       "so": "SW",
       "o": "W",
       "no": "NW"
+    },
+    "events": {
+      "title": "Events now",
+      "flag": "There is an event next to this stop",
+      "type": {
+        "caza": "Hunt"
+      },
+      "sub": "{type} · {stop}",
+      "endsIn": "ends in {when}",
+      "ticketSub": "{type} {n} b from the stop",
+      "ticketSubEnds": "{where} · {ends}"
     },
     "countdown": {
       "endingNow": "ending now",

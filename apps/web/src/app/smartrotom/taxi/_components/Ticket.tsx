@@ -122,6 +122,15 @@ export function Ticket({ model, isFavorite, desglose, ...on }: TicketProps) {
               </div>
             </div>
           ) : null}
+          {m.event ? (
+            <div className="tx-tk-ev">
+              <Icon name="flag" size={16} />
+              <div>
+                <b>{m.event.title}</b>
+                <span>{say(m.event.sub)}</span>
+              </div>
+            </div>
+          ) : null}
           {m.lines.length ? (
             <div className="tx-lines">
               {m.lines.map((l, i) => (

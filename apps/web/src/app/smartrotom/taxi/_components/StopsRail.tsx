@@ -4,7 +4,9 @@ import { useMemo, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { EnrichedStop } from "../_types"
+import { endsMsg, type StopEvent } from "../_utils/events"
 import { FILTER_ALL, FILTER_REACH, regionCounts, type StopFilter, type StopSort } from "../_utils/stops"
+import { useSay } from "../_hooks/useSay"
 import { Icon } from "./Icon"
 
 export type RailStatus = "loading" | "error" | "empty" | "ok"
@@ -35,6 +37,8 @@ interface StopsRailProps {
   searchRef: React.RefObject<HTMLInputElement | null>
   /** Consulta: the name of the stop the fares are measured from; null when the player is the origin. */
   consultaFrom: string | null
+  /** Live hunts beside a stop, the one closing first first. */
+  events: StopEvent[]
 }
 
 const SHORTCUTS = 6
@@ -46,6 +50,8 @@ export function StopsRail(props: StopsRailProps) {
   const t = useTranslations("taxi.rail")
   const tl = useTranslations("taxi.list")
   const tc = useTranslations("taxi.compass")
+  const te = useTranslations("taxi.events")
+  const say = useSay()
 
   const regions = useMemo(() => regionCounts(stops), [stops])
   const reachCount = useMemo(() => stops.filter((s) => !s.unaffordable).length, [stops])
@@ -63,6 +69,15 @@ export function StopsRail(props: StopsRailProps) {
       .filter((x): x is { stop: EnrichedStop; fav: boolean } => Boolean(x.stop))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `props.recents` is the whole input
   }, [stops, favorites, props.recents])
+
+  // «Eventos ahora»: only hunts whose stop is in the list (Consulta leaves its origin stop out).
+  const hunts = useMemo(() => {
+    const byId = new Map(stops.map((s) => [s.id, s] as const))
+    return props.events.flatMap((event) => {
+      const stop = byId.get(event.stopId)
+      return stop ? [{ event, stop }] : []
+    })
+  }, [stops, props.events])
 
   const priceText = (s: EnrichedStop) => (s.here || s.price == null ? "—" : formatMoney(s.price))
 
@@ -189,6 +204,24 @@ export function StopsRail(props: StopsRailProps) {
           </section>
         ) : null}
 
+        {status === "ok" && unfiltered && hunts.length > 0 ? (
+          <section className="tx-blk">
+            <h2 className="tx-eyebrow">{te("title")}</h2>
+            {hunts.map(({ event, stop }) => (
+              <button key={event.id} type="button" className="tx-evento" onClick={() => props.onPick(stop.id)}>
+                <span className="tx-evento-ic">
+                  <Icon name="flag" size={15} />
+                </span>
+                <span className="tx-evento-t">
+                  <b>{event.title}</b>
+                  <span>{te("sub", { type: te(`type.${event.type}`), stop: stop.name })}</span>
+                </span>
+                <span className="tx-evento-c">{say(endsMsg(event.minutesLeft))}</span>
+              </button>
+            ))}
+          </section>
+        ) : null}
+
         {status === "ok" ? (
           <section className="tx-blk">
             <div className="tx-list-head">
@@ -222,6 +255,11 @@ export function StopsRail(props: StopsRailProps) {
                             : s.dist != null && s.compass
                               ? tl("meta", { dist: formatNumber(s.dist), compass: tc(s.compass) })
                               : (s.region ?? "")}
+                          {s.event ? (
+                            <span className="tx-stop-evf" title={te("flag")}>
+                              <Icon name="flag" size={12} />
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                       <span className="tx-stop-p">

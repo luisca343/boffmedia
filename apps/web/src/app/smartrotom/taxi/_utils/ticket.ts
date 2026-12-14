@@ -1,5 +1,6 @@
 import type { TaxiQuote } from "@boffmedia/shared"
 import type { EnrichedStop, Position, TaxiConfig } from "../_types"
+import { endsMsg } from "./events"
 import { fareLines } from "./fare"
 
 /**
@@ -128,6 +129,8 @@ export interface TicketModel {
   paragraph: Msg | null
   progress: boolean
   route: { from: { title: Text; sub: string } | null; to: { title: Text; sub: string } } | null
+  /** A hunt beside the chosen stop: «<title>» and «Caza a N b de la parada · termina en …». */
+  event: { title: string; sub: Msg } | null
   lines: TicketLine[]
   saldo: { before: string; after: Text } | null
   aviso: { tone: "bad" | "ok" | null; title: Msg; body: Msg | null; link: { label: Msg; href: string } | null } | null
@@ -200,6 +203,7 @@ function blank(state: TicketState, ctx: TicketCtx): TicketModel {
     paragraph: null,
     progress: false,
     route: null,
+    event: null,
     lines: [],
     saldo: null,
     aviso: null,
@@ -213,7 +217,19 @@ function blank(state: TicketState, ctx: TicketCtx): TicketModel {
 const coords = (fmt: (n: number) => string, p: { x: number; z: number }) => `${fmt(p.x)}, ${fmt(p.z)}`
 const yen = (fmt: (n: number) => string, n: number) => `${fmt(n)} ¥`
 
+/** The ticket for the chosen stop, with the hunt beside it when there is one and the trip is still ahead. */
 export function ticketModel(ctx: TicketCtx): TicketModel {
+  const t = baseModel(ctx)
+  const e = ctx.stop?.event
+  if (e && t.variant === "pay" && !t.flags.receipt && !t.flags.rejected && !t.flags.travelling) {
+    const ends = endsMsg(e.minutesLeft)
+    const where = m("events.ticketSub", { type: m(`events.type.${e.type}`), n: ctx.fmt(e.distance) })
+    t.event = { title: e.title, sub: ends ? m("events.ticketSubEnds", { where, ends }) : where }
+  }
+  return t
+}
+
+function baseModel(ctx: TicketCtx): TicketModel {
   const { stop, cfg, origin, fmt } = ctx
   const originName = ctx.origins.find((o) => o.id === ctx.originId)?.name ?? null
 

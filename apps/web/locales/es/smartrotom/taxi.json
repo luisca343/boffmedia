@@ -81,6 +81,7 @@
       "layers": {
         "rings": "Anillos de tarifa",
         "reach": "Alcance de tu saldo",
+        "events": "Eventos",
         "visited": "Paradas visitadas"
       },
       "reachFull": "Hasta aquí llega tu saldo",
@@ -244,6 +245,17 @@
       "so": "SO",
       "o": "O",
       "no": "NO"
+    },
+    "events": {
+      "title": "Eventos ahora",
+      "flag": "Hay un evento junto a esta parada",
+      "type": {
+        "caza": "Caza"
+      },
+      "sub": "{type} · {stop}",
+      "endsIn": "termina en {when}",
+      "ticketSub": "{type} a {n} b de la parada",
+      "ticketSubEnds": "{where} · {ends}"
     },
     "countdown": {
       "endingNow": "termina ya",

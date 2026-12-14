@@ -11,20 +11,22 @@ import { MisViajes, type TripsStatus } from "./_components/MisViajes"
 import { StopsRail, type RailStatus } from "./_components/StopsRail"
 import { Ticket } from "./_components/Ticket"
 import { TaxiMap, type MapLayers } from "./_components/map/TaxiMap"
-import { useBalance, useMyTrips, useQuote, useStops, useTaxiConfig } from "./_hooks/queries"
+import { useBalance, useLiveHunts, useMyTrips, useQuote, useStops, useTaxiConfig } from "./_hooks/queries"
 import { useEnrichedStops } from "./_hooks/useEnrichedStops"
 import { useFavorites } from "./_hooks/useFavorites"
 import { usePosition } from "./_hooks/usePosition"
 import { useSay } from "./_hooks/useSay"
 import { useTrip } from "./_hooks/useTrip"
+import { attachEvents, type HuntSource } from "./_utils/events"
 import { recentStopIds, visitedIds } from "./_utils/history"
-import { FILTER_ALL, FILTER_REACH, filterStops, type StopFilter, type StopSort } from "./_utils/stops"
+import { FILTER_ALL, FILTER_REACH, filterStops, withEvents, type StopFilter, type StopSort } from "./_utils/stops"
 import { lampOf, ticketModel, type OriginOption } from "./_utils/ticket"
 
 /** How long to wait before moving focus, so the element it lands on has rendered. */
 const FOCUS_DELAY_MS = 60
 const SHORTCUT_RECENTS = 6
 const NO_STOPS: TaxiStop[] = []
+const NO_HUNTS: HuntSource[] = []
 
 /**
  * Taxi — «Mostrador»: a list of stops, a map and a ticket. Pick a stop and the ticket says
@@ -45,6 +47,7 @@ export default function TaxiPage() {
   const configQuery = useTaxiConfig()
   const balanceQuery = useBalance(uuid)
   const tripsQuery = useMyTrips(uuid)
+  const huntsQuery = useLiveHunts()
   const live = usePosition(uuid)
   const { favorites, toggle: toggleFavorite } = useFavorites()
   const trip = useTrip(uuid)
@@ -54,7 +57,7 @@ export default function TaxiPage() {
   const [filter, setFilter] = useState<StopFilter>(FILTER_ALL)
   const [sort, setSort] = useState<StopSort>("near")
   const [screen, setScreen] = useState<Screen>("viajar")
-  const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true, visited: false })
+  const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true, events: true, visited: false })
   const [desglose, setDesglose] = useState(false)
   // Consulta: the stop the fares are measured from, once the player has chosen one.
   const [originPick, setOriginPick] = useState<string | null>(null)
@@ -76,7 +79,14 @@ export default function TaxiPage() {
     () => (consulta ? (originStop ? { x: originStop.x, z: originStop.z } : null) : live.origin),
     [consulta, originStop, live.origin],
   )
-  const enriched = useEnrichedStops(rawStops, origin, regionsQuery.data ?? [], cfg, balance)
+  const enrichedBase = useEnrichedStops(rawStops, origin, regionsQuery.data ?? [], cfg, balance)
+  // Live hunts, each beside its nearest stop. `dataUpdatedAt` stands for «now»: the query refreshes every
+  // minute, which is also how often a «termina en» count or an expiry can change.
+  const events = useMemo(
+    () => attachEvents(huntsQuery.data ?? NO_HUNTS, rawStops, huntsQuery.dataUpdatedAt),
+    [huntsQuery.data, huntsQuery.dataUpdatedAt, rawStops],
+  )
+  const enriched = useMemo(() => withEvents(enrichedBase, events), [enrichedBase, events])
   // «Estás aquí» is about the player, who is not on the map in Consulta; the origin stop itself is not a destination.
   const stops = useMemo(
     () => (consulta ? enriched.filter((s) => s.id !== originStop?.id).map((s) => (s.here ? { ...s, here: false } : s)) : enriched),
@@ -283,6 +293,7 @@ export default function TaxiPage() {
             onRetry={() => void stopsQuery.refetch()}
             searchRef={searchRef}
             consultaFrom={originEnriched?.name ?? null}
+            events={events}
           />
           <TaxiMap
             status={status}
@@ -298,6 +309,7 @@ export default function TaxiPage() {
             onLayers={setLayers}
             onPick={pick}
             visited={visited}
+            events={events}
             formatMoney={formatMoney}
             formatNumber={formatNum}
           />

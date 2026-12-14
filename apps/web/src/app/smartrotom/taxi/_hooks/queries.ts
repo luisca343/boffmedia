@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { MyTaxiTrips, TaxiQuote, TaxiStop } from "@boffmedia/shared"
 import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import type { Position, TaxiConfig, TripResult } from "../_types"
+import type { HuntSource } from "../_utils/events"
 
 export const taxiKeys = {
   stops: ["taxi", "stops"] as const,
@@ -13,6 +14,7 @@ export const taxiKeys = {
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
   trips: ["taxi", "trips"] as const,
   quote: ["taxi", "quote"] as const,
+  hunts: ["taxi", "hunts"] as const,
 }
 
 /**
@@ -70,6 +72,21 @@ export function useQuote(stopId: string | null, origin: Position | null, enabled
     // Keep the last price while the bucket changes for the SAME stop, so the lines do not flicker
     // back to the estimate on every step; never carry one stop's price to another.
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === stopId ? previous : undefined),
+  })
+}
+
+/**
+ * The hunts running right now (`GET /gobierno/eventos`, public). Refreshed every minute so the
+ * «termina en» counts stay true. A failure only hides the events: Taxi never waits on them,
+ * so there is no retry and nothing shows an error.
+ */
+export function useLiveHunts() {
+  return useQuery({
+    queryKey: taxiKeys.hunts,
+    queryFn: () => rotomGETOrThrow<HuntSource[]>("/gobierno/eventos?type=caza&status=live"),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: false,
   })
 }
 

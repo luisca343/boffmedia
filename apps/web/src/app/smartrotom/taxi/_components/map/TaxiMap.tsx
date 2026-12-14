@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import type { Region } from "@boffmedia/shared"
 import { cn } from "@/lib/utils"
 import type { EnrichedStop, Position, TaxiConfig } from "../../_types"
+import type { StopEvent } from "../../_utils/events"
 import { reachRadius, ringFare } from "../../_utils/fare"
 import { distance, placeName } from "../../_utils/geo"
 import {
@@ -34,6 +35,8 @@ export type MapStatus = "loading" | "error" | "empty" | "ok"
 export interface MapLayers {
   rings: boolean
   reach: boolean
+  /** The zone of every live hunt, with a chip, and a flag on the stop beside it. */
+  events: boolean
   /** A tick on the pins of the stops the player has been to. */
   visited: boolean
 }
@@ -55,6 +58,8 @@ interface TaxiMapProps {
   onPick: (id: string) => void
   /** Stop ids the player has travelled to: the «Paradas visitadas» layer ticks them. */
   visited: ReadonlySet<string>
+  /** Live hunts; each draws its zone and picks its nearest stop. */
+  events: StopEvent[]
   formatMoney: (n: number) => string
   formatNumber: (n: number) => string
 }
@@ -171,6 +176,22 @@ export function TaxiMap(props: TaxiMapProps) {
   const route =
     selected && origin && !selected.here && (phase === "idle" || travelling) ? `M${origin.x} ${origin.z}L${selected.x} ${selected.z}` : ""
 
+  // ── hunts: the zone circle and a chip under it that picks the stop ─────────────
+  let eventsPath = ""
+  const eventChips: { id: number; title: string; stopId: string; at: Offset; mini: boolean }[] = []
+  if (ready && layers.events) {
+    for (const e of props.events) {
+      if (!byId.has(e.stopId)) continue
+      const r = e.radius ?? 0
+      if (r > 0) eventsPath += circlePath(e.x, e.z, r)
+      const below = project({ x: e.x, z: e.z + r }, v)
+      const at = { ox: below.ox, oy: below.oy + (v.s >= 0.075 ? 15 : 4) }
+      if (Math.abs(at.ox) <= size.w / 2 - 60 && Math.abs(at.oy) <= size.h / 2 - 14) {
+        eventChips.push({ id: e.id, title: e.title, stopId: e.stopId, at, mini: v.s < 0.075 })
+      }
+    }
+  }
+
   const regLabels = ready && v.s >= 0.075 ? regionNames.map((r) => ({ name: r.name, at: regionLabel(r.points, v, size) })).filter((r) => r.at) : []
   const grid = gridCell(v, size)
   const bar = scaleBar(v.s)
@@ -216,6 +237,7 @@ export function TaxiMap(props: TaxiMapProps) {
   const layerList: { id: keyof MapLayers; label: string }[] = [
     { id: "rings", label: t("layers.rings") },
     { id: "reach", label: t("layers.reach") },
+    { id: "events", label: t("layers.events") },
     { id: "visited", label: t("layers.visited") },
   ]
 
@@ -238,6 +260,7 @@ export function TaxiMap(props: TaxiMapProps) {
           <path className="tx-m-land" d={ready ? land || "M0 0" : "M0 0"} />
           <path className="tx-m-rings" d={ringsPath || "M0 0"} />
           <path className="tx-m-reach" d={reachPath || "M0 0"} />
+          <path className="tx-m-evz" d={eventsPath || "M0 0"} />
           <path className="tx-m-route-c" d={route || "M0 0"} />
           <path className="tx-m-route" d={route || "M0 0"} />
         </g>
@@ -252,6 +275,22 @@ export function TaxiMap(props: TaxiMapProps) {
         <span key={i} className="tx-m-ringl" aria-hidden="true" style={{ left: px(r.at.ox), top: px(r.at.oy) }}>
           {r.text}
         </span>
+      ))}
+      {eventChips.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className={cn("tx-m-ev", c.mini && "tx-mini")}
+          title={c.title}
+          style={{ left: px(c.at.ox), top: px(c.at.oy) }}
+          onClick={() => props.onPick(c.stopId)}
+          onPointerDown={stopDrag}
+        >
+          <Icon name="flag" size={12} />
+          <span>{c.title}</span>
+        </button>
       ))}
       {reachAt ? (
         <span className="tx-m-reachl" aria-hidden="true" style={{ left: px(reachAt.ox), top: px(reachAt.oy) }}>
@@ -291,6 +330,11 @@ export function TaxiMap(props: TaxiMapProps) {
                 ) : null}
                 <span className="tx-pin-code">{s.code}</span>
                 <span className="tx-pin-name">{s.name}</span>
+                {layers.events && !p.off && s.event ? (
+                  <span className="tx-pin-ev">
+                    <Icon name="flag" size={10} />
+                  </span>
+                ) : null}
                 {layers.visited && !p.off && props.visited.has(s.id) ? (
                   <span className="tx-pin-tick">
                     <Icon name="check" size={10} />
