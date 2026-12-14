@@ -1,0 +1,17 @@
+{
+  "$comment": "Bidkea catalogue, Spanish only. The loader (pnpm --filter api seed:bidkea) upserts by slug and deactivates pieces missing from this file. PLACEHOLDER: the piano entry is a stand-in. The owner still has to supply its real price, name/description, footprint (size was read from the OBJ bounds: 48 x 37 x 48 voxels, so 3 x 3 x 3 blocks is a guess to confirm in game) and the real Armourers Workshop skin id (skin.id starts with PLACEHOLDER until then; the loader refuses it when NODE_ENV=production). Exports live in public/smartrotom/bidkea-src/<exportDir>/.",
+  "pieces": [
+    {
+      "slug": "piano",
+      "name": "Piano",
+      "description": "Texto provisional: la descripción real la aporta el propietario.",
+      "room": "musica",
+      "price": 100,
+      "size": { "w": 3, "h": 3, "d": 3 },
+      "skin": { "id": "PLACEHOLDER:piano", "type": "block_multi" },
+      "code": "ART-001",
+      "order": 1,
+      "exportDir": "piano"
+    }
+  ]
+}

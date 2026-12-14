@@ -441,6 +441,22 @@
       "es": "La cesta ha cambiado. Revísala antes de pagar.",
       "where": "smartrotom/pullbewear/services/checkout.service.ts"
     },
+    "BIDKEA_FAILED": {
+      "es": "No hemos podido completar la compra. Vuelve a intentarlo.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_NO_ACCOUNT": {
+      "es": "No tienes una cuenta de StarBank para pagar.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_PIECE_UNAVAILABLE": {
+      "es": "Alguna pieza de la cesta ya no está a la venta.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_SHORT_BALANCE": {
+      "es": "Te falta saldo en StarBank para esta compra.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
     "RANK_INSUFFICIENT": {
       "es": "Reservado a un rango superior.",
       "where": "api/smartrotom/gobierno/_shared/gob-rank.guard.ts"

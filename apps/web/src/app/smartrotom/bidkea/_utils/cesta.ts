@@ -1,0 +1,89 @@
+/** One line is at most this many pieces; the server refuses more (RF-17). */
+export const MAX_QTY = 99
+
+/** What the browser stores: slug and quantity only. Prices are always read live from the catalogue. */
+export interface CestaLine {
+  slug: string
+  qty: number
+}
+
+/** The fields the basket reads from a catalogue piece. */
+export interface PricedPiece {
+  slug: string
+  price: number
+}
+
+const clampQty = (qty: number): number => {
+  const whole = Math.floor(Number.isFinite(qty) ? qty : 1)
+  return Math.min(MAX_QTY, Math.max(1, whole))
+}
+
+/** Adds `qty` of a piece. An existing line absorbs it (merge) and the line caps at 99. */
+export function addToCesta(lines: readonly CestaLine[], slug: string, qty = 1): CestaLine[] {
+  const add = clampQty(qty)
+  if (lines.some((line) => line.slug === slug)) {
+    return lines.map((line) => (line.slug === slug ? { slug, qty: Math.min(MAX_QTY, line.qty + add) } : line))
+  }
+  return [...lines, { slug, qty: add }]
+}
+
+/** Sets a line to an exact quantity (1..99). Zero or less removes it; an unknown slug changes nothing. */
+export function setCestaQty(lines: readonly CestaLine[], slug: string, qty: number): CestaLine[] {
+  if (!lines.some((line) => line.slug === slug)) return [...lines]
+  if (qty <= 0) return removeFromCesta(lines, slug)
+  return lines.map((line) => (line.slug === slug ? { slug, qty: clampQty(qty) } : line))
+}
+
+export function removeFromCesta(lines: readonly CestaLine[], slug: string): CestaLine[] {
+  return lines.filter((line) => line.slug !== slug)
+}
+
+/** Total pieces, for the count on the Cesta icon. */
+export function cestaCount(lines: readonly CestaLine[]): number {
+  return lines.reduce((sum, line) => sum + line.qty, 0)
+}
+
+export function indexBySlug<T extends PricedPiece>(catalogue: readonly T[]): Map<string, T> {
+  return new Map(catalogue.map((piece) => [piece.slug, piece]))
+}
+
+/**
+ * Checks stored lines against the live catalogue: pieces that are gone leave the basket (their slugs
+ * come back in `dropped`, for the toast), quantities are clamped, duplicate slugs are merged.
+ * Returns the SAME array when nothing changed, so a caller can skip a state update.
+ */
+export function revalidateCesta<T extends PricedPiece>(
+  lines: readonly CestaLine[],
+  catalogue: readonly T[],
+): { lines: CestaLine[]; dropped: string[] } {
+  const live = indexBySlug(catalogue)
+  const dropped: string[] = []
+  let next: CestaLine[] = []
+  for (const line of lines) {
+    if (!live.has(line.slug)) dropped.push(line.slug)
+    else next = addToCesta(next, line.slug, line.qty)
+  }
+  const same = next.length === lines.length && next.every((line, i) => line.slug === lines[i].slug && line.qty === lines[i].qty)
+  return { lines: same ? (lines as CestaLine[]) : next, dropped }
+}
+
+/** The basket total at today's prices. A line whose piece is missing counts as zero. */
+export function cestaTotal<T extends PricedPiece>(lines: readonly CestaLine[], catalogue: readonly T[]): number {
+  const live = indexBySlug(catalogue)
+  return lines.reduce((sum, line) => sum + (live.get(line.slug)?.price ?? 0) * line.qty, 0)
+}
+
+/** True when a known balance covers the total. An unknown balance (null) is never affordable. */
+export function isAffordable(total: number, balance: number | null | undefined): boolean {
+  return typeof balance === "number" && total > 0 && balance >= total
+}
+
+/** «Te quedará»: the balance after paying, or null when the balance is unknown or short. */
+export function remainingAfter(total: number, balance: number | null | undefined): number | null {
+  return typeof balance === "number" && balance >= total ? balance - total : null
+}
+
+/** «Te faltan»: how much short the balance is, or 0 when it covers the total (null when unknown). */
+export function shortBy(total: number, balance: number | null | undefined): number | null {
+  return typeof balance === "number" ? Math.max(0, total - balance) : null
+}

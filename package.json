@@ -60,6 +60,7 @@
     "review:pokedex-locales": "node scripts/tools/build-pokedex-locales.mjs --review",
     "build:teras-mod": "node scripts/tools/build-teras-mod.mjs",
     "build:mewgenics-assets": "node scripts/tools/build-mewgenics-assets.mjs",
+    "build:bidkea-assets": "node scripts/tools/build-bidkea-assets.mjs",
     "extract:mhwilds-assets": "node scripts/tools/mhwilds/extract-mhwilds-assets.mjs",
     "decode:mhwilds-bestiary": "node scripts/tools/mhwilds/decode-mhwilds-bestiary.mjs",
     "normalize:mhwilds-bestiary": "node scripts/tools/mhwilds/normalize-mhwilds-bestiary.mjs",

@@ -1,0 +1,139 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useTranslations } from "next-intl"
+import { toast } from "@/components/smartrotom/behavior/toast"
+import type { BidkeaPiece } from "../_hooks/apiTypes"
+import { useBuyReason } from "../_hooks/queries"
+import { useCesta } from "../_hooks/useCesta"
+import { fmtMoney } from "../_utils/money"
+import { BkIcon } from "./BkIcon"
+import { BTN_PRI, IB, LG, MONO } from "./classes"
+import { Medidas } from "./Medidas"
+import { QtyStepper } from "./QtyStepper"
+import { Stage3D, pieceStillUrl, useStageController } from "./Stage3D"
+import { VerEnGrande } from "./VerEnGrande"
+
+export interface PiecePanelProps {
+  piece: BidkeaPiece
+  onClose: () => void
+}
+
+const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-[150px]"
+
+/**
+ * The open piece, beside the grid: a 400 px column (350 mid, 320 at in-game height) and full screen
+ * with «Volver» under 760. The live stage, name, price, Medidas, then a sticky footer with the
+ * quantity and «Añadir a la cesta · total». Mount it keyed by slug, so opening another piece
+ * unmounts this stage (and its WebGL context) before the next one mounts. Esc, ×, «Volver» and
+ * browser Back close it (RF-11). No Guardar or Regalar in SL1: no fake controls.
+ */
+export function PiecePanel({ piece, onClose }: PiecePanelProps) {
+  const t = useTranslations("bidkea.pieza")
+  const tReasons = useTranslations("bidkea.buy.reasons")
+  const cesta = useCesta()
+  const reason = useBuyReason()
+  const controller = useStageController()
+  const [qty, setQty] = useState(1)
+  const [big, setBig] = useState(false)
+  const inCesta = cesta.lines.find((line) => line.slug === piece.slug)?.qty ?? 0
+
+  // Esc closes the panel, unless a dialog above it (Ver en grande, the cesta) owns the key.
+  const dialogOpen = big || cesta.open
+  useEffect(() => {
+    if (dialogOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [dialogOpen, onClose])
+
+  const add = (count: number) => {
+    cesta.add(piece.slug, count)
+    toast(t("added", { name: piece.name }), "success")
+  }
+
+  const price = fmtMoney(piece.price * qty)
+
+  return (
+    <aside
+      aria-label={t("panel")}
+      className="bk-edge flex min-h-0 w-[400px] flex-none flex-col bg-bk-paper bkq-mid:w-[350px] bkq-short:w-[320px] bkq-narrow:!w-full bkq-narrow:border-l-0"
+    >
+      <div className="flex h-11 flex-none items-center gap-2 pl-4 pr-2 bkq-short:h-9">
+        <button type="button" className={`${IB} !hidden !h-8 !w-8 bkq-narrow:!inline-flex`} onClick={onClose} aria-label={t("back")}>
+          <BkIcon name="left" />
+        </button>
+        <span className={MONO}>{piece.code}</span>
+        <span className="flex-1" />
+        <button type="button" className={`${IB} !h-8 !w-8`} onClick={onClose} aria-label={t("close")}>
+          <BkIcon name="close" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 bkq-short:px-3">
+        {big ? (
+          // The one WebGL context is in «Ver en grande» now: the panel keeps the still in its place.
+          <div className={`relative overflow-hidden border border-bk-line bg-bk-bg ${STAGE_H}`}>
+            <img src={pieceStillUrl(piece.slug)} alt="" draggable={false} className="h-full w-full object-contain" />
+          </div>
+        ) : (
+          <Stage3D
+            slug={piece.slug}
+            name={piece.name}
+            size={piece.size}
+            controller={controller}
+            onOpenBig={() => setBig(true)}
+            className={STAGE_H}
+          />
+        )}
+
+        <div className="flex flex-col gap-3 pt-3.5 bkq-short:gap-2 bkq-short:pt-2">
+          <div>
+            <h2 className="font-bk text-2xl font-extrabold leading-[1.05] tracking-[.01em] bkq-short:text-xl">{piece.name}</h2>
+            <span className="text-bk-dim">{piece.description}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="whitespace-nowrap bg-bk-red px-3 py-1 text-[28px] font-extrabold tracking-[-.01em] text-white bkq-short:text-[22px]">
+              {fmtMoney(piece.price)}
+            </span>
+            {inCesta > 0 ? (
+              <span className="flex items-center gap-1 text-xs font-bold text-bk-ok">
+                <BkIcon name="check" className="!h-3.5 !w-3.5" />
+                {t("inCesta", { count: inCesta })}
+              </span>
+            ) : null}
+          </div>
+          <Medidas w={piece.size.w} h={piece.size.h} d={piece.size.d} />
+          <span className="text-xs text-bk-dim">{t("payNote")}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-none flex-col gap-2 border-t border-bk-line px-4 py-2.5 bkq-short:gap-1 bkq-short:px-3 bkq-short:py-1.5">
+        {reason ? (
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-bk-redink">
+            <BkIcon name="warn" className="!h-4 !w-4" />
+            {tReasons(reason)}
+          </span>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <QtyStepper value={qty} onChange={setQty} name={piece.name} />
+          <button type="button" className={`${BTN_PRI} ${LG} min-w-0 flex-1 !px-2.5 !text-[15px] bkq-short:!h-10 bkq-short:!text-sm`} onClick={() => add(qty)}>
+            <span className="bkq-short:hidden">{t("add", { price })}</span>
+            <span className="hidden bkq-short:inline">{t("addShort", { price })}</span>
+          </button>
+        </div>
+      </div>
+
+      {big ? (
+        <VerEnGrande
+          piece={piece}
+          controller={controller}
+          onClose={() => setBig(false)}
+          onAdd={() => add(1)}
+        />
+      ) : null}
+    </aside>
+  )
+}

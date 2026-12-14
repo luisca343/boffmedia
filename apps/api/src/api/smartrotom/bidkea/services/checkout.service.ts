@@ -1,0 +1,303 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Logger } from 'nestjs-pino';
+import { randomInt } from 'node:crypto';
+import {
+  BIDKEA_ORDERS_REPOSITORY_TOKEN,
+  BIDKEA_PIECES_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
+import { ConflictError } from '@/common/errors/domain-error';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
+import { BIDKEA_ACCOUNT } from '../../starbank/house-accounts';
+import { TransactionType } from '../../starbank/enums/transaction-type.enum';
+import type {
+  IBidkeaOrdersRepository,
+  OrderRow,
+  PickupRow,
+} from '../repositories/interfaces/orders.repository.interface';
+import type {
+  BidkeaOrders,
+  BidkeaPickupLine,
+} from '../dto/bidkea-responses.dto';
+import type {
+  IBidkeaPiecesRepository,
+  PieceRow,
+} from '../repositories/interfaces/pieces.repository.interface';
+
+/** The carrier item every delivered skin travels as (the Caja hands the skin over through it). */
+export const BIDKEA_CARRIER_ITEM = 'armourers_workshop:skin';
+
+/** 32 symbols, without 0 O 1 I, so a code read aloud or copied by hand is not ambiguous. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_ATTEMPTS = 5;
+
+/** `BK-` plus 8 random symbols. Random on purpose: a sequence would leak the sales count. */
+export function newOrderCode(): string {
+  let tail = '';
+  for (let i = 0; i < 8; i += 1) tail += CODE_ALPHABET[randomInt(32)];
+  return `BK-${tail}`;
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  const e = error as {
+    code?: string;
+    errno?: number;
+    cause?: { code?: string; errno?: number };
+  } | null;
+  return (
+    e?.cause?.code === 'ER_DUP_ENTRY' ||
+    e?.code === 'ER_DUP_ENTRY' ||
+    e?.cause?.errno === 1062 ||
+    e?.errno === 1062
+  );
+}
+
+export interface CheckoutInput {
+  key: string;
+  lines: { slug: string; qty: number }[];
+}
+
+export interface CheckoutResult {
+  orderCode: string;
+  lines: { slug: string; name: string; qty: number; unitPrice: number }[];
+  total: number;
+  balanceAfter: number;
+  replayed: boolean;
+}
+
+/**
+ * The money flow. Order first (pending, UNIQUE per buyer and key), then ONE StarBank charge
+ * keyed `bidkea:<code>`, then one transaction that marks the order paid and writes the delivery
+ * rows. The charge is idempotent on its key, so retrying with the same `key` after a crash
+ * between the charge and the rows charges nothing again and finishes the rows.
+ */
+@Injectable()
+export class BidkeaCheckoutService {
+  constructor(
+    private readonly logger: Logger,
+    @Inject(BIDKEA_PIECES_REPOSITORY_TOKEN)
+    private readonly pieces: IBidkeaPiecesRepository,
+    @Inject(BIDKEA_ORDERS_REPOSITORY_TOKEN)
+    private readonly orders: IBidkeaOrdersRepository,
+    private readonly houseAccounts: StarbankHouseAccountService,
+  ) {}
+
+  async checkout(
+    buyerUuid: string,
+    input: CheckoutInput,
+  ): Promise<CheckoutResult> {
+    const stored = await this.orders.findByKey(buyerUuid, input.key);
+    if (stored) return this.resume(stored, input);
+
+    // The server prices everything: the client sends slugs and quantities, never a price.
+    const bySlug = new Map(
+      (await this.pieces.findBySlugs(input.lines.map((l) => l.slug))).map(
+        (p) => [p.slug, p],
+      ),
+    );
+    const missing = input.lines
+      .filter((l) => !bySlug.get(l.slug)?.active)
+      .map((l) => l.slug);
+    if (missing.length > 0) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_PIECE_UNAVAILABLE,
+        `Not on sale: ${missing.join(', ')}`,
+      );
+    }
+    const priced = input.lines.map((l) => ({
+      pieceId: bySlug.get(l.slug)!.id,
+      qty: l.qty,
+      unitPrice: bySlug.get(l.slug)!.price,
+    }));
+    const total = priced.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
+
+    const { order, created } = await this.createPending(
+      buyerUuid,
+      input.key,
+      total,
+      priced,
+    );
+    // Two identical requests raced and the other one inserted first: it owns the flow.
+    return created ? this.charge(order, false) : this.resume(order, input);
+  }
+
+  private async createPending(
+    buyerUuid: string,
+    key: string,
+    total: number,
+    lines: { pieceId: number; qty: number; unitPrice: number }[],
+  ): Promise<{ order: OrderRow; created: boolean }> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.orders.createPending({
+          code: newOrderCode(),
+          buyerUuid,
+          idempotencyKey: key,
+          total,
+          lines,
+        });
+      } catch (error) {
+        // A code collision (never seen in practice): draw another one.
+        if (!isDuplicateKey(error) || attempt === CODE_ATTEMPTS) throw error;
+      }
+    }
+  }
+
+  /** What the buyer paid for: to collect in game, and the last 20 already collected. */
+  async listOrders(buyerUuid: string): Promise<BidkeaOrders> {
+    const [pending, delivered] = await Promise.all([
+      this.orders.listPendingByBuyer(buyerUuid),
+      this.orders.listDeliveredLast20(buyerUuid),
+    ]);
+    const line = (r: PickupRow): BidkeaPickupLine => ({
+      orderCode: r.orderCode,
+      slug: r.slug,
+      name: r.name,
+      qty: r.qty,
+      paidAt: r.paidAt?.toISOString() ?? null,
+      deliveredAt: r.deliveredAt?.toISOString() ?? null,
+    });
+    return { pending: pending.map(line), delivered: delivered.map(line) };
+  }
+
+  /** The key already has an order: finish it, answer with it, or refuse. */
+  private async resume(
+    order: OrderRow,
+    input: CheckoutInput,
+  ): Promise<CheckoutResult> {
+    const ids = order.lines.map((l) => l.pieceId);
+    const byId = new Map(
+      (await this.pieces.findByIds(ids)).map((p) => [p.id, p]),
+    );
+    const sameBasket =
+      order.lines.length === input.lines.length &&
+      order.lines.every((l) => {
+        const slug = byId.get(l.pieceId)?.slug;
+        return input.lines.some((i) => i.slug === slug && i.qty === l.qty);
+      });
+    if (!sameBasket) {
+      throw new ConflictError(
+        ApiErrorCode.BANK_IDEMPOTENCY_CONFLICT,
+        'The key belongs to a different purchase',
+      );
+    }
+    if (order.status === 'cancelled') {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_FAILED,
+        'This purchase was refused; start a new one with a new key',
+      );
+    }
+    if (order.status === 'paid') return this.result(order, byId, true);
+    return this.charge(order, true, byId);
+  }
+
+  private async charge(
+    order: OrderRow,
+    replayed: boolean,
+    knownPieces?: Map<number, PieceRow>,
+  ): Promise<CheckoutResult> {
+    const byId =
+      knownPieces ??
+      new Map(
+        (await this.pieces.findByIds(order.lines.map((l) => l.pieceId))).map(
+          (p) => [p.id, p],
+        ),
+      );
+
+    let txId: number;
+    try {
+      txId = await this.houseAccounts.credit(
+        BIDKEA_ACCOUNT,
+        order.buyerUuid,
+        order.total,
+        TransactionType.COMPRA,
+        `Bidkea ${order.code}`,
+        `bidkea:${order.code}`,
+      );
+    } catch (error: any) {
+      await this.refuse(order, error);
+      throw error; // unreachable: refuse() always throws
+    }
+
+    try {
+      const paid = await this.orders.markPaidWithRows(
+        order.id,
+        txId,
+        order.lines.map((l) => {
+          const piece = byId.get(l.pieceId)!;
+          return {
+            lineId: l.id,
+            itemId: BIDKEA_CARRIER_ITEM,
+            itemType: `skin:${piece.skinType}`,
+            itemData: piece.skinId,
+            amount: l.qty,
+          };
+        }),
+      );
+      return this.result(paid, byId, replayed);
+    } catch (error: any) {
+      // The money moved but the rows did not land. The order stays pending; retrying with the
+      // same key replays the (idempotent) charge and writes the rows.
+      this.logger.error(
+        `Bidkea ${order.code}: charged (tx ${txId}) but the delivery rows failed: ${error?.message}`,
+      );
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_FAILED,
+        'The purchase could not be completed; retry with the same key',
+      );
+    }
+  }
+
+  /**
+   * A failed charge. A StarBank refusal (400) or a missing account cancels the order, so nothing
+   * is left pending and no rows exist. Any other failure leaves it pending: the money may or may
+   * not have moved, and only a retry with the same key can tell.
+   */
+  private async refuse(order: OrderRow, error: any): Promise<never> {
+    const message: string = error?.message ?? '';
+    if (/insufficient balance/i.test(message)) {
+      await this.orders.cancel(order.id);
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_SHORT_BALANCE,
+        'Insufficient balance',
+      );
+    }
+    if (/has no main StarBank account/i.test(message)) {
+      await this.orders.cancel(order.id);
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_NO_ACCOUNT,
+        'The buyer has no StarBank account',
+      );
+    }
+    if (error?.status === 400) {
+      await this.orders.cancel(order.id);
+    } else {
+      this.logger.error(
+        `Bidkea ${order.code}: the charge failed and was left pending: ${message}`,
+      );
+    }
+    throw new ConflictError(
+      ApiErrorCode.BIDKEA_FAILED,
+      'The purchase could not be completed',
+    );
+  }
+
+  private async result(
+    order: OrderRow,
+    byId: Map<number, PieceRow>,
+    replayed: boolean,
+  ): Promise<CheckoutResult> {
+    return {
+      orderCode: order.code,
+      lines: order.lines.map((l) => ({
+        slug: byId.get(l.pieceId)?.slug ?? '',
+        name: byId.get(l.pieceId)?.name ?? '',
+        qty: l.qty,
+        unitPrice: l.unitPrice,
+      })),
+      total: order.total,
+      balanceAfter: await this.houseAccounts.playerMainBalance(order.buyerUuid),
+      replayed,
+    };
+  }
+}

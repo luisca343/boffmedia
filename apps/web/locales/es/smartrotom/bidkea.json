@@ -1,31 +1,206 @@
 {
   "bidkea": {
-    "header": {
-      "logoAlt": "Bidkea Logo",
-      "searchPh": "Buscar productos..."
+    "shell": {
+      "brand": "Bidkea",
+      "home": "Bidkea, ir al catálogo",
+      "nav": {
+        "label": "Secciones",
+        "catalogo": "Catálogo",
+        "recogida": "Recogida",
+        "pending": "{count, plural, one {# pieza por recoger} other {# piezas por recoger}}"
+      },
+      "search": {
+        "label": "Buscar piezas",
+        "placeholder": "Buscar piezas"
+      },
+      "balance": {
+        "label": "Tu saldo",
+        "loading": "—"
+      },
+      "cesta": {
+        "open": "Cesta",
+        "close": "Cerrar la cesta",
+        "count": "{count, plural, one {# pieza en la cesta} other {# piezas en la cesta}}"
+      },
+      "banner": {
+        "unlinked": "Tu sesión no tiene una cuenta de Minecraft vinculada. Puedes mirar el catálogo. Para comprar, vincúlala.",
+        "signedOut": "Inicia sesión para comprar y recoger tus piezas.",
+        "signIn": "Iniciar sesión"
+      }
     },
-    "catalog": {
-      "title": "Catálogo de Productos",
-      "addToCart": "Añadir al carrito",
-      "loading": "LOADING"
+    "buy": {
+      "reasons": {
+        "offline": "Sin conexión: el pago vuelve cuando se recupere.",
+        "signedOut": "Inicia sesión para comprar.",
+        "unlinked": "Vincula tu jugador de Minecraft para comprar.",
+        "noAccount": "Necesitas una cuenta de StarBank."
+      }
     },
-    "footer": {
-      "rights": "© 2023 Bidkea. Todos los derechos reservados."
+    "catalogo": {
+      "title": "Catálogo",
+      "loading": "Cargando el catálogo",
+      "empty": {
+        "title": "Aún no hay piezas a la venta",
+        "body": "Vuelve pronto: el almacén se está llenando."
+      },
+      "error": {
+        "title": "No hemos podido abrir el catálogo",
+        "body": "El almacén no responde. Tu cesta y tus pedidos siguen a salvo.",
+        "retry": "Reintentar"
+      },
+      "mudanza": {
+        "text": "Los conjuntos y el casco se han mudado a <b>Pull&Bewear</b>, la tienda de ropa. Abre pronto.",
+        "ok": "Entendido"
+      },
+      "rooms": {
+        "label": "Estancia",
+        "todo": "Todo",
+        "salon": "Salón",
+        "dormitorio": "Dormitorio",
+        "comedor": "Comedor",
+        "luz": "Iluminación",
+        "deco": "Decoración",
+        "musica": "Música",
+        "taller": "Taller",
+        "entrada": "Entrada"
+      },
+      "count": "{count, plural, one {# pieza} other {# piezas}}",
+      "sort": {
+        "label": "Ordenar",
+        "dest": "Destacados",
+        "asc": "Precio: de menos a más",
+        "desc": "Precio: de más a menos",
+        "name": "Nombre"
+      },
+      "noResults": {
+        "titleQuery": "Nada con «{query}»",
+        "titleRoom": "No hay piezas en esta estancia",
+        "body": "Prueba con otra palabra o mira todas las estancias.",
+        "clear": "Quitar filtros"
+      },
+      "card": {
+        "open": "Abrir {name}, {description}",
+        "add": "Añadir {name} a la cesta",
+        "dims": "{w} × {h} × {d}",
+        "inCesta": "{count} en la cesta"
+      }
     },
-    "items": {
-      "sayoriTitle": "Modelo de Sayori",
-      "sayoriDesc": "Un conjunto completo de Sayori, desde los pies a la cabeza.",
-      "lancerHelmetTitle": "Casco Lancero",
-      "lancerHelmetDesc": "Un casco de lancero con detalles en oro.",
-      "luffyTitle": "Monkey D Luffy",
-      "luffyDesc": "Un conjunto completo de Monkey D Luffy. Incluye su famoso sombrero de paja.",
-      "pianoTitle": "Piano",
-      "pianoDesc": "Un piano de cola de tamaño real."
+    "pieza": {
+      "panel": "Pieza abierta",
+      "back": "Volver",
+      "close": "Cerrar la pieza",
+      "code": "Ref. {code}",
+      "stillAlt": "Foto de {name}",
+      "gone": "Esa pieza ya no está",
+      "payNote": "Se paga con StarBank y se recoge dentro del juego, en Recogida.",
+      "add": "Añadir a la cesta · {price}",
+      "addShort": "Añadir · {price}",
+      "added": "{name} está en la cesta",
+      "inCesta": "{count} en la cesta"
     },
-    "categories": {
-      "conjunto": "Conjunto",
-      "casco": "Casco",
-      "bloque": "Bloque"
+    "stage": {
+      "label": "Vista de la pieza",
+      "alt": "Modelo 3D de {name}. Arrastra para girarlo.",
+      "loading": "Cargando el modelo 3D",
+      "unavailable": "La vista 3D no está disponible aquí. Ves la foto.",
+      "rotateLeft": "Girar a la izquierda",
+      "rotateRight": "Girar a la derecha",
+      "spin": "Girar solo",
+      "scale": "Escala",
+      "big": "Ver en grande",
+      "drag": "Arrastra para girar"
+    },
+    "medidas": {
+      "title": "Medidas",
+      "width": "Ancho",
+      "height": "Alto",
+      "depth": "Fondo",
+      "unit": "bl.",
+      "floor": "Ocupa {w} × {d} bloques de suelo.",
+      "hint": "Cada cuadro del suelo es un bloque; «Escala» pone un jugador al lado."
+    },
+    "qty": {
+      "label": "Cantidad",
+      "labelFor": "Cantidad de {name}",
+      "less": "Una menos",
+      "more": "Una más"
+    },
+    "grande": {
+      "label": "Vista en grande",
+      "close": "Cerrar la vista en grande",
+      "add": "Añadir a la cesta"
+    },
+    "cesta": {
+      "title": "Cesta",
+      "count": "{count, plural, one {# pieza} other {# piezas}}",
+      "empty": {
+        "title": "La cesta está vacía",
+        "body": "Añade piezas con el botón «+».",
+        "cta": "Ver el catálogo"
+      },
+      "line": {
+        "unit": "{price} la unidad",
+        "remove": "Quitar",
+        "gone": "Ya no está a la venta"
+      },
+      "total": "Total",
+      "balance": "Tu saldo en StarBank",
+      "remaining": "Te quedará",
+      "pay": "Pagar {total}",
+      "paying": "Pagando",
+      "short": "Te faltan {amount}. Quita alguna pieza o ingresa saldo.",
+      "openBank": "Abrir StarBank",
+      "note": "Un solo cobro. Las piezas te esperan en Recogida.",
+      "dropped": "{count, plural, one {# pieza ya no está a la venta y salió de tu cesta} other {# piezas ya no están a la venta y salieron de tu cesta}}"
+    },
+    "pagado": {
+      "stamp": "Pagado",
+      "order": "Pedido {code}",
+      "body": "{count, plural, one {Tu pieza te espera} other {Tus # piezas te esperan}} en Recogida. Recógelas dentro del juego cuando quieras.",
+      "balance": "Te queda un saldo de {amount}.",
+      "goRecogida": "Ir a Recogida",
+      "keepLooking": "Seguir mirando"
+    },
+    "errors": {
+      "shortBalance": "Te faltan {amount}. Quita alguna pieza o ingresa saldo.",
+      "unavailable": "{name} ya no está a la venta.",
+      "priceChanged": "Los precios han cambiado: ahora el total es {total}. Pulsa Pagar otra vez.",
+      "noAccount": "Necesitas una cuenta de StarBank.",
+      "noSession": "Inicia sesión para comprar.",
+      "failed": "No se pudo completar el pago. No se ha cobrado nada.",
+      "oldJar": "Tu juego aún no puede entregar piezas de Bidkea. Actualiza el mod de Teras.",
+      "inGameOnly": "Estás en el navegador. Entra al juego y abre Bidkea en tu SmartRotom para recoger. Tus piezas te esperan.",
+      "deliveryFailed": "No se pudo entregar. Tus piezas siguen esperando.",
+      "deliveryLocked": "Se está terminando una entrega anterior. Prueba otra vez en unos minutos."
+    },
+    "recogida": {
+      "title": "Recogida",
+      "intro": "Lo que pagas espera aquí hasta que lo recoges dentro del juego. No caduca.",
+      "waiting": "{count, plural, one {Te espera # pieza} other {Te esperan # piezas}}",
+      "package": "Si no te caben en el inventario, llegan en un «Paquete» a tus pies.",
+      "collect": "Recoger todo",
+      "delivering": "Entregando",
+      "retry": "Volver a intentar",
+      "done": "Entregado. Mira tu inventario.",
+      "order": "Pedido {code}",
+      "pending": "En espera",
+      "qty": "× {count}",
+      "empty": {
+        "title": "No hay nada esperando",
+        "body": "Cuando pagues una cesta, aparecerá aquí.",
+        "cta": "Ver el catálogo"
+      },
+      "delivered": {
+        "title": "Entregadas",
+        "state": "Entregada",
+        "on": "Entregada el {date}",
+        "none": "Todavía no has recogido nada."
+      },
+      "loading": "Cargando tus pedidos",
+      "error": {
+        "title": "No hemos podido abrir tus pedidos",
+        "body": "Tus piezas siguen a salvo. Vuelve a intentarlo."
+      }
     }
   }
 }

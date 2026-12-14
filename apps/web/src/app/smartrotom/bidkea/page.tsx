@@ -1,202 +1,94 @@
-// @ts-nocheck
-"use client";
-import React from "react";
-import { Canvas } from "@react-three/fiber";
-import { useLoader } from "@react-three/fiber";
-import { TextureLoader, Texture } from "three";
-import { useEffect, useRef, useState } from "react";
+"use client"
+
+import { useMemo, useState, type ReactNode } from "react"
+import { useTranslations } from "next-intl"
+import { toast } from "@/components/smartrotom/behavior/toast"
 import {
-  CameraShake,
-  Environment,
-  OrbitControls,
-  PerspectiveCamera,
-  Preload,
-  View,
-  useGLTF,
-} from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { Button } from "@/components/ui/primitives/button";
-import { Card, CardContent } from "@/components/ui/primitives/card";
-import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
-import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
-import { ASSET, staticAsset } from "@/lib/assets";
-import { useTranslations } from "next-intl";
-import { Icon } from "@boffmedia/ui";
+  CatalogueEmptyStore,
+  CatalogueError,
+  CatalogueNoResults,
+  CatalogueSkeleton,
+} from "./_components/CatalogueStates"
+import { CatalogueToolbar } from "./_components/CatalogueToolbar"
+import { MudanzaNote } from "./_components/MudanzaNote"
+import { PieceCard } from "./_components/PieceCard"
+import { useSearchQuery } from "./_components/TopBar"
+import type { BidkeaPiece } from "./_hooks/apiTypes"
+import { useCatalogue } from "./_hooks/queries"
+import { useCesta } from "./_hooks/useCesta"
+import { usePieceParam } from "./_hooks/usePieceParam"
+import { DEFAULT_SORT, ROOM_ALL, filterByRoom, roomChips, sortPieces, type RoomFilter, type SortId } from "./_utils/rooms"
+import { searchPieces } from "./_utils/search"
 
-const furnitureItems = [
-  {
-    name: "Sayori",
-    titleKey: "items.sayoriTitle",
-    subtitleKey: "categories.conjunto",
-    price: "100",
-    descriptionKey: "items.sayoriDesc",
-  },
-  {
-    name: "A",
-    titleKey: "items.lancerHelmetTitle",
-    subtitleKey: "categories.casco",
-    price: "$50",
-    descriptionKey: "items.lancerHelmetDesc",
-  },
-  {
-    name: "luffy",
-    titleKey: "items.luffyTitle",
-    subtitleKey: "categories.conjunto",
-    price: "$150",
-    descriptionKey: "items.luffyDesc",
-  },
-  {
-    name: "piano",
-    titleKey: "items.pianoTitle",
-    subtitleKey: "categories.bloque",
-    price: "$200",
-    descriptionKey: "items.pianoDesc",
-  },
-];
+const GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-3 bkq-short:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] bkq-short:gap-2 bkq-phone:!grid-cols-2 bkq-phone:gap-2"
 
-export default function BidkeaMenu() {
-  const t = useTranslations("bidkea");
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Catálogo: the furniture on sale as a grid of stills in catalogue order, filtered by estancia and
+ * the top-bar search (`?q=`), sorted client-side. A card opens the piece panel (`?pieza=`), its «+»
+ * adds one to the cesta. Loading, failure, an empty store and no results each have their own
+ * block (RF-03..RF-10).
+ */
+export default function CatalogoPage() {
+  const t = useTranslations("bidkea")
+  const catalogue = useCatalogue()
+  const cesta = useCesta()
+  const [query, setQuery] = useSearchQuery()
+  const { slug: openSlug, open } = usePieceParam(catalogue.data)
+  const [room, setRoom] = useState<RoomFilter>(ROOM_ALL)
+  const [sort, setSort] = useState<SortId>(DEFAULT_SORT)
+
+  const pieces = catalogue.data
+  const rooms = useMemo(() => roomChips(pieces ?? []), [pieces])
+  // A room that lost its last piece since it was picked reads as «Todo».
+  const activeRoom = rooms.includes(room) ? room : ROOM_ALL
+  const shown = useMemo(
+    () => sortPieces(filterByRoom(searchPieces(pieces ?? [], query), activeRoom), sort),
+    [pieces, query, activeRoom, sort],
+  )
+  const qtyBySlug = useMemo(() => new Map(cesta.lines.map((line) => [line.slug, line.qty])), [cesta.lines])
+
+  const add = (piece: BidkeaPiece) => {
+    cesta.add(piece.slug, 1)
+    toast(t("pieza.added", { name: piece.name }), "success")
+  }
+  const clearFilters = () => {
+    setRoom(ROOM_ALL)
+    setQuery("")
+  }
+
+  let body: ReactNode
+  if (catalogue.isPending) body = <CatalogueSkeleton />
+  else if (catalogue.isError) body = <CatalogueError onRetry={() => void catalogue.refetch()} />
+  else if (!pieces || pieces.length === 0) body = <CatalogueEmptyStore />
+  else
+    body = (
+      <>
+        <MudanzaNote searching={query.trim() !== ""} />
+        <CatalogueToolbar rooms={rooms} room={activeRoom} onRoom={setRoom} sort={sort} onSort={setSort} count={shown.length} />
+        {shown.length === 0 ? (
+          <CatalogueNoResults query={query.trim()} onClear={clearFilters} />
+        ) : (
+          <div className={GRID}>
+            {shown.map((piece) => (
+              <PieceCard
+                key={piece.slug}
+                piece={piece}
+                inCesta={qtyBySlug.get(piece.slug) ?? 0}
+                selected={piece.slug === openSlug}
+                onOpen={open}
+                onAdd={add}
+              />
+            ))}
+          </div>
+        )}
+      </>
+    )
 
   return (
-    <div className="min-h-full bg-[#f4e9d7] text-[#3e2723]">
-      <header className="bg-[#8b4513] text-white p-4 sticky top-0 z-10">
-        <div className="container mx-auto flex justify-between items-center">
-          <div className="flex items-center space-x-2">
-            <img
-              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/bidkea-IlaragMewET6XF5bGQdoTxGGKB1hAX.webp"
-              alt={t("header.logoAlt")}
-              className="w-12 h-12"
-            />
-            <h1 className="text-2xl font-bold">Bidkea</h1>
-          </div>
-          <div className="flex items-center space-x-4">
-            <input
-              type="search"
-              placeholder={t("header.searchPh")}
-              className="px-4 py-2 rounded-full text-[#3e2723]"
-            />
-            <Button variant="outline" className="rounded-full">
-              <Icon name="shoppingCart" size={24} />
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto py-8">
-        <h2 className="text-3xl font-bold mb-6">{t("catalog.title")}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {furnitureItems.map((item, index) => (
-            <Card key={index} className="bg-white shadow-lg">
-              <CardContent className="p-4">
-                <ModelView name={item.name} />
-                <h3 className="text-xl font-semibold mb-2">{t(item.titleKey)}</h3>
-                <p className="text-lg font-bold text-[#8b4513]">{item.price}</p>
-                <p className="text-sm text-ink-dim">{t(item.subtitleKey)}</p>
-                <div className="grid gap-4 mt-4">
-                  <p className="text-sm">{t(item.descriptionKey)}</p>
-                  <Button className="w-full bg-[#8b4513] hover:bg-[#6d370f] text-white">
-                    {t("catalog.addToCart")}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </main>
-
-      <footer className="bg-[#8b4513] text-white p-4 mt-12">
-        <div className="container mx-auto text-center">
-          <p>{t("footer.rights")}</p>
-        </div>
-      </footer>
-
-      {/** Fixed fullscreen canvas on top of everything, events tied to index root */}
-      <Canvas
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          left: 0,
-          right: 0,
-          overflow: "hidden",
-          pointerEvents: "none",
-        }}
-        eventSource={ref as React.MutableRefObject<HTMLElement>}
-      >
-        <View.Port />
-        <Preload all />
-      </Canvas>
-    </div>
-  );
-}
-
-function ModelView({ name, color = "" }: { name: string; color?: string }) {
-  const [size, setSize] = useState(0);
-  const [fov, setFov] = useState(0);
-
-  useEffect(() => {
-    fetch(staticAsset(ASSET.smartrotom.armourers, 'model-exports', `${name}.obj`))
-      .then((response) => {
-        const size = parseInt(response.headers.get("Content-Length") as string);
-        setSize(size / 1024);
-      })
-      .catch(console.error);
-  }, [name]);
-
-  useEffect(() => {
-    if (size <= 300) setFov(15);
-    if (size > 300) setFov(30);
-    if (size > 1500) setFov(40);
-  }, [size]);
-
-  return (
-    <View
-      className="view scale z-10 border-2 rounded-sm border-black"
-      style={{ height: 200, width: 200 }}
-    >
-      {color && <color attach="background" args={[color]} />}
-      <ambientLight intensity={0.5} />
-      <pointLight position={[20, 30, 10]} intensity={1} />
-      <pointLight position={[-10, -10, -10]} color="blue" />
-      <Environment preset="dawn" />
-
-      <ArmourerModel name={name} />
-      <OrbitControls makeDefault />
-      <PerspectiveCamera makeDefault fov={fov} position={[90, 0, 0]} />
-    </View>
-  );
-}
-
-export function ArmourerModel({ name }: { name: string }) {
-  const t = useTranslations("bidkea");
-  const [obj, setObj] = useState(null as any);
-  const texture = useLoader(
-    TextureLoader,
-    `/smartrotom/armourers/model-exports/${name}.png`
-  );
-
-  useEffect(() => {
-    new MTLLoader()
-      .setPath("/smartrotom/armourers/model-exports/")
-      .load(`${name}.mtl`, function (materials) {
-        materials.preload();
-        new OBJLoader()
-          .setMaterials(materials)
-          .setPath("/smartrotom/armourers/model-exports/")
-          .load(`${name}.obj`, function (object) {
-            object.traverse(
-              (child: any ) => {
-                if (child.isMesh) {
-                  child.material.map = texture;
-                }
-              }
-            );
-            setObj(object);
-          });
-      });
-  }, [name, texture]);
-
-  if (!obj) return <>{t("catalog.loading")}</>;
-  return <primitive object={obj} />;
+    <>
+      <h1 className="bk-vh">{t("catalogo.title")}</h1>
+      {body}
+    </>
+  )
 }

@@ -1,0 +1,239 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { MySql2Database } from 'drizzle-orm/mysql2';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
+import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
+import { rotomInventory } from '@/_db/schema/SmartRotom';
+import {
+  rotomBidkeaOrderLines,
+  rotomBidkeaOrders,
+  rotomBidkeaPieces,
+} from '@/_db/schema/SmartRotomBidkea';
+import {
+  DeliveryRowInput,
+  IBidkeaOrdersRepository,
+  OrderRow,
+  PendingOrderInput,
+  PickupRow,
+} from './interfaces/orders.repository.interface';
+
+/** The `rotom_inventory.source_type` of everything Bidkea delivers (a Caja source). */
+const SOURCE_TYPE = 'bidkea';
+
+function isDuplicateKey(error: unknown): boolean {
+  const e = error as {
+    code?: string;
+    errno?: number;
+    cause?: { code?: string; errno?: number };
+  } | null;
+  return (
+    e?.cause?.code === 'ER_DUP_ENTRY' ||
+    e?.code === 'ER_DUP_ENTRY' ||
+    e?.cause?.errno === 1062 ||
+    e?.errno === 1062
+  );
+}
+
+/** Orders and their lines. It owns `db.transaction`: no service may inject the connection. */
+@Injectable()
+export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
+  constructor(
+    @Inject(DRIZZLE) private readonly db: MySql2Database<Record<string, never>>,
+  ) {}
+
+  async createPending(
+    input: PendingOrderInput,
+  ): Promise<{ order: OrderRow; created: boolean }> {
+    try {
+      const orderId = await this.db.transaction(async (tx) => {
+        const [res] = await tx.insert(rotomBidkeaOrders).values({
+          code: input.code,
+          buyerUuid: input.buyerUuid,
+          idempotencyKey: input.idempotencyKey,
+          status: 'pending',
+          total: input.total,
+        });
+        await tx.insert(rotomBidkeaOrderLines).values(
+          input.lines.map((l) => ({
+            orderId: res.insertId,
+            pieceId: l.pieceId,
+            qty: l.qty,
+            unitPrice: l.unitPrice,
+          })),
+        );
+        return res.insertId;
+      });
+      return { order: (await this.load(this.db, orderId))!, created: true };
+    } catch (error) {
+      if (!isDuplicateKey(error)) throw error;
+      const existing = await this.findByKey(
+        input.buyerUuid,
+        input.idempotencyKey,
+      );
+      // No row under (buyer, key): the collision was on `code`, which the caller redraws.
+      if (!existing) throw error;
+      return { order: existing, created: false };
+    }
+  }
+
+  async findByKey(buyerUuid: string, key: string): Promise<OrderRow | null> {
+    const [row] = await this.db
+      .select({ id: rotomBidkeaOrders.id })
+      .from(rotomBidkeaOrders)
+      .where(
+        and(
+          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+          eq(rotomBidkeaOrders.idempotencyKey, key),
+        ),
+      );
+    return row ? this.load(this.db, row.id) : null;
+  }
+
+  async markPaidWithRows(
+    orderId: number,
+    txId: number,
+    rows: DeliveryRowInput[],
+  ): Promise<OrderRow> {
+    return retryDeadlocks(() =>
+      this.db.transaction(async (tx) => {
+        const [locked] = await tx
+          .select({
+            status: rotomBidkeaOrders.status,
+            buyerUuid: rotomBidkeaOrders.buyerUuid,
+          })
+          .from(rotomBidkeaOrders)
+          .where(eq(rotomBidkeaOrders.id, orderId))
+          .for('update');
+        if (!locked) throw new Error(`Bidkea order ${orderId} does not exist`);
+        if (locked.status === 'cancelled') {
+          throw new Error(`Bidkea order ${orderId} is cancelled`);
+        }
+        // A retry that finds the order already paid writes nothing a second time.
+        if (locked.status === 'paid') return (await this.load(tx, orderId))!;
+
+        for (const row of rows) {
+          const [res] = await tx.insert(rotomInventory).values({
+            uuid: locked.buyerUuid,
+            itemId: row.itemId,
+            itemType: row.itemType,
+            itemData: row.itemData,
+            amount: row.amount,
+            used: 0,
+            sourceType: SOURCE_TYPE,
+            rarity: 'common',
+          });
+          await tx
+            .update(rotomBidkeaOrderLines)
+            .set({ inventoryId: res.insertId })
+            .where(eq(rotomBidkeaOrderLines.id, row.lineId));
+        }
+        await tx
+          .update(rotomBidkeaOrders)
+          .set({ status: 'paid', txId, paidAt: sql`CURRENT_TIMESTAMP` })
+          .where(eq(rotomBidkeaOrders.id, orderId));
+        return (await this.load(tx, orderId))!;
+      }),
+    );
+  }
+
+  async cancel(orderId: number): Promise<void> {
+    await this.db
+      .update(rotomBidkeaOrders)
+      .set({ status: 'cancelled' })
+      .where(
+        and(
+          eq(rotomBidkeaOrders.id, orderId),
+          eq(rotomBidkeaOrders.status, 'pending'),
+        ),
+      );
+  }
+
+  listPendingByBuyer(buyerUuid: string): Promise<PickupRow[]> {
+    return this.pickupRows(buyerUuid, isNull(rotomInventory.deliveredAt));
+  }
+
+  listDeliveredLast20(buyerUuid: string): Promise<PickupRow[]> {
+    return this.pickupRows(
+      buyerUuid,
+      isNotNull(rotomInventory.deliveredAt),
+      20,
+    );
+  }
+
+  private pickupRows(
+    buyerUuid: string,
+    delivery: ReturnType<typeof isNull>,
+    limit?: number,
+  ): Promise<PickupRow[]> {
+    const query = this.db
+      .select({
+        orderCode: rotomBidkeaOrders.code,
+        slug: rotomBidkeaPieces.slug,
+        name: rotomBidkeaPieces.name,
+        qty: rotomBidkeaOrderLines.qty,
+        paidAt: rotomBidkeaOrders.paidAt,
+        deliveredAt: rotomInventory.deliveredAt,
+      })
+      .from(rotomBidkeaOrderLines)
+      .innerJoin(
+        rotomBidkeaOrders,
+        eq(rotomBidkeaOrderLines.orderId, rotomBidkeaOrders.id),
+      )
+      .innerJoin(
+        rotomBidkeaPieces,
+        eq(rotomBidkeaOrderLines.pieceId, rotomBidkeaPieces.id),
+      )
+      .innerJoin(
+        rotomInventory,
+        eq(rotomBidkeaOrderLines.inventoryId, rotomInventory.id),
+      )
+      .where(
+        and(
+          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+          eq(rotomBidkeaOrders.status, 'paid'),
+          delivery,
+        ),
+      )
+      .orderBy(
+        desc(rotomInventory.deliveredAt),
+        desc(rotomBidkeaOrders.paidAt),
+        desc(rotomBidkeaOrderLines.id),
+      );
+    return limit ? query.limit(limit) : query;
+  }
+
+  private async load(
+    db: MySql2Database<Record<string, never>> | DrizzleTx,
+    orderId: number,
+  ): Promise<OrderRow | null> {
+    const [order] = await db
+      .select()
+      .from(rotomBidkeaOrders)
+      .where(eq(rotomBidkeaOrders.id, orderId));
+    if (!order) return null;
+    const lines = await db
+      .select({
+        id: rotomBidkeaOrderLines.id,
+        pieceId: rotomBidkeaOrderLines.pieceId,
+        qty: rotomBidkeaOrderLines.qty,
+        unitPrice: rotomBidkeaOrderLines.unitPrice,
+        inventoryId: rotomBidkeaOrderLines.inventoryId,
+      })
+      .from(rotomBidkeaOrderLines)
+      .where(eq(rotomBidkeaOrderLines.orderId, orderId))
+      .orderBy(rotomBidkeaOrderLines.id);
+    return {
+      id: order.id,
+      code: order.code,
+      buyerUuid: order.buyerUuid,
+      idempotencyKey: order.idempotencyKey,
+      status: order.status,
+      total: order.total,
+      txId: order.txId,
+      createdAt: order.createdAt,
+      paidAt: order.paidAt,
+      lines,
+    };
+  }
+}

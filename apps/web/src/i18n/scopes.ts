@@ -63,8 +63,10 @@ export const SCOPED_NAMESPACES = [
   { prefix: "/wingull", namespaces: ["wingull.json"] },
   // The download page and public pack views share this catalog.
   { prefix: "/app", namespaces: ["app.json"] },
-  // bidkea (0.9 KB), liga (0.2 KB) and guias (65 B) stay CORE on purpose: an entry
-  // here is only worth its config cost when the file is big enough to matter.
+  // bidkea (7 KB: the whole buy loop's copy, so the one piece of this list that is no longer
+  // tiny), liga (0.2 KB) and guias (65 B) stay CORE on purpose: an entry here is only worth
+  // its config cost when the file is big enough to matter, and bidkea is one app opened from
+  // the SmartRotom shell at a time. Revisit if it passes ~12 KB.
 ] as const satisfies ReadonlyArray<{ prefix: string; namespaces: readonly Namespace[] }>
 
 export type ScopedPrefix = (typeof SCOPED_NAMESPACES)[number]["prefix"]

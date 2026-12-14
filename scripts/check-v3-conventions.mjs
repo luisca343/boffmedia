@@ -100,7 +100,6 @@ const SR_ROOTS = [
 // were never removed — they were never seen. Same ratchet contract as before: a
 // count may only go DOWN, and a file that reaches 0 gets its entry dropped.
 const CROSS_DS_BASELINE = {
-  "apps/web/src/app/smartrotom/bidkea/page.tsx": 2,
   "apps/web/src/app/smartrotom/camara/_components/CameraBottomControls.tsx": 1,
   "apps/web/src/app/smartrotom/camara/_components/CameraControls.tsx": 1,
   "apps/web/src/app/smartrotom/camara/_components/CameraZoomSlider.tsx": 1,

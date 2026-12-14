@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import {
   AnimationAction, AnimationClip, AnimationMixer, Box3, DirectionalLight, Group, HemisphereLight, Material, Mesh,
-  MeshStandardMaterial, PerspectiveCamera, Scene, SkinnedMesh, SRGBColorSpace, Texture, TextureLoader, TOUCH,
+  MeshStandardMaterial, Object3D, PerspectiveCamera, Scene, SkinnedMesh, SRGBColorSpace, Texture, TextureLoader, TOUCH,
   Vector3, WebGLRenderer,
 } from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -49,6 +49,21 @@ export interface ModelViewerProps {
   anchor?: "center" | "bottom" | number
   /** false hides the built-in loading/error text, for hosts that draw their own. Defaults to true. */
   showStatus?: boolean
+  /** Orbits the camera slowly around the model. Defaults to false. The host owns reduced motion. */
+  autoRotate?: boolean
+  /**
+   * Controlled turn of the model around its vertical axis, in degrees. Leave undefined (default) for
+   * the classic behaviour. When set, the framing also leaves room for the model's whole turning
+   * circle, so no yaw pushes it out of the frame.
+   */
+  yawDeg?: number
+  /**
+   * Adds host objects next to the model. Receives a group in the model's own space (same units as
+   * the GLB, origin where the model's origin is) that stays put while yawDeg turns the model, and is
+   * framed with it; returns an optional cleanup.
+   * Pass a stable (memoised) function: a new identity re-runs it. Defaults to none.
+   */
+  decorate?: (parent: Object3D) => void | (() => void)
 }
 
 export type ModelViewerStatus = "loading" | "ready" | "error" | "lost"
@@ -96,6 +111,9 @@ interface Runtime {
   applyClip(): void
   invalidate(): void
   hasContent(): boolean
+  setYaw(): void
+  setAutoRotate(): void
+  decorate(fn: (parent: Object3D) => void | (() => void)): () => void
 }
 
 function disposeVariant(variant: Variant) {
@@ -119,7 +137,7 @@ function disposeVariant(variant: Variant) {
 
 export function ModelViewer({
   entry, assetUrl = directUrl, clip, playing = true, label, loading, error, onUnsupported, onError,
-  onStatusChange, onShown, anchor = "center", showStatus = true,
+  onStatusChange, onShown, anchor = "center", showStatus = true, autoRotate = false, yawDeg, decorate,
 }: ModelViewerProps) {
   const container = useRef<HTMLDivElement>(null)
   const runtime = useRef<Runtime | null>(null)
@@ -131,9 +149,9 @@ export function ModelViewer({
   }, [status])
 
   // Latest props, readable from long-lived effects without re-running them.
-  const latest = useRef({ entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor })
+  const latest = useRef({ entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor, autoRotate, yawDeg })
   useEffect(() => {
-    latest.current = { entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor }
+    latest.current = { entry, assetUrl, clip, playing, onUnsupported, onError, onShown, anchor, autoRotate, yawDeg }
   })
 
   // Effect A: renderer, scene, camera, controls, observers. Mount-only.
@@ -160,10 +178,16 @@ export function ModelViewer({
     const light = new DirectionalLight(0xffffff, 2)
     light.position.set(3, 5, 4)
     scene.add(new HemisphereLight(0xffffff, 0x64748b, 2), light)
+    // The model sits in a pivot that yawDeg turns; the host's decoration stands beside it, unturned.
+    const pivot = new Group()
+    const decoration = new Group()
+    scene.add(pivot, decoration)
+    const degToRad = Math.PI / 180
 
     const controls = new OrbitControls(camera, surface)
     controls.enablePan = false
     controls.enableDamping = true
+    controls.autoRotate = latest.current.autoRotate
     controls.touches = { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_ROTATE }
     // OrbitControls sets touch-action: none; restore native vertical scrolling.
     surface.style.touchAction = "pan-y"
@@ -199,7 +223,7 @@ export function ModelViewer({
     const currentPixelRatio = () => Math.min(window.devicePixelRatio || 1, 2)
     const animated = () => latest.current.playing && !!variant?.parts.some((part) => part.current)
     const shouldRun = () => inView && pageVisible && !lost && !!variant &&
-      (animated() || interacting || damping || dirty)
+      (animated() || interacting || damping || dirty || controls.autoRotate)
 
     // Exact box fit: project the 8 bounds corners (already centred on the origin, see setVariant)
     // from CAMERA_DIRECTION and take the nearest distance that keeps every corner inside the
@@ -402,26 +426,54 @@ export function ModelViewer({
     surface.addEventListener("webglcontextlost", onLost)
     surface.addEventListener("webglcontextrestored", onRestored)
 
+    // Frames the live model (and, for a host that turns it with yawDeg, its decoration too), then
+    // centres both on the origin. Measured with the pivot unturned so the box is the model's own.
+    function measure(current: Variant) {
+      pivot.rotation.y = 0
+      current.root.position.set(0, 0, 0)
+      decoration.position.set(0, 0, 0)
+      scene.updateMatrixWorld(true)
+      const box = new Box3().setFromObject(current.root, true)
+      framing = box.isEmpty()
+        ? null
+        : { min: box.min.toArray(), max: box.max.toArray(), center: box.getCenter(new Vector3()).toArray() }
+      if (framing && latest.current.yawDeg !== undefined) {
+        // A controlled yaw swings the model through a circle around its own axis: frame that circle
+        // together with the decoration (which stays put), not the unturned box.
+        const [cx, , cz] = framing.center
+        const reach = Math.hypot(Math.max(box.max.x - cx, cx - box.min.x), Math.max(box.max.z - cz, cz - box.min.z))
+        const extra = new Box3().setFromObject(decoration)
+        const lo = [cx - reach, box.min.y, cz - reach]
+        const hi = [cx + reach, box.max.y, cz + reach]
+        if (!extra.isEmpty()) {
+          lo[0] = Math.min(lo[0], extra.min.x)
+          lo[1] = Math.min(lo[1], extra.min.y)
+          lo[2] = Math.min(lo[2], extra.min.z)
+          hi[0] = Math.max(hi[0], extra.max.x)
+          hi[1] = Math.max(hi[1], extra.max.y)
+          hi[2] = Math.max(hi[2], extra.max.z)
+        }
+        framing = { min: lo, max: hi, center: [cx, (lo[1] + hi[1]) / 2, cz] }
+      }
+      const center = framing?.center ?? latest.current.entry.bounds.center
+      current.root.position.set(-center[0], -center[1], -center[2])
+      decoration.position.set(-center[0], -center[1], -center[2])
+      pivot.rotation.y = (latest.current.yawDeg ?? 0) * degToRad
+    }
+
     runtime.current = {
       setVariant(next, shown) {
         const previous = variant
         variant = next
         displayed = next ? shown ?? latest.current.entry : null
-        if (next) scene.add(next.root)
+        if (next) pivot.add(next.root)
         if (previous) disposeVariant(previous)
         if (next) {
           // Pose first (clip at t=0), then measure the real skinned mesh once: one pass over the
           // vertices per load, unlike v1's per-frame sampling.
           applyClip()
           for (const part of next.parts) part.mixer.update(0)
-          next.root.position.set(0, 0, 0)
-          next.root.updateMatrixWorld(true)
-          const box = new Box3().setFromObject(next.root, true)
-          framing = box.isEmpty()
-            ? null
-            : { min: box.min.toArray(), max: box.max.toArray(), center: box.getCenter(new Vector3()).toArray() }
-          const center = framing?.center ?? latest.current.entry.bounds.center
-          next.root.position.set(-center[0], -center[1], -center[2])
+          measure(next)
           fit()
           invalidate()
         }
@@ -429,6 +481,31 @@ export function ModelViewer({
       applyClip,
       invalidate,
       hasContent: () => variant !== null,
+      setYaw() {
+        pivot.rotation.y = (latest.current.yawDeg ?? 0) * degToRad
+        invalidate()
+      },
+      setAutoRotate() {
+        controls.autoRotate = latest.current.autoRotate
+        invalidate()
+      },
+      decorate(fn) {
+        const reframe = () => {
+          // Only a turning host frames its decoration; everyone else keeps the model's own framing.
+          if (variant && latest.current.yawDeg !== undefined) {
+            measure(variant)
+            fit()
+          }
+          invalidate()
+        }
+        const cleanup = fn(decoration)
+        reframe()
+        return () => {
+          if (typeof cleanup === "function") cleanup()
+          decoration.clear()
+          reframe()
+        }
+      },
     }
     syncViewport()
 
@@ -567,6 +644,18 @@ export function ModelViewer({
   useEffect(() => {
     runtime.current?.invalidate()
   }, [playing])
+
+  // Effect D: host extras. All three are no-ops while the props keep their defaults.
+  useEffect(() => {
+    runtime.current?.setYaw()
+  }, [yawDeg])
+  useEffect(() => {
+    runtime.current?.setAutoRotate()
+  }, [autoRotate])
+  useEffect(() => {
+    if (!decorate) return
+    return runtime.current?.decorate(decorate)
+  }, [decorate])
 
   return (
     <div style={{ position: "relative", height: "100%", minHeight: 240 }} role="group" aria-label={label}>

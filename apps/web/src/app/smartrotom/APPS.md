@@ -74,7 +74,7 @@ Mini-game hub. Screens: Hoy (hub), Racha (streak), Premios (Cajas `/loot`, Objet
 ### Bidkea
 **Route:** `/smartrotom/bidkea`  
 **Status:** Active  
-3D furniture and item viewer, styled after a catalog shop (IKEA-inspired). Allows players to browse and preview in-game decorative items in a 3D canvas.
+Furniture store («Tablero», IKEA-inspired). Players browse furniture pieces, inspect each one in 3D, pay a basket once with StarBank and collect the pieces in game through the Caja (Recogida). Furniture only: outfits and wearables moved to Pull&Bewear. Kept off (`rotom_apps` row `active = 0`) until the delivery proof passes on dev.
 
 ---
 

@@ -31,3 +31,8 @@ WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' A
 INSERT INTO rotom_starbank_accounts (name, balance, type)
 SELECT 'Pull&Bewear', 0, 'SERVICE' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Pull&Bewear');
+
+-- Bidkea (SERVICE) — Furniture sold by Bidkea.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Bidkea', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Bidkea');

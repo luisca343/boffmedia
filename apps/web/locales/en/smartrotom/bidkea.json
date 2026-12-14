@@ -1,31 +1,206 @@
 {
   "bidkea": {
-    "header": {
-      "logoAlt": "Bidkea Logo",
-      "searchPh": "Search products..."
+    "shell": {
+      "brand": "Bidkea",
+      "home": "Bidkea, go to the catalogue",
+      "nav": {
+        "label": "Sections",
+        "catalogo": "Catalogue",
+        "recogida": "Pickup",
+        "pending": "{count, plural, one {# piece to collect} other {# pieces to collect}}"
+      },
+      "search": {
+        "label": "Search pieces",
+        "placeholder": "Search pieces"
+      },
+      "balance": {
+        "label": "Your balance",
+        "loading": "—"
+      },
+      "cesta": {
+        "open": "Basket",
+        "close": "Close the basket",
+        "count": "{count, plural, one {# piece in the basket} other {# pieces in the basket}}"
+      },
+      "banner": {
+        "unlinked": "Your session has no linked Minecraft account. You can browse the catalogue. To buy, link it.",
+        "signedOut": "Sign in to buy and collect your pieces.",
+        "signIn": "Sign in"
+      }
     },
-    "catalog": {
-      "title": "Product Catalogue",
-      "addToCart": "Add to cart",
-      "loading": "LOADING"
+    "buy": {
+      "reasons": {
+        "offline": "Offline: paying comes back when the connection does.",
+        "signedOut": "Sign in to buy.",
+        "unlinked": "Link your Minecraft player to buy.",
+        "noAccount": "You need a StarBank account."
+      }
     },
-    "footer": {
-      "rights": "© 2023 Bidkea. All rights reserved."
+    "catalogo": {
+      "title": "Catalogue",
+      "loading": "Loading the catalogue",
+      "empty": {
+        "title": "Nothing is for sale yet",
+        "body": "Come back soon: the warehouse is filling up."
+      },
+      "error": {
+        "title": "We could not open the catalogue",
+        "body": "The warehouse is not answering. Your basket and your orders are safe.",
+        "retry": "Try again"
+      },
+      "mudanza": {
+        "text": "Outfits and the helmet have moved to <b>Pull&Bewear</b>, the clothes shop. Opening soon.",
+        "ok": "Got it"
+      },
+      "rooms": {
+        "label": "Room",
+        "todo": "All",
+        "salon": "Living room",
+        "dormitorio": "Bedroom",
+        "comedor": "Dining room",
+        "luz": "Lighting",
+        "deco": "Decoration",
+        "musica": "Music",
+        "taller": "Workshop",
+        "entrada": "Entrance"
+      },
+      "count": "{count, plural, one {# piece} other {# pieces}}",
+      "sort": {
+        "label": "Sort by",
+        "dest": "Featured",
+        "asc": "Price: low to high",
+        "desc": "Price: high to low",
+        "name": "Name"
+      },
+      "noResults": {
+        "titleQuery": "Nothing for «{query}»",
+        "titleRoom": "No pieces in this room",
+        "body": "Try another word or look at all the rooms.",
+        "clear": "Clear filters"
+      },
+      "card": {
+        "open": "Open {name}, {description}",
+        "add": "Add {name} to the basket",
+        "dims": "{w} × {h} × {d}",
+        "inCesta": "{count} in the basket"
+      }
     },
-    "items": {
-      "sayoriTitle": "Sayori Model",
-      "sayoriDesc": "A complete Sayori outfit, from head to toe.",
-      "lancerHelmetTitle": "Lancer Helmet",
-      "lancerHelmetDesc": "A lancer helmet with gold detailing.",
-      "luffyTitle": "Monkey D Luffy",
-      "luffyDesc": "A complete Monkey D Luffy outfit. Includes his famous straw hat.",
-      "pianoTitle": "Piano",
-      "pianoDesc": "A full-size grand piano."
+    "pieza": {
+      "panel": "Open piece",
+      "back": "Back",
+      "close": "Close the piece",
+      "code": "Ref. {code}",
+      "stillAlt": "Photo of {name}",
+      "gone": "That piece is gone",
+      "payNote": "Paid with StarBank and collected in game, in Pickup.",
+      "add": "Add to basket · {price}",
+      "addShort": "Add · {price}",
+      "added": "{name} is in the basket",
+      "inCesta": "{count} in the basket"
     },
-    "categories": {
-      "conjunto": "Outfit",
-      "casco": "Helmet",
-      "bloque": "Block"
+    "stage": {
+      "label": "Piece view",
+      "alt": "3D model of {name}. Drag to turn it.",
+      "loading": "Loading the 3D model",
+      "unavailable": "3D view is not available here. You are seeing the photo.",
+      "rotateLeft": "Turn left",
+      "rotateRight": "Turn right",
+      "spin": "Auto-turn",
+      "scale": "Scale",
+      "big": "View larger",
+      "drag": "Drag to turn"
+    },
+    "medidas": {
+      "title": "Size",
+      "width": "Width",
+      "height": "Height",
+      "depth": "Depth",
+      "unit": "bl.",
+      "floor": "Takes up {w} × {d} floor blocks.",
+      "hint": "Each floor square is one block; «Scale» puts a player next to it."
+    },
+    "qty": {
+      "label": "Quantity",
+      "labelFor": "Quantity of {name}",
+      "less": "One less",
+      "more": "One more"
+    },
+    "grande": {
+      "label": "Large view",
+      "close": "Close the large view",
+      "add": "Add to basket"
+    },
+    "cesta": {
+      "title": "Basket",
+      "count": "{count, plural, one {# piece} other {# pieces}}",
+      "empty": {
+        "title": "The basket is empty",
+        "body": "Add pieces with the «+» button.",
+        "cta": "See the catalogue"
+      },
+      "line": {
+        "unit": "{price} each",
+        "remove": "Remove",
+        "gone": "No longer for sale"
+      },
+      "total": "Total",
+      "balance": "Your StarBank balance",
+      "remaining": "You will have left",
+      "pay": "Pay {total}",
+      "paying": "Paying",
+      "short": "You are {amount} short. Remove a piece or add funds.",
+      "openBank": "Open StarBank",
+      "note": "One single charge. Your pieces wait for you in Pickup.",
+      "dropped": "{count, plural, one {# piece is no longer for sale and left your basket} other {# pieces are no longer for sale and left your basket}}"
+    },
+    "pagado": {
+      "stamp": "Paid",
+      "order": "Order {code}",
+      "body": "{count, plural, one {Your piece is waiting} other {Your # pieces are waiting}} in Pickup. Collect {count, plural, one {it} other {them}} in game whenever you like.",
+      "balance": "You have {amount} left.",
+      "goRecogida": "Go to Pickup",
+      "keepLooking": "Keep browsing"
+    },
+    "errors": {
+      "shortBalance": "You are {amount} short. Remove a piece or add funds.",
+      "unavailable": "{name} is no longer for sale.",
+      "priceChanged": "Prices have changed: the total is now {total}. Press Pay again.",
+      "noAccount": "You need a StarBank account.",
+      "noSession": "Sign in to buy.",
+      "failed": "The payment could not be completed. Nothing was charged.",
+      "oldJar": "Your game cannot deliver Bidkea pieces yet. Update the Teras mod.",
+      "inGameOnly": "You are in the browser. Enter the game and open Bidkea in your SmartRotom to collect. Your pieces are waiting.",
+      "deliveryFailed": "Delivery failed. Your pieces are still waiting.",
+      "deliveryLocked": "A previous delivery is still finishing. Try again in a few minutes."
+    },
+    "recogida": {
+      "title": "Pickup",
+      "intro": "What you pay for waits here until you collect it in game. It does not expire.",
+      "waiting": "{count, plural, one {# piece is waiting for you} other {# pieces are waiting for you}}",
+      "package": "If they do not fit in your inventory, they arrive in a «Package» at your feet.",
+      "collect": "Collect all",
+      "delivering": "Delivering",
+      "retry": "Try again",
+      "done": "Delivered. Check your inventory.",
+      "order": "Order {code}",
+      "pending": "Waiting",
+      "qty": "× {count}",
+      "empty": {
+        "title": "Nothing is waiting",
+        "body": "When you pay for a basket, it will show up here.",
+        "cta": "See the catalogue"
+      },
+      "delivered": {
+        "title": "Delivered",
+        "state": "Delivered",
+        "on": "Delivered on {date}",
+        "none": "You have not collected anything yet."
+      },
+      "loading": "Loading your orders",
+      "error": {
+        "title": "We couldn't open your orders",
+        "body": "Your pieces are safe. Try again."
+      }
     }
   }
 }

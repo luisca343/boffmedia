@@ -226,3 +226,9 @@
   .pb-app *, .pb-app *::before, .pb-app *::after { animation: none !important; }
 }
 
+/* Bidkea (SmartRotom) — «Tablero». Used by bk-* utilities in components; tokens live in tailwind.config.ts. */
+@keyframes bk-rot { to { transform: rotate(360deg); } }
+@keyframes bk-pulse { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .bk-app *, .bk-app *::before, .bk-app *::after { animation: none !important; }
+}

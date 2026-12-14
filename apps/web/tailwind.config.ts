@@ -8329,6 +8329,87 @@ const config: Config = {
         },
       },
     ),
+    // BIDKEA — «Tablero» (SmartRotom). Scope root `.bk-app`: birch plywood, charcoal ink, signal red
+    // for prices and actions. Ported from the approved canvas (.sdd/staging-bidkea/design/bk.css), but as
+    // a colour namespace + three tiny shared classes, not a stylesheet (no new .css file). Light and
+    // dark come from the platform picker (`data-theme`), never an in-app toggle; the vars live on the
+    // scope class, so anything portaled through ThemedLayer with scope "bk-app" resolves them too.
+    // `.bk-app` is a size container named `bk`: the window variants are container queries on it, never
+    // `theme.screens` (a raw height/media screen kills every min-[]/max-[] variant in the app).
+    // Keyframes (bk-rot, bk-pulse) live in styles/animations.css.
+    plugin(
+      ({ addBase, addComponents, addVariant }) => {
+        addVariant("bkq-mid", "@container bk (max-width: 1100px)")
+        addVariant("bkq-narrow", "@container bk (max-width: 760px)")
+        addVariant("bkq-phone", "@container bk (max-width: 520px)")
+        addVariant("bkq-short", "@container bk (max-height: 520px)")
+        addBase({
+          ".bk-app": {
+            "--bk-bg": "#EDE3D0", "--bk-paper": "#FAF5EA", "--bk-board": "#E1D3B8", "--bk-line": "#C6B38F",
+            "--bk-ink": "#1E1A15", "--bk-dim": "#5A5042", "--bk-red": "#C2261C", "--bk-redink": "#A81F16",
+            "--bk-ok": "#1F6B3A", "--bk-warn": "#7A4E00", "--bk-ply1": "#DCCAA6", "--bk-ply2": "#B4925F",
+            "--bk-scrim": "rgba(30,26,21,.5)", "--bk-face": "rgba(0,0,0,.1)",
+            containerType: "size",
+            containerName: "bk",
+            position: "relative",
+            colorScheme: "light",
+          },
+          '.bk-app[data-theme="dark"]': {
+            "--bk-bg": "#1B1612", "--bk-paper": "#27201A", "--bk-board": "#352B21", "--bk-line": "#5A4B39",
+            "--bk-ink": "#F3EADB", "--bk-dim": "#BDB09A", "--bk-red": "#D8392D", "--bk-redink": "#FF8A7C",
+            "--bk-ok": "#7BD39A", "--bk-warn": "#F0C060", "--bk-ply1": "#5A4A36", "--bk-ply2": "#3A2E20",
+            "--bk-scrim": "rgba(0,0,0,.65)", "--bk-face": "rgba(0,0,0,.22)",
+            colorScheme: "dark",
+          },
+        })
+        addComponents({
+          // The plywood stripe: a 6px band under the top bar, and the same grain as a panel's left edge.
+          ".bk-ply": {
+            height: "6px",
+            flex: "none",
+            backgroundImage: "repeating-linear-gradient(180deg,var(--bk-ply1) 0 2px,var(--bk-ply2) 2px 3px)",
+          },
+          ".bk-edge": {
+            borderLeft: "6px solid transparent",
+            borderImage: "repeating-linear-gradient(90deg,var(--bk-ply1) 0 2px,var(--bk-ply2) 2px 3px) 6",
+          },
+          // Absolutely positioned and clipped to nothing: readable by assistive tech only.
+          ".bk-vh": { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)" },
+        })
+      },
+      {
+        theme: {
+          extend: {
+            colors: {
+              bk: {
+                bg: "var(--bk-bg)",
+                paper: "var(--bk-paper)",
+                board: "var(--bk-board)",
+                line: "var(--bk-line)",
+                ink: "var(--bk-ink)",
+                dim: "var(--bk-dim)",
+                red: "var(--bk-red)",
+                redink: "var(--bk-redink)",
+                ok: "var(--bk-ok)",
+                warn: "var(--bk-warn)",
+                ply1: "var(--bk-ply1)",
+                ply2: "var(--bk-ply2)",
+                scrim: "var(--bk-scrim)",
+                face: "var(--bk-face)",
+              },
+            },
+            fontFamily: {
+              bk: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
+              "bk-mono": ["IBM Plex Mono", "ui-monospace", "Consolas", "monospace"],
+            },
+            animation: {
+              "bk-rot": "bk-rot .7s linear infinite",
+              "bk-pulse": "bk-pulse 1s ease-in-out infinite alternate",
+            },
+          },
+        },
+      },
+    ),
   ],
 }
 

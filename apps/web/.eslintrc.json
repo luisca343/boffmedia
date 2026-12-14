@@ -35,7 +35,6 @@
         "src/app/(clones)/ciclosimitacion/dbunit/_components/Content.tsx",
         "src/app/(clones)/ciclosimitacion/page.tsx",
         "src/app/not-found.tsx",
-        "src/app/smartrotom/bidkea/page.tsx",
         "src/app/smartrotom/camara/_components/CameraBottomControls.tsx",
         "src/app/smartrotom/camara/_components/CameraControls.tsx",
         "src/app/smartrotom/camara/_components/CameraZoomSlider.tsx",
