@@ -118,6 +118,7 @@ import { pasaporteProfiles } from '@/_db/schema/SmartRotomPasaporte';
 import { rotomPcMarks, rotomPcPrefs } from '@/_db/schema/SmartRotomPc';
 import { pokedexRegistry } from '@/_db/schema/SmartRotomPokedex';
 import {
+  rookerBlocks,
   rookerBookmarks,
   rookerFollows,
   rookerPosts,
@@ -1003,6 +1004,16 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     ownedBy: [{ column: rookerFollows.followerUuid, key: 'mcUuid' }],
     meaning:
       'Accounts you follow. Your followers are not listed: each of those rows records another person’s decision and identifies them.',
+  },
+  {
+    table: 'rotom_rooker_blocks',
+    section: 'social',
+    drizzle: rookerBlocks,
+    // `blocker_uuid` only, like follows: whom YOU muted or blocked is your choice;
+    // who blocked or muted you is theirs, and the row names them.
+    ownedBy: [{ column: rookerBlocks.blockerUuid, key: 'mcUuid' }],
+    meaning:
+      'Players you muted or blocked on Rooker. Who muted or blocked you is not listed: each of those rows records another person’s decision and identifies them.',
   },
 
   // ── Economy: bank, marketplace ────────────────────────────────────────────

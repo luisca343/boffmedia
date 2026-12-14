@@ -22,6 +22,7 @@ import {
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { RookerService } from './rooker.service';
 import { RookerTodayService } from './services/rooker-today.service';
+import { RookerSafetyService } from './services/rooker-safety.service';
 import {
   CurrentMcUuid,
   CurrentMcUuidOptional,
@@ -43,6 +44,7 @@ import {
   ProfilePostsQueryDto,
   ProfileQueryDto,
   ReactDto,
+  RelationDto,
   SearchQueryDto,
   SuggestionsQueryDto,
   TrendsQueryDto,
@@ -57,6 +59,7 @@ import {
   RookerNotificationListEntity,
   RookerPostEntity,
   RookerProfileEntity,
+  RookerRelationEntity,
   RookerSearchEntity,
   RookerSuggestionListEntity,
   RookerTodayEntity,
@@ -75,6 +78,7 @@ export class RookerController {
   constructor(
     private readonly rookerService: RookerService,
     private readonly todayService: RookerTodayService,
+    private readonly safetyService: RookerSafetyService,
   ) {}
 
   // ==================== FEED ====================
@@ -230,7 +234,9 @@ export class RookerController {
 
   // ==================== PROFILES ====================
 
+  // ContentBanGuard: a banned account cannot rewrite its handle, bio or link either (W1).
   @RequireSession()
+  @UseGuards(ContentBanGuard)
   @Patch('profile')
   @ApiOperation({
     summary: 'Upsert your own profile. 409 if the handle is taken.',
@@ -240,6 +246,11 @@ export class RookerController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description: 'Handle already taken',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description:
+      'MODERATION_CONTENT_BANNED — the account is under a content ban',
   })
   async updateProfile(
     @Body() dto: UpdateProfileDto,
@@ -255,18 +266,26 @@ export class RookerController {
   // own path so ordering is not load-bearing. The client knows its uuid, never its
   // handle — the seeder may have suffixed it to dodge a collision — so it cannot
   // address its own profile through the handle route without asking first.
+  // S1: the trainer comes from the session (D9), never from a query uuid; a guest gets null.
+  @RequireSession()
+  @OptionalAuth()
   @Get('me')
   @ApiOperation({
-    summary: "The signed-in trainer's own profile, resolved by uuid.",
+    summary:
+      "The signed-in trainer's own profile, resolved from the session (null for a guest).",
   })
   @ApiResponse({
     status: HttpStatus.OK,
     type: RookerProfileEntity,
     description: 'Null when the trainer has no Rooker profile yet.',
   })
-  async getMe(@Query() query: MeQueryDto): Promise<RookerProfileEntity | null> {
+  async getMe(
+    @Query() _query: MeQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerProfileEntity | null> {
+    if (!viewer) return null;
     return this.rookerService.getMe(
-      query.uuid,
+      viewer,
     ) as unknown as Promise<RookerProfileEntity | null>;
   }
 
@@ -326,6 +345,77 @@ export class RookerController {
     @CurrentMcUuid() actorUuid: string,
   ): Promise<RookerFollowResultEntity> {
     return this.rookerService.follow(actorUuid, dto.targetUuid);
+  }
+
+  // ==================== SAFETY (mute / block) ====================
+  // No ContentBanGuard on purpose: a sanctioned player can still protect themselves (RF-63).
+  // The actor is the session; only the target comes from the body. Institution accounts
+  // answer 400. A guest gets 401.
+
+  @RequireSession()
+  @Post('block')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Block a player: hides both ways, removes follows both ways, and the blocked player gets 403 on follow, react and reply.',
+  })
+  @ApiBody({ type: RelationDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerRelationEntity })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Yourself or an official account',
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Unknown player' })
+  async block(
+    @Body() dto: RelationDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerRelationEntity> {
+    return this.safetyService.block(actorUuid, dto.targetUuid);
+  }
+
+  @RequireSession()
+  @Delete('block')
+  @ApiOperation({ summary: 'Unblock a player (follows are not restored).' })
+  @ApiBody({ type: RelationDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerRelationEntity })
+  async unblock(
+    @Body() dto: RelationDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerRelationEntity> {
+    return this.safetyService.unblock(actorUuid, dto.targetUuid);
+  }
+
+  @RequireSession()
+  @Post('mute')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Mute a player: their trinos and retrinos vanish for you only. They are not told. A mute never downgrades a block.',
+  })
+  @ApiBody({ type: RelationDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerRelationEntity })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Yourself or an official account',
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Unknown player' })
+  async mute(
+    @Body() dto: RelationDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerRelationEntity> {
+    return this.safetyService.mute(actorUuid, dto.targetUuid);
+  }
+
+  @RequireSession()
+  @Delete('mute')
+  @ApiOperation({ summary: 'Stop muting a player (a block stays).' })
+  @ApiBody({ type: RelationDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerRelationEntity })
+  async unmute(
+    @Body() dto: RelationDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerRelationEntity> {
+    return this.safetyService.unmute(actorUuid, dto.targetUuid);
   }
 
   // ==================== POSTS ====================

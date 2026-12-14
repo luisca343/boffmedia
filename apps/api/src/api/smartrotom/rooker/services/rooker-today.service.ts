@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PresenceService } from '@api/_utils/sockets/presence.service';
 import { RookerRepository } from '../rooker.repository';
 import { INSTITUTION_UUID_LIST } from '../institutions';
+import { RookerSafetyService } from './rooker-safety.service';
 import type { PostView, SuggestionItem } from '../types/rooker.types';
 
 const TOP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -28,19 +29,26 @@ export class RookerTodayService {
   constructor(
     private readonly repo: RookerRepository,
     private readonly presence: PresenceService,
+    private readonly safety: RookerSafetyService,
   ) {}
 
   async getToday(viewer?: string): Promise<Today> {
+    // Both blocks skip the players the viewer muted or blocked and whoever blocked them.
+    const hidden = await this.safety.hiddenAuthorsFor(viewer);
     const [top, playing] = await Promise.all([
-      this.getTop(viewer),
-      this.getPlaying(viewer),
+      this.getTop(viewer, hidden),
+      this.getPlaying(viewer, hidden),
     ]);
     return { top, playing };
   }
 
-  private async getTop(viewer?: string): Promise<PostView | null> {
+  private async getTop(
+    viewer: string | undefined,
+    hidden: string[],
+  ): Promise<PostView | null> {
     const row = await this.repo.topReactedSince(
       new Date(Date.now() - TOP_WINDOW_MS),
+      hidden,
     );
     if (!row) return null;
     const [post] = await this.repo.hydrate([row], viewer);
@@ -54,9 +62,12 @@ export class RookerTodayService {
    * Guests get none: everywhere else on the platform presence needs a session (the socket
    * presence list, Starbank, ChatApp), so a signed-out read must not list who is online.
    */
-  private async getPlaying(viewer?: string): Promise<PlayingNow[]> {
+  private async getPlaying(
+    viewer: string | undefined,
+    hidden: string[],
+  ): Promise<PlayingNow[]> {
     if (!viewer) return [];
-    const excluded = new Set<string>(INSTITUTION_UUID_LIST);
+    const excluded = new Set<string>([...INSTITUTION_UUID_LIST, ...hidden]);
     if (viewer) excluded.add(viewer);
 
     const live = this.presence

@@ -146,9 +146,28 @@ export interface RookerProfile
     battles: number
     dexPct: number
   }
+  /** The reader blocked this player (false for guests and on your own page). */
+  viewerBlocked: boolean
+  /** The reader muted this player and has not blocked them. */
+  viewerMuted: boolean
+  /** This player blocked the reader. */
+  blockedYou: boolean
 }
 
 export type RookerTrend = RookerTrendEntity
+
+/** What mute and block answer: the pair's state after the call. */
+export interface RookerRelation {
+  viewerBlocked: boolean
+  viewerMuted: boolean
+}
+
+/** «Sancionado»: the reader's own live content ban (`expiresAt` null = indefinite). */
+export interface RookerOwnBan {
+  banned: boolean
+  reason?: string
+  expiresAt?: string | null
+}
 
 /** The state AFTER the toggle, so the caller never has to guess which way it flipped. */
 export type RookerFollowResult = RookerFollowResultEntity

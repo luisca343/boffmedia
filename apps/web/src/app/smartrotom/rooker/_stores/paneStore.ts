@@ -11,20 +11,32 @@ import { create } from "zustand"
  * was entered. It is what lets Volver choose between history.back() (we made the entry)
  * and dropping `p` (the reader arrived on a deep link, so back would leave Rooker).
  */
-export type Overlay = "compose" | "pantalla" | "editar"
+export type Overlay = "compose" | "pantalla" | "editar" | "denuncia"
+
+/** The trino being reported (and who wrote it, for «Bloquear también»). */
+export interface ReportTarget {
+  postId: number
+  authorUuid: string
+  authorName: string
+}
 
 interface PaneState {
   overlay: Overlay | null
+  /** Set while the `denuncia` overlay is open. */
+  report: ReportTarget | null
   depth: number
   openOverlay: (o: Overlay) => void
+  openReport: (target: ReportTarget) => void
   closeOverlay: () => void
   setDepth: (n: number) => void
 }
 
 export const usePaneStore = create<PaneState>((set) => ({
   overlay: null,
+  report: null,
   depth: 0,
   openOverlay: (overlay) => set({ overlay }),
-  closeOverlay: () => set({ overlay: null }),
+  openReport: (report) => set({ overlay: "denuncia", report }),
+  closeOverlay: () => set({ overlay: null, report: null }),
   setDepth: (depth) => set({ depth: Math.max(0, depth) }),
 }))

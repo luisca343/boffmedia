@@ -9,7 +9,7 @@ import { Avatar, Button, CharRing, Icon, MAX_CHARS, PokeBall, Textarea, toast } 
 import { AttachmentPicker, type PickerKind } from "./AttachmentPicker"
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
-import { useCreatePost, useHeldInstitutions, useMe, usePost } from "../_hooks/queries"
+import { useCreatePost, useHeldInstitutions, useMe, useOwnBan, usePost } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
 import { hasDraft, useComposeStore, type DraftAttachment } from "../_stores/composeStore"
 import { usePaneStore } from "../_stores/paneStore"
@@ -99,6 +99,11 @@ export function Composer() {
   const { data: me } = useMe()
   const create = useCreatePost()
   const held = useHeldInstitutions()
+  const { fullTime } = useFormat()
+  // «Sancionado»: known before the first try when the read answers; a 403 without it (the read
+  // failed, or the ban landed since) still shows the generic message below.
+  const { data: ownBan } = useOwnBan()
+  const sanctioned = ownBan?.banned === true
   // The chosen voice; falls back to the reader when the held role went away (session change).
   const [chosen, setChosen] = useState<RookerInstitution | null>(null)
   const publishAs = chosen !== null && held.includes(chosen) ? chosen : null
@@ -114,7 +119,7 @@ export function Composer() {
 
   const over = text.length > MAX_CHARS
   const empty = !hasDraft({ text, attachment })
-  const blocked = over || empty || create.isPending
+  const blocked = over || empty || create.isPending || sanctioned
   const failed = failure !== null
 
   const submit = () => {
@@ -155,6 +160,25 @@ export function Composer() {
 
   return (
     <div className="flex min-h-full flex-col">
+      {sanctioned && (
+        <div role="alert" className="mx-rk-x mt-4 rounded-rk border border-rk-bad/50 bg-rk-bad/10 p-3.5">
+          <p className="flex items-center gap-2 font-rk-display text-[1rem] font-extrabold text-rk-bad-ink">
+            <Icon name="ban" size={18} />
+            {t("compose.sanctioned.title")}
+          </p>
+          <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg">
+            {ownBan?.expiresAt
+              ? t("compose.sanctioned.until", { date: fullTime(ownBan.expiresAt) })
+              : t("compose.sanctioned.indefinite")}
+          </p>
+          {ownBan?.reason && (
+            <p className="mt-1 text-[0.875rem] leading-snug text-rk-fg-muted">
+              {t("compose.sanctioned.reason", { reason: ownBan.reason })}
+            </p>
+          )}
+        </div>
+      )}
+
       {replyTo && <ParentPreview id={replyTo.id} />}
 
       <div className="flex gap-3 px-rk-x pb-3 pt-4">

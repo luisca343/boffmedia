@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { RookerService } from './rooker.service';
 import { RookerRepository } from './rooker.repository';
+import { RookerSafetyService } from './services/rooker-safety.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import { baseHandle, dedupeHandle, handleCandidates } from './handle';
@@ -38,6 +39,7 @@ describe('RookerService.ensureProfile()', () => {
           useValue: { createNotification: jest.fn() },
         },
         { provide: PokemonDataManagementService, useValue: {} },
+        { provide: RookerSafetyService, useValue: {} },
       ],
     }).compile();
 

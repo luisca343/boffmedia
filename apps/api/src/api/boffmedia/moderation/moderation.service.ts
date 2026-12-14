@@ -474,6 +474,20 @@ export class ModerationService {
     );
   }
 
+  /**
+   * What the signed-in player may be told about their own content ban: the reason the
+   * moderator wrote and when it ends (`expiresAt` null = indefinite), or null when they are
+   * not banned. Read-only; only the caller's own identity is ever looked up.
+   */
+  async getOwnContentBan(subject: {
+    userId?: number | null;
+    uuid?: string | null;
+  }): Promise<{ reason: string; expiresAt: Date | null } | null> {
+    const ban = await this.repo.findActiveContentBan(subject);
+    if (!ban) return null;
+    return { reason: ban.reason, expiresAt: ban.expiresAt ?? null };
+  }
+
   // ─── internals ────────────────────────────────────────────────────────────
 
   private resolveTarget(

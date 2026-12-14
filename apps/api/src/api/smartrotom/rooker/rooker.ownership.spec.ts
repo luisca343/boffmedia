@@ -29,6 +29,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerSafetyService } =
+  require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { JwtStrategy } =
@@ -73,6 +75,12 @@ const rooker = {
   getToday: jest.fn(),
   search: jest.fn(),
   createPost: jest.fn(),
+  getMe: jest.fn(),
+  updateProfile: jest.fn(),
+  block: jest.fn(),
+  unblock: jest.fn(),
+  mute: jest.fn(),
+  unmute: jest.fn(),
 };
 
 // Only the ban lookup is stubbed: the real ModerationService and the real
@@ -108,6 +116,7 @@ describe('RookerController — ownership', () => {
         { provide: RookerService, useValue: rooker },
         // The same fake answers both services: the arguments it receives are the assertion.
         { provide: RookerTodayService, useValue: rooker },
+        { provide: RookerSafetyService, useValue: rooker },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },
@@ -159,6 +168,11 @@ describe('RookerController — ownership', () => {
     rooker.getToday.mockResolvedValue({ top: null, playing: [] });
     rooker.search.mockResolvedValue({ users: [], posts: [], tags: [] });
     rooker.createPost.mockResolvedValue({ id: 1 });
+    rooker.getMe.mockResolvedValue({ handle: 'a' });
+    rooker.updateProfile.mockResolvedValue({ handle: 'a' });
+    for (const m of ['block', 'unblock', 'mute', 'unmute'] as const) {
+      rooker[m].mockResolvedValue({ viewerBlocked: false, viewerMuted: false });
+    }
     moderationRepo.findActiveContentBan.mockImplementation(
       async (subject: { uuid?: string | null }) =>
         subject.uuid === BANNED ? { id: 1 } : null,
@@ -337,5 +351,72 @@ describe('RookerController — ownership', () => {
         expect(rooker[method].mock.calls[0][idx]).toBeUndefined();
       },
     );
+  });
+
+  describe('GET me (S1: the trainer is the session)', () => {
+    it('a foreign ?uuid changes nothing: the session uuid is read', async () => {
+      await request(app.getHttpServer())
+        .get(`${BASE}/me?uuid=${PLAYER_B}`)
+        .set('Authorization', bearer(PLAYER_A))
+        .expect(200);
+      expect(rooker.getMe).toHaveBeenCalledTimes(1);
+      expect(rooker.getMe.mock.calls[0][0]).toBe(PLAYER_A);
+    });
+
+    it('a guest is 200 with nothing read', async () => {
+      await request(app.getHttpServer())
+        .get(`${BASE}/me?uuid=${PLAYER_B}`)
+        .expect(200);
+      expect(rooker.getMe).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('PATCH profile (W1: content ban)', () => {
+    it('a banned player gets 403 MODERATION_CONTENT_BANNED and nothing is written', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`${BASE}/profile`)
+        .set('Authorization', bearer(BANNED))
+        .send({ uuid: BANNED, bio: 'x' })
+        .expect(403);
+      expect(JSON.stringify(res.body)).toContain('MODERATION_CONTENT_BANNED');
+      expect(rooker.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('an unbanned player edits as the session uuid', async () => {
+      await request(app.getHttpServer())
+        .patch(`${BASE}/profile`)
+        .set('Authorization', bearer(PLAYER_A))
+        .send({ uuid: PLAYER_B, bio: 'x' })
+        .expect(200);
+      expect(rooker.updateProfile.mock.calls[0][0].uuid).toBe(PLAYER_A);
+    });
+  });
+
+  describe('mute and block (session actor, no ban guard)', () => {
+    it.each([
+      ['post', 'block', 'block'],
+      ['delete', 'block', 'unblock'],
+      ['post', 'mute', 'mute'],
+      ['delete', 'mute', 'unmute'],
+    ] as const)(
+      '%s %s: the actor is the session, a banned player still can',
+      async (verb, route, method) => {
+        await request(app.getHttpServer())
+          [verb](`${BASE}/${route}`)
+          .set('Authorization', bearer(BANNED))
+          .send({ targetUuid: PLAYER_B })
+          .expect(200);
+        expect(rooker[method]).toHaveBeenCalledWith(BANNED, PLAYER_B);
+      },
+    );
+
+    it.each(['block', 'mute'])('%s: no token is 401', async (route) => {
+      await request(app.getHttpServer())
+        .post(`${BASE}/${route}`)
+        .send({ targetUuid: PLAYER_B })
+        .expect(401);
+      expect(rooker.block).not.toHaveBeenCalled();
+      expect(rooker.mute).not.toHaveBeenCalled();
+    });
   });
 });

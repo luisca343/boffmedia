@@ -19,5 +19,17 @@ export type RookerProfileEntity = {
     counts: RookerProfileCountsEntity;
     stats: RookerTrainerStatsEntity;
     isFollowedByMe: boolean;
+    /**
+     * The viewer blocked this player (false for guests).
+     */
+    viewerBlocked: boolean;
+    /**
+     * The viewer muted this player and has not blocked them.
+     */
+    viewerMuted: boolean;
+    /**
+     * This player blocked the viewer.
+     */
+    blockedYou: boolean;
 };
 

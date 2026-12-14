@@ -417,6 +417,41 @@ describe('ModerationService', () => {
     });
   });
 
+  describe('own content ban (what «Sancionado» reads)', () => {
+    it('is null for an account with no live ban (expired and revoked bans are not returned by the lookup)', async () => {
+      (repo.findActiveContentBan as jest.Mock).mockResolvedValue(undefined);
+      await expect(
+        service.getOwnContentBan({ userId: 5, uuid: 'u' }),
+      ).resolves.toBeNull();
+    });
+
+    it('returns the reason and the end date of a live ban', async () => {
+      const expiresAt = new Date('2027-01-01T00:00:00Z');
+      (repo.findActiveContentBan as jest.Mock).mockResolvedValue({
+        id: 1,
+        kind: SANCTION_KIND.CONTENT_BAN,
+        reason: 'Spam repetido',
+        expiresAt,
+      });
+      await expect(
+        service.getOwnContentBan({ userId: 5, uuid: 'u' }),
+      ).resolves.toEqual({ reason: 'Spam repetido', expiresAt });
+    });
+
+    it('an indefinite ban has a null end date', async () => {
+      (repo.findActiveContentBan as jest.Mock).mockResolvedValue({
+        id: 2,
+        kind: SANCTION_KIND.CONTENT_BAN,
+        reason: 'Acoso',
+        expiresAt: null,
+      });
+      await expect(service.getOwnContentBan({ userId: 5 })).resolves.toEqual({
+        reason: 'Acoso',
+        expiresAt: null,
+      });
+    });
+  });
+
   // ─── what the admin is shown ──────────────────────────────────────────────
 
   describe('excerpts', () => {

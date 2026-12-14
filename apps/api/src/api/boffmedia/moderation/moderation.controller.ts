@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpStatus,
   Post,
   Req,
@@ -17,7 +18,10 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { UserThrottlerGuard } from '@api/_utils/guards/user-throttler.guard';
 import { ModerationService } from './moderation.service';
 import { CreateContentReportDto } from './dto/moderation.dto';
-import { ReportAcknowledgementEntity } from './entities/moderation.entity';
+import {
+  OwnContentBanEntity,
+  ReportAcknowledgementEntity,
+} from './entities/moderation.entity';
 
 @ApiTags('BoffMedia | Moderation')
 @Controller('moderation')
@@ -48,5 +52,25 @@ export class ModerationController {
     @Req() req: { user: { userId: number } },
   ): Promise<ReportAcknowledgementEntity> {
     return this.moderation.report(req.user.userId, dto);
+  }
+
+  /**
+   * «Sancionado»: lets a signed-in player see why they cannot post. JwtAuthGuard only, with
+   * no FullSessionGuard, so the in-game session can read it too. The identity comes from the
+   * token alone; there is no parameter to name another player.
+   */
+  @Get('me/content-ban')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({ summary: 'Your own live content ban, if any' })
+  @ApiResponse({ status: HttpStatus.OK, type: OwnContentBanEntity })
+  async ownContentBan(
+    @Req() req: { user: { userId?: number; mcUuid?: string | null } },
+  ): Promise<OwnContentBanEntity> {
+    const ban = await this.moderation.getOwnContentBan({
+      userId: req.user.userId,
+      uuid: req.user.mcUuid,
+    });
+    return ban ? { banned: true, ...ban } : { banned: false };
   }
 }

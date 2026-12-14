@@ -53,6 +53,16 @@ const TRENDS_WINDOW_DAYS = 7;
  */
 export const notDeleted = () => isNull(rookerPosts.deletedAt);
 
+/**
+ * Safety (SL6): drops trinos written by the players a viewer muted or blocked (and the players
+ * who blocked them). Added next to `notDeleted()` in every query that lists trinos, so a page is
+ * not short a row that a later filter would drop. Empty list = no condition.
+ */
+const notByAuthors = (excludeAuthors: string[]) =>
+  excludeAuthors.length > 0
+    ? notInArray(rookerPosts.uuid, excludeAuthors)
+    : undefined;
+
 @Injectable()
 export class RookerRepository {
   constructor(
@@ -143,6 +153,7 @@ export class RookerRepository {
     limit: number,
     offset: number,
     type?: RookerPostType,
+    excludeAuthors: string[] = [],
   ): Promise<FeedRow[]> {
     const rows = await this.db
       .select({
@@ -155,6 +166,7 @@ export class RookerRepository {
         and(
           isNull(rookerPosts.parentId),
           notDeleted(),
+          notByAuthors(excludeAuthors),
           type ? eq(rookerPosts.type, type) : undefined,
         ),
       )
@@ -194,6 +206,7 @@ export class RookerRepository {
     tab: 'parati' | 'siguiendo',
     type: RookerPostType | undefined,
     followees: string[],
+    excludeAuthors: string[] = [],
   ): Promise<{ count: number; authors: PostAuthor[] }> {
     if (tab === 'siguiendo' && followees.length === 0) {
       return { count: 0, authors: [] };
@@ -205,6 +218,7 @@ export class RookerRepository {
       eq(rookerPosts.pinned, false),
       notHidden(rookerPosts.id),
       notDeleted(),
+      notByAuthors(excludeAuthors),
       tab === 'siguiendo' ? inArray(rookerPosts.uuid, followees) : undefined,
       type ? eq(rookerPosts.type, type) : undefined,
     );
@@ -269,6 +283,7 @@ export class RookerRepository {
     followees: string[],
     window: number,
     type?: RookerPostType,
+    excludeAuthors: string[] = [],
   ): Promise<FeedRow[]> {
     if (followees.length === 0) return [];
 
@@ -281,6 +296,7 @@ export class RookerRepository {
             inArray(rookerPosts.uuid, followees),
             isNull(rookerPosts.parentId),
             notDeleted(),
+            notByAuthors(excludeAuthors),
             type ? eq(rookerPosts.type, type) : undefined,
           ),
         )
@@ -299,6 +315,7 @@ export class RookerRepository {
           and(
             inArray(rookerRetrinos.uuid, followees),
             notDeleted(),
+            notByAuthors(excludeAuthors),
             type ? eq(rookerPosts.type, type) : undefined,
           ),
         )
@@ -320,11 +337,21 @@ export class RookerRepository {
     ];
   }
 
-  async findReplyIds(parentId: number, limit = 100): Promise<FeedRow[]> {
+  async findReplyIds(
+    parentId: number,
+    limit = 100,
+    excludeAuthors: string[] = [],
+  ): Promise<FeedRow[]> {
     const rows = await this.db
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
       .from(rookerPosts)
-      .where(and(eq(rookerPosts.parentId, parentId), notDeleted()))
+      .where(
+        and(
+          eq(rookerPosts.parentId, parentId),
+          notDeleted(),
+          notByAuthors(excludeAuthors),
+        ),
+      )
       .orderBy(rookerPosts.createdAt)
       .limit(limit);
     return rows.map((r) => ({
@@ -1011,8 +1038,9 @@ export class RookerRepository {
   async suggestions(
     viewer: string | undefined,
     limit: number,
+    excludeAuthors: string[] = [],
   ): Promise<SuggestionItem[]> {
-    const exclude: string[] = [];
+    const exclude: string[] = [...excludeAuthors];
     if (viewer) {
       exclude.push(viewer, ...(await this.findFollowees(viewer)));
     }
@@ -1064,7 +1092,10 @@ export class RookerRepository {
    * (a reaction counts on the day it was left, not the day the trino was written). Hidden
    * and deleted trinos never qualify; ties go to the newest trino. One row, or null.
    */
-  async topReactedSince(since: Date): Promise<FeedRow | null> {
+  async topReactedSince(
+    since: Date,
+    excludeAuthors: string[] = [],
+  ): Promise<FeedRow | null> {
     const reactions = sql<number>`count(${rookerReactions.uuid})`;
     const rows = await this.db
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
@@ -1076,6 +1107,7 @@ export class RookerRepository {
           isNull(rookerPosts.parentId),
           notHidden(rookerPosts.id),
           notDeleted(),
+          notByAuthors(excludeAuthors),
         ),
       )
       .groupBy(rookerPosts.id, rookerPosts.createdAt)
@@ -1137,7 +1169,11 @@ export class RookerRepository {
     }));
   }
 
-  async searchUsers(term: string, limit: number): Promise<SuggestionItem[]> {
+  async searchUsers(
+    term: string,
+    limit: number,
+    excludeAuthors: string[] = [],
+  ): Promise<SuggestionItem[]> {
     const rows = await this.db
       .select({
         uuid: rookerProfiles.uuid,
@@ -1154,10 +1190,15 @@ export class RookerRepository {
         eq(rookerFollows.followeeUuid, rookerProfiles.uuid),
       )
       .where(
-        or(
-          like(rookerProfiles.handle, `%${term}%`),
-          like(rookerProfiles.displayName, `%${term}%`),
-          like(rotomUsers.username, `%${term}%`),
+        and(
+          or(
+            like(rookerProfiles.handle, `%${term}%`),
+            like(rookerProfiles.displayName, `%${term}%`),
+            like(rotomUsers.username, `%${term}%`),
+          ),
+          excludeAuthors.length > 0
+            ? notInArray(rookerProfiles.uuid, excludeAuthors)
+            : undefined,
         ),
       )
       .groupBy(
@@ -1185,11 +1226,21 @@ export class RookerRepository {
     }));
   }
 
-  async searchPostIds(term: string, limit: number): Promise<FeedRow[]> {
+  async searchPostIds(
+    term: string,
+    limit: number,
+    excludeAuthors: string[] = [],
+  ): Promise<FeedRow[]> {
     const rows = await this.db
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
       .from(rookerPosts)
-      .where(and(like(rookerPosts.text, `%${term}%`), notDeleted()))
+      .where(
+        and(
+          like(rookerPosts.text, `%${term}%`),
+          notDeleted(),
+          notByAuthors(excludeAuthors),
+        ),
+      )
       .orderBy(desc(rookerPosts.createdAt))
       .limit(limit);
 

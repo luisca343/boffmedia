@@ -20,6 +20,26 @@ export class ReportAcknowledgementEntity {
   reportId?: number;
 }
 
+/** The caller's own live content ban (GET moderation/me/content-ban). */
+export class OwnContentBanEntity {
+  @ApiProperty({ example: true })
+  banned!: boolean;
+
+  @ApiPropertyOptional({
+    example: 'Spam repetido en Rooker',
+    description: 'The moderator’s reason. Absent when not banned.',
+  })
+  reason?: string;
+
+  @ApiPropertyOptional({
+    example: '2026-12-31T00:00:00.000Z',
+    nullable: true,
+    description:
+      'When the ban ends; null = indefinite. Absent when not banned.',
+  })
+  expiresAt?: Date | null;
+}
+
 export class AuthorSummaryEntity {
   @ApiPropertyOptional({ example: 42 })
   userId?: number | null;

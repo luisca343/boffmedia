@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon, toast } from "./ui"
-import { useDeletePost, useHeldInstitutions, usePinPost, useRestorePost, useRookerUuid } from "../_hooks/queries"
+import {
+  useBlock,
+  useDeletePost,
+  useHeldInstitutions,
+  useMute,
+  usePinPost,
+  useRestorePost,
+  useRookerUuid,
+} from "../_hooks/queries"
+import { useRequireSignIn } from "../_hooks/useRequireSignIn"
+import { usePaneStore } from "../_stores/paneStore"
 import type { RookerInstitution } from "../_types"
 
 /**
@@ -16,12 +26,15 @@ import type { RookerInstitution } from "../_types"
  * that opens the thread in the pane). On the reader's own trino, and on a trino of an
  * institution the reader's roles speak for, there is also Eliminar trino: the trino leaves the
  * lists at once and a toast offers Deshacer. On that institution's trinos, Fijar en el nido /
- * Quitar de lo alto pins it (the server re-checks the role for both). Later slices add their entries here; nothing is listed that does
- * not work.
+ * Quitar de lo alto pins it (the server re-checks the role for both). On another player's trino
+ * there is also Denunciar (the report pane), Silenciar and Bloquear (a guest gets the sign-in
+ * toast). An institution's trino can be reported but never muted or blocked: the official voice
+ * is not something a reader can switch off. Nothing is listed that does not work.
  */
 export function PostMenu({
   postId,
   authorUuid,
+  authorName = "",
   institution = null,
   pinned = false,
   className,
@@ -29,6 +42,8 @@ export function PostMenu({
   postId: number
   /** The trino's author: the delete entry shows only when it is the signed-in reader. */
   authorUuid: string
+  /** How the author is called in the safety entries and toasts. */
+  authorName?: string
   /** The institution that authored the trino, when it is an official account's. */
   institution?: RookerInstitution | null
   /** Whether the trino is pinned at the top of the nido right now. */
@@ -41,7 +56,14 @@ export function PostMenu({
   const restore = useRestorePost()
   const pin = usePinPost()
   const held = useHeldInstitutions()
+  const requireSignIn = useRequireSignIn()
+  const openReport = usePaneStore((s) => s.openReport)
+  const mute = useMute()
+  const block = useBlock()
   const own = uuid != null && uuid === authorUuid
+  // Safety entries are for another player's trino; a guest sees them and gets the sign-in toast.
+  const safety = !own
+  const canRelate = safety && institution == null
   const canPin = institution != null && held.includes(institution)
   // Nobody signs in as an institution, so its staff manage its trinos (owner 2026-12-14).
   const canDelete = own || canPin
@@ -76,7 +98,8 @@ export function PostMenu({
   const toggle = () => {
     if (!open && trigger.current) {
       const room = trigger.current.closest(".rk-app")?.getBoundingClientRect().bottom
-      setUp(room != null && trigger.current.getBoundingClientRect().bottom + (canPin ? (canDelete ? 192 : 144) : 96) > room)
+      const entries = 1 + (safety ? 1 : 0) + (canRelate ? 2 : 0) + (canPin ? 1 : 0) + (canDelete ? 1 : 0)
+      setUp(room != null && trigger.current.getBoundingClientRect().bottom + entries * 48 > room)
     }
     setOpen((v) => !v)
   }
@@ -89,6 +112,18 @@ export function PostMenu({
     } catch {
       toast(t("toast.linkCopyFailed"), "error")
     }
+  }
+
+  const report = () => {
+    setOpen(false)
+    if (!requireSignIn("report")) return
+    openReport({ postId, authorUuid, authorName })
+  }
+
+  const relate = (kind: "mute" | "block") => {
+    setOpen(false)
+    if (!requireSignIn(kind)) return
+    void (kind === "mute" ? mute : block).apply({ uuid: authorUuid, name: authorName })
   }
 
   const togglePin = () => {
@@ -121,7 +156,9 @@ export function PostMenu({
   }
 
   return (
-    <span ref={wrap} className={cn("relative inline-flex", className)}>
+    // Open, the wrapper rises above the card's other z-10 layers (links, action row) and the
+    // next cards' menus: the panel's own z-20 only counts inside this wrapper's layer.
+    <span ref={wrap} className={cn("relative inline-flex", className, open && "z-30")}>
       <button
         ref={trigger}
         type="button"
@@ -172,6 +209,48 @@ export function PostMenu({
               <Icon name="pin" size={18} />
               {pinned ? t("post.menu.unpin") : t("post.menu.pin")}
             </button>
+          )}
+          {safety && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                e.stopPropagation()
+                report()
+              }}
+              className="flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-fg transition-colors hover:bg-rk-raised"
+            >
+              <Icon name="flag" size={18} />
+              {t("post.menu.report")}
+            </button>
+          )}
+          {canRelate && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  relate("mute")
+                }}
+                className="flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-fg transition-colors hover:bg-rk-raised"
+              >
+                <Icon name="ban" size={18} />
+                {t("post.menu.mute", { name: authorName })}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  relate("block")
+                }}
+                className="flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-bad-ink transition-colors hover:bg-rk-raised"
+              >
+                <Icon name="shield" size={18} />
+                {t("post.menu.block", { name: authorName })}
+              </button>
+            </>
           )}
           {canDelete && (
             <button

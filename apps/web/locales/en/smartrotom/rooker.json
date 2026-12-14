@@ -96,6 +96,12 @@
       },
       "charCountAriaLabel": "{count} of {max}",
       "banned": "You can't post: your account has an active content sanction.",
+      "sanctioned": {
+        "title": "Sanctioned",
+        "until": "You can't post until {date}.",
+        "indefinite": "You can't post until moderation lifts the sanction.",
+        "reason": "Reason: {reason}"
+      },
       "draft": "Draft",
       "guestPlaceholder": "Sign in to trino",
       "publishFailed": "Couldn't publish. Your trino is still here.",
@@ -130,11 +136,23 @@
         "react": "Sign in to react",
         "retrino": "Sign in to retrino",
         "save": "Sign in to save trinos",
-        "follow": "Sign in to follow trainers"
+        "follow": "Sign in to follow trainers",
+        "report": "Sign in to report",
+        "mute": "Sign in to mute trainers",
+        "block": "Sign in to block trainers"
       },
       "pinned": "Trino pinned to the nest.",
       "unpinned": "Trino unpinned from the top.",
-      "pinFailed": "Could not change the pinned trino."
+      "pinFailed": "Could not change the pinned trino.",
+      "mute": {
+        "on": "You muted {name}.",
+        "off": "You no longer mute {name}."
+      },
+      "block": {
+        "on": "You blocked {name}.",
+        "off": "You unblocked {name}."
+      },
+      "relationFailed": "That did not go through. Try again."
     },
     "feed": {
       "tabs": {
@@ -211,6 +229,23 @@
         "body": "The name might be misspelled, or this trainer might not have a profile yet."
       },
       "sendMessageAriaLabel": "Send message",
+      "menu": {
+        "label": "More actions for {name}",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "block": "Block"
+      },
+      "blocked": {
+        "title": "Trainer blocked",
+        "body": "You don't see their trinos and neither of you can follow or interact. They are not notified.",
+        "unblock": "Unblock"
+      },
+      "muted": {
+        "title": "Trainer muted",
+        "body": "Their trinos don't show in your nest, in search or in threads. They are not told.",
+        "unmute": "Unmute"
+      },
+      "blockedYou": "You can't follow or interact with this trainer.",
       "stats": {
         "captures": "CATCHES",
         "battles": "BATTLES",
@@ -294,7 +329,10 @@
         "copyLink": "Copy link",
         "delete": "Delete trino",
         "pin": "Pin to the nest",
-        "unpin": "Unpin from the top"
+        "unpin": "Unpin from the top",
+        "report": "Report trino",
+        "mute": "Mute {name}",
+        "block": "Block {name}"
       }
     },
     "dexTile": {
@@ -380,6 +418,32 @@
         "title": "Pick a battle",
         "empty": "You have no League battles yet. Once you play one, you can attach it."
       }
+    },
+    "report": {
+      "title": "Report trino",
+      "intro": "Tell us what is going on. Moderation will review the trino and the author won't know it was you.",
+      "reasonLabel": "Reason",
+      "reasons": {
+        "spam": "Spam or advertising",
+        "harassment": "Harassment",
+        "hate": "Hate or discrimination",
+        "sexual": "Sexual content",
+        "illegal": "Illegal content",
+        "off_topic": "Off topic",
+        "other": "Another reason"
+      },
+      "detailLabel": "Details (optional)",
+      "detailPlaceholder": "Add anything that helps the review",
+      "submit": "Send report",
+      "cancel": "Cancel",
+      "failed": "The report could not be sent. Try again later.",
+      "sent": {
+        "title": "Report sent",
+        "body": "Thanks. Moderation will review it. You can keep reading.",
+        "duplicate": "You had already reported this trino: we updated your report. You can keep reading.",
+        "keepReading": "Keep reading"
+      },
+      "blockToo": "Block {name} too"
     },
     "institution": {
       "gobierno": "Gobierno",

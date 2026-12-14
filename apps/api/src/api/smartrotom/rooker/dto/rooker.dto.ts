@@ -226,9 +226,20 @@ export class ProfileQueryDto {
 }
 
 export class MeQueryDto {
-  @ApiProperty({ description: "The signed-in trainer's UUID" })
+  @ApiPropertyOptional({
+    description:
+      'Ignored. The trainer is the signed-in session; a guest gets null.',
+  })
+  @IsOptional()
   @IsUUID()
-  uuid: string;
+  uuid?: string;
+}
+
+/** Mute / block: the actor is the session, only the target is named. */
+export class RelationDto extends BaseDto {
+  @ApiProperty({ description: 'UUID of the player to mute or block' })
+  @IsUUID()
+  targetUuid: string;
 }
 
 export class ProfilePostsQueryDto {

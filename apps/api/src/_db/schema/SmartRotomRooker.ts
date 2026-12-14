@@ -224,3 +224,41 @@ export const rookerHashtags = mysqlTable(
 );
 
 export type RookerHashtag = typeof rookerHashtags.$inferSelect;
+
+// Safety (SL6): one row per player who mutes or blocks another. `block` hides both ways,
+// removes follows both ways and stops the blocked player following, reacting to or replying
+// to the blocker; `mute` only hides the muted player's trinos and retrinos from the muter,
+// who is never told. A block replaces a mute (same primary key). Institution accounts are
+// never a target: the service refuses them.
+export const ROOKER_BLOCK_KINDS = ['block', 'mute'] as const;
+export type RookerBlockKind = (typeof ROOKER_BLOCK_KINDS)[number];
+
+export const rookerBlocks = mysqlTable(
+  'rotom_rooker_blocks',
+  {
+    blockerUuid: char('blocker_uuid', { length: 36 }).notNull(),
+    targetUuid: char('target_uuid', { length: 36 }).notNull(),
+    kind: mysqlEnum('kind', ROOKER_BLOCK_KINDS).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.blockerUuid, t.targetUuid] }),
+    targetIdx: index('rrb_target_idx').on(t.targetUuid),
+    blockerFk: foreignKey({
+      columns: [t.blockerUuid],
+      foreignColumns: [rotomUsers.uuid],
+      name: 'rrb_blocker_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    targetFk: foreignKey({
+      columns: [t.targetUuid],
+      foreignColumns: [rotomUsers.uuid],
+      name: 'rrb_target_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RookerBlock = typeof rookerBlocks.$inferSelect;

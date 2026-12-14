@@ -1,4 +1,6 @@
 import {
+  apiAuthedAutoGET,
+  orThrow,
   rotomGETOrThrow,
   rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
@@ -37,15 +39,18 @@ import type {
   RookerInstitution,
   RookerNewTrinos,
   RookerNotification,
+  RookerOwnBan,
   RookerPost,
   RookerPostDetail,
   RookerProfile,
+  RookerRelation,
   RookerSearchResults,
   RookerSuggestion,
   RookerToday,
   RookerTrend,
 } from "@/app/smartrotom/rooker/_types"
 import type { ReactionType } from "@/app/smartrotom/rooker/_utils/reactions"
+import { ModerationService, type ReportAcknowledgement, type ReportReason } from "@/services/api/boffmedia/moderationService"
 
 export interface CreatePostBody {
   uuid: string
@@ -154,10 +159,11 @@ export class RookerService {
    * The reader's own profile. Needed because the session carries a uuid and every
    * profile route is addressed by *handle* — and the two do not map 1:1 (the seeder
    * suffixes colliding handles), so it has to be asked for, not derived.
-   * Resolves to `null` for a trainer with no Rooker profile yet.
+   * Resolves to `null` for a trainer with no Rooker profile yet. The trainer is the session:
+   * the server reads it from the token, so nothing is sent.
    */
-  static getMe(uuid: string): Promise<RookerProfile | null> {
-    return rotomGETOrThrow<RookerProfile | null>(`/rooker/me${qs({ uuid })}`)
+  static getMe(): Promise<RookerProfile | null> {
+    return rotomAuthedGETOrThrow<RookerProfile | null>("/rooker/me")
   }
 
   static follow(uuid: string, targetUuid: string): Promise<RookerFollowResult> {
@@ -177,6 +183,34 @@ export class RookerService {
 
   static updateProfile(body: UpdateProfileBody): Promise<RookerProfile> {
     return rotomAuthedPATCHOrThrow<RookerProfile>("/rooker/profile", body)
+  }
+
+  // ── Safety: mute, block, report, own sanction ─────────────────────────────
+  // The actor is the session; only the target is sent. Institution accounts answer 400.
+  static block(targetUuid: string): Promise<RookerRelation> {
+    return rotomAuthedPOSTOrThrow<RookerRelation>("/rooker/block", { targetUuid })
+  }
+
+  static unblock(targetUuid: string): Promise<RookerRelation> {
+    return rotomAuthedDELETEOrThrow<RookerRelation>("/rooker/block", { targetUuid })
+  }
+
+  static mute(targetUuid: string): Promise<RookerRelation> {
+    return rotomAuthedPOSTOrThrow<RookerRelation>("/rooker/mute", { targetUuid })
+  }
+
+  static unmute(targetUuid: string): Promise<RookerRelation> {
+    return rotomAuthedDELETEOrThrow<RookerRelation>("/rooker/mute", { targetUuid })
+  }
+
+  /** The existing moderation report (content_type rooker_post); works from the in-game session too. */
+  static reportPost(postId: number, reason: ReportReason, detail?: string): Promise<ReportAcknowledgement> {
+    return orThrow(ModerationService.report({ contentType: "rooker_post", contentId: String(postId), reason, detail }))
+  }
+
+  /** The reader's own live content ban, to say «Sancionado» before they try to post. */
+  static getOwnBan(): Promise<RookerOwnBan> {
+    return orThrow(apiAuthedAutoGET<RookerOwnBan>("/moderation/me/content-ban"))
   }
 
   // ── Discovery ──────────────────────────────────────────────────────────────

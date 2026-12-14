@@ -7,8 +7,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 // total species count that dexPct is a percentage of.
 import { PokemonModule } from '../pokemon/pokemon.module';
 import { RookerController } from './rooker.controller';
+import { RookerBlocksRepository } from './repositories/rooker-blocks.repository';
 import { RookerRepository } from './rooker.repository';
 import { RookerService } from './rooker.service';
+import { RookerSafetyService } from './services/rooker-safety.service';
 import { RookerTodayService } from './services/rooker-today.service';
 
 @Module({
@@ -20,7 +22,13 @@ import { RookerTodayService } from './services/rooker-today.service';
     PresenceModule,
   ],
   controllers: [RookerController],
-  providers: [RookerRepository, RookerService, RookerTodayService],
+  providers: [
+    RookerRepository,
+    RookerBlocksRepository,
+    RookerService,
+    RookerSafetyService,
+    RookerTodayService,
+  ],
   exports: [RookerService],
 })
 export class RookerModule {}

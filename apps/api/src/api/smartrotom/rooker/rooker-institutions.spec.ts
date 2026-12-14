@@ -22,6 +22,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerSafetyService } =
+  require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const {
@@ -53,6 +55,17 @@ const { ResponseInterceptor } =
 const { GlobalExceptionFilter } =
   require('@/common/filters/global-exception.filter') as typeof import('@/common/filters/global-exception.filter');
 /* eslint-enable @typescript-eslint/no-require-imports */
+
+// SL6: nobody is muted or blocked in these specs.
+const noSafety = {
+  hiddenAuthorsFor: async () => [] as string[],
+  assertNotBlocked: async () => undefined,
+  relationBetween: async () => ({
+    viewerBlocked: false,
+    viewerMuted: false,
+    blockedYou: false,
+  }),
+};
 
 const mockLogger = {
   log: jest.fn(),
@@ -107,6 +120,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
     repo as never,
     notifications as never,
     {} as never,
+    noSafety as never,
   );
 
   beforeAll(async () => {
@@ -122,6 +136,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
       providers: [
         { provide: RookerService, useValue: service },
         { provide: RookerTodayService, useValue: {} },
+        { provide: RookerSafetyService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },
@@ -416,6 +431,7 @@ describe('verified seal comes from the profile institution, never from a role', 
       {
         countPokemon: () => 1,
       } as never,
+      noSafety as never,
     );
     const base = {
       uuid: GOB,

@@ -96,6 +96,12 @@
       },
       "charCountAriaLabel": "{count} de {max}",
       "banned": "No puedes publicar: tu cuenta tiene una sanción de contenido activa.",
+      "sanctioned": {
+        "title": "Sancionado",
+        "until": "No puedes publicar hasta el {date}.",
+        "indefinite": "No puedes publicar hasta que moderación levante la sanción.",
+        "reason": "Motivo: {reason}"
+      },
       "draft": "Borrador",
       "guestPlaceholder": "Inicia sesión para trinar",
       "publishFailed": "No se pudo publicar. Tu trino sigue aquí.",
@@ -130,11 +136,23 @@
         "react": "Inicia sesión para reaccionar",
         "retrino": "Inicia sesión para retrinar",
         "save": "Inicia sesión para guardar trinos",
-        "follow": "Inicia sesión para seguir a entrenadores"
+        "follow": "Inicia sesión para seguir a entrenadores",
+        "report": "Inicia sesión para denunciar",
+        "mute": "Inicia sesión para silenciar a entrenadores",
+        "block": "Inicia sesión para bloquear a entrenadores"
       },
       "pinned": "Trino fijado en el nido.",
       "unpinned": "Trino quitado de lo alto.",
-      "pinFailed": "No se pudo cambiar el trino fijado."
+      "pinFailed": "No se pudo cambiar el trino fijado.",
+      "mute": {
+        "on": "Has silenciado a {name}.",
+        "off": "Ya no silencias a {name}."
+      },
+      "block": {
+        "on": "Has bloqueado a {name}.",
+        "off": "Has desbloqueado a {name}."
+      },
+      "relationFailed": "No se pudo completar la acción. Inténtalo de nuevo."
     },
     "feed": {
       "tabs": {
@@ -211,6 +229,23 @@
         "body": "Puede que el nombre esté mal escrito, o que este entrenador aún no tenga perfil."
       },
       "sendMessageAriaLabel": "Enviar mensaje",
+      "menu": {
+        "label": "Más acciones sobre {name}",
+        "mute": "Silenciar",
+        "unmute": "Dejar de silenciar",
+        "block": "Bloquear"
+      },
+      "blocked": {
+        "title": "Entrenador bloqueado",
+        "body": "No ves sus trinos y no podéis seguiros ni interactuar. No le llega ningún aviso.",
+        "unblock": "Desbloquear"
+      },
+      "muted": {
+        "title": "Entrenador silenciado",
+        "body": "Sus trinos no aparecen en tu nido, en las búsquedas ni en los hilos. No se le avisa.",
+        "unmute": "Dejar de silenciar"
+      },
+      "blockedYou": "No puedes seguir ni interactuar con este entrenador.",
       "stats": {
         "captures": "CAPTURAS",
         "battles": "COMBATES",
@@ -294,7 +329,10 @@
         "copyLink": "Copiar enlace",
         "delete": "Eliminar trino",
         "pin": "Fijar en el nido",
-        "unpin": "Quitar de lo alto"
+        "unpin": "Quitar de lo alto",
+        "report": "Denunciar trino",
+        "mute": "Silenciar a {name}",
+        "block": "Bloquear a {name}"
       }
     },
     "dexTile": {
@@ -380,6 +418,32 @@
         "title": "Elige un combate",
         "empty": "Todavía no tienes combates en la Liga. Cuando juegues uno, podrás adjuntarlo."
       }
+    },
+    "report": {
+      "title": "Denunciar trino",
+      "intro": "Cuéntanos qué ocurre. Moderación revisará el trino y el autor no sabrá que has sido tú.",
+      "reasonLabel": "Motivo",
+      "reasons": {
+        "spam": "Spam o publicidad",
+        "harassment": "Acoso",
+        "hate": "Odio o discriminación",
+        "sexual": "Contenido sexual",
+        "illegal": "Contenido ilegal",
+        "off_topic": "Fuera de tema",
+        "other": "Otro motivo"
+      },
+      "detailLabel": "Detalles (opcional)",
+      "detailPlaceholder": "Añade lo que ayude a revisarlo",
+      "submit": "Enviar denuncia",
+      "cancel": "Cancelar",
+      "failed": "No se pudo enviar la denuncia. Inténtalo más tarde.",
+      "sent": {
+        "title": "Denuncia enviada",
+        "body": "Gracias. Moderación la revisará. Puedes seguir leyendo.",
+        "duplicate": "Ya habías denunciado este trino: hemos actualizado tu denuncia. Puedes seguir leyendo.",
+        "keepReading": "Seguir leyendo"
+      },
+      "blockToo": "Bloquear también a {name}"
     },
     "institution": {
       "gobierno": "Gobierno",

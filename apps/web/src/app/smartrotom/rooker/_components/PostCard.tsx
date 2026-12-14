@@ -128,6 +128,7 @@ export function PostCard({ post, last = false }: PostCardProps) {
             <PostMenu
               postId={post.id}
               authorUuid={post.author.uuid}
+              authorName={post.author.displayName || post.author.username}
               institution={post.author.institution}
               pinned={post.pinned}
               className="pointer-events-auto relative z-10"

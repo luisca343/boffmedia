@@ -201,6 +201,29 @@ export class RookerProfileEntity {
   stats: RookerTrainerStatsEntity;
 
   @ApiProperty({ example: false }) isFollowedByMe: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'The viewer blocked this player (false for guests).',
+  })
+  viewerBlocked: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'The viewer muted this player and has not blocked them.',
+  })
+  viewerMuted: boolean;
+
+  @ApiProperty({
+    example: false,
+    description: 'This player blocked the viewer.',
+  })
+  blockedYou: boolean;
+}
+
+export class RookerRelationEntity {
+  @ApiProperty({ example: false }) viewerBlocked: boolean;
+  @ApiProperty({ example: false }) viewerMuted: boolean;
 }
 
 export class RookerTrendEntity {

@@ -23,6 +23,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerSafetyService } =
+  require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { notDeleted } =
@@ -48,6 +50,17 @@ const { ResponseInterceptor } =
 const { GlobalExceptionFilter } =
   require('@/common/filters/global-exception.filter') as typeof import('@/common/filters/global-exception.filter');
 /* eslint-enable @typescript-eslint/no-require-imports */
+
+// SL6: nobody is muted or blocked in these specs.
+const noSafety = {
+  hiddenAuthorsFor: async () => [] as string[],
+  assertNotBlocked: async () => undefined,
+  relationBetween: async () => ({
+    viewerBlocked: false,
+    viewerMuted: false,
+    blockedYou: false,
+  }),
+};
 
 const mockLogger = {
   log: jest.fn(),
@@ -77,7 +90,12 @@ describe('RookerService — delete, restore, tombstone, new trinos', () => {
     countNewerThan: jest.fn(),
     hydrate: jest.fn(),
   };
-  const service = new RookerService(repo as never, {} as never, {} as never);
+  const service = new RookerService(
+    repo as never,
+    {} as never,
+    {} as never,
+    noSafety as never,
+  );
 
   const row = (over: Record<string, unknown> = {}) => ({
     id: 7,
@@ -199,6 +217,7 @@ describe('RookerService — delete, restore, tombstone, new trinos', () => {
         'parati',
         undefined,
         [],
+        [],
       );
     });
 
@@ -218,6 +237,7 @@ describe('RookerService — delete, restore, tombstone, new trinos', () => {
         'siguiendo',
         'capture',
         ['f1'],
+        [],
       );
     });
   });
@@ -246,6 +266,7 @@ describe('RookerController — feed/new, delete and restore routes', () => {
       providers: [
         { provide: RookerService, useValue: rooker },
         { provide: RookerTodayService, useValue: {} },
+        { provide: RookerSafetyService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },

@@ -1,6 +1,7 @@
 "use client"
 
-import { useMemo } from "react"
+import { useCallback, useMemo } from "react"
+import { useTranslations } from "next-intl"
 import {
   useInfiniteQuery,
   useMutation,
@@ -11,6 +12,8 @@ import {
 } from "@tanstack/react-query"
 import { RookerService, type CreatePostBody, type UpdateProfileBody } from "@/services/api/smartrotom/rookerService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { toast } from "@/components/smartrotom/behavior/toast"
+import type { ReportReason } from "@/services/api/boffmedia/moderationService"
 import { useViewerRoles } from "@/services/useBoffSession"
 import type {
   FeedChip,
@@ -41,6 +44,7 @@ export function useRookerUuid(): string | null {
 export const rookerKeys = {
   all: ["rooker"] as const,
   me: (uuid?: string | null) => ["rooker", "me", uuid] as const,
+  ownBan: (uuid?: string | null) => ["rooker", "ownban", uuid] as const,
   feed: (tab: FeedTab, chip: FeedChip, uuid?: string | null) => ["rooker", "feed", tab, chip, uuid] as const,
   // Not in POST_NAMESPACES: it holds a count, never posts, so the post patchers skip it.
   newTrinos: (tab: FeedTab, chip: FeedChip, uuid: string | null | undefined, since: number) =>
@@ -71,9 +75,23 @@ export function useMe() {
   const uuid = useRookerUuid()
   return useQuery({
     queryKey: rookerKeys.me(uuid),
-    queryFn: () => RookerService.getMe(uuid!),
+    queryFn: () => RookerService.getMe(),
     enabled: Boolean(uuid),
     staleTime: 5 * 60_000,
+  })
+}
+
+/**
+ * «Sancionado»: the reader's own live content ban, so the composer can say why Publicar is
+ * off before they try. Signed in only (a guest has no sanction and the route needs a session).
+ */
+export function useOwnBan() {
+  const uuid = useRookerUuid()
+  return useQuery({
+    queryKey: rookerKeys.ownBan(uuid),
+    queryFn: () => RookerService.getOwnBan(),
+    enabled: Boolean(uuid),
+    staleTime: 60_000,
   })
 }
 
@@ -575,6 +593,67 @@ export function useFollow() {
   return useMutation({
     mutationFn: (targetUuid: string) => RookerService.follow(uuid!, targetUuid),
     onSuccess: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+  })
+}
+
+export type RelationTarget = { uuid: string; name: string }
+
+/**
+ * Mute and block share one shape: apply, then a toast with Deshacer that applies the inverse.
+ * Everything that derives from who the reader can see (every feed, the thread, search, the
+ * idle pane, suggestions, the profile) is refetched rather than patched by hand. The server
+ * answers 400 for an institution account, so the web never offers either on one.
+ */
+function useRelationAction(kind: "mute" | "block") {
+  const t = useTranslations("rooker")
+  const qc = useQueryClient()
+  const set = useMutation({
+    mutationFn: (target: RelationTarget) =>
+      kind === "mute" ? RookerService.mute(target.uuid) : RookerService.block(target.uuid),
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+  })
+  const unset = useMutation({
+    mutationFn: (target: RelationTarget) =>
+      kind === "mute" ? RookerService.unmute(target.uuid) : RookerService.unblock(target.uuid),
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+  })
+  const { mutateAsync: setAsync } = set
+  const { mutateAsync: unsetAsync } = unset
+
+  const undo = useCallback(
+    (target: RelationTarget) =>
+      unsetAsync(target).then(
+        () => toast(t(`toast.${kind}.off`, { name: target.name })),
+        () => toast(t("toast.relationFailed"), "error"),
+      ),
+    [unsetAsync, kind, t],
+  )
+
+  // `mutateAsync` and promise handlers, not per-call callbacks: the refetch can unmount the very
+  // menu that started the action, and callbacks of an unmounted component never run.
+  const apply = useCallback(
+    (target: RelationTarget) =>
+      setAsync(target).then(
+        () =>
+          toast(t(`toast.${kind}.on`, { name: target.name }), "success", 7000, {
+            action: { label: t("toast.undo"), onAction: () => void undo(target) },
+          }),
+        () => toast(t("toast.relationFailed"), "error"),
+      ),
+    [setAsync, undo, kind, t],
+  )
+
+  return { apply, undo, isPending: set.isPending || unset.isPending }
+}
+
+export const useMute = () => useRelationAction("mute")
+export const useBlock = () => useRelationAction("block")
+
+/** Denunciar: the existing moderation report, `rooker_post`. A repeat from the same reader updates theirs. */
+export function useReport() {
+  return useMutation({
+    mutationFn: ({ postId, reason, detail }: { postId: number; reason: ReportReason; detail?: string }) =>
+      RookerService.reportPost(postId, reason, detail),
   })
 }
 

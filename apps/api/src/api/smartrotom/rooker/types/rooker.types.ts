@@ -126,6 +126,12 @@ export interface ProfileView {
   counts: ProfileCounts;
   stats: TrainerStats;
   isFollowedByMe: boolean;
+  /** The viewer blocked this player. False for a guest and on your own profile. */
+  viewerBlocked: boolean;
+  /** The viewer muted this player (and has not blocked them). */
+  viewerMuted: boolean;
+  /** This player blocked the viewer. */
+  blockedYou: boolean;
 }
 
 export interface TrendItem {

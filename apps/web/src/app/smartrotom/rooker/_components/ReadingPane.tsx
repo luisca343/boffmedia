@@ -10,12 +10,13 @@ import { ProfileView } from "./ProfileView"
 import { Composer } from "./Composer"
 import { DisplayPanel } from "./DisplayPanel"
 import { EditProfilePane } from "./EditProfilePane"
+import { ReportPane } from "./ReportPane"
 import { usePane } from "../_hooks/usePane"
 import { useComposeStore } from "../_stores/composeStore"
 import type { Overlay } from "../_stores/paneStore"
 
 /**
- * Overlays: the panes that have no URL (the composer, Pantalla, the profile editor),
+ * Overlays: the panes that have no URL (the composer, Pantalla, the profile editor, Denunciar),
  * each a title and a body drawn INSIDE the pane. The composer's title says whether it is
  * a reply. `paneHosts` tells the shell whether the pane (and its scrim) is open for one.
  */
@@ -24,6 +25,7 @@ const OVERLAYS: Record<Overlay, { title: (t: T, replying: boolean) => string; Vi
   compose: { title: (t, replying) => (replying ? t("compose.dialogTitle.reply") : t("compose.dialogTitle.new")), View: Composer },
   pantalla: { title: (t) => t("display.title"), View: DisplayPanel },
   editar: { title: (t) => t("editProfile.title"), View: EditProfilePane },
+  denuncia: { title: (t) => t("report.title"), View: ReportPane },
 }
 
 export const paneHosts = (overlay: Overlay | null): boolean => overlay !== null && overlay in OVERLAYS

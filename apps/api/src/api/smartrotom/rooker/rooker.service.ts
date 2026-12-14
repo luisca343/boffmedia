@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { RookerRepository } from './rooker.repository';
+import { RookerSafetyService } from './services/rooker-safety.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import {
@@ -51,6 +52,7 @@ export class RookerService {
     private readonly repo: RookerRepository,
     private readonly notifications: NotificationsService,
     private readonly pokemonData: PokemonDataManagementService,
+    private readonly safety: RookerSafetyService,
   ) {}
 
   // ==================== FEEDS ====================
@@ -64,18 +66,23 @@ export class RookerService {
   ): Promise<{ items: PostView[]; hasMore: boolean }> {
     let rows: FeedRow[];
     let hasMore: boolean;
+    // Muted and blocked players (and whoever blocked the viewer) never surface.
+    const hidden = await this.safety.hiddenAuthorsFor(viewer);
 
     if (tab === 'siguiendo') {
       if (!viewer) {
         // "siguiendo" without a viewer has no meaning — an empty timeline, not an error.
         return { items: [], hasMore: false };
       }
-      const followees = await this.repo.findFollowees(viewer);
+      const followees = (await this.repo.findFollowees(viewer)).filter(
+        (uuid) => !hidden.includes(uuid),
+      );
       const window = offset + limit + 1;
       const candidates = await this.repo.feedSiguiendoCandidates(
         followees,
         window,
         type,
+        hidden,
       );
 
       // A post can surface twice (authored by one followee, retrinoed by another).
@@ -104,7 +111,7 @@ export class RookerService {
       rows = merged.slice(offset, offset + limit);
       hasMore = merged.length > offset + limit;
     } else {
-      rows = await this.repo.feedParati(limit + 1, offset, type);
+      rows = await this.repo.feedParati(limit + 1, offset, type, hidden);
       hasMore = rows.length > limit;
       rows = rows.slice(0, limit);
     }
@@ -126,7 +133,11 @@ export class RookerService {
       if (!(await this.repo.hasVisibleReplies(id))) {
         throw new NotFoundException(`Trino ${id} not found`);
       }
-      const replyRows = await this.repo.findReplyIds(id, MAX_REPLIES);
+      const replyRows = await this.repo.findReplyIds(
+        id,
+        MAX_REPLIES,
+        await this.safety.hiddenAuthorsFor(viewer),
+      );
       return {
         post: null,
         deleted: true,
@@ -134,7 +145,11 @@ export class RookerService {
       };
     }
 
-    const replyRows = await this.repo.findReplyIds(id, MAX_REPLIES);
+    const replyRows = await this.repo.findReplyIds(
+      id,
+      MAX_REPLIES,
+      await this.safety.hiddenAuthorsFor(viewer),
+    );
 
     const [postViews, replies] = await Promise.all([
       this.repo.hydrate(
@@ -168,7 +183,13 @@ export class RookerService {
       if (!viewer) return { count: 0, authors: [] };
       followees = await this.repo.findFollowees(viewer);
     }
-    return this.repo.countNewerThan(since, tab, type, followees);
+    return this.repo.countNewerThan(
+      since,
+      tab,
+      type,
+      followees,
+      await this.safety.hiddenAuthorsFor(viewer),
+    );
   }
 
   // ==================== POSTS ====================
@@ -212,6 +233,8 @@ export class RookerService {
       if (!parent) {
         throw new NotFoundException(`Parent trino ${dto.parentId} not found`);
       }
+      // A blocked player cannot reply to the blocker (either direction is refused).
+      await this.safety.assertNotBlocked(dto.uuid, parent.uuid);
     }
 
     const id = await this.repo.createPost({
@@ -312,6 +335,7 @@ export class RookerService {
   ): Promise<PostView> {
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
+    await this.safety.assertNotBlocked(uuid, post.uuid);
 
     const existing = await this.repo.findReaction(id, uuid);
 
@@ -337,6 +361,7 @@ export class RookerService {
   async retrino(id: number, uuid: string): Promise<PostView> {
     const post = await this.repo.findPost(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
+    await this.safety.assertNotBlocked(uuid, post.uuid);
 
     const existing = await this.repo.findRetrino(id, uuid);
     if (existing) {
@@ -375,6 +400,7 @@ export class RookerService {
     if (uuid === targetUuid) {
       throw new BadRequestException('You cannot follow yourself');
     }
+    await this.safety.assertNotBlocked(uuid, targetUuid);
 
     const existing = await this.repo.findFollow(uuid, targetUuid);
     let following: boolean;
@@ -459,11 +485,14 @@ export class RookerService {
 
     const totalSpecies = this.pokemonData.countPokemon();
 
-    const [counts, stats, follow] = await Promise.all([
+    const [counts, stats, follow, relation] = await Promise.all([
       this.repo.profileCounts(profile.uuid),
       this.repo.trainerStats(profile.uuid, totalSpecies),
       viewer
         ? this.repo.findFollow(viewer, profile.uuid)
+        : Promise.resolve(null),
+      viewer && viewer !== profile.uuid
+        ? this.safety.relationBetween(viewer, profile.uuid)
         : Promise.resolve(null),
     ]);
 
@@ -481,6 +510,9 @@ export class RookerService {
       counts,
       stats,
       isFollowedByMe: follow !== null,
+      viewerBlocked: relation?.viewerBlocked ?? false,
+      viewerMuted: relation?.viewerMuted ?? false,
+      blockedYou: relation?.blockedYou ?? false,
     };
   }
 
@@ -544,6 +576,10 @@ export class RookerService {
     else if (tab === 'media') mediaOnly = true;
     // 'trinos' → everything the user posted, unfiltered.
 
+    // A muted or blocked player's page shows no trinos (the profile says why).
+    const hidden = await this.safety.hiddenAuthorsFor(viewer);
+    if (hidden.includes(profile.uuid)) return { items: [], hasMore: false };
+
     const rows = await this.repo.findPostIdsByAuthor(
       profile.uuid,
       types,
@@ -566,16 +602,23 @@ export class RookerService {
     viewer: string | undefined,
     limit: number,
   ): Promise<{ items: SuggestionItem[] }> {
-    return { items: await this.repo.suggestions(viewer, limit) };
+    return {
+      items: await this.repo.suggestions(
+        viewer,
+        limit,
+        await this.safety.hiddenAuthorsFor(viewer),
+      ),
+    };
   }
 
   async search(term: string, viewer?: string): Promise<SearchResult> {
     const clean = term.replace(/^#/, '').trim();
     if (clean.length === 0) return { users: [], posts: [], tags: [] };
 
+    const hidden = await this.safety.hiddenAuthorsFor(viewer);
     const [users, postRows, tags] = await Promise.all([
-      this.repo.searchUsers(clean, 10),
-      this.repo.searchPostIds(clean, 20),
+      this.repo.searchUsers(clean, 10, hidden),
+      this.repo.searchPostIds(clean, 20, hidden),
       this.repo.searchTags(clean.toLowerCase(), 10),
     ]);
 

@@ -20,6 +20,8 @@ const { RookerController } =
   require('./rooker.controller') as typeof import('./rooker.controller');
 const { RookerService } =
   require('./rooker.service') as typeof import('./rooker.service');
+const { RookerSafetyService } =
+  require('./services/rooker-safety.service') as typeof import('./services/rooker-safety.service');
 const { RookerTodayService } =
   require('./services/rooker-today.service') as typeof import('./services/rooker-today.service');
 const { JwtStrategy } =
@@ -43,6 +45,17 @@ const { ResponseInterceptor } =
 const { GlobalExceptionFilter } =
   require('@/common/filters/global-exception.filter') as typeof import('@/common/filters/global-exception.filter');
 /* eslint-enable @typescript-eslint/no-require-imports */
+
+// SL6: nobody is muted or blocked in these specs.
+const noSafety = {
+  hiddenAuthorsFor: async () => [] as string[],
+  assertNotBlocked: async () => undefined,
+  relationBetween: async () => ({
+    viewerBlocked: false,
+    viewerMuted: false,
+    blockedYou: false,
+  }),
+};
 
 const mockLogger = {
   log: jest.fn(),
@@ -70,6 +83,7 @@ describe('GET feed — type filter (controller)', () => {
       providers: [
         { provide: RookerService, useValue: rooker },
         { provide: RookerTodayService, useValue: {} },
+        { provide: RookerSafetyService, useValue: {} },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: { getUserById: jest.fn().mockResolvedValue({ id: 1 }) },
@@ -146,7 +160,12 @@ describe('RookerService.getFeed — type reaches the data layer', () => {
     findFollowees: jest.fn(),
     hydrate: jest.fn(),
   };
-  const service = new RookerService(repo as never, {} as never, {} as never);
+  const service = new RookerService(
+    repo as never,
+    {} as never,
+    {} as never,
+    noSafety as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -158,7 +177,7 @@ describe('RookerService.getFeed — type reaches the data layer', () => {
 
   it('parati filters by type', async () => {
     await service.getFeed('parati', undefined, 20, 0, 'battle');
-    expect(repo.feedParati).toHaveBeenCalledWith(21, 0, 'battle');
+    expect(repo.feedParati).toHaveBeenCalledWith(21, 0, 'battle', []);
   });
 
   it('siguiendo filters by type', async () => {
@@ -167,6 +186,7 @@ describe('RookerService.getFeed — type reaches the data layer', () => {
       ['f1'],
       21,
       'media',
+      [],
     );
   });
 });

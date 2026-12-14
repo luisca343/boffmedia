@@ -38,11 +38,17 @@ describe('RookerTodayService', () => {
     onlineUuids: () => [...statuses.keys()],
     get: (uuid: string) => statuses.get(uuid) ?? 'offline',
   };
-  const service = new RookerTodayService(repo as never, presence as never);
+  const safety = { hiddenAuthorsFor: jest.fn() };
+  const service = new RookerTodayService(
+    repo as never,
+    presence as never,
+    safety as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
     statuses.clear();
+    safety.hiddenAuthorsFor.mockResolvedValue([]);
     repo.topReactedSince.mockResolvedValue(null);
     repo.hydrate.mockResolvedValue([]);
     repo.findFollowees.mockResolvedValue([]);
@@ -138,5 +144,52 @@ describe('RookerTodayService', () => {
       expect(repo.findFollowees).not.toHaveBeenCalled();
       expect(repo.profilesByUuids).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('RookerTodayService — muted and blocked players (F5)', () => {
+  const MUTED = '66666666-6666-4666-8666-666666666666';
+  const repo = {
+    topReactedSince: jest.fn(),
+    hydrate: jest.fn(),
+    findFollowees: jest.fn(),
+    profilesByUuids: jest.fn(),
+  };
+  const safety = { hiddenAuthorsFor: jest.fn() };
+  const statuses = new Map<string, 'online' | 'ingame'>();
+  const presence = {
+    onlineUuids: () => [...statuses.keys()],
+    get: (uuid: string) => statuses.get(uuid) ?? 'offline',
+  };
+  const service = new RookerTodayService(
+    repo as never,
+    presence as never,
+    safety as never,
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    statuses.clear();
+    safety.hiddenAuthorsFor.mockResolvedValue([MUTED]);
+    repo.topReactedSince.mockResolvedValue(null);
+    repo.hydrate.mockResolvedValue([]);
+    repo.findFollowees.mockResolvedValue([]);
+    repo.profilesByUuids.mockImplementation(async (uuids: string[]) =>
+      uuids.map((u) => profile(u, `h${u[0]}`)),
+    );
+  });
+
+  it('the top trino query skips the hidden authors', async () => {
+    await service.getToday(VIEWER);
+    expect(repo.topReactedSince).toHaveBeenCalledWith(expect.any(Date), [
+      MUTED,
+    ]);
+  });
+
+  it('Jugando ahora leaves out a hidden player even when connected', async () => {
+    statuses.set(MUTED, 'ingame');
+    statuses.set(OTHER, 'online');
+    const today = await service.getToday(VIEWER);
+    expect(today.playing.map((p) => p.profile.uuid)).toEqual([OTHER]);
   });
 });
