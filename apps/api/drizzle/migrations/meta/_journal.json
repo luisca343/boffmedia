@@ -169,6 +169,13 @@
       "when": 1797200082841,
       "tag": "0023_gobierno_consultas_normativa",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1797210039620,
+      "tag": "0024_gobierno_servicio",
+      "breakpoints": true
     }
   ]
 }

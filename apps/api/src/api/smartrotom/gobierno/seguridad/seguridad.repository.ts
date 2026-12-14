@@ -19,6 +19,7 @@ import {
   gobiernoPatrullas,
   gobiernoPatrullaOficiales,
   gobiernoBitacora,
+  gobiernoServicio,
   gobiernoAvistamientos,
   GobiernoAvistamiento,
   GobAvistamientoStatus,
@@ -30,6 +31,7 @@ import {
   starBankAccounts,
   starBankTransactions,
 } from '@/_db/schema/SmartRotomStarBank';
+import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { generateGobCode } from '../_shared/code.util';
 import {
   CreateDenunciaDto,
@@ -657,5 +659,39 @@ export class SeguridadRepository {
       tone: data.tone ?? 'info',
     });
     return this.listBitacora({ patrullaId: data.patrullaId });
+  }
+
+  // ==================== SERVICIO ====================
+
+  /** Officers on duty, oldest entry first, with when the game last saw them. */
+  async listServicio(): Promise<
+    { uuid: string; since: Date; lastSeenAt: Date | null }[]
+  > {
+    return this.db
+      .select({
+        uuid: gobiernoServicio.uuid,
+        since: gobiernoServicio.createdAt,
+        lastSeenAt: rotomUsers.lastSeenAt,
+      })
+      .from(gobiernoServicio)
+      .leftJoin(rotomUsers, eq(rotomUsers.uuid, gobiernoServicio.uuid))
+      .orderBy(asc(gobiernoServicio.createdAt));
+  }
+
+  /** True when this call put the officer on duty; false when they already were. */
+  async enterServicio(uuid: string): Promise<boolean> {
+    const result = await this.db
+      .insert(gobiernoServicio)
+      .ignore()
+      .values({ uuid });
+    return result[0].affectedRows > 0;
+  }
+
+  /** True when this call took the officer off duty; false when they were not on it. */
+  async leaveServicio(uuid: string): Promise<boolean> {
+    const result = await this.db
+      .delete(gobiernoServicio)
+      .where(eq(gobiernoServicio.uuid, uuid));
+    return result[0].affectedRows > 0;
   }
 }

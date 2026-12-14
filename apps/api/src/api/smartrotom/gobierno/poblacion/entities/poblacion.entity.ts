@@ -35,6 +35,12 @@ export class GobiernoCensoEntity {
 
   @ApiProperty({ example: false, description: 'Has an active buscado notice' })
   buscado: boolean;
+
+  @ApiProperty({
+    example: true,
+    description: 'Seen in game within the last 5 minutes',
+  })
+  online: boolean;
 }
 
 export class GobiernoCensoListEntity {

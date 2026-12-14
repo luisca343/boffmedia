@@ -109,6 +109,7 @@ import {
   gobiernoParcelaHistorial,
   gobiernoPatrullaOficiales,
   gobiernoPujas,
+  gobiernoServicio,
   gobiernoSubastas,
 } from '@/_db/schema/SmartRotomGobierno';
 import { kartRacePlayers } from '@/_db/schema/SmartRotomKarts';
@@ -1250,6 +1251,14 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     ownedBy: [{ column: gobiernoConsultaVotos.voterUuid, key: 'mcUuid' }],
     meaning:
       'Your votes in government consultas: which option you chose and when. Other voters and the counts are not included.',
+  },
+  {
+    table: 'rotom_gobierno_servicio',
+    section: 'government',
+    drizzle: gobiernoServicio,
+    ownedBy: [{ column: gobiernoServicio.uuid, key: 'mcUuid' }],
+    meaning:
+      'Whether you are currently on duty as a government officer, and since when.',
   },
   {
     table: 'rotom_gobierno_patrulla_oficiales',

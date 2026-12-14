@@ -26,7 +26,9 @@ import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard'
 import { resolveActor } from '@api/_utils/auth/actor';
 import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
 import {
+  AuthPrincipal,
   CurrentMcUuid,
+  CurrentUser,
   CurrentMcUuidOptional,
 } from '@api/_utils/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
@@ -49,6 +51,7 @@ import {
   ListPatrullasQueryDto,
   CreateBitacoraDto,
   ListBitacoraQueryDto,
+  SetServicioDto,
   CreateAvisoDto,
   ResolveAvisoDto,
   ListAvisosQueryDto,
@@ -60,6 +63,7 @@ import {
   GobiernoBuscadoListEntity,
   GobiernoPatrullaEntity,
   GobiernoBitacoraEntity,
+  GobiernoServicioEntity,
   GobiernoAvisoEntity,
   GobiernoAvisoListEntity,
 } from './entities/seguridad.entity';
@@ -423,5 +427,39 @@ export class SeguridadController {
     @CurrentMcUuid() officer: string,
   ): Promise<GobiernoBitacoraEntity[]> {
     return this.seguridadService.appendBitacora(dto, officer);
+  }
+
+  // ==================== SERVICIO ====================
+
+  // Optional session, not @Public(): the count is for everyone, the roster only for rank 1+.
+  @Get('servicio')
+  @OptionalAuth()
+  @ApiOperation({
+    summary:
+      'Officers on duty: the count for everyone, the roster with online dots for staff',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: GobiernoServicioEntity })
+  async getServicio(
+    @CurrentUser() user?: AuthPrincipal,
+  ): Promise<GobiernoServicioEntity> {
+    return this.seguridadService.getServicio(user);
+  }
+
+  @Post('servicio')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('bitacora')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Enter or leave duty (idempotent); a change writes a bitácora line',
+  })
+  @ApiBody({ type: SetServicioDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoServicioEntity })
+  async setServicio(
+    @Body() dto: SetServicioDto,
+    @CurrentMcUuid() officer: string,
+    @CurrentUser() user?: AuthPrincipal,
+  ): Promise<GobiernoServicioEntity> {
+    return this.seguridadService.setServicio(dto.on, officer, user);
   }
 }

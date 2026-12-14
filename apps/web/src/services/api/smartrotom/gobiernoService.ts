@@ -96,6 +96,10 @@ export class GobiernoService {
   static deletePatrulla = (id: number) => rotomDELETE<unknown>(`${SEG}/patrullas/${id}`)
   static bitacora = (q?: Query) => rotomGET<unknown>(`${SEG}/bitacora${qs(q)}`)
   static addBitacora = (body: unknown) => rotomPOST<unknown>(`${SEG}/bitacora`, body)
+  /** Officers on duty: the count for everyone, the roster for staff. */
+  static servicio = () => rotomGET<unknown>(`${SEG}/servicio`)
+  /** Enter or leave duty (idempotent); the session's officer, never a uuid from the body. */
+  static setServicio = (on: boolean) => rotomPOST<unknown>(`${SEG}/servicio`, { on })
 
   // ── Hacienda ───────────────────────────────────────────────────────────────
   static multas = (q?: Query) => rotomGET<unknown>(`${HAC}/multas${qs(q)}`)

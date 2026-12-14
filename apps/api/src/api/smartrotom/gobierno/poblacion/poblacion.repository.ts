@@ -1,6 +1,6 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, inArray, like, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, like, sql, SQL } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
@@ -11,8 +11,17 @@ import {
 import {
   gobiernoBuscados,
   gobiernoMultas,
+  gobiernoServicio,
 } from '@/_db/schema/SmartRotomGobierno';
 import { GOBIERNO_ROLE_NAMES } from './dto/poblacion.dto';
+
+export interface CensoFilters {
+  search?: string;
+  /** Only users seen at or after this moment. */
+  onlineSince?: Date;
+  /** Only these users (the officer holders for the «Con cargo» filter). */
+  uuidIn?: string[];
+}
 
 @Injectable()
 export class PoblacionRepository {
@@ -22,13 +31,23 @@ export class PoblacionRepository {
 
   // ==================== CENSO ====================
 
-  async listUsers(page: number, limit: number, search?: string) {
-    const where = search ? like(rotomUsers.username, `%${search}%`) : undefined;
+  private userWhere(f: CensoFilters): SQL | undefined {
+    return and(
+      f.search ? like(rotomUsers.username, `%${f.search}%`) : undefined,
+      f.onlineSince ? gte(rotomUsers.lastSeenAt, f.onlineSince) : undefined,
+      f.uuidIn ? inArray(rotomUsers.uuid, f.uuidIn) : undefined,
+    );
+  }
+
+  async listUsers(page: number, limit: number, f: CensoFilters) {
+    if (f.uuidIn && f.uuidIn.length === 0) return { items: [], total: 0 };
+    const where = this.userWhere(f);
     const [items, totalRows] = await Promise.all([
       this.db
         .select({
           uuid: rotomUsers.uuid,
           username: rotomUsers.username,
+          lastSeenAt: rotomUsers.lastSeenAt,
         })
         .from(rotomUsers)
         .where(where)
@@ -44,29 +63,33 @@ export class PoblacionRepository {
   }
 
   /**
-   * Every user, unpaginated. Only used when the caller filters on `standing`, which is
-   * DERIVED from other registers and therefore cannot be expressed in this query's WHERE
+   * Every user, unpaginated. Only used when the caller filters on something DERIVED from other
+   * registers (`standing`, `sanciones`), which cannot be expressed in this query's WHERE
    * clause — the rows have to exist before the predicate can be evaluated.
    */
-  async listAllUsers(search?: string) {
-    const where = search ? like(rotomUsers.username, `%${search}%`) : undefined;
+  async listAllUsers(f: CensoFilters) {
+    if (f.uuidIn && f.uuidIn.length === 0) return [];
     return this.db
       .select({
         uuid: rotomUsers.uuid,
         username: rotomUsers.username,
+        lastSeenAt: rotomUsers.lastSeenAt,
       })
       .from(rotomUsers)
-      .where(where)
+      .where(this.userWhere(f))
       .orderBy(rotomUsers.username);
   }
 
-  async findUserByUuid(
-    uuid: string,
-  ): Promise<{ uuid: string; username: string } | null> {
+  async findUserByUuid(uuid: string): Promise<{
+    uuid: string;
+    username: string;
+    lastSeenAt: Date | null;
+  } | null> {
     const rows = await this.db
       .select({
         uuid: rotomUsers.uuid,
         username: rotomUsers.username,
+        lastSeenAt: rotomUsers.lastSeenAt,
       })
       .from(rotomUsers)
       .where(eq(rotomUsers.uuid, uuid));
@@ -211,5 +234,12 @@ export class PoblacionRepository {
           eq(boffMediaUserRoles.roleId, roleId),
         ),
       );
+  }
+
+  /** Taking the badge off also puts the officer off duty (RF-73). */
+  async deleteServicio(uuid: string): Promise<void> {
+    await this.db
+      .delete(gobiernoServicio)
+      .where(eq(gobiernoServicio.uuid, uuid));
   }
 }

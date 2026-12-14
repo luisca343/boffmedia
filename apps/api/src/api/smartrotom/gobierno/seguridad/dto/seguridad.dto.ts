@@ -4,10 +4,11 @@ import {
   OmitType,
   PartialType,
 } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -323,14 +324,30 @@ export class CreateBitacoraDto extends BaseDto {
   @IsUUID()
   uuid?: string;
 
-  @ApiProperty({ example: 'Ronda completada sin incidencias' })
+  @ApiProperty({
+    example: 'Ronda completada sin incidencias',
+    minLength: 1,
+    maxLength: 500,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
+  @MinLength(1)
+  @MaxLength(500)
   text: string;
 
   @ApiPropertyOptional({ enum: BITACORA_TONES, default: 'info' })
   @IsOptional()
   @IsEnum(BITACORA_TONES)
   tone?: (typeof BITACORA_TONES)[number] = 'info';
+}
+
+// Duty is a plain on/off toggle with the time it started; no shifts, planning or handover.
+export class SetServicioDto extends BaseDto {
+  @ApiProperty({ description: 'true = enter duty, false = leave duty' })
+  @IsBoolean()
+  on: boolean;
 }
 
 export class ListBitacoraQueryDto {

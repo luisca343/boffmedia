@@ -1,5 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
@@ -28,6 +35,25 @@ export class ListCensoQueryDto extends PagedQueryDto {
   @IsOptional()
   @IsEnum(['bueno', 'observado', 'sancionado'])
   standing?: 'bueno' | 'observado' | 'sancionado';
+
+  @ApiPropertyOptional({
+    description: 'Only players the game saw within the last 5 minutes',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  online?: boolean;
+
+  @ApiPropertyOptional({
+    enum: ['cargo', 'sanciones'],
+    description:
+      'cargo = holds a gobierno post; sanciones = wanted or with pending fines (staff only, ignored below rank 1 so it cannot give the standing away)',
+  })
+  @IsOptional()
+  @IsEnum(['cargo', 'sanciones'])
+  filter?: 'cargo' | 'sanciones';
 }
 
 export class GrantRoleDto extends BaseDto {

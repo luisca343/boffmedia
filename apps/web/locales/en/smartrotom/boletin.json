@@ -22,7 +22,8 @@
         "retry": "Retry",
         "emptyTitle": "No notices",
         "emptyBody": "Fines, decisions and auction notices arrive here."
-      }
+      },
+      "onDuty": "{count, plural, one {# officer on duty} other {# officers on duty}}"
     },
     "areas": {
       "sede": "Sede",
@@ -754,6 +755,50 @@
         "flash": {
           "reported": "Report {code} filed. An officer will review it: follow it in My procedures."
         }
+      },
+      "registro": {
+        "title": "Registry",
+        "sub": "{count, plural, one {# citizen on the roll} other {# citizens on the roll}}",
+        "subLoading": "Who lives in Teras",
+        "searchLabel": "Search the Registry",
+        "searchPlaceholder": "Search by name",
+        "chipsLabel": "Filter the Registry",
+        "chips": {
+          "todos": "Everyone",
+          "online": "Online",
+          "cargo": "Office holders"
+        },
+        "noMatchTitle": "Nobody by that name",
+        "noMatchBody": "Check the spelling: the Registry searches by trainer name.",
+        "emptyTitle": "The Registry is empty",
+        "emptyBody": "Citizens appear here the first time they enter Teras.",
+        "clearFilters": "Clear filters",
+        "you": "(you)",
+        "noTown": "No residence",
+        "online": "Online",
+        "onlineNow": "Online now",
+        "offline": "Offline",
+        "back": "Back to the Registry",
+        "cardKicker": "Government of Teras · Civic card",
+        "residence": "Residence",
+        "plots": "Plots",
+        "plotsKicker": "Plots in their name",
+        "loadingPlots": "Loading plots…",
+        "noPlots": "No plots in their name",
+        "plotLabel": "Plot {number} · {town}",
+        "post": "{rank} · Badge {badge}",
+        "noPost": "No government post",
+        "wantedTag": "Wanted",
+        "wantedOrder": "Wanted order in force: {offense}.",
+        "wantedOrderBare": "Wanted order in force.",
+        "seePoster": "See the poster",
+        "privacy": "The civic card is public. Fines, reports and each citizen's conduct are visible to officers only.",
+        "myTramites": "See my filings",
+        "openDossier": "Open their dossier in the Office",
+        "noneTitle": "No card open",
+        "noneBody": "Search for a trainer to see their civic card.",
+        "notFoundTitle": "That person was not found",
+        "notFoundBody": "The link may be mistyped or the person is no longer in the Registry."
       }
     },
     "despacho": {
@@ -1777,6 +1822,199 @@
             "failed": "The zone could not be saved. Nothing was changed."
           }
         }
+      },
+      "poblacion": {
+        "title": "Population",
+        "sub": "Who is who in Teras and which officers carry a badge.",
+        "tabsLabel": "Population sections",
+        "tabs": {
+          "registro": "Registry",
+          "oficiales": "Officers"
+        },
+        "registro": {
+          "label": "People registry",
+          "kicker": "People registry",
+          "searchLabel": "Search the registry",
+          "searchPlaceholder": "Trainer name",
+          "chipsLabel": "Filter the registry",
+          "chips": {
+            "todos": "Everyone",
+            "online": "Online",
+            "sanciones": "With sanctions"
+          },
+          "count": "{count, plural, one {# person} other {# people}}",
+          "noMatchTitle": "Nobody matches that filter",
+          "noMatchBody": "Try another name or clear the filter.",
+          "emptyTitle": "There is nobody in the registry yet",
+          "emptyBody": "The registry fills up when someone enters Teras.",
+          "clearFilters": "Clear filters",
+          "noTown": "No residence",
+          "noneTitle": "Pick someone",
+          "noneBody": "Their file gathers plots, fines and every case they appear in."
+        },
+        "dossier": {
+          "back": "Back to the list",
+          "post": "{rank} · Badge {badge}",
+          "noPost": "Citizen without a badge",
+          "noTown": "No residence",
+          "facts": {
+            "towns": "Towns",
+            "plots": "Plots",
+            "debt": "Pending fines",
+            "pending": "Unpaid",
+            "atLeast": "at least {value}"
+          },
+          "plotsKicker": "Plots in their name",
+          "loading": "Loading…",
+          "noPlots": "No plots in their name.",
+          "plotLabel": "Plot {number} · {town}",
+          "seeCatastro": "See in Land registry",
+          "casesKicker": "Cases they appear in",
+          "noCases": "No open or closed cases.",
+          "moreCases": "There are more cases than loaded: open them from Cases.",
+          "roles": {
+            "reporter": "Reporter",
+            "accused": "Accused",
+            "sanctioned": "Fined",
+            "appellant": "Appellant",
+            "bidder": "Top bidder",
+            "wanted": "Wanted",
+            "sender": "Sent it",
+            "subject": "Under investigation",
+            "lead": "Lead"
+          },
+          "actions": {
+            "fine": "Issue fine",
+            "wanted": "Wanted order",
+            "file": "Open file"
+          }
+        },
+        "dialogs": {
+          "fine": {
+            "kicker": "Population · Issue fine"
+          },
+          "wanted": {
+            "kicker": "Population · Wanted order"
+          },
+          "appoint": {
+            "kicker": "Population · Officers",
+            "title": "Appoint an officer",
+            "intro": "The appointment grants the badge at once. The officer sees their Duty screen as soon as they sign in.",
+            "person": "Person",
+            "personPlaceholder": "Search by name",
+            "personHint": "Anyone who already has a badge is not listed: change their rank from the list.",
+            "personRequired": "Choose who to appoint.",
+            "rank": "Rank",
+            "ok": "Appoint officer",
+            "failed": "The officer could not be appointed. Nothing was changed.",
+            "flash": "{name} is now {rank}."
+          },
+          "rank": {
+            "kicker": "Population · {name}",
+            "title": "Change rank",
+            "intro": "The rank changes what they can do in the Office. The badge number is kept.",
+            "rank": "New rank",
+            "same": "They already hold that rank.",
+            "ok": "Change rank",
+            "failed": "The rank change could not be completed. Part of it may have been applied: the list was refreshed, check it before trying again.",
+            "flash": "{name} is now {rank}."
+          },
+          "remove": {
+            "kicker": "Population · {name}",
+            "title": "Take back badge {badge}",
+            "intro": "They lose access to the Office and go off duty. Their cases stay in their name.",
+            "ok": "Take back the badge",
+            "failed": "The badge removal could not be completed. Part of it may have been applied: the list was refreshed, check it before trying again.",
+            "flash": "Badge {badge} taken back from {name}."
+          }
+        },
+        "oficiales": {
+          "kicker": "{count, plural, one {Officer with a badge · #} other {Officers with a badge · #}}",
+          "appoint": "Appoint officer",
+          "emptyTitle": "No officers",
+          "emptyBody": "Appoint the first one with the button. Without officers nobody can enter the Office.",
+          "tableLabel": "Officers with a badge",
+          "cols": {
+            "officer": "Officer",
+            "rank": "Rank",
+            "badge": "Badge",
+            "duty": "Duty",
+            "actions": "Actions"
+          },
+          "onDutySince": "On duty since {time}",
+          "offDuty": "Off duty",
+          "changeRank": "Change rank",
+          "removeBadge": "Take back badge",
+          "selfBadge": "You cannot take back your own badge.",
+          "selfRank": "You cannot change your own rank.",
+          "lastAlcalde": "The last Mayor cannot be removed.",
+          "ranks": {
+            "title": "What each rank can do",
+            "intro": "Ranks add up: each one includes the one below.",
+            "agente": {
+              "name": "Officer",
+              "l1": "Reports: review, resolve, archive, issue fines and wanted orders.",
+              "l2": "Write in the logbook and go on duty.",
+              "l3": "Open case files."
+            },
+            "inspector": {
+              "name": "Inspector",
+              "l1": "Everything an Officer can do.",
+              "l2": "Appeals, closing cases and files, voiding fines.",
+              "l3": "Auctions, plots and land registry zones."
+            },
+            "alcalde": {
+              "name": "Mayor",
+              "l1": "Everything an Inspector can do.",
+              "l2": "Treasury and payment records.",
+              "l3": "Appoint officers and change ranks. Notices, polls, rules and events."
+            }
+          }
+        }
+      },
+      "servicio": {
+        "title": "Service",
+        "sub": "{count, plural, one {# officer on duty now} other {# officers on duty now}}",
+        "subLoading": "Who is on duty",
+        "enter": "Go on duty",
+        "leave": "Go off duty",
+        "dutyFailed": "Your duty could not be changed.",
+        "flash": {
+          "entered": "You are on duty.",
+          "left": "You are off duty."
+        },
+        "rosterLabel": "Officers",
+        "onDutyKicker": "On duty now · {count}",
+        "offDutyKicker": "Off duty · {count}",
+        "nobodyTitle": "Nobody on duty",
+        "nobodyBody": "Go on duty yourself or wait for another officer.",
+        "allOn": "Every officer is on duty.",
+        "post": "{rank} · Badge {badge}",
+        "noPost": "No badge",
+        "since": "since {time}",
+        "online": "Online",
+        "offline": "Offline",
+        "tones": {
+          "info": "Info",
+          "ok": "Fine",
+          "warn": "Warning",
+          "danger": "Incident"
+        },
+        "bitacora": {
+          "label": "Logbook",
+          "composerKicker": "Write in the logbook",
+          "signed": "Your badge signs every line",
+          "noteLabel": "What you saw or did",
+          "notePlaceholder": "What you saw or did, with place and time",
+          "toneLabel": "Tone of the note",
+          "send": "Log it",
+          "empty": "Write what you saw before logging it.",
+          "flash": "Logged.",
+          "failed": "It could not be logged. Nothing was saved.",
+          "emptyTitle": "The logbook is empty",
+          "emptyBody": "What you log here appears at the top, with the time and your badge.",
+          "reserved": "Reserved"
+        }
       }
     },
     "dialogs": {
@@ -1799,9 +2037,6 @@
     "legacy": {
       "buscados": "Wanted",
       "recompensas": "Rewards",
-      "patrullas": "Patrols",
-      "censo": "Census",
-      "oficiales": "Officers",
       "tesoreria": "Treasury",
       "auditoria": "Audit",
       "adminJugadores": "Admin · Players",

@@ -27,13 +27,16 @@ export const SEDE_ITEMS: readonly BoletinNavItem[] = [
   { id: "eventos", slug: "eventos", labelKey: "eventos", icon: "eventos" },
   { id: "consultas", slug: "consultas", labelKey: "consultas", icon: "consultas" },
   { id: "normativa", slug: "normativa", labelKey: "normativa", icon: "normativa" },
+  { id: "registro", slug: "registro", labelKey: "registro", icon: "registro" },
   { id: "mapa", slug: "mapa", labelKey: "mapa", icon: "mapa" },
 ]
 
 export const DESPACHO_ITEMS: readonly BoletinNavItem[] = [
   { id: "bandeja", slug: "despacho/bandeja", labelKey: "bandeja", icon: "bandeja", badge: "bandeja" },
   { id: "casos", slug: "despacho/casos", labelKey: "casos", icon: "casos" },
+  { id: "servicio", slug: "despacho/servicio", labelKey: "servicio", icon: "servicio" },
   { id: "catastro", slug: "despacho/catastro", labelKey: "catastro", icon: "catastro" },
+  { id: "poblacion", slug: "despacho/poblacion", labelKey: "poblacion", icon: "poblacion" },
   { id: "publicar", slug: "despacho/publicar", labelKey: "publicar", icon: "publicar" },
 ]
 
@@ -58,9 +61,6 @@ export type LegacyTool = {
 
 /** «Herramientas anteriores»: what Despacho still needs from the old pages, for rank >= 1. */
 export const LEGACY_TOOLS: readonly LegacyTool[] = [
-  { slug: "patrullas", labelKey: "patrullas", replacedIn: "SL8" },
-  { slug: "censo", labelKey: "censo", replacedIn: "SL8" },
-  { slug: "oficiales", labelKey: "oficiales", replacedIn: "SL8" },
   { slug: "tesoreria", labelKey: "tesoreria", replacedIn: "SL9" },
   { slug: "auditoria", labelKey: "auditoria", replacedIn: "SL9" },
   { slug: "admin/jugadores", labelKey: "adminJugadores", replacedIn: "SL10", adminOnly: true },

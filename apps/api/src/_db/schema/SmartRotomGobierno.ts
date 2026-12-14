@@ -796,3 +796,13 @@ export const gobiernoCarteles = mysqlTable('rotom_gobierno_carteles', {
 });
 
 export type GobiernoCartel = typeof gobiernoCarteles.$inferSelect;
+
+// Officers currently on duty. One row per officer; "on duty since" is created_at and going off
+// duty deletes the row. No schedule, no shifts, no handover: it is only the on/off toggle.
+export const gobiernoServicio = mysqlTable('rotom_gobierno_servicio', {
+  uuid: playerUuid('uuid').primaryKey(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+export type GobiernoServicio = typeof gobiernoServicio.$inferSelect;
+export type NewGobiernoServicio = typeof gobiernoServicio.$inferInsert;

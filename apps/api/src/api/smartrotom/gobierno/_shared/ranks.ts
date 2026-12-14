@@ -47,6 +47,16 @@ export const GOB_RULES = {
   bidStep: 200,
 } as const;
 
+// «En línea» = the player was seen by the game within this window (owner U12).
+export const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+
+export function isOnline(
+  lastSeenAt: Date | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  return !!lastSeenAt && now - lastSeenAt.getTime() <= ONLINE_WINDOW_MS;
+}
+
 export function isGobAdmin(roles: readonly string[] | undefined): boolean {
   return (
     !!roles &&

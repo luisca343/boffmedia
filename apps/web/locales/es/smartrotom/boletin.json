@@ -22,7 +22,8 @@
         "retry": "Reintentar",
         "emptyTitle": "Sin avisos",
         "emptyBody": "Aquí llegan las multas, las resoluciones y los avisos de subastas."
-      }
+      },
+      "onDuty": "{count, plural, one {# oficial de servicio} other {# oficiales de servicio}}"
     },
     "areas": {
       "sede": "Sede",
@@ -754,6 +755,50 @@
         "flash": {
           "reported": "Denuncia {code} registrada. Un oficial la revisará: síguela en Mis trámites."
         }
+      },
+      "registro": {
+        "title": "Registro",
+        "sub": "{count, plural, one {# ciudadano censado} other {# ciudadanos censados}}",
+        "subLoading": "Quién vive en Teras",
+        "searchLabel": "Buscar en el Registro",
+        "searchPlaceholder": "Buscar por nombre",
+        "chipsLabel": "Filtrar el Registro",
+        "chips": {
+          "todos": "Todos",
+          "online": "En línea",
+          "cargo": "Con cargo"
+        },
+        "noMatchTitle": "Nadie con ese nombre",
+        "noMatchBody": "Revisa cómo se escribe: el Registro busca por el nombre de entrenador.",
+        "emptyTitle": "El Registro está vacío",
+        "emptyBody": "Los ciudadanos aparecen aquí cuando entran por primera vez en Teras.",
+        "clearFilters": "Quitar filtros",
+        "you": "(tú)",
+        "noTown": "Sin residencia",
+        "online": "En línea",
+        "onlineNow": "En línea ahora",
+        "offline": "Desconectado",
+        "back": "Volver al Registro",
+        "cardKicker": "Gobierno de Teras · Ficha cívica",
+        "residence": "Residencia",
+        "plots": "Parcelas",
+        "plotsKicker": "Parcelas a su nombre",
+        "loadingPlots": "Cargando las parcelas…",
+        "noPlots": "Sin parcelas a su nombre",
+        "plotLabel": "Parcela {number} · {town}",
+        "post": "{rank} · Placa {badge}",
+        "noPost": "Sin cargo en el Gobierno",
+        "wantedTag": "En busca",
+        "wantedOrder": "Orden de busca y captura en vigor: {offense}.",
+        "wantedOrderBare": "Orden de busca y captura en vigor.",
+        "seePoster": "Ver el cartel",
+        "privacy": "La ficha cívica es pública. Las multas, las denuncias y la conducta de cada ciudadano solo las ven los oficiales.",
+        "myTramites": "Ver mis trámites",
+        "openDossier": "Abrir su dossier en el Despacho",
+        "noneTitle": "Ninguna ficha abierta",
+        "noneBody": "Busca a un entrenador para ver su ficha cívica.",
+        "notFoundTitle": "No se encuentra a esa persona",
+        "notFoundBody": "El enlace puede estar mal escrito o la persona ya no figura en el Registro."
       }
     },
     "despacho": {
@@ -1777,6 +1822,199 @@
             "failed": "No se ha podido guardar la zona. No se ha cambiado nada."
           }
         }
+      },
+      "poblacion": {
+        "title": "Población",
+        "sub": "Quién es quién en Teras y qué oficiales llevan placa.",
+        "tabsLabel": "Secciones de Población",
+        "tabs": {
+          "registro": "Registro",
+          "oficiales": "Oficiales"
+        },
+        "registro": {
+          "label": "Registro de personas",
+          "kicker": "Registro de personas",
+          "searchLabel": "Buscar en el registro",
+          "searchPlaceholder": "Nombre del entrenador",
+          "chipsLabel": "Filtrar el registro",
+          "chips": {
+            "todos": "Todos",
+            "online": "En línea",
+            "sanciones": "Con sanciones"
+          },
+          "count": "{count, plural, one {# persona} other {# personas}}",
+          "noMatchTitle": "Nadie coincide con ese filtro",
+          "noMatchBody": "Prueba con otro nombre o quita el filtro.",
+          "emptyTitle": "Todavía no hay personas en el registro",
+          "emptyBody": "El registro se llena cuando alguien entra en Teras.",
+          "clearFilters": "Quitar filtros",
+          "noTown": "Sin residencia",
+          "noneTitle": "Elige a alguien",
+          "noneBody": "Su ficha reúne parcelas, multas y todos los casos en los que aparece."
+        },
+        "dossier": {
+          "back": "Volver a la lista",
+          "post": "{rank} · Placa {badge}",
+          "noPost": "Ciudadano sin placa",
+          "noTown": "Sin residencia",
+          "facts": {
+            "towns": "Pueblos",
+            "plots": "Parcelas",
+            "debt": "Multas pendientes",
+            "pending": "Sin pagar",
+            "atLeast": "al menos {value}"
+          },
+          "plotsKicker": "Parcelas con su nombre",
+          "loading": "Cargando…",
+          "noPlots": "Ninguna parcela a su nombre.",
+          "plotLabel": "Parcela {number} · {town}",
+          "seeCatastro": "Ver en Catastro",
+          "casesKicker": "Casos en los que aparece",
+          "noCases": "Sin casos abiertos ni cerrados.",
+          "moreCases": "Hay más casos de los cargados: ábrelos desde Casos.",
+          "roles": {
+            "reporter": "Denunciante",
+            "accused": "Denunciado",
+            "sanctioned": "Sancionado",
+            "appellant": "Apelante",
+            "bidder": "Mejor postor",
+            "wanted": "Buscado",
+            "sender": "Lo envía",
+            "subject": "Investigado",
+            "lead": "Responsable"
+          },
+          "actions": {
+            "fine": "Emitir multa",
+            "wanted": "Busca y captura",
+            "file": "Abrir expediente"
+          }
+        },
+        "dialogs": {
+          "fine": {
+            "kicker": "Población · Emitir multa"
+          },
+          "wanted": {
+            "kicker": "Población · Busca y captura"
+          },
+          "appoint": {
+            "kicker": "Población · Oficiales",
+            "title": "Nombrar oficial",
+            "intro": "El nombramiento da placa al instante. El oficial ve su Servicio en cuanto entra.",
+            "person": "Persona",
+            "personPlaceholder": "Busca por nombre",
+            "personHint": "Quien ya tiene placa no aparece: cambia su rango desde la lista.",
+            "personRequired": "Elige a quién nombrar.",
+            "rank": "Rango",
+            "ok": "Nombrar oficial",
+            "failed": "No se ha podido nombrar al oficial. No se ha cambiado nada.",
+            "flash": "{name} es ahora {rank}."
+          },
+          "rank": {
+            "kicker": "Población · {name}",
+            "title": "Cambiar rango",
+            "intro": "El rango cambia lo que puede hacer en Despacho. La placa se conserva.",
+            "rank": "Nuevo rango",
+            "same": "Ya tiene ese rango.",
+            "ok": "Cambiar rango",
+            "failed": "No se ha podido completar el cambio de rango. Puede que parte del cambio se haya aplicado: la lista se ha actualizado, revísala antes de volver a intentarlo.",
+            "flash": "{name} ahora es {rank}."
+          },
+          "remove": {
+            "kicker": "Población · {name}",
+            "title": "Retirar la placa {badge}",
+            "intro": "Pierde el acceso a Despacho y deja de estar de servicio. Sus casos siguen a su nombre.",
+            "ok": "Retirar la placa",
+            "failed": "No se ha podido completar la retirada de la placa. Puede que parte del cambio se haya aplicado: la lista se ha actualizado, revísala antes de volver a intentarlo.",
+            "flash": "Placa {badge} retirada a {name}."
+          }
+        },
+        "oficiales": {
+          "kicker": "{count, plural, one {Oficial con placa · #} other {Oficiales con placa · #}}",
+          "appoint": "Nombrar oficial",
+          "emptyTitle": "Ningún oficial",
+          "emptyBody": "Nombra al primero desde el botón. Sin oficiales nadie puede entrar en Despacho.",
+          "tableLabel": "Oficiales con placa",
+          "cols": {
+            "officer": "Oficial",
+            "rank": "Rango",
+            "badge": "Placa",
+            "duty": "Servicio",
+            "actions": "Acciones"
+          },
+          "onDutySince": "De servicio desde las {time}",
+          "offDuty": "Fuera de servicio",
+          "changeRank": "Cambiar rango",
+          "removeBadge": "Retirar placa",
+          "selfBadge": "No puedes quitarte tu propia placa.",
+          "selfRank": "No puedes cambiar tu propio rango.",
+          "lastAlcalde": "No se puede quitar al último Alcalde.",
+          "ranks": {
+            "title": "Qué puede hacer cada rango",
+            "intro": "Los rangos se suman: cada uno incluye lo del anterior.",
+            "agente": {
+              "name": "Agente",
+              "l1": "Denuncias: revisar, resolver, archivar, emitir multas y órdenes de busca y captura.",
+              "l2": "Anota en la bitácora y entra de servicio.",
+              "l3": "Abre expedientes."
+            },
+            "inspector": {
+              "name": "Inspector",
+              "l1": "Todo lo de Agente.",
+              "l2": "Apelaciones, cierre de casos y de expedientes, anular multas.",
+              "l3": "Subastas, parcelas y zonas del catastro."
+            },
+            "alcalde": {
+              "name": "Alcalde",
+              "l1": "Todo lo de Inspector.",
+              "l2": "Tesorería y registro de pagos.",
+              "l3": "Nombra oficiales y cambia rangos. Anuncios, consultas, normativa y eventos."
+            }
+          }
+        }
+      },
+      "servicio": {
+        "title": "Servicio",
+        "sub": "{count, plural, one {# oficial de servicio ahora} other {# oficiales de servicio ahora}}",
+        "subLoading": "Quién está de servicio",
+        "enter": "Entrar de servicio",
+        "leave": "Salir de servicio",
+        "dutyFailed": "No se ha podido cambiar tu servicio.",
+        "flash": {
+          "entered": "Estás de servicio.",
+          "left": "Has salido de servicio."
+        },
+        "rosterLabel": "Oficiales",
+        "onDutyKicker": "De servicio ahora · {count}",
+        "offDutyKicker": "Fuera de servicio · {count}",
+        "nobodyTitle": "Nadie de servicio",
+        "nobodyBody": "Entra tú o espera a que llegue otro oficial.",
+        "allOn": "Todos los oficiales están de servicio.",
+        "post": "{rank} · Placa {badge}",
+        "noPost": "Sin placa",
+        "since": "desde las {time}",
+        "online": "En línea",
+        "offline": "Desconectado",
+        "tones": {
+          "info": "Info",
+          "ok": "Correcto",
+          "warn": "Aviso",
+          "danger": "Incidencia"
+        },
+        "bitacora": {
+          "label": "Bitácora",
+          "composerKicker": "Anotar en la bitácora",
+          "signed": "Tu placa firma cada fila",
+          "noteLabel": "Qué has visto o hecho",
+          "notePlaceholder": "Qué has visto o hecho, con lugar y hora",
+          "toneLabel": "Tono de la nota",
+          "send": "Anotar",
+          "empty": "Escribe qué has visto antes de anotarlo.",
+          "flash": "Anotado en la bitácora.",
+          "failed": "No se ha podido anotar. No se ha guardado nada.",
+          "emptyTitle": "La bitácora está vacía",
+          "emptyBody": "Lo que anotes aquí aparece arriba, con la hora y tu placa.",
+          "reserved": "Reservado"
+        }
       }
     },
     "dialogs": {
@@ -1799,9 +2037,6 @@
     "legacy": {
       "buscados": "Buscados",
       "recompensas": "Recompensas",
-      "patrullas": "Patrullas",
-      "censo": "Censo",
-      "oficiales": "Oficiales",
       "tesoreria": "Tesorería",
       "auditoria": "Auditoría",
       "adminJugadores": "Admin · Jugadores",

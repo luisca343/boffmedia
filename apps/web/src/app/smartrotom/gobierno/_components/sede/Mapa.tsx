@@ -171,7 +171,9 @@ function PlotPanel({ plot, mine }: { plot: Parcela; mine: boolean }) {
           <div className="who" style={{ marginTop: 8 }}>
             <Head name={p.owner.username} size={40} />
             <span>
-              <span className="nm">{p.owner.username}</span>
+              <button type="button" className="nm plink" onClick={() => router.push(`${hrefOf("registro")}?id=${encodeURIComponent(p.owner?.uuid ?? "")}`)}>
+                {p.owner.username}
+              </button>
               {mine && (
                 <>
                   <br />

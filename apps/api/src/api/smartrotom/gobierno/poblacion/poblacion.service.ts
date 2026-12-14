@@ -1,13 +1,20 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
-import { GOBIERNO_RANKS } from '@api/_utils/auth/roles.constants';
+import { GOBIERNO_RANKS, USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { AuditoriaService } from '../_shared/auditoria.service';
-import { officerOf, rankOf } from '../_shared/ranks';
+import {
+  isOnline,
+  officerOf,
+  ONLINE_WINDOW_MS,
+  rankOf,
+} from '../_shared/ranks';
 import { PoblacionRepository } from './poblacion.repository';
 import {
   ListCensoQueryDto,
@@ -84,9 +91,34 @@ export class PoblacionService {
     // Standing and pending fines are for staff; below rank 1 they are left out, and so is
     // filtering by them (a filter would give the standing away).
     const staff = rankOf(viewer?.roles) >= 1;
-    const query = staff ? q : { ...q, standing: undefined };
+    const query = staff
+      ? q
+      : {
+          ...q,
+          standing: undefined,
+          filter: q.filter === 'cargo' ? 'cargo' : undefined,
+        };
     const page = query.page ?? 1;
     const limit = query.pageSize ?? query.limit ?? 20;
+    const now = Date.now();
+
+    // «Con cargo» is the public list of officers, so it is open to everyone; the SQL side only
+    // needs their uuids.
+    const holders =
+      query.filter === 'cargo'
+        ? [
+            ...new Set(
+              (await this.poblacionRepository.listOfficerHolders()).map(
+                (h) => h.uuid,
+              ),
+            ),
+          ]
+        : undefined;
+    const filters = {
+      search: query.search,
+      onlineSince: query.online ? new Date(now - ONLINE_WINDOW_MS) : undefined,
+      uuidIn: holders,
+    };
 
     const [activeBuscados, pendingMultas, land] = await Promise.all([
       this.poblacionRepository.getActiveBuscadoUuids(),
@@ -94,7 +126,11 @@ export class PoblacionService {
       this.landByOwner(),
     ]);
 
-    const enrich = (u: { uuid: string; username: string }) => {
+    const enrich = (u: {
+      uuid: string;
+      username: string;
+      lastSeenAt: Date | null;
+    }) => {
       const buscado = activeBuscados.has(u.uuid);
       const multasPendientes = pendingMultas.get(u.uuid) ?? 0;
       const owned = land.get(u.uuid);
@@ -111,6 +147,7 @@ export class PoblacionService {
         parcelas: owned?.count ?? 0,
         towns: Array.from(owned?.towns ?? []),
         buscado,
+        online: isOnline(u.lastSeenAt, now),
       };
     };
 
@@ -118,11 +155,15 @@ export class PoblacionService {
     // the predicate can even be evaluated. When the caller filters on it we therefore take
     // every user, derive, filter, and only then cut the page — and `total` is the size of
     // the FILTERED set, which is what the screen's counters read.
-    if (query.standing) {
-      const all = await this.poblacionRepository.listAllUsers(query.search);
+    if (query.standing || query.filter === 'sanciones') {
+      const all = await this.poblacionRepository.listAllUsers(filters);
       const matching = all
         .map(enrich)
-        .filter((c) => c.standing === query.standing);
+        .filter(
+          (c) =>
+            (!query.standing || c.standing === query.standing) &&
+            (query.filter !== 'sanciones' || c.standing !== 'bueno'),
+        );
       const start = (page - 1) * limit;
       return {
         items: matching.slice(start, start + limit),
@@ -135,7 +176,7 @@ export class PoblacionService {
     const { items: users, total } = await this.poblacionRepository.listUsers(
       page,
       limit,
-      query.search,
+      filters,
     );
     return { items: users.map(enrich), total, page, pageSize: limit };
   }
@@ -171,6 +212,7 @@ export class PoblacionService {
       parcelas: owned?.count ?? 0,
       towns: Array.from(owned?.towns ?? []),
       buscado,
+      online: isOnline(user.lastSeenAt),
     };
   }
 
@@ -267,7 +309,32 @@ export class PoblacionService {
       throw new NotFoundException(`Role ${role} does not exist`);
     }
 
+    // Nobody takes their own badge off, and the town is never left without an Alcalde.
+    if (uuid === actor) {
+      throw new ForbiddenException({
+        message: 'An officer cannot remove their own badge',
+        userMessage: 'No puedes quitarte tu propia placa.',
+      });
+    }
+    const holders = await this.poblacionRepository.listOfficerHolders();
+    const holdsAlcalde = holders.some(
+      (h) => h.uuid === uuid && h.role === USER_ROLES.GOB_ALCALDE,
+    );
+    if (
+      role === USER_ROLES.GOB_ALCALDE &&
+      holdsAlcalde &&
+      holders.filter((h) => h.role === role).length <= 1
+    ) {
+      throw new ConflictException({
+        message: 'Cannot remove the last Alcalde',
+        userMessage: 'No se puede quitar al último Alcalde.',
+      });
+    }
+
     await this.poblacionRepository.revokeRole(user.id, roleRow.id);
+    // Someone with no gobierno post left is no longer on duty.
+    const stillHolds = holders.some((h) => h.uuid === uuid && h.role !== role);
+    if (!stillHolds) await this.poblacionRepository.deleteServicio(uuid);
     await this.auditoriaService.log({
       actorUuid: actor,
       action: 'revoke',

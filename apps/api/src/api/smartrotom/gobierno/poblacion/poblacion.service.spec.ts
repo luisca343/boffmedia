@@ -26,6 +26,8 @@ function build() {
     findRoleByName: jest.fn().mockResolvedValue({ id: 9 }),
     grantRole: jest.fn().mockResolvedValue(undefined),
     listOfficerHolders: jest.fn().mockResolvedValue([]),
+    revokeRole: jest.fn().mockResolvedValue(undefined),
+    deleteServicio: jest.fn().mockResolvedValue(undefined),
   };
   const service = new PoblacionService(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -102,5 +104,122 @@ describe('PoblacionService.grantRole — actor from the session', () => {
       .catch((e: unknown) => e);
     expect((err as any).getStatus()).toBe(403);
     expect(repo.grantRole).not.toHaveBeenCalled();
+  });
+});
+
+describe('PoblacionService census online and filters', () => {
+  const FRESH = new Date(Date.now() - 60_000);
+  const STALE = new Date(Date.now() - 6 * 60_000);
+
+  it('online is true only when last seen within 5 minutes', async () => {
+    const { service, repo } = build();
+    repo.listUsers.mockResolvedValue({
+      items: [
+        { uuid: CITIZEN, username: 'Ash', lastSeenAt: FRESH },
+        { uuid: OFFICER, username: 'Brock', lastSeenAt: STALE },
+        { uuid: IMPOSTOR, username: 'Misty', lastSeenAt: null },
+      ],
+      total: 3,
+    });
+    const out = await service.listCenso({} as any, { roles: [] });
+    expect(out.items.map((i) => i.online)).toEqual([true, false, false]);
+  });
+
+  it('online=true asks the repository for a 5-minute cutoff', async () => {
+    const { service, repo } = build();
+    await service.listCenso({ online: true } as any, { roles: [] });
+    const filters = repo.listUsers.mock.calls[0][2];
+    const age = Date.now() - filters.onlineSince.getTime();
+    expect(age).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(age).toBeLessThan(5 * 60_000 + 5_000);
+  });
+
+  it('filter=cargo restricts to the officer holders, for anyone', async () => {
+    const { service, repo } = build();
+    repo.listOfficerHolders.mockResolvedValue([
+      { uuid: OFFICER, role: USER_ROLES.GOB_AGENTE },
+      { uuid: OFFICER, role: USER_ROLES.GOBIERNO },
+    ]);
+    await service.listCenso({ filter: 'cargo' } as any, { roles: [] });
+    expect(repo.listUsers.mock.calls[0][2].uuidIn).toEqual([OFFICER]);
+  });
+
+  it('filter=sanciones keeps only people with a standing other than bueno (staff)', async () => {
+    const { service, repo } = build();
+    repo.listAllUsers.mockResolvedValue([
+      { uuid: CITIZEN, username: 'Ash', lastSeenAt: null },
+      { uuid: OFFICER, username: 'Brock', lastSeenAt: null },
+    ]);
+    const out = await service.listCenso({ filter: 'sanciones' } as any, {
+      roles: [USER_ROLES.GOBIERNO],
+    });
+    expect(out.items.map((i) => i.uuid)).toEqual([CITIZEN]);
+    expect(out.total).toBe(1);
+  });
+
+  it('filter=sanciones is ignored below rank 1, so it cannot leak the standing', async () => {
+    const { service, repo } = build();
+    const out = await service.listCenso({ filter: 'sanciones' } as any, {
+      roles: [],
+    });
+    expect(repo.listAllUsers).not.toHaveBeenCalled();
+    expect(out.items[0]).not.toHaveProperty('standing');
+  });
+});
+
+describe('PoblacionService.revokeRole — guards', () => {
+  const ALCALDE = USER_ROLES.GOB_ALCALDE;
+
+  it('an officer cannot remove their own badge', async () => {
+    const { service, repo } = build();
+    const err = await service
+      .revokeRole(OFFICER, 'GOB_AGENTE', {} as any, OFFICER)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(403);
+    expect(repo.revokeRole).not.toHaveBeenCalled();
+  });
+
+  it('the last Alcalde cannot be removed', async () => {
+    const { service, repo } = build();
+    repo.listOfficerHolders.mockResolvedValue([
+      { uuid: CITIZEN, role: ALCALDE },
+    ]);
+    const err = await service
+      .revokeRole(CITIZEN, ALCALDE, {} as any, OFFICER)
+      .catch((e: unknown) => e);
+    expect((err as any).getStatus()).toBe(409);
+    expect(repo.revokeRole).not.toHaveBeenCalled();
+  });
+
+  it('revoking another role while one Alcalde exists is not blocked', async () => {
+    const { service, repo } = build();
+    repo.listOfficerHolders.mockResolvedValue([
+      { uuid: IMPOSTOR, role: ALCALDE },
+      { uuid: CITIZEN, role: 'GOB_INSPECTOR' },
+    ]);
+    await service.revokeRole(CITIZEN, ALCALDE, {} as any, OFFICER);
+    expect(repo.revokeRole).toHaveBeenCalled();
+  });
+
+  it('with two Alcaldes one can go; with no post left they leave duty', async () => {
+    const { service, repo } = build();
+    repo.listOfficerHolders.mockResolvedValue([
+      { uuid: CITIZEN, role: ALCALDE },
+      { uuid: IMPOSTOR, role: ALCALDE },
+    ]);
+    await service.revokeRole(CITIZEN, ALCALDE, {} as any, OFFICER);
+    expect(repo.revokeRole).toHaveBeenCalledWith(1, 9);
+    expect(repo.deleteServicio).toHaveBeenCalledWith(CITIZEN);
+  });
+
+  it('keeping another post keeps the duty row', async () => {
+    const { service, repo } = build();
+    repo.listOfficerHolders.mockResolvedValue([
+      { uuid: CITIZEN, role: 'GOB_INSPECTOR' },
+      { uuid: CITIZEN, role: 'GOB_AGENTE' },
+    ]);
+    await service.revokeRole(CITIZEN, 'GOB_INSPECTOR', {} as any, OFFICER);
+    expect(repo.revokeRole).toHaveBeenCalled();
+    expect(repo.deleteServicio).not.toHaveBeenCalled();
   });
 });

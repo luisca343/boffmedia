@@ -34,6 +34,7 @@ import type {
   Parcela,
   ParcelaHistorial,
   Patrulla,
+  Servicio,
   Subasta,
   Tesoreria,
   Tramites,
@@ -96,6 +97,7 @@ export const gobKeys = {
   censo: (q?: Query) => ["gob", "censo", q ?? {}] as const,
   ciudadano: (uuid: string) => ["gob", "ciudadano", uuid] as const,
   oficiales: ["gob", "oficiales"] as const,
+  servicio: ["gob", "servicio"] as const,
   anuncios: (q?: Query) => ["gob", "anuncios", q ?? {}] as const,
   /** Consultas depend on who asks (counts, myVote), so the session identity is part of the key. */
   consultas: (uuid: string | null) => ["gob", "consultas", uuid] as const,
@@ -287,6 +289,17 @@ export const useCiudadano = (uuid: string | null) =>
 
 export const useOficiales = () =>
   useQuery({ queryKey: gobKeys.oficiales, queryFn: () => GobiernoService.oficiales() as Promise<Oficial[]> })
+
+/** Officers on duty: the count for everyone, the roster (with the online dot) only for staff. */
+export const useServicio = () =>
+  useQuery({
+    queryKey: gobKeys.servicio,
+    queryFn: () =>
+      GobiernoService.servicio().then((d: any) =>
+        d && Array.isArray(d.officers) ? { ...d, officers: d.officers.map((o: any) => ({ ...o, officer: toPlayerRef(o.officer) })) } : d,
+      ) as Promise<Servicio>,
+    staleTime: 30_000,
+  })
 
 export const useAnuncios = (q?: Query) =>
   useQuery({
@@ -822,6 +835,37 @@ export const useRevokeRole = () => {
     { keys: [["gob", "oficiales"]], success: () => t("toast.ceseRegistrado") },
   )
 }
+
+/**
+ * Appoint, change a rank or remove a badge: the existing role routes, in order. Grant first, then
+ * revoke what the person no longer holds, so a refusal on the revoke never leaves them without a post.
+ * No toast: the caller flashes the one result line. The roster, the census «Con cargo» list and the
+ * duty roster (removing a badge puts the officer off duty) all refetch.
+ */
+export const useSetOfficerRoles = () => {
+  const qc = useQueryClient()
+  const keys = [["gob", "oficiales"], ["gob", "censo"], ["gob", "servicio"]]
+  return useGobMutation<{ uuid: string; grant?: string; revoke?: readonly string[] }, unknown>(
+    async ({ uuid, grant, revoke }) => {
+      try {
+        if (grant) await GobiernoService.grantRole(uuid, { role: grant })
+        for (const role of revoke ?? []) await GobiernoService.revokeRole(uuid, role)
+        return null
+      } catch (e) {
+        // Several calls, none atomic: some may have landed, so the lists refetch even on failure.
+        keys.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
+        throw e
+      }
+    },
+    { keys },
+  )
+}
+
+/** Enter or leave duty. The server writes the bitácora line; nothing else changes. */
+export const useSetServicio = () =>
+  useGobMutation<boolean, Servicio>((on) => GobiernoService.setServicio(on).then((d) => d as Servicio), {
+    keys: [["gob", "servicio"], ["gob", "bitacora"]],
+  })
 
 export const useUpsertNpcSkin = () => {
   const t = useTranslations("gobierno")

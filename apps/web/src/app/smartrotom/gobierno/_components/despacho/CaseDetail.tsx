@@ -376,13 +376,14 @@ export function CaseDetail({
     return s ? t(`standing.${s}`) : undefined
   }
 
-  const toFile = () => router.push(hrefOf("censo"))
+  // A person opens as their civic card in the Registro (staff reach the dossier from there).
+  const toFile = (uuid: string) => router.push(`${hrefOf("registro")}?id=${encodeURIComponent(uuid)}`)
   const parties: Party[] = people.map((p, i) => ({
     role: p.role,
     name: p.ref?.username ?? p.empty ?? "—",
     note: p.note ?? (p.standing ? standingOf(i) : undefined),
     known: Boolean(p.ref) && !isReserved(p.ref),
-    onOpen: p.ref && !isReserved(p.ref) ? toFile : undefined,
+    onOpen: p.ref && !isReserved(p.ref) ? () => toFile((p.ref as PlayerRef).uuid) : undefined,
   }))
 
   const log: TimelineEntry[] = entries.sort((x, y) => x.at - y.at).map((e, i) => ({ id: String(i), when: e.when, who: e.who, text: e.text }))

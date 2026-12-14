@@ -56,6 +56,7 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     deletePatrulla: 'bitacora',
     listBitacora: 'ver',
     appendBitacora: 'bitacora',
+    setServicio: 'bitacora',
   },
   HaciendaController: {
     createMulta: 'multar',

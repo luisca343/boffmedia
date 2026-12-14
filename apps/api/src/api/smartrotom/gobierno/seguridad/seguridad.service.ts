@@ -18,7 +18,13 @@ import {
   GobiernoNoticesService,
   noticeLink,
 } from '../_shared/gobierno-notices.service';
-import { GOB_NEEDS, officerOf, rankWhy } from '../_shared/ranks';
+import {
+  GOB_NEEDS,
+  isOnline,
+  officerOf,
+  rankOf,
+  rankWhy,
+} from '../_shared/ranks';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
 import {
   PersonRefEntity,
@@ -52,6 +58,7 @@ import {
   GobiernoBuscadoListEntity,
   GobiernoPatrullaEntity,
   GobiernoBitacoraEntity,
+  GobiernoServicioEntity,
   GobiernoAvisoEntity,
   GobiernoAvisoListEntity,
 } from './entities/seguridad.entity';
@@ -965,5 +972,58 @@ export class SeguridadService {
       dep: 'seguridad',
     });
     return this.listBitacora({ patrullaId: dto.patrullaId });
+  }
+
+  // ==================== SERVICIO ====================
+
+  /**
+   * Who is on duty. The count is public (the sidebar foot); the roster with its «en línea» dots
+   * is for staff, so a citizen never learns which officer is where.
+   */
+  async getServicio(viewer?: {
+    roles?: string[];
+  }): Promise<GobiernoServicioEntity> {
+    const rows = await this.seguridadRepository.listServicio();
+    if (rankOf(viewer?.roles) < 1) return { count: rows.length };
+    const names = await this.peopleRepository.findUsernames(
+      rows.map((r) => r.uuid),
+    );
+    const now = Date.now();
+    return {
+      count: rows.length,
+      officers: rows.map((r) => ({
+        officer: toPersonRef(r.uuid, names) as PersonRefEntity,
+        since: r.since,
+        online: isOnline(r.lastSeenAt, now),
+      })),
+    };
+  }
+
+  /**
+   * Entering or leaving duty is idempotent: asking for the state they are already in changes
+   * nothing and writes no bitácora line. The officer is always the session's.
+   */
+  async setServicio(
+    on: boolean,
+    officerUuid: string,
+    viewer?: { roles?: string[] },
+  ): Promise<GobiernoServicioEntity> {
+    const changed = on
+      ? await this.seguridadRepository.enterServicio(officerUuid)
+      : await this.seguridadRepository.leaveServicio(officerUuid);
+    if (changed) {
+      await this.seguridadRepository.appendBitacora({
+        uuid: officerUuid,
+        text: on ? 'Entra de servicio' : 'Sale de servicio',
+        tone: on ? 'ok' : 'info',
+      });
+      await this.auditoriaService.log({
+        actorUuid: officerUuid,
+        action: on ? 'enter' : 'leave',
+        target: 'servicio',
+        dep: 'seguridad',
+      });
+    }
+    return this.getServicio(viewer);
   }
 }

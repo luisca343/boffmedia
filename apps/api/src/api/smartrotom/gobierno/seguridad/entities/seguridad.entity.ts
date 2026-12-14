@@ -256,3 +256,31 @@ export class GobiernoAvisoListEntity {
   @ApiProperty()
   pageSize: number;
 }
+
+export class GobiernoServicioOfficerEntity {
+  @ApiProperty({ type: PersonRefEntity })
+  officer: PersonRefEntity;
+
+  @ApiProperty({ description: 'When they entered duty' })
+  since: Date;
+
+  @ApiProperty({
+    example: true,
+    description: 'Seen in game within the last 5 minutes',
+  })
+  online: boolean;
+}
+
+export class GobiernoServicioEntity {
+  @ApiProperty({
+    example: 3,
+    description: 'Officers on duty now (public: the sidebar foot)',
+  })
+  count: number;
+
+  @ApiPropertyOptional({
+    type: [GobiernoServicioOfficerEntity],
+    description: 'The roster with online dots; omitted below rank 1',
+  })
+  officers?: GobiernoServicioOfficerEntity[];
+}

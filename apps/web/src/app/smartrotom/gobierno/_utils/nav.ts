@@ -29,25 +29,10 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    dep: "seguridad",
-    labelKey: "dep.seguridad",
-    items: [
-      { slug: "patrullas", labelKey: "nav.patrullas", icon: "shield" },
-    ],
-  },
-  {
     dep: "hacienda",
     labelKey: "dep.hacienda",
     items: [
       { slug: "tesoreria", labelKey: "nav.tesoreria", icon: "coins" },
-    ],
-  },
-  {
-    dep: "poblacion",
-    labelKey: "dep.poblacion",
-    items: [
-      { slug: "censo", labelKey: "nav.censo", icon: "users" },
-      { slug: "oficiales", labelKey: "nav.oficiales", icon: "badge" },
     ],
   },
   {

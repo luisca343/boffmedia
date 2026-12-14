@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useServicio } from "../../_hooks/queries"
 import { useCases } from "../../_hooks/useCases"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { useTramites } from "../../_hooks/useTramites"
@@ -37,6 +38,7 @@ export function Sumario() {
   const { rank, isAdmin } = useGobMe()
   const { toActCount } = useTramites()
   const { cases } = useCases()
+  const duty = useServicio()
   const [legacyOpen, setLegacyOpen] = useState(false)
 
   // A caller deep-linking into an area their post does not reach reads «Acceso reservado» beside the Sede list, never beside that area's items.
@@ -79,6 +81,11 @@ export function Sumario() {
           {ts("officialClock")}
         </div>
         <OfficialClock />
+        {duty.data && (
+          <div className="mut" style={{ fontSize: 12, marginTop: 6 }}>
+            {ts("onDuty", { count: duty.data.count })}
+          </div>
+        )}
       </div>
       {legacyOpen && <LegacyTools onClose={() => setLegacyOpen(false)} />}
     </nav>

@@ -263,3 +263,74 @@ describe('SeguridadService — notices', () => {
     expect(notices.notify).toHaveBeenCalledWith(REPORTER, expect.anything());
   });
 });
+
+describe('SeguridadService — servicio (duty)', () => {
+  const FRESH = new Date(Date.now() - 30_000);
+  function buildDuty(rows: any[] = []) {
+    const repo = {
+      listServicio: jest.fn().mockResolvedValue(rows),
+      enterServicio: jest.fn().mockResolvedValue(true),
+      leaveServicio: jest.fn().mockResolvedValue(true),
+      appendBitacora: jest.fn().mockResolvedValue([]),
+    };
+    const audit = { log: jest.fn() };
+    const service = new SeguridadService(
+      { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+      repo as any,
+      {
+        findUsernames: jest.fn().mockResolvedValue(new Map([[PLAYER, 'Ash']])),
+      } as any,
+      audit as any,
+      {} as any,
+      { emit: jest.fn() } as any,
+      { notify: jest.fn() } as any,
+    );
+    return { service, repo, audit };
+  }
+
+  it('entering duty writes «Entra de servicio» to the bitácora', async () => {
+    const { service, repo } = buildDuty();
+    await service.setServicio(true, PLAYER, { roles: [] });
+    expect(repo.enterServicio).toHaveBeenCalledWith(PLAYER);
+    expect(repo.appendBitacora).toHaveBeenCalledWith({
+      uuid: PLAYER,
+      text: 'Entra de servicio',
+      tone: 'ok',
+    });
+  });
+
+  it('leaving duty writes «Sale de servicio»', async () => {
+    const { service, repo } = buildDuty();
+    await service.setServicio(false, PLAYER, { roles: [] });
+    expect(repo.leaveServicio).toHaveBeenCalledWith(PLAYER);
+    expect(repo.appendBitacora).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Sale de servicio' }),
+    );
+  });
+
+  it('asking for the state they are already in writes nothing', async () => {
+    const { service, repo, audit } = buildDuty();
+    repo.enterServicio.mockResolvedValue(false);
+    repo.leaveServicio.mockResolvedValue(false);
+    await service.setServicio(true, PLAYER, { roles: [] });
+    await service.setServicio(false, PLAYER, { roles: [] });
+    expect(repo.appendBitacora).not.toHaveBeenCalled();
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('the count is public; the roster with online is for rank 1+', async () => {
+    const { service } = buildDuty([
+      { uuid: PLAYER, since: FRESH, lastSeenAt: FRESH },
+    ]);
+    const citizen = await service.getServicio({ roles: [] });
+    expect(citizen).toEqual({ count: 1 });
+    const anonymous = await service.getServicio(undefined);
+    expect(anonymous).not.toHaveProperty('officers');
+    const staff = await service.getServicio({ roles: ['GOBIERNO'] });
+    expect(staff.count).toBe(1);
+    expect(staff.officers?.[0]).toMatchObject({
+      officer: { uuid: PLAYER, username: 'Ash' },
+      online: true,
+    });
+  });
+});

@@ -245,6 +245,13 @@ export interface Ciudadano extends Omit<GobiernoCensoEntity, "standing"> {
 
 export type Rank = GobiernoOficialRankEntity
 
+/**
+ * GET seguridad/servicio. `count` is public (the sidebar foot); `officers` only comes for rank >= 1.
+ * Defined from the API entity (seguridad/entities) until `pnpm generate:shared` lands the generated one.
+ */
+export type ServicioOfficer = { officer: PlayerRef; since: string; online: boolean }
+export type Servicio = { count: number; officers?: ServicioOfficer[] }
+
 export interface Oficial extends Omit<GobiernoOficialEntity, "profilePicture" | "rank"> {
   profilePicture?: string | null
   /**
