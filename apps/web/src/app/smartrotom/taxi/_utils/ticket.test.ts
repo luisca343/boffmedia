@@ -129,7 +129,7 @@ describe("ticketModel", () => {
     expect(values).toContain("1559 ¥")
     expect(values).toContain("48213")
     expect((t.announce as Msg).values).toMatchObject({ charged: "441 ¥", balance: "1559 ¥" })
-    expect(t.acts.map((a) => a.id)).toEqual(["new"])
+    expect(t.acts.map((a) => a.id)).toEqual(["new", "trips"])
   })
 
   it("receipt without a readable balance omits the new-balance line", () => {

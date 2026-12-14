@@ -89,7 +89,7 @@ export interface TicketModel {
   aviso: { tone: "bad" | "ok" | null; title: Msg; body: Msg | null; link: { label: Msg; href: string } | null } | null
   meter: { tone: "idle" | "run" | null; label: Msg; total: string }
   pay: { label: Msg; disabled: boolean; armed: boolean; viaKeyboard: boolean; hint: Msg | null } | null
-  acts: { id: "new" | "retry" | "other"; label: Msg; primary: boolean }[]
+  acts: { id: "new" | "retry" | "other" | "trips"; label: Msg; primary: boolean }[]
   /** What a screen reader hears when the trip changes state. */
   announce: Msg | null
 }
@@ -206,7 +206,10 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     ]
     if (r.balanceAfter != null) t.lines.push({ label: m("ticket.lines.newBalance"), value: yen(fmt, r.balanceAfter), tone: "strong" })
     t.meter = { tone: "idle", label: m("ticket.meter.charged"), total: yen(fmt, r.charged) }
-    t.acts = [{ id: "new", label: m("ticket.acts.newTrip"), primary: true }]
+    t.acts = [
+      { id: "new", label: m("ticket.acts.newTrip"), primary: true },
+      { id: "trips", label: m("ticket.acts.trips"), primary: false },
+    ]
     t.announce =
       r.balanceAfter != null
         ? m("announce.arrivedWithBalance", { stop: stop.name, charged: yen(fmt, r.charged), balance: yen(fmt, r.balanceAfter) })

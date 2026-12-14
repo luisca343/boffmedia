@@ -34,6 +34,8 @@ export type MapStatus = "loading" | "error" | "empty" | "ok"
 export interface MapLayers {
   rings: boolean
   reach: boolean
+  /** A tick on the pins of the stops the player has been to. */
+  visited: boolean
 }
 
 interface TaxiMapProps {
@@ -49,6 +51,8 @@ interface TaxiMapProps {
   layers: MapLayers
   onLayers: (next: MapLayers) => void
   onPick: (id: string) => void
+  /** Stop ids the player has travelled to: the «Paradas visitadas» layer ticks them. */
+  visited: ReadonlySet<string>
   formatMoney: (n: number) => string
   formatNumber: (n: number) => string
 }
@@ -210,6 +214,7 @@ export function TaxiMap(props: TaxiMapProps) {
   const layerList: { id: keyof MapLayers; label: string }[] = [
     { id: "rings", label: t("layers.rings") },
     { id: "reach", label: t("layers.reach") },
+    { id: "visited", label: t("layers.visited") },
   ]
 
   return (
@@ -284,6 +289,11 @@ export function TaxiMap(props: TaxiMapProps) {
                 ) : null}
                 <span className="tx-pin-code">{s.code}</span>
                 <span className="tx-pin-name">{s.name}</span>
+                {layers.visited && !p.off && props.visited.has(s.id) ? (
+                  <span className="tx-pin-tick">
+                    <Icon name="check" size={10} />
+                  </span>
+                ) : null}
               </button>
             )
           })

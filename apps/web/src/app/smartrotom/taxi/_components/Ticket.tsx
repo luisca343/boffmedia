@@ -17,7 +17,7 @@ interface TicketProps {
   /** The pay button was pressed; `viaKeyboard` is `event.detail === 0`. */
   onPay: (viaKeyboard: boolean) => void
   onPayBlur: () => void
-  onAct: (id: "new" | "retry" | "other") => void
+  onAct: (id: "new" | "retry" | "other" | "trips") => void
 }
 
 /**

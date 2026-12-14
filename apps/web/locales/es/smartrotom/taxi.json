@@ -73,7 +73,8 @@
       "empty": "Aún no hay paradas en Teras",
       "layers": {
         "rings": "Anillos de tarifa",
-        "reach": "Alcance de tu saldo"
+        "reach": "Alcance de tu saldo",
+        "visited": "Paradas visitadas"
       },
       "reachFull": "Hasta aquí llega tu saldo",
       "reachShort": "Tu alcance",
@@ -154,7 +155,8 @@
       "acts": {
         "newTrip": "Nuevo viaje",
         "retry": "Reintentar",
-        "otherStop": "Otra parada"
+        "otherStop": "Otra parada",
+        "trips": "Mis viajes"
       }
     },
     "announce": {
@@ -209,6 +211,71 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} m"
+    },
+    "nav": {
+      "aria": "Secciones de Taxi",
+      "travel": "Viajar",
+      "trips": "Mis viajes"
+    },
+    "trips": {
+      "aria": "Tu taxímetro",
+      "stats": {
+        "trips": "Viajes",
+        "distance": "Distancia",
+        "spent": "Gastado",
+        "visited": "Paradas visitadas",
+        "visitedValue": "{n} de {total}",
+        "blocks": "{n} b"
+      },
+      "since": "Según tu historial, desde el {date}.",
+      "history": {
+        "title": "Historial",
+        "aria": "Historial de viajes",
+        "colStop": "Parada",
+        "colWhen": "Destino y fecha",
+        "colDistance": "Distancia",
+        "colFare": "Tarifa",
+        "repeat": "Repetir",
+        "repeatAria": "Repetir viaje a {name}",
+        "detail": "Operación n.º {op} · {dist} b",
+        "when": "{relative} · {absolute}"
+      },
+      "receipt": {
+        "kicker": "Recibo",
+        "when": "{absolute} · {relative}",
+        "flag": "Bajada de bandera",
+        "distance": "Distancia · {dist} b × {price}",
+        "charged": "Cobrado",
+        "operation": "Operación n.º",
+        "repeat": "Repetir viaje"
+      },
+      "side": "Recibo y paradas visitadas",
+      "visited": {
+        "title": "Paradas visitadas",
+        "sub": "{n} de {total}",
+        "missing": "Te faltan: {names}.",
+        "all": "Has pisado todas las paradas de Teras.",
+        "pinDone": "{name} · visitada",
+        "pinTodo": "{name} · sin visitar",
+        "passport": "Ver mis visados en Pasaporte"
+      },
+      "empty": {
+        "title": "Aún no has viajado",
+        "body": "Tu primer viaje aparecerá aquí con su recibo, y las paradas que pises quedarán marcadas.",
+        "go": "Viajar"
+      },
+      "loading": "Cargando tus viajes",
+      "error": {
+        "title": "No se pudo cargar tu historial",
+        "body": "El servidor de Teras no responde. Tu saldo no se ha tocado.",
+        "retry": "Reintentar"
+      }
+    },
+    "dates": {
+      "now": "ahora mismo",
+      "hours": "hace {n} h",
+      "yesterday": "ayer",
+      "days": "hace {n, plural, one {# día} other {# días}}"
     }
   }
 }

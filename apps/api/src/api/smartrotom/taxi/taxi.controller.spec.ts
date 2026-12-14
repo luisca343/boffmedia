@@ -10,6 +10,7 @@ const OTHER = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
 function build() {
   const taxiService = {
     takeTrip: jest.fn().mockResolvedValue({ ok: true }),
+    listMyTrips: jest.fn().mockResolvedValue({ trips: [], since: null }),
   };
   const controller = new TaxiController(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -47,5 +48,19 @@ describe('TaxiController.takeTrip — actor identity', () => {
       req({ serverAuthed: true }),
     );
     expect(taxiService.takeTrip).toHaveBeenCalledWith('centro', OTHER);
+  });
+});
+
+describe('TaxiController.listMyTrips — only your own history', () => {
+  it('passes the session uuid and nothing else', async () => {
+    const { controller, taxiService } = build();
+    await controller.listMyTrips(PLAYER);
+    expect(taxiService.listMyTrips).toHaveBeenCalledWith(PLAYER);
+    expect(taxiService.listMyTrips).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes no query or body parameter, so another player cannot be requested', () => {
+    // The route handler's only argument is the decorated session uuid.
+    expect(TaxiController.prototype.listMyTrips.length).toBe(1);
   });
 });

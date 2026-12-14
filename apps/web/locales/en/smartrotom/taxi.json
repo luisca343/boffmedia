@@ -73,7 +73,8 @@
       "empty": "There are no stops in Teras yet",
       "layers": {
         "rings": "Fare rings",
-        "reach": "Your balance’s reach"
+        "reach": "Your balance’s reach",
+        "visited": "Stops visited"
       },
       "reachFull": "Your balance reaches this far",
       "reachShort": "Your reach",
@@ -154,7 +155,8 @@
       "acts": {
         "newTrip": "New trip",
         "retry": "Try again",
-        "otherStop": "Another stop"
+        "otherStop": "Another stop",
+        "trips": "My trips"
       }
     },
     "announce": {
@@ -209,6 +211,71 @@
       "minutes": "{minutes} min",
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} m"
+    },
+    "nav": {
+      "aria": "Taxi sections",
+      "travel": "Travel",
+      "trips": "My trips"
+    },
+    "trips": {
+      "aria": "Your taximeter",
+      "stats": {
+        "trips": "Trips",
+        "distance": "Distance",
+        "spent": "Spent",
+        "visited": "Stops visited",
+        "visitedValue": "{n} of {total}",
+        "blocks": "{n} b"
+      },
+      "since": "From your history, since {date}.",
+      "history": {
+        "title": "History",
+        "aria": "Trip history",
+        "colStop": "Stop",
+        "colWhen": "Destination and date",
+        "colDistance": "Distance",
+        "colFare": "Fare",
+        "repeat": "Repeat",
+        "repeatAria": "Repeat the trip to {name}",
+        "detail": "Transaction no. {op} · {dist} b",
+        "when": "{relative} · {absolute}"
+      },
+      "receipt": {
+        "kicker": "Receipt",
+        "when": "{absolute} · {relative}",
+        "flag": "Flag fall",
+        "distance": "Distance · {dist} b × {price}",
+        "charged": "Charged",
+        "operation": "Transaction no.",
+        "repeat": "Repeat trip"
+      },
+      "side": "Receipt and visited stops",
+      "visited": {
+        "title": "Stops visited",
+        "sub": "{n} of {total}",
+        "missing": "Still to visit: {names}.",
+        "all": "You have set foot on every stop in Teras.",
+        "pinDone": "{name} · visited",
+        "pinTodo": "{name} · not visited",
+        "passport": "See my visas in Passport"
+      },
+      "empty": {
+        "title": "You have not travelled yet",
+        "body": "Your first trip will show up here with its receipt, and the stops you visit get marked.",
+        "go": "Travel"
+      },
+      "loading": "Loading your trips",
+      "error": {
+        "title": "Could not load your history",
+        "body": "The Teras server is not answering. Your balance has not been touched.",
+        "retry": "Try again"
+      }
+    },
+    "dates": {
+      "now": "just now",
+      "hours": "{n}h ago",
+      "yesterday": "yesterday",
+      "days": "{n, plural, one {# day} other {# days}} ago"
     }
   }
 }

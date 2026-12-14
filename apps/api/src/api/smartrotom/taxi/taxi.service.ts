@@ -9,8 +9,12 @@ import {
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import {
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
+  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
 import { IStarbankAccountRepository } from '../starbank/repositories/interfaces/starbank-account.repository';
+import { IStarbankTransactionRepository } from '../starbank/repositories/interfaces/starbank-transaction.repository';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { TransactionType } from '../starbank/enums/transaction-type.enum';
 import { TAXI_ACCOUNT } from '../starbank/house-accounts';
@@ -18,7 +22,12 @@ import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AuditoriaService } from '../gobierno/_shared/auditoria.service';
 import { TaxiStop } from '../wingull/entities/taxi-stop.entity';
 import { TeleportOutcome } from '../wingull/entities/teleport-outcome.entity';
-import { TaxiConfig, TripResult } from './entities/taxi.entity';
+import {
+  MyTaxiTrips,
+  TaxiConfig,
+  TaxiTripView,
+  TripResult,
+} from './entities/taxi.entity';
 import {
   ARRIVAL_TOLERANCE_BLOCKS,
   MINIMUM_FARE,
@@ -53,6 +62,8 @@ export class TaxiService {
     private readonly auditoria: AuditoriaService,
     @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
     private readonly accountRepository: IStarbankAccountRepository,
+    @Inject(STARBANK_TRANSACTION_REPOSITORY_TOKEN)
+    private readonly transactionRepository: IStarbankTransactionRepository,
   ) {}
 
   async getConfig(): Promise<TaxiConfig> {
@@ -61,6 +72,42 @@ export class TaxiService {
       pricePerBlock: PRICE_PER_BLOCK,
       serviceAccountId: await this.houseAccounts.resolveAccountId(TAXI_ACCOUNT),
       tripConceptPrefix: TRIP_CONCEPT_PREFIX,
+    };
+  }
+
+  /**
+   * The caller's whole taxi history, read off the ledger: every transfer from one of their
+   * accounts into the Taxi service account whose concept reads `Taxi a <stop>`. Uncapped — the
+   * old web read was limited to the last 100 movements of each account, which silently
+   * truncated heavy riders.
+   *
+   * The ledger keeps no distance, so it is recovered from the fare by inverting
+   * `priceFor` (`(amount - MINIMUM_FARE) / PRICE_PER_BLOCK`, rounded to a whole block).
+   */
+  async listMyTrips(uuid: string): Promise<MyTaxiTrips> {
+    const serviceAccountId =
+      await this.houseAccounts.resolveAccountId(TAXI_ACCOUNT);
+    const rows = await this.transactionRepository.findFaresInto(
+      uuid,
+      serviceAccountId,
+      TRIP_CONCEPT_PREFIX,
+    );
+
+    const trips: TaxiTripView[] = rows.map((row) => ({
+      id: row.id,
+      stopId: row.reason.slice(TRIP_CONCEPT_PREFIX.length),
+      charged: row.amount,
+      distance: Math.max(
+        0,
+        Math.round((row.amount - MINIMUM_FARE) / PRICE_PER_BLOCK),
+      ),
+      transactionId: row.id,
+      createdAt: new Date(row.date).toISOString(),
+    }));
+
+    return {
+      trips,
+      since: trips.length ? trips[trips.length - 1].createdAt : null,
     };
   }
 

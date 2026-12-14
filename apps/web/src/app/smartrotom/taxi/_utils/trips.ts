@@ -42,13 +42,3 @@ export function tripsFromTransactions(
     })
     .sort((a, b) => b.ts - a.ts)
 }
-
-/** The last `n` distinct destinations, newest first. `trips` is already newest-first. */
-export function recentStopIds(trips: Trip[], n: number): string[] {
-  const seen: string[] = []
-  for (const trip of trips) {
-    if (!seen.includes(trip.stopId)) seen.push(trip.stopId)
-    if (seen.length >= n) break
-  }
-  return seen
-}

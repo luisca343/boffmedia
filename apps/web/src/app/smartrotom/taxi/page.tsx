@@ -5,18 +5,19 @@ import { useLocale, useTranslations } from "next-intl"
 import { formatNumber } from "@boffmedia/ui/format"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useRegions } from "../_hooks/useRegions"
-import { Header, type Lamp } from "./_components/Header"
+import { Header, type Lamp, type Screen } from "./_components/Header"
+import { MisViajes, type TripsStatus } from "./_components/MisViajes"
 import { StopsRail, type RailStatus } from "./_components/StopsRail"
 import { Ticket } from "./_components/Ticket"
 import { TaxiMap, type MapLayers } from "./_components/map/TaxiMap"
-import { useBalance, useLedger, usePlayerPosition, useStops, useTaxiConfig } from "./_hooks/queries"
+import { useBalance, useMyTrips, usePlayerPosition, useStops, useTaxiConfig } from "./_hooks/queries"
 import { useEnrichedStops } from "./_hooks/useEnrichedStops"
 import { useFavorites } from "./_hooks/useFavorites"
 import { useSay } from "./_hooks/useSay"
 import { useTrip } from "./_hooks/useTrip"
+import { recentStopIds, visitedIds } from "./_utils/history"
 import { FILTER_ALL, FILTER_REACH, filterStops, type StopFilter, type StopSort } from "./_utils/stops"
 import { ticketModel } from "./_utils/ticket"
-import { recentStopIds, tripsFromTransactions } from "./_utils/trips"
 
 /** How long to wait before moving focus, so the element it lands on has rendered. */
 const FOCUS_DELAY_MS = 60
@@ -40,7 +41,7 @@ export default function TaxiPage() {
   const regionsQuery = useRegions()
   const configQuery = useTaxiConfig()
   const balanceQuery = useBalance(uuid)
-  const ledgerQuery = useLedger(uuid)
+  const tripsQuery = useMyTrips(uuid)
   const { inGame, position: origin } = usePlayerPosition()
   const { favorites, toggle: toggleFavorite } = useFavorites()
   const trip = useTrip(uuid)
@@ -49,7 +50,8 @@ export default function TaxiPage() {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<StopFilter>(FILTER_ALL)
   const [sort, setSort] = useState<StopSort>("near")
-  const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true })
+  const [screen, setScreen] = useState<Screen>("viajar")
+  const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true, visited: false })
   const [desglose, setDesglose] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -85,10 +87,16 @@ export default function TaxiPage() {
     () => filterStops({ stops, query, filter: effectiveFilter, sort }),
     [stops, query, effectiveFilter, sort],
   )
-  const recents = useMemo(
-    () => recentStopIds(tripsFromTransactions(ledgerQuery.data?.transactions ?? [], cfg?.serviceAccountId), SHORTCUT_RECENTS),
-    [ledgerQuery.data, cfg],
-  )
+  const myTrips = useMemo(() => tripsQuery.data?.trips ?? [], [tripsQuery.data])
+  const recents = useMemo(() => recentStopIds(myTrips, SHORTCUT_RECENTS), [myTrips])
+  const visited = useMemo(() => visitedIds(myTrips), [myTrips])
+  const tripsStatus: TripsStatus = tripsQuery.isError
+    ? "error"
+    : !tripsQuery.data
+      ? "loading"
+      : myTrips.length === 0
+        ? "empty"
+        : "ok"
 
   // ── focus ──────────────────────────────────────────────────────────────────
   const focusSoon = useCallback((selector: string) => {
@@ -153,10 +161,20 @@ export default function TaxiPage() {
     [selected, cfg, balance, inGame, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
   )
 
-  const onAct = (id: "new" | "retry" | "other") => {
+  const onAct = (id: "new" | "retry" | "other" | "trips") => {
     if (id === "retry") trip.reset()
+    else if (id === "trips") setScreen("viajes")
     else close()
   }
+
+  // «Repetir»: back to Viajar with the stop already picked, and focus on the ticket heading.
+  const repeat = useCallback(
+    (id: string) => {
+      setScreen("viajar")
+      pick(id)
+    },
+    [pick],
+  )
 
   const lamp: Lamp = travelling ? "busy" : inGame ? "free" : "out"
   const withTicket = Boolean(selId) || trip.phase !== "idle"
@@ -167,56 +185,79 @@ export default function TaxiPage() {
       <p className="sr-only" role="status" aria-live="polite">
         {say(model.announce)}
       </p>
-      <Header lamp={lamp} balanceText={balance != null ? formatMoney(balance) : null} />
-      <main className="tx-body tx-body-viajar" aria-label={t("header.title")}>
-        <StopsRail
-          status={status}
-          stops={stops}
-          listed={listed}
-          query={query}
-          onQuery={setQuery}
-          filter={effectiveFilter}
-          onFilter={setFilter}
-          sort={sort}
-          onSort={setSort}
-          selectedId={selId}
-          onPick={pick}
-          favorites={favorites}
-          onToggleFavorite={toggleFavorite}
-          recents={recents}
-          balance={balance}
-          formatNumber={formatNum}
-          formatMoney={formatMoney}
-          onRetry={() => void stopsQuery.refetch()}
-          searchRef={searchRef}
-        />
-        <TaxiMap
-          status={status}
+      <Header
+        lamp={lamp}
+        balanceText={balance != null ? formatMoney(balance) : null}
+        screen={screen}
+        onScreen={setScreen}
+        tripsDisabled={travelling}
+      />
+      {screen === "viajes" ? (
+        <MisViajes
+          status={tripsStatus}
+          trips={myTrips}
           stops={stops}
           regions={regionsQuery.data ?? []}
-          origin={origin}
           cfg={cfg}
-          balance={balance}
-          selected={selected}
-          phase={trip.phase}
-          layers={layers}
-          onLayers={setLayers}
-          onPick={pick}
-          formatMoney={formatMoney}
+          locale={locale}
           formatNumber={formatNum}
+          formatMoney={formatMoney}
+          onRetry={() => void tripsQuery.refetch()}
+          onTravel={() => setScreen("viajar")}
+          onRepeat={repeat}
         />
-        <Ticket
-          model={model}
-          isFavorite={Boolean(selId) && favorites.includes(selId ?? "")}
-          onToggleFavorite={toggleFavorite}
-          desglose={desglose}
-          onToggleDesglose={() => setDesglose((d) => !d)}
-          onClose={close}
-          onPay={(viaKeyboard) => selId && trip.press(selId, viaKeyboard)}
-          onPayBlur={trip.blur}
-          onAct={onAct}
-        />
-      </main>
+      ) : (
+        <main className="tx-body tx-body-viajar" aria-label={t("header.title")}>
+          <StopsRail
+            status={status}
+            stops={stops}
+            listed={listed}
+            query={query}
+            onQuery={setQuery}
+            filter={effectiveFilter}
+            onFilter={setFilter}
+            sort={sort}
+            onSort={setSort}
+            selectedId={selId}
+            onPick={pick}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            recents={recents}
+            balance={balance}
+            formatNumber={formatNum}
+            formatMoney={formatMoney}
+            onRetry={() => void stopsQuery.refetch()}
+            searchRef={searchRef}
+          />
+          <TaxiMap
+            status={status}
+            stops={stops}
+            regions={regionsQuery.data ?? []}
+            origin={origin}
+            cfg={cfg}
+            balance={balance}
+            selected={selected}
+            phase={trip.phase}
+            layers={layers}
+            onLayers={setLayers}
+            onPick={pick}
+            visited={visited}
+            formatMoney={formatMoney}
+            formatNumber={formatNum}
+          />
+          <Ticket
+            model={model}
+            isFavorite={Boolean(selId) && favorites.includes(selId ?? "")}
+            onToggleFavorite={toggleFavorite}
+            desglose={desglose}
+            onToggleDesglose={() => setDesglose((d) => !d)}
+            onClose={close}
+            onPay={(viaKeyboard) => selId && trip.press(selId, viaKeyboard)}
+            onPayBlur={trip.blur}
+            onAct={onAct}
+          />
+        </main>
+      )}
     </div>
   )
 }

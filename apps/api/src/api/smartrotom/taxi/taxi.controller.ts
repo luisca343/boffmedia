@@ -21,13 +21,14 @@ import { Logger } from 'nestjs-pino';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { actingUuidStrict, resolveActor } from '@api/_utils/auth/actor';
+import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { TaxiService } from './taxi.service';
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { AdminTeleportDto, TakeTripDto } from './dto/taxi.dto';
-import { TaxiConfig, TripResult } from './entities/taxi.entity';
+import { MyTaxiTrips, TaxiConfig, TripResult } from './entities/taxi.entity';
 
 @ApiTags('SmartRotom | Taxi')
 @Controller('smartrotom/taxi')
@@ -48,6 +49,24 @@ export class TaxiController {
   @ApiResponse({ status: HttpStatus.OK, type: TaxiConfig })
   async getConfig(): Promise<TaxiConfig> {
     return this.taxiService.getConfig();
+  }
+
+  @Get('trips/me')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "The caller's whole taxi history",
+    description:
+      'Every trip the signed-in player paid for, newest first and uncapped, read off their own ' +
+      "StarBank accounts. There is no uuid parameter: only the session's own history can be " +
+      'requested.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: MyTaxiTrips })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'The session has no linked Minecraft account.',
+  })
+  async listMyTrips(@CurrentMcUuid() uuid: string): Promise<MyTaxiTrips> {
+    return this.taxiService.listMyTrips(uuid);
   }
 
   @Post('trip')

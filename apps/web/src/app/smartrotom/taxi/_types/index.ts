@@ -7,28 +7,8 @@ export interface Position {
   z: number
 }
 
-/**
- * What `POST /smartrotom/taxi/trip` answers. [deferred] Local until the next
- * `pnpm generate:shared` picks the API's TripResult/TaxiConfig up into @boffmedia/shared.
- */
-export interface TripResult {
-  stopId: string
-  /** What was charged. */
-  price: number
-  distance: number
-  transactionId: number
-  /** The mod never confirmed the teleport; the trip was settled by reading the position back. */
-  confirmedByPosition: boolean
-}
-
-/** The fare model, served by the API so the estimate and the charge cannot drift apart. */
-export interface TaxiConfig {
-  minimumFare: number
-  pricePerBlock: number
-  /** The account fares are paid into. Read, never hardcoded — it is seeded, not fixed. */
-  serviceAccountId: number
-  tripConceptPrefix: string
-}
+/** What `POST /smartrotom/taxi/trip` answers, and the fare model `GET /taxi/config` serves. */
+export type { TaxiConfig, TripResult } from "@boffmedia/shared"
 
 /**
  * A stop with everything the UI needs. `name` and `code` come from the stop id alone

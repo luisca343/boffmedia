@@ -1,8 +1,8 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { StarBankAccount, StarBankTransaction, TaxiStop } from "@boffmedia/shared"
-import { rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
+import type { MyTaxiTrips, TaxiStop } from "@boffmedia/shared"
+import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import { getMcUserData } from "@/services/mcef/mcefApi"
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import type { Position, TaxiConfig, TripResult } from "../_types"
@@ -12,7 +12,7 @@ export const taxiKeys = {
   position: ["taxi", "position"] as const,
   config: ["taxi", "config"] as const,
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
-  accounts: (uuid?: string) => ["taxi", "accounts", uuid] as const,
+  trips: ["taxi", "trips"] as const,
 }
 
 /** The player's in-world position only moves while they play, so poll gently. */
@@ -34,51 +34,18 @@ export function useTaxiConfig() {
 }
 
 /**
- * The player's ledger — their StarBank accounts and the movements on them. The recents
- * shortcut is derived from this (`_utils/trips.ts`) until the trips endpoint exists.
- *
- * It is read **per account**, not through `GET /starbank/transactions/user/:uuid`. Two
- * defects in that endpoint make it unusable here, both verified against the live API:
- *
- * 1. It returns a *different* user's rows — asking for ProfesorFicus (account 23) came
- *    back with Luisca343's ledger (accounts 5/7). Trusting it would show one player
- *    another player's money.
- * 2. It never populates `isPayer`, even though the entity declares it — so there is no
- *    direction flag to read, and a debit would render as a credit.
- *
- * The account-scoped endpoint is correct, and the accounts call gives us the ids we need
- * to tell which side of a transfer we are on.
+ * Every trip the signed-in player has taken, newest first. The server reads it off their own
+ * StarBank accounts (`GET /taxi/trips/me`, no cap, no uuid to ask for), so Mis viajes, the
+ * visited stops and the Atajos recents all come from one place instead of the web rebuilding
+ * a history out of a movements list limited to the last 100 rows.
  */
-export function useLedger(uuid?: string) {
+export function useMyTrips(uuid?: string) {
   return useQuery({
-    queryKey: taxiKeys.accounts(uuid),
-    queryFn: async () => {
-      const accounts = await rotomGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`)
-      const accountIds = accounts.map((a) => a.id)
-
-      const perAccount = await Promise.all(
-        accountIds.map((id) =>
-          rotomGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${id}?limit=100`),
-        ),
-      )
-
-      // A transfer between two of the player's own accounts is returned by both, so the
-      // rows are keyed and de-duplicated before being merged into one statement.
-      const seen = new Set<string>()
-      const transactions = perAccount
-        .flat()
-        .filter((tx) => {
-          const key = `${tx.date}|${tx.from}|${tx.to}|${tx.amount}|${tx.reason}`
-          if (seen.has(key)) return false
-          seen.add(key)
-          return true
-        })
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
-      return { accountIds, transactions }
-    },
+    queryKey: [...taxiKeys.trips, uuid] as const,
+    queryFn: () => rotomAuthedGETOrThrow<MyTaxiTrips>("/taxi/trips/me"),
     enabled: Boolean(uuid),
     staleTime: 15_000,
+    retry: false,
   })
 }
 
@@ -145,10 +112,10 @@ export function useTakeTrip(uuid?: string) {
   return useMutation({
     mutationFn: ({ stopId }: { stopId: string }) => rotomAuthedPOSTOrThrow<TripResult>("/taxi/trip", { stopId }),
     onSuccess: () => {
-      // The fare moved money and the trip is now in the ledger: the balance, the recents
-      // and the position are all stale.
+      // The fare moved money and the trip is now in the history: the balance, the trips
+      // (history, visited stops, recents) and the position are all stale.
       void qc.invalidateQueries({ queryKey: taxiKeys.balance(uuid) })
-      void qc.invalidateQueries({ queryKey: taxiKeys.accounts(uuid) })
+      void qc.invalidateQueries({ queryKey: taxiKeys.trips })
       void qc.invalidateQueries({ queryKey: taxiKeys.position })
     },
   })

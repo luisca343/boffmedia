@@ -88,4 +88,15 @@ export interface IStarbankTransactionRepository {
     type: TransactionType,
     limit?: number,
   ): Promise<StarBankTransaction[]>;
+  /**
+   * Every transfer the player made into one account whose reason starts with a prefix — the
+   * taxi's trip history, read straight off the ledger. Newest first and deliberately NOT
+   * paged or capped: a player's whole history is the point. The payer is matched through the
+   * player's own accounts (archived ones too), never through a client-supplied account id.
+   */
+  findFaresInto(
+    uuid: string,
+    toAccountId: number,
+    reasonPrefix: string,
+  ): Promise<{ id: number; amount: number; reason: string; date: Date }[]>;
 }

@@ -11,7 +11,10 @@ import { TaxiService } from './taxi.service';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AuditoriaService } from '../gobierno/_shared/auditoria.service';
-import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import {
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
+  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/repository.token';
 import { TAXI_ACCOUNT } from '../starbank/house-accounts';
 import { TransactionType } from '../starbank/enums/transaction-type.enum';
 import { MINIMUM_FARE, PRICE_PER_BLOCK } from './fare';
@@ -46,6 +49,7 @@ describe('TaxiService', () => {
   const auditoria = { log: jest.fn() };
   const houseAccounts = { credit: jest.fn(), resolveAccountId: jest.fn() };
   const accountRepository = { findUserMainAccount: jest.fn() };
+  const transactionRepository = { findFaresInto: jest.fn() };
   const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
 
   beforeEach(async () => {
@@ -70,6 +74,10 @@ describe('TaxiService', () => {
         {
           provide: STARBANK_ACCOUNT_REPOSITORY_TOKEN,
           useValue: accountRepository,
+        },
+        {
+          provide: STARBANK_TRANSACTION_REPOSITORY_TOKEN,
+          useValue: transactionRepository,
         },
       ],
     }).compile();
@@ -339,6 +347,82 @@ describe('TaxiService', () => {
         pricePerBlock: PRICE_PER_BLOCK,
         serviceAccountId: 7,
         tripConceptPrefix: 'Taxi a ',
+      });
+    });
+  });
+  describe('listMyTrips', () => {
+    const fare = (id: number, amount: number, stop: string, day: number) => ({
+      id,
+      amount,
+      reason: `Taxi a ${stop}`,
+      date: new Date(Date.UTC(2026, 11, day, 20, 15)),
+    });
+
+    it('asks only for transfers into the Taxi account with the concept prefix, for this uuid', async () => {
+      transactionRepository.findFaresInto.mockResolvedValue([]);
+
+      await service.listMyTrips(UUID);
+
+      expect(houseAccounts.resolveAccountId).toHaveBeenCalledWith(TAXI_ACCOUNT);
+      expect(transactionRepository.findFaresInto).toHaveBeenCalledWith(
+        UUID,
+        7,
+        'Taxi a ',
+      );
+    });
+
+    it('is not capped: 150 rows come back as 150 trips', async () => {
+      const rows = Array.from({ length: 150 }, (_, i) =>
+        fare(1000 - i, 250, 'carretera', 8),
+      );
+      transactionRepository.findFaresInto.mockResolvedValue(rows);
+
+      const result = await service.listMyTrips(UUID);
+
+      expect(result.trips).toHaveLength(150);
+    });
+
+    it('reads the stop id off the concept', async () => {
+      transactionRepository.findFaresInto.mockResolvedValue([
+        fare(11, 250, 'puerto_viejo', 8),
+      ]);
+
+      const { trips } = await service.listMyTrips(UUID);
+
+      expect(trips[0]).toMatchObject({
+        id: 11,
+        stopId: 'puerto_viejo',
+        charged: 250,
+        transactionId: 11,
+        createdAt: '2026-12-08T20:15:00.000Z',
+      });
+    });
+
+    it('recovers the distance from the fare, never below zero', async () => {
+      transactionRepository.findFaresInto.mockResolvedValue([
+        fare(3, MINIMUM_FARE + 300 * PRICE_PER_BLOCK, 'a', 8),
+        fare(2, MINIMUM_FARE + 0.5 * PRICE_PER_BLOCK + 0.3, 'b', 7),
+        fare(1, MINIMUM_FARE - 40, 'c', 6),
+      ]);
+
+      const { trips } = await service.listMyTrips(UUID);
+
+      expect(trips.map((t) => t.distance)).toEqual([300, 1, 0]);
+    });
+
+    it('says since when: the oldest trip, or null with none', async () => {
+      transactionRepository.findFaresInto.mockResolvedValue([
+        fare(2, 250, 'a', 8),
+        fare(1, 250, 'b', 2),
+      ]);
+      expect((await service.listMyTrips(UUID)).since).toBe(
+        '2026-12-02T20:15:00.000Z',
+      );
+
+      transactionRepository.findFaresInto.mockResolvedValue([]);
+      expect(await service.listMyTrips(UUID)).toEqual({
+        trips: [],
+        since: null,
       });
     });
   });

@@ -11,6 +11,7 @@ import {
   eq,
   gte,
   inArray,
+  like,
   lt,
   or,
   desc,
@@ -834,6 +835,39 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to find transactions by type: ${error.message}`);
+    }
+  }
+
+  async findFaresInto(
+    uuid: string,
+    toAccountId: number,
+    reasonPrefix: string,
+  ): Promise<{ id: number; amount: number; reason: string; date: Date }[]> {
+    try {
+      // `%` and `_` in the prefix are escaped so it matches literally.
+      const literal = reasonPrefix.replace(/[\\%_]/g, '\\$&');
+      return await this.db
+        .select({
+          id: starBankTransactions.id,
+          amount: starBankTransactions.amount,
+          reason: starBankTransactions.reason,
+          date: starBankTransactions.date,
+        })
+        .from(starBankTransactions)
+        .where(
+          and(
+            inArray(
+              starBankTransactions.fromAccountId,
+              this.ownedAccountIds(uuid),
+            ),
+            eq(starBankTransactions.toAccountId, toAccountId),
+            like(starBankTransactions.reason, `${literal}%`),
+          ),
+        )
+        .orderBy(desc(starBankTransactions.id));
+    } catch (error: any) {
+      this.logger.error(`Failed to find fares for user ${uuid}:`, error);
+      throw new Error(`Failed to find fares: ${error.message}`);
     }
   }
 
