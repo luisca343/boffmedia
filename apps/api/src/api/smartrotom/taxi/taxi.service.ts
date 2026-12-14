@@ -9,12 +9,8 @@ import {
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
-import {
-  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
-  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
-} from '@api/_utils/repositories/interfaces/repository.token';
+import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { IStarbankAccountRepository } from '../starbank/repositories/interfaces/starbank-account.repository';
-import { IStarbankTransactionRepository } from '../starbank/repositories/interfaces/starbank-transaction.repository';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { TransactionType } from '../starbank/enums/transaction-type.enum';
 import { TAXI_ACCOUNT } from '../starbank/house-accounts';
@@ -25,17 +21,21 @@ import { TeleportOutcome } from '../wingull/entities/teleport-outcome.entity';
 import {
   MyTaxiTrips,
   TaxiConfig,
+  TaxiQuote,
   TaxiTripView,
   TripResult,
 } from './entities/taxi.entity';
 import {
   ARRIVAL_TOLERANCE_BLOCKS,
+  BONOTAXI_CAP,
+  BONOTAXI_EVERY,
   MINIMUM_FARE,
   PRICE_PER_BLOCK,
   TRIP_CONCEPT_PREFIX,
   distanceBetween,
-  priceFor,
+  quoteFare,
 } from './fare';
+import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
 
 /**
  * Riding the taxi.
@@ -46,8 +46,7 @@ import {
  * path (StarBank has no reversal, only a compensating transfer).
  *
  * Charging afterwards removes that hole rather than compensating for it: a trip that did not
- * happen writes no ledger row at all, which is what `_utils/trips.ts` needs, since a trip IS
- * its transfer and the passport is derived from those rows.
+ * happen writes no ledger row and no trip row, so it seals no Bonotaxi box.
  *
  * The residual risk is the mirror case: a teleport that succeeds and a charge that then fails
  * is a free ride. That window is one local DB write after every validation has passed, and it
@@ -62,8 +61,7 @@ export class TaxiService {
     private readonly auditoria: AuditoriaService,
     @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
     private readonly accountRepository: IStarbankAccountRepository,
-    @Inject(STARBANK_TRANSACTION_REPOSITORY_TOKEN)
-    private readonly transactionRepository: IStarbankTransactionRepository,
+    private readonly tripsRepository: TaxiTripsRepository,
   ) {}
 
   async getConfig(): Promise<TaxiConfig> {
@@ -72,42 +70,52 @@ export class TaxiService {
       pricePerBlock: PRICE_PER_BLOCK,
       serviceAccountId: await this.houseAccounts.resolveAccountId(TAXI_ACCOUNT),
       tripConceptPrefix: TRIP_CONCEPT_PREFIX,
+      bonotaxiEvery: BONOTAXI_EVERY,
+      bonotaxiCap: BONOTAXI_CAP,
     };
   }
 
   /**
-   * The caller's whole taxi history, read off the ledger: every transfer from one of their
-   * accounts into the Taxi service account whose concept reads `Taxi a <stop>`. Uncapped — the
-   * old web read was limited to the last 100 movements of each account, which silently
-   * truncated heavy riders.
-   *
-   * The ledger keeps no distance, so it is recovered from the fare by inverting
-   * `priceFor` (`(amount - MINIMUM_FARE) / PRICE_PER_BLOCK`, rounded to a whole block).
+   * What a trip to `stopId` would cost the caller right now: the same `quoteFare` `takeTrip`
+   * charges with, from the same server-read position and the caller's own Bonotaxi count.
+   * Nothing is reserved; `takeTrip` always prices again.
+   */
+  async quote(uuid: string, stopId: string): Promise<TaxiQuote> {
+    const stop = await this.findStop(stopId);
+    const origin = await this.requireOnline(uuid);
+    const sealed = await this.tripsRepository.bonoSealed(uuid);
+    return quoteFare({ distance: distanceBetween(origin, stop), sealed });
+  }
+
+  /**
+   * The caller's whole taxi history, from `rotom_taxi_trips`: paid and free trips, plus the
+   * ledger trips that were backfilled as `legacy` (history only, they never seal a Bonotaxi
+   * box). Uncapped. `bono` is the caller's card right now.
    */
   async listMyTrips(uuid: string): Promise<MyTaxiTrips> {
-    const serviceAccountId =
-      await this.houseAccounts.resolveAccountId(TAXI_ACCOUNT);
-    const rows = await this.transactionRepository.findFaresInto(
-      uuid,
-      serviceAccountId,
-      TRIP_CONCEPT_PREFIX,
-    );
+    const [rows, sealed] = await Promise.all([
+      this.tripsRepository.listByUuid(uuid),
+      this.tripsRepository.bonoSealed(uuid),
+    ]);
 
     const trips: TaxiTripView[] = rows.map((row) => ({
       id: row.id,
-      stopId: row.reason.slice(TRIP_CONCEPT_PREFIX.length),
-      charged: row.amount,
-      distance: Math.max(
-        0,
-        Math.round((row.amount - MINIMUM_FARE) / PRICE_PER_BLOCK),
-      ),
-      transactionId: row.id,
-      createdAt: new Date(row.date).toISOString(),
+      stopId: row.stopId,
+      charged: row.charged,
+      fullFare: row.fullFare,
+      kind: row.kind,
+      distance: row.distance,
+      transactionId: row.transactionId,
+      createdAt: new Date(row.createdAt).toISOString(),
     }));
 
     return {
       trips,
       since: trips.length ? trips[trips.length - 1].createdAt : null,
+      bono: {
+        sealed,
+        freeNext: quoteFare({ distance: 0, sealed }).free,
+      },
     };
   }
 
@@ -115,8 +123,72 @@ export class TaxiService {
     const stop = await this.findStop(stopId);
 
     // Priced from where the player actually is, read from the game server — not from a
-    // position the browser reports. This is also the online check: an offline player has no
-    // position, and the mod would refuse the teleport anyway.
+    // position the browser reports, and never from a quote the browser holds. This is also
+    // the online check.
+    const origin = await this.requireOnline(uuid);
+
+    const distance = distanceBetween(origin, stop);
+    const sealed = await this.tripsRepository.bonoSealed(uuid);
+    const fare = quoteFare({ distance, sealed });
+    await this.assertCanAfford(uuid, fare.total);
+
+    // Travel first, charge second. A free trip only skips the ledger call.
+    const outcome = await this.wingull.teleportPlayer(stopId, uuid);
+    const confirmedByPosition = outcome.ok
+      ? false
+      : await this.resolveOrThrow(outcome, uuid, stop);
+
+    const transactionId =
+      fare.total > 0 ? await this.charge(uuid, stop, fare.total) : null;
+    const kind = fare.free ? 'free' : 'paid';
+
+    const tripId = await this.recordTrip(uuid, stop, fare, kind, transactionId);
+
+    return {
+      stopId,
+      price: fare.total,
+      distance,
+      confirmedByPosition,
+      tripId,
+      charged: fare.total,
+      fullFare: fare.base,
+      discount: fare.discount,
+      kind,
+      transactionId,
+    };
+  }
+
+  // The player has already arrived and the money (if any) already moved, so a failure to write
+  // the trip row must not turn into a refusal: it is logged with everything needed to rebuild
+  // the row by hand. The cost is that the Bonotaxi may lag one trip.
+  private async recordTrip(
+    uuid: string,
+    stop: TaxiStop,
+    fare: ReturnType<typeof quoteFare>,
+    kind: 'paid' | 'free',
+    transactionId: number | null,
+  ): Promise<number | null> {
+    try {
+      return await this.tripsRepository.insert({
+        uuid,
+        stopId: stop.id,
+        distance: Math.round(fare.distance),
+        fullFare: fare.base,
+        charged: fare.total,
+        kind,
+        transactionId,
+      });
+    } catch (error: any) {
+      this.logger.error(
+        `Taxi: unrecorded trip: ${uuid} travelled to '${stop.id}' (charged ${fare.total}, ` +
+          `kind ${kind}, transactionId ${transactionId ?? 'none'}) but the trip row could not ` +
+          `be written (${error.message}).`,
+      );
+      return null;
+    }
+  }
+
+  private async requireOnline(uuid: string) {
     const origin = await this.wingull.getPlayerPosition(uuid);
     if (!origin?.online) {
       throw new UnprocessableEntityException(
@@ -126,31 +198,14 @@ export class TaxiService {
         ),
       );
     }
-
-    const distance = distanceBetween(origin, stop);
-    const price = priceFor(distance);
-    await this.assertCanAfford(uuid, price);
-
-    const outcome = await this.wingull.teleportPlayer(stopId, uuid);
-    const confirmedByPosition = outcome.ok
-      ? false
-      : await this.resolveOrThrow(outcome, uuid, stop);
-
-    return {
-      stopId,
-      price,
-      distance,
-      confirmedByPosition,
-      transactionId: await this.charge(uuid, stop, price),
-    };
+    return origin;
   }
 
   /**
    * Moves a player because an admin said so. **Not a trip.**
    *
-   * No fare, so no ledger row — which is the point: `tripsFromTransactions` reconstructs the
-   * travel history from transfers into the taxi account, and an admin moving somebody is not
-   * something that belongs in their passport. It deliberately does not reuse `takeTrip`; a
+   * No fare, so no ledger row — which is the point: the trip history is `rotom_taxi_trips` and an admin
+   * moving somebody is not something that belongs in their passport. It deliberately does not reuse `takeTrip`; a
    * zero-value trip would be a lie in the ledger.
    *
    * Being moved with no explanation is alarming, so the player is told in the same flow.

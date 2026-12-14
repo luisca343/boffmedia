@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { TaxiBono } from './TaxiBono';
 import type { TaxiTripView } from './TaxiTripView';
 export type MyTaxiTrips = {
     /**
@@ -12,5 +13,6 @@ export type MyTaxiTrips = {
      * When the oldest trip was taken; null when there are none
      */
     since: string | null;
+    bono: TaxiBono;
 };
 

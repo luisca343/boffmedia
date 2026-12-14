@@ -116,6 +116,7 @@ import { kartRacePlayers } from '@/_db/schema/SmartRotomKarts';
 import { mineGameRewards, mineGames } from '@/_db/schema/SmartRotomMine';
 import { pasaporteProfiles } from '@/_db/schema/SmartRotomPasaporte';
 import { rotomPcMarks, rotomPcPrefs } from '@/_db/schema/SmartRotomPc';
+import { rotomTaxiTrips } from '@/_db/schema/SmartRotomTaxi';
 import { pokedexRegistry } from '@/_db/schema/SmartRotomPokedex';
 import {
   rookerBlocks,
@@ -756,6 +757,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: rotomPcPrefs,
     ownedBy: [{ column: rotomPcPrefs.uuid, key: 'mcUuid' }],
     meaning: 'Box names, wallpapers, saved views and settings of your PC.',
+  },
+  {
+    table: 'rotom_taxi_trips',
+    section: 'minecraft',
+    drizzle: rotomTaxiTrips,
+    ownedBy: [{ column: rotomTaxiTrips.uuid, key: 'mcUuid' }],
+    meaning: 'Every Taxi trip you took, with its fare and your Bonotaxi card.',
   },
   {
     table: 'rotom_mine_games',

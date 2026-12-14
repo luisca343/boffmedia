@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest"
 import type { EnrichedStop, TaxiConfig } from "../_types"
 import { rejectionReason, ticketModel, type Msg, type TicketCtx } from "./ticket"
 
-const cfg: TaxiConfig = { minimumFare: 100, pricePerBlock: 0.5, serviceAccountId: 9, tripConceptPrefix: "Taxi a " }
+const cfg: TaxiConfig = {
+  minimumFare: 100,
+  pricePerBlock: 0.5,
+  serviceAccountId: 9,
+  tripConceptPrefix: "Taxi a ",
+  bonotaxiEvery: 10,
+  bonotaxiCap: 1500,
+}
 const fmt = (n: number) => String(n)
 
 const bid: EnrichedStop = {
@@ -23,6 +30,8 @@ const bid: EnrichedStop = {
 const base: TicketCtx = {
   stop: bid,
   cfg,
+  quote: null,
+  bono: null,
   balance: 2000,
   inGame: true,
   origin: { x: 0, z: 0 },
@@ -120,7 +129,7 @@ describe("ticketModel", () => {
   })
 
   it("receipt: says what was CHARGED and the balance read back", () => {
-    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 48213, at: 1, balanceAfter: 1559 } })
+    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 48213, tripId: 12, kind: "paid", sealedBox: 4, at: 1, balanceAfter: 1559 } })
     expect(t.state).toBe("receipt")
     expect(t.seal).toEqual({ key: "ticket.sealPaid" })
     expect(t.meter.total).toBe("441 ¥")
@@ -133,7 +142,7 @@ describe("ticketModel", () => {
   })
 
   it("receipt without a readable balance omits the new-balance line", () => {
-    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, at: 1, balanceAfter: null } })
+    const t = model({ phase: "receipt", receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 1, kind: "paid", sealedBox: null, at: 1, balanceAfter: null } })
     expect(t.lines).toHaveLength(3)
     expect(key(t.announce)).toBe("announce.arrived")
   })
@@ -163,5 +172,85 @@ describe("ticketModel", () => {
       expect(Object.values(t.flags).filter(Boolean)).toHaveLength(1)
       expect(t.flags[t.state]).toBe(true)
     }
+  })
+
+  describe("Bonotaxi", () => {
+    const quote = (over: Record<string, unknown> = {}) => ({
+      distance: 677,
+      base: 439,
+      distanceFare: 339,
+      discount: 0,
+      total: 439,
+      free: false,
+      sealed: 3,
+      ...over,
+    })
+
+    it("the server's quote replaces the estimate and the ticket says which box this trip stamps", () => {
+      const t = model({ quote: quote({ distance: 700, base: 450, distanceFare: 350, total: 450 }) })
+      expect(t.lines.map((l) => l.value)).toEqual(["100 ¥", "350 ¥"])
+      expect(t.meter.total).toBe("450 ¥")
+      expect(key(t.pay?.label)).toBe("ticket.pay.go")
+      expect(t.bono).toEqual({ key: "ticket.bono.seals", values: { n: 4 } })
+    })
+
+    it("without a quote the estimate is shown and no box is promised", () => {
+      const t = model({ quote: null })
+      expect(t.meter.total).toBe("439 ¥")
+      expect(t.bono).toBeNull()
+    })
+
+    it("a free trip under the cap: discount line, zero total, «Viajar gratis»", () => {
+      const t = model({ quote: quote({ discount: 439, total: 0, free: true, sealed: 9 }) })
+      expect(t.lines.at(-1)).toEqual({ label: { key: "ticket.lines.bonotaxi" }, value: "−439 ¥", tone: "neg" })
+      expect(t.meter.total).toBe("0 ¥")
+      expect(key(t.pay?.label)).toBe("ticket.pay.free")
+      expect(t.bono).toEqual({ key: "ticket.bono.covers", values: { cap: "1500 ¥" } })
+      expect(t.saldo?.after).toBe("2000 ¥")
+    })
+
+    it("a free trip over the cap still charges the remainder", () => {
+      const t = model({ quote: quote({ base: 1600, distanceFare: 1500, discount: 1500, total: 100, free: true, sealed: 9 }) })
+      expect(t.meter.total).toBe("100 ¥")
+      expect(key(t.pay?.label)).toBe("ticket.pay.go")
+    })
+
+    it("armed and free: confirm says Gratis", () => {
+      const t = model({ armed: true, quote: quote({ discount: 439, total: 0, free: true, sealed: 9 }) })
+      expect(key(t.pay?.label)).toBe("ticket.pay.confirmFree")
+    })
+
+    it("an insufficient balance hides the Bonotaxi line", () => {
+      const t = model({ balance: 300, quote: quote() })
+      expect(t.state).toBe("insufficient")
+      expect(t.bono).toBeNull()
+    })
+
+    it("the empty ticket shows the punch card and how many trips are missing", () => {
+      const t = model({ stop: null, bono: { sealed: 4, freeNext: false } })
+      expect(t.punch).toBe(4)
+      expect(t.bono).toEqual({ key: "ticket.bono.missing", values: { n: 5 } })
+      expect(model({ stop: null, bono: { sealed: 9, freeNext: true } }).bono).toEqual({ key: "ticket.bono.freeNext" })
+      expect(model({ stop: null, bono: null }).punch).toBeNull()
+    })
+
+    it("a free receipt stamps Free, uses the trip number and says the card starts again", () => {
+      const t = model({
+        phase: "receipt",
+        receipt: { stopId: bid.id, charged: 0, distance: 681, transactionId: null, tripId: 77, kind: "free", sealedBox: null, at: 1, balanceAfter: 2000 },
+      })
+      expect(t.seal).toEqual({ key: "ticket.sealFree" })
+      expect(t.lines.map((l) => l.value)).toContain("77")
+      expect(t.lines.some((l) => key(l.label) === "ticket.lines.operation")).toBe(false)
+      expect(t.bono).toEqual({ key: "ticket.bono.receiptUsed" })
+    })
+
+    it("a paid receipt says which box was sealed", () => {
+      const t = model({
+        phase: "receipt",
+        receipt: { stopId: bid.id, charged: 441, distance: 681, transactionId: 1, tripId: 3, kind: "paid", sealedBox: 5, at: 1, balanceAfter: null },
+      })
+      expect(t.bono).toEqual({ key: "ticket.bono.receiptSealed", values: { n: 5 } })
+    })
   })
 })

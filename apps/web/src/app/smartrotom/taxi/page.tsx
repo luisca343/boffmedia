@@ -10,7 +10,7 @@ import { MisViajes, type TripsStatus } from "./_components/MisViajes"
 import { StopsRail, type RailStatus } from "./_components/StopsRail"
 import { Ticket } from "./_components/Ticket"
 import { TaxiMap, type MapLayers } from "./_components/map/TaxiMap"
-import { useBalance, useMyTrips, usePlayerPosition, useStops, useTaxiConfig } from "./_hooks/queries"
+import { useBalance, useMyTrips, usePlayerPosition, useQuote, useStops, useTaxiConfig } from "./_hooks/queries"
 import { useEnrichedStops } from "./_hooks/useEnrichedStops"
 import { useFavorites } from "./_hooks/useFavorites"
 import { useSay } from "./_hooks/useSay"
@@ -88,6 +88,7 @@ export default function TaxiPage() {
     [stops, query, effectiveFilter, sort],
   )
   const myTrips = useMemo(() => tripsQuery.data?.trips ?? [], [tripsQuery.data])
+  const bono = tripsQuery.data?.bono ?? null
   const recents = useMemo(() => recentStopIds(myTrips, SHORTCUT_RECENTS), [myTrips])
   const visited = useMemo(() => visitedIds(myTrips), [myTrips])
   const tripsStatus: TripsStatus = tripsQuery.isError
@@ -142,11 +143,19 @@ export default function TaxiPage() {
   }, [travelling, selId, trip, focusSoon])
 
   // ── the ticket ─────────────────────────────────────────────────────────────
+  // The server's own price, asked for only while a payable ticket is open.
+  const quoteQuery = useQuote(
+    selId,
+    origin,
+    Boolean(selected) && !selected?.here && inGame && cfg != null && trip.phase === "idle",
+  )
   const model = useMemo(
     () =>
       ticketModel({
         stop: selected,
         cfg,
+        quote: selected && trip.phase === "idle" ? (quoteQuery.data ?? null) : null,
+        bono,
         balance,
         inGame,
         origin,
@@ -158,7 +167,7 @@ export default function TaxiPage() {
         fmt: formatNum,
         formatAt,
       }),
-    [selected, cfg, balance, inGame, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
+    [selected, cfg, quoteQuery.data, bono, balance, inGame, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
   )
 
   const onAct = (id: "new" | "retry" | "other" | "trips") => {
@@ -188,6 +197,7 @@ export default function TaxiPage() {
       <Header
         lamp={lamp}
         balanceText={balance != null ? formatMoney(balance) : null}
+        bono={bono}
         screen={screen}
         onScreen={setScreen}
         tripsDisabled={travelling}
@@ -199,6 +209,7 @@ export default function TaxiPage() {
           stops={stops}
           regions={regionsQuery.data ?? []}
           cfg={cfg}
+          bono={bono}
           locale={locale}
           formatNumber={formatNum}
           formatMoney={formatMoney}

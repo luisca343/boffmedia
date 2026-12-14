@@ -92,6 +92,16 @@ export function absoluteDate(ts: number, locale: string): string {
   return `${date} · ${time}`
 }
 
+/** A trip the Bonotaxi covered in full: it reads «Gratis», not «0 ¥». */
+export function isFreeRide(trip: Pick<TaxiTripView, "kind" | "charged">): boolean {
+  return trip.kind === "free" && trip.charged === 0
+}
+
+/** What the Bonotaxi took off a trip (only a `free` trip has one); 0 for every other kind. */
+export function bonotaxiDiscount(trip: Pick<TaxiTripView, "kind" | "fullFare" | "charged">): number {
+  return trip.kind === "free" ? Math.max(0, trip.fullFare - trip.charged) : 0
+}
+
 /** The last `n` distinct destinations, newest first. `trips` is already newest-first. */
 export function recentStopIds(trips: Pick<TaxiTripView, "stopId">[], n: number): string[] {
   const seen: string[] = []

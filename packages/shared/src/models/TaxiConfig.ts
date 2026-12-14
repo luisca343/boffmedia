@@ -10,5 +10,13 @@ export type TaxiConfig = {
      */
     serviceAccountId: number;
     tripConceptPrefix: string;
+    /**
+     * Bonotaxi: every Nth trip is free (nine boxes, then the free one). 0 disables it.
+     */
+    bonotaxiEvery: number;
+    /**
+     * The most the Bonotaxi takes off one free trip
+     */
+    bonotaxiCap: number;
 };
 

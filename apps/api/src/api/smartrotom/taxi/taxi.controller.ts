@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
   UnauthorizedException,
   UseGuards,
@@ -27,8 +28,13 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
-import { AdminTeleportDto, TakeTripDto } from './dto/taxi.dto';
-import { MyTaxiTrips, TaxiConfig, TripResult } from './entities/taxi.entity';
+import { AdminTeleportDto, QuoteQueryDto, TakeTripDto } from './dto/taxi.dto';
+import {
+  MyTaxiTrips,
+  TaxiConfig,
+  TaxiQuote,
+  TripResult,
+} from './entities/taxi.entity';
 
 @ApiTags('SmartRotom | Taxi')
 @Controller('smartrotom/taxi')
@@ -51,14 +57,39 @@ export class TaxiController {
     return this.taxiService.getConfig();
   }
 
+  @Get('quote')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'What a trip to a stop would cost the caller right now',
+    description:
+      "Priced by the same function the trip is charged with, from the caller's live position " +
+      "and their own Bonotaxi count. There is no uuid parameter: only the session's own quote " +
+      'can be requested. Informational: taking the trip prices again.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: TaxiQuote })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'The stop no longer exists.',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description: 'The player is not online.',
+  })
+  async quote(
+    @CurrentMcUuid() uuid: string,
+    @Query() query: QuoteQueryDto,
+  ): Promise<TaxiQuote> {
+    return this.taxiService.quote(uuid, query.stopId);
+  }
+
   @Get('trips/me')
   @ApiBearerAuth()
   @ApiOperation({
     summary: "The caller's whole taxi history",
     description:
-      'Every trip the signed-in player paid for, newest first and uncapped, read off their own ' +
-      "StarBank accounts. There is no uuid parameter: only the session's own history can be " +
-      'requested.',
+      'Every trip of the signed-in player (paid, free and legacy), newest first and uncapped, ' +
+      "plus their Bonotaxi card. There is no uuid parameter: only the session's own history " +
+      'can be requested.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: MyTaxiTrips })
   @ApiResponse({

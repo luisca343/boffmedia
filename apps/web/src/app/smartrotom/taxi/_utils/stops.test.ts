@@ -4,7 +4,14 @@ import type { TaxiConfig } from "../_types"
 import { bearing, compassKey, placeName } from "./geo"
 import { FILTER_ALL, FILTER_REACH, enrichStops, filterStops, regionCounts, stopCodes, stopName } from "./stops"
 
-const cfg: TaxiConfig = { minimumFare: 100, pricePerBlock: 0.5, serviceAccountId: 9, tripConceptPrefix: "Taxi a " }
+const cfg: TaxiConfig = {
+  minimumFare: 100,
+  pricePerBlock: 0.5,
+  serviceAccountId: 9,
+  tripConceptPrefix: "Taxi a ",
+  bonotaxiEvery: 10,
+  bonotaxiCap: 1500,
+}
 const stop = (id: string, x: number, z: number) => ({ id, x, z }) as TaxiStop
 
 const WORLD = [

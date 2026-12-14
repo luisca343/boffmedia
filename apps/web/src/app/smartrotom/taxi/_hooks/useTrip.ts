@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
+import type { MyTaxiTrips } from "@boffmedia/shared"
 import { apiErrorCodeFrom } from "@/services/http/core"
 import { ARM_IDLE, ARM_WINDOW_MS, armReducer, type ArmAction, type ArmState } from "../_utils/arm"
 import type { Receipt } from "../_utils/ticket"
@@ -66,13 +67,21 @@ export function useTrip(uuid?: string) {
         const res = await take.mutateAsync({ stopId })
         // Read the balance back before showing it: the receipt must say what the server
         // has, not what the page thinks it has.
-        await qc.refetchQueries({ queryKey: taxiKeys.balance(uuid) })
+        await Promise.all([
+          qc.refetchQueries({ queryKey: taxiKeys.balance(uuid) }),
+          qc.refetchQueries({ queryKey: [...taxiKeys.trips, uuid] }),
+        ])
         if (!alive.current) return
+        // A paid trip sealed the box the card now ends on; a free one starts the card again.
+        const sealedNow = qc.getQueryData<MyTaxiTrips>([...taxiKeys.trips, uuid])?.bono.sealed ?? null
         setReceipt({
           stopId,
-          charged: res.price,
+          charged: res.charged,
           distance: res.distance,
           transactionId: res.transactionId,
+          tripId: res.tripId,
+          kind: res.kind === "free" ? "free" : "paid",
+          sealedBox: res.kind === "free" ? null : sealedNow,
           at: Date.now(),
           balanceAfter: qc.getQueryData<number>(taxiKeys.balance(uuid)) ?? null,
         })

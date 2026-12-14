@@ -4,7 +4,7 @@
 /* eslint-disable */
 export type TaxiTripView = {
     /**
-     * The trip id: the ledger transaction that paid for it
+     * The trip id (rotom_taxi_trips)
      */
     id: number;
     /**
@@ -16,16 +16,34 @@ export type TaxiTripView = {
      */
     charged: number;
     /**
-     * Blocks travelled, recovered from the fare (the ledger keeps no distance), so it is rounded to a whole block
+     * The full fare before the Bonotaxi discount
+     */
+    fullFare: number;
+    /**
+     * paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)
+     */
+    kind: TaxiTripView.kind;
+    /**
+     * Blocks travelled, rounded to a whole block (legacy rows recover it from the fare)
      */
     distance: number;
     /**
-     * Ledger transaction id
+     * Ledger transaction id; null when nothing was charged
      */
-    transactionId: number;
+    transactionId: number | null;
     /**
      * When the fare was charged
      */
     createdAt: string;
 };
+export namespace TaxiTripView {
+    /**
+     * paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)
+     */
+    export enum kind {
+        PAID = 'paid',
+        FREE = 'free',
+        LEGACY = 'legacy',
+    }
+}
 

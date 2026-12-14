@@ -127,7 +127,9 @@
         "charged": "Tarifa cobrada",
         "distance": "Distancia",
         "operation": "Operación n.º",
-        "newBalance": "Saldo nuevo"
+        "newBalance": "Saldo nuevo",
+        "bonotaxi": "Bonotaxi · viaje gratis",
+        "tripNo": "Viaje n.º"
       },
       "meter": {
         "total": "Total",
@@ -140,7 +142,9 @@
         "here": "Ya estás aquí",
         "insufficient": "Saldo insuficiente",
         "outside": "Entra a Teras para viajar",
-        "locating": "Esperando tu posición"
+        "locating": "Esperando tu posición",
+        "free": "Viajar gratis",
+        "confirmFree": "Confirmar · Gratis"
       },
       "hintGo": "Solo se cobra si llegas.",
       "hintArmedKeyboard": "Pulsa otra vez para pagar. Sal del botón para cancelar.",
@@ -157,6 +161,15 @@
         "retry": "Reintentar",
         "otherStop": "Otra parada",
         "trips": "Mis viajes"
+      },
+      "sealFree": "Gratis",
+      "bono": {
+        "freeNext": "Tu próximo viaje es gratis con Bonotaxi.",
+        "missing": "Bonotaxi: te {n, plural, one {falta # viaje} other {faltan # viajes}} para uno gratis.",
+        "seals": "Este viaje sella la casilla {n} de 9 de tu Bonotaxi.",
+        "covers": "Tu Bonotaxi cubre este viaje (hasta {cap}).",
+        "receiptUsed": "Bonotaxi usado. Tu tarjeta empieza de nuevo.",
+        "receiptSealed": "Bonotaxi: casilla {n} de 9 sellada."
       }
     },
     "announce": {
@@ -238,7 +251,9 @@
         "repeat": "Repetir",
         "repeatAria": "Repetir viaje a {name}",
         "detail": "Operación n.º {op} · {dist} b",
-        "when": "{relative} · {absolute}"
+        "when": "{relative} · {absolute}",
+        "free": "Gratis",
+        "detailTrip": "Viaje n.º {id} · {dist} b"
       },
       "receipt": {
         "kicker": "Recibo",
@@ -247,7 +262,9 @@
         "distance": "Distancia · {dist} b × {price}",
         "charged": "Cobrado",
         "operation": "Operación n.º",
-        "repeat": "Repetir viaje"
+        "repeat": "Repetir viaje",
+        "bonotaxi": "Bonotaxi · viaje gratis",
+        "tripNo": "Viaje n.º"
       },
       "side": "Recibo y paradas visitadas",
       "visited": {
@@ -269,6 +286,14 @@
         "title": "No se pudo cargar tu historial",
         "body": "El servidor de Teras no responde. Tu saldo no se ha tocado.",
         "retry": "Reintentar"
+      },
+      "bono": {
+        "aria": "Bonotaxi",
+        "title": "Bonotaxi",
+        "sub": "{n} de 9",
+        "free": "Gratis",
+        "next": "Tu próximo viaje es gratis (hasta {cap}).",
+        "missing": "Te {n, plural, one {falta # viaje} other {faltan # viajes}} de pago para uno gratis (hasta {cap})."
       }
     },
     "dates": {
@@ -276,6 +301,13 @@
       "hours": "hace {n} h",
       "yesterday": "ayer",
       "days": "hace {n, plural, one {# día} other {# días}}"
+    },
+    "bono": {
+      "chipLabel": "Bono",
+      "chipFree": "GRATIS",
+      "chipAria": "Bonotaxi: {n} de 9 casillas. Abrir Mis viajes",
+      "chipAriaFree": "Bonotaxi: tu próximo viaje es gratis. Abrir Mis viajes",
+      "free": "Gratis"
     }
   }
 }

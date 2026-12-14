@@ -46,3 +46,13 @@ export class AdminTeleportDto extends BaseDto {
   @MaxLength(255)
   reason?: string;
 }
+
+export class QuoteQueryDto {
+  @ApiProperty({
+    example: 'carretera',
+    description: 'Taxi stop to price a trip to',
+  })
+  @IsString()
+  @MaxLength(64)
+  stopId: string;
+}

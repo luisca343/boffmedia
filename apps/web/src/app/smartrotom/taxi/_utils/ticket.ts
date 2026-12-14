@@ -1,3 +1,4 @@
+import type { TaxiQuote } from "@boffmedia/shared"
 import type { EnrichedStop, Position, TaxiConfig } from "../_types"
 import { fareLines } from "./fare"
 
@@ -33,15 +34,34 @@ export interface Receipt {
   stopId: string
   charged: number
   distance: number
-  transactionId: number
+  /** The ledger operation; null when nothing was charged (a free Bonotaxi trip). */
+  transactionId: number | null
+  /** The trip row id, shown as «Viaje n.º» when there is no operation. */
+  tripId: number | null
+  /** `free` when the Bonotaxi covered the trip. */
+  kind: "paid" | "free"
+  /** The box this trip sealed (1 to 9), read back from the server; null for a free trip or when unread. */
+  sealedBox: number | null
   at: number
   /** The balance read back after the trip, or null when there is no account to read. */
   balanceAfter: number | null
 }
 
+/** The player's Bonotaxi card, from `GET /taxi/trips/me`. */
+export interface BonoState {
+  /** Boxes sealed, 0 to 9. */
+  sealed: number
+  /** The next trip is the free one. */
+  freeNext: boolean
+}
+
 export interface TicketCtx {
   stop: EnrichedStop | null
   cfg: TaxiConfig | null
+  /** The server's price for this stop from the live position; null until it arrives (or if it fails). */
+  quote: TaxiQuote | null
+  /** The Bonotaxi card; null when it could not be read. */
+  bono: BonoState | null
   balance: number | null
   /** Running inside the Minecraft browser (MCEF). */
   inGame: boolean
@@ -77,6 +97,10 @@ export interface TicketModel {
   sub: Text | null
   /** Label of the «Desglose» toggle shown on the 720–1199 px strip. */
   more: Msg | null
+  /** The Bonotaxi punch card: boxes sealed (0 to 9). Shown on the empty ticket only. */
+  punch: number | null
+  /** The one-line Bonotaxi note under the lines. */
+  bono: Msg | null
   /** The stop whose star is shown (favourite toggle). */
   starFor: string | null
   showClose: boolean
@@ -97,6 +121,9 @@ export interface TicketModel {
 export const STARBANK_HREF = "/smartrotom/starbank"
 
 const m = (key: string, values?: Msg["values"]): Msg => ({ key, values })
+
+/** Boxes on the Bonotaxi card before the free one. */
+export const BONO_BOXES = 9
 
 export type RejectionReason =
   | "playerOffline"
@@ -143,6 +170,8 @@ function blank(state: TicketState, ctx: TicketCtx): TicketModel {
     title: "",
     sub: null,
     more: null,
+    punch: null,
+    bono: null,
     starFor: null,
     showClose: false,
     seal: null,
@@ -198,12 +227,17 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     t.title = m("ticket.titleArrived", { stop: stop.name })
     t.sub = ctx.formatAt(r.at)
     t.more = m("ticket.moreReceipt")
-    t.seal = m("ticket.sealPaid")
+    t.seal = m(r.kind === "free" ? "ticket.sealFree" : "ticket.sealPaid")
     t.lines = [
       { label: m("ticket.lines.charged"), value: yen(fmt, r.charged), tone: "strong" },
       { label: m("ticket.lines.distance"), value: m("ticket.blocks", { n: fmt(r.distance) }) },
-      { label: m("ticket.lines.operation"), value: String(r.transactionId) },
+      // A free trip has no ledger operation: its own trip number stands in for it.
+      r.transactionId != null
+        ? { label: m("ticket.lines.operation"), value: String(r.transactionId) }
+        : { label: m("ticket.lines.tripNo"), value: r.tripId != null ? String(r.tripId) : "—" },
     ]
+    if (r.kind === "free") t.bono = m("ticket.bono.receiptUsed")
+    else if (r.sealedBox != null) t.bono = m("ticket.bono.receiptSealed", { n: r.sealedBox })
     if (r.balanceAfter != null) t.lines.push({ label: m("ticket.lines.newBalance"), value: yen(fmt, r.balanceAfter), tone: "strong" })
     t.meter = { tone: "idle", label: m("ticket.meter.charged"), total: yen(fmt, r.charged) }
     t.acts = [
@@ -236,6 +270,10 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
         { label: m("ticket.lines.flag"), value: yen(fmt, cfg.minimumFare) },
         { label: m("ticket.lines.perBlock"), value: yen(fmt, cfg.pricePerBlock) },
       ]
+    }
+    if (ctx.bono) {
+      t.punch = ctx.bono.sealed
+      t.bono = ctx.bono.freeNext ? m("ticket.bono.freeNext") : m("ticket.bono.missing", { n: BONO_BOXES - ctx.bono.sealed })
     }
     return t
   }
@@ -281,7 +319,13 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     return t
   }
 
-  const f = fareLines(stop.dist, cfg)
+  // The server's own price once it has answered; until then (or if it never does) the estimate
+  // from the /config numbers. The charge is the server's either way: this is only what is shown.
+  const q = ctx.quote
+  const est = fareLines(stop.dist, cfg)
+  const f = q
+    ? { base: q.base - q.distanceFare, distanceFare: q.distanceFare, dist: q.distance, total: q.total, discount: q.discount }
+    : { ...est, discount: 0 }
   const t = withStop(blank("payable", ctx))
   t.kicker = m("ticket.kickerTicketTo")
   t.sub = stop.region
@@ -305,6 +349,10 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     { label: m("ticket.lines.flag"), value: yen(fmt, f.base) },
     { label: m("ticket.lines.distanceFare", { dist: fmt(f.dist), price: yen(fmt, cfg.pricePerBlock) }), value: yen(fmt, f.distanceFare) },
   ]
+  if (f.discount > 0) t.lines.push({ label: m("ticket.lines.bonotaxi"), value: `−${yen(fmt, f.discount)}`, tone: "neg" })
+  // Said only when the server has priced it: «sella la casilla K» needs its count, not a guess.
+  const cap = cfg.bonotaxiCap
+  if (q) t.bono = q.free ? m("ticket.bono.covers", { cap: yen(fmt, cap) }) : m("ticket.bono.seals", { n: q.sealed + 1 })
   const short = ctx.balance != null && f.total > ctx.balance
   if (ctx.balance != null) {
     t.saldo = { before: yen(fmt, ctx.balance), after: short ? m("ticket.saldoShort") : yen(fmt, ctx.balance - f.total) }
@@ -314,6 +362,7 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     t.state = "insufficient"
     t.flags = { ...ALL_FALSE, insufficient: true }
     t.pay = { label: m("ticket.pay.insufficient"), disabled: true, armed: false, viaKeyboard: false, hint: null }
+    t.bono = null
     t.aviso = {
       tone: "bad",
       title: m("ticket.avisoShort", { missing: yen(fmt, f.total - ctx.balance) }),
@@ -327,7 +376,7 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     t.state = "armed"
     t.flags = { ...ALL_FALSE, armed: true }
     t.pay = {
-      label: m("ticket.pay.confirm", { total: yen(fmt, f.total) }),
+      label: f.total === 0 ? m("ticket.pay.confirmFree") : m("ticket.pay.confirm", { total: yen(fmt, f.total) }),
       disabled: false,
       armed: true,
       viaKeyboard: ctx.armViaKeyboard,
@@ -340,7 +389,13 @@ export function ticketModel(ctx: TicketCtx): TicketModel {
     return t
   }
 
-  t.pay = { label: m("ticket.pay.go", { total: yen(fmt, f.total) }), disabled: false, armed: false, viaKeyboard: false, hint: m("ticket.hintGo") }
+  t.pay = {
+    label: f.total === 0 ? m("ticket.pay.free") : m("ticket.pay.go", { total: yen(fmt, f.total) }),
+    disabled: false,
+    armed: false,
+    viaKeyboard: false,
+    hint: m("ticket.hintGo"),
+  }
   return t
 }
 

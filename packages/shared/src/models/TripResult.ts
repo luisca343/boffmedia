@@ -16,12 +16,42 @@ export type TripResult = {
      */
     distance: number;
     /**
-     * Ledger transaction id of the fare
+     * The trip row id (rotom_taxi_trips); null only when the row could not be written after an arrival (logged as an unrecorded trip)
      */
-    transactionId: number;
+    tripId: number | null;
+    /**
+     * What was charged. Same as price; 0 on a free Bonotaxi trip
+     */
+    charged: number;
+    /**
+     * The full fare before the Bonotaxi discount
+     */
+    fullFare: number;
+    /**
+     * What the Bonotaxi took off the full fare
+     */
+    discount: number;
+    /**
+     * paid, or free when the Bonotaxi covered the whole trip
+     */
+    kind: TripResult.kind;
+    /**
+     * Ledger transaction id of the fare; null when nothing was charged (a free trip)
+     */
+    transactionId: number | null;
     /**
      * True when the mod never confirmed the teleport and the trip was settled by reading the player's position back. Included so support can tell those apart in a report.
      */
     confirmedByPosition: boolean;
 };
+export namespace TripResult {
+    /**
+     * paid, or free when the Bonotaxi covered the whole trip
+     */
+    export enum kind {
+        PAID = 'paid',
+        FREE = 'free',
+        LEGACY = 'legacy',
+    }
+}
 

@@ -1,18 +1,22 @@
 /**
  * What a trip costs. **The server decides this, not the browser.**
  *
- * Until this existed the page computed the price and told StarBank what to charge, so a crafted
- * request rode anywhere for whatever it liked. The web keeps the same formula for the estimate
- * it shows before you board; what is charged is always recomputed here from the player's real
- * position and the real stop.
- *
- * Changing these constants changes what players are charged — keep
- * `apps/web/src/app/smartrotom/taxi/_utils/constants.ts` in step, or the quoted price and the
- * charged price drift apart. `GET /smartrotom/taxi/config` serves these so the web can stop
- * hardcoding them.
+ * A crafted request must never ride anywhere for whatever it likes, so what is charged is
+ * always recomputed here from the player's real position and the real stop. The web keeps NO
+ * copy of these numbers: it reads them from `GET /smartrotom/taxi/config` for its list
+ * estimates and from `GET /smartrotom/taxi/quote` (which runs `quoteFare` below) for the
+ * ticket. Changing a constant changes what players are charged.
  */
 export const MINIMUM_FARE = 100;
 export const PRICE_PER_BLOCK = 0.5;
+
+/**
+ * Bonotaxi: the 10th trip is free, up to the cap. Nine paid trips seal nine boxes, the next
+ * one is covered. 0 disables the card. The Taxi company absorbs the discount: no ledger
+ * movement, the discount is simply not charged.
+ */
+export const BONOTAXI_EVERY = 10;
+export const BONOTAXI_CAP = 1500;
 
 /** The concept every fare is written to the ledger with. A trip IS its transfer. */
 export const TRIP_CONCEPT_PREFIX = 'Taxi a ';
@@ -20,6 +24,44 @@ export const TRIP_CONCEPT_PREFIX = 'Taxi a ';
 /** A flat boarding fare plus distance. */
 export function priceFor(distanceInBlocks: number): number {
   return Math.ceil(MINIMUM_FARE + distanceInBlocks * PRICE_PER_BLOCK);
+}
+
+export interface FareQuote {
+  distance: number;
+  /** Full fare before the Bonotaxi: boarding plus distance. */
+  base: number;
+  /** The distance part of `base` (base minus the boarding fare). */
+  distanceFare: number;
+  /** What the Bonotaxi takes off; 0 unless this trip is the free one. */
+  discount: number;
+  /** What the player is charged. */
+  total: number;
+  /** True when the Bonotaxi covers this trip. */
+  free: boolean;
+  /** Boxes sealed on the card before this trip, 0 to 9. */
+  sealed: number;
+}
+
+/**
+ * THE price of one trip, used by both `GET /quote` and `takeTrip` so the ticket and the charge
+ * can never be computed two ways. `sealed` is the number of boxes already sealed.
+ */
+export function quoteFare(input: {
+  distance: number;
+  sealed: number;
+}): FareQuote {
+  const base = priceFor(input.distance);
+  const free = BONOTAXI_EVERY > 0 && input.sealed >= BONOTAXI_EVERY - 1;
+  const discount = free ? Math.min(base, BONOTAXI_CAP) : 0;
+  return {
+    distance: input.distance,
+    base,
+    distanceFare: base - MINIMUM_FARE,
+    discount,
+    total: base - discount,
+    free,
+    sealed: input.sealed,
+  };
 }
 
 /** Horizontal distance only: the fare is priced on the map, and Y is not on the map. */

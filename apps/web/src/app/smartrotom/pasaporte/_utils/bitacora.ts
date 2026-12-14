@@ -1,6 +1,5 @@
 import type { useTranslations } from "next-intl"
-import type { StarBankTransaction, UserAchievement } from "@boffmedia/shared"
-import { tripsFromTransactions } from "@/app/smartrotom/taxi/_utils/trips"
+import type { TaxiTripView, UserAchievement } from "@boffmedia/shared"
 import type { TravelStamp } from "../_types"
 
 export type { TravelStamp } from "../_types"
@@ -69,18 +68,17 @@ function iso(value: string | null | undefined): string | null {
 /**
  * The Bitácora, recovered from what the trainer actually did, OLDEST FIRST.
  *
- * `transactions` is optional: with no ledger (a failed read, or a visitor) the stamps are the
+ * `trips` is optional: with no trips (a failed read, or a visitor) the stamps are the
  * achievements alone.
  *
  * Two real sources, and nothing else: a completed achievement (they stood in that gym) and
- * a paid taxi fare (they travelled to that stop). The trips come from
- * `tripsFromTransactions` in the Taxi's own utils rather than a copy — it is the same
- * StarBank ledger and the same truth, and it already knows that direction must be read off
- * `to`, never off `isPayer` (which the API declares but never populates).
+ * a taxi trip (they travelled to that stop). The trips are the Taxi's own history
+ * (`GET /taxi/trips/me`), free and legacy ones included — a free ride leaves no ledger row,
+ * so the ledger could not stamp it.
  */
 export function stampsFromHistory(
   achievements: UserAchievement[] = [],
-  transactions: StarBankTransaction[] | null = [],
+  trips: TaxiTripView[] | null = [],
   t: ReturnType<typeof useTranslations>,
 ): TravelStamp[] {
   const stamps: TravelStamp[] = []
@@ -110,15 +108,17 @@ export function stampsFromHistory(
   // A passport stamps an ENTRY, not every commute: the same stop reached fifty times is
   // one stamp, dated the first time the trainer arrived.
   const arrivals = new Map<string, { ts: number; fare: number }>()
-  for (const trip of tripsFromTransactions(transactions ?? [])) {
+  for (const trip of trips ?? []) {
+    const ts = new Date(trip.createdAt).getTime()
     const first = arrivals.get(trip.stopId)
-    if (first === undefined || trip.ts < first.ts) arrivals.set(trip.stopId, { ts: trip.ts, fare: trip.price })
+    // The slip prints what the first arrival cost: what was charged, 0 for a free ride.
+    if (first === undefined || ts < first.ts) arrivals.set(trip.stopId, { ts, fare: trip.charged })
   }
 
   for (const [stopId, { ts, fare }] of arrivals) {
-    // `tripsFromTransactions` falls back to ts 0 for a row it cannot date; stamping that
-    // would ink a 1970 entry onto the page.
-    if (ts <= 0) continue
+    // A trip with no usable date has nothing to ink: stamping NaN or 0 would put a 1970 entry
+    // onto the page.
+    if (!Number.isFinite(ts) || ts <= 0) continue
     const date = new Date(ts).toISOString()
     const id = `viaje:${stopId}`
     stamps.push({

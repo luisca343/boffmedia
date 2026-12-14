@@ -11,6 +11,7 @@ function build() {
   const taxiService = {
     takeTrip: jest.fn().mockResolvedValue({ ok: true }),
     listMyTrips: jest.fn().mockResolvedValue({ trips: [], since: null }),
+    quote: jest.fn().mockResolvedValue({}),
   };
   const controller = new TaxiController(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
@@ -62,5 +63,13 @@ describe('TaxiController.listMyTrips — only your own history', () => {
   it('takes no query or body parameter, so another player cannot be requested', () => {
     // The route handler's only argument is the decorated session uuid.
     expect(TaxiController.prototype.listMyTrips.length).toBe(1);
+  });
+});
+
+describe('TaxiController.quote — only your own price', () => {
+  it('passes the session uuid and the stop, never a uuid from the query', async () => {
+    const { controller, taxiService } = build();
+    await controller.quote(PLAYER, { stopId: 'centro', uuid: OTHER } as any);
+    expect(taxiService.quote).toHaveBeenCalledWith(PLAYER, 'centro');
   });
 });

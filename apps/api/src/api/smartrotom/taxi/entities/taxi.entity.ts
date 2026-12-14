@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TAXI_TRIP_KINDS } from '@/_db/schema/SmartRotomTaxi';
 
 export class TripResult {
   @ApiProperty({
@@ -17,10 +18,48 @@ export class TripResult {
   distance: number;
 
   @ApiProperty({
-    example: 1842,
-    description: 'Ledger transaction id of the fare',
+    type: Number,
+    nullable: true,
+    example: 4021,
+    description:
+      'The trip row id (rotom_taxi_trips); null only when the row could not be written after an ' +
+      'arrival (logged as an unrecorded trip)',
   })
-  transactionId: number;
+  tripId: number | null;
+
+  @ApiProperty({
+    example: 254,
+    description: 'What was charged. Same as price; 0 on a free Bonotaxi trip',
+  })
+  charged: number;
+
+  @ApiProperty({
+    example: 254,
+    description: 'The full fare before the Bonotaxi discount',
+  })
+  fullFare: number;
+
+  @ApiProperty({
+    example: 0,
+    description: 'What the Bonotaxi took off the full fare',
+  })
+  discount: number;
+
+  @ApiProperty({
+    enum: TAXI_TRIP_KINDS,
+    example: 'paid',
+    description: 'paid, or free when the Bonotaxi covered the whole trip',
+  })
+  kind: (typeof TAXI_TRIP_KINDS)[number];
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1842,
+    description:
+      'Ledger transaction id of the fare; null when nothing was charged (a free trip)',
+  })
+  transactionId: number | null;
 
   @ApiProperty({
     example: false,
@@ -48,12 +87,57 @@ export class TaxiConfig {
 
   @ApiProperty({ example: 'Taxi a ' })
   tripConceptPrefix: string;
+
+  @ApiProperty({
+    example: 10,
+    description:
+      'Bonotaxi: every Nth trip is free (nine boxes, then the free one). 0 disables it.',
+  })
+  bonotaxiEvery: number;
+
+  @ApiProperty({
+    example: 1500,
+    description: 'The most the Bonotaxi takes off one free trip',
+  })
+  bonotaxiCap: number;
+}
+
+export class TaxiQuote {
+  @ApiProperty({
+    example: 308.4,
+    description: 'Blocks from the player to the stop',
+  })
+  distance: number;
+
+  @ApiProperty({ example: 254, description: 'Full fare before the Bonotaxi' })
+  base: number;
+
+  @ApiProperty({ example: 154, description: 'The distance part of the fare' })
+  distanceFare: number;
+
+  @ApiProperty({ example: 0, description: 'What the Bonotaxi takes off' })
+  discount: number;
+
+  @ApiProperty({ example: 254, description: 'What would be charged right now' })
+  total: number;
+
+  @ApiProperty({
+    example: false,
+    description: 'True when the Bonotaxi covers this trip',
+  })
+  free: boolean;
+
+  @ApiProperty({
+    example: 4,
+    description: 'Boxes sealed on the Bonotaxi before this trip, 0 to 9',
+  })
+  sealed: number;
 }
 
 export class TaxiTripView {
   @ApiProperty({
-    example: 1842,
-    description: 'The trip id: the ledger transaction that paid for it',
+    example: 4021,
+    description: 'The trip id (rotom_taxi_trips)',
   })
   id: number;
 
@@ -64,21 +148,53 @@ export class TaxiTripView {
   charged: number;
 
   @ApiProperty({
+    example: 254,
+    description: 'The full fare before the Bonotaxi discount',
+  })
+  fullFare: number;
+
+  @ApiProperty({
+    enum: TAXI_TRIP_KINDS,
+    example: 'paid',
+    description:
+      'paid, free (covered by the Bonotaxi) or legacy (history from before the Bonotaxi)',
+  })
+  kind: (typeof TAXI_TRIP_KINDS)[number];
+
+  @ApiProperty({
     example: 308,
     description:
-      'Blocks travelled, recovered from the fare (the ledger keeps no distance), so it is ' +
-      'rounded to a whole block',
+      'Blocks travelled, rounded to a whole block (legacy rows recover it from the fare)',
   })
   distance: number;
 
-  @ApiProperty({ example: 1842, description: 'Ledger transaction id' })
-  transactionId: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1842,
+    description: 'Ledger transaction id; null when nothing was charged',
+  })
+  transactionId: number | null;
 
   @ApiProperty({
     example: '2026-12-08T20:15:00.000Z',
     description: 'When the fare was charged',
   })
   createdAt: string;
+}
+
+export class TaxiBono {
+  @ApiProperty({
+    example: 4,
+    description: 'Boxes sealed on the Bonotaxi, 0 to 9',
+  })
+  sealed: number;
+
+  @ApiProperty({
+    example: false,
+    description: 'True when the next trip is the free one',
+  })
+  freeNext: boolean;
 }
 
 export class MyTaxiTrips {
@@ -95,4 +211,7 @@ export class MyTaxiTrips {
     description: 'When the oldest trip was taken; null when there are none',
   })
   since: string | null;
+
+  @ApiProperty({ type: TaxiBono })
+  bono: TaxiBono;
 }

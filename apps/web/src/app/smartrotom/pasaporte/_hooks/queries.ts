@@ -4,10 +4,9 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import { useSession } from "next-auth/react"
 import type {
   PasaporteLogroEntity,
+  MyTaxiTrips,
   PokemonW,
   Replay,
-  StarBankAccount,
-  StarBankTransaction,
   UserAchievement,
 } from "@boffmedia/shared"
 import { PasaporteService } from "@/services/api/smartrotom/pasaporteService"
@@ -15,6 +14,7 @@ import { type MinecraftStats } from "@/services/api/smartrotom/playerService"
 import { ApiError, rotomAuthedGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
 import type { Passport, Season } from "../_types"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
+import { useMyTrips } from "@/app/smartrotom/taxi/_hooks/queries"
 
 /** The SmartRotom uuid every passport route is keyed by. `null` until signed in. */
 export function usePasaporteUuid(): string | null {
@@ -28,7 +28,6 @@ export const pasaporteKeys = {
   achievements: (uuid: string) => ["pasaporte", "achievements", uuid] as const,
   logros: (uuid: string) => ["pasaporte", "logros", uuid] as const,
   season: (uuid: string) => ["pasaporte", "season", uuid] as const,
-  ledger: (uuid: string) => ["pasaporte", "ledger", uuid] as const,
   replay: (uuid: string, replayId: number) => ["pasaporte", "replay", uuid, replayId] as const,
 }
 
@@ -125,48 +124,6 @@ export function useSeason(uuid?: string | null, enabled = true) {
 }
 
 /**
- * The trainer's StarBank ledger — the Bitácora's raw material, since there is no
- * "places visited" table and a taxi trip IS the transfer that paid for it.
- *
- * Read PER ACCOUNT, not through `GET /starbank/transactions/user/:uuid`. That endpoint has
- * two defects verified against the live API: it answers with a *different* user's rows, and
- * it never populates `isPayer` even though the entity declares it. This is the same call the
- * Taxi makes, for the same reasons (`taxi/_hooks/queries.ts`).
- */
-export function useLedger(uuid?: string | null, enabled = true) {
-  return useQuery({
-    queryKey: pasaporteKeys.ledger(uuid ?? ""),
-    queryFn: async () => {
-      const accounts = await rotomAuthedGETOrThrow<StarBankAccount[]>(`/starbank/accounts/${uuid}`)
-      const accountIds = accounts.map((a) => a.id)
-
-      const perAccount = await Promise.all(
-        accountIds.map((id) =>
-          rotomAuthedGETOrThrow<StarBankTransaction[]>(`/starbank/transactions/${id}?limit=100`),
-        ),
-      )
-
-      // A transfer between two of the trainer's own accounts comes back from both, so the
-      // rows are keyed and de-duplicated before being merged into one statement.
-      const seen = new Set<string>()
-      const transactions = perAccount
-        .flat()
-        .filter((tx) => {
-          const key = `${tx.date}|${tx.from}|${tx.to}|${tx.amount}|${tx.reason}`
-          if (seen.has(key)) return false
-          seen.add(key)
-          return true
-        })
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
-      return { accountIds, transactions }
-    },
-    enabled: !!uuid && enabled,
-    staleTime: 15_000,
-  })
-}
-
-/**
  * A battle replay. Disabled until the modal actually opens — a passport lists dozens of
  * battles and none of their replays are worth fetching until one is asked for.
  */
@@ -215,7 +172,8 @@ export interface PassportData {
   achievements: Source<UserAchievement[]>
   logros: Source<PasaporteLogroEntity[]>
   season: Source<Season>
-  ledger: Source<{ accountIds: StarBankAccount["id"][]; transactions: StarBankTransaction[] }>
+  /** The trainer's taxi trips (`GET /taxi/trips/me`): the Bitácora's travel visas. Owner only. */
+  trips: Source<MyTaxiTrips>
 }
 
 /**
@@ -242,7 +200,7 @@ function gated<T>(query: UseQueryResult<T>, profile: UseQueryResult<unknown>): S
 /**
  * Every query of the passport, bundled, with the SAME query keys. The owner keeps the session-refresh
  * retry on the profile. A `visitor` reads someone else's book: the profile has no retry, the team
- * comes from the public route, the StarBank ledger is never read (it is owner-scoped), and every
+ * comes from the public route, the Taxi trips are never read (they are owner-scoped), and every
  * other read waits for the profile to succeed, so an unissued uuid costs one request.
  */
 export function usePassportData(
@@ -256,7 +214,9 @@ export function usePassportData(
   const achievements = useAchievements(uuid, open)
   const logros = useLogros(uuid, open)
   const season = useSeason(uuid, open)
-  const ledger = useLedger(uuid, !visitor)
+  // The Taxi's own trip history (paid, free and legacy), not the StarBank ledger: a free ride
+  // leaves no ledger row. Owner-scoped, so a visitor never asks.
+  const trips = useMyTrips(visitor ? undefined : (uuid ?? undefined))
 
   const read = <T,>(query: UseQueryResult<T>): Source<T> => (visitor ? gated(query, profile) : source(query))
 
@@ -267,6 +227,6 @@ export function usePassportData(
     achievements: read(achievements),
     logros: read(logros),
     season: read(season),
-    ledger: source(ledger, visitor),
+    trips: source(trips, visitor),
   }
 }

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
+import { BONO_BOXES } from "../_utils/ticket"
 import { Icon } from "./Icon"
 
 export type Lamp = "free" | "busy" | "out"
@@ -12,6 +13,8 @@ interface HeaderProps {
   lamp: Lamp
   /** The player's balance, or null when there is no StarBank account to read. */
   balanceText: string | null
+  /** The Bonotaxi chip: boxes sealed (0 to 9), or the free ride waiting. Null while it is unread. */
+  bono: { sealed: number; freeNext: boolean } | null
   /** Which of the two screens is showing. No URL change: they are two views of one page. */
   screen: Screen
   onScreen: (next: Screen) => void
@@ -24,10 +27,11 @@ interface HeaderProps {
  * viajes, the taxi lamp (is there service, and for whom) and the balance, which is also the
  * way into Starbank. The checker band under it is decoration.
  */
-export function Header({ lamp, balanceText, screen, onScreen, tripsDisabled }: HeaderProps) {
+export function Header({ lamp, balanceText, bono, screen, onScreen, tripsDisabled }: HeaderProps) {
   const t = useTranslations("taxi.header")
   const tl = useTranslations("taxi.lamp")
   const tn = useTranslations("taxi.nav")
+  const tb = useTranslations("taxi.bono")
 
   return (
     <>
@@ -64,6 +68,18 @@ export function Header({ lamp, balanceText, screen, onScreen, tripsDisabled }: H
             <b>{tl(`${lamp}.label`)}</b>
             <span className="tx-lamp-sub">{tl(`${lamp}.sub`)}</span>
           </span>
+          {bono ? (
+            <button
+              type="button"
+              className="tx-bono-chip"
+              disabled={tripsDisabled}
+              onClick={() => onScreen("viajes")}
+              aria-label={bono.freeNext ? tb("chipAriaFree") : tb("chipAria", { n: bono.sealed })}
+            >
+              <span className="tx-bono-chip-l">{tb("chipLabel")}</span>
+              <b>{bono.freeNext ? tb("chipFree") : `${bono.sealed}/${BONO_BOXES}`}</b>
+            </button>
+          ) : null}
           <Link
             className="tx-saldo"
             href="/smartrotom/starbank"

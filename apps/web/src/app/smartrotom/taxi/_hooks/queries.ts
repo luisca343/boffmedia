@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { MyTaxiTrips, TaxiStop } from "@boffmedia/shared"
+import type { MyTaxiTrips, TaxiQuote, TaxiStop } from "@boffmedia/shared"
 import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import { getMcUserData } from "@/services/mcef/mcefApi"
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
@@ -13,6 +13,7 @@ export const taxiKeys = {
   config: ["taxi", "config"] as const,
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
   trips: ["taxi", "trips"] as const,
+  quote: ["taxi", "quote"] as const,
 }
 
 /** The player's in-world position only moves while they play, so poll gently. */
@@ -46,6 +47,28 @@ export function useMyTrips(uuid?: string) {
     enabled: Boolean(uuid),
     staleTime: 15_000,
     retry: false,
+  })
+}
+
+/**
+ * What the server would charge for a trip to `stopId` right now, from the position it reads
+ * itself (`GET /taxi/quote`): the ticket's lines and pay label. Fetched only while a payable
+ * ticket is open (`enabled`), never on a timer — the key carries a 16-block bucket of the
+ * player's last reading, so it re-prices when they really move and not on every position poll.
+ * A failed quote is not an error the ticket shows: it falls back to the estimate, and the
+ * charge is the server's regardless.
+ */
+export function useQuote(stopId: string | null, origin: Position | null, enabled: boolean) {
+  const bucket = origin ? `${Math.floor(origin.x / 16)}:${Math.floor(origin.z / 16)}` : null
+  return useQuery({
+    queryKey: [...taxiKeys.quote, stopId, bucket] as const,
+    queryFn: () => rotomAuthedGETOrThrow<TaxiQuote>(`/taxi/quote?stopId=${encodeURIComponent(stopId ?? "")}`),
+    enabled: enabled && Boolean(stopId) && bucket != null,
+    staleTime: 15_000,
+    retry: false,
+    // Keep the last price while the bucket changes for the SAME stop, so the lines do not flicker
+    // back to the estimate on every step; never carry one stop's price to another.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === stopId ? previous : undefined),
   })
 }
 
@@ -116,6 +139,8 @@ export function useTakeTrip(uuid?: string) {
       // (history, visited stops, recents) and the position are all stale.
       void qc.invalidateQueries({ queryKey: taxiKeys.balance(uuid) })
       void qc.invalidateQueries({ queryKey: taxiKeys.trips })
+      // The Bonotaxi card moved with the trip, so every quote is stale.
+      void qc.invalidateQueries({ queryKey: taxiKeys.quote })
       void qc.invalidateQueries({ queryKey: taxiKeys.position })
     },
   })

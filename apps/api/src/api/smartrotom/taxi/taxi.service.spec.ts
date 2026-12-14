@@ -11,13 +11,16 @@ import { TaxiService } from './taxi.service';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { AuditoriaService } from '../gobierno/_shared/auditoria.service';
-import {
-  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
-  STARBANK_TRANSACTION_REPOSITORY_TOKEN,
-} from '@api/_utils/repositories/interfaces/repository.token';
+import { STARBANK_ACCOUNT_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import { TaxiTripsRepository } from './repositories/taxi-trips.repository';
 import { TAXI_ACCOUNT } from '../starbank/house-accounts';
 import { TransactionType } from '../starbank/enums/transaction-type.enum';
-import { MINIMUM_FARE, PRICE_PER_BLOCK } from './fare';
+import {
+  BONOTAXI_CAP,
+  BONOTAXI_EVERY,
+  MINIMUM_FARE,
+  PRICE_PER_BLOCK,
+} from './fare';
 
 const UUID = 'player-uuid';
 const STOP = {
@@ -49,7 +52,11 @@ describe('TaxiService', () => {
   const auditoria = { log: jest.fn() };
   const houseAccounts = { credit: jest.fn(), resolveAccountId: jest.fn() };
   const accountRepository = { findUserMainAccount: jest.fn() };
-  const transactionRepository = { findFaresInto: jest.fn() };
+  const tripsRepository = {
+    insert: jest.fn(),
+    listByUuid: jest.fn(),
+    bonoSealed: jest.fn(),
+  };
   const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
 
   beforeEach(async () => {
@@ -63,6 +70,9 @@ describe('TaxiService', () => {
     });
     houseAccounts.credit.mockResolvedValue(1842);
     houseAccounts.resolveAccountId.mockResolvedValue(7);
+    tripsRepository.bonoSealed.mockResolvedValue(0);
+    tripsRepository.insert.mockResolvedValue(4021);
+    tripsRepository.listByUuid.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -75,10 +85,7 @@ describe('TaxiService', () => {
           provide: STARBANK_ACCOUNT_REPOSITORY_TOKEN,
           useValue: accountRepository,
         },
-        {
-          provide: STARBANK_TRANSACTION_REPOSITORY_TOKEN,
-          useValue: transactionRepository,
-        },
+        { provide: TaxiTripsRepository, useValue: tripsRepository },
       ],
     }).compile();
 
@@ -341,88 +348,294 @@ describe('TaxiService', () => {
   });
 
   describe('getConfig', () => {
-    it('serves the fare model and the real service account id', async () => {
+    it('serves the fare model, the Bonotaxi rules and the real service account id', async () => {
       await expect(service.getConfig()).resolves.toEqual({
         minimumFare: MINIMUM_FARE,
         pricePerBlock: PRICE_PER_BLOCK,
         serviceAccountId: 7,
         tripConceptPrefix: 'Taxi a ',
+        bonotaxiEvery: BONOTAXI_EVERY,
+        bonotaxiCap: BONOTAXI_CAP,
       });
     });
   });
-  describe('listMyTrips', () => {
-    const fare = (id: number, amount: number, stop: string, day: number) => ({
-      id,
-      amount,
-      reason: `Taxi a ${stop}`,
-      date: new Date(Date.UTC(2026, 11, day, 20, 15)),
-    });
 
-    it('asks only for transfers into the Taxi account with the concept prefix, for this uuid', async () => {
-      transactionRepository.findFaresInto.mockResolvedValue([]);
+  describe('quote and charge parity', () => {
+    it.each([0, 3, 8, 9])(
+      'quotes exactly what the trip charges with %i boxes sealed',
+      async (sealed) => {
+        tripsRepository.bonoSealed.mockResolvedValue(sealed);
 
-      await service.listMyTrips(UUID);
+        const quote = await service.quote(UUID, STOP.id);
+        const trip = await service.takeTrip(STOP.id, UUID);
 
-      expect(houseAccounts.resolveAccountId).toHaveBeenCalledWith(TAXI_ACCOUNT);
-      expect(transactionRepository.findFaresInto).toHaveBeenCalledWith(
-        UUID,
-        7,
-        'Taxi a ',
-      );
-    });
+        expect(trip.charged).toBe(quote.total);
+        expect(trip.fullFare).toBe(quote.base);
+        expect(trip.discount).toBe(quote.discount);
+        expect(trip.kind).toBe(quote.free ? 'free' : 'paid');
+      },
+    );
 
-    it('is not capped: 150 rows come back as 150 trips', async () => {
-      const rows = Array.from({ length: 150 }, (_, i) =>
-        fare(1000 - i, 250, 'carretera', 8),
-      );
-      transactionRepository.findFaresInto.mockResolvedValue(rows);
+    it('prices from the server-read position and the stop, not from anything the caller sends', async () => {
+      const quote = await service.quote(UUID, STOP.id);
 
-      const result = await service.listMyTrips(UUID);
-
-      expect(result.trips).toHaveLength(150);
-    });
-
-    it('reads the stop id off the concept', async () => {
-      transactionRepository.findFaresInto.mockResolvedValue([
-        fare(11, 250, 'puerto_viejo', 8),
-      ]);
-
-      const { trips } = await service.listMyTrips(UUID);
-
-      expect(trips[0]).toMatchObject({
-        id: 11,
-        stopId: 'puerto_viejo',
-        charged: 250,
-        transactionId: 11,
-        createdAt: '2026-12-08T20:15:00.000Z',
+      expect(wingull.getPlayerPosition).toHaveBeenCalledWith(UUID);
+      expect(tripsRepository.bonoSealed).toHaveBeenCalledWith(UUID);
+      expect(quote).toMatchObject({
+        distance: 300,
+        base: EXPECTED_FARE,
+        distanceFare: EXPECTED_FARE - MINIMUM_FARE,
+        discount: 0,
+        total: EXPECTED_FARE,
+        free: false,
+        sealed: 0,
       });
     });
 
-    it('recovers the distance from the fare, never below zero', async () => {
-      transactionRepository.findFaresInto.mockResolvedValue([
-        fare(3, MINIMUM_FARE + 300 * PRICE_PER_BLOCK, 'a', 8),
-        fare(2, MINIMUM_FARE + 0.5 * PRICE_PER_BLOCK + 0.3, 'b', 7),
-        fare(1, MINIMUM_FARE - 40, 'c', 6),
+    it('refuses to quote for an offline player or an unknown stop', async () => {
+      wingull.getPlayerPosition.mockResolvedValue({ online: false });
+      await expect(service.quote(UUID, STOP.id)).rejects.toThrow(
+        UnprocessableEntityException,
+      );
+
+      wingull.getTaxiStops.mockResolvedValue([]);
+      await expect(service.quote(UUID, STOP.id)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('Bonotaxi', () => {
+    // 3000 blocks away: the fare is 100 + 1500 = 1600, above the 1.500 cap.
+    const FAR = { ...STOP, id: 'lejos', x: 3100 };
+
+    it('records a paid trip, which seals the next box', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(8);
+
+      const result = await service.takeTrip(STOP.id, UUID);
+
+      expect(result).toMatchObject({
+        kind: 'paid',
+        tripId: 4021,
+        charged: EXPECTED_FARE,
+      });
+      expect(tripsRepository.insert).toHaveBeenCalledWith({
+        uuid: UUID,
+        stopId: STOP.id,
+        distance: 300,
+        fullFare: EXPECTED_FARE,
+        charged: EXPECTED_FARE,
+        kind: 'paid',
+        transactionId: 1842,
+      });
+    });
+
+    it('the 9th paid trip still pays; the box it seals is the 9th', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(BONOTAXI_EVERY - 2);
+
+      const quote = await service.quote(UUID, STOP.id);
+
+      expect(quote).toMatchObject({
+        free: false,
+        sealed: 8,
+        total: EXPECTED_FARE,
+      });
+    });
+
+    it('the 10th trip is free: a base under the cap charges 0 and skips the ledger', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(BONOTAXI_EVERY - 1);
+
+      const result = await service.takeTrip(STOP.id, UUID);
+
+      expect(houseAccounts.credit).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        kind: 'free',
+        charged: 0,
+        price: 0,
+        fullFare: EXPECTED_FARE,
+        discount: EXPECTED_FARE,
+        transactionId: null,
+        tripId: 4021,
+      });
+      expect(tripsRepository.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: 'free',
+          charged: 0,
+          transactionId: null,
+        }),
+      );
+    });
+
+    it('the 10th trip over the cap charges only the remainder', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(BONOTAXI_EVERY - 1);
+      wingull.getTaxiStops.mockResolvedValue([FAR]);
+
+      const result = await service.takeTrip(FAR.id, UUID);
+
+      expect(result).toMatchObject({
+        kind: 'free',
+        fullFare: 1600,
+        discount: BONOTAXI_CAP,
+        charged: 1600 - BONOTAXI_CAP,
+      });
+      expect(houseAccounts.credit).toHaveBeenCalledWith(
+        TAXI_ACCOUNT,
+        UUID,
+        1600 - BONOTAXI_CAP,
+        TransactionType.COMPRA,
+        'Taxi a lejos',
+      );
+    });
+
+    it('a free trip still travels first', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(BONOTAXI_EVERY - 1);
+      const order: string[] = [];
+      wingull.teleportPlayer.mockImplementation(async () => {
+        order.push('teleport');
+        return { ok: true };
+      });
+      tripsRepository.insert.mockImplementation(async () => {
+        order.push('row');
+        return 1;
+      });
+
+      await service.takeTrip(STOP.id, UUID);
+
+      expect(order).toEqual(['teleport', 'row']);
+    });
+
+    it('a failed trip writes no row and seals nothing', async () => {
+      wingull.teleportPlayer.mockResolvedValue({
+        ok: false,
+        reason: 'unsafe_arrival',
+        status: 409,
+        message: 'no',
+      });
+
+      await expect(service.takeTrip(STOP.id, UUID)).rejects.toThrow(
+        ConflictException,
+      );
+      expect(tripsRepository.insert).not.toHaveBeenCalled();
+      expect(houseAccounts.credit).not.toHaveBeenCalled();
+    });
+
+    it('a trip refused for funds writes no row either', async () => {
+      accountRepository.findUserMainAccount.mockResolvedValue({
+        id: 5,
+        balance: 0,
+      });
+
+      await expect(service.takeTrip(STOP.id, UUID)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(tripsRepository.insert).not.toHaveBeenCalled();
+    });
+
+    it('a charge that fails after arrival writes no row (the debt is logged)', async () => {
+      houseAccounts.credit.mockRejectedValue(new Error('ledger refused'));
+
+      await expect(service.takeTrip(STOP.id, UUID)).rejects.toThrow(
+        'ledger refused',
+      );
+      expect(tripsRepository.insert).not.toHaveBeenCalled();
+    });
+
+    it('a row insert failure after arrival is logged and does not fail the trip', async () => {
+      tripsRepository.insert.mockRejectedValue(new Error('db down'));
+
+      const result = await service.takeTrip(STOP.id, UUID);
+
+      expect(result).toMatchObject({
+        charged: EXPECTED_FARE,
+        transactionId: 1842,
+        tripId: null,
+      });
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('unrecorded trip'),
+      );
+    });
+
+    it('never asks the repository to count legacy rows: it asks only for the caller', async () => {
+      await service.takeTrip(STOP.id, UUID);
+
+      expect(tripsRepository.bonoSealed).toHaveBeenCalledWith(UUID);
+    });
+  });
+
+  describe('listMyTrips', () => {
+    const row = (id: number, over: Record<string, unknown> = {}) => ({
+      id,
+      uuid: UUID,
+      stopId: 'carretera',
+      distance: 300,
+      fullFare: 250,
+      charged: 250,
+      kind: 'paid',
+      transactionId: id + 1000,
+      createdAt: new Date(Date.UTC(2026, 11, 8, 20, 15)),
+      ...over,
+    });
+
+    it('reads the table for this uuid only', async () => {
+      await service.listMyTrips(UUID);
+
+      expect(tripsRepository.listByUuid).toHaveBeenCalledWith(UUID);
+      expect(tripsRepository.bonoSealed).toHaveBeenCalledWith(UUID);
+    });
+
+    it('is not capped: 150 rows come back as 150 trips', async () => {
+      tripsRepository.listByUuid.mockResolvedValue(
+        Array.from({ length: 150 }, (_, i) => row(1000 - i)),
+      );
+
+      expect((await service.listMyTrips(UUID)).trips).toHaveLength(150);
+    });
+
+    it('keeps free and legacy rows, with kind, full fare and a null transaction', async () => {
+      tripsRepository.listByUuid.mockResolvedValue([
+        row(3, { kind: 'free', charged: 0, transactionId: null }),
+        row(2, { kind: 'legacy' }),
       ]);
 
       const { trips } = await service.listMyTrips(UUID);
 
-      expect(trips.map((t) => t.distance)).toEqual([300, 1, 0]);
+      expect(trips[0]).toEqual({
+        id: 3,
+        stopId: 'carretera',
+        charged: 0,
+        fullFare: 250,
+        kind: 'free',
+        distance: 300,
+        transactionId: null,
+        createdAt: '2026-12-08T20:15:00.000Z',
+      });
+      expect(trips[1].kind).toBe('legacy');
     });
 
     it('says since when: the oldest trip, or null with none', async () => {
-      transactionRepository.findFaresInto.mockResolvedValue([
-        fare(2, 250, 'a', 8),
-        fare(1, 250, 'b', 2),
+      tripsRepository.listByUuid.mockResolvedValue([
+        row(2),
+        row(1, { createdAt: new Date(Date.UTC(2026, 11, 2, 20, 15)) }),
       ]);
       expect((await service.listMyTrips(UUID)).since).toBe(
         '2026-12-02T20:15:00.000Z',
       );
 
-      transactionRepository.findFaresInto.mockResolvedValue([]);
-      expect(await service.listMyTrips(UUID)).toEqual({
-        trips: [],
-        since: null,
+      tripsRepository.listByUuid.mockResolvedValue([]);
+      expect((await service.listMyTrips(UUID)).since).toBeNull();
+    });
+
+    it('reports the Bonotaxi card and whether the next trip is free', async () => {
+      tripsRepository.bonoSealed.mockResolvedValue(4);
+      expect((await service.listMyTrips(UUID)).bono).toEqual({
+        sealed: 4,
+        freeNext: false,
+      });
+
+      tripsRepository.bonoSealed.mockResolvedValue(9);
+      expect((await service.listMyTrips(UUID)).bono).toEqual({
+        sealed: 9,
+        freeNext: true,
       });
     });
   });

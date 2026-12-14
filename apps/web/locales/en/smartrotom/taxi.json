@@ -127,7 +127,9 @@
         "charged": "Fare charged",
         "distance": "Distance",
         "operation": "Transaction no.",
-        "newBalance": "New balance"
+        "newBalance": "New balance",
+        "bonotaxi": "Bonotaxi · free trip",
+        "tripNo": "Trip no."
       },
       "meter": {
         "total": "Total",
@@ -140,7 +142,9 @@
         "here": "You are already here",
         "insufficient": "Not enough balance",
         "outside": "Join Teras to travel",
-        "locating": "Waiting for your position"
+        "locating": "Waiting for your position",
+        "free": "Travel free",
+        "confirmFree": "Confirm · Free"
       },
       "hintGo": "You are only charged if you arrive.",
       "hintArmedKeyboard": "Press again to pay. Leave the button to cancel.",
@@ -157,6 +161,15 @@
         "retry": "Try again",
         "otherStop": "Another stop",
         "trips": "My trips"
+      },
+      "sealFree": "Free",
+      "bono": {
+        "freeNext": "Your next trip is free with Bonotaxi.",
+        "missing": "Bonotaxi: {n, plural, one {# trip} other {# trips}} to go for a free one.",
+        "seals": "This trip stamps box {n} of 9 on your Bonotaxi.",
+        "covers": "Your Bonotaxi covers this trip (up to {cap}).",
+        "receiptUsed": "Bonotaxi used. Your card starts again.",
+        "receiptSealed": "Bonotaxi: box {n} of 9 stamped."
       }
     },
     "announce": {
@@ -238,7 +251,9 @@
         "repeat": "Repeat",
         "repeatAria": "Repeat the trip to {name}",
         "detail": "Transaction no. {op} · {dist} b",
-        "when": "{relative} · {absolute}"
+        "when": "{relative} · {absolute}",
+        "free": "Free",
+        "detailTrip": "Trip no. {id} · {dist} b"
       },
       "receipt": {
         "kicker": "Receipt",
@@ -247,7 +262,9 @@
         "distance": "Distance · {dist} b × {price}",
         "charged": "Charged",
         "operation": "Transaction no.",
-        "repeat": "Repeat trip"
+        "repeat": "Repeat trip",
+        "bonotaxi": "Bonotaxi · free trip",
+        "tripNo": "Trip no."
       },
       "side": "Receipt and visited stops",
       "visited": {
@@ -269,6 +286,14 @@
         "title": "Could not load your history",
         "body": "The Teras server is not answering. Your balance has not been touched.",
         "retry": "Try again"
+      },
+      "bono": {
+        "aria": "Bonotaxi",
+        "title": "Bonotaxi",
+        "sub": "{n} of 9",
+        "free": "Free",
+        "next": "Your next trip is free (up to {cap}).",
+        "missing": "{n, plural, one {# paid trip} other {# paid trips}} to go for a free one (up to {cap})."
       }
     },
     "dates": {
@@ -276,6 +301,13 @@
       "hours": "{n}h ago",
       "yesterday": "yesterday",
       "days": "{n, plural, one {# day} other {# days}} ago"
+    },
+    "bono": {
+      "chipLabel": "Bonus",
+      "chipFree": "FREE",
+      "chipAria": "Bonotaxi: {n} of 9 boxes. Open My trips",
+      "chipAriaFree": "Bonotaxi: your next trip is free. Open My trips",
+      "free": "Free"
     }
   }
 }

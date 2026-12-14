@@ -7,8 +7,9 @@ import type { Region, TaxiTripView } from "@boffmedia/shared"
 import { cn } from "@/lib/utils"
 import { useSay } from "../_hooks/useSay"
 import type { EnrichedStop, TaxiConfig } from "../_types"
-import { absoluteDate, miniProjection, missingStops, relativeDate, stats, visitedIds } from "../_utils/history"
+import { absoluteDate, bonotaxiDiscount, isFreeRide, miniProjection, missingStops, relativeDate, stats, visitedIds } from "../_utils/history"
 import { stopName } from "../_utils/stops"
+import { BONO_BOXES, type BonoState } from "../_utils/ticket"
 import { Icon } from "./Icon"
 
 export type TripsStatus = "loading" | "error" | "empty" | "ok"
@@ -20,6 +21,8 @@ interface MisViajesProps {
   stops: EnrichedStop[]
   regions: Region[]
   cfg: TaxiConfig | null
+  /** The Bonotaxi card; null when it could not be read. */
+  bono: BonoState | null
   locale: string
   formatNumber: (n: number) => string
   formatMoney: (n: number) => string
@@ -42,7 +45,7 @@ const PASSPORT_HREF = "/smartrotom/pasaporte"
  * and an empty, loading or failed history says so instead of showing zeros as if they were data.
  */
 export function MisViajes(props: MisViajesProps) {
-  const { status, trips, stops, regions, cfg, locale, formatNumber, formatMoney } = props
+  const { status, trips, stops, regions, cfg, bono, locale, formatNumber, formatMoney } = props
   const t = useTranslations("taxi.trips")
   const say = useSay()
   const [selId, setSelId] = useState<number | null>(null)
@@ -128,7 +131,9 @@ export function MisViajes(props: MisViajesProps) {
     { label: t("stats.visited"), value: t("stats.visitedValue", { n: summary.visited, total: summary.total }) },
   ]
 
-  // The receipt is the fare split the way the ticket splits it: boarding, distance, then what was charged.
+  // The receipt is the fare split the way the ticket splits it: boarding, distance, the Bonotaxi
+  // discount if there was one, then what was charged. A free trip has no ledger operation, so
+  // its own trip number stands in for it.
   const receiptLines = selected
     ? [
         ...(cfg
@@ -136,13 +141,18 @@ export function MisViajes(props: MisViajesProps) {
               { label: t("receipt.flag"), value: formatMoney(cfg.minimumFare), strong: false },
               {
                 label: t("receipt.distance", { dist: formatNumber(selected.distance), price: formatMoney(cfg.pricePerBlock) }),
-                value: formatMoney(Math.max(0, selected.charged - cfg.minimumFare)),
+                value: formatMoney(Math.max(0, selected.fullFare - cfg.minimumFare)),
                 strong: false,
               },
             ]
           : []),
+        ...(bonotaxiDiscount(selected) > 0
+          ? [{ label: t("receipt.bonotaxi"), value: `−${formatMoney(bonotaxiDiscount(selected))}`, strong: false, neg: true }]
+          : []),
         { label: t("receipt.charged"), value: formatMoney(selected.charged), strong: true },
-        { label: t("receipt.operation"), value: String(selected.transactionId), strong: false },
+        selected.transactionId != null
+          ? { label: t("receipt.operation"), value: String(selected.transactionId), strong: false }
+          : { label: t("receipt.tripNo"), value: String(selected.id), strong: false },
       ]
     : []
   const selectedStop = selected ? byId.get(selected.stopId) : undefined
@@ -162,6 +172,27 @@ export function MisViajes(props: MisViajesProps) {
           </div>
           {sinceText ? <p className="tx-stats-p">{t("since", { date: sinceText })}</p> : null}
         </div>
+        {bono ? (
+          <section className="tx-bono" aria-label={t("bono.aria")}>
+            <div className="tx-bono-h">
+              <h2>{t("bono.title")}</h2>
+              <span>{t("bono.sub", { n: bono.sealed })}</span>
+            </div>
+            <div className="tx-bono-grid" aria-hidden="true">
+              {Array.from({ length: BONO_BOXES }, (_, i) => (
+                <span key={i} className={cn("tx-bono-c", i < bono.sealed && "tx-hecho")}>
+                  {i + 1}
+                </span>
+              ))}
+              <span className="tx-bono-c tx-gratis">{t("bono.free")}</span>
+            </div>
+            <p className="tx-bono-p">
+              {bono.freeNext
+                ? t("bono.next", { cap: cfg ? formatMoney(cfg.bonotaxiCap) : "" })
+                : t("bono.missing", { n: BONO_BOXES - bono.sealed, cap: cfg ? formatMoney(cfg.bonotaxiCap) : "" })}
+            </p>
+          </section>
+        ) : null}
         <div className="tx-vlinks">
           <Link className="tx-lnk" href={PASSPORT_HREF}>
             {t("visited.passport")}
@@ -186,7 +217,7 @@ export function MisViajes(props: MisViajesProps) {
             const w = when(tr)
             const stop = byId.get(tr.stopId)
             return (
-              <div key={tr.id} className={cn("tx-hrow", on && "tx-on")} role="listitem">
+              <div key={tr.id} className={cn("tx-hrow", on && "tx-on", isFreeRide(tr) && "tx-gratis")} role="listitem">
                 <button type="button" className="tx-hrow-main" aria-pressed={on} onClick={() => setSelId(tr.id)}>
                   <span className="tx-code">{codeOf(tr.stopId)}</span>
                   <span className="tx-hrow-t">
@@ -194,10 +225,14 @@ export function MisViajes(props: MisViajesProps) {
                     <span>{t("history.when", w)}</span>
                   </span>
                   <span className="tx-hrow-d">{t("stats.blocks", { n: formatNumber(tr.distance) })}</span>
-                  <span className="tx-hrow-p">{formatMoney(tr.charged)}</span>
+                  <span className="tx-hrow-p">{isFreeRide(tr) ? t("history.free") : formatMoney(tr.charged)}</span>
                 </button>
                 <div className="tx-hrow-more">
-                  <span>{t("history.detail", { op: tr.transactionId, dist: formatNumber(tr.distance) })}</span>
+                  <span>
+                    {tr.transactionId != null
+                      ? t("history.detail", { op: tr.transactionId, dist: formatNumber(tr.distance) })
+                      : t("history.detailTrip", { id: tr.id, dist: formatNumber(tr.distance) })}
+                  </span>
                   <button
                     type="button"
                     className="tx-btn"
@@ -228,7 +263,7 @@ export function MisViajes(props: MisViajesProps) {
             <div className="tx-tk-detail">
               <div className="tx-lines">
                 {receiptLines.map((l) => (
-                  <div key={l.label} className={cn("tx-ln", l.strong && "tx-fuerte")}>
+                  <div key={l.label} className={cn("tx-ln", l.strong && "tx-fuerte", "neg" in l && l.neg && "tx-neg")}>
                     <span>{l.label}</span>
                     <b>{l.value}</b>
                   </div>

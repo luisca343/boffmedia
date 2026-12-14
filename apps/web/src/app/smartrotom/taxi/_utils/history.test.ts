@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest"
 import type { TaxiTripView } from "@boffmedia/shared"
-import { absoluteDate, miniProjection, missingStops, recentStopIds, relativeDate, stats, visitedIds } from "./history"
+import { absoluteDate, bonotaxiDiscount, isFreeRide, miniProjection, missingStops, recentStopIds, relativeDate, stats, visitedIds } from "./history"
 
-const trip = (id: number, stopId: string, charged: number, distance: number, createdAt: string): TaxiTripView => ({
-  id,
-  stopId,
-  charged,
-  distance,
-  transactionId: id,
-  createdAt,
-})
+// `kind` is a generated enum, so a plain object is cast rather than built from its members.
+const trip = (id: number, stopId: string, charged: number, distance: number, createdAt: string): TaxiTripView =>
+  ({
+    id,
+    stopId,
+    charged,
+    distance,
+    transactionId: id,
+    createdAt,
+    fullFare: charged,
+    kind: "paid",
+  }) as unknown as TaxiTripView
 
 // Newest first, as the endpoint returns them.
 const TRIPS = [
@@ -130,5 +134,31 @@ describe("miniProjection", () => {
     const proj = miniProjection([{ x: 640, z: 220 }])!
     expect(proj.x(640)).toBeCloseTo(50)
     expect(proj.z(220)).toBeCloseTo(50)
+  })
+})
+
+describe("Bonotaxi trips", () => {
+  const free = (charged: number, fullFare: number): TaxiTripView =>
+    ({
+      ...trip(9, "spawn", charged, 80, "2026-12-08T12:00:00.000Z"),
+      kind: "free",
+      fullFare,
+      transactionId: charged > 0 ? 9 : null,
+    }) as unknown as TaxiTripView
+
+  it("a free trip charged nothing reads as a free ride; one with a remainder does not", () => {
+    expect(isFreeRide(free(0, 250))).toBe(true)
+    expect(isFreeRide(free(100, 1600))).toBe(false)
+    expect(isFreeRide(trip(1, "spawn", 0, 0, "2026-12-08T12:00:00.000Z"))).toBe(false)
+  })
+
+  it("the discount is what the Bonotaxi took off, only on a free trip", () => {
+    expect(bonotaxiDiscount(free(0, 250))).toBe(250)
+    expect(bonotaxiDiscount(free(100, 1600))).toBe(1500)
+    expect(bonotaxiDiscount(trip(1, "spawn", 250, 0, "2026-12-08T12:00:00.000Z"))).toBe(0)
+  })
+
+  it("the readout counts what was actually charged, free trips included", () => {
+    expect(stats([free(0, 250), free(100, 1600), ...TRIPS], STOPS).spent).toBe(100 + 140 + 400 + 220 + 900)
   })
 })

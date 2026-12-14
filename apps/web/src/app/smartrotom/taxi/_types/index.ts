@@ -31,15 +31,3 @@ export interface EnrichedStop extends TaxiStop {
   /** The balance is known and does not cover the fare. */
   unaffordable: boolean
 }
-
-/**
- * One taxi trip, reconstructed from the StarBank ledger — the taxi has no trip table
- * of its own. Every fare is a transfer whose concept reads `Taxi a <stop>`, so the
- * ledger IS the trip history (see `_utils/trips.ts`).
- */
-export interface Trip {
-  id: string
-  stopId: string
-  price: number
-  ts: number
-}

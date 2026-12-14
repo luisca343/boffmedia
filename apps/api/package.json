@@ -38,6 +38,7 @@
     "seed:furret-qa": "ts-node -r tsconfig-paths/register src/seed/furret-qa.ts",
     "seed:furret-qa:clean": "ts-node -r tsconfig-paths/register src/seed/furret-qa.ts --clean",
     "seed:house-accounts": "ts-node -r tsconfig-paths/register src/seed/house-accounts.ts",
+    "backfill:taxi-trips": "ts-node -r tsconfig-paths/register src/seed/taxi-trips-backfill.ts",
     "seed:sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts",
     "check:seed-sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts --check",
     "generate": "drizzle-kit generate",

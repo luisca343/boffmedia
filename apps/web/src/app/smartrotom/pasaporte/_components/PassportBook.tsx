@@ -87,10 +87,10 @@ export function PassportBook({ subjectUuid }: { subjectUuid?: string }) {
   const season = data.season.data
 
   const circuits = useMemo(() => circuitsOf(achievementsList ?? [], t), [achievementsList, t])
-  // A visitor has no ledger: the stamps are the achievement ones, the taxi visas stay sealed.
+  // A visitor has no trips: the stamps are the achievement ones, the taxi visas stay sealed.
   const stamps = useMemo(
-    () => stampsFromHistory(achievementsList ?? [], visitor ? null : (data.ledger.data?.transactions ?? null), t),
-    [achievementsList, data.ledger.data, visitor, t],
+    () => stampsFromHistory(achievementsList ?? [], visitor ? null : (data.trips.data?.trips ?? null), t),
+    [achievementsList, data.trips.data, visitor, t],
   )
   const milestones = useMemo(
     () => milestonesFromHistory(achievementsList ?? [], logrosList ?? [], profile, t),
@@ -137,7 +137,7 @@ export function PassportBook({ subjectUuid }: { subjectUuid?: string }) {
     achievements: data.achievements,
     logros: data.logros,
     season: data.season,
-    ledger: visitor ? null : data.ledger,
+    ledger: visitor ? null : data.trips,
   })
 
   const view: BookView = {
@@ -251,7 +251,7 @@ export function PassportBook({ subjectUuid }: { subjectUuid?: string }) {
     competiciones: [data.achievements, data.logros],
     temporada: [data.season],
     logros: [data.logros, data.achievements],
-    bitacora: visitor ? [data.achievements] : [data.achievements, data.ledger],
+    bitacora: visitor ? [data.achievements] : [data.achievements, data.trips],
     cronica: [data.achievements, data.logros, data.profile],
   }
 

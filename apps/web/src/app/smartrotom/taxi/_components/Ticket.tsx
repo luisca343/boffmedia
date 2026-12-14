@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useSay } from "../_hooks/useSay"
-import type { TicketModel } from "../_utils/ticket"
+import { BONO_BOXES, type TicketModel } from "../_utils/ticket"
 import { Icon } from "./Icon"
 
 interface TicketProps {
@@ -115,6 +115,22 @@ export function Ticket({ model, isFavorite, desglose, ...on }: TicketProps) {
                 <Icon name="chevR" size={13} />
                 <b>{say(m.saldo.after)}</b>
               </span>
+            </div>
+          ) : null}
+          {m.punch != null ? (
+            <div className="tx-tk-punch" aria-hidden="true">
+              {Array.from({ length: BONO_BOXES }, (_, i) => (
+                <span key={i} className={cn("tx-tk-pc", i < m.punch! && "tx-hecho")}>
+                  {i + 1}
+                </span>
+              ))}
+              <span className="tx-tk-pc tx-gratis">{t("bono.free")}</span>
+            </div>
+          ) : null}
+          {m.bono ? (
+            <div className="tx-tk-bono">
+              <Icon name="gift" size={15} />
+              <span>{say(m.bono)}</span>
             </div>
           ) : null}
           {aviso ? (
