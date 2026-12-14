@@ -95,6 +95,7 @@ describe('RookerService — delete, restore, tombstone, new trinos', () => {
     {} as never,
     {} as never,
     noSafety as never,
+    {} as never,
   );
 
   const row = (over: Record<string, unknown> = {}) => ({

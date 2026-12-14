@@ -75,10 +75,39 @@ export interface RookerPostMe {
   bookmark: boolean
 }
 
+/** Encuesta on a trino. `counts` and `total` stay null until the reader may see results. */
+export interface RookerPoll {
+  options: string[]
+  counts: number[] | null
+  total: number | null
+  /** Index of the option the reader picked; null = has not voted. */
+  myVote: number | null
+  expiresAt: string
+  closed: boolean
+}
+
+/** The trino a trino quotes. `post` is null (and `missing` true) when it is gone for this reader. */
+export interface RookerQuote {
+  missing: boolean
+  post: RookerPost | null
+}
+
 export interface RookerPost
   extends Omit<
     RookerPostEntity,
-    "author" | "text" | "type" | "createdAt" | "parentId" | "counts" | "me" | "capture" | "battle" | "mediaUrl" | "retrinoBy"
+    | "author"
+    | "text"
+    | "type"
+    | "createdAt"
+    | "parentId"
+    | "counts"
+    | "me"
+    | "capture"
+    | "battle"
+    | "mediaUrl"
+    | "quote"
+    | "poll"
+    | "retrinoBy"
   > {
   author: RookerAuthor
   text: string | null
@@ -96,6 +125,10 @@ export interface RookerPost
   capture: RookerCapture | null
   battle: RookerBattle | null
   mediaUrl: string | null
+  /** Citar: the quoted trino, one level deep; null when this trino quotes nothing. */
+  quote: RookerQuote | null
+  /** Encuesta: null when the trino carries no poll. */
+  poll: RookerPoll | null
   /** Set when the post surfaced because someone the reader follows retrinoed it. */
   retrinoBy: string | null
 }

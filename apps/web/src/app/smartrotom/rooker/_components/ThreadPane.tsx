@@ -14,12 +14,14 @@ import {
   Verified,
   toast,
 } from "./ui"
-import { PostCard } from "./PostCard"
+import { PostCard, RetrinoAction } from "./PostCard"
 import { PostMenu } from "./PostMenu"
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
 import { MediaCard } from "./cards/MediaCard"
-import { useBookmark, useMe, usePost, useReact, useRetrino, useRookerUuid } from "../_hooks/queries"
+import { PollCard } from "./cards/PollCard"
+import { QuoteCard } from "./cards/QuoteCard"
+import { useBookmark, useMe, usePost, useReact, useRookerUuid } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
 import { usePane } from "../_hooks/usePane"
 import { useRequireSignIn } from "../_hooks/useRequireSignIn"
@@ -50,7 +52,6 @@ export function ThreadPane({ id }: { id: number }) {
   const { data: me } = useMe()
   const { data, isLoading, isError } = usePost(id)
   const react = useReact()
-  const retrino = useRetrino()
   const bookmark = useBookmark()
   const { open, close } = usePane()
   const startReply = useComposeStore((s) => s.startReply)
@@ -125,6 +126,8 @@ export function ThreadPane({ id }: { id: number }) {
     <BattleCard data={post.battle} author={post.author} />
   ) : post.mediaUrl ? (
     <MediaCard url={post.mediaUrl} />
+  ) : post.poll ? (
+    <PollCard postId={post.id} poll={post.poll} />
   ) : null
 
   return (
@@ -179,6 +182,11 @@ export function ThreadPane({ id }: { id: number }) {
           </div>
         )}
         {attachment && <div className="mt-3">{attachment}</div>}
+        {post.quote && (
+          <div className="mt-3">
+            <QuoteCard quote={post.quote} />
+          </div>
+        )}
 
         <p className="mt-3 text-[0.84375rem] text-rk-fg-muted">{fullTime(post.createdAt)}</p>
 
@@ -196,15 +204,7 @@ export function ThreadPane({ id }: { id: number }) {
 
         <div className="mt-1 flex items-center justify-between">
           <ActionBtn icon="reply" label={t("post.actions.reply")} variant="accent" onClick={reply} />
-          <ActionBtn
-            icon="retrino"
-            label={post.me.retrino ? t("post.actions.undoRetrino") : t("post.actions.retrino")}
-            variant="rt"
-            active={post.me.retrino}
-            fillActive={false}
-            disabled={retrino.isPending}
-            onClick={() => requireSignIn("retrino") && retrino.mutate(post.id)}
-          />
+          <RetrinoAction post={post} showCount={false} placement="down" />
           <ReactionControl
             reactions={post.counts.reactions}
             mine={post.me.reaction}

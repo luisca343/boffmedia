@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { sql as dsql } from 'drizzle-orm';
 import { MySqlDialect } from 'drizzle-orm/mysql-core';
 import { RookerService } from './rooker.service';
+import { RookerPollsRepository } from './repositories/rooker-polls.repository';
 import { RookerRepository } from './rooker.repository';
 import {
   DisplayPrefsDto,
@@ -46,6 +47,7 @@ describe('RookerService — Vitrina, profile pin, follow lists, Pantalla (SL8)',
     {} as never,
     pokemonData as never,
     noSafety as never,
+    {} as never,
   );
 
   const profileRow = (over: Record<string, unknown> = {}) => ({
@@ -423,7 +425,11 @@ function captureAuthorPostsQuery() {
   };
   chain.limit = self;
   chain.offset = () => Promise.resolve([]);
-  const repo = new RookerRepository(chain as never);
+  const repo = new RookerRepository(
+    chain as never,
+    new RookerPollsRepository(chain as never),
+    {} as never,
+  );
   void repo.findPostIdsByAuthor(ME, null, false, 20, 0);
   return { sql: built };
 }

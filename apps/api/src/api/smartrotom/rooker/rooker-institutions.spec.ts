@@ -135,6 +135,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
     notifier as never,
     {} as never,
     noSafety as never,
+    {} as never,
   );
 
   beforeAll(async () => {
@@ -455,6 +456,7 @@ describe('verified seal comes from the profile institution, never from a role', 
         countPokemon: () => 1,
       } as never,
       noSafety as never,
+      {} as never,
     );
     const base = {
       uuid: GOB,

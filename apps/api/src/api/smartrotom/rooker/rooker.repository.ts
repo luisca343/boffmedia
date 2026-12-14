@@ -44,9 +44,13 @@ import {
   TrainerStats,
   TrendItem,
   VITRINA_MAX,
+  PostPoll,
+  PostQuote,
   VitrinaEntry,
 } from './types/rooker.types';
 import { notHidden } from '@api/boffmedia/moderation/content-registry';
+import { RookerPollsRepository } from './repositories/rooker-polls.repository';
+import { RookerBlocksRepository } from './repositories/rooker-blocks.repository';
 
 const TRENDS_WINDOW_DAYS = 7;
 
@@ -71,6 +75,8 @@ const notByAuthors = (excludeAuthors: string[]) =>
 export class RookerRepository {
   constructor(
     @Inject(DRIZZLE) private readonly db: MySql2Database<Record<string, never>>,
+    private readonly polls: RookerPollsRepository,
+    private readonly blocks: RookerBlocksRepository,
   ) {}
 
   // ==================== POSTS ====================
@@ -433,7 +439,15 @@ export class RookerRepository {
   // ==================== HYDRATION ====================
   // ONE batched pass: 9 queries total regardless of how many posts are in the page.
 
-  async hydrate(rows: FeedRow[], viewer?: string): Promise<PostView[]> {
+  /**
+   * `withQuote` is false only for the recursive pass that resolves a quoted trino: a quote is one
+   * level deep, so the quoted trino never carries a quote of its own.
+   */
+  async hydrate(
+    rows: FeedRow[],
+    viewer?: string,
+    withQuote = true,
+  ): Promise<PostView[]> {
     if (rows.length === 0) return [];
 
     const ids = [...new Set(rows.map((r) => r.postId))];
@@ -481,6 +495,9 @@ export class RookerRepository {
       captures,
       battles,
       retrinoers,
+      pollRows,
+      pollTallies,
+      myPollVotes,
     ] = await Promise.all([
       this.db
         .select({
@@ -585,7 +602,49 @@ export class RookerRepository {
             .from(rookerProfiles)
             .where(inArray(rookerProfiles.uuid, retrinoerUuids))
         : Promise.resolve([]),
+
+      this.polls.findPollsByPostIds(ids),
+      this.polls.tallies(ids),
+      viewer
+        ? this.polls.myVotes(ids, viewer)
+        : Promise.resolve([] as { postId: number; optionIndex: number }[]),
     ]);
+
+    // Citar: resolve the quoted trinos one level deep through the same pass, so a deleted,
+    // hidden or never-visible target simply does not come back and reads as «missing».
+    const quoteIds = [
+      ...new Set(
+        posts.map((p) => p.quoteId).filter((v): v is number => v !== null),
+      ),
+    ];
+    const quoted =
+      withQuote && quoteIds.length > 0
+        ? await this.hydrate(
+            quoteIds.map((postId) => ({
+              postId,
+              surfacedAt: new Date(),
+              retrinoByUuid: null,
+            })),
+            viewer,
+            false,
+          )
+        : [];
+    const quoteMap = new Map(quoted.map((q) => [q.id, q]));
+    // A quoted trino by someone the reader muted or blocked, or who blocked the reader, reads as
+    // missing, the same as a deleted one: a quote must not carry a hidden author back into view.
+    const hiddenQuoted = new Set(
+      quoted.length > 0 && viewer
+        ? await this.blocks.hiddenAuthorsFor(viewer)
+        : [],
+    );
+
+    const pollMap = new Map(pollRows.map((r) => [r.postId, r]));
+    const tallyMap = new Map(
+      pollTallies.map((t) => [`${t.postId}:${t.optionIndex}`, t.c]),
+    );
+    const myVoteMap = new Map(
+      myPollVotes.map((v) => [v.postId, v.optionIndex]),
+    );
 
     const authorMap = new Map<string, PostAuthor>(
       authors.map((a) => [
@@ -689,6 +748,8 @@ export class RookerRepository {
             }
           : null,
         mediaUrl: p.mediaUrl ?? null,
+        quote: this.quoteOf(p.quoteId, withQuote, quoteMap, hiddenQuoted),
+        poll: this.pollOf(p, pollMap.get(p.id), tallyMap, myVoteMap, viewer),
         retrinoBy: row.retrinoByUuid
           ? (retrinoerMap.get(row.retrinoByUuid) ?? null)
           : null,
@@ -696,6 +757,51 @@ export class RookerRepository {
     }
 
     return views;
+  }
+
+  private quoteOf(
+    quoteId: number | null,
+    withQuote: boolean,
+    quoteMap: Map<number, PostView>,
+    hidden: Set<string> = new Set(),
+  ): PostQuote | null {
+    if (quoteId === null || !withQuote) return null;
+    const found = quoteMap.get(quoteId) ?? null;
+    const post =
+      found && hidden.size > 0 && hidden.has(found.author.uuid) ? null : found;
+    return { missing: post === null, post };
+  }
+
+  /**
+   * Results (counts and total) stay null until the viewer may see them: after voting, once the
+   * poll closed, or to the author. Hiding them before a vote is what keeps an early result from
+   * steering the vote (D18).
+   */
+  private pollOf(
+    post: { id: number; uuid: string },
+    poll: { options: string[]; expiresAt: Date } | undefined,
+    tallyMap: Map<string, number>,
+    myVoteMap: Map<number, number>,
+    viewer?: string,
+  ): PostPoll | null {
+    if (!poll) return null;
+    const closed = poll.expiresAt.getTime() <= Date.now();
+    const myVote = myVoteMap.get(post.id) ?? null;
+    const showResults =
+      closed ||
+      myVote !== null ||
+      (viewer !== undefined && viewer === post.uuid);
+    const counts = poll.options.map(
+      (_, i) => tallyMap.get(`${post.id}:${i}`) ?? 0,
+    );
+    return {
+      options: poll.options,
+      counts: showResults ? counts : null,
+      total: showResults ? counts.reduce((a, b) => a + b, 0) : null,
+      myVote,
+      expiresAt: poll.expiresAt,
+      closed,
+    };
   }
 
   // ==================== REACTIONS / RETRINOS / BOOKMARKS ====================

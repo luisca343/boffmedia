@@ -108,7 +108,9 @@
       "attach": {
         "capture": "Captura",
         "battle": "Combate",
-        "remove": "Quitar adjunto"
+        "remove": "Quitar adjunto",
+        "poll": "Encuesta",
+        "oneOnly": "Un trino lleva un solo adjunto: quita el actual para elegir otro."
       },
       "draftSaved": "Borrador guardado",
       "publishAs": {
@@ -117,6 +119,12 @@
       },
       "mention": {
         "label": "Entrenadores sugeridos"
+      },
+      "quote": {
+        "remove": "Quitar cita"
+      },
+      "poll": {
+        "needsQuestion": "Escribe la pregunta de la encuesta en el trino."
       }
     },
     "toast": {
@@ -142,7 +150,8 @@
         "follow": "Inicia sesión para seguir a entrenadores",
         "report": "Inicia sesión para denunciar",
         "mute": "Inicia sesión para silenciar a entrenadores",
-        "block": "Inicia sesión para bloquear a entrenadores"
+        "block": "Inicia sesión para bloquear a entrenadores",
+        "vote": "Inicia sesión para votar"
       },
       "pinned": "Trino fijado en el nido.",
       "unpinned": "Trino quitado de lo alto.",
@@ -377,7 +386,8 @@
         "retrino": "Retrinar",
         "undoRetrino": "Deshacer retrino",
         "save": "Guardar",
-        "unsave": "Quitar de guardados"
+        "unsave": "Quitar de guardados",
+        "quote": "Citar"
       },
       "stats": {
         "retrinos": "Retrinos",
@@ -398,6 +408,43 @@
         "report": "Denunciar trino",
         "mute": "Silenciar a {name}",
         "block": "Bloquear a {name}"
+      }
+    },
+    "poll": {
+      "editor": {
+        "option": "Opción {n}",
+        "removeOption": "Quitar opción {n}",
+        "addOption": "Añadir opción",
+        "duration": "Duración",
+        "needTwo": "Escribe al menos dos opciones para añadir la encuesta.",
+        "add": "Añadir encuesta",
+        "remove": "Quitar encuesta"
+      },
+      "duration": {
+        "1d": "1 día",
+        "3d": "3 días",
+        "1w": "1 semana"
+      },
+      "card": {
+        "preview": "Vista previa de la encuesta",
+        "votes": "{count, plural, =0 {Sin votos} one {# voto} other {# votos}}",
+        "voteToSee": "Vota para ver los resultados",
+        "closed": "Encuesta cerrada",
+        "timeLeft": {
+          "days": "{count, plural, one {Queda # día} other {Quedan # días}}",
+          "hours": "{count, plural, one {Queda # hora} other {Quedan # horas}}",
+          "minutes": "{count, plural, one {Queda # minuto} other {Quedan # minutos}}"
+        }
+      }
+    },
+    "quote": {
+      "missing": "Trino que ya no está",
+      "openAriaLabel": "Abrir el trino citado de {name}",
+      "carries": {
+        "capture": "Captura",
+        "battle": "Combate",
+        "media": "Imagen",
+        "poll": "Encuesta"
       }
     },
     "dexTile": {

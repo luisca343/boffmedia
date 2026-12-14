@@ -483,6 +483,22 @@ export function useRetrino() {
   })
 }
 
+/**
+ * Votes are final, so there is no optimistic step: the buttons stay held while the request is
+ * in flight and the server's trino (results now visible) replaces every cached copy. A refused
+ * vote (already voted, or the poll closed meanwhile) refetches so the card shows the truth.
+ */
+export function useVote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, option }: { id: number; option: number }) => RookerService.vote(id, option),
+    onSuccess: (server) => patchPostEverywhere(qc, server.id, () => server),
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: rookerKeys.all })
+    },
+  })
+}
+
 export function useBookmark() {
   const uuid = useRookerUuid()
   const qc = useQueryClient()

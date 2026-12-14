@@ -8,6 +8,7 @@ import {
 import { RookerRepository } from './rooker.repository';
 import { RookerSafetyService } from './services/rooker-safety.service';
 import { RookerNotifyService } from './services/rooker-notify.service';
+import { RookerPollsService } from './services/rooker-polls.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import {
   CreatePostDto,
@@ -54,6 +55,7 @@ export class RookerService {
     private readonly notify: RookerNotifyService,
     private readonly pokemonData: PokemonDataManagementService,
     private readonly safety: RookerSafetyService,
+    private readonly polls: RookerPollsService,
   ) {}
 
   // ==================== FEEDS ====================
@@ -222,10 +224,46 @@ export class RookerService {
       }
     }
 
-    if (!dto.text && !dto.mediaUrl && !dto.captureId && !dto.replayId) {
+    // A quote counts as content (Citar with no comment is allowed); a poll does not, because
+    // its text is the question.
+    if (
+      !dto.text &&
+      !dto.mediaUrl &&
+      !dto.captureId &&
+      !dto.replayId &&
+      !dto.quoteId
+    ) {
       throw new BadRequestException(
-        'A trino needs at least one of: text, mediaUrl, captureId, replayId',
+        'A trino needs at least one of: text, mediaUrl, captureId, replayId, quoteId',
       );
+    }
+    if (dto.poll && !dto.text) {
+      throw new BadRequestException(
+        'A poll needs its question as the trino text',
+      );
+    }
+
+    // One attachment per trino: a photo, a capture, a battle or a poll (Foto and Lugar join
+    // in SL10). A quote is not an attachment and may sit next to one.
+    const attachments = [
+      dto.mediaUrl,
+      dto.captureId,
+      dto.replayId,
+      dto.poll,
+    ].filter((a) => a !== undefined && a !== null && a !== '');
+    if (attachments.length > 1) {
+      throw new BadRequestException('A trino carries at most one attachment');
+    }
+    const poll = dto.poll ? this.polls.validate(dto.poll) : null;
+
+    let quote = null;
+    if (dto.quoteId !== undefined && dto.quoteId !== null) {
+      // A deleted or hidden trino cannot be quoted: findPost applies both filters.
+      quote = await this.repo.findPost(dto.quoteId);
+      if (!quote) {
+        throw new NotFoundException(`Quoted trino ${dto.quoteId} not found`);
+      }
+      await this.safety.assertNotBlocked(dto.uuid, quote.uuid);
     }
 
     let parent = null;
@@ -246,7 +284,18 @@ export class RookerService {
       mediaUrl: dto.mediaUrl ?? null,
       captureId: dto.captureId ?? null,
       replayId: dto.replayId ?? null,
+      quoteId: quote?.id ?? null,
     });
+    if (poll) {
+      // Two writes: if the poll cannot be stored, take the trino back down rather than leave the
+      // question standing as a plain trino the author never meant to publish.
+      try {
+        await this.polls.create(id, poll);
+      } catch (err) {
+        await this.repo.softDelete(id);
+        throw err;
+      }
+    }
 
     const tags = this.parseHashtags(dto.text);
     if (tags.length > 0) await this.repo.insertHashtags(id, tags);
@@ -365,6 +414,15 @@ export class RookerService {
       await this.notify.retrino(post, uuid);
     }
 
+    return this.reload(id, uuid);
+  }
+
+  /** One final vote in a trino's poll; answers with the trino re-hydrated for the voter. */
+  async vote(id: number, uuid: string, option: number): Promise<PostView> {
+    const post = await this.repo.findPost(id);
+    if (!post) throw new NotFoundException(`Trino ${id} not found`);
+    await this.safety.assertNotBlocked(uuid, post.uuid);
+    await this.polls.vote(id, uuid, option);
     return this.reload(id, uuid);
   }
 

@@ -9,9 +9,11 @@ import { PokemonModule } from '../pokemon/pokemon.module';
 import { RookerController } from './rooker.controller';
 import { RookerBlocksRepository } from './repositories/rooker-blocks.repository';
 import { RookerNotificationRefsRepository } from './repositories/rooker-notification-refs.repository';
+import { RookerPollsRepository } from './repositories/rooker-polls.repository';
 import { RookerRepository } from './rooker.repository';
 import { RookerService } from './rooker.service';
 import { RookerNotifyService } from './services/rooker-notify.service';
+import { RookerPollsService } from './services/rooker-polls.service';
 import { RookerSafetyService } from './services/rooker-safety.service';
 import { RookerTodayService } from './services/rooker-today.service';
 
@@ -28,8 +30,10 @@ import { RookerTodayService } from './services/rooker-today.service';
     RookerRepository,
     RookerBlocksRepository,
     RookerNotificationRefsRepository,
+    RookerPollsRepository,
     RookerService,
     RookerNotifyService,
+    RookerPollsService,
     RookerSafetyService,
     RookerTodayService,
   ],

@@ -53,6 +53,7 @@ import {
   TrendsQueryDto,
   UpdateProfileDto,
   ViewerQueryDto,
+  VoteDto,
 } from './dto/rooker.dto';
 import {
   RookerDeleteResultEntity,
@@ -704,6 +705,36 @@ export class RookerController {
     return this.rookerService.retrino(
       id,
       actorUuid,
+    ) as unknown as Promise<RookerPostEntity>;
+  }
+
+  @RequireSession()
+  @Post('posts/:id/vote')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Vote in the poll of a trino. A vote is final: a second one is refused.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: VoteDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    type: RookerPostEntity,
+    description: 'The trino, re-hydrated for the voter (results now visible).',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'The poll is closed, or the player already voted.',
+  })
+  async vote(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: VoteDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerPostEntity> {
+    return this.rookerService.vote(
+      id,
+      actorUuid,
+      dto.option,
     ) as unknown as Promise<RookerPostEntity>;
   }
 

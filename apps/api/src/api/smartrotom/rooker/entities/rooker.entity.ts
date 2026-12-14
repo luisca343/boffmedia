@@ -81,6 +81,45 @@ export class RookerPostBattleEntity {
   @ApiPropertyOptional({ nullable: true }) createdAt: Date | null;
 }
 
+export class RookerPostPollEntity {
+  @ApiProperty({ type: [String] }) options: string[];
+
+  @ApiPropertyOptional({
+    type: [Number],
+    nullable: true,
+    description:
+      'Votes per option. Null until the viewer voted, the poll closed, or the viewer is the author.',
+  })
+  counts: number[] | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Null with counts.' })
+  total: number | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Option the viewer picked; null = has not voted.',
+  })
+  myVote: number | null;
+
+  @ApiProperty() expiresAt: Date;
+  @ApiProperty({ example: false }) closed: boolean;
+}
+
+export class RookerPostQuoteEntity {
+  @ApiProperty({
+    example: false,
+    description: 'True when the quoted trino is deleted, hidden or gone.',
+  })
+  missing: boolean;
+
+  @ApiPropertyOptional({
+    type: () => RookerPostEntity,
+    nullable: true,
+    description: 'One level deep: this trino has quote null.',
+  })
+  post: RookerPostEntity | null;
+}
+
 export class RookerPostEntity {
   @ApiProperty({ example: 1 }) id: number;
   @ApiProperty({ type: RookerPostAuthorEntity }) author: RookerPostAuthorEntity;
@@ -110,6 +149,12 @@ export class RookerPostEntity {
   battle: RookerPostBattleEntity | null;
 
   @ApiPropertyOptional({ nullable: true }) mediaUrl: string | null;
+
+  @ApiPropertyOptional({ type: RookerPostQuoteEntity, nullable: true })
+  quote: RookerPostQuoteEntity | null;
+
+  @ApiPropertyOptional({ type: RookerPostPollEntity, nullable: true })
+  poll: RookerPostPollEntity | null;
 
   @ApiPropertyOptional({
     nullable: true,

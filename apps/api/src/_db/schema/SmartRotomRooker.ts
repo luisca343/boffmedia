@@ -113,6 +113,9 @@ export const rookerPosts = mysqlTable(
     text: varchar('text', { length: 280 }),
     type: varchar('type', { length: 16 }).notNull().default('text'),
     parentId: int('parent_id'),
+    // Citar (SL9): the trino this one quotes. A hard delete only happens through the account
+    // cascade (posts are soft-deleted), so SET NULL; reads resolve the quote one level deep.
+    quoteId: int('quote_id'),
     pinned: boolean('pinned').notNull().default(false),
     mediaUrl: varchar('media_url', { length: 512 }),
     captureId: int('capture_id').references(() => pokedexRegistry.id, {
@@ -138,11 +141,69 @@ export const rookerPosts = mysqlTable(
       foreignColumns: [t.id],
       name: 'rotom_rooker_posts_parent_fk',
     }).onDelete('set null'),
+    quoteFk: foreignKey({
+      columns: [t.quoteId],
+      foreignColumns: [t.id],
+      name: 'rrp_quote_fk',
+    }).onDelete('set null'),
   }),
 );
 
 export type RookerPost = typeof rookerPosts.$inferSelect;
 export type NewRookerPost = typeof rookerPosts.$inferInsert;
+
+// Encuesta (SL9): one poll per trino. `options` is the JSON list of 2 to 4 labels; a poll is
+// closed once `expires_at` has passed (read-time, no job). Votes are final: one row per
+// (poll, player), the composite PK is the constraint.
+export const rookerPolls = mysqlTable(
+  'rotom_rooker_polls',
+  {
+    postId: int('post_id').primaryKey(),
+    options: json('options').$type<string[]>().notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    postFk: foreignKey({
+      columns: [t.postId],
+      foreignColumns: [rookerPosts.id],
+      name: 'rrpoll_post_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RookerPoll = typeof rookerPolls.$inferSelect;
+
+export const rookerPollVotes = mysqlTable(
+  'rotom_rooker_poll_votes',
+  {
+    postId: int('post_id').notNull(),
+    uuid: char('uuid', { length: 36 }).notNull(),
+    optionIndex: int('option_index').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.postId, t.uuid] }),
+    pollFk: foreignKey({
+      columns: [t.postId],
+      foreignColumns: [rookerPolls.postId],
+      name: 'rrpv_poll_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    uuidFk: foreignKey({
+      columns: [t.uuid],
+      foreignColumns: [rotomUsers.uuid],
+      name: 'rrpv_uuid_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RookerPollVote = typeof rookerPollVotes.$inferSelect;
 
 // One reaction per user per post — the composite PK is the constraint. Reacting
 // again with a different type REPLACES the previous one (upsert), same type toggles OFF.

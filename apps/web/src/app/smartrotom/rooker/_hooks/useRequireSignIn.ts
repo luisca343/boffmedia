@@ -11,7 +11,17 @@ export function signInHere() {
   void signIn("boffmedia", { callbackUrl: window.location.href })
 }
 
-export type GuestAction = "post" | "reply" | "react" | "retrino" | "save" | "follow" | "report" | "mute" | "block"
+export type GuestAction =
+  | "post"
+  | "reply"
+  | "react"
+  | "retrino"
+  | "save"
+  | "follow"
+  | "report"
+  | "mute"
+  | "block"
+  | "vote"
 
 /**
  * What a guest gets when they reach for a control that needs an account: a toast that

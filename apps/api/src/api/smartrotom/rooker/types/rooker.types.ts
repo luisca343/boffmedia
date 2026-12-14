@@ -85,6 +85,23 @@ export interface PostBattle {
   createdAt: Date | null;
 }
 
+/** Encuesta on a trino. `counts` and `total` are null until the viewer may see results. */
+export interface PostPoll {
+  options: string[];
+  counts: number[] | null;
+  total: number | null;
+  /** Index of the option the viewer picked; null = has not voted (or a guest). */
+  myVote: number | null;
+  expiresAt: Date;
+  closed: boolean;
+}
+
+/** The trino a trino quotes: one level deep. `post` is null when it is gone for this reader. */
+export interface PostQuote {
+  missing: boolean;
+  post: PostView | null;
+}
+
 export interface PostView {
   id: number;
   author: PostAuthor;
@@ -98,6 +115,10 @@ export interface PostView {
   capture: PostCapture | null;
   battle: PostBattle | null;
   mediaUrl: string | null;
+  /** Citar: null when the trino quotes nothing. */
+  quote: PostQuote | null;
+  /** Encuesta: null when the trino carries no poll. */
+  poll: PostPoll | null;
   retrinoBy: string | null;
 }
 

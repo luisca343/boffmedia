@@ -64,6 +64,10 @@ export interface CreatePostBody {
   mediaUrl?: string
   captureId?: number
   replayId?: number
+  /** Citar: the trino being quoted. A quote may sit next to one attachment. */
+  quoteId?: number
+  /** Encuesta: counts as the trino's one attachment; the question is `text`. */
+  poll?: { options: string[]; duration: "1d" | "3d" | "1w" }
   /** Publish as this institution. Display-gated here, role-checked (403) by the server. */
   asInstitution?: RookerInstitution
 }
@@ -157,6 +161,13 @@ export class RookerService {
 
   static retrino(id: number, uuid: string): Promise<RookerPost> {
     return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/retrino`, { uuid })
+  }
+
+  /** One final vote (409 when already voted or closed). Answers with the trino, results now visible. */
+  static vote(id: number, option: number): Promise<RookerPost> {
+    return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/vote`, {
+      option,
+    })
   }
 
   static bookmark(id: number, uuid: string): Promise<RookerPost> {

@@ -218,6 +218,13 @@
       "when": 1797273014768,
       "tag": "0030_rooker_profile_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "5",
+      "when": 1797275177870,
+      "tag": "0031_rooker_quotes_polls",
+      "breakpoints": true
     }
   ]
 }

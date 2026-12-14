@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -8,6 +9,8 @@ import { ActionBtn, AuthorLine, Avatar, Icon, ReactionControl, RichText, toast }
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
 import { MediaCard } from "./cards/MediaCard"
+import { PollCard } from "./cards/PollCard"
+import { QuoteCard } from "./cards/QuoteCard"
 import { PostMenu } from "./PostMenu"
 import { useBookmark, useReact, useRetrino } from "../_hooks/queries"
 import { usePane } from "../_hooks/usePane"
@@ -31,6 +34,119 @@ import type { RookerPost } from "../_types"
  * display preference, not data. A trino whose thread is the open pane wears the
  * selected look (an accent edge and a faint wash).
  */
+/**
+ * The retrino control. Retrinar or Citar is a choice, so for a trino the reader has not
+ * retrinoed the control opens a two-entry menu; once retrinoed it is a plain toggle that undoes
+ * it (nothing to choose). The menu is `absolute` and anchored to the control, so opening it never
+ * moves the action row. It opens upward in the card (`up`) because the cards below paint over a
+ * downward panel; the thread pane, which has room below its action row, asks for `down`.
+ */
+export function RetrinoAction({
+  post,
+  showCount = true,
+  placement = "up",
+}: {
+  post: RookerPost
+  showCount?: boolean
+  placement?: "up" | "down"
+}) {
+  const t = useTranslations("rooker")
+  const requireSignIn = useRequireSignIn()
+  const retrino = useRetrino()
+  const startQuote = useComposeStore((s) => s.startQuote)
+  const openOverlay = usePaneStore((s) => s.openOverlay)
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLSpanElement>(null)
+  const first = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    first.current?.focus()
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      e.stopPropagation()
+      setOpen(false)
+      wrap.current?.querySelector("button")?.focus()
+    }
+    document.addEventListener("pointerdown", onDown)
+    // Capture phase: Escape closes the menu before the shell's own Escape (close the pane).
+    document.addEventListener("keydown", onKey, true)
+    return () => {
+      document.removeEventListener("pointerdown", onDown)
+      document.removeEventListener("keydown", onKey, true)
+    }
+  }, [open])
+
+  const choose = () => {
+    if (!requireSignIn("retrino")) return
+    if (post.me.retrino) retrino.mutate(post.id)
+    else setOpen((v) => !v)
+  }
+
+  const entry =
+    "flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-fg transition-colors hover:bg-rk-raised"
+
+  return (
+    <span ref={wrap} className={cn("relative inline-flex", open && "z-30")}>
+      <ActionBtn
+        icon="retrino"
+        label={post.me.retrino ? t("post.actions.undoRetrino") : t("post.actions.retrino")}
+        count={showCount ? post.counts.retrinos : undefined}
+        variant="rt"
+        active={post.me.retrino}
+        fillActive={false}
+        disabled={retrino.isPending}
+        buttonProps={
+          post.me.retrino ? undefined : { "aria-haspopup": "menu", "aria-expanded": open }
+        }
+        onClick={choose}
+      />
+      {open && (
+        <div
+          role="menu"
+          aria-label={t("post.actions.retrino")}
+          className={cn(
+            "absolute left-0 z-20 min-w-[11rem] animate-[rk-fadeup_.14s_ease-out] rounded-[0.8125rem] border border-rk-line-strong bg-rk-elevated p-1.5",
+            "shadow-[0_14px_36px_rgb(0_0_0/.42)] motion-reduce:animate-none",
+            placement === "up" ? "bottom-full mb-1" : "top-full mt-1",
+          )}
+        >
+          <button
+            ref={first}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              retrino.mutate(post.id)
+            }}
+            className={entry}
+          >
+            <Icon name="retrino" size={18} />
+            {t("post.actions.retrino")}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              startQuote(post)
+              openOverlay("compose")
+            }}
+            className={entry}
+          >
+            <Icon name="quote" size={18} />
+            {t("post.actions.quote")}
+          </button>
+        </div>
+      )}
+    </span>
+  )
+}
+
 export interface PostCardProps {
   post: RookerPost
   /** Suppresses the bottom rule on the last row of a flat list. */
@@ -43,7 +159,6 @@ export function PostCard({ post, last = false }: PostCardProps) {
   const requireSignIn = useRequireSignIn()
   const { pane, open } = usePane()
   const react = useReact()
-  const retrino = useRetrino()
   const bookmark = useBookmark()
   const startReply = useComposeStore((s) => s.startReply)
   const openOverlay = usePaneStore((s) => s.openOverlay)
@@ -60,6 +175,8 @@ export function PostCard({ post, last = false }: PostCardProps) {
     <BattleCard data={post.battle} author={post.author} />
   ) : post.mediaUrl ? (
     <MediaCard url={post.mediaUrl} />
+  ) : post.poll ? (
+    <PollCard postId={post.id} poll={post.poll} />
   ) : null
 
   const toggleBookmark = () => {
@@ -143,6 +260,11 @@ export function PostCard({ post, last = false }: PostCardProps) {
           )}
 
           {attachment && <div className="pointer-events-auto relative z-10 mt-2.5">{attachment}</div>}
+          {post.quote && (
+            <div className="pointer-events-auto relative z-10 mt-2.5">
+              <QuoteCard quote={post.quote} />
+            </div>
+          )}
 
           <div className="pointer-events-auto relative z-10 -ml-2 mt-2 flex items-center gap-0.5">
             <ActionBtn
@@ -156,16 +278,7 @@ export function PostCard({ post, last = false }: PostCardProps) {
                 openOverlay("compose")
               }}
             />
-            <ActionBtn
-              icon="retrino"
-              label={post.me.retrino ? t("post.actions.undoRetrino") : t("post.actions.retrino")}
-              count={post.counts.retrinos}
-              variant="rt"
-              active={post.me.retrino}
-              fillActive={false}
-              disabled={retrino.isPending}
-              onClick={() => requireSignIn("retrino") && retrino.mutate(post.id)}
-            />
+            <RetrinoAction post={post} />
             <ReactionControl
               reactions={post.counts.reactions}
               mine={post.me.reaction}

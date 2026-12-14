@@ -165,6 +165,7 @@ describe('RookerService.getFeed — type reaches the data layer', () => {
     {} as never,
     {} as never,
     noSafety as never,
+    {} as never,
   );
 
   beforeEach(() => {

@@ -208,6 +208,7 @@ describe('RookerNotifyService: mentions (RF-73)', () => {
       w.notify as never,
       {} as never,
       { assertNotBlocked: jest.fn() } as never,
+      {} as never,
     );
     await service.createPost({
       uuid: ACTOR,

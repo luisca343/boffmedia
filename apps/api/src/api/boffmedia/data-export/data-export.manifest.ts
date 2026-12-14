@@ -122,6 +122,7 @@ import {
   rookerBlocks,
   rookerBookmarks,
   rookerFollows,
+  rookerPollVotes,
   rookerPosts,
   rookerProfiles,
   rookerReactions,
@@ -1014,6 +1015,13 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       'Accounts you follow. Your followers are not listed: each of those rows records another person’s decision and identifies them.',
   },
   {
+    table: 'rotom_rooker_poll_votes',
+    section: 'social',
+    drizzle: rookerPollVotes,
+    ownedBy: [{ column: rookerPollVotes.uuid, key: 'mcUuid' }],
+    meaning: 'Your votes in Rooker polls.',
+  },
+  {
     table: 'rotom_rooker_blocks',
     section: 'social',
     drizzle: rookerBlocks,
@@ -1473,6 +1481,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     table: 'rotom_rooker_notification_refs',
     reason:
       'Derived index over rotom_notifications (kind, actor and trino of each Rooker notification), which is exported for you. Its only person column is the OTHER player who caused the notification, and the table has no recipient column to match you against.',
+  },
+  {
+    table: 'rotom_rooker_polls',
+    reason:
+      'The question options of a poll. The poll has no owner column of its own; it hangs off the post that carries it, and your posts are exported.',
   },
   {
     table: 'rotom_rooker_hashtags',

@@ -4,6 +4,7 @@ import { RookerService } from './rooker.service';
 import { RookerRepository } from './rooker.repository';
 import { RookerSafetyService } from './services/rooker-safety.service';
 import { RookerNotifyService } from './services/rooker-notify.service';
+import { RookerPollsService } from './services/rooker-polls.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import { baseHandle, dedupeHandle, handleCandidates } from './handle';
 
@@ -40,6 +41,7 @@ describe('RookerService.ensureProfile()', () => {
         },
         { provide: PokemonDataManagementService, useValue: {} },
         { provide: RookerSafetyService, useValue: {} },
+        { provide: RookerPollsService, useValue: {} },
       ],
     }).compile();
 

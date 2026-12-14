@@ -199,6 +199,7 @@ describe('RookerService applies block and mute', () => {
     } as never,
     { countPokemon: () => 1 } as never,
     safety as never,
+    {} as never,
   );
   const forbidden = Object.assign(new Error('blocked'), { status: 403 });
 

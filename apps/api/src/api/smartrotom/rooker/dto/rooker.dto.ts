@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsIn,
   IsInt,
@@ -11,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BaseDto } from '@api/_utils/dto/base.dto';
@@ -19,6 +21,8 @@ import {
   REACTION_TYPES,
   ROOKER_INBOX_FILTERS,
 } from '../types/rooker.types';
+import { POLL_DURATIONS } from '../services/rooker-polls.service';
+import type { PollDuration } from '../services/rooker-polls.service';
 import type {
   RookerInboxFilter,
   RookerInstitution,
@@ -111,6 +115,39 @@ export class ViewerQueryDto {
   uuid?: string;
 }
 
+export class PollDto {
+  @ApiProperty({
+    type: [String],
+    minItems: 2,
+    maxItems: 4,
+    description:
+      'Two to four options of at most 40 characters. Blank options are dropped before the count is checked.',
+  })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(4)
+  @IsString({ each: true })
+  @MaxLength(40, { each: true })
+  options: string[];
+
+  @ApiProperty({ enum: POLL_DURATIONS, enumName: 'RookerPollDuration' })
+  @IsIn(POLL_DURATIONS as readonly string[])
+  duration: PollDuration;
+}
+
+export class VoteDto extends BaseDto {
+  @ApiProperty({
+    minimum: 0,
+    maximum: 3,
+    description: 'Index of the chosen option',
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(3)
+  option: number;
+}
+
 export class CreatePostDto extends BaseDto {
   @ApiProperty({ description: 'Author UUID' })
   @IsUUID()
@@ -150,6 +187,22 @@ export class CreatePostDto extends BaseDto {
   @Type(() => Number)
   @IsInt()
   replayId?: number;
+
+  @ApiPropertyOptional({ description: 'Trino id being quoted (Citar)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  quoteId?: number;
+
+  @ApiPropertyOptional({
+    type: PollDto,
+    description:
+      'Attach a poll. Counts as the trino’s one attachment (not with mediaUrl, captureId or replayId).',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PollDto)
+  poll?: PollDto;
 
   @ApiPropertyOptional({
     enum: ROOKER_INSTITUTIONS,
