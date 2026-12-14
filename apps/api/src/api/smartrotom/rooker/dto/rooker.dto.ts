@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsIn,
   IsInt,
   IsOptional,
@@ -12,8 +14,13 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BaseDto } from '@api/_utils/dto/base.dto';
-import { POST_TYPES, REACTION_TYPES } from '../types/rooker.types';
+import {
+  POST_TYPES,
+  REACTION_TYPES,
+  ROOKER_INBOX_FILTERS,
+} from '../types/rooker.types';
 import type {
+  RookerInboxFilter,
   RookerInstitution,
   RookerPostType,
   RookerReactionType,
@@ -341,6 +348,32 @@ export class InboxQueryDto {
   @IsInt()
   @Min(0)
   offset?: number = 0;
+
+  @ApiPropertyOptional({
+    enum: ROOKER_INBOX_FILTERS,
+    default: 'todas',
+    description:
+      'Which rows: everything, only @mentions, or only replies. Filtered on the server.',
+  })
+  @IsOptional()
+  @IsIn(ROOKER_INBOX_FILTERS as readonly string[])
+  kind?: RookerInboxFilter = 'todas';
+}
+
+/** Mark Rooker notifications read: the given ids, or all of the caller's Rooker rows. */
+export class MarkRookerReadDto extends BaseDto {
+  @ApiPropertyOptional({
+    type: [Number],
+    maxItems: 200,
+    description:
+      'Notification ids to mark read. Omit to mark every Rooker notification of the caller read (other apps in the bell are untouched).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  ids?: number[];
 }
 
 export class BookmarksQueryDto {

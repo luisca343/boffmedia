@@ -1,35 +1,57 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, EmptyState, FeedSkeleton, Icon, PostSkeleton, SubHeader } from "../_components/ui"
-import { useMarkNotificationRead, useNotifications, useRookerUuid } from "../_hooks/queries"
+import { Button, EmptyState, FeedSkeleton, Icon, PostSkeleton, SegTabs, SubHeader, type IconName } from "../_components/ui"
+import { useMarkNotificationsRead, useNotifications, useRookerUuid } from "../_hooks/queries"
 import { useFormat } from "../_hooks/useFormat"
-import { mergeById } from "../_utils/pages"
+import { groupKey, mergeNotifications, notifHref, whoArgs } from "../_utils/notifGroup"
 import { notifLink } from "../_utils/notifLink"
+import type { NotificationTab, RookerNotification, RookerNotificationKind } from "../_types"
 
 /**
  * The notification inbox.
  *
- * There is no Rooker notifications table: `rotom_notifications` was already generic (a
- * free-form `type`, a title, a body and a deep `link`), so Rooker writes rows into it
- * with `type = 'rooker'` and reads them back filtered. That is why a reply, a reaction
- * and a follow all arrive through one path, and why nothing had to be duplicated.
+ * Rooker's notifications are rows of the generic `rotom_notifications` table (so the Rotom
+ * bell keeps working) plus a ref saying what each one is about. The server turns that into
+ * rows: every reaction (or retrino) on one trino is ONE row «A, B y 3 más reaccionaron a tu
+ * trino», a reply, a mention or a follow stands alone, and a notification written before
+ * the refs existed comes back as `legacy` with its stored text. Todas, Menciones and
+ * Respuestas are filtered on the server too.
  *
- * The row's glyph is inferred from the link it carries rather than from a stored kind,
- * because the notification layer has no notion of Rooker's verbs: a notification that
- * points at a trino is about a trino, and one that points at a profile is about a follow.
- *
- * Opening the screen always refetches (there is no live push). Opening a row marks it
- * read and goes where it points: a trino opens in the reading pane over this column, a
- * profile is its own column.
+ * Opening the screen always refetches (there is no live push). Opening a row marks the
+ * notifications behind it read and goes where it points: a trino opens in the reading pane
+ * over this column, a profile is its own column. «Marcar todas como leídas» marks only
+ * Rooker's rows; whatever other apps put in the bell stays unread.
  */
-function glyphFor(link: string | null) {
-  if (link?.includes("/trino/")) return { icon: "reply" as const, tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" }
-  return { icon: "users" as const, tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" }
+const GLYPH: Record<RookerNotificationKind, { icon: IconName; tone: string; wash: string }> = {
+  reaction: { icon: "heart", tone: "text-rk-bad-ink", wash: "bg-rk-bad/15" },
+  retrino: { icon: "retrino", tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" },
+  reply: { icon: "reply", tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" },
+  mention: { icon: "user", tone: "text-rk-accent-ink", wash: "bg-rk-accent/15" },
+  follow: { icon: "users", tone: "text-rk-ok-ink", wash: "bg-rk-rt/15" },
+  legacy: { icon: "bell", tone: "text-rk-fg-muted", wash: "bg-rk-elevated" },
+}
+
+const TABS: NotificationTab[] = ["todas", "menciones", "respuestas"]
+
+/** The sentence of a row: «<b>A, B y 3 más</b> reaccionaron a tu trino», or the stored title of a legacy row. */
+function RowTitle({ n, unread }: { n: RookerNotification; unread: boolean }) {
+  const t = useTranslations("rooker")
+  if (n.kind === "legacy") return <span className={unread ? "font-bold" : "font-semibold"}>{n.title}</span>
+  const who = whoArgs(n)
+  return (
+    <span className={unread ? "font-semibold" : undefined}>
+      {t.rich(`notifications.row.${n.kind}`, {
+        who: t("notifications.who", who),
+        count: who.count,
+        b: (chunks) => <b className={unread ? "font-extrabold" : "font-bold"}>{chunks}</b>,
+      })}
+    </span>
+  )
 }
 
 export default function NotificacionesPage() {
@@ -37,9 +59,11 @@ export default function NotificacionesPage() {
   const { relTime } = useFormat()
   const uuid = useRookerUuid()
   const pathname = usePathname()
-  const feed = useNotifications()
-  const markRead = useMarkNotificationRead()
-  const notifications = useMemo(() => mergeById(feed.data?.pages), [feed.data])
+  const [tab, setTab] = useState<NotificationTab>("todas")
+  const feed = useNotifications(tab)
+  const markRead = useMarkNotificationsRead()
+  const rows = useMemo(() => mergeNotifications(feed.data?.pages), [feed.data])
+  const unread = feed.data?.pages[0]?.unread ?? 0
 
   if (!uuid) {
     return (
@@ -50,13 +74,35 @@ export default function NotificacionesPage() {
     )
   }
 
+  const open = (n: RookerNotification) => {
+    if (!n.isRead) markRead.mutate(n.ids)
+  }
+
   return (
     <div>
-      <SubHeader title={t("notifications.title")} />
+      <SubHeader
+        title={t("notifications.title")}
+        right={
+          unread > 0 ? (
+            <Button variant="ghost" size="sm" onClick={() => markRead.mutate(undefined)} loading={markRead.isPending && !markRead.variables}>
+              {t("notifications.markAll")}
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <SegTabs
+        variant="chips"
+        label={t("notifications.tabsLabel")}
+        tabs={TABS.map((key) => ({ key, label: t(`notifications.tabs.${key}`) }))}
+        active={tab}
+        onChange={setTab}
+        className="px-rk-x py-2.5"
+      />
 
       {feed.isLoading ? (
         <FeedSkeleton rows={4} />
-      ) : feed.isError && !notifications.length ? (
+      ) : feed.isError && !rows.length ? (
         <EmptyState
           icon="close"
           title={t("notifications.error.title")}
@@ -67,17 +113,20 @@ export default function NotificacionesPage() {
             </Button>
           }
         />
-      ) : notifications.length ? (
+      ) : rows.length ? (
         <>
           <ul>
-            {notifications.map((n) => {
-              const g = glyphFor(n.link)
-              const unread = !n.isRead
-              const body = (
+            {rows.map((n) => {
+              const g = GLYPH[n.kind]
+              const isUnread = !n.isRead
+              const raw = notifHref(n, pathname)
+              const href = n.kind === "legacy" && raw ? notifLink(raw, pathname) : raw
+              const preview = n.kind === "legacy" || n.kind === "reply" || n.kind === "mention" ? n.body : null
+              const content = (
                 <div
                   className={cn(
                     "relative flex gap-3 border-b border-rk-line px-rk-x py-3.5 transition-colors hover:bg-rk-elevated",
-                    unread && "bg-rk-accent/[.07]",
+                    isUnread && "bg-rk-accent/[.07]",
                   )}
                 >
                   <span className={cn("grid h-8 w-8 flex-none place-items-center rounded-rk-head", g.wash)}>
@@ -85,12 +134,12 @@ export default function NotificacionesPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="text-[0.9375rem] leading-snug text-rk-fg">
-                      <span className={unread ? "font-bold" : "font-semibold"}>{n.title}</span>
+                      <RowTitle n={n} unread={isUnread} />
                       <span className="text-rk-fg-muted"> · {relTime(n.createdAt)}</span>
                     </div>
-                    {n.body && <p className="mt-0.5 line-clamp-2 text-[0.875rem] text-rk-fg-muted">{n.body}</p>}
+                    {preview && <p className="mt-0.5 line-clamp-2 text-[0.875rem] text-rk-fg-muted">{preview}</p>}
                   </div>
-                  {unread && (
+                  {isUnread && (
                     <span
                       role="img"
                       aria-label={t("notifications.unread")}
@@ -99,20 +148,17 @@ export default function NotificacionesPage() {
                   )}
                 </div>
               )
+              const key = groupKey(n)
 
               return (
-                <li key={n.id}>
-                  {n.link ? (
-                    <Link
-                      href={notifLink(n.link, pathname)}
-                      onClick={() => unread && markRead.mutate(n.id)}
-                      className="block"
-                    >
-                      {body}
+                <li key={key}>
+                  {href ? (
+                    <Link href={href} onClick={() => open(n)} className="block">
+                      {content}
                     </Link>
                   ) : (
-                    <button type="button" onClick={() => unread && markRead.mutate(n.id)} className="block w-full text-left">
-                      {body}
+                    <button type="button" onClick={() => open(n)} className="block w-full text-left">
+                      {content}
                     </button>
                   )}
                 </li>
@@ -133,7 +179,11 @@ export default function NotificacionesPage() {
           )}
         </>
       ) : (
-        <EmptyState icon="bell" title={t("notifications.empty.title")} body={t("notifications.empty.body")} />
+        <EmptyState
+          icon="bell"
+          title={t(`notifications.empty.${tab}.title`)}
+          body={t(`notifications.empty.${tab}.body`)}
+        />
       )}
     </div>
   )

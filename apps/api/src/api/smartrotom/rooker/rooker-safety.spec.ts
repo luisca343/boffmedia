@@ -189,7 +189,13 @@ describe('RookerService applies block and mute', () => {
   };
   const service = new RookerService(
     repo as never,
-    { createNotification: jest.fn() } as never,
+    {
+      reaction: jest.fn(),
+      retrino: jest.fn(),
+      reply: jest.fn(),
+      follow: jest.fn(),
+      mentions: jest.fn(),
+    } as never,
     { countPokemon: () => 1 } as never,
     safety as never,
   );

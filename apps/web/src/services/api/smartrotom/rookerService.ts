@@ -38,7 +38,8 @@ import type {
   RookerFollowResult,
   RookerInstitution,
   RookerNewTrinos,
-  RookerNotification,
+  NotificationTab,
+  RookerNotificationList,
   RookerOwnBan,
   RookerPost,
   RookerPostDetail,
@@ -231,21 +232,22 @@ export class RookerService {
     return rotomAuthedGETOrThrow<RookerSearchResults>(`/rooker/search${qs({ q })}`)
   }
 
-  /** Rides on the generic `rotom_notifications` table, filtered to `type = 'rooker'`. */
+  /**
+   * The inbox: Rooker's rows of `rotom_notifications` grouped per trino and filtered by
+   * kind on the server, with the unread count the rail badge shows.
+   */
   static getNotifications(
-    params: { limit?: number; offset?: number } = {},
-  ): Promise<{ items: RookerNotification[]; total: number }> {
-    return rotomAuthedGETOrThrow<{ items: RookerNotification[]; total: number }>(
-      `/rooker/notifications${qs(params)}`,
-    )
+    params: { kind?: NotificationTab; limit?: number; offset?: number } = {},
+  ): Promise<RookerNotificationList> {
+    return rotomAuthedGETOrThrow<RookerNotificationList>(`/rooker/notifications${qs(params)}`)
   }
 
   /**
-   * Marks one of the session's own notifications read. Rooker rides the generic
-   * notifications route but owns this call: the shared web service still sends the
-   * player's uuid unauthenticated, which is out of this cycle (OQ8).
+   * Marks the session's own Rooker notifications read: the given ids, or all of them. It
+   * only ever touches Rooker's rows, so «Marcar todas como leídas» leaves every other
+   * app's bell row unread (the shared read-all would clear them).
    */
-  static markNotificationRead(id: number): Promise<void> {
-    return rotomAuthedPATCHOrThrow<void>(`/notifications/${id}/read`, {})
+  static markNotificationsRead(ids?: number[]): Promise<{ ok: boolean }> {
+    return rotomAuthedPOSTOrThrow<{ ok: boolean }>("/rooker/notifications/read", ids ? { ids } : {})
   }
 }

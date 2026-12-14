@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { POST_TYPES, REACTION_TYPES } from '../types/rooker.types';
-import { ROOKER_INSTITUTIONS } from '../../../../_db/schema/SmartRotomRooker';
+import {
+  ROOKER_INSTITUTIONS,
+  ROOKER_NOTIFICATION_KINDS,
+} from '../../../../_db/schema/SmartRotomRooker';
+import type { RookerNotificationKind } from '../../../../_db/schema/SmartRotomRooker';
 
 export class RookerReactionCountsEntity {
   @ApiProperty({ example: 3 }) heart: number;
@@ -299,28 +303,92 @@ export class RookerFollowResultEntity {
   followers: number;
 }
 
+export class RookerNotificationActorEntity {
+  @ApiProperty() uuid: string;
+  @ApiProperty({ example: 'Luisca' }) username: string;
+  @ApiPropertyOptional({ nullable: true, example: 'luisca' })
+  handle: string | null;
+  @ApiPropertyOptional({ nullable: true }) displayName: string | null;
+}
+
+/**
+ * One inbox row. A reaction or retrino row stands for every such notification on one trino;
+ * a reply, mention or follow is one notification; a row written before SL7 comes back as
+ * kind `legacy` with its own title, body and link.
+ */
 export class RookerNotificationEntity {
-  @ApiProperty({ example: 1 }) id: number;
-  @ApiProperty() userUuid: string;
-  @ApiProperty({ example: 'rooker' }) type: string;
-  @ApiProperty({ example: '@luisca respondió tu trino' }) title: string;
-  @ApiProperty() body: string;
+  @ApiProperty({
+    enum: [...ROOKER_NOTIFICATION_KINDS, 'legacy'],
+    enumName: 'RookerNotificationRowKind',
+    example: 'reaction',
+  })
+  kind: RookerNotificationKind | 'legacy';
+
+  @ApiPropertyOptional({ nullable: true, example: 12 })
+  postId: number | null;
+
+  @ApiProperty({
+    type: [RookerNotificationActorEntity],
+    description: 'Up to three players behind the row, newest first.',
+  })
+  actors: RookerNotificationActorEntity[];
+
+  @ApiProperty({
+    example: 5,
+    description:
+      'How many players are behind the row (actors lists at most 3).',
+  })
+  actorCount: number;
+
+  @ApiProperty({
+    type: [Number],
+    description:
+      'The notification ids behind the row, unread first, at most 200: send them to POST notifications/read.',
+  })
+  ids: number[];
+
+  @ApiProperty({
+    description: 'False when any notification of the row is unread.',
+  })
+  isRead: boolean;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Newest member.' })
+  createdAt: Date | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Legacy rows only.' })
+  title: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Legacy rows, and the words of a reply or mention.',
+  })
+  body: string | null;
 
   @ApiPropertyOptional({
     nullable: true,
     example: '/smartrotom/rooker/trino/12',
+    description: 'Legacy rows only.',
   })
   link: string | null;
-
-  @ApiProperty({ example: 0 }) isRead: number;
-  @ApiPropertyOptional({ nullable: true }) createdAt: Date | null;
 }
 
 export class RookerNotificationListEntity {
   @ApiProperty({ type: [RookerNotificationEntity] })
   items: RookerNotificationEntity[];
 
-  @ApiProperty({ example: 4 }) total: number;
+  @ApiProperty({ example: 4, description: 'Rows (groups) on the chosen tab.' })
+  total: number;
+
+  @ApiProperty({
+    example: 2,
+    description:
+      'Unread Rooker rows (groups) of the caller, whatever the tab: the badge.',
+  })
+  unread: number;
+}
+
+export class RookerReadResultEntity {
+  @ApiProperty({ example: true }) ok: boolean;
 }
 
 export class RookerDeleteResultEntity {

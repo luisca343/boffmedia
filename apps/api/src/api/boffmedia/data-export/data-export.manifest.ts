@@ -1462,6 +1462,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     reason: 'Catalogue of passport seasons.',
   },
   {
+    table: 'rotom_rooker_notification_refs',
+    reason:
+      'Derived index over rotom_notifications (kind, actor and trino of each Rooker notification), which is exported for you. Its only person column is the OTHER player who caused the notification, and the table has no recipient column to match you against.',
+  },
+  {
     table: 'rotom_rooker_hashtags',
     reason:
       'Hashtag index over public posts. Your posts are exported; this is a derived index over them.',

@@ -17,7 +17,6 @@ import {
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { rotomReplays, rotomUsers } from '@/_db/schema/SmartRotom';
 import { pokedexRegistry } from '@/_db/schema/SmartRotomPokedex';
-import { rotomNotifications } from '@/_db/schema/SmartRotom';
 import {
   rookerBookmarks,
   rookerFollows,
@@ -1265,37 +1264,5 @@ export class RookerRepository {
       .limit(limit);
 
     return rows.map((r) => ({ tag: r.tag, posts: Number(r.c) }));
-  }
-
-  // ==================== NOTIFICATIONS (read-side) ====================
-  // Writes go through NotificationsService (it also emits the socket event);
-  // this read is a plain filtered projection of the generic table.
-
-  async rookerNotifications(uuid: string, limit: number, offset: number) {
-    const [items, total] = await Promise.all([
-      this.db
-        .select()
-        .from(rotomNotifications)
-        .where(
-          and(
-            eq(rotomNotifications.userUuid, uuid),
-            eq(rotomNotifications.type, 'rooker'),
-          ),
-        )
-        .orderBy(desc(rotomNotifications.createdAt))
-        .limit(limit)
-        .offset(offset),
-      this.db
-        .select({ c: sql<number>`count(*)` })
-        .from(rotomNotifications)
-        .where(
-          and(
-            eq(rotomNotifications.userUuid, uuid),
-            eq(rotomNotifications.type, 'rooker'),
-          ),
-        ),
-    ]);
-
-    return { items, total: Number(total[0]?.c ?? 0) };
   }
 }

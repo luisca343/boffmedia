@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { RookerRepository } from './rooker.repository';
 import { RookerSafetyService } from './services/rooker-safety.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import { RookerNotifyService } from './services/rooker-notify.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import {
   CreatePostDto,
@@ -19,6 +19,7 @@ import {
   PostAuthor,
   PostView,
   ProfileView,
+  RookerInboxFilter,
   RookerPostType,
   RookerReactionType,
   SearchResult,
@@ -31,10 +32,6 @@ import {
   institutionOfUuid,
   institutionsHeldBy,
 } from './institutions';
-
-// Every Rooker notification lands in the generic rotom_notifications table under
-// this single type — the GET filter keys off it exactly.
-const NOTIF_TYPE = 'rooker';
 
 const MAX_HASHTAGS_PER_POST = 10;
 const MAX_REPLIES = 100;
@@ -50,7 +47,7 @@ const MAX_HANDLE_ATTEMPTS = 25;
 export class RookerService {
   constructor(
     private readonly repo: RookerRepository,
-    private readonly notifications: NotificationsService,
+    private readonly notify: RookerNotifyService,
     private readonly pokemonData: PokemonDataManagementService,
     private readonly safety: RookerSafetyService,
   ) {}
@@ -250,14 +247,14 @@ export class RookerService {
     const tags = this.parseHashtags(dto.text);
     if (tags.length > 0) await this.repo.insertHashtags(id, tags);
 
-    if (parent && parent.uuid !== authorUuid) {
-      await this.notify(
-        parent.uuid,
-        `${await this.mention(authorUuid)} respondió tu trino`,
-        this.excerpt(dto.text) ?? 'Ha respondido a tu trino.',
-        `/smartrotom/rooker/trino/${id}`,
-      );
-    }
+    // A reply that also @mentions the parent's author notifies them once, as a reply.
+    if (parent) await this.notify.reply(parent.uuid, id, dto.text, authorUuid);
+    await this.notify.mentions(
+      dto.text,
+      id,
+      authorUuid,
+      parent ? [parent.uuid] : [],
+    );
 
     const views = await this.repo.hydrate(
       [{ postId: id, surfacedAt: new Date(), retrinoByUuid: null }],
@@ -345,14 +342,7 @@ export class RookerService {
     } else {
       // No reaction, or a different one → upsert (the composite PK replaces it).
       await this.repo.upsertReaction(id, uuid, type);
-      if (post.uuid !== uuid) {
-        await this.notify(
-          post.uuid,
-          `${await this.mention(uuid)} reaccionó a tu trino`,
-          this.excerpt(post.text) ?? 'Ha reaccionado a tu trino.',
-          `/smartrotom/rooker/trino/${id}`,
-        );
-      }
+      await this.notify.reaction(post, uuid);
     }
 
     return this.reload(id, uuid);
@@ -368,14 +358,7 @@ export class RookerService {
       await this.repo.deleteRetrino(id, uuid);
     } else {
       await this.repo.insertRetrino(id, uuid);
-      if (post.uuid !== uuid) {
-        await this.notify(
-          post.uuid,
-          `${await this.mention(uuid)} hizo retrino de tu trino`,
-          this.excerpt(post.text) ?? 'Ha hecho retrino de tu trino.',
-          `/smartrotom/rooker/trino/${id}`,
-        );
-      }
+      await this.notify.retrino(post, uuid);
     }
 
     return this.reload(id, uuid);
@@ -411,12 +394,7 @@ export class RookerService {
     } else {
       await this.repo.insertFollow(uuid, targetUuid);
       following = true;
-      await this.notify(
-        targetUuid,
-        `${await this.mention(uuid)} te sigue`,
-        'Tienes un nuevo seguidor en Rooker.',
-        `/smartrotom/rooker/perfil/${(await this.repo.findProfileByUuid(uuid))?.handle ?? ''}`,
-      );
+      await this.notify.follow(targetUuid, uuid);
     }
 
     const followers = await this.repo.countFollowers(targetUuid);
@@ -628,8 +606,17 @@ export class RookerService {
 
   // ==================== NOTIFICATIONS / BOOKMARKS ====================
 
-  async getNotifications(uuid: string, limit: number, offset: number) {
-    return this.repo.rookerNotifications(uuid, limit, offset);
+  async getNotifications(
+    uuid: string,
+    filter: RookerInboxFilter,
+    limit: number,
+    offset: number,
+  ) {
+    return this.notify.inbox(uuid, filter, limit, offset);
+  }
+
+  async markNotificationsRead(uuid: string, ids?: number[]): Promise<void> {
+    await this.notify.markRead(uuid, ids);
   }
 
   async getBookmarks(
@@ -658,16 +645,6 @@ export class RookerService {
     return [...tags];
   }
 
-  private excerpt(text?: string | null): string | null {
-    if (!text) return null;
-    return text.length > 120 ? `${text.slice(0, 117)}…` : text;
-  }
-
-  private async mention(uuid: string): Promise<string> {
-    const profile = await this.repo.findProfileByUuid(uuid);
-    return profile ? `@${profile.handle}` : 'Alguien';
-  }
-
   /**
    * Who may delete or restore a trino: its author or, for a trino an institution account
    * authored, a session holding that institution's role (owner decision 2026-12-14). Nobody
@@ -683,23 +660,6 @@ export class RookerService {
     return (
       institution !== null && institutionsHeldBy(roles).includes(institution)
     );
-  }
-
-  private async notify(
-    userUuid: string,
-    title: string,
-    body: string,
-    link: string,
-  ): Promise<void> {
-    // Institution accounts have no reader: nobody signs in as one, so a row for them is never seen.
-    if (institutionOfUuid(userUuid)) return;
-    await this.notifications.createNotification({
-      userUuid,
-      type: NOTIF_TYPE,
-      title,
-      body,
-      link,
-    });
   }
 
   private async reload(id: number, viewer: string): Promise<PostView> {

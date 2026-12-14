@@ -199,11 +199,47 @@ export interface RookerSearchResults extends Omit<RookerSearchEntity, "users" | 
   tags: RookerTrend[]
 }
 
-export interface RookerNotification extends Omit<RookerNotificationEntity, "link" | "createdAt"> {
-  link: string | null
+/** Everything a row says it is about; `legacy` rows were written before notifications carried a kind. */
+export type RookerNotificationKind = "reaction" | "retrino" | "reply" | "follow" | "mention" | "legacy"
+
+/** One of the (at most three) players behind an inbox row. */
+export interface RookerNotificationActor {
+  uuid: string
+  username: string
+  handle: string | null
+  displayName: string | null
+}
+
+/**
+ * One inbox row: a reaction or retrino row stands for everyone who did it to one trino,
+ * every other kind is a single notification. `ids` are the notifications behind the row
+ * (what «opening» it marks read). `title`/`body`/`link` come back for legacy rows only,
+ * plus `body` for a reply or mention (the words, as a preview).
+ */
+export interface RookerNotification
+  extends Omit<
+    RookerNotificationEntity,
+    "kind" | "postId" | "actors" | "createdAt" | "title" | "body" | "link"
+  > {
+  kind: RookerNotificationKind
+  postId: number | null
+  actors: RookerNotificationActor[]
   /** The wire's `createdAt` is nullable (`Date | null`); `relTime()` already guards it. */
   createdAt: string | null
+  title: string | null
+  body: string | null
+  link: string | null
 }
+
+/** A page of the inbox plus the server's unread count (the rail badge reads it, never a guess). */
+export interface RookerNotificationList {
+  items: RookerNotification[]
+  total: number
+  unread: number
+}
+
+/** The inbox tabs: `todas`, `menciones` and `respuestas` are filtered on the server. */
+export type NotificationTab = "todas" | "menciones" | "respuestas"
 
 export type ProfileTab = "trinos" | "capturas" | "combates" | "media"
 export type FeedTab = "parati" | "siguiendo"

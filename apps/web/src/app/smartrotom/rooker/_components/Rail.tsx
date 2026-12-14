@@ -16,12 +16,12 @@ const ROOT = "/smartrotom/rooker"
 /** Nido is exact; the other columns own their sub-paths. */
 const isOn = (pathname: string, href: string) => (href === ROOT ? pathname === ROOT : pathname.startsWith(href))
 
-/** The unread dot on the bell: a number, or "20+" when the whole first page is unread. */
+/** The unread badge on the bell: the server's count of unread Rooker rows, capped at 99+. */
 export function UnreadBadge({ className }: { className?: string }) {
   const t = useTranslations("rooker")
-  const { count, plus } = useUnreadBadge()
+  const { count } = useUnreadBadge()
   if (!count) return null
-  const label = `${count}${plus ? "+" : ""}`
+  const label = count > 99 ? "99+" : String(count)
   return (
     <span
       aria-label={t("nav.unread", { count })}

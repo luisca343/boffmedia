@@ -162,3 +162,11 @@ export interface FeedRow {
   surfacedAt: Date;
   retrinoByUuid: string | null;
 }
+
+/** The Rooker inbox tabs. `menciones` and `respuestas` filter by kind on the server. */
+export const ROOKER_INBOX_FILTERS = [
+  'todas',
+  'menciones',
+  'respuestas',
+] as const;
+export type RookerInboxFilter = (typeof ROOKER_INBOX_FILTERS)[number];

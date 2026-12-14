@@ -7,6 +7,7 @@ import { apiErrorCodeFrom, userMessageFrom } from "@/services/boffAPI"
 import { cn } from "@/lib/utils"
 import { Avatar, Button, CharRing, Icon, MAX_CHARS, PokeBall, Textarea, toast } from "./ui"
 import { AttachmentPicker, type PickerKind } from "./AttachmentPicker"
+import { MentionAutocomplete } from "./MentionAutocomplete"
 import { CaptureCard } from "./cards/CaptureCard"
 import { BattleCard } from "./cards/BattleCard"
 import { useCreatePost, useHeldInstitutions, useMe, useOwnBan, usePost } from "../_hooks/queries"
@@ -193,7 +194,7 @@ export function Composer() {
             size={44}
           />
         )}
-        <div ref={fieldWrap} className="min-w-0 flex-1">
+        <div ref={fieldWrap} className="relative min-w-0 flex-1">
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -206,6 +207,7 @@ export function Composer() {
             aria-label={placeholder}
             className="min-h-[7rem] border-transparent bg-transparent px-1.5 text-[1.1875rem] leading-snug"
           />
+          <MentionAutocomplete fieldRef={fieldWrap} text={text} onChange={setText} />
           {banned && (
             <p role="alert" className="mt-1 px-1.5 text-[0.84375rem] text-rk-bad-ink">
               {t("compose.banned")}

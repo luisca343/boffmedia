@@ -48,6 +48,8 @@ const { ModerationRepository } =
   require('@api/boffmedia/moderation/repositories/moderation.repository') as typeof import('@api/boffmedia/moderation/repositories/moderation.repository');
 const { AuditRepository } =
   require('@api/_repositories/boffmedia/audit.repository') as typeof import('@api/_repositories/boffmedia/audit.repository');
+const { RookerNotifyService } =
+  require('./services/rooker-notify.service') as typeof import('./services/rooker-notify.service');
 const { NotificationsService } =
   require('@api/boffmedia/notifications/notifications.service') as typeof import('@api/boffmedia/notifications/notifications.service');
 const { ResponseInterceptor } =
@@ -115,10 +117,22 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
     restore: jest.fn(),
     hydrate: jest.fn(),
   };
-  const notifications = { createNotification: jest.fn() };
+  const notifications = {
+    createNotification: jest.fn().mockResolvedValue({ id: 1 }),
+  };
+  const refs = {
+    findExisting: jest.fn().mockResolvedValue(null),
+    insert: jest.fn().mockResolvedValue(undefined),
+  };
+  const notifier = new RookerNotifyService(
+    refs as never,
+    notifications as never,
+    noSafety as never,
+    repo as never,
+  );
   const service = new RookerService(
     repo as never,
-    notifications as never,
+    notifier as never,
     {} as never,
     noSafety as never,
   );
@@ -396,12 +410,20 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
   });
 
   describe('notifications skip institution accounts', () => {
-    const notify = (uuid: string) =>
+    const notify = (recipient: string) =>
       (
-        service as unknown as {
-          notify: (u: string, t: string, b: string, l: string) => Promise<void>;
+        notifier as unknown as {
+          notify: (input: Record<string, unknown>) => Promise<void>;
         }
-      ).notify(uuid, 'title', 'body', '/link');
+      ).notify({
+        recipient,
+        actor: PLAYER_A,
+        kind: 'follow',
+        postId: null,
+        title: 'title',
+        body: 'body',
+        link: '/link',
+      });
 
     it('writes nothing for Gobierno or Liga Boff, and still notifies players', async () => {
       await notify(GOB);

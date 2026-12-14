@@ -8,8 +8,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { PokemonModule } from '../pokemon/pokemon.module';
 import { RookerController } from './rooker.controller';
 import { RookerBlocksRepository } from './repositories/rooker-blocks.repository';
+import { RookerNotificationRefsRepository } from './repositories/rooker-notification-refs.repository';
 import { RookerRepository } from './rooker.repository';
 import { RookerService } from './rooker.service';
+import { RookerNotifyService } from './services/rooker-notify.service';
 import { RookerSafetyService } from './services/rooker-safety.service';
 import { RookerTodayService } from './services/rooker-today.service';
 
@@ -25,7 +27,9 @@ import { RookerTodayService } from './services/rooker-today.service';
   providers: [
     RookerRepository,
     RookerBlocksRepository,
+    RookerNotificationRefsRepository,
     RookerService,
+    RookerNotifyService,
     RookerSafetyService,
     RookerTodayService,
   ],

@@ -22,12 +22,13 @@ import type {
   RookerFeed,
   RookerInstitution,
   RookerNewTrinos,
-  RookerNotification,
+  NotificationTab,
+  RookerNotificationList,
   RookerPost,
   RookerPostDetail,
 } from "../_types"
 import { publishAsFor } from "../_utils/institutions"
-import { mergeById } from "../_utils/pages"
+import { markPagesRead } from "../_utils/notifGroup"
 import { applyReaction, type ReactionType } from "../_utils/reactions"
 
 /** Rows per page, everywhere the nido pages by offset. */
@@ -60,7 +61,7 @@ export const rookerKeys = {
   // The top trino rides in here, but it is read-only on the idle pane, so it stays out of POST_NAMESPACES.
   today: (uuid?: string | null) => ["rooker", "today", uuid] as const,
   search: (q: string, uuid?: string | null) => ["rooker", "search", q, uuid] as const,
-  notifications: (uuid: string) => ["rooker", "notifications", uuid] as const,
+  notifications: (uuid: string, kind: NotificationTab = "todas") => ["rooker", "notifications", uuid, kind] as const,
   bookmarks: (uuid: string) => ["rooker", "bookmarks", uuid] as const,
 }
 
@@ -265,15 +266,16 @@ export function useSearch(q: string) {
 }
 
 /**
- * The inbox, paged. Opening the screen always refetches (there is no live push: the
- * list is only as fresh as the last open), which also refreshes the rail's badge.
+ * The inbox for one tab, paged. The server groups, filters by kind and counts, so the
+ * client never derives either. Opening the screen always refetches (there is no live
+ * push: the list is only as fresh as the last open), which also refreshes the rail's badge.
  */
-export function useNotifications() {
+export function useNotifications(kind: NotificationTab = "todas") {
   const uuid = useRookerUuid()
   return useInfiniteQuery({
-    queryKey: rookerKeys.notifications(uuid ?? ""),
+    queryKey: rookerKeys.notifications(uuid ?? "", kind),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => RookerService.getNotifications({ limit: PAGE_SIZE, offset: pageParam }),
+    queryFn: ({ pageParam }) => RookerService.getNotifications({ kind, limit: PAGE_SIZE, offset: pageParam }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + (p?.items?.length ?? 0), 0)
       return last && loaded < last.total && last.items.length > 0 ? loaded : undefined
@@ -284,17 +286,12 @@ export function useNotifications() {
 }
 
 /**
- * The rail's unread badge: unread rows among what is loaded. The first page is all there
- * is until the reader scrolls the inbox, so when that whole page is unread and more
- * exist the badge says "20+" instead of a number that would be a guess.
+ * The rail's unread badge: the server's own count of unread Rooker rows (D22), read from
+ * the first page of the «Todas» tab so the badge and the list can never disagree.
  */
-export function useUnreadBadge(): { count: number; plus: boolean } {
-  const { data } = useNotifications()
-  const first = data?.pages[0]?.items ?? []
-  const rows = mergeById<RookerNotification>(data?.pages)
-  const count = rows.filter((n) => !n.isRead).length
-  const plus = first.length >= PAGE_SIZE && first.every((n) => !n.isRead) && data?.pages[0]?.total !== first.length
-  return { count, plus }
+export function useUnreadBadge(): { count: number } {
+  const { data } = useNotifications("todas")
+  return { count: data?.pages[0]?.unread ?? 0 }
 }
 
 export function useBookmarks() {
@@ -500,24 +497,24 @@ export function usePinPost() {
   })
 }
 
-export function useMarkNotificationRead() {
+/**
+ * Marks Rooker notifications read: the ids of the row just opened, or every Rooker row
+ * when called with nothing. The rows turn read at once on every tab; the server's count
+ * comes back with the refetch that follows.
+ */
+export function useMarkNotificationsRead() {
   const uuid = useRookerUuid()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) => RookerService.markNotificationRead(id),
-    onMutate: (id) => {
-      qc.setQueryData<InfiniteData<{ items: RookerNotification[]; total: number }>>(
-        rookerKeys.notifications(uuid ?? ""),
-        (data) =>
-          data && {
-            ...data,
-            pages: data.pages.map((p) => ({
-              ...p,
-              items: p.items.map((n) => (n.id === id ? { ...n, isRead: 1 } : n)),
-            })),
-          },
+    mutationFn: (ids?: number[]) => RookerService.markNotificationsRead(ids),
+    onMutate: (ids) => {
+      const opened = ids ? new Set(ids) : null
+      qc.setQueriesData<InfiniteData<RookerNotificationList>>(
+        { queryKey: ["rooker", "notifications", uuid ?? ""] },
+        (data) => data && markPagesRead(data, opened),
       )
     },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["rooker", "notifications", uuid ?? ""] }),
   })
 }
 

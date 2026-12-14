@@ -11,7 +11,7 @@ import {
   timestamp,
   varchar,
 } from 'drizzle-orm/mysql-core';
-import { rotomReplays, rotomUsers } from './SmartRotom';
+import { rotomNotifications, rotomReplays, rotomUsers } from './SmartRotom';
 import { pokedexRegistry } from './SmartRotomPokedex';
 
 export const ROOKER_POST_TYPES = [
@@ -262,3 +262,53 @@ export const rookerBlocks = mysqlTable(
 );
 
 export type RookerBlock = typeof rookerBlocks.$inferSelect;
+
+// Notification refs (SL7): the generic rotom_notifications row stays the bell's source of
+// truth (title/body/link), and this table says what each Rooker row is ABOUT — which kind,
+// which player caused it, which trino — so the inbox can group, filter and dedupe in SQL.
+// One row per (recipient, actor, kind, trino): the recipient lives on the notification, so
+// the dedupe lookup joins on it. Rows written before SL7 have no ref and read as legacy.
+export const ROOKER_NOTIFICATION_KINDS = [
+  'reaction',
+  'retrino',
+  'reply',
+  'follow',
+  'mention',
+] as const;
+export type RookerNotificationKind = (typeof ROOKER_NOTIFICATION_KINDS)[number];
+
+export const rookerNotificationRefs = mysqlTable(
+  'rotom_rooker_notification_refs',
+  {
+    notificationId: int('notification_id').primaryKey(),
+    kind: mysqlEnum('kind', ROOKER_NOTIFICATION_KINDS).notNull(),
+    actorUuid: char('actor_uuid', { length: 36 }).notNull(),
+    postId: int('post_id'),
+  },
+  (t) => ({
+    lookupIdx: index('rrnr_lookup_idx').on(t.actorUuid, t.kind, t.postId),
+    notificationFk: foreignKey({
+      columns: [t.notificationId],
+      foreignColumns: [rotomNotifications.id],
+      name: 'rrnr_notification_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    actorFk: foreignKey({
+      columns: [t.actorUuid],
+      foreignColumns: [rotomUsers.uuid],
+      name: 'rrnr_actor_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    postFk: foreignKey({
+      columns: [t.postId],
+      foreignColumns: [rookerPosts.id],
+      name: 'rrnr_post_fk',
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RookerNotificationRef = typeof rookerNotificationRefs.$inferSelect;

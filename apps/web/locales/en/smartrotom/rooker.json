@@ -114,6 +114,9 @@
       "publishAs": {
         "label": "Publish as",
         "self": "You"
+      },
+      "mention": {
+        "label": "Suggested trainers"
       }
     },
     "toast": {
@@ -210,14 +213,39 @@
       "title": "Notifications",
       "loggedOutBody": "You'll see who replies, reacts, and follows you here.",
       "empty": {
-        "title": "Nothing here yet",
-        "body": "When someone replies, reacts, or follows you, we'll let you know."
+        "todas": {
+          "title": "Nothing here yet",
+          "body": "When someone replies, reacts, mentions you or follows you, we'll let you know."
+        },
+        "menciones": {
+          "title": "No mentions",
+          "body": "When someone mentions you with @, you'll see it here."
+        },
+        "respuestas": {
+          "title": "No replies",
+          "body": "When someone replies to one of your trinos, you'll see it here."
+        }
       },
       "error": {
         "title": "Couldn't load your notifications"
       },
       "unread": "Unread",
-      "more": "Show more"
+      "more": "Show more",
+      "who": "{count, plural, one {{a}} =2 {{a} and {b}} =3 {{a}, {b} and {c}} other {{a}, {b} and {others} more}}",
+      "row": {
+        "reaction": "<b>{who}</b> {count, plural, other {reacted}} to your trino",
+        "retrino": "<b>{who}</b> {count, plural, other {retrinoed}} your trino",
+        "reply": "<b>{who}</b> replied to your trino",
+        "mention": "<b>{who}</b> mentioned you in a trino",
+        "follow": "<b>{who}</b> followed you"
+      },
+      "tabsLabel": "Filter notifications",
+      "tabs": {
+        "todas": "All",
+        "menciones": "Mentions",
+        "respuestas": "Replies"
+      },
+      "markAll": "Mark all as read"
     },
     "vitrina": {
       "loadError": "Couldn't load the showcase"

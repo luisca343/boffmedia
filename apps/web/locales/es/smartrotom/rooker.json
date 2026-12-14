@@ -114,6 +114,9 @@
       "publishAs": {
         "label": "Publicar como",
         "self": "Tú"
+      },
+      "mention": {
+        "label": "Entrenadores sugeridos"
       }
     },
     "toast": {
@@ -210,14 +213,39 @@
       "title": "Notificaciones",
       "loggedOutBody": "Aquí verás quién responde, reacciona y te sigue.",
       "empty": {
-        "title": "Nada por aquí todavía",
-        "body": "Cuando alguien responda, reaccione o te siga, te avisaremos."
+        "todas": {
+          "title": "Nada por aquí todavía",
+          "body": "Cuando alguien responda, reaccione, te mencione o te siga, te avisaremos."
+        },
+        "menciones": {
+          "title": "Sin menciones",
+          "body": "Cuando alguien te mencione con @, lo verás aquí."
+        },
+        "respuestas": {
+          "title": "Sin respuestas",
+          "body": "Cuando alguien responda a uno de tus trinos, lo verás aquí."
+        }
       },
       "error": {
         "title": "No se pudieron cargar las notificaciones"
       },
       "unread": "Sin leer",
-      "more": "Ver más"
+      "more": "Ver más",
+      "who": "{count, plural, one {{a}} =2 {{a} y {b}} =3 {{a}, {b} y {c}} other {{a}, {b} y {others} más}}",
+      "row": {
+        "reaction": "<b>{who}</b> {count, plural, one {reaccionó} other {reaccionaron}} a tu trino",
+        "retrino": "<b>{who}</b> {count, plural, one {hizo} other {hicieron}} retrino de tu trino",
+        "reply": "<b>{who}</b> respondió tu trino",
+        "mention": "<b>{who}</b> te mencionó en un trino",
+        "follow": "<b>{who}</b> te sigue"
+      },
+      "tabsLabel": "Filtrar notificaciones",
+      "tabs": {
+        "todas": "Todas",
+        "menciones": "Menciones",
+        "respuestas": "Respuestas"
+      },
+      "markAll": "Marcar todas como leídas"
     },
     "vitrina": {
       "loadError": "No se pudo cargar la vitrina"

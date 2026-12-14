@@ -39,6 +39,7 @@ import {
   FeedQueryDto,
   FollowDto,
   InboxQueryDto,
+  MarkRookerReadDto,
   MeQueryDto,
   NewSinceQueryDto,
   ProfilePostsQueryDto,
@@ -58,6 +59,7 @@ import {
   RookerNewPostsEntity,
   RookerNotificationListEntity,
   RookerPostEntity,
+  RookerReadResultEntity,
   RookerProfileEntity,
   RookerRelationEntity,
   RookerSearchEntity,
@@ -200,7 +202,8 @@ export class RookerController {
   @RequireSession()
   @Get('notifications')
   @ApiOperation({
-    summary: 'Rooker inbox — rotom_notifications filtered to type = "rooker".',
+    summary:
+      'Rooker inbox: type "rooker" rows grouped per trino, filterable by kind, with the unread count.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: RookerNotificationListEntity })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
@@ -210,9 +213,30 @@ export class RookerController {
   ): Promise<RookerNotificationListEntity> {
     return this.rookerService.getNotifications(
       ownerUuid,
+      query.kind ?? 'todas',
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerNotificationListEntity>;
+  }
+
+  // Marks only the caller's type "rooker" rows: the generic read-all on the platform
+  // notifications route would also clear every other app's bell rows.
+  @RequireSession()
+  @Post('notifications/read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "Mark the caller's Rooker notifications read (the given ids, or all of them).",
+  })
+  @ApiBody({ type: MarkRookerReadDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerReadResultEntity })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session' })
+  async markNotificationsRead(
+    @Body() dto: MarkRookerReadDto,
+    @CurrentMcUuid() ownerUuid: string,
+  ): Promise<RookerReadResultEntity> {
+    await this.rookerService.markNotificationsRead(ownerUuid, dto.ids);
+    return { ok: true };
   }
 
   // Private to the session, like the inbox: a query uuid is ignored.
