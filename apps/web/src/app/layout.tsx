@@ -22,6 +22,7 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: env.NODE_ENV === "production" ? "BoffMedia" : "FicusLab",
   description: "BoffMedia",
+  icons: { icon: { url: "/boffmedia/brand/boff.ico", type: "image/x-icon", sizes: "256x256" } },
 }
 
 export default async function RootLayout({
