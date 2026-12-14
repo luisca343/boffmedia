@@ -4,6 +4,7 @@ import {
   PB_GARMENTS,
   PB_SETS,
   PB_SLOTS,
+  daysLeft,
   quoteScope,
   saleState,
   setShares,
@@ -133,6 +134,31 @@ describe('pullbewear catalogue', () => {
     });
     it('is on without a window', () => {
       expect(saleState({}, new Date())).toBe('on');
+    });
+  });
+
+  describe('archive date edges', () => {
+    const c = { saleEnd: '2026-12-30T00:00:00.000Z' };
+    it('ends today: still on, one day left, until the end instant', () => {
+      const lastHours = new Date('2026-12-29T18:00:00.000Z');
+      expect(saleState(c, lastHours)).toBe('on');
+      expect(daysLeft(c, lastHours)).toBe(1);
+      expect(daysLeft(c, new Date('2026-12-29T23:59:59.999Z'))).toBe(1);
+    });
+    it('ended yesterday: archived, no days left, and it never reopens', () => {
+      const after = new Date('2026-12-31T00:00:00.000Z');
+      expect(saleState(c, after)).toBe('ended');
+      expect(daysLeft(c, after)).toBeNull();
+      expect(saleState(c, new Date('2030-01-01T00:00:00.000Z'))).toBe('ended');
+    });
+    it('rounds days up while the sale runs', () => {
+      expect(daysLeft(c, new Date('2026-12-27T12:00:00.000Z'))).toBe(3);
+      expect(daysLeft(c, new Date('2026-12-28T00:00:00.000Z'))).toBe(2);
+    });
+    it('permanent: on forever, no days left', () => {
+      const forever = new Date('2099-01-01T00:00:00.000Z');
+      expect(saleState({}, forever)).toBe('on');
+      expect(daysLeft({}, forever)).toBeNull();
     });
   });
 });

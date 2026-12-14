@@ -17,6 +17,20 @@ export function normalize(text: string): string {
 
 export type SlotFilter = PbSlot | "todo"
 export const ALL_COLLECTIONS = "todas"
+/** The collection filter value that lists ended collections: the Archivo. */
+export const ARCHIVE = "archivo"
+
+/** An ended collection: its garments are no longer sold, only seen, tried on and kept. Never reissued. */
+export function isArchived(collection: PbCollection | undefined): boolean {
+  return collection?.saleState === "ended"
+}
+
+/** Whether something filed under `collection` shows under the `collectionId` filter: Archivo = ended only, all = everything still current. */
+export function inCollectionScope(collectionId: string, itemCollectionId: string, collection: PbCollection | undefined): boolean {
+  if (collectionId === ARCHIVE) return isArchived(collection)
+  if (collectionId === ALL_COLLECTIONS) return !isArchived(collection)
+  return itemCollectionId === collectionId
+}
 
 /** Whole days left on a collection's sale: live from `saleEnd` when the server gave it. */
 export function daysLeft(collection: PbCollection, now: number = Date.now()): number | null {
@@ -37,10 +51,11 @@ export function filterGarments(
   query: string,
 ): PbGarment[] {
   const names = new Map(collections.map((c) => [c.id, c.name]))
+  const byId = new Map(collections.map((c) => [c.id, c]))
   const q = normalize(query)
   return garments.filter((g) => {
     if (slot !== "todo" && g.slot !== slot) return false
-    if (collectionId !== ALL_COLLECTIONS && g.collectionId !== collectionId) return false
+    if (!inCollectionScope(collectionId, g.collectionId, byId.get(g.collectionId))) return false
     if (!q) return true
     const hay = normalize(`${g.name} ${g.ref} ${names.get(g.collectionId) ?? ""}`)
     return hay.includes(q)

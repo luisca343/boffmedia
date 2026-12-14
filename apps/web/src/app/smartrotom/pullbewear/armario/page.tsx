@@ -8,7 +8,7 @@ import { useAccount, useCatalogue, useWardrobe } from "../_hooks/queries"
 import { useDateLabel } from "../_hooks/useFormat"
 import { useBasketStore } from "../_stores/basketStore"
 import type { PbGarment, PbWardrobeItem } from "../_types"
-import { groupBySlot } from "../_utils/shop"
+import { groupBySlot, isArchived } from "../_utils/shop"
 import { accentStyle, GarmentStill } from "../_components/GarmentCard"
 import { EmptyState, SkeletonGrid } from "../_components/states"
 
@@ -95,6 +95,7 @@ export default function ArmarioPage() {
                     <article key={garment.id} className="pb-card" style={accentStyle(collections.get(garment.collectionId))}>
                       <button type="button" className="pb-hit" onClick={() => openGarment(garment.id)} aria-label={t("armario.open", { name: garment.name })} />
                       <div className="pb-pic">
+                        {isArchived(collections.get(garment.collectionId)) ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
                         <GarmentStill garment={garment} />
                       </div>
                       <div className="pb-card-b">

@@ -65,6 +65,26 @@ describe('BasketService.quote', () => {
       expect(status(END)).toBe('ended');
     });
 
+    it('an archived garment is never quoted, as a purchase or as a gift', () => {
+      const archived = new Date('2027-06-01T00:00:00.000Z');
+      const buy = service.quote([{ garmentId: 'luffy-torso' }], [], archived);
+      expect(buy.lines[0]).toMatchObject({ status: 'ended' });
+      expect(buy.total).toBe(0);
+      const FRIEND = '0b6f7c1e-9d7a-4a44-8d11-52d7e1c0c001';
+      const gift = service.quote(
+        [{ garmentId: 'luffy-torso', giftTo: FRIEND }],
+        [],
+        archived,
+        {
+          payer: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+          recipients: new Set([FRIEND]),
+          recipientOwned: new Set(),
+        },
+      );
+      expect(gift.lines[0]).toMatchObject({ status: 'invalid' });
+      expect(gift.total).toBe(0);
+    });
+
     it('owned wins over ended', () => {
       const q = service.quote(
         [{ garmentId: 'luffy-torso' }],

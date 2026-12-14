@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { PbCollection, PbGarment } from "../_types"
 import { emptyLook, missingTotal, summarize, wear, wornGarments } from "./probador"
-import { ALL_COLLECTIONS, accentInk, daysLeft, onSale, filterGarments, fmtMoney, groupBySlot, normalize } from "./shop"
+import { ALL_COLLECTIONS, ARCHIVE, accentInk, isArchived, daysLeft, onSale, filterGarments, fmtMoney, groupBySlot, normalize } from "./shop"
 
 const collections: PbCollection[] = [
   { id: "inv", name: "Invierno en Teras", accent: "#2447D6", saleState: "on", daysLeft: 25, saleEnd: null },
@@ -30,6 +30,17 @@ describe("shop", () => {
     expect(ids("basicos")).toEqual(["g3"])
     expect(ids("invierno")).toEqual(["g1", "g2"])
     expect(ids("zzz")).toEqual([])
+  })
+
+  it("keeps ended collections out of the main grid and lists them under Archivo", () => {
+    const cols: PbCollection[] = [...collections, { id: "old", name: "Verano", accent: "#E4572E", saleState: "ended", daysLeft: null, saleEnd: null }]
+    const all = [...garments, garment("g9", "torso", "Camisa", "old")]
+    expect(filterGarments(all, cols, "todo", ALL_COLLECTIONS, "").map((g) => g.id)).toEqual(["g1", "g2", "g3"])
+    expect(filterGarments(all, cols, "todo", ARCHIVE, "").map((g) => g.id)).toEqual(["g9"])
+    expect(filterGarments(all, cols, "torso", ARCHIVE, "").map((g) => g.id)).toEqual(["g9"])
+    expect(isArchived(cols[2])).toBe(true)
+    expect(isArchived(cols[0])).toBe(false)
+    expect(isArchived(undefined)).toBe(false)
   })
 
   it("normalizes accents", () => {
@@ -100,9 +111,17 @@ describe("probador", () => {
     expect(s.worn).toBe(1)
     expect(s.missing).toEqual([])
     expect(s.total).toBe(0)
+    expect(s.archived.map((g) => g.id)).toEqual(["g4"])
+  })
+
+  it("lists an archived piece apart only while it is not owned", () => {
+    const look = { ...emptyLook(), piernas: "g4", cabeza: "g1" }
+    expect(summarize(look, new Set(["g4"]), catalogue).archived).toEqual([])
+    expect(summarize(look, new Set(), catalogue).archived.map((g) => g.id)).toEqual(["g4"])
+    expect(summarize(look, new Set(), catalogue).total).toBe(100)
   })
 
   it("an empty look is worth nothing", () => {
-    expect(summarize(emptyLook(), new Set(), catalogue)).toEqual({ worn: 0, owned: 0, missing: [], total: 0 })
+    expect(summarize(emptyLook(), new Set(), catalogue)).toEqual({ worn: 0, owned: 0, missing: [], archived: [], total: 0 })
   })
 })

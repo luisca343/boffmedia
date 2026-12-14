@@ -1,5 +1,5 @@
 import type { PbCatalogue, PbCollection, PbGarment, PbSet } from "../_types"
-import { normalize, onSale } from "./shop"
+import { ALL_COLLECTIONS, inCollectionScope, normalize, onSale } from "./shop"
 
 /** The catalogue's sets, tolerating a server that does not send them yet. */
 export function setsOf(catalogue: Pick<PbCatalogue, "sets"> | undefined): PbSet[] {
@@ -43,9 +43,10 @@ export function isBuyable(set: PbSet, collection: PbCollection | undefined, owne
 /** Collection and free-text search over the set's name, ref and collection name. */
 export function filterSets(sets: PbSet[], collections: PbCollection[], collectionId: string, all: string, query: string): PbSet[] {
   const names = new Map(collections.map((c) => [c.id, c.name]))
+  const byId = new Map(collections.map((c) => [c.id, c]))
   const q = normalize(query)
   return sets.filter((s) => {
-    if (collectionId !== all && s.collectionId !== collectionId) return false
+    if (!inCollectionScope(collectionId === all ? ALL_COLLECTIONS : collectionId, s.collectionId, byId.get(s.collectionId))) return false
     if (!q) return true
     return normalize(`${s.name} ${s.ref} ${names.get(s.collectionId) ?? ""}`).includes(q)
   })

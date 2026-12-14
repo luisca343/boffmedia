@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { ASSET, staticAsset } from "@/lib/assets"
 import type { PbCollection, PbGarment } from "../_types"
-import { accentInk, fmtMoney, onSale } from "../_utils/shop"
+import { accentInk, fmtMoney, isArchived, onSale } from "../_utils/shop"
 import { BewearMark } from "./ui/BewearMark"
 import { PbIcon } from "./ui/PbIcon"
 
@@ -50,12 +50,14 @@ export interface GarmentCardProps {
 export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd }: GarmentCardProps) {
   const t = useTranslations("pullbewear")
   const sale = onSale(collection)
+  const archived = isArchived(collection)
   const canAdd = sale && !owned && !inBasket
 
   return (
     <article className="pb-card" style={accentStyle(collection)}>
       <button type="button" className="pb-hit" onClick={() => onOpen(garment.id)} aria-label={t("tienda.card.open", { name: garment.name })} />
       <div className="pb-pic">
+        {archived ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
         <GarmentStill garment={garment} />
       </div>
       <div className="pb-card-b">
@@ -73,7 +75,7 @@ export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAd
           ) : sale ? (
             <span className="pb-tag">{fmtMoney(garment.price)}</span>
           ) : (
-            <span className="pb-mono">{t("tienda.card.noSale")}</span>
+            <span className="pb-mono">{archived ? t("archive.noSale") : t("tienda.card.noSale")}</span>
           )}
           <span className="pb-sp" />
           {canAdd ? (

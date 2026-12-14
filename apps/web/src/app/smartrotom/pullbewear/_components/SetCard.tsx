@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import type { PbCollection, PbGarment, PbSet } from "../_types"
 import { isComplete, missingIds, missingPrice } from "../_utils/sets"
-import { fmtMoney, onSale } from "../_utils/shop"
+import { fmtMoney, isArchived, onSale } from "../_utils/shop"
 import { accentStyle, GarmentStill } from "./GarmentCard"
 import { PbIcon } from "./ui/PbIcon"
 
@@ -39,6 +39,8 @@ export interface SetCardProps {
 export function SetCard({ set, collection, garments, owned, basket, onOpen, onAdd }: SetCardProps) {
   const t = useTranslations("pullbewear.sets")
   const sale = onSale(collection)
+  const archived = isArchived(collection)
+  const ta = useTranslations("pullbewear.archive")
   const missing = missingIds(set, owned)
   const complete = isComplete(set, owned)
   const inBasket = missing.length > 0 && missing.every((id) => basket.includes(id))
@@ -48,6 +50,7 @@ export function SetCard({ set, collection, garments, owned, basket, onOpen, onAd
     <article className="pb-card" style={accentStyle(collection)}>
       <button type="button" className="pb-hit" onClick={() => onOpen(set.id)} aria-label={t("card.open", { name: set.name })} />
       <div className="pb-pic">
+        {archived ? <span className="pb-flag ink">{ta("flag")}</span> : null}
         <SetStack set={set} garments={garments} />
       </div>
       <div className="pb-card-b">
@@ -66,7 +69,7 @@ export function SetCard({ set, collection, garments, owned, basket, onOpen, onAd
           ) : sale ? (
             <span className="pb-tag">{fmtMoney(missingPrice(set, owned))}</span>
           ) : (
-            <span className="pb-mono">{t("noSale")}</span>
+            <span className="pb-mono">{archived ? ta("noSale") : t("noSale")}</span>
           )}
           <span className="pb-sp" />
           {canAdd ? (

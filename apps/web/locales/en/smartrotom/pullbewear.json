@@ -46,7 +46,7 @@
         "on": "Collection on sale",
         "upcoming": "Coming soon",
         "ended": "Collection ended",
-        "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+        "daysLeft": "{count, plural, =0 {ends today} one {# day left} other {# days left}}",
         "open": "No closing date",
         "see": "See the collection"
       },
@@ -66,6 +66,16 @@
         "title": "Nothing on sale yet",
         "text": "Come back soon: the next collection is on its way."
       }
+    },
+    "archive": {
+      "filter": "Archive",
+      "flag": "Archive",
+      "note": "Collections that have ended. You can look at them and try them on, but they are no longer sold. Whoever bought them keeps them.",
+      "noSale": "Not sold",
+      "until": "Until {date}",
+      "tile": "From the archive",
+      "row": "From the archive, no longer sold",
+      "footer": "{count, plural, one {You are wearing # archive piece that is no longer sold: it is not in the total.} other {You are wearing # archive pieces that are no longer sold: they are not in the total.}}"
     },
     "panel": {
       "close": "Close",

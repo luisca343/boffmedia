@@ -46,6 +46,7 @@ export default function ProbadorPage() {
   const wardrobeFailed = account.state === "ready" && wardrobe.isError
 
   const missing = summary?.missing ?? []
+  const archived = summary?.archived ?? []
   const allInBasket = missing.length > 0 && missing.every((g) => basket.lines.includes(g.id))
   const addMissing = () => {
     const fresh = missing.filter((g) => !basket.lines.includes(g.id))
@@ -160,7 +161,7 @@ export default function ProbadorPage() {
                 </dl>
                 <span className="pb-sp" />
                 {missing.length === 0 ? (
-                  <span className="pb-okt">{t("probador.allMine")}</span>
+                  archived.length === 0 ? <span className="pb-okt">{t("probador.allMine")}</span> : null
                 ) : (
                   <>
                     <span className="pb-tag lg">
@@ -178,6 +179,12 @@ export default function ProbadorPage() {
                     )}
                   </>
                 )}
+                {archived.length > 0 ? (
+                  <p className="pb-note" style={{ flex: "1 1 100%" }}>
+                    <PbIcon name="archive" />
+                    <span>{t("archive.footer", { count: archived.length })}</span>
+                  </p>
+                ) : null}
               </>
             )}
           </div>

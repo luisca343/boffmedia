@@ -6,11 +6,12 @@ import { useCatalogue, useOwnedIds } from "./_hooks/queries"
 import { useBasketStore } from "./_stores/basketStore"
 import { PB_SLOTS } from "./_types"
 import { filterSets, setsOf } from "./_utils/sets"
-import { ALL_COLLECTIONS, filterGarments, onSale, type SlotFilter } from "./_utils/shop"
+import { ALL_COLLECTIONS, ARCHIVE, filterGarments, isArchived, onSale, type SlotFilter } from "./_utils/shop"
 import { CollectionBand } from "./_components/CollectionBand"
 import { GarmentCard } from "./_components/GarmentCard"
 import { SetCard } from "./_components/SetCard"
 import { EmptyState, SkeletonGrid } from "./_components/states"
+import { PbIcon } from "./_components/ui/PbIcon"
 
 type ChipFilter = SlotFilter | "conjuntos"
 
@@ -53,6 +54,8 @@ export default function TiendaPage() {
   }
 
   const running = (collections ?? []).filter(onSale)
+  const hasArchive = (collections ?? []).some(isArchived)
+  const inArchive = collectionId === ARCHIVE
 
   return (
     <div className="pb-scroll">
@@ -93,20 +96,30 @@ export default function TiendaPage() {
             <span className="pb-mono" role="status">
               {t("tienda.count", { count: shown.length + shownSets.length })}
             </span>
-            {collections!.length > 1 ? (
+            {collections!.length > 1 || hasArchive ? (
               <label>
                 <span className="pb-vh">{t("tienda.collection.label")}</span>
                 <select className="pb-select" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
                   <option value={ALL_COLLECTIONS}>{t("tienda.collection.all")}</option>
-                  {collections!.map((c) => (
+                  {collections!.filter((c) => !isArchived(c)).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
+                  {hasArchive ? <option value={ARCHIVE}>{t("archive.filter")}</option> : null}
                 </select>
               </label>
             ) : null}
           </div>
+
+          {inArchive ? (
+            <p className="pb-note">
+              <PbIcon name="archive" />
+              <span>
+                <b>{t("archive.filter")}.</b> {t("archive.note")}
+              </span>
+            </p>
+          ) : null}
 
           {shown.length + shownSets.length === 0 ? (
             <EmptyState title={t("tienda.noResults.title")} text={t("tienda.noResults.text")}>

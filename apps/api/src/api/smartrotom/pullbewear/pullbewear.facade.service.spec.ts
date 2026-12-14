@@ -1,3 +1,4 @@
+import * as catalogue from './catalogue';
 import { PullbewearFacadeService } from './pullbewear.facade.service';
 
 const GIVER = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
@@ -69,5 +70,41 @@ describe('PullbewearFacadeService.checkout notifications', () => {
       ticketNumber: 1,
     });
     expect(logger.error).toHaveBeenCalled();
+  });
+});
+
+describe('PullbewearFacadeService.getCatalogue archive', () => {
+  const facade = new PullbewearFacadeService(
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+  const cols = catalogue.PB_COLLECTIONS as catalogue.PbCollectionDef[];
+  let original: catalogue.PbCollectionDef;
+  beforeEach(() => {
+    original = { ...cols[0] };
+    cols.splice(0, 1, { ...original, saleEnd: '2026-12-30T00:00:00.000Z' });
+  });
+  afterEach(() => {
+    cols.splice(0, 1, original);
+  });
+
+  it('keeps an archived collection and its garments in the catalogue, computed from the dates', () => {
+    const open = facade.getCatalogue(new Date('2026-12-29T00:00:00.000Z'));
+    expect(open.collections[0]).toMatchObject({
+      saleState: 'on',
+      daysLeft: 1,
+      saleEnd: '2026-12-30T00:00:00.000Z',
+    });
+    const archived = facade.getCatalogue(new Date('2026-12-30T00:00:00.000Z'));
+    expect(archived.collections[0]).toMatchObject({
+      saleState: 'ended',
+      daysLeft: null,
+    });
+    expect(archived.garments).toHaveLength(open.garments.length);
+    expect(archived.sets).toHaveLength(open.sets.length);
   });
 });

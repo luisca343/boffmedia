@@ -50,6 +50,9 @@ describe("sets", () => {
     expect(filterSets([luffy, archived], collections, "old", "todas", "").map((s) => s.id)).toEqual(["arch"])
     expect(filterSets([luffy, archived], collections, "todas", "todas", "CONJUNTO").map((s) => s.id)).toEqual(["luffy"])
     expect(filterSets([luffy], collections, "todas", "todas", "personajes")).toHaveLength(1)
+    // Ended collections leave the main list and live under Archivo.
+    expect(filterSets([luffy, archived], collections, "todas", "todas", "").map((s) => s.id)).toEqual(["luffy"])
+    expect(filterSets([luffy, archived], collections, "archivo", "todas", "").map((s) => s.id)).toEqual(["arch"])
   })
 
   describe("priceMissing mirrors the server's set rule", () => {

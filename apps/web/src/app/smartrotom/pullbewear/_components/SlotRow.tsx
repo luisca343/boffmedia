@@ -3,7 +3,7 @@
 import { useRef, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
 import type { PbCollection, PbGarment, PbSlot } from "../_types"
-import { fmtMoney, onSale } from "../_utils/shop"
+import { fmtMoney, isArchived, onSale } from "../_utils/shop"
 import { GarmentStill } from "./GarmentCard"
 import { PbIcon } from "./ui/PbIcon"
 
@@ -45,7 +45,8 @@ export function SlotRow({ slot, garments, selectedId, owned, collections, onPick
       <h2 className="pb-sec pb-slot-h" id={`pb-slot-${slot}`}>
         {t(`tienda.slots.${slot}`)}
         <small>
-          {selected ? `${selected.name} · ${owned.has(selected.id) ? t("probador.mine") : (priceOf(selected) ?? t("tienda.card.noSale"))}` : t("probador.nothing")}
+          {selected
+            ? `${selected.name} · ${owned.has(selected.id) ? t("probador.mine") : isArchived(collections.get(selected.collectionId)) ? t("archive.row") : (priceOf(selected) ?? t("tienda.card.noSale"))}` : t("probador.nothing")}
         </small>
       </h2>
       <div ref={group} className="pb-strip" role="radiogroup" aria-labelledby={`pb-slot-${slot}`} onKeyDown={onKeyDown}>
@@ -79,7 +80,7 @@ export function SlotRow({ slot, garments, selectedId, owned, collections, onPick
                 <GarmentStill garment={g} />
               </span>
               <b>{g.name}</b>
-              <span className="pb-mono pb-tile-s">{owned.has(g.id) ? t("probador.mineTag") : (price ?? t("probador.notOnSale"))}</span>
+              <span className="pb-mono pb-tile-s">{owned.has(g.id) ? t("probador.mineTag") : isArchived(collections.get(g.collectionId)) ? t("archive.tile") : (price ?? t("probador.notOnSale"))}</span>
             </button>
           )
         })}

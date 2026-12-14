@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { PB_SLOTS, type PbCatalogue, type PbGarment, type PbSlot } from "../_types"
 import { priceMissing } from "./sets"
-import { onSale } from "./shop"
+import { isArchived, onSale } from "./shop"
 
 /** What is on the figure: one garment id per body part, or nothing. Never saved anywhere. */
 export type Look = Record<PbSlot, string | null>
@@ -34,6 +34,8 @@ export interface LookSummary {
   owned: number
   /** Worn pieces that are not owned and can still be bought: the ones the footer adds to the Cesta. */
   missing: PbGarment[]
+  /** Worn pieces not owned whose collection has ended: listed apart, never summed, never added to the Cesta. */
+  archived: PbGarment[]
   /** What `missing` costs, with the set price where it completes a set. Owned pieces are never summed. */
   total: number
 }
@@ -47,7 +49,9 @@ export function summarize(look: Look, owned: ReadonlySet<string>, catalogue: Pic
   const worn = wornGarments(look, catalogue.garments)
   const sale = new Map(catalogue.collections.map((c) => [c.id, onSale(c)]))
   const missing = worn.filter((g) => !owned.has(g.id) && sale.get(g.collectionId) === true)
+  const ended = new Map(catalogue.collections.map((c) => [c.id, isArchived(c)]))
   return {
+    archived: worn.filter((g) => !owned.has(g.id) && ended.get(g.collectionId) === true),
     worn: worn.length,
     owned: worn.filter((g) => owned.has(g.id)).length,
     missing,

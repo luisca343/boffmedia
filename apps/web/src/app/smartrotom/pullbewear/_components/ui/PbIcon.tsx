@@ -47,6 +47,7 @@ const GLYPHS = {
   turnLeft: <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4" />,
   turnRight: <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" />,
   offline: <path d="M3 3l18 18M5 12a10 10 0 0 1 3-2M19 12a10 10 0 0 0-6-3M8.5 15.5a5 5 0 0 1 7 0M12 19v.5" />,
+  archive: <path d="M4 5h16v4H4zM5 9v10h14V9M10 13h4" />,
   warn: <path d="M12 4 3 20h18zM12 10v5M12 17.5v.5" />,
 } satisfies Record<string, ReactElement>
 

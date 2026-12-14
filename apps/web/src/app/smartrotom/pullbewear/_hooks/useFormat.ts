@@ -17,3 +17,17 @@ export function useDateLabel() {
     [locale],
   )
 }
+
+/** «6 ene»: day and month only, for «Hasta el …» on a collection band. */
+export function useDayMonth() {
+  const locale = useLocale()
+  return useCallback(
+    (iso: string | null | undefined): string => {
+      if (!iso) return ""
+      const d = new Date(iso)
+      if (Number.isNaN(d.getTime())) return ""
+      return d.toLocaleDateString(resolveIntlLocale(locale), { day: "numeric", month: "short" })
+    },
+    [locale],
+  )
+}
