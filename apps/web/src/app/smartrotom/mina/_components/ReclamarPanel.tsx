@@ -146,7 +146,7 @@ export function ReclamarPanel() {
                   <span className={RARITY_CLASS[rarityOf(line.value)]}>{t(`rarity.${rarityOf(line.value)}`)}</span>
                 </span>
               </span>
-              <span className="mn-qty">{fmt.number(line.qty)}</span>
+              <span className="mn-qty">×{fmt.number(line.qty)}</span>
             </li>
           ))}
         </ul>

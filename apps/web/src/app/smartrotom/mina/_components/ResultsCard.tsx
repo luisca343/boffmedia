@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "next-intl"
 import { useMinaUnclaimed } from "../_hooks/queries"
 import { clock } from "../_utils/format"
@@ -31,6 +32,7 @@ export function ResultsCard({
   onAgain,
   onClaim,
   onMenu,
+  leavePop,
 }: {
   state: Pick<RoundState, "items" | "end" | "save" | "nFound">
   rewards: readonly ResultsReward[] | undefined
@@ -41,6 +43,8 @@ export function ResultsCard({
   onAgain: () => void
   onClaim: () => void
   onMenu: () => void
+  /** The leave-unsaved popover, rendered inside the Reclamar / Menú row so it opens beside them. */
+  leavePop?: ReactNode
 }) {
   const t = useTranslations("mina")
   const format = useFormatter()
@@ -67,7 +71,7 @@ export function ResultsCard({
         <h2 className="mn-res-title">{end ? t(`results.title.${end}`) : null}</h2>
         <p className="mn-res-sub">{end ? t(`results.sub.${end}`) : null}</p>
       </header>
-      <div className="mn-res-body mn-scroll">
+      <div className="mn-res-body">
         {save === "save-error" && (
           <div className="mn-note bad" role="alert">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -82,35 +86,41 @@ export function ResultsCard({
             </button>
           </div>
         )}
-        <ul className="mn-res-list">
-          {finds.map((it) => {
-            const reward = rewards?.find((r) => r.id === it.id)
-            if (!reward) return null
-            const rarity = rarityOf(it.value)
-            return (
-              <li key={it.id} className="mn-res-item">
-                <ItemIcon itemId={reward.itemId} name={reward.name} alt="" />
-                <span className="mn-res-t">
-                  <b>{reward.name}</b>
-                  <span className={`mn-rar ${RAR_CLASS[rarity]}`}>{t(`rarity.${rarity}`)}</span>
-                </span>
-                <span className="mn-res-p">+{format.number(it.value)}</span>
-              </li>
-            )
-          })}
-        </ul>
-        {finds.length === 0 && <p className="mn-muted">{t("results.none")}</p>}
-        {missed > 0 && (
-          <p className="mn-res-miss">
-            <span className="mn-shadow-dot" aria-hidden="true" />
-            {t("results.missed", { count: missed })}
-          </p>
-        )}
-        <div className="mn-res-total">
-          <span>{t("results.total")}</span>
-          <b>{format.number(total)}</b>
+        <div className="mn-res-scroll mn-scroll">
+          <ul className="mn-res-list">
+            {finds.map((it) => {
+              const reward = rewards?.find((r) => r.id === it.id)
+              if (!reward) return null
+              const rarity = rarityOf(it.value)
+              return (
+                <li key={it.id} className="mn-res-item">
+                  <ItemIcon itemId={reward.itemId} name={reward.name} alt="" />
+                  <span className="mn-res-t">
+                    <b>{reward.name}</b>
+                    <span className={`mn-rar ${RAR_CLASS[rarity]}`}>{t(`rarity.${rarity}`)}</span>
+                  </span>
+                  <span className="mn-res-p">+{format.number(it.value)}</span>
+                </li>
+              )
+            })}
+          </ul>
+          {finds.length === 0 && <p className="mn-muted">{t("results.none")}</p>}
+          {missed > 0 && (
+            <p className="mn-res-miss">
+              <span className="mn-q" aria-hidden="true">
+                ?
+              </span>
+              {t("results.missed", { count: missed })}
+            </p>
+          )}
         </div>
-        <p className="mn-res-saved">{savedLine}</p>
+        <div className="mn-res-pin">
+          <div className="mn-res-total">
+            <span>{t("results.total")}</span>
+            <b>{format.number(total)}</b>
+          </div>
+          <p className="mn-res-saved">{savedLine}</p>
+        </div>
       </div>
       <footer className="mn-res-f">
         <EnergyCells compact />
@@ -124,6 +134,7 @@ export function ResultsCard({
           <button type="button" className="mn-btn" onClick={onMenu}>
             {t("results.menu")}
           </button>
+          {leavePop}
         </div>
       </footer>
     </section>

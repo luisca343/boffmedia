@@ -89,24 +89,6 @@ export function DigScreen() {
                 onClose={() => setQuitOpen(false)}
               />
             )}
-            {leaveTo && ended && (
-              <Pop
-                title={t("leave.title")}
-                text={t("leave.text", { count: found.length })}
-                primaryLabel={t("leave.retry")}
-                secondaryLabel={t("leave.leave")}
-                onPrimary={() => {
-                  setLeaveTo(null)
-                  round.retrySave()
-                }}
-                onSecondary={() => {
-                  const to = leaveTo
-                  setLeaveTo(null)
-                  go(to)
-                }}
-                onClose={() => setLeaveTo(null)}
-              />
-            )}
           </div>
           <Meter value={state.meter} />
         </div>
@@ -150,6 +132,26 @@ export function DigScreen() {
             onAgain={() => round.again()}
             onClaim={() => leave("claim")}
             onMenu={() => leave("menu")}
+            leavePop={
+              leaveTo ? (
+                <Pop
+                  title={t("leave.title")}
+                  text={t("leave.text", { count: found.length })}
+                  primaryLabel={t("leave.retry")}
+                  secondaryLabel={t("leave.leave")}
+                  onPrimary={() => {
+                    setLeaveTo(null)
+                    round.retrySave()
+                  }}
+                  onSecondary={() => {
+                    const to = leaveTo
+                    setLeaveTo(null)
+                    go(to)
+                  }}
+                  onClose={() => setLeaveTo(null)}
+                />
+              ) : null
+            }
           />
         ) : (
           <ToolRail tool={state.tool} onTool={round.setTool} />

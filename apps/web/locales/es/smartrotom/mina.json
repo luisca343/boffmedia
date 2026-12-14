@@ -258,8 +258,8 @@
       "menu": "Menú"
     },
     "leave": {
-      "title": "¿Salir sin guardar?",
-      "text": "{count, plural, one {Tu hallazgo aún no se ha guardado. Si sales ahora, se pierde.} other {Tus # hallazgos aún no se han guardado. Si sales ahora, se pierden.}}",
+      "title": "Tu botín aún no está guardado",
+      "text": "{count, plural, one {Si sales ahora, se pierde tu hallazgo.} other {Si sales ahora, se pierden tus # hallazgos.}}",
       "retry": "Reintentar guardado",
       "leave": "Salir igualmente"
     }

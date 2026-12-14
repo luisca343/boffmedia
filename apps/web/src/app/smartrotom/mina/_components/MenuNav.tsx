@@ -55,7 +55,7 @@ export function MenuNav() {
           <button type="button" className={blocked ? "mn-word off" : "mn-word"} aria-disabled={blocked !== null} onClick={() => start()}>
             {t("menu.words.play")}
           </button>
-          <span className="mn-hint">{hint}</span>
+          <span className={blocked === null ? "mn-hint ok" : "mn-hint"}>{hint}</span>
         </li>
         {PANEL_WORDS.map((word) => (
           <li key={word} className="mn-li">

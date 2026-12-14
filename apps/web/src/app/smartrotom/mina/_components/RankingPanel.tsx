@@ -46,7 +46,7 @@ export function RankingPanel() {
               <div key={place} className={place === 1 ? "mn-pod p1" : "mn-pod"}>
                 <span className="mn-pod-n">{place}</span>
                 <Avatar name={entry.username} />
-                <span className="mn-pod-name">{entry.username}</span>
+                <span className="mn-pod-name" title={entry.username}>{entry.username}</span>
                 <span className="mn-pod-pts">{fmt.number(entry.totalValue)}</span>
                 <span className="mn-pod-g">{t("ranking.games", { count: entry.gamesPlayed })}</span>
               </div>

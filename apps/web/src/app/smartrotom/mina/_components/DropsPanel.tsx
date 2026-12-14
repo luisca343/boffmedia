@@ -96,7 +96,7 @@ export function DropsPanel() {
             const on = r.id === view.selectedId
             const cls = ["mn-drop", on ? "on" : "", marks && n === 0 ? "no" : ""].filter(Boolean).join(" ")
             return (
-              <button key={r.id} type="button" className={cls} aria-pressed={on} onClick={() => setSelected(r.id)}>
+              <button key={r.id} type="button" className={cls} aria-pressed={on} title={r.name} onClick={() => setSelected(r.id)}>
                 <ItemIcon itemId={r.itemId} name={r.name} alt="" />
                 <span className="mn-drop-n">{r.name}</span>
                 <span className="mn-drop-o">{odds(r.value)}</span>

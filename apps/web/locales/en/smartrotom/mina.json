@@ -258,8 +258,8 @@
       "menu": "Menu"
     },
     "leave": {
-      "title": "Leave without saving?",
-      "text": "{count, plural, one {Your find hasn't been saved yet. If you leave now, it's lost.} other {Your # finds haven't been saved yet. If you leave now, they're lost.}}",
+      "title": "Your haul isn't saved yet",
+      "text": "{count, plural, one {If you leave now, your find is lost.} other {If you leave now, your # finds are lost.}}",
       "retry": "Retry saving",
       "leave": "Leave anyway"
     }
