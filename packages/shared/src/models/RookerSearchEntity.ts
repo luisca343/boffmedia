@@ -3,10 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { RookerPostEntity } from './RookerPostEntity';
-import type { RookerSuggestionEntity } from './RookerSuggestionEntity';
+import type { RookerSearchUserEntity } from './RookerSearchUserEntity';
 import type { RookerTrendEntity } from './RookerTrendEntity';
 export type RookerSearchEntity = {
-    users: Array<RookerSuggestionEntity>;
+    users: Array<RookerSearchUserEntity>;
     posts: Array<RookerPostEntity>;
     tags: Array<RookerTrendEntity>;
 };

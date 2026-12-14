@@ -79,7 +79,7 @@
       },
       "accentHelp": "El color de los botones y de lo que está activo.",
       "densityHelp": "Compacto enseña más trinos; pensado para la ventana del juego.",
-      "platformNote": "El modo claro u oscuro sigue el ajuste general de SmartRotom. Estas cuatro preferencias se guardan en este dispositivo."
+      "platformNote": "El modo claro u oscuro sigue el ajuste general de SmartRotom. Estas cuatro preferencias se guardan en tu cuenta y te siguen entre dispositivos; sin sesión, solo en este."
     },
     "compose": {
       "submit": "Trinar",
@@ -147,6 +147,9 @@
       "pinned": "Trino fijado en el nido.",
       "unpinned": "Trino quitado de lo alto.",
       "pinFailed": "No se pudo cambiar el trino fijado.",
+      "profilePinned": "Trino fijado en tu perfil.",
+      "profileUnpinned": "Trino quitado de tu perfil.",
+      "profilePinFailed": "No se pudo cambiar el trino fijado en tu perfil.",
       "mute": {
         "on": "Has silenciado a {name}.",
         "off": "Ya no silencias a {name}."
@@ -247,8 +250,28 @@
       },
       "markAll": "Marcar todas como leídas"
     },
-    "vitrina": {
-      "loadError": "No se pudo cargar la vitrina"
+    "followList": {
+      "title": "@{handle}",
+      "tabsLabel": "Seguidores y seguidos",
+      "tabs": {
+        "seguidores": "Seguidores",
+        "siguiendo": "Siguiendo"
+      },
+      "more": "Ver más",
+      "error": {
+        "title": "No se pudo cargar la lista",
+        "body": "Inténtalo de nuevo en un momento."
+      },
+      "empty": {
+        "seguidores": {
+          "title": "Aún no tiene seguidores",
+          "body": "Cuando alguien siga a @{handle}, aparecerá aquí."
+        },
+        "siguiendo": {
+          "title": "Aún no sigue a nadie",
+          "body": "@{handle} todavía no sigue a ninguna cuenta."
+        }
+      }
     },
     "profile": {
       "title": "Perfil",
@@ -282,6 +305,7 @@
       },
       "vitrinaTitle": "Vitrina",
       "viewCollection": "Ver colección →",
+      "pinnedLabel": "Fijado en el perfil",
       "tabs": {
         "trinos": "Trinos",
         "capturas": "Capturas",
@@ -323,6 +347,17 @@
           "label": "Pokémon compañero",
           "hint": "Solo puedes elegir entre los que has capturado de verdad.",
           "empty": "Todavía no has registrado ninguna captura. Captura un Pokémon en el servidor y podrás elegirlo aquí."
+        },
+        "vitrina": {
+          "label": "Vitrina",
+          "count": "{count}/{max}",
+          "none": "Elige hasta ocho. Sin elección, se muestran tus capturas más recientes.",
+          "hint": "Toca una elegida para quitarla. El número es su lugar en la vitrina.",
+          "full": "Vitrina completa: quita alguna para elegir otra.",
+          "refused": "No se pudo guardar la vitrina: solo puedes elegir capturas tuyas.",
+          "placed": "{name}, lugar {place} de la vitrina",
+          "shinyName": "{name} (shiny)",
+          "clear": "Quitar la selección"
         }
       },
       "cancel": "Cancelar"
@@ -358,6 +393,8 @@
         "delete": "Eliminar trino",
         "pin": "Fijar en el nido",
         "unpin": "Quitar de lo alto",
+        "pinProfile": "Fijar en tu perfil",
+        "unpinProfile": "Quitar de tu perfil",
         "report": "Denunciar trino",
         "mute": "Silenciar a {name}",
         "block": "Bloquear a {name}"

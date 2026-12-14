@@ -11,6 +11,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 import { RookerService, type CreatePostBody, type UpdateProfileBody } from "@/services/api/smartrotom/rookerService"
+import { PokemonService } from "@/services/api/smartrotom/pokemonService"
+import type { Registry } from "@/types/pokedex"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import type { ReportReason } from "@/services/api/boffmedia/moderationService"
@@ -18,6 +20,7 @@ import { useViewerRoles } from "@/services/useBoffSession"
 import type {
   FeedChip,
   FeedTab,
+  FollowListKind,
   ProfileTab,
   RookerFeed,
   RookerInstitution,
@@ -56,6 +59,9 @@ export const rookerKeys = {
   profile: (handle: string, viewer?: string | null) => ["rooker", "profile", handle, viewer] as const,
   profilePosts: (handle: string, tab: ProfileTab, uuid?: string | null) =>
     ["rooker", "profile", handle, "posts", tab, uuid] as const,
+  // Not under "profile": those entries are walked for posts, and a follow list holds none.
+  followList: (handle: string, kind: FollowListKind, uuid?: string | null) =>
+    ["rooker", "followlist", handle, kind, uuid] as const,
   trends: () => ["rooker", "trends"] as const,
   suggestions: (uuid?: string | null) => ["rooker", "suggestions", uuid] as const,
   // The top trino rides in here, but it is read-only on the idle pane, so it stays out of POST_NAMESPACES.
@@ -118,7 +124,10 @@ export function useFeed(tab: FeedTab, chip: FeedChip) {
   })
 }
 
-function nextOffset(last: RookerFeed | undefined, pages: Array<RookerFeed | undefined>) {
+function nextOffset<P extends { hasMore?: boolean; items?: readonly unknown[] }>(
+  last: P | undefined,
+  pages: Array<P | undefined>,
+) {
   if (!last?.hasMore) return undefined
   return pages.reduce((n, p) => n + (p?.items?.length ?? 0), 0)
 }
@@ -221,6 +230,62 @@ export function useProfilePosts(handle: string, tab: ProfileTab) {
     queryFn: ({ pageParam }) => RookerService.getProfilePosts(handle, { tab, limit: PAGE_SIZE, offset: pageParam }),
     getNextPageParam: nextOffset,
     enabled: Boolean(handle),
+  })
+}
+
+/**
+ * Seguidores / Siguiendo of a profile, paged by offset. Each row's Seguir state is the READER's
+ * (the server reads it off the session), so the key carries the reader's uuid.
+ */
+export function useFollowList(handle: string, kind: FollowListKind) {
+  const uuid = useRookerUuid()
+  return useInfiniteQuery({
+    queryKey: rookerKeys.followList(handle, kind, uuid),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => RookerService.getFollowList(handle, kind, { limit: PAGE_SIZE, offset: pageParam }),
+    getNextPageParam: nextOffset,
+    enabled: Boolean(handle),
+  })
+}
+
+/** One of the reader's own caught Pokédex rows, as the Vitrina and partner pickers offer it. */
+export interface OwnCaught {
+  registryId: number
+  pokemonId: number
+  form: string
+  palette: string
+  shiny: boolean
+}
+
+/** The registry endpoint's maximum page (its default is 20). Sightings are in there too, so read wide. */
+const OWN_CAUGHT_LIMIT = 500
+
+/**
+ * The reader's own caught registry rows, newest first — what the Vitrina picker and the partner
+ * picker draw from. Read straight from the registry the Pokédex app shows; Rooker stores nothing
+ * about captures. The limit is explicit because the endpoint defaults to 20.
+ */
+export function useOwnCaught() {
+  const t = useTranslations("rooker")
+  const uuid = useRookerUuid()
+  return useQuery({
+    queryKey: ["rooker", "owncaught", uuid] as const,
+    queryFn: async (): Promise<OwnCaught[]> => {
+      const res = await PokemonService.getPokedexRegistries(uuid!, { limit: OWN_CAUGHT_LIMIT })
+      if (!res.success || !res.data) throw new Error(res.userMessage ?? t("picker.loadError"))
+      return (res.data as Array<Registry & { id?: number }>)
+        .filter((r) => r.id != null && Boolean(r.caughtAt))
+        .sort((a, b) => b.caughtAt.localeCompare(a.caughtAt))
+        .map((r) => ({
+          registryId: r.id as number,
+          pokemonId: r.pokemonId,
+          form: r.formId || "base",
+          palette: r.paletteId || "none",
+          shiny: Boolean(r.paletteId) && r.paletteId !== "none",
+        }))
+    },
+    enabled: Boolean(uuid),
+    staleTime: 60_000,
   })
 }
 
@@ -493,6 +558,19 @@ export function usePinPost() {
   return useMutation({
     mutationFn: (id: number) => RookerService.togglePin(id, uuid!),
     onSuccess: (server) => patchPostEverywhere(qc, server.id, () => server),
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+  })
+}
+
+/**
+ * Fijar en tu perfil / Quitar. The pin changes the ORDER of the profile's Trinos tab and the
+ * profile's own `pinnedPostId`, which patching one row cannot express: everything refetches.
+ */
+export function useProfilePin() {
+  const uuid = useRookerUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => RookerService.toggleProfilePin(id, uuid!),
     onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
   })
 }

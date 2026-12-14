@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   int,
+  json,
   mysqlEnum,
   mysqlTable,
   primaryKey,
@@ -37,25 +38,64 @@ export type RookerReactionType = (typeof ROOKER_REACTION_TYPES)[number];
 export const ROOKER_INSTITUTIONS = ['gobierno', 'liga'] as const;
 export type RookerInstitution = (typeof ROOKER_INSTITUTIONS)[number];
 
-export const rookerProfiles = mysqlTable('rotom_rooker_profiles', {
-  uuid: char('uuid', { length: 36 })
-    .primaryKey()
-    .references(() => rotomUsers.uuid, {
-      onDelete: 'cascade',
-      onUpdate: 'cascade',
-    }),
-  handle: varchar('handle', { length: 32 }).notNull().unique(),
-  displayName: varchar('display_name', { length: 48 }),
-  bio: varchar('bio', { length: 280 }),
-  link: varchar('link', { length: 120 }),
-  // The pokémon shown as banner/partner. Validated against the owner's pokédex
-  // (must be a caught species) by the service — no FK, since rotom_pokedex is
-  // keyed by row id, not by species.
-  partnerPokemonId: int('partner_pokemon_id'),
-  institution: mysqlEnum('institution', ROOKER_INSTITUTIONS),
-  createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
-});
+// Pantalla (SL8): the reader's four display preferences, kept on the account so they follow
+// the player across the game window, the desktop app and the phone. Values mirror the web's
+// RookerDisplay (apps/web .../rooker/_utils/display.ts); the DTO validates each one.
+export const ROOKER_DISPLAY_STYLES = ['plumaje', 'clasico'] as const;
+export const ROOKER_DISPLAY_INKS = [
+  'amarillo',
+  'azul',
+  'menta',
+  'rosa',
+  'naranja',
+] as const;
+export const ROOKER_DISPLAY_DENSITIES = ['comodo', 'compacto'] as const;
+export const ROOKER_DISPLAY_REACTIONS = ['cinco', 'solo'] as const;
+export interface RookerDisplayPrefs {
+  style: (typeof ROOKER_DISPLAY_STYLES)[number];
+  ink: (typeof ROOKER_DISPLAY_INKS)[number];
+  density: (typeof ROOKER_DISPLAY_DENSITIES)[number];
+  reactions: (typeof ROOKER_DISPLAY_REACTIONS)[number];
+}
+
+export const rookerProfiles = mysqlTable(
+  'rotom_rooker_profiles',
+  {
+    uuid: char('uuid', { length: 36 })
+      .primaryKey()
+      .references(() => rotomUsers.uuid, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    handle: varchar('handle', { length: 32 }).notNull().unique(),
+    displayName: varchar('display_name', { length: 48 }),
+    bio: varchar('bio', { length: 280 }),
+    link: varchar('link', { length: 120 }),
+    // The pokémon shown as banner/partner. Validated against the owner's pokédex
+    // (must be a caught species) by the service — no FK, since rotom_pokedex is
+    // keyed by row id, not by species.
+    partnerPokemonId: int('partner_pokemon_id'),
+    institution: mysqlEnum('institution', ROOKER_INSTITUTIONS),
+    // Vitrina (SL8): the player's chosen shelf, up to eight rotom_pokedex row ids in display
+    // order. No FK on purpose (a JSON list): the service checks every id is the owner's own
+    // caught row on write, and a row that later disappears is simply not shown. NULL = the 8
+    // newest captures, as before.
+    vitrina: json('vitrina').$type<number[]>(),
+    // The trino pinned to the top of the profile's Trinos tab. Not `posts.pinned`, which means
+    // «fijado por el nido» for institutions. SET NULL if the trino row is ever hard-deleted.
+    pinnedPostId: int('pinned_post_id'),
+    displayPrefs: json('display_prefs').$type<RookerDisplayPrefs>(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  (t) => ({
+    pinnedPostFk: foreignKey({
+      columns: [t.pinnedPostId],
+      foreignColumns: [rookerPosts.id],
+      name: 'rrp_pinned_post_fk',
+    }).onDelete('set null'),
+  }),
+);
 
 export type RookerProfile = typeof rookerProfiles.$inferSelect;
 export type NewRookerProfile = typeof rookerProfiles.$inferInsert;

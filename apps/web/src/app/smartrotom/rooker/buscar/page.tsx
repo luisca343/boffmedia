@@ -31,8 +31,8 @@ function Heading({ title, aside, ruled }: { title: string; aside?: string; ruled
  * The query lives in the URL (`?q=`), so a search is linkable and survives a reload; the
  * field seeds itself from it and then searches as you type without pushing history on
  * every keystroke. A trend or a tag result searches `#tag` (the API drops the `#`).
- * Result rows for trainers open their profile in the pane and carry no Seguir button: a
- * result does not know whether you already follow it.
+ * Result rows for trainers open their profile in the pane and carry Seguir / Siguiendo from
+ * the server's own flag for the reader, so a person already followed never offers Seguir.
  */
 function SearchInner() {
   const t = useTranslations("rooker")
@@ -121,7 +121,7 @@ function SearchInner() {
             <>
               <Heading title={t("search.resultsUsersTitle")} />
               {results.users.map((u) => (
-                <FollowRow key={u.uuid} user={u} showFollow={false} />
+                <FollowRow key={u.uuid} user={u} isFollowing={u.isFollowing} />
               ))}
             </>
           )}

@@ -26,20 +26,25 @@ import {
   rookerReactions,
   rookerRetrinos,
   NewRookerPost,
+  RookerDisplayPrefs,
   RookerProfile,
 } from '@/_db/schema/SmartRotomRooker';
 import {
   emptyReactionCounts,
   FeedRow,
+  FollowListItem,
   PostAuthor,
   PostView,
   ProfileCounts,
   ReactionCounts,
   RookerPostType,
   RookerReactionType,
+  SearchUserItem,
   SuggestionItem,
   TrainerStats,
   TrendItem,
+  VITRINA_MAX,
+  VitrinaEntry,
 } from './types/rooker.types';
 import { notHidden } from '@api/boffmedia/moderation/content-registry';
 
@@ -383,7 +388,14 @@ export class RookerRepository {
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
       .from(rookerPosts)
       .where(and(...conditions))
-      .orderBy(desc(rookerPosts.pinned), desc(rookerPosts.createdAt))
+      // D20: the trino the author pinned to their profile leads (`posts.pinned` means
+      // «fijado por el nido» and only orders the nido); then newest first.
+      .orderBy(
+        desc(
+          sql`(${rookerPosts.id} <=> (SELECT ${rookerProfiles.pinnedPostId} FROM ${rookerProfiles} WHERE ${rookerProfiles.uuid} = ${uuid}))`,
+        ),
+        desc(rookerPosts.createdAt),
+      )
       .limit(limit)
       .offset(offset);
 
@@ -818,6 +830,88 @@ export class RookerRepository {
     return Number(r?.c ?? 0);
   }
 
+  /** Which of `uuids` the viewer follows. A guest follows nobody. */
+  async viewerFollowsAmong(
+    viewer: string | undefined,
+    uuids: string[],
+  ): Promise<Set<string>> {
+    if (!viewer || uuids.length === 0) return new Set();
+    const rows = await this.db
+      .select({ uuid: rookerFollows.followeeUuid })
+      .from(rookerFollows)
+      .where(
+        and(
+          eq(rookerFollows.followerUuid, viewer),
+          inArray(rookerFollows.followeeUuid, uuids),
+        ),
+      );
+    return new Set(rows.map((r) => r.uuid));
+  }
+
+  /**
+   * One page of who follows `uuid` (`followers`) or whom `uuid` follows (`following`), newest
+   * follow first, with the VIEWER's follow state on every row. The page is `limit` long
+   * (callers ask for one extra to learn `hasMore`). Players the viewer muted or blocked are left out.
+   */
+  async findFollowList(
+    kind: 'followers' | 'following',
+    uuid: string,
+    viewer: string | undefined,
+    excludeAuthors: string[],
+    limit: number,
+    offset: number,
+  ): Promise<FollowListItem[]> {
+    const listed =
+      kind === 'followers'
+        ? rookerFollows.followerUuid
+        : rookerFollows.followeeUuid;
+    const anchor =
+      kind === 'followers'
+        ? rookerFollows.followeeUuid
+        : rookerFollows.followerUuid;
+
+    const rows = await this.db
+      .select({
+        uuid: rookerProfiles.uuid,
+        handle: rookerProfiles.handle,
+        displayName: rookerProfiles.displayName,
+        partnerPokemonId: rookerProfiles.partnerPokemonId,
+        institution: rookerProfiles.institution,
+        username: rotomUsers.username,
+        followers: sql<number>`(SELECT count(*) FROM ${rookerFollows} AS rf WHERE rf.followee_uuid = ${rookerProfiles.uuid})`,
+      })
+      .from(rookerFollows)
+      .innerJoin(rookerProfiles, eq(rookerProfiles.uuid, listed))
+      .innerJoin(rotomUsers, eq(rotomUsers.uuid, rookerProfiles.uuid))
+      .where(
+        and(
+          eq(anchor, uuid),
+          excludeAuthors.length > 0
+            ? notInArray(rookerProfiles.uuid, excludeAuthors)
+            : undefined,
+        ),
+      )
+      .orderBy(desc(rookerFollows.createdAt), rookerProfiles.handle)
+      .limit(limit)
+      .offset(offset);
+
+    const following = await this.viewerFollowsAmong(
+      viewer,
+      rows.map((r) => r.uuid),
+    );
+    return rows.map((r) => ({
+      uuid: r.uuid,
+      username: r.username,
+      handle: r.handle,
+      displayName: r.displayName ?? null,
+      partnerPokemonId: r.partnerPokemonId ?? null,
+      followers: Number(r.followers),
+      institution: r.institution ?? null,
+      isVerified: r.institution !== null,
+      isFollowing: following.has(r.uuid),
+    }));
+  }
+
   // ==================== PROFILES ====================
 
   async findProfileByHandle(handle: string) {
@@ -830,6 +924,9 @@ export class RookerRepository {
         link: rookerProfiles.link,
         partnerPokemonId: rookerProfiles.partnerPokemonId,
         institution: rookerProfiles.institution,
+        vitrina: rookerProfiles.vitrina,
+        pinnedPostId: rookerProfiles.pinnedPostId,
+        displayPrefs: rookerProfiles.displayPrefs,
         createdAt: rookerProfiles.createdAt,
         username: rotomUsers.username,
       })
@@ -884,6 +981,8 @@ export class RookerRepository {
       bio?: string | null;
       link?: string | null;
       partnerPokemonId?: number | null;
+      /** Registry row ids in display order; null clears the choice (the shelf shows the newest). */
+      vitrina?: number[] | null;
     },
   ): Promise<void> {
     const set: Record<string, unknown> = {
@@ -896,6 +995,7 @@ export class RookerRepository {
     if (values.partnerPokemonId !== undefined) {
       set.partnerPokemonId = values.partnerPokemonId;
     }
+    if (values.vitrina !== undefined) set.vitrina = values.vitrina;
 
     await this.db
       .insert(rookerProfiles)
@@ -906,8 +1006,95 @@ export class RookerRepository {
         bio: values.bio ?? null,
         link: values.link ?? null,
         partnerPokemonId: values.partnerPokemonId ?? null,
+        vitrina: values.vitrina ?? null,
       })
       .onDuplicateKeyUpdate({ set });
+  }
+
+  /** Pins (or, with null, unpins) a trino on the player's profile. One column: one at a time. */
+  async setProfilePin(uuid: string, postId: number | null): Promise<void> {
+    await this.db
+      .update(rookerProfiles)
+      .set({ pinnedPostId: postId })
+      .where(eq(rookerProfiles.uuid, uuid));
+  }
+
+  async setDisplayPrefs(
+    uuid: string,
+    prefs: RookerDisplayPrefs,
+  ): Promise<void> {
+    await this.db
+      .update(rookerProfiles)
+      .set({ displayPrefs: prefs })
+      .where(eq(rookerProfiles.uuid, uuid));
+  }
+
+  // ==================== VITRINA ====================
+
+  /** The subset of `ids` that are this player's own CAUGHT registry rows (sightings do not count). */
+  async ownedCaughtRegistryIds(uuid: string, ids: number[]): Promise<number[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select({ id: pokedexRegistry.id })
+      .from(pokedexRegistry)
+      .where(
+        and(
+          eq(pokedexRegistry.uuid, uuid),
+          inArray(pokedexRegistry.id, ids),
+          sql`${pokedexRegistry.caughtAt} IS NOT NULL`,
+        ),
+      );
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * The profile shelf: the chosen registry rows in the chosen order, or the 8 newest captures
+   * when nothing was chosen (or every chosen row is gone). Always the owner's caught rows, so a
+   * stale id can never show somebody else's Pokémon.
+   */
+  async resolveVitrina(
+    uuid: string,
+    chosen: number[] | null,
+  ): Promise<VitrinaEntry[]> {
+    const columns = {
+      registryId: pokedexRegistry.id,
+      pokemonId: pokedexRegistry.pokemonId,
+      form: pokedexRegistry.formId,
+      palette: pokedexRegistry.paletteId,
+    };
+    const toEntry = (r: {
+      registryId: number;
+      pokemonId: number;
+      form: string;
+      palette: string;
+    }): VitrinaEntry => ({
+      ...r,
+      shiny: Boolean(r.palette) && r.palette !== 'none',
+    });
+    const caught = and(
+      eq(pokedexRegistry.uuid, uuid),
+      sql`${pokedexRegistry.caughtAt} IS NOT NULL`,
+    );
+
+    if (chosen && chosen.length > 0) {
+      const rows = await this.db
+        .select(columns)
+        .from(pokedexRegistry)
+        .where(and(caught, inArray(pokedexRegistry.id, chosen)));
+      const byId = new Map(rows.map((r) => [r.registryId, r]));
+      const ordered = chosen
+        .map((id) => byId.get(id))
+        .filter((r): r is NonNullable<typeof r> => r !== undefined);
+      if (ordered.length > 0) return ordered.map(toEntry);
+    }
+
+    const rows = await this.db
+      .select(columns)
+      .from(pokedexRegistry)
+      .where(caught)
+      .orderBy(desc(pokedexRegistry.caughtAt), desc(pokedexRegistry.id))
+      .limit(VITRINA_MAX);
+    return rows.map(toEntry);
   }
 
   async profileCounts(uuid: string): Promise<ProfileCounts> {
@@ -1172,7 +1359,8 @@ export class RookerRepository {
     term: string,
     limit: number,
     excludeAuthors: string[] = [],
-  ): Promise<SuggestionItem[]> {
+    viewer?: string,
+  ): Promise<SearchUserItem[]> {
     const rows = await this.db
       .select({
         uuid: rookerProfiles.uuid,
@@ -1215,6 +1403,11 @@ export class RookerRepository {
       )
       .limit(limit);
 
+    // The viewer's own follow state, so a result never offers Seguir on someone already followed.
+    const following = await this.viewerFollowsAmong(
+      viewer,
+      rows.map((r) => r.uuid),
+    );
     return rows.map((r) => ({
       uuid: r.uuid,
       username: r.username,
@@ -1222,6 +1415,7 @@ export class RookerRepository {
       displayName: r.displayName ?? null,
       partnerPokemonId: r.partnerPokemonId ?? null,
       followers: Number(r.followers),
+      isFollowing: following.has(r.uuid),
     }));
   }
 

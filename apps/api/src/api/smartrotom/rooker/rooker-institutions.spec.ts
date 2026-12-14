@@ -445,6 +445,7 @@ describe('verified seal comes from the profile institution, never from a role', 
         following: 0,
       }),
       trainerStats: jest.fn().mockResolvedValue({}),
+      resolveVitrina: jest.fn().mockResolvedValue([]),
       findFollow: jest.fn().mockResolvedValue(null),
     };
     const svc = new RookerService(

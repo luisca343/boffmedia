@@ -13,6 +13,7 @@ import type {
   RookerTrendEntity,
 } from "@boffmedia/shared"
 import type { ReactionCounts, ReactionType } from "../_utils/reactions"
+import type { RookerDisplay } from "../_utils/display"
 
 export type PostType = "text" | "media" | "capture" | "battle"
 
@@ -120,11 +121,32 @@ export interface RookerFeed extends Omit<RookerFeedEntity, "items"> {
   items: RookerPost[]
 }
 
+/**
+ * One slot of the profile shelf, resolved by the server from a Pokédex registry row (`palette`
+ * is the registry's `paletteId`; `shiny` is derived from it). Restated here because the
+ * generated entity is not part of the shared package until the next `pnpm generate:shared`.
+ */
+export interface RookerVitrinaEntry {
+  registryId: number
+  pokemonId: number
+  form: string
+  palette: string
+  shiny: boolean
+}
+
 export interface RookerProfile
   extends Omit<
     RookerProfileEntity,
-    "displayName" | "bio" | "link" | "partnerPokemonId" | "createdAt" | "counts" | "stats" | "institution"
+    "displayName" | "bio" | "link" | "partnerPokemonId" | "createdAt" | "counts" | "stats" | "institution" | "vitrina" | "vitrinaCurated" | "pinnedPostId" | "displayPrefs"
   > {
+  /** The curated shelf, or the 8 newest captures when none was chosen. Empty for an official account. */
+  vitrina: RookerVitrinaEntry[]
+  /** True when the reader chose the shelf in Editar perfil; false = it is the newest captures. */
+  vitrinaCurated: boolean
+  /** The trino pinned to the top of this profile's Trinos tab. */
+  pinnedPostId: number | null
+  /** Pantalla stored on the account. Only on the reader's own profile; `null` = never saved. */
+  displayPrefs?: RookerDisplay | null
   /** Set when this profile is an institution's house account (it also carries `isVerified`). */
   institution: RookerInstitution | null
   displayName: string | null
@@ -178,6 +200,27 @@ export interface RookerSuggestion
   partnerPokemonId: number | null
   /** Not on the wire suggestion: suggestions never list institution accounts. */
   isVerified?: boolean
+  /** Only on follow-list rows, where an official account can appear. */
+  institution?: RookerInstitution | null
+}
+
+/** A search-result trainer: the suggestion plus whether the reader already follows them. */
+export interface RookerSearchUser extends RookerSuggestion {
+  isFollowing: boolean
+}
+
+/** A row of Seguidores / Siguiendo: the reader's follow state is on the row. */
+export interface RookerFollowListItem extends RookerSearchUser {
+  institution: RookerInstitution | null
+  isVerified: boolean
+}
+
+export type FollowListKind = "seguidores" | "siguiendo"
+
+/** One page of a follow list. `hasMore` drives «Ver más». */
+export interface RookerFollowListPage {
+  items: RookerFollowListItem[]
+  hasMore: boolean
 }
 
 /** A connected player in «Jugando ahora»: who, where they are, and whether the reader follows them. */
@@ -194,7 +237,7 @@ export interface RookerToday {
 }
 
 export interface RookerSearchResults extends Omit<RookerSearchEntity, "users" | "posts" | "tags"> {
-  users: RookerSuggestion[]
+  users: RookerSearchUser[]
   posts: RookerPost[]
   tags: RookerTrend[]
 }
@@ -253,9 +296,12 @@ export type FeedChip = "todo" | "capture" | "battle" | "media"
 
 /**
  * What the reading pane shows, as the `p` search param addresses it
- * (`t:<id>` a thread, `u:<handle>` a profile). Parsed and written by `_utils/paneParam.ts`.
+ * (`t:<id>` a thread, `u:<handle>` a profile, `l:<handle>:seguidores|siguiendo` a follow list). Parsed and written by `_utils/paneParam.ts`.
  */
-export type Pane = { kind: "thread"; id: number } | { kind: "profile"; handle: string }
+export type Pane =
+  | { kind: "thread"; id: number }
+  | { kind: "profile"; handle: string }
+  | { kind: "list"; handle: string; tab: FollowListKind }
 
 /** The reader's four display preferences (Pantalla). Defined with its defaults in `_utils/display.ts`. */
 export type { RookerDisplay } from "../_utils/display"

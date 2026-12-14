@@ -79,7 +79,7 @@
       },
       "accentHelp": "The colour of buttons and of whatever is active.",
       "densityHelp": "Compact shows more trinos; made for the game window.",
-      "platformNote": "Light or dark follows SmartRotom's general setting. These four preferences are saved on this device."
+      "platformNote": "Light or dark follows SmartRotom's general setting. These four preferences are saved to your account and follow you across devices; signed out, only on this one."
     },
     "compose": {
       "submit": "Post Trino",
@@ -147,6 +147,9 @@
       "pinned": "Trino pinned to the nest.",
       "unpinned": "Trino unpinned from the top.",
       "pinFailed": "Could not change the pinned trino.",
+      "profilePinned": "Trino pinned to your profile.",
+      "profileUnpinned": "Trino unpinned from your profile.",
+      "profilePinFailed": "Could not change the trino pinned to your profile.",
       "mute": {
         "on": "You muted {name}.",
         "off": "You no longer mute {name}."
@@ -247,8 +250,28 @@
       },
       "markAll": "Mark all as read"
     },
-    "vitrina": {
-      "loadError": "Couldn't load the showcase"
+    "followList": {
+      "title": "@{handle}",
+      "tabsLabel": "Followers and following",
+      "tabs": {
+        "seguidores": "Followers",
+        "siguiendo": "Following"
+      },
+      "more": "Show more",
+      "error": {
+        "title": "Couldn't load the list",
+        "body": "Try again in a moment."
+      },
+      "empty": {
+        "seguidores": {
+          "title": "No followers yet",
+          "body": "When someone follows @{handle}, they'll show up here."
+        },
+        "siguiendo": {
+          "title": "Not following anyone yet",
+          "body": "@{handle} doesn't follow any accounts yet."
+        }
+      }
     },
     "profile": {
       "title": "Profile",
@@ -282,6 +305,7 @@
       },
       "vitrinaTitle": "Showcase",
       "viewCollection": "View collection →",
+      "pinnedLabel": "Pinned to profile",
       "tabs": {
         "trinos": "Trinos",
         "capturas": "Catches",
@@ -323,6 +347,17 @@
           "label": "Partner Pokémon",
           "hint": "You can only choose from the ones you've actually caught.",
           "empty": "You haven't registered a catch yet. Catch a Pokémon on the server and you'll be able to pick it here."
+        },
+        "vitrina": {
+          "label": "Showcase",
+          "count": "{count}/{max}",
+          "none": "Pick up to eight. With none picked, your newest catches are shown.",
+          "hint": "Tap a picked one to remove it. The number is its place in the showcase.",
+          "full": "Showcase full: remove one to pick another.",
+          "refused": "Couldn't save the showcase: you can only pick your own catches.",
+          "placed": "{name}, showcase place {place}",
+          "shinyName": "{name} (shiny)",
+          "clear": "Clear selection"
         }
       },
       "cancel": "Cancel"
@@ -358,6 +393,8 @@
         "delete": "Delete trino",
         "pin": "Pin to the nest",
         "unpin": "Unpin from the top",
+        "pinProfile": "Pin to your profile",
+        "unpinProfile": "Unpin from your profile",
         "report": "Report trino",
         "mute": "Mute {name}",
         "block": "Block {name}"

@@ -8,7 +8,17 @@ import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import { RookerQueryProvider } from "./_components/RookerQueryProvider"
 import { RookerShell } from "./_components/RookerShell"
 import { ToastHost } from "./_components/ui"
+import { useDisplaySync } from "./_hooks/useDisplaySync"
 import { hydrateDisplay, useDisplayStore } from "./_stores/displayStore"
+
+/**
+ * Pantalla on the account (signed in). It needs the query client and the reader's profile, so
+ * it cannot live in the layout body: that sits ABOVE `RookerQueryProvider`.
+ */
+function DisplaySync({ inGame }: { inGame: boolean }) {
+  useDisplaySync(inGame)
+  return null
+}
 
 /**
  * Rooker's scope root. Every `rk-*` token resolves off `.rk-app`, which is also the
@@ -56,6 +66,7 @@ export default function RookerLayout({ children }: { children: ReactNode }) {
 
   return (
     <RookerQueryProvider>
+      <DisplaySync inGame={inGame} />
       <div
         className="rk-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-rk-bg font-rk text-rk-fg antialiased"
         data-style={display.style}

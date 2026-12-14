@@ -7,6 +7,7 @@ import { Icon } from "./ui"
 import { IdlePane } from "./IdlePane"
 import { ThreadPane } from "./ThreadPane"
 import { ProfileView } from "./ProfileView"
+import { FollowListPane } from "./FollowListPane"
 import { Composer } from "./Composer"
 import { DisplayPanel } from "./DisplayPanel"
 import { EditProfilePane } from "./EditProfilePane"
@@ -46,7 +47,7 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
 /**
  * The reading pane: what is open beside the column. Header (Volver when there is
  * somewhere to go back to, Cerrar), then the overlay if one is open, else the URL pane
- * (a thread or a profile), else the idle pane.
+ * (a thread, a profile or a follow list), else the idle pane.
  *
  * Wide it is the third grid column; at `rkq-sheet` it is a 520px sheet that slides over
  * the column from the right (the idle pane is simply not drawn there); on a phone it is
@@ -70,6 +71,9 @@ export function ReadingPane() {
   } else if (pane?.kind === "profile") {
     title = t("profile.title")
     body = <ProfileView key={pane.handle} handle={pane.handle} variant="pane" />
+  } else if (pane?.kind === "list") {
+    title = t("followList.title", { handle: pane.handle })
+    body = <FollowListPane key={`${pane.handle}:${pane.tab}`} handle={pane.handle} tab={pane.tab} />
   }
 
   return (

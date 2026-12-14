@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
@@ -25,12 +25,12 @@ import {
 import { PostCard } from "./PostCard"
 import { DexTile } from "./DexTile"
 import { useBlock, useFollow, useMute, useProfile, useProfilePosts, useRookerUuid } from "../_hooks/queries"
-import { useVitrina } from "../_hooks/useVitrina"
+import { usePane } from "../_hooks/usePane"
 import { useFormat } from "../_hooks/useFormat"
 import { useRequireSignIn } from "../_hooks/useRequireSignIn"
 import { usePaneStore } from "../_stores/paneStore"
 import { mergeById } from "../_utils/pages"
-import type { ProfileTab } from "../_types"
+import type { FollowListKind, ProfileTab } from "../_types"
 
 /**
  * The "···" on another trainer's page: Silenciar / Dejar de silenciar and Bloquear. A guest
@@ -131,7 +131,11 @@ function ProfileMenu({
  * The banner is tinted by their **partner Pokémon**, the one thing on this page they
  * chose rather than earned. Everything else is derived and cannot be posed: the capture
  * count, the shiny count and the Pokédex percentage come from the registry, and the
- * battle count from the replay log. The shelf is simply their eight newest captures.
+ * battle count from the replay log. The shelf is what they curated in Editar perfil (up to
+ * eight of their own captures), or their eight newest captures while they have not chosen.
+ * The server resolves it, so this view never reads the Pokédex itself. The two counts open
+ * the follower and following lists in the reading pane; the trino they pinned leads the
+ * Trinos tab with a label.
  *
  * Mensaje opens ChatApp (no conversation deep link yet); Ver colección is only offered
  * on your own page, where the Pokédex it leads to is yours.
@@ -146,7 +150,7 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
   const [tab, setTab] = useState<ProfileTab>("trinos")
   const posts = useProfilePosts(handle, tab)
   const items = useMemo(() => mergeById(posts.data?.pages), [posts.data])
-  const { data: vitrina } = useVitrina(profile?.uuid, 8)
+  const { open } = usePane()
   const allPokemon = usePokemonStore((s) => s.allPokemon)
   const follow = useFollow()
   const mute = useMute()
@@ -192,7 +196,8 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
   // An institution's house account (Gobierno, Liga Boff) is not a trainer: no pokédex stats,
   // no shelf, no presence and no chat to open. The seal and the glyph avatar say what it is.
   const official = profile.institution != null
-  const shelf = official ? [] : (vitrina ?? []).slice(0, 8)
+  const shelf = official ? [] : profile.vitrina.slice(0, 8)
+  const openList = (tab: FollowListKind) => open({ kind: "list", handle: profile.handle, tab })
   // Safety (RF-61, RF-62): the reader's own relation to this trainer, and theirs to the reader.
   const relation = { uuid: profile.uuid, name }
   const blockedByMe = profile.viewerBlocked
@@ -323,12 +328,20 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
           </div>
 
           <div className="mt-2.5 flex gap-4 text-[0.875rem]">
-            <span className="text-rk-fg-muted">
+            <button
+              type="button"
+              onClick={() => openList("siguiendo")}
+              className="rounded-md py-1 text-rk-fg-muted hover:underline rkq-phone:min-h-[2.75rem]"
+            >
               <b className="text-rk-fg">{exact(profile.counts.following)}</b> {t("profile.countsFollowing")}
-            </span>
-            <span className="text-rk-fg-muted">
+            </button>
+            <button
+              type="button"
+              onClick={() => openList("seguidores")}
+              className="rounded-md py-1 text-rk-fg-muted hover:underline rkq-phone:min-h-[2.75rem]"
+            >
               <b className="text-rk-fg">{exact(profile.counts.followers)}</b> {t("profile.countsFollowers")}
-            </span>
+            </button>
           </div>
         </div>
 
@@ -360,7 +373,14 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
             />
             <div className="mt-2 grid grid-cols-8 gap-1.5 rkp-470:grid-cols-4">
               {shelf.map((e, i) => (
-                <DexTile key={`${e.dex}-${i}`} dex={e.dex} form={e.form} palette={e.palette} shiny={e.shiny} size={48} />
+                <DexTile
+                  key={`${e.registryId}-${i}`}
+                  dex={e.pokemonId}
+                  form={e.form}
+                  palette={e.palette}
+                  shiny={e.shiny}
+                  size={48}
+                />
               ))}
             </div>
           </div>
@@ -427,7 +447,15 @@ export function ProfileView({ handle, variant }: { handle: string; variant: "col
           ) : items.length ? (
             <>
               {items.map((p, i) => (
-                <PostCard key={p.id} post={p} last={i === items.length - 1 && !posts.hasNextPage} />
+                <Fragment key={p.id}>
+                  {p.id === profile.pinnedPostId && (
+                    <p className="flex items-center gap-1.5 px-rk-x pt-2.5 text-[0.78125rem] font-bold text-rk-fg-muted">
+                      <Icon name="pin" size={13} />
+                      {t("profile.pinnedLabel")}
+                    </p>
+                  )}
+                  <PostCard post={p} last={i === items.length - 1 && !posts.hasNextPage} />
+                </Fragment>
               ))}
               {posts.isFetchingNextPage && (
                 <div aria-busy="true">

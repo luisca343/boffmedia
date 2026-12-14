@@ -6,6 +6,7 @@ import {
   DISPLAY_KEY,
   DISPLAY_KEY_V1,
   defaultDisplay,
+  parseDisplay,
   resolveStoredDisplay,
   type RookerDensity,
   type RookerDisplay,
@@ -20,6 +21,12 @@ interface DisplayState extends RookerDisplay {
   setInk: (v: RookerInk) => void
   setDensity: (v: RookerDensity) => void
   setReactions: (v: RookerReactions) => void
+  /**
+   * The account's Pantalla wins (signed in): paint it and mirror it into localStorage so the
+   * next load, a reload inside the game window and the guest path all read the same value.
+   * Anything unreadable is ignored, never thrown.
+   */
+  applyServer: (prefs: RookerDisplay, inGame?: boolean) => void
 }
 
 function persist(state: RookerDisplay) {
@@ -48,6 +55,10 @@ export const useDisplayStore = create<DisplayState>((set, get) => {
     setInk: (ink) => write({ ink }),
     setDensity: (density) => write({ density }),
     setReactions: (reactions) => write({ reactions }),
+    applyServer: (prefs, inGame = false) => {
+      const clean = parseDisplay(JSON.stringify(prefs), inGame)
+      if (clean) write(clean)
+    },
   }
 })
 

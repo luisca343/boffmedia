@@ -10,9 +10,9 @@ import type { RookerSuggestion } from "../_types"
 
 /**
  * A trainer in a list: pressing the row opens their profile in the reading pane. The
- * follow button is there where it tells the truth (the suggestions are people the reader
- * does not follow); search results turn it off with `showFollow={false}` because a
- * result row does not know the follow state yet.
+ * follow button tells the truth wherever the list knows the reader's state: suggestions are
+ * people the reader does not follow (the default), and search results and the follow lists
+ * pass `isFollowing` from the server's viewer flag. `showFollow={false}` hides it.
  *
  * The button flips to an outline "Siguiendo" that turns red on hover — Twitter's
  * unfollow affordance, and the reason `follow`/`following` are two Button intents

@@ -1,8 +1,11 @@
 // Domain types for Rooker. Local to the module on purpose — apps/api must never
 // import @boffmedia/shared (it breaks `nest start`).
-import type { RookerInstitution } from '../../../../_db/schema/SmartRotomRooker';
+import type {
+  RookerDisplayPrefs,
+  RookerInstitution,
+} from '../../../../_db/schema/SmartRotomRooker';
 
-export type { RookerInstitution };
+export type { RookerDisplayPrefs, RookerInstitution };
 
 export type RookerPostType = 'text' | 'media' | 'capture' | 'battle';
 export type RookerReactionType =
@@ -112,6 +115,21 @@ export interface TrainerStats {
   dexPct: number;
 }
 
+/** Most pokémon the Vitrina shelf holds. */
+export const VITRINA_MAX = 8;
+
+/**
+ * One slot of the profile shelf, resolved from a rotom_pokedex row. `shiny` is derived like
+ * everywhere else: a registry row is shiny when its palette is anything other than `none`.
+ */
+export interface VitrinaEntry {
+  registryId: number;
+  pokemonId: number;
+  form: string;
+  palette: string;
+  shiny: boolean;
+}
+
 export interface ProfileView {
   uuid: string;
   username: string;
@@ -123,6 +141,14 @@ export interface ProfileView {
   institution: RookerInstitution | null;
   isVerified: boolean;
   createdAt: Date | null;
+  /** The curated shelf (or the 8 newest captures when none was chosen); empty for an institution. */
+  vitrina: VitrinaEntry[];
+  /** True when the player chose the shelf themselves; false = it is the newest captures. */
+  vitrinaCurated: boolean;
+  /** The trino pinned to the top of this profile's Trinos tab, if any. */
+  pinnedPostId: number | null;
+  /** Pantalla, stored on the account. Present only on the player's own profile (null = never saved). */
+  displayPrefs?: RookerDisplayPrefs | null;
   counts: ProfileCounts;
   stats: TrainerStats;
   isFollowedByMe: boolean;
@@ -148,8 +174,19 @@ export interface SuggestionItem {
   followers: number;
 }
 
+/** A search row: the suggestion plus whether the reader already follows the player. */
+export interface SearchUserItem extends SuggestionItem {
+  isFollowing: boolean;
+}
+
+/** A row of a followers / following list: who, whether they are official, and the reader's follow state. */
+export interface FollowListItem extends SearchUserItem {
+  institution: RookerInstitution | null;
+  isVerified: boolean;
+}
+
 export interface SearchResult {
-  users: SuggestionItem[];
+  users: SearchUserItem[];
   posts: PostView[];
   tags: TrendItem[];
 }

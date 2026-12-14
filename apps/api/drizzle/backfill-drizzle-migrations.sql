@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (30 entries) in an empty ledger.
+-- Records the current journal (31 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -55,11 +55,12 @@ SELECT * FROM (
   UNION ALL SELECT 'fc47af7c85378b71e9b9ad6fc8039355fd4297051ce340e91ec143883d12743b', 1797265039001  -- 0027_rooker_blocks
   UNION ALL SELECT '8961de264ff4223bb00cf9d48811aa424757192ca6a1f96f6fb7597ae7fe8a01', 1797268553090  -- 0028_rooker_notification_refs
   UNION ALL SELECT '28ab73d6fd902ccacd2f2653f8fedad3a0a979909e85104f2415aabe7a26a2c2', 1797271190109  -- 0029_taxi_trips
+  UNION ALL SELECT '212a6d2d7062c8f445f5b66bb072ef2a962cca9853bf3a0b8013231153e5e17c', 1797273014768  -- 0030_rooker_profile_prefs
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 30 rows, and a newest `created_at` of
--- 1797271190109 (0029_taxi_trips).
+-- What you should see: 31 rows, and a newest `created_at` of
+-- 1797273014768 (0030_rooker_profile_prefs).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

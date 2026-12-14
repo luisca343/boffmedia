@@ -25,7 +25,13 @@ import type {
   RookerPostType,
   RookerReactionType,
 } from '../types/rooker.types';
-import { ROOKER_INSTITUTIONS } from '../../../../_db/schema/SmartRotomRooker';
+import {
+  ROOKER_DISPLAY_DENSITIES,
+  ROOKER_DISPLAY_INKS,
+  ROOKER_DISPLAY_REACTIONS,
+  ROOKER_DISPLAY_STYLES,
+  ROOKER_INSTITUTIONS,
+} from '../../../../_db/schema/SmartRotomRooker';
 
 // Every @Body DTO extends BaseDto: `server` must survive ValidationPipe's
 // forbidNonWhitelisted, and MinecraftMiddleware 403s any non-GET without it.
@@ -220,6 +226,57 @@ export class UpdateProfileDto extends BaseDto {
   @Type(() => Number)
   @IsInt()
   partnerPokemonId?: number;
+
+  @ApiPropertyOptional({
+    type: [Number],
+    maxItems: 8,
+    description:
+      'Vitrina: up to eight DIFFERENT rotom_pokedex row ids, in display order. Each must be a ' +
+      'pokémon the caller caught (400 otherwise). An empty list goes back to the newest captures.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  vitrina?: number[];
+}
+
+/** Pantalla, stored on the account. All four are required: it is one value, replaced whole. */
+export class DisplayPrefsDto extends BaseDto {
+  @ApiProperty({ enum: ROOKER_DISPLAY_STYLES })
+  @IsIn(ROOKER_DISPLAY_STYLES as readonly string[])
+  style: (typeof ROOKER_DISPLAY_STYLES)[number];
+
+  @ApiProperty({ enum: ROOKER_DISPLAY_INKS })
+  @IsIn(ROOKER_DISPLAY_INKS as readonly string[])
+  ink: (typeof ROOKER_DISPLAY_INKS)[number];
+
+  @ApiProperty({ enum: ROOKER_DISPLAY_DENSITIES })
+  @IsIn(ROOKER_DISPLAY_DENSITIES as readonly string[])
+  density: (typeof ROOKER_DISPLAY_DENSITIES)[number];
+
+  @ApiProperty({ enum: ROOKER_DISPLAY_REACTIONS })
+  @IsIn(ROOKER_DISPLAY_REACTIONS as readonly string[])
+  reactions: (typeof ROOKER_DISPLAY_REACTIONS)[number];
+}
+
+/** Seguidores / Siguiendo: a page of one profile's follow graph. */
+export class FollowListQueryDto {
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number = 0;
 }
 
 export class ProfileQueryDto {

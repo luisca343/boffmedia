@@ -159,6 +159,7 @@ export function ThreadPane({ id }: { id: number }) {
             authorName={post.author.displayName || post.author.username}
             institution={post.author.institution}
             pinned={post.pinned}
+            isReply={post.parentId != null}
           />
         </div>
 

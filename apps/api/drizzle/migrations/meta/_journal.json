@@ -211,6 +211,13 @@
       "when": 1797271190109,
       "tag": "0029_taxi_trips",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1797273014768,
+      "tag": "0030_rooker_profile_prefs",
+      "breakpoints": true
     }
   ]
 }

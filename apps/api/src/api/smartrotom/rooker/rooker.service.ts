@@ -11,20 +11,24 @@ import { RookerNotifyService } from './services/rooker-notify.service';
 import { PokemonDataManagementService } from '../pokemon/services/pokemon-data-management.service';
 import {
   CreatePostDto,
+  DisplayPrefsDto,
   HANDLE_REGEX,
   UpdateProfileDto,
 } from './dto/rooker.dto';
 import {
   FeedRow,
+  FollowListItem,
   PostAuthor,
   PostView,
   ProfileView,
   RookerInboxFilter,
   RookerPostType,
+  RookerDisplayPrefs,
   RookerReactionType,
   SearchResult,
   SuggestionItem,
   TrendItem,
+  VITRINA_MAX,
 } from './types/rooker.types';
 import { baseHandle, handleCandidates } from './handle';
 import {
@@ -462,8 +466,9 @@ export class RookerService {
     if (!profile) throw new NotFoundException(`Profile @${handle} not found`);
 
     const totalSpecies = this.pokemonData.countPokemon();
+    const official = profile.institution !== null;
 
-    const [counts, stats, follow, relation] = await Promise.all([
+    const [counts, stats, follow, relation, vitrina] = await Promise.all([
       this.repo.profileCounts(profile.uuid),
       this.repo.trainerStats(profile.uuid, totalSpecies),
       viewer
@@ -472,6 +477,10 @@ export class RookerService {
       viewer && viewer !== profile.uuid
         ? this.safety.relationBetween(viewer, profile.uuid)
         : Promise.resolve(null),
+      // An institution is not a trainer: it has no shelf.
+      official
+        ? Promise.resolve([])
+        : this.repo.resolveVitrina(profile.uuid, profile.vitrina),
     ]);
 
     return {
@@ -485,6 +494,17 @@ export class RookerService {
       institution: profile.institution ?? null,
       isVerified: profile.institution !== null,
       createdAt: profile.createdAt ?? null,
+      vitrina,
+      // Curated only while at least one chosen row still shows: when every chosen row is gone
+      // the shelf is the newest-eight fallback, and the picker must not seed it as a choice.
+      vitrinaCurated:
+        !official &&
+        vitrina.some((v) => profile.vitrina?.includes(v.registryId) ?? false),
+      pinnedPostId: profile.pinnedPostId ?? null,
+      // Pantalla is the player's own business: it rides only on their own profile.
+      ...(viewer === profile.uuid
+        ? { displayPrefs: profile.displayPrefs ?? null }
+        : {}),
       counts,
       stats,
       isFollowedByMe: follow !== null,
@@ -525,15 +545,104 @@ export class RookerService {
       }
     }
 
+    // The Vitrina: up to eight DIFFERENT registry rows that are the owner's own captures.
+    // An empty list clears the choice (the shelf goes back to the newest captures).
+    let vitrina: number[] | null | undefined;
+    if (dto.vitrina !== undefined) {
+      const ids = dto.vitrina;
+      if (ids.length > VITRINA_MAX || new Set(ids).size !== ids.length) {
+        throw new BadRequestException(
+          `The Vitrina holds up to ${VITRINA_MAX} different pokémon`,
+        );
+      }
+      const owned = await this.repo.ownedCaughtRegistryIds(dto.uuid, ids);
+      if (owned.length !== ids.length) {
+        throw new BadRequestException(
+          'Every Vitrina entry must be a pokémon you caught',
+        );
+      }
+      vitrina = ids.length > 0 ? ids : null;
+    }
+
     await this.repo.upsertProfile(dto.uuid, {
       handle,
       displayName: dto.displayName,
       bio: dto.bio,
       link: dto.link,
       partnerPokemonId: dto.partnerPokemonId,
+      vitrina,
     });
 
     return this.getProfile(handle, dto.uuid);
+  }
+
+  /**
+   * Fijar en tu perfil / Quitar: pins one of the caller's own trinos to the top of their
+   * profile, or unpins it when it already is the pinned one. One column, so only one at a
+   * time: pinning another replaces it. Someone else's trino is 403; only a top-level trino
+   * can be pinned (replies are not on the profile's Trinos tab).
+   */
+  async toggleProfilePin(
+    id: number,
+    uuid: string,
+  ): Promise<{ pinnedPostId: number | null }> {
+    const post = await this.repo.findPost(id);
+    if (!post) throw new NotFoundException(`Trino ${id} not found`);
+    if (post.uuid !== uuid) {
+      throw new ForbiddenException('You can only pin your own trinos');
+    }
+    if (post.parentId !== null) {
+      throw new BadRequestException('A reply cannot be pinned to a profile');
+    }
+    const profile = await this.repo.findProfileByUuid(uuid);
+    if (!profile) throw new NotFoundException('You have no Rooker profile yet');
+
+    const pinnedPostId = profile.pinnedPostId === id ? null : id;
+    await this.repo.setProfilePin(uuid, pinnedPostId);
+    return { pinnedPostId };
+  }
+
+  /** Pantalla, stored on the account (PATCH rooker/profile/display). Needs a profile row. */
+  async setDisplayPrefs(
+    uuid: string,
+    dto: DisplayPrefsDto,
+  ): Promise<RookerDisplayPrefs> {
+    const profile = await this.repo.findProfileByUuid(uuid);
+    if (!profile) throw new NotFoundException('You have no Rooker profile yet');
+    const prefs: RookerDisplayPrefs = {
+      style: dto.style,
+      ink: dto.ink,
+      density: dto.density,
+      reactions: dto.reactions,
+    };
+    await this.repo.setDisplayPrefs(uuid, prefs);
+    return prefs;
+  }
+
+  /**
+   * Seguidores / Siguiendo of a profile, newest first, each row carrying the VIEWER's follow
+   * state (a guest follows nobody). Public like the profile itself; muted and blocked players
+   * are left out of the viewer's pages.
+   */
+  async getFollowList(
+    kind: 'followers' | 'following',
+    handle: string,
+    viewer: string | undefined,
+    limit: number,
+    offset: number,
+  ): Promise<{ items: FollowListItem[]; hasMore: boolean }> {
+    const profile = await this.repo.findProfileByHandle(handle);
+    if (!profile) throw new NotFoundException(`Profile @${handle} not found`);
+    const hidden = await this.safety.hiddenAuthorsFor(viewer);
+    const rows = await this.repo.findFollowList(
+      kind,
+      profile.uuid,
+      viewer,
+      hidden,
+      limit + 1,
+      offset,
+    );
+    return { items: rows.slice(0, limit), hasMore: rows.length > limit };
   }
 
   async getProfilePosts(
@@ -595,7 +704,7 @@ export class RookerService {
 
     const hidden = await this.safety.hiddenAuthorsFor(viewer);
     const [users, postRows, tags] = await Promise.all([
-      this.repo.searchUsers(clean, 10, hidden),
+      this.repo.searchUsers(clean, 10, hidden, viewer),
       this.repo.searchPostIds(clean, 20, hidden),
       this.repo.searchTags(clean.toLowerCase(), 10),
     ]);

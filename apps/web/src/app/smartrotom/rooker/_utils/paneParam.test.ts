@@ -25,13 +25,33 @@ describe("parsePane", () => {
     expect(parsePane("")).toBeNull()
     expect(parsePane("x:1")).toBeNull()
     expect(parsePane("t")).toBeNull()
-    expect(parsePane("l:leya_neko:seguidores")).toBeNull()
+  })
+
+  it("reads a follow list", () => {
+    expect(parsePane("l:leya_neko:seguidores")).toEqual({ kind: "list", handle: "leya_neko", tab: "seguidores" })
+    expect(parsePane("l:leya_neko:siguiendo")).toEqual({ kind: "list", handle: "leya_neko", tab: "siguiendo" })
+  })
+
+  it("rejects an invalid follow list", () => {
+    for (const raw of [
+      "l:",
+      "l:leya_neko",
+      "l:leya_neko:",
+      "l:leya_neko:amigos",
+      "l:leya_neko:Seguidores",
+      "l:Leya:seguidores",
+      "l:ab:seguidores",
+      "l::seguidores",
+      "l:leya_neko:seguidores:x",
+    ]) {
+      expect(parsePane(raw)).toBeNull()
+    }
   })
 })
 
 describe("serializePane", () => {
   it("round trips", () => {
-    for (const raw of ["t:7", "u:srkamina", "t:1234567890"]) {
+    for (const raw of ["t:7", "u:srkamina", "t:1234567890", "l:srkamina:seguidores", "l:srkamina:siguiendo"]) {
       const pane = parsePane(raw)
       expect(pane).not.toBeNull()
       expect(serializePane(pane!)).toBe(raw)
@@ -43,5 +63,7 @@ describe("serializePane", () => {
     expect(samePane(parsePane("t:5"), parsePane("t:6"))).toBe(false)
     expect(samePane(null, null)).toBe(true)
     expect(samePane(parsePane("t:5"), null)).toBe(false)
+    expect(samePane(parsePane("l:leya_neko:seguidores"), parsePane("l:leya_neko:siguiendo"))).toBe(false)
+    expect(samePane(parsePane("l:leya_neko:seguidores"), parsePane("l:leya_neko:seguidores"))).toBe(true)
   })
 })

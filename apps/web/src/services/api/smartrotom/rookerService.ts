@@ -33,8 +33,11 @@ import {
 import type {
   FeedChip,
   FeedTab,
+  FollowListKind,
   ProfileTab,
+  RookerDisplay,
   RookerFeed,
+  RookerFollowListPage,
   RookerFollowResult,
   RookerInstitution,
   RookerNewTrinos,
@@ -72,6 +75,8 @@ export interface UpdateProfileBody {
   bio?: string
   link?: string
   partnerPokemonId?: number | null
+  /** Vitrina: up to eight different own caught registry row ids, in display order. `[]` clears it. */
+  vitrina?: number[]
 }
 
 const qs = (params: Record<string, string | number | undefined | null>) => {
@@ -122,6 +127,14 @@ export class RookerService {
    */
   static togglePin(id: number, uuid: string): Promise<RookerPost> {
     return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/pin`, { uuid })
+  }
+
+  /**
+   * Fijar en tu perfil / Quitar: pins the reader's own top-level trino to their profile (or
+   * unpins it when it already is the pinned one). Answers with what is pinned AFTER the toggle.
+   */
+  static toggleProfilePin(id: number, uuid: string): Promise<{ pinnedPostId: number | null }> {
+    return rotomAuthedPOSTOrThrow<{ pinnedPostId: number | null }>(`/rooker/posts/${id}/profile-pin`, { uuid })
   }
 
   /**
@@ -184,6 +197,21 @@ export class RookerService {
 
   static updateProfile(body: UpdateProfileBody): Promise<RookerProfile> {
     return rotomAuthedPATCHOrThrow<RookerProfile>("/rooker/profile", body)
+  }
+
+  /** Seguidores / Siguiendo of a profile, newest first; every row carries the reader's own follow state. */
+  static getFollowList(
+    handle: string,
+    kind: FollowListKind,
+    params: { limit?: number; offset?: number } = {},
+  ): Promise<RookerFollowListPage> {
+    const route = kind === "seguidores" ? "followers" : "following"
+    return rotomAuthedGETOrThrow<RookerFollowListPage>(`/rooker/profile/${handle}/${route}${qs(params)}`)
+  }
+
+  /** Pantalla on the account: the four values are replaced together. The actor is the session. */
+  static saveDisplayPrefs(prefs: RookerDisplay): Promise<RookerDisplay> {
+    return rotomAuthedPATCHOrThrow<RookerDisplay>("/rooker/profile/display", prefs)
   }
 
   // ── Safety: mute, block, report, own sanction ─────────────────────────────

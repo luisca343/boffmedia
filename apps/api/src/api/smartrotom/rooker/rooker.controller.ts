@@ -36,8 +36,10 @@ import {
   ActorDto,
   BookmarksQueryDto,
   CreatePostDto,
+  DisplayPrefsDto,
   FeedQueryDto,
   FollowDto,
+  FollowListQueryDto,
   InboxQueryDto,
   MarkRookerReadDto,
   MeQueryDto,
@@ -54,13 +56,16 @@ import {
 } from './dto/rooker.dto';
 import {
   RookerDeleteResultEntity,
+  RookerDisplayPrefsEntity,
   RookerFeedEntity,
+  RookerFollowListEntity,
   RookerFollowResultEntity,
   RookerNewPostsEntity,
   RookerNotificationListEntity,
   RookerPostEntity,
   RookerReadResultEntity,
   RookerProfileEntity,
+  RookerProfilePinEntity,
   RookerRelationEntity,
   RookerSearchEntity,
   RookerSuggestionListEntity,
@@ -286,6 +291,29 @@ export class RookerController {
     }) as unknown as Promise<RookerProfileEntity>;
   }
 
+  // Pantalla follows the player across devices. Own preferences only (the actor is the
+  // session), so no ContentBanGuard: a sanctioned player can still set how Rooker looks.
+  // Its own literal path, so it never reads as a `profile/:handle` GET.
+  @RequireSession()
+  @Patch('profile/display')
+  @ApiOperation({
+    summary:
+      'Save your Pantalla preferences (style, ink, density, reactions) on the account. ' +
+      'The four values are replaced together; 400 for any value outside its set.',
+  })
+  @ApiBody({ type: DisplayPrefsDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerDisplayPrefsEntity })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'The player has no Rooker profile yet',
+  })
+  async setDisplayPrefs(
+    @Body() dto: DisplayPrefsDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerDisplayPrefsEntity> {
+    return this.rookerService.setDisplayPrefs(actorUuid, dto);
+  }
+
   // Declared BEFORE `profile/:handle` would be reachable as `me`, but it lives on its
   // own path so ordering is not load-bearing. The client knows its uuid, never its
   // handle — the seeder may have suffixed it to dodge a collision — so it cannot
@@ -356,6 +384,55 @@ export class RookerController {
       query.limit ?? 20,
       query.offset ?? 0,
     ) as unknown as Promise<RookerFeedEntity>;
+  }
+
+  // ownership-ok: public by design - the social graph is as public as the profile
+  // (`profile/:handle`) and the counts it shows. The viewer only colours the Seguir state.
+  @RequireSession()
+  @OptionalAuth()
+  @Get('profile/:handle/followers')
+  @ApiOperation({
+    summary:
+      'Who follows a player, newest first, with the reader’s own follow state on every row.',
+  })
+  @ApiParam({ name: 'handle', example: 'luisca' })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerFollowListEntity })
+  async getFollowers(
+    @Param('handle') handle: string,
+    @Query() query: FollowListQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerFollowListEntity> {
+    return this.rookerService.getFollowList(
+      'followers',
+      handle,
+      viewer,
+      query.limit ?? 20,
+      query.offset ?? 0,
+    ) as unknown as Promise<RookerFollowListEntity>;
+  }
+
+  // ownership-ok: public by design - same social-graph model as `followers`.
+  @RequireSession()
+  @OptionalAuth()
+  @Get('profile/:handle/following')
+  @ApiOperation({
+    summary:
+      'Whom a player follows, newest first, with the reader’s own follow state on every row.',
+  })
+  @ApiParam({ name: 'handle', example: 'luisca' })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerFollowListEntity })
+  async getFollowing(
+    @Param('handle') handle: string,
+    @Query() query: FollowListQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerFollowListEntity> {
+    return this.rookerService.getFollowList(
+      'following',
+      handle,
+      viewer,
+      query.limit ?? 20,
+      query.offset ?? 0,
+    ) as unknown as Promise<RookerFollowListEntity>;
   }
 
   @RequireSession()
@@ -561,6 +638,27 @@ export class RookerController {
       actorUuid,
       principal.roles ?? [],
     ) as unknown as Promise<RookerPostEntity>;
+  }
+
+  @RequireSession()
+  @Post('posts/:id/profile-pin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Fijar en tu perfil / Quitar: pins your own top-level trino to the top of your profile, or ' +
+      'unpins it when it already is. One at a time: pinning another replaces it. ' +
+      'Not the same as `posts/:id/pin` (the nido pin of an institution).',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ActorDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerProfilePinEntity })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Not your trino' })
+  async toggleProfilePin(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _dto: ActorDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerProfilePinEntity> {
+    return this.rookerService.toggleProfilePin(id, actorUuid);
   }
 
   @RequireSession()

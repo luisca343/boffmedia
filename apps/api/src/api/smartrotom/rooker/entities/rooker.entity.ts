@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { POST_TYPES, REACTION_TYPES } from '../types/rooker.types';
 import {
+  ROOKER_DISPLAY_DENSITIES,
+  ROOKER_DISPLAY_INKS,
+  ROOKER_DISPLAY_REACTIONS,
+  ROOKER_DISPLAY_STYLES,
   ROOKER_INSTITUTIONS,
   ROOKER_NOTIFICATION_KINDS,
 } from '../../../../_db/schema/SmartRotomRooker';
@@ -181,6 +185,21 @@ export class RookerTrainerStatsEntity {
   dexPct: number;
 }
 
+export class RookerVitrinaEntryEntity {
+  @ApiProperty({ description: 'rotom_pokedex row id' }) registryId: number;
+  @ApiProperty({ example: 25 }) pokemonId: number;
+  @ApiProperty({ example: 'base' }) form: string;
+  @ApiProperty({ example: 'none' }) palette: string;
+  @ApiProperty({ example: false }) shiny: boolean;
+}
+
+export class RookerDisplayPrefsEntity {
+  @ApiProperty({ enum: ROOKER_DISPLAY_STYLES }) style: string;
+  @ApiProperty({ enum: ROOKER_DISPLAY_INKS }) ink: string;
+  @ApiProperty({ enum: ROOKER_DISPLAY_DENSITIES }) density: string;
+  @ApiProperty({ enum: ROOKER_DISPLAY_REACTIONS }) reactions: string;
+}
+
 export class RookerProfileEntity {
   @ApiProperty() uuid: string;
   @ApiProperty({ example: 'Luisca' }) username: string;
@@ -197,6 +216,34 @@ export class RookerProfileEntity {
   institution: (typeof ROOKER_INSTITUTIONS)[number] | null;
   @ApiProperty({ example: false }) isVerified: boolean;
   @ApiPropertyOptional({ nullable: true }) createdAt: Date | null;
+
+  @ApiProperty({
+    type: [RookerVitrinaEntryEntity],
+    description:
+      'The curated shelf (up to 8) or, when none was chosen, the 8 newest captures. Empty for an official account.',
+  })
+  vitrina: RookerVitrinaEntryEntity[];
+
+  @ApiProperty({
+    example: false,
+    description:
+      'True when the player chose the shelf in Editar perfil; false when it is the 8 newest captures.',
+  })
+  vitrinaCurated: boolean;
+
+  @ApiProperty({
+    nullable: true,
+    description: 'The trino pinned to the top of this profile’s Trinos tab.',
+  })
+  pinnedPostId: number | null;
+
+  @ApiPropertyOptional({
+    type: RookerDisplayPrefsEntity,
+    nullable: true,
+    description:
+      'Pantalla stored on the account. Only on the player’s own profile; null = never saved.',
+  })
+  displayPrefs?: RookerDisplayPrefsEntity | null;
 
   @ApiProperty({ type: RookerProfileCountsEntity })
   counts: RookerProfileCountsEntity;
@@ -248,6 +295,41 @@ export class RookerSuggestionEntity {
   @ApiProperty({ example: 3 }) followers: number;
 }
 
+export class RookerSearchUserEntity extends RookerSuggestionEntity {
+  @ApiProperty({
+    example: false,
+    description: 'Whether the reader follows this player; false for a guest.',
+  })
+  isFollowing: boolean;
+}
+
+export class RookerFollowListItemEntity extends RookerSearchUserEntity {
+  @ApiProperty({
+    enum: ROOKER_INSTITUTIONS,
+    enumName: 'RookerInstitution',
+    nullable: true,
+  })
+  institution: (typeof ROOKER_INSTITUTIONS)[number] | null;
+
+  @ApiProperty({ example: false }) isVerified: boolean;
+}
+
+export class RookerFollowListEntity {
+  @ApiProperty({ type: [RookerFollowListItemEntity] })
+  items: RookerFollowListItemEntity[];
+
+  @ApiProperty({ example: false }) hasMore: boolean;
+}
+
+export class RookerProfilePinEntity {
+  @ApiProperty({
+    nullable: true,
+    description:
+      'The trino pinned on the profile AFTER the toggle; null = none.',
+  })
+  pinnedPostId: number | null;
+}
+
 export class RookerSuggestionListEntity {
   @ApiProperty({ type: [RookerSuggestionEntity] })
   items: RookerSuggestionEntity[];
@@ -285,8 +367,8 @@ export class RookerTodayEntity {
 }
 
 export class RookerSearchEntity {
-  @ApiProperty({ type: [RookerSuggestionEntity] })
-  users: RookerSuggestionEntity[];
+  @ApiProperty({ type: [RookerSearchUserEntity] })
+  users: RookerSearchUserEntity[];
 
   @ApiProperty({ type: [RookerPostEntity] }) posts: RookerPostEntity[];
   @ApiProperty({ type: [RookerTrendEntity] }) tags: RookerTrendEntity[];

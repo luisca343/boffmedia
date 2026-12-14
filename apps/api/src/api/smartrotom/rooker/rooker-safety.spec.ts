@@ -180,6 +180,7 @@ describe('RookerService applies block and mute', () => {
     findProfileByHandle: jest.fn(),
     profileCounts: jest.fn(),
     trainerStats: jest.fn(),
+    resolveVitrina: jest.fn().mockResolvedValue([]),
     findPostIdsByAuthor: jest.fn(),
   };
   const safety = {
