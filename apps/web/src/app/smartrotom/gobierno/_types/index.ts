@@ -203,6 +203,9 @@ export type TesoreriaBreakdown = TesoreriaBreakdownItemEntity
 /** Every figure here is derived from the real StarBank ledger; nothing is self-reported. */
 export type Tesoreria = GobiernoTesoreriaEntity
 
+/** POST hacienda/pagos: a Treasury payment to a player (Alcalde). `balanceAfter` is the Treasury balance once it is paid. */
+export type Pago = { txId: number; amount: number; payee: PlayerRef; balanceAfter: number }
+
 // ─── Justicia ─────────────────────────────────────────────────────────────────
 
 export interface ExpedienteEvento extends Omit<GobiernoExpedienteEventoEntity, "kind" | "ref"> {

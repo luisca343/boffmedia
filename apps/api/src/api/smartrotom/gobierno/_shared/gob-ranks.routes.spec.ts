@@ -64,6 +64,7 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     deleteMulta: 'anularMulta',
     cancelMulta: 'anularMulta',
     remindMulta: 'recordar',
+    createPago: 'tesoreria',
   },
   JusticiaController: {
     listExpedientes: 'ver',

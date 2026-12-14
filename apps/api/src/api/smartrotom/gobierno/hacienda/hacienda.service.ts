@@ -33,6 +33,7 @@ import {
   CreateTasaDto,
   UpdateTasaDto,
   ListTasasQueryDto,
+  CreatePagoDto,
 } from './dto/hacienda.dto';
 import {
   GobiernoMultaEntity,
@@ -41,6 +42,7 @@ import {
   GobiernoEconomiaEntity,
   GobiernoTesoreriaEntity,
   TesoreriaBreakdownItemEntity,
+  GobiernoPagoEntity,
 } from './entities/hacienda.entity';
 
 // A transaction type is a machine token; the treasury screen shows people a phrase, and
@@ -70,6 +72,9 @@ const TX_DEP: Record<string, string> = {
   RECOMPENSA: 'seguridad',
   TRANSFERENCIA: 'gobierno',
 };
+
+// One key per payment attempt: a retry of the same request can never pay twice.
+export const pagoKey = (requestKey: string) => `pago:${requestKey}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMINDER_COOLDOWN_MS = 60 * 60 * 1000;
@@ -624,6 +629,84 @@ export class HaciendaService {
       ingresos: toBreakdown(incomeByType, 'in'),
       gastos: toBreakdown(expenseByType, 'out'),
       tasas,
+    };
+  }
+
+  // ==================== PAGOS ====================
+
+  // Treasury → player. The route is Alcalde only (rank 'tesoreria'); the bank checks the balance so
+  // an overdraft is refused with nothing moved, and the ledger key makes a retry pay once.
+  async createPago(
+    dto: CreatePagoDto,
+    officerUuid: string,
+  ): Promise<GobiernoPagoEntity> {
+    const concept = dto.concept.trim();
+    if (concept.length < 4) {
+      throw new BadRequestException({
+        message: 'Concept is shorter than 4 characters',
+        userMessage: 'Escribe un concepto de al menos 4 caracteres.',
+      });
+    }
+    if (!Number.isInteger(dto.amount) || dto.amount <= 0) {
+      throw new BadRequestException({
+        message: 'Amount must be a whole number above zero',
+        userMessage: 'El importe debe ser un número entero mayor que cero.',
+      });
+    }
+    const names = await this.peopleRepository.findUsernames([dto.payeeUuid]);
+    if (!names.has(dto.payeeUuid)) {
+      throw new NotFoundException({
+        message: `Player ${dto.payeeUuid} not found`,
+        userMessage: 'No conocemos a ese jugador.',
+      });
+    }
+    // The bank's own check, made under the account lock, is the only authority on the balance (a
+    // pre-check here would refuse a legitimate replay once the balance has dropped). Its refusal is
+    // reworded for the Alcalde; nothing is audited or notified then.
+    let txId: number;
+    let replayed: boolean;
+    try {
+      ({ txId, replayed } = await this.treasuryService.debitDetailed(
+        dto.payeeUuid,
+        dto.amount,
+        TransactionType.TRANSFERENCIA,
+        concept,
+        pagoKey(dto.requestKey),
+      ));
+    } catch (error) {
+      if (
+        error instanceof BadRequestException &&
+        error.message === 'Insufficient balance'
+      ) {
+        throw new BadRequestException({
+          message: 'Treasury balance is below the payment',
+          userMessage: 'La Tesorería no tiene saldo para este pago.',
+        });
+      }
+      throw error;
+    }
+    // A replay moved no money: the first call already audited and notified.
+    if (!replayed) {
+      await this.auditoriaService.log({
+        actorUuid: officerUuid,
+        action: 'pago',
+        target: `${dto.amount} ₽ a ${names.get(dto.payeeUuid)}: ${concept}`,
+        dep: 'hacienda',
+      });
+      await this.noticesService.notify(dto.payeeUuid, {
+        title: 'Has recibido un pago del Gobierno',
+        body: `Se han ingresado ${dto.amount} ₽ en tu cuenta. Concepto: ${concept}.`,
+        link: noticeLink.portada,
+      });
+    }
+    return {
+      txId,
+      amount: dto.amount,
+      payee: {
+        uuid: dto.payeeUuid,
+        username: names.get(dto.payeeUuid) ?? null,
+      },
+      balanceAfter: await this.treasuryService.getBalance(),
     };
   }
 }

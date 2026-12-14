@@ -39,19 +39,12 @@
       "next": "Siguiente",
       "previous": "Atrás",
       "noResults": "Sin resultados",
-      "activo": "Activa",
-      "inactivo": "Inactiva",
       "horaOficial": "Hora oficial",
-      "you": "ti",
-      "pagerSummary": "Página {page} de {totalPages} · {total} en total",
-      "paginaAnterior": "Página anterior",
-      "paginaSiguiente": "Página siguiente"
+      "you": "ti"
     },
     "nav": {
       "inicio": "Inicio",
-      "tesoreria": "Tesorería",
       "poblacion": "Población",
-      "auditoria": "Auditoría",
       "administracion": "Administración",
       "megafonia": "Megafonía",
       "departamentos": "Departamentos",
@@ -62,7 +55,6 @@
       "skinsNpc": "Skins NPC",
       "appsJugador": "Apps de jugador",
       "rendimiento": "Rendimiento",
-      "actividad": "Actividad",
       "notificaciones": "Notificaciones",
       "senalizacion": "Señalización",
       "traslado": "Traslado"
@@ -79,29 +71,8 @@
     },
     "denuncias": {
       "errorTitle": "No se ha podido cargar el registro",
-      "sinIdentificar": "Sin identificar",
       "new": {
         "townPlaceholder": "pueblo_mizu"
-      }
-    },
-    "tesoreria": {
-      "title": "Tesorería · últimas semanas",
-      "kicker": "Tesorería · últimas semanas",
-      "emptyTitle": "Sin datos de tesorería",
-      "balance": "Balance municipal",
-      "ingresosMes": "Ingresos mes",
-      "gastosMes": "Gastos mes",
-      "ingresos": "Ingresos",
-      "gastos": "Gastos",
-      "noHistorical": "Aún no hay histórico semanal que graficar.",
-      "pageKicker": "Hacienda · Tesorería municipal",
-      "pageTitle": "Tesorería",
-      "pageSub": "Balance de las arcas municipales, recaudación de tasas e impuestos, y gasto público de la región. Cada cifra procede del libro mayor de StarBank.",
-      "stats": {
-        "balance": "Balance municipal",
-        "ingresos": "Ingresos del mes",
-        "gastos": "Gastos del mes",
-        "neto": "Resultado neto"
       }
     },
     "expedientes": {
@@ -118,24 +89,6 @@
     },
     "poblacion": {
       "placa": "Placa {badge}"
-    },
-    "hacienda": {
-      "tasasImpuestos": "Tasas e impuestos",
-      "concepto": "Concepto",
-      "tarifa": "Tarifa",
-      "recaudadoCol": "Recaudado",
-      "emptyTasas": "Sin tasas configuradas",
-      "emptyTasasSub": "Las tasas e impuestos municipales aparecerán aquí.",
-      "estadoCol": "Estado",
-      "flujoCaja": "Flujo de caja",
-      "emptyFlujo": "Sin movimientos todavía",
-      "emptyFlujoSub": "Los ingresos y gastos de la tesorería aparecerán aquí en cuanto haya actividad en el libro mayor.",
-      "flujoCajaWeeks": "Flujo de caja · {count} semanas",
-      "flujoCajaAriaLabel": "Ingresos y gastos semanales de la tesorería",
-      "flujoCajaTooltip": "Semana {label} · ingresos +{ingreso} · gastos −{gasto}",
-      "gastoPublico": "Gasto público",
-      "emptyGasto": "Sin gasto registrado",
-      "emptyGastoSub": "El gasto público de cada departamento aparecerá aquí conforme se registre."
     },
     "status": {
       "pending": "Pendiente",
@@ -266,29 +219,6 @@
       "crearVozBtn": "Crear voz",
       "vistaPreviaDefault": "Vista previa"
     },
-    "actividad": {
-      "kicker": "Administración · Auditoría técnica",
-      "title": "Actividad del sistema",
-      "sub": "El mismo registro de auditoría de la Auditoría cívica, en vista operativa: filtrable por fuente, con todos los departamentos a la vez.",
-      "heroTitle": "Registro de actividad",
-      "enVivo": "en vivo",
-      "enPausa": "en pausa",
-      "todasFuentes": "Todas las fuentes",
-      "buscarPlaceholder": "Buscar en la actividad…",
-      "detener": "Detener",
-      "exportar": "Exportar actividad",
-      "emptyTitle": "Sin entradas",
-      "emptySub": "Ningún evento coincide con estos filtros.",
-      "hora": "Hora",
-      "actor": "Actor",
-      "accion": "Acción",
-      "objetivo": "Objetivo",
-      "departamento": "Departamento",
-      "fuente": "Fuente",
-      "estado": "Estado",
-      "sistema": "Sistema",
-      "enVivoBtn": "En vivo"
-    },
     "skins": {
       "kicker": "Administración · Recursos",
       "title": "Skins de NPC",
@@ -390,23 +320,6 @@
       "typeAdmin": "Admin",
       "notifEnviada": "Notificación enviada",
       "errorEnviar": "No se pudo enviar la notificación"
-    },
-    "auditoria": {
-      "kicker": "Gobierno · Transparencia",
-      "title": "Registro de auditoría",
-      "sub": "Bitácora inmutable de toda acción administrativa. Garantiza la transparencia del Gobierno de Teras.",
-      "todo": "Todo",
-      "funcionario": "Funcionario",
-      "todos": "Todos",
-      "desde": "Desde",
-      "hasta": "Hasta",
-      "emptyTitle": "Sin movimientos",
-      "emptySub": "No hay entradas de auditoría para los filtros seleccionados.",
-      "fechaHora": "Fecha y hora",
-      "accion": "Acción",
-      "objeto": "Objeto",
-      "departamento": "Departamento",
-      "sistema": "Sistema"
     },
     "dossier": {
       "ariaDialog": "Expediente ciudadano",

@@ -82,15 +82,17 @@ export class StarbankHouseAccountService {
     idempotencyKey?: string,
   ): Promise<number> {
     const to = await this.resolveAccountId(account);
-    return this.move(
-      await this.mainAccountId(fromUuid),
-      to,
-      amount,
-      type,
-      reason,
-      [fromUuid],
-      idempotencyKey,
-    );
+    return (
+      await this.move(
+        await this.mainAccountId(fromUuid),
+        to,
+        amount,
+        type,
+        reason,
+        [fromUuid],
+        idempotencyKey,
+      )
+    ).txId;
   }
 
   /** House account → player. */
@@ -102,6 +104,27 @@ export class StarbankHouseAccountService {
     reason: string,
     idempotencyKey?: string,
   ): Promise<number> {
+    return (
+      await this.debitDetailed(
+        account,
+        toUuid,
+        amount,
+        type,
+        reason,
+        idempotencyKey,
+      )
+    ).txId;
+  }
+
+  /** `debit` that also reports `replayed`: true when the key matched a payment already made. */
+  async debitDetailed(
+    account: HouseAccount,
+    toUuid: string,
+    amount: number,
+    type: TransactionType,
+    reason: string,
+    idempotencyKey?: string,
+  ): Promise<{ txId: number; replayed: boolean }> {
     const from = await this.resolveAccountId(account);
     return this.move(
       from,
@@ -133,7 +156,7 @@ export class StarbankHouseAccountService {
     reason: string,
     mirrorTo: string[],
     idempotencyKey?: string,
-  ): Promise<number> {
+  ): Promise<{ txId: number; replayed: boolean }> {
     if (!amount || amount <= 0) {
       throw new BadRequestException('Amount must be a positive number');
     }
@@ -156,7 +179,7 @@ export class StarbankHouseAccountService {
     }
 
     for (const uuid of mirrorTo) await this.pushGameBalance(uuid);
-    return result.transactionId;
+    return { txId: result.transactionId, replayed: result.replayed === true };
   }
 
   // Mirror the new balance to the game so the in-game counter updates without a relogin.

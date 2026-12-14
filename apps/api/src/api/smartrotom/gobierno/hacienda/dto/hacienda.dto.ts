@@ -15,6 +15,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
@@ -164,4 +165,35 @@ export class GetTesoreriaQueryDto {
   @Min(1)
   @Max(365)
   days?: number = 30;
+}
+
+// ==================== PAGOS (Tesorería → a player) ====================
+
+export class CreatePagoDto extends BaseDto {
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description: 'Minecraft uuid of the player who receives the money',
+  })
+  @IsUUID()
+  payeeUuid: string;
+
+  @ApiProperty({ example: 'Subvención para la obra del puerto' })
+  @IsString()
+  @MinLength(4)
+  @MaxLength(255)
+  concept: string;
+
+  @ApiProperty({ example: 2500, description: 'Whole ₽, above zero' })
+  @IsInt()
+  @Min(1)
+  @Max(2_000_000_000)
+  amount: number;
+
+  @ApiProperty({
+    example: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
+    description:
+      'One id per payment attempt: a repeat with the same id pays only once',
+  })
+  @IsUUID()
+  requestKey: string;
 }

@@ -2015,6 +2015,161 @@
           "emptyBody": "What you log here appears at the top, with the time and your badge.",
           "reserved": "Reserved"
         }
+      },
+      "hacienda": {
+        "title": "Treasury",
+        "sub": "Teras Treasury · last {days} days",
+        "subLoading": "Teras Treasury",
+        "fine": "Issue fine",
+        "pay": "Register payment",
+        "kpi": {
+          "balance": "Balance",
+          "balanceNote": "Teras Treasury",
+          "income": "Income",
+          "incomeNote": "Last {days} days",
+          "spending": "Spending",
+          "spendingNote": "Last {days} days",
+          "fines": "Fines to collect",
+          "finesRetry": "Could not be read. Retry",
+          "finesNone": "None pending",
+          "finesLink": "{count, plural, one {# fine} other {# fines}} · {amount} in Cases"
+        },
+        "chart": {
+          "label": "Income and spending by week",
+          "kicker": "Income and spending by week",
+          "max": "Maximum {amount}",
+          "emptyTitle": "No movements in this period",
+          "emptyBody": "Weeks show up here as soon as money comes in or goes out.",
+          "week": "Week of {date}",
+          "in": "In {amount}",
+          "out": "Out {amount}",
+          "legendIn": "Income (dark bar)",
+          "legendOut": "Spending (light bar)"
+        },
+        "items": {
+          "label": "Spending by item",
+          "kicker": "Spending by item",
+          "none": "No spending recorded in the last {days} days."
+        },
+        "movements": {
+          "label": "Treasury movements",
+          "kicker": "Movements",
+          "note": "The latest acts of the Treasury officers: fines, voids and payments.",
+          "emptyTitle": "No movements",
+          "emptyBody": "Every fine and every Treasury payment shows up here, with who did it.",
+          "when": "When",
+          "action": "Act",
+          "concept": "Concept",
+          "who": "Who",
+          "system": "System",
+          "reserved": "Reserved"
+        },
+        "fineDialog": {
+          "kicker": "Treasury · Fine",
+          "title": "Issue a fine",
+          "personLabel": "Person fined",
+          "personPlaceholder": "Search by name",
+          "personRequired": "Choose who you are fining."
+        },
+        "pago": {
+          "kicker": "Treasury · Payment",
+          "title": "Register a payment",
+          "intro": "The payment leaves the Treasury, reaches the player's account and appears in the movements. Once confirmed it cannot be undone from here.",
+          "ok": "Register the payment",
+          "payeeLabel": "Payee",
+          "payeePlaceholder": "Search by name",
+          "payeeRequired": "Choose who is paid.",
+          "conceptLabel": "Concept",
+          "conceptPlaceholder": "Bridge works · Route 2",
+          "conceptShort": "Write at least {min} characters.",
+          "amountLabel": "Amount",
+          "amountInvalid": "Enter a whole amount above 0.",
+          "amountOver": "The Treasury cannot cover that payment. Balance: {balance}.",
+          "balance": "Treasury balance: {balance}",
+          "balanceAfter": "Treasury balance: {balance} · After: {after}",
+          "flash": "Payment of {amount} to {name} registered. Treasury balance: {balance}.",
+          "failed": "The payment could not be registered. Nothing was sent."
+        }
+      },
+      "auditoria": {
+        "title": "Audit",
+        "sub": "Read-only for every rank: the ledger is never edited or deleted.",
+        "tabsLabel": "Audit sections",
+        "tabs": {
+          "registro": "Ledger",
+          "vivo": "Live"
+        },
+        "system": "System",
+        "reserved": "Reserved",
+        "deps": {
+          "urbanismo": "Urban planning",
+          "seguridad": "Security",
+          "hacienda": "Treasury",
+          "justicia": "Justice",
+          "poblacion": "Population",
+          "gobierno": "Government"
+        },
+        "registro": {
+          "depsLabel": "Department",
+          "allDeps": "All",
+          "searchPlaceholder": "Act, code or person",
+          "searchLabel": "Search the audit",
+          "officerLabel": "Officer",
+          "allOfficers": "All officers",
+          "clear": "Clear filters",
+          "export": "Export",
+          "exported": "{count, plural, one {Exported # line} other {Exported # lines}} to a .txt file.",
+          "system": "System",
+          "noMatchTitle": "Nothing matches those filters",
+          "noMatchBody": "Try another code or clear the filters. Text search only looks at the loaded lines.",
+          "emptyTitle": "No activity recorded",
+          "emptyBody": "Every Despacho action is noted here, with who did it and on which case.",
+          "tableLabel": "Audit ledger",
+          "cols": {
+            "when": "When",
+            "who": "Who",
+            "dep": "Department",
+            "action": "Act",
+            "ref": "Reference"
+          }
+        },
+        "vivo": {
+          "state": {
+            "live": "Live · every 5 s",
+            "paused": "Paused",
+            "hidden": "Waiting"
+          },
+          "stateText": {
+            "live": "Live: it updates by itself.",
+            "paused": "Paused: no new events arrive until you resume.",
+            "hidden": "The window is not in view: it updates again when you return."
+          },
+          "pause": "Pause",
+          "resume": "Resume",
+          "export": "Export .txt",
+          "exported": "{count, plural, one {Exported # line} other {Exported # lines}} to a .txt file.",
+          "searchPlaceholder": "Type, person or text",
+          "searchLabel": "Search the activity",
+          "clear": "Clear filters",
+          "sourceLabel": "Source",
+          "source": {
+            "todo": "All",
+            "app": "App",
+            "juego": "Game"
+          },
+          "noMatchTitle": "Nothing of this kind right now",
+          "noMatchBody": "Events show up here as they arrive. Try «All» or clear the search.",
+          "emptyTitle": "No activity yet",
+          "emptyBody": "Events show up here as they arrive.",
+          "tableLabel": "Live activity",
+          "system": "System",
+          "cols": {
+            "time": "Time",
+            "source": "Source",
+            "who": "Who",
+            "what": "What happened"
+          }
+        }
       }
     },
     "dialogs": {
@@ -2037,8 +2192,6 @@
     "legacy": {
       "buscados": "Wanted",
       "recompensas": "Rewards",
-      "tesoreria": "Treasury",
-      "auditoria": "Audit",
       "adminJugadores": "Admin · Players",
       "adminMegafonia": "Admin · Megaphone",
       "adminTraslado": "Admin · Transfer",
@@ -2046,8 +2199,7 @@
       "adminSenalizacion": "Admin · Signage",
       "adminSkins": "Admin · NPC skins",
       "adminApps": "Admin · Player apps",
-      "adminRendimiento": "Admin · Performance",
-      "adminActividad": "Admin · Activity"
+      "adminRendimiento": "Admin · Performance"
     },
     "mapa": {
       "noPlotsTitle": "No plots to draw",

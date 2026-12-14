@@ -47,6 +47,7 @@ import {
   UpdateTasaDto,
   ListTasasQueryDto,
   GetTesoreriaQueryDto,
+  CreatePagoDto,
 } from './dto/hacienda.dto';
 import {
   GobiernoMultaEntity,
@@ -54,6 +55,7 @@ import {
   GobiernoTasaEntity,
   GobiernoEconomiaEntity,
   GobiernoTesoreriaEntity,
+  GobiernoPagoEntity,
 } from './entities/hacienda.entity';
 
 @ApiTags('SmartRotom | Gobierno | Hacienda')
@@ -264,6 +266,21 @@ export class HaciendaController {
     @Query() query: GetTesoreriaQueryDto,
   ): Promise<GobiernoTesoreriaEntity> {
     return this.haciendaService.getTesoreria(query.days ?? 30);
+  }
+
+  // The Alcalde pays a player out of the Treasury. Amount and balance are checked in the service.
+  @Post('pagos')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('tesoreria')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Pay a player from the Treasury (Alcalde)' })
+  @ApiBody({ type: CreatePagoDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoPagoEntity })
+  async createPago(
+    @Body() dto: CreatePagoDto,
+    @CurrentMcUuid() officer: string,
+  ): Promise<GobiernoPagoEntity> {
+    return this.haciendaService.createPago(dto, officer);
   }
 
   // Public on purpose, like tesoreria: four server-wide totals («Datos públicos del servidor»),

@@ -213,3 +213,23 @@ export class GobiernoEconomiaEntity {
   })
   generatedAt: string;
 }
+
+export class GobiernoPagoEntity {
+  @ApiProperty({
+    example: 4821,
+    description: 'StarBank ledger id of the payment',
+  })
+  txId: number;
+
+  @ApiProperty({ example: 2500 })
+  amount: number;
+
+  @ApiProperty({ type: PersonRefEntity })
+  payee: PersonRefEntity;
+
+  @ApiProperty({
+    example: 126000,
+    description: 'Treasury balance after the payment',
+  })
+  balanceAfter: number;
+}

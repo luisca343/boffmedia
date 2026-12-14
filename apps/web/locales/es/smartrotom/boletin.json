@@ -2015,6 +2015,161 @@
           "emptyBody": "Lo que anotes aquí aparece arriba, con la hora y tu placa.",
           "reserved": "Reservado"
         }
+      },
+      "hacienda": {
+        "title": "Hacienda",
+        "sub": "Tesorería de Teras · últimos {days} días",
+        "subLoading": "Tesorería de Teras",
+        "fine": "Emitir multa",
+        "pay": "Registrar pago",
+        "kpi": {
+          "balance": "Saldo",
+          "balanceNote": "Tesorería de Teras",
+          "income": "Ingresos",
+          "incomeNote": "Últimos {days} días",
+          "spending": "Gastos",
+          "spendingNote": "Últimos {days} días",
+          "fines": "Multas por cobrar",
+          "finesRetry": "No se han podido leer. Reintentar",
+          "finesNone": "Ninguna pendiente",
+          "finesLink": "{count, plural, one {# multa} other {# multas}} · {amount} en Casos"
+        },
+        "chart": {
+          "label": "Ingresos y gastos por semana",
+          "kicker": "Ingresos y gastos por semana",
+          "max": "Máximo {amount}",
+          "emptyTitle": "Sin movimientos en este periodo",
+          "emptyBody": "Las semanas aparecen aquí en cuanto entra o sale dinero.",
+          "week": "Semana del {date}",
+          "in": "Entra {amount}",
+          "out": "Sale {amount}",
+          "legendIn": "Ingresos (barra oscura)",
+          "legendOut": "Gastos (barra clara)"
+        },
+        "items": {
+          "label": "Gasto por partida",
+          "kicker": "Gasto por partida",
+          "none": "Sin gasto registrado en los últimos {days} días."
+        },
+        "movements": {
+          "label": "Movimientos de Hacienda",
+          "kicker": "Movimientos",
+          "note": "Lo último que han hecho los oficiales de Hacienda: multas, anulaciones y pagos.",
+          "emptyTitle": "Sin movimientos",
+          "emptyBody": "Cada multa y cada pago de la Tesorería aparece aquí, con quién lo hizo.",
+          "when": "Cuándo",
+          "action": "Acto",
+          "concept": "Concepto",
+          "who": "Quién",
+          "system": "Sistema",
+          "reserved": "Reservado"
+        },
+        "fineDialog": {
+          "kicker": "Hacienda · Multa",
+          "title": "Emitir multa",
+          "personLabel": "Sancionado",
+          "personPlaceholder": "Busca por nombre",
+          "personRequired": "Elige a quién sancionas."
+        },
+        "pago": {
+          "kicker": "Hacienda · Tesorería",
+          "title": "Registrar un pago",
+          "intro": "El pago sale de la Tesorería, llega a la cuenta del jugador y queda en los movimientos. Una vez confirmado no se puede deshacer desde aquí.",
+          "ok": "Registrar el pago",
+          "payeeLabel": "Cobra",
+          "payeePlaceholder": "Busca por nombre",
+          "payeeRequired": "Elige a quién se paga.",
+          "conceptLabel": "Concepto",
+          "conceptPlaceholder": "Obras del puente · Ruta 2",
+          "conceptShort": "Escribe al menos {min} caracteres.",
+          "amountLabel": "Importe",
+          "amountInvalid": "Escribe un importe entero mayor que 0.",
+          "amountOver": "La Tesorería no cubre ese pago. Saldo: {balance}.",
+          "balance": "Saldo de la Tesorería: {balance}",
+          "balanceAfter": "Saldo de la Tesorería: {balance} · Después: {after}",
+          "flash": "Pago de {amount} a {name} registrado. Saldo de la Tesorería: {balance}.",
+          "failed": "No se ha podido registrar el pago. No se ha enviado nada."
+        }
+      },
+      "auditoria": {
+        "title": "Auditoría",
+        "sub": "Solo lectura para todos los rangos: el registro no se edita ni se borra.",
+        "tabsLabel": "Secciones de Auditoría",
+        "tabs": {
+          "registro": "Registro",
+          "vivo": "En vivo"
+        },
+        "system": "Sistema",
+        "reserved": "Reservado",
+        "deps": {
+          "urbanismo": "Urbanismo",
+          "seguridad": "Seguridad",
+          "hacienda": "Hacienda",
+          "justicia": "Justicia",
+          "poblacion": "Población",
+          "gobierno": "Gobierno"
+        },
+        "registro": {
+          "depsLabel": "Departamento",
+          "allDeps": "Todas",
+          "searchPlaceholder": "Acción, código o persona",
+          "searchLabel": "Buscar en la auditoría",
+          "officerLabel": "Oficial",
+          "allOfficers": "Todos los oficiales",
+          "clear": "Quitar filtros",
+          "export": "Exportar",
+          "exported": "{count, plural, one {Exportada # línea} other {Exportadas # líneas}} a un archivo .txt.",
+          "system": "Sistema",
+          "noMatchTitle": "Nada coincide con esos filtros",
+          "noMatchBody": "Prueba con otro código o quita los filtros. La búsqueda de texto mira solo las líneas cargadas.",
+          "emptyTitle": "Sin actividad registrada",
+          "emptyBody": "Cada acción de Despacho queda anotada aquí, con quién la hizo y sobre qué caso.",
+          "tableLabel": "Registro de auditoría",
+          "cols": {
+            "when": "Cuándo",
+            "who": "Quién",
+            "dep": "Departamento",
+            "action": "Acto",
+            "ref": "Referencia"
+          }
+        },
+        "vivo": {
+          "state": {
+            "live": "En vivo · cada 5 s",
+            "paused": "En pausa",
+            "hidden": "En espera"
+          },
+          "stateText": {
+            "live": "En directo: se actualiza sola.",
+            "paused": "En pausa: no llegan eventos nuevos hasta que lo reanudes.",
+            "hidden": "La ventana no está a la vista: se actualiza de nuevo al volver."
+          },
+          "pause": "Pausar",
+          "resume": "Reanudar",
+          "export": "Exportar .txt",
+          "exported": "{count, plural, one {Exportada # línea} other {Exportadas # líneas}} a un archivo .txt.",
+          "searchPlaceholder": "Tipo, persona o texto",
+          "searchLabel": "Buscar en la actividad",
+          "clear": "Quitar filtros",
+          "sourceLabel": "Origen",
+          "source": {
+            "todo": "Todo",
+            "app": "App",
+            "juego": "Juego"
+          },
+          "noMatchTitle": "Nada de este tipo ahora mismo",
+          "noMatchBody": "Los eventos aparecen aquí según llegan. Prueba con «Todo» o quita la búsqueda.",
+          "emptyTitle": "Sin actividad todavía",
+          "emptyBody": "Los eventos aparecen aquí según llegan.",
+          "tableLabel": "Actividad en vivo",
+          "system": "Sistema",
+          "cols": {
+            "time": "Hora",
+            "source": "Origen",
+            "who": "Quién",
+            "what": "Qué ha pasado"
+          }
+        }
       }
     },
     "dialogs": {
@@ -2037,8 +2192,6 @@
     "legacy": {
       "buscados": "Buscados",
       "recompensas": "Recompensas",
-      "tesoreria": "Tesorería",
-      "auditoria": "Auditoría",
       "adminJugadores": "Admin · Jugadores",
       "adminMegafonia": "Admin · Megafonía",
       "adminTraslado": "Admin · Traslado",
@@ -2046,8 +2199,7 @@
       "adminSenalizacion": "Admin · Señalización",
       "adminSkins": "Admin · Skins de NPC",
       "adminApps": "Admin · Apps del jugador",
-      "adminRendimiento": "Admin · Rendimiento",
-      "adminActividad": "Admin · Actividad"
+      "adminRendimiento": "Admin · Rendimiento"
     },
     "mapa": {
       "noPlotsTitle": "No hay parcelas que dibujar",

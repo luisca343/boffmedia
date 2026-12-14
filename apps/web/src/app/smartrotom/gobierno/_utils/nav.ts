@@ -29,20 +29,6 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    dep: "hacienda",
-    labelKey: "dep.hacienda",
-    items: [
-      { slug: "tesoreria", labelKey: "nav.tesoreria", icon: "coins" },
-    ],
-  },
-  {
-    dep: "gobierno",
-    labelKey: "dep.gobierno",
-    items: [
-      { slug: "auditoria", labelKey: "nav.auditoria", icon: "list" },
-    ],
-  },
-  {
     dep: "admin",
     labelKey: "dep.admin",
     restricted: true,
@@ -55,7 +41,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { slug: "admin/skins", labelKey: "nav.skinsNpc", icon: "eye" },
       { slug: "admin/apps", labelKey: "nav.appsJugador", icon: "command" },
       { slug: "admin/rendimiento", labelKey: "nav.rendimiento", icon: "zap" },
-      { slug: "admin/actividad", labelKey: "nav.actividad", icon: "list" },
     ],
   },
 ]

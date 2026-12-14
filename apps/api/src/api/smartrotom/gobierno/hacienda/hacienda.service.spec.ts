@@ -1,3 +1,4 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { ForbiddenError } from '@/common/errors/domain-error';
 import { ActorContext } from '@api/_utils/auth/actor';
@@ -392,5 +393,152 @@ describe('HaciendaService.remindMulta (RF-38)', () => {
     await expect(service.remindMulta(7, OFFICER)).rejects.toThrow(
       'already paid',
     );
+  });
+});
+
+// The Treasury pays out through the same keyed ledger: a repeat of one request pays once, and the
+// balance is checked before any money moves.
+function buildPagos(startBalance = 1000) {
+  let balance = startBalance;
+  const ledger = new Map<string, number>();
+  let nextTx = 1;
+  const treasury = {
+    getBalance: jest.fn(async () => balance),
+    debitDetailed: jest.fn(
+      async (
+        _uuid: string,
+        amount: number,
+        _type: TransactionType,
+        _reason: string,
+        key?: string,
+      ) => {
+        if (key && ledger.has(key)) {
+          return { txId: ledger.get(key) as number, replayed: true };
+        }
+        if (amount > balance) {
+          throw new BadRequestException('Insufficient balance');
+        }
+        balance -= amount;
+        const id = nextTx++;
+        if (key) ledger.set(key, id);
+        return { txId: id, replayed: false };
+      },
+    ),
+  };
+  const people = {
+    findUsernames: jest.fn(async (uuids: string[]) =>
+      uuids.includes(PLAYER) ? new Map([[PLAYER, 'Ash']]) : new Map(),
+    ),
+  };
+  const auditoria = { log: jest.fn(async () => undefined) };
+  const notices = { notify: jest.fn() };
+  const service = new HaciendaService(
+    { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
+    {} as any,
+    people as any,
+    auditoria as any,
+    treasury as any,
+    { emit: jest.fn() } as any,
+    notices as any,
+  );
+  return { service, treasury, auditoria, notices, balance: () => balance };
+}
+
+const KEY = '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365';
+const pago = (over: Record<string, unknown> = {}) => ({
+  payeeUuid: PLAYER,
+  concept: 'Subvención obra',
+  amount: 300,
+  requestKey: KEY,
+  ...over,
+});
+
+describe('HaciendaService.createPago', () => {
+  it('pays the player from the Treasury with a per-request key, audits and notifies', async () => {
+    const { service, treasury, auditoria, notices, balance } = buildPagos();
+    const out = await service.createPago(pago() as any, OFFICER);
+    expect(treasury.debitDetailed).toHaveBeenCalledWith(
+      PLAYER,
+      300,
+      TransactionType.TRANSFERENCIA,
+      'Subvención obra',
+      `pago:${KEY}`,
+    );
+    expect(out).toMatchObject({ txId: 1, amount: 300, balanceAfter: 700 });
+    expect(balance()).toBe(700);
+    expect(auditoria.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'pago', dep: 'hacienda' }),
+    );
+    expect(notices.notify).toHaveBeenCalledWith(PLAYER, expect.anything());
+  });
+
+  it('refuses an amount above the balance with the Tesorería message and moves nothing', async () => {
+    const { service, auditoria, notices, balance } = buildPagos(100);
+    await expect(
+      service.createPago(pago({ amount: 101 }) as any, OFFICER),
+    ).rejects.toMatchObject({
+      response: {
+        userMessage: 'La Tesorería no tiene saldo para este pago.',
+      },
+    });
+    expect(balance()).toBe(100);
+    expect(auditoria.log).not.toHaveBeenCalled();
+    expect(notices.notify).not.toHaveBeenCalled();
+  });
+
+  it('a replay after the balance dropped returns the first txId and pays nothing more', async () => {
+    const { service, treasury, balance } = buildPagos(500);
+    const first = await service.createPago(pago() as any, OFFICER);
+    // Another payment drains the Treasury below the first amount.
+    await service.createPago(
+      pago({ amount: 150, requestKey: 'other-key' }) as any,
+      OFFICER,
+    );
+    expect(balance()).toBe(50);
+    const replay = await service.createPago(pago() as any, OFFICER);
+    expect(replay.txId).toBe(first.txId);
+    expect(balance()).toBe(50);
+    expect(treasury.debitDetailed).toHaveBeenCalledTimes(3);
+  });
+
+  it('a replay writes no second audit row and no second notice', async () => {
+    const { service, auditoria, notices } = buildPagos();
+    const first = await service.createPago(pago() as any, OFFICER);
+    const replay = await service.createPago(pago() as any, OFFICER);
+    expect(replay).toMatchObject({
+      txId: first.txId,
+      amount: 300,
+      balanceAfter: 700,
+    });
+    expect(replay.payee.uuid).toBe(PLAYER);
+    expect(auditoria.log).toHaveBeenCalledTimes(1);
+    expect(notices.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('pays once when the same request is sent twice', async () => {
+    const { service, balance } = buildPagos();
+    const first = await service.createPago(pago() as any, OFFICER);
+    const second = await service.createPago(pago() as any, OFFICER);
+    expect(second.txId).toBe(first.txId);
+    expect(balance()).toBe(700);
+  });
+
+  it('refuses an unknown payee without moving money', async () => {
+    const { service, treasury } = buildPagos();
+    await expect(
+      service.createPago(pago({ payeeUuid: 'nobody' }) as any, OFFICER),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(treasury.debitDetailed).not.toHaveBeenCalled();
+  });
+
+  it('refuses a short concept and a non-positive amount', async () => {
+    const { service, treasury } = buildPagos();
+    await expect(
+      service.createPago(pago({ concept: ' ab ' }) as any, OFFICER),
+    ).rejects.toThrow('shorter than 4');
+    await expect(
+      service.createPago(pago({ amount: 0 }) as any, OFFICER),
+    ).rejects.toThrow('whole number');
+    expect(treasury.debitDetailed).not.toHaveBeenCalled();
   });
 });

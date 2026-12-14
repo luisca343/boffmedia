@@ -62,6 +62,24 @@ export class TreasuryService {
     );
   }
 
+  /** `debit` that also reports `replayed` (the key matched a payment already made; nothing moved). */
+  async debitDetailed(
+    toUuid: string,
+    amount: number,
+    type: TransactionType,
+    reason: string,
+    idempotencyKey?: string,
+  ): Promise<{ txId: number; replayed: boolean }> {
+    return this.houseAccounts.debitDetailed(
+      TREASURY_ACCOUNT,
+      toUuid,
+      amount,
+      type,
+      reason,
+      idempotencyKey,
+    );
+  }
+
   /** A player's main StarBank balance (0 when they have no account). */
   async playerBalance(uuid: string): Promise<number> {
     return this.houseAccounts.playerMainBalance(uuid);

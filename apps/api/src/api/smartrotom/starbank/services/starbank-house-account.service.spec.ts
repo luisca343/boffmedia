@@ -219,6 +219,33 @@ describe('StarbankHouseAccountService', () => {
         type: TransactionType.VENTA_P2P,
       });
     });
+
+    it('debitDetailed reports replayed=false then true for the same key; debit keeps its txId', async () => {
+      transactionRepository.create
+        .mockResolvedValueOnce({ success: true, transactionId: 99 })
+        .mockResolvedValueOnce({
+          success: true,
+          transactionId: 99,
+          replayed: true,
+        });
+      const args = [
+        PLAYER,
+        80,
+        TransactionType.VENTA_P2P,
+        'Venta',
+        'key-1',
+      ] as const;
+
+      expect(await service.debitDetailed(MARKET_ACCOUNT, ...args)).toEqual({
+        txId: 99,
+        replayed: false,
+      });
+      expect(await service.debitDetailed(MARKET_ACCOUNT, ...args)).toEqual({
+        txId: 99,
+        replayed: true,
+      });
+      expect(await service.debit(MARKET_ACCOUNT, ...args)).toBe(99);
+    });
   });
 
   describe('getBalance', () => {

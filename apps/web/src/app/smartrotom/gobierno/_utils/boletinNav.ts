@@ -36,8 +36,10 @@ export const DESPACHO_ITEMS: readonly BoletinNavItem[] = [
   { id: "casos", slug: "despacho/casos", labelKey: "casos", icon: "casos" },
   { id: "servicio", slug: "despacho/servicio", labelKey: "servicio", icon: "servicio" },
   { id: "catastro", slug: "despacho/catastro", labelKey: "catastro", icon: "catastro" },
+  { id: "hacienda", slug: "despacho/hacienda", labelKey: "hacienda", icon: "hacienda" },
   { id: "poblacion", slug: "despacho/poblacion", labelKey: "poblacion", icon: "poblacion" },
   { id: "publicar", slug: "despacho/publicar", labelKey: "publicar", icon: "publicar" },
+  { id: "auditoria", slug: "despacho/auditoria", labelKey: "auditoria", icon: "auditoria" },
 ]
 
 /** Administración's screens ship in the last slice; until then the area has no entry point. */
@@ -61,8 +63,6 @@ export type LegacyTool = {
 
 /** «Herramientas anteriores»: what Despacho still needs from the old pages, for rank >= 1. */
 export const LEGACY_TOOLS: readonly LegacyTool[] = [
-  { slug: "tesoreria", labelKey: "tesoreria", replacedIn: "SL9" },
-  { slug: "auditoria", labelKey: "auditoria", replacedIn: "SL9" },
   { slug: "admin/jugadores", labelKey: "adminJugadores", replacedIn: "SL10", adminOnly: true },
   { slug: "admin/megafonia", labelKey: "adminMegafonia", replacedIn: "SL10", adminOnly: true },
   { slug: "admin/traslado", labelKey: "adminTraslado", replacedIn: "SL10", adminOnly: true },
@@ -71,7 +71,6 @@ export const LEGACY_TOOLS: readonly LegacyTool[] = [
   { slug: "admin/skins", labelKey: "adminSkins", replacedIn: "SL10", adminOnly: true },
   { slug: "admin/apps", labelKey: "adminApps", replacedIn: "SL10", adminOnly: true },
   { slug: "admin/rendimiento", labelKey: "adminRendimiento", replacedIn: "SL10", adminOnly: true },
-  { slug: "admin/actividad", labelKey: "adminActividad", replacedIn: "SL10", adminOnly: true },
 ]
 
 export const hrefOf = (slug: string): string => (slug ? `${GOBIERNO_ROOT}/${slug}` : GOBIERNO_ROOT)

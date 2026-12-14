@@ -117,6 +117,9 @@ export class GobiernoService {
   static deleteTasa = (id: number) => rotomDELETE<unknown>(`${HAC}/tasas/${id}`)
   /** Wholly derived from the real StarBank ledger — nothing here is a stored figure. */
   static tesoreria = () => rotomGET<unknown>(`${HAC}/tesoreria`)
+  /** The Alcalde pays a player out of the Treasury; `requestKey` makes a retried attempt pay once. */
+  static createPago = (body: { payeeUuid: string; concept: string; amount: number; requestKey: string }) =>
+    rotomPOST<unknown>(`${HAC}/pagos`, body)
 
   // ── Justicia ───────────────────────────────────────────────────────────────
   static expedientes = (q?: Query) => rotomGET<unknown>(`${JUS}/expedientes${qs(q)}`)

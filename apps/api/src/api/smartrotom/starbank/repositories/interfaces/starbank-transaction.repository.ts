@@ -31,9 +31,13 @@ export interface CreateTransactionData {
 }
 
 export interface IStarbankTransactionRepository {
-  create(
-    transactionData: CreateTransactionData,
-  ): Promise<{ success: boolean; message?: string; transactionId?: number }>;
+  /** `replayed` is present (true) only when the idempotency key matched an existing ledger row. */
+  create(transactionData: CreateTransactionData): Promise<{
+    success: boolean;
+    message?: string;
+    transactionId?: number;
+    replayed?: true;
+  }>;
   /**
    * `create`'s ledger write on a transaction the caller owns (no retry, no catch: a failure
    * throws so the caller's transaction rolls back). `replayed` is true when the idempotency

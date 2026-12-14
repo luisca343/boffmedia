@@ -6,7 +6,17 @@ import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, gte, inArray, lt, or, desc, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  lt,
+  or,
+  desc,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import {
   starBankAccounts,
@@ -250,7 +260,12 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     // A person-initiated move out of the account: link + daily limit, under the same row lock
     // (after the replay lookup, so a replay returns the original row without re-checking).
     if (transactionData.actorUuid) {
-      await this.assertActorMayMove(tx, fromId, transactionData.actorUuid, amount);
+      await this.assertActorMayMove(
+        tx,
+        fromId,
+        transactionData.actorUuid,
+        amount,
+      );
     }
     if (
       !Number.isSafeInteger(fromAccount.balance) ||
@@ -311,9 +326,12 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     return { success: true, transactionId: inserted[0].insertId };
   }
 
-  async create(
-    transactionData: CreateTransactionData,
-  ): Promise<{ success: boolean; message?: string; transactionId?: number }> {
+  async create(transactionData: CreateTransactionData): Promise<{
+    success: boolean;
+    message?: string;
+    transactionId?: number;
+    replayed?: true;
+  }> {
     const { from: fromId, to: toId, amount, idempotencyKey } = transactionData;
 
     if (!Number.isSafeInteger(amount) || amount <= 0 || fromId === toId) {
@@ -321,19 +339,20 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     }
 
     try {
-      const { replayed: _replayed, ...result } = await this.retryDeadlocks(() =>
+      const { replayed, ...result } = await this.retryDeadlocks(() =>
         this.db.transaction(async (tx) =>
           this.createLocked(tx, transactionData),
         ),
       );
-      return result;
+      // `replayed` is present only (and true) when the key matched an existing ledger row.
+      return replayed ? { ...result, replayed: true } : result;
     } catch (error) {
       if (error instanceof ConflictError || error instanceof ForbiddenError) {
         throw error;
       }
       if (this.mysqlErrorCode(error) === 'ER_DUP_ENTRY' && idempotencyKey) {
         const replay = await this.findReplay(this.db, transactionData);
-        if (replay) return replay;
+        if (replay) return { ...replay, replayed: true };
       }
       this.logger.error('Failed to create transaction:', error);
       return { success: false, message: 'Transaction failed' };
@@ -538,10 +557,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromJoin,
           eq(starBankTransactions.fromAccountId, fromJoin.id),
         )
-        .leftJoin(
-          actorJoin,
-          eq(starBankTransactions.actorUuid, actorJoin.uuid),
-        )
+        .leftJoin(actorJoin, eq(starBankTransactions.actorUuid, actorJoin.uuid))
         .where(
           and(
             or(
@@ -605,10 +621,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
           fromJoin,
           eq(starBankTransactions.fromAccountId, fromJoin.id),
         )
-        .leftJoin(
-          actorJoin,
-          eq(starBankTransactions.actorUuid, actorJoin.uuid),
-        )
+        .leftJoin(actorJoin, eq(starBankTransactions.actorUuid, actorJoin.uuid))
         .where(
           and(
             or(
@@ -642,7 +655,10 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       .innerJoin(
         starBankUserAccounts,
         or(
-          eq(starBankUserAccounts.accountId, starBankTransactions.fromAccountId),
+          eq(
+            starBankUserAccounts.accountId,
+            starBankTransactions.fromAccountId,
+          ),
           eq(starBankUserAccounts.accountId, starBankTransactions.toAccountId),
         ),
       )

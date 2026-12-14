@@ -30,6 +30,7 @@ import type {
   NpcSkin,
   Obra,
   Oficial,
+  Pago,
   Paged,
   Parcela,
   ParcelaHistorial,
@@ -277,8 +278,12 @@ export const useApelaciones = (q?: Query) =>
       GobiernoService.apelaciones(q).then((d) => mapPaged(d, normalizeApelacion)) as Promise<Paged<Apelacion>>,
   })
 
-export const useCenso = (q?: Query) =>
-  useQuery({ queryKey: gobKeys.censo(q), queryFn: () => GobiernoService.censo(q) as Promise<Paged<Ciudadano>> })
+export const useCenso = (q?: Query, opts: { enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: gobKeys.censo(q),
+    queryFn: () => GobiernoService.censo(q) as Promise<Paged<Ciudadano>>,
+    enabled: opts.enabled ?? true,
+  })
 
 export const useCiudadano = (uuid: string | null) =>
   useQuery({
@@ -316,12 +321,39 @@ export const useConsultas = (uuid: string | null) =>
 export const useNormativa = () =>
   useQuery({ queryKey: gobKeys.normativa, queryFn: () => GobiernoService.normativa() as Promise<Normativa>, staleTime: 60_000 })
 
-export const useAuditoria = (q?: Query) =>
+export const useAuditoria = (
+  q?: Query,
+  opts: { refetchInterval?: number | false; enabled?: boolean; keepPrevious?: boolean } = {},
+) =>
   useQuery({
     queryKey: gobKeys.auditoria(q),
     queryFn: () =>
       GobiernoService.auditoria(q).then((d) => mapPaged(d, normalizeAuditEntry)) as Promise<Paged<AuditEntry>>,
+    refetchInterval: opts.refetchInterval ?? false,
+    refetchIntervalInBackground: false,
+    enabled: opts.enabled ?? true,
+    placeholderData: opts.keepPrevious ? (prev) => prev : undefined,
   })
+
+/** How many ledger rows each department holds (one count read per department), for the Registro chips. */
+export function useAuditoriaCounts(deps: readonly string[], base: Query) {
+  const results = useQueries({
+    queries: deps.map((dep) => {
+      const q = { ...base, dep, pageSize: 1 }
+      return {
+        queryKey: gobKeys.auditoria(q),
+        queryFn: () => GobiernoService.auditoria(q) as Promise<Paged<unknown>>,
+        staleTime: 30_000,
+      }
+    }),
+  })
+  const counts = new Map<string, number>()
+  deps.forEach((dep, i) => {
+    const total = results[i]?.data?.total
+    if (typeof total === "number") counts.set(dep, total)
+  })
+  return counts
+}
 
 export const useEventos = (q?: Query) =>
   useQuery({
@@ -916,6 +948,17 @@ export const useWithdrawDenuncia = () =>
     keys: [["gob", "denuncias"], ["gob", "notas"]],
     scope: "citizen",
   })
+
+/**
+ * The Alcalde pays a player out of the Treasury. One `requestKey` per attempt, chosen by the caller
+ * when the dialog opens and reused on retry, so a repeat after a lost answer pays once. Money:
+ * Treasury, `me` and Starbank refetch.
+ */
+export const useCreatePago = () =>
+  useGobMutation<{ payeeUuid: string; concept: string; amount: number; requestKey: string }, Pago>(
+    (b) => GobiernoService.createPago(b).then((p) => ({ ...(p as Pago), payee: toPlayerRef((p as Pago).payee) })),
+    { keys: [["gob", "multas"]], money: true },
+  )
 
 /** An Agente or higher reminds a player of an unpaid fine; refused inside the hour by the server. */
 export const useRemindMulta = () =>

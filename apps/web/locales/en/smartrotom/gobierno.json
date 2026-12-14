@@ -39,19 +39,12 @@
       "next": "Next",
       "previous": "Back",
       "noResults": "No results",
-      "activo": "Active",
-      "inactivo": "Inactive",
       "horaOficial": "Official time",
-      "you": "you",
-      "pagerSummary": "Page {page} of {totalPages} · {total} total",
-      "paginaAnterior": "Previous page",
-      "paginaSiguiente": "Next page"
+      "you": "you"
     },
     "nav": {
       "inicio": "Home",
-      "tesoreria": "Treasury",
       "poblacion": "Population",
-      "auditoria": "Audit",
       "administracion": "Administration",
       "megafonia": "Megaphone",
       "departamentos": "Departments",
@@ -62,7 +55,6 @@
       "skinsNpc": "NPC skins",
       "appsJugador": "Player apps",
       "rendimiento": "Performance",
-      "actividad": "Activity",
       "notificaciones": "Notifications",
       "senalizacion": "Signage",
       "traslado": "Transfer"
@@ -79,29 +71,8 @@
     },
     "denuncias": {
       "errorTitle": "Could not load the registry",
-      "sinIdentificar": "Unidentified",
       "new": {
         "townPlaceholder": "town_mizu"
-      }
-    },
-    "tesoreria": {
-      "title": "Treasury · recent weeks",
-      "kicker": "Treasury · recent weeks",
-      "emptyTitle": "No treasury data",
-      "balance": "Municipal balance",
-      "ingresosMes": "Monthly revenue",
-      "gastosMes": "Monthly expenses",
-      "ingresos": "Revenue",
-      "gastos": "Expenses",
-      "noHistorical": "No weekly history to chart yet.",
-      "pageKicker": "Finance · Municipal treasury",
-      "pageTitle": "Treasury",
-      "pageSub": "Balance of the municipal coffers, collection of fees and taxes, and public spending of the region. Each figure comes from StarBank's ledger.",
-      "stats": {
-        "balance": "Municipal balance",
-        "ingresos": "Monthly revenue",
-        "gastos": "Monthly expenses",
-        "neto": "Net result"
       }
     },
     "expedientes": {
@@ -118,24 +89,6 @@
     },
     "poblacion": {
       "placa": "Badge {badge}"
-    },
-    "hacienda": {
-      "tasasImpuestos": "Fees and taxes",
-      "concepto": "Concept",
-      "tarifa": "Rate",
-      "recaudadoCol": "Collected",
-      "emptyTasas": "No fees configured",
-      "emptyTasasSub": "Municipal fees and taxes will appear here.",
-      "estadoCol": "Status",
-      "flujoCaja": "Cash flow",
-      "emptyFlujo": "No movements yet",
-      "emptyFlujoSub": "Treasury income and expenses will appear here as soon as there is activity in the ledger.",
-      "flujoCajaWeeks": "Cash flow · {count} weeks",
-      "flujoCajaAriaLabel": "Weekly treasury income and expenses",
-      "flujoCajaTooltip": "Week {label} · income +{ingreso} · expenses −{gasto}",
-      "gastoPublico": "Public spending",
-      "emptyGasto": "No spending recorded",
-      "emptyGastoSub": "Each department's public spending will appear here as it is recorded."
     },
     "status": {
       "pending": "Pending",
@@ -266,29 +219,6 @@
       "crearVozBtn": "Create voice",
       "vistaPreviaDefault": "Preview"
     },
-    "actividad": {
-      "kicker": "Administration · Technical audit",
-      "title": "System activity",
-      "sub": "The same audit log as the Civic Audit, in operational view: filterable by source, with all departments at once.",
-      "heroTitle": "Activity log",
-      "enVivo": "live",
-      "enPausa": "paused",
-      "todasFuentes": "All sources",
-      "buscarPlaceholder": "Search in activity…",
-      "detener": "Stop",
-      "exportar": "Export activity",
-      "emptyTitle": "No entries",
-      "emptySub": "No event matches these filters.",
-      "hora": "Time",
-      "actor": "Actor",
-      "accion": "Action",
-      "objetivo": "Target",
-      "departamento": "Department",
-      "fuente": "Source",
-      "estado": "Status",
-      "sistema": "System",
-      "enVivoBtn": "Live"
-    },
     "skins": {
       "kicker": "Administration · Resources",
       "title": "NPC Skins",
@@ -390,23 +320,6 @@
       "typeAdmin": "Admin",
       "notifEnviada": "Notification sent",
       "errorEnviar": "Could not send the notification"
-    },
-    "auditoria": {
-      "kicker": "Government · Transparency",
-      "title": "Audit log",
-      "sub": "Immutable log of all administrative actions. Guarantees the transparency of the Government of Teras.",
-      "todo": "All",
-      "funcionario": "Officer",
-      "todos": "All",
-      "desde": "From",
-      "hasta": "To",
-      "emptyTitle": "No entries",
-      "emptySub": "No audit entries for the selected filters.",
-      "fechaHora": "Date and time",
-      "accion": "Action",
-      "objeto": "Object",
-      "departamento": "Department",
-      "sistema": "System"
     },
     "dossier": {
       "ariaDialog": "Citizen case file",
