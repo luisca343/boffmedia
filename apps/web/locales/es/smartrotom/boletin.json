@@ -444,7 +444,8 @@
         "signatureGov": "Gobierno de Teras",
         "signedBy": "Firma",
         "link": {
-          "eventos": "Ver los eventos"
+          "eventos": "Ver los eventos",
+          "mapa": "Ver las parcelas en el Mapa"
         }
       },
       "eventos": {
@@ -668,7 +669,8 @@
           "pay": "Pago",
           "payValue": "Una sola vez, al adjudicarse",
           "reason": "Motivo",
-          "bids": "Pujas"
+          "bids": "Pujas",
+          "zone": "Zona"
         },
         "bidsTitle": "Pujas",
         "bidsWhen": "Cuándo",
@@ -714,6 +716,43 @@
             "overBalance": "Te faltan {amount} para cubrir esa puja."
           },
           "failed": "No se ha podido registrar la puja. No se ha cobrado nada."
+        },
+        "seeOnMap": "Ver la parcela en el Mapa"
+      },
+      "mapa": {
+        "title": "Mapa",
+        "sub": "Las parcelas y las zonas de Teras. Pulsa una parcela para ver de quién es.",
+        "chipsLabel": "Pueblos",
+        "chipAll": "Todo Teras",
+        "mapLabel": "Catastro de Teras",
+        "regionsTitle": "No se ha podido cargar el mapa",
+        "regionsBody": "El servidor del juego no ha enviado la forma de las parcelas. La ficha de cada parcela sigue disponible al volver a intentarlo.",
+        "retry": "Reintentar",
+        "panelLabel": "Ficha de la parcela",
+        "notFoundTitle": "No encontramos esa parcela",
+        "notFoundBody": "Puede que ya no figure en el catastro. Elige otra en el mapa.",
+        "noneTitle": "Elige una parcela",
+        "noneBody": "Toca cualquier parcela del mapa para ver de quién es, en qué zona está y qué normas tiene. Las líneas discontinuas marcan las zonas.",
+        "legendZone": "Zona (contorno)",
+        "plotTitle": "Parcela {number}",
+        "owner": "Titular",
+        "mine": "Es tu parcela",
+        "govOwner": "Gobierno de Teras",
+        "zone": "Zona",
+        "noZone": "Sin zona asignada",
+        "acquisition": "Adquisición",
+        "auctionKick": "En subasta",
+        "auctionText": "La subasta {code} está abierta: cualquier ciudadano puede pujar hasta que cierre.",
+        "auctionTextBare": "Esta parcela está en subasta: cualquier ciudadano puede pujar hasta que cierre.",
+        "goAuction": "Ir a la subasta",
+        "vacantKick": "Vacante",
+        "vacantText": "Saldrá a subasta cuando Urbanismo la convoque. Cada convocatoria se anuncia en el Tablón.",
+        "seizedKick": "Embargada",
+        "seizedReason": "Motivo: {reason}",
+        "seizedText": "Nadie puede entrar ni construir sin orden. Urbanismo decidirá si sale a subasta.",
+        "report": "Denunciar algo aquí",
+        "flash": {
+          "reported": "Denuncia {code} registrada. Un oficial la revisará: síguela en Mis trámites."
         }
       }
     },
@@ -752,8 +791,7 @@
           "expediente": "Expedientes"
         },
         "emptyTitle": "Todavía no hay casos",
-        "emptyBody": "Aquí aparecerán las denuncias, multas, subastas y órdenes a medida que lleguen.",
-        "convoke": "Convocar subasta"
+        "emptyBody": "Aquí aparecerán las denuncias, multas, subastas y órdenes a medida que lleguen."
       },
       "caso": {
         "back": "Volver a la lista",
@@ -1207,7 +1245,13 @@
         "auctionClosed": "Subasta {code} cerrada.",
         "auctionExtended": "Subasta {code} ampliada {days, plural, one {# día} other {# días}}.",
         "auctionCancelled": "Subasta {code} cancelada. No se ha cobrado nada a nadie.",
-        "auctionConvoked": "Subasta {code} convocada para la parcela {plot}."
+        "auctionConvoked": "Subasta {code} convocada para la parcela {plot}.",
+        "plotReassigned": "Parcela {number} asignada a {name}.",
+        "plotSeized": "Parcela {number} embargada.",
+        "plotFreed": "Parcela {number} liberada.",
+        "zoneSaved": "Zona {name} guardada.",
+        "zoneCreated": "Zona {name} creada.",
+        "plotZoneSaved": "Zona de la parcela {number} guardada."
       },
       "publicar": {
         "title": "Publicar",
@@ -1566,6 +1610,173 @@
             "sanctionError": "Máximo {max} caracteres."
           }
         }
+      },
+      "catastro": {
+        "title": "Catastro",
+        "sub": "Parcelas, zonas y subastas de parcelas de Teras.",
+        "tabsLabel": "Secciones del catastro",
+        "tabs": {
+          "mapa": "Mapa",
+          "parcelas": "Parcelas",
+          "zonas": "Zonas",
+          "subastas": "Subastas"
+        },
+        "mapa": {
+          "label": "Mapa del catastro",
+          "legendZone": "Zona (contorno)",
+          "hint": "Pulsa una parcela para ver su ficha.",
+          "regionsTitle": "No se ha podido cargar el mapa",
+          "regionsBody": "El servidor del juego no ha enviado la forma de las parcelas. Las pestañas Parcelas y Zonas siguen funcionando.",
+          "retry": "Reintentar"
+        },
+        "parcelas": {
+          "label": "Parcelas",
+          "townsLabel": "Filtrar por pueblo",
+          "statusLabel": "Filtrar por estado",
+          "townAll": "Todos los pueblos",
+          "statusAll": "Todas",
+          "searchLabel": "Buscar parcela por número o titular",
+          "searchPlaceholder": "Número de parcela o titular",
+          "noOwner": "Sin titular",
+          "emptyTitle": "No hay parcelas en el catastro",
+          "emptyBody": "Las parcelas aparecen cuando se dibujan en el juego.",
+          "noMatchTitle": "Ninguna parcela coincide",
+          "noMatchBody": "Prueba con otro pueblo, otro estado o con el número de la parcela.",
+          "clearFilters": "Quitar filtros"
+        },
+        "ficha": {
+          "noneTitle": "Ninguna parcela elegida",
+          "noneBody": "Pulsa una parcela del mapa o de la lista para ver su titular, cómo se adquirió y su historial.",
+          "notFoundTitle": "No encontramos esa parcela",
+          "notFoundBody": "Puede que ya no figure en el catastro. Elige otra.",
+          "back": "Volver a la lista",
+          "plotTitle": "Parcela {number}",
+          "noZone": "Sin zona asignada",
+          "seizedLine": "Embargada · {reason}",
+          "auctionLine": "Subasta {code} abierta.",
+          "goAuction": "Ver el caso",
+          "owner": "Titular",
+          "noOwner": "Sin titular.",
+          "facts": {
+            "acquisition": "Adquisición",
+            "noAcquisition": "Sin titular",
+            "town": "Pueblo",
+            "kind": "Tipo"
+          },
+          "zone": "Zona",
+          "zoneChange": "Cambiar zona",
+          "norm": "Norma de la zona",
+          "noNorm": "La zona no tiene una norma escrita.",
+          "history": "Historial de titulares",
+          "historyNone": "Sin movimientos registrados.",
+          "more": "Más",
+          "barLabel": "Acciones sobre la parcela",
+          "actions": {
+            "reassign": "Reasignar titular",
+            "convoke": "Convocar subasta",
+            "seize": "Embargar",
+            "free": "Liberar"
+          },
+          "locks": {
+            "reassignAuction": "Está en subasta: se reasigna al cerrarla.",
+            "occupied": "Solo se subastan parcelas vacantes o embargadas.",
+            "hasAuction": "Ya tiene una subasta abierta.",
+            "unregistered": "Aún no figura en el registro del catastro.",
+            "alreadySeized": "Ya está embargada.",
+            "cancelAuction": "Cancela antes la subasta.",
+            "alreadyVacant": "Ya está vacante."
+          }
+        },
+        "zonas": {
+          "title": "Zonas del catastro",
+          "hint": "Las zonas agrupan parcelas en el registro y llevan la norma que leen los ciudadanos en el Mapa.",
+          "create": "Nueva zona",
+          "zone": "Zona",
+          "rule": "Norma",
+          "kind": "Tipo",
+          "plots": "Parcelas",
+          "actions": "Acciones",
+          "noRule": "Sin norma escrita",
+          "edit": "Editar zona",
+          "emptyTitle": "Ninguna zona creada",
+          "emptyBody": "Crea la primera zona con «Nueva zona»; después asigna parcelas desde su ficha."
+        },
+        "subastas": {
+          "title": "Subastas de parcelas",
+          "convoke": "Convocar subasta",
+          "case": "Caso",
+          "best": "Puja más alta",
+          "closing": "Cierre",
+          "status": "Estado",
+          "actions": "Acciones",
+          "noBids": "Sin pujas · salida {amount}",
+          "closedOn": "Cerró el {date}",
+          "viewCase": "Ver caso",
+          "emptyTitle": "No hay subastas",
+          "emptyBody": "Convoca una subasta sobre una parcela vacante o embargada. Aparece aquí y en la Sede."
+        },
+        "dialogs": {
+          "reassign": {
+            "kicker": "Catastro · Parcela {number}",
+            "title": "Reasignar titular",
+            "intro": "El nuevo titular queda anotado en el historial de la parcela y recibe un aviso. El juego cambia primero: si no responde, no se cambia nada.",
+            "introOwned": "Ahora es de {name}. El nuevo titular queda anotado en el historial de la parcela y recibe un aviso. El juego cambia primero: si no responde, no se cambia nada.",
+            "person": "Nuevo titular",
+            "personPlaceholder": "Busca por nombre",
+            "personRequired": "Elige a quién se asigna la parcela.",
+            "note": "Nota (opcional)",
+            "noteHint": "Es público: se muestra en el Mapa como «Adquisición» y queda en el historial.",
+            "ok": "Reasignar titular",
+            "failed": "No se ha podido reasignar la parcela. No se ha cambiado nada."
+          },
+          "seize": {
+            "kicker": "Catastro · Parcela {number}",
+            "title": "Embargar la parcela",
+            "intro": "La parcela queda embargada y sin titular. Después se puede subastar o liberar. El juego cambia primero: si no responde, no se cambia nada.",
+            "introOwned": "Se quita a {name} como titular. La parcela queda embargada. Después se puede subastar o liberar. El juego cambia primero: si no responde, no se cambia nada.",
+            "reason": "Motivo del embargo, por escrito",
+            "reasonPlaceholder": "Ej.: ocupación sin título tras el aviso del catastro",
+            "reasonHint": "Se muestra en la ficha y en el Mapa público, y queda en el historial.",
+            "reasonShort": "Escribe al menos {min} caracteres.",
+            "ok": "Embargar",
+            "failed": "No se ha podido embargar la parcela. No se ha cambiado nada."
+          },
+          "free": {
+            "kicker": "Catastro · Parcela {number}",
+            "title": "Liberar la parcela {number}",
+            "intro": "La parcela queda vacante y lista para subastar.",
+            "introOwned": "Se quita a {name} como titular. La parcela queda vacante y lista para subastar.",
+            "ok": "Liberar la parcela",
+            "failed": "No se ha podido liberar la parcela. No se ha cambiado nada."
+          },
+          "assignZone": {
+            "kicker": "Catastro · Parcela {number}",
+            "title": "Zona de la parcela",
+            "intro": "Elige una zona del mismo pueblo o ninguna. La zona agrupa parcelas en el registro y su norma se muestra en el Mapa.",
+            "zone": "Zona",
+            "none": "Sin zona",
+            "ok": "Guardar zona",
+            "failed": "No se ha podido guardar la zona de la parcela. No se ha cambiado nada."
+          },
+          "zona": {
+            "kicker": "Catastro · Zonas",
+            "title": "Editar zona",
+            "intro": "Una zona agrupa parcelas en el registro. Aquí se cambian el nombre, el pueblo, el tipo y la norma.",
+            "createTitle": "Nueva zona",
+            "createIntro": "Una zona agrupa parcelas en el registro. Después asigna parcelas a ella desde la ficha de cada una.",
+            "createOk": "Crear zona",
+            "createFailed": "No se ha podido crear la zona. No se ha cambiado nada.",
+            "name": "Nombre",
+            "nameRequired": "Escribe el nombre de la zona.",
+            "town": "Pueblo",
+            "kind": "Tipo",
+            "rule": "Norma de la zona",
+            "rulePlaceholder": "Altura máxima, usos permitidos…",
+            "ruleHint": "Se muestra a los ciudadanos en el Mapa de la Sede.",
+            "ok": "Guardar zona",
+            "failed": "No se ha podido guardar la zona. No se ha cambiado nada."
+          }
+        }
       }
     },
     "dialogs": {
@@ -1588,10 +1799,6 @@
     "legacy": {
       "buscados": "Buscados",
       "recompensas": "Recompensas",
-      "mapa": "Mapa",
-      "parcelas": "Parcelas",
-      "zonas": "Zonas",
-      "historial": "Historial de parcelas",
       "patrullas": "Patrullas",
       "censo": "Censo",
       "oficiales": "Oficiales",
@@ -1606,6 +1813,27 @@
       "adminApps": "Admin · Apps del jugador",
       "adminRendimiento": "Admin · Rendimiento",
       "adminActividad": "Admin · Actividad"
+    },
+    "mapa": {
+      "noPlotsTitle": "No hay parcelas que dibujar",
+      "noPlotsBody": "Las parcelas aparecen aquí cuando el catastro tiene su región en el mundo.",
+      "plotLabel": "Parcela {number}, {status}"
+    },
+    "catastro": {
+      "status": {
+        "ocupada": "Ocupada",
+        "vacante": "Vacante",
+        "subasta": "En subasta",
+        "embargada": "Embargada",
+        "sin_registrar": "Sin registrar"
+      },
+      "kinds": {
+        "residencial": "Residencial",
+        "agricola": "Agrícola",
+        "comercial": "Comercial",
+        "civico": "Cívico",
+        "industrial": "Industrial"
+      }
     }
   }
 }

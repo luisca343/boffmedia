@@ -38,6 +38,7 @@ import {
   UpdateParcelaDto,
   ListParcelasQueryDto,
   CreateParcelaHistorialDto,
+  ChangeParcelaTitularDto,
   ListAllHistorialQueryDto,
   CreateSubastaDto,
   UpdateSubastaDto,
@@ -126,7 +127,34 @@ export class UrbanismoService {
   ): Promise<GobiernoZonaEntity> {
     const actor = officerOf(officerUuid, dto.actorUuid);
     await this.getZona(id);
-    const zona = await this.urbanismoRepository.updateZona(id, dto);
+    // A blank name, kind or town is refused here (the DTO only catches an empty string), and an
+    // empty edit is not an edit. The zone's boundaries are drawn in game and have no field here.
+    const clean: UpdateZonaDto = { ...dto };
+    for (const key of ['town', 'name', 'kind'] as const) {
+      if (clean[key] === undefined) continue;
+      clean[key] = clean[key].trim();
+      if (!clean[key]) {
+        throw new BadRequestException({
+          message: `Zona ${key} cannot be blank`,
+          userMessage:
+            'El nombre, el pueblo y el tipo no pueden quedar vacíos.',
+        });
+      }
+    }
+    if (clean.description !== undefined)
+      clean.description = clean.description.trim();
+    if (
+      clean.town === undefined &&
+      clean.name === undefined &&
+      clean.kind === undefined &&
+      clean.description === undefined
+    ) {
+      throw new BadRequestException({
+        message: 'Nothing to update',
+        userMessage: 'No hay ningún cambio que guardar.',
+      });
+    }
+    const zona = await this.urbanismoRepository.updateZona(id, clean);
     await this.auditoriaService.log({
       actorUuid: actor,
       action: 'update',
@@ -187,6 +215,11 @@ export class UrbanismoService {
       taxDueAt: meta?.taxDueAt ?? null,
       notes: meta?.notes ?? null,
       owner: toPersonRef(plot.ownerUuid, names),
+      acquisition: null,
+      acquiredAt: null,
+      embargoReason: null,
+      liveAuctionCode: null,
+      liveAuctionId: null,
       createdAt: meta?.createdAt ?? null,
       updatedAt: meta?.updatedAt ?? null,
     };
@@ -255,7 +288,180 @@ export class UrbanismoService {
 
     const meta = await this.urbanismoRepository.findParcelaByRegion(regionId);
     const names = await this.peopleRepository.findUsernames([plot.ownerUuid]);
-    return this.toParcelaEntity(plot, names, meta);
+    const entity = await this.toParcelaEntity(plot, names, meta);
+
+    // The single-plot read carries what the ficha and the public Mapa panel show; the list does
+    // not, so a 340-plot page costs no per-plot queries.
+    const [latest, live] = await Promise.all([
+      this.urbanismoRepository.latestHistorial(regionId),
+      this.urbanismoRepository.findLiveSubastaByRegion(regionId),
+    ]);
+    if (plot.ownerUuid && latest) {
+      entity.acquisition = latest.reason ?? null;
+      entity.acquiredAt = latest.changedAt;
+    }
+    if (entity.status === 'embargada') {
+      entity.embargoReason = latest?.reason ?? null;
+    }
+    if (live) {
+      entity.liveAuctionCode = subastaRef(live.id);
+      entity.liveAuctionId = live.id;
+    }
+    return entity;
+  }
+
+  // Reassign, free or seize a plot. The game owns who holds a plot, so the game is told FIRST:
+  // when it does not answer nothing is recorded, and the officer is told so. Only after it has
+  // taken the change come the status, the history row (the seizure reason is the history reason),
+  // the audit entry and the notices.
+  async changeTitular(
+    regionId: string,
+    dto: ChangeParcelaTitularDto,
+    officerUuid: string,
+  ): Promise<GobiernoParcelaEntity> {
+    const actor = officerOf(officerUuid, dto.actorUuid);
+    const plot = (await this.getPlots()).find((p) => p.regionId === regionId);
+    if (!plot) {
+      throw new NotFoundException(
+        `Plot ${regionId} not found in the region catalog`,
+      );
+    }
+    const meta = await this.urbanismoRepository.findParcelaByRegion(regionId);
+    const label = labelFromRegionId(regionId);
+    const town = meta?.town ?? label.town;
+    const number = meta?.number ?? label.number;
+    const status = meta?.status ?? (plot.ownerUuid ? 'ocupada' : 'vacante');
+    const previous = plot.ownerUuid ?? null;
+
+    if (
+      status === 'subasta' ||
+      (await this.urbanismoRepository.findLiveSubastaByRegion(regionId))
+    ) {
+      throw new BadRequestException({
+        message: `Plot ${regionId} is in auction`,
+        userMessage:
+          dto.action === 'reassign'
+            ? 'Está en subasta: se reasigna al cerrarla. Cancela antes la subasta.'
+            : 'Está en subasta: cancela antes la subasta.',
+      });
+    }
+
+    const reason = dto.reason?.trim() ?? '';
+    let next: string | null = null;
+    let nextStatus: string;
+    let kind: 'grant' | 'revoke';
+    let historyReason: string;
+    if (dto.action === 'reassign') {
+      if (!dto.ownerUuid) {
+        throw new BadRequestException({
+          message: 'reassign needs ownerUuid',
+          userMessage: 'Elige quién será el nuevo titular.',
+        });
+      }
+      if (dto.ownerUuid === previous) {
+        throw new BadRequestException({
+          message: 'The plot already belongs to that player',
+          userMessage: 'Esa persona ya es la titular de la parcela.',
+        });
+      }
+      const names = await this.peopleRepository.findUsernames([dto.ownerUuid]);
+      if (!names.has(dto.ownerUuid)) {
+        throw new BadRequestException({
+          message: `Unknown player ${dto.ownerUuid}`,
+          userMessage: 'No se encuentra a esa persona.',
+        });
+      }
+      next = dto.ownerUuid;
+      nextStatus = 'ocupada';
+      kind = 'grant';
+      historyReason = reason || 'Asignada por el Gobierno';
+    } else if (dto.action === 'free') {
+      if (status === 'vacante' && !previous) {
+        throw new BadRequestException({
+          message: 'The plot is already vacant',
+          userMessage: 'La parcela ya está vacante.',
+        });
+      }
+      nextStatus = 'vacante';
+      kind = 'revoke';
+      historyReason = reason || 'Liberada por el Gobierno';
+    } else {
+      if (status === 'embargada') {
+        throw new BadRequestException({
+          message: 'The plot is already seized',
+          userMessage: 'Ya está embargada.',
+        });
+      }
+      if (reason.length < 10) {
+        throw new BadRequestException({
+          message: 'Seizing a plot needs a written reason of 10+ characters',
+          userMessage:
+            'Escribe el motivo del embargo (al menos 10 caracteres).',
+        });
+      }
+      nextStatus = 'embargada';
+      kind = 'revoke';
+      historyReason = reason;
+    }
+
+    // The game first. Whatever goes wrong there, nothing below has run.
+    try {
+      await this.wingullFacadeService.setPlotOwner(regionId, next, kind, 0);
+    } catch (error: any) {
+      this.logger.warn(
+        `Could not set the owner of ${regionId} in game; nothing was recorded: ${error?.message}`,
+      );
+      throw new ServiceUnavailableException({
+        message: 'The game server did not answer; nothing was recorded',
+        userMessage: 'El juego no responde. No se ha cambiado nada.',
+      });
+    }
+
+    await this.urbanismoRepository.insertHistorial({
+      regionId,
+      town,
+      number,
+      previousOwnerUuid: previous,
+      newOwnerUuid: next,
+      reason: historyReason,
+    });
+    await this.urbanismoRepository.upsertParcela({
+      regionId,
+      town,
+      number,
+      status: nextStatus,
+    });
+    await this.auditoriaService.log({
+      actorUuid: actor,
+      action: 'update',
+      target: `parcela ${town} #${number}: ${dto.action} — ${historyReason}`,
+      dep: 'urbanismo',
+    });
+
+    const link = `/smartrotom/gobierno/mapa?id=${encodeURIComponent(regionId)}`;
+    const plotName = `${town} #${number}`;
+    if (next) {
+      await this.noticesService.notify(next, {
+        title: 'Se te ha asignado una parcela',
+        body: `La parcela ${plotName} es tuya: ${historyReason}.`,
+        link,
+      });
+    }
+    if (previous && previous !== next) {
+      await this.noticesService.notify(previous, {
+        title:
+          dto.action === 'seize'
+            ? 'Se ha embargado tu parcela'
+            : 'Has dejado de ser titular de una parcela',
+        body:
+          dto.action === 'seize'
+            ? `La parcela ${plotName} ha sido embargada: ${historyReason}.`
+            : `La parcela ${plotName} ya no está a tu nombre: ${historyReason}.`,
+        link,
+      });
+    }
+
+    return this.getParcela(regionId);
   }
 
   async createParcela(

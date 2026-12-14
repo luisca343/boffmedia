@@ -54,6 +54,9 @@ export class GobiernoService {
   static updateParcela = (regionId: string, body: unknown) =>
     rotomPATCH<unknown>(`${URB}/parcelas/${rid(regionId)}`, body)
   static parcelaHistorial = (regionId: string) => rotomGET<unknown>(`${URB}/parcelas/${rid(regionId)}/historial`)
+  /** Reassign, free or seize a plot: the game owner is set first (503 when it does not answer, nothing recorded). */
+  static changeTitular = (regionId: string, body: unknown) =>
+    rotomPOST<unknown>(`${URB}/parcelas/${rid(regionId)}/titular`, body)
   static addParcelaHistorial = (regionId: string, body: unknown) =>
     rotomPOST<unknown>(`${URB}/parcelas/${rid(regionId)}/historial`, body)
   /** The aggregate ownership-change register across every plot in Teras. */

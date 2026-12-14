@@ -8,6 +8,7 @@ import {
   IsDateString,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -21,16 +22,19 @@ import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
 export class CreateZonaDto extends BaseDto {
   @ApiProperty({ example: 'pueblo_mizu' })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(64)
   town: string;
 
   @ApiProperty({ example: 'Distrito Comercial' })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(128)
   name: string;
 
   @ApiProperty({ example: 'comercial', description: 'Free-form zone kind' })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(32)
   kind: string;
 
@@ -164,6 +168,43 @@ export class CreateParcelaHistorialDto extends BaseDto {
   @IsString()
   @MaxLength(255)
   reason?: string;
+}
+
+export const PARCELA_TITULAR_ACTIONS = ['reassign', 'free', 'seize'] as const;
+export type ParcelaTitularAction = (typeof PARCELA_TITULAR_ACTIONS)[number];
+
+export class ChangeParcelaTitularDto extends BaseDto {
+  @ApiProperty({ enum: PARCELA_TITULAR_ACTIONS, example: 'reassign' })
+  @IsIn(PARCELA_TITULAR_ACTIONS)
+  action: ParcelaTitularAction;
+
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description: 'The new owner; required for reassign, ignored otherwise',
+  })
+  @IsOptional()
+  @IsUUID()
+  ownerUuid?: string;
+
+  @ApiPropertyOptional({
+    example: 'Impago reiterado de la obra',
+    description:
+      'Written reason, kept as the history reason; at least 10 characters to seize',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  reason?: string;
+
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    deprecated: true,
+    description:
+      'Deprecated: the officer is taken from the session; a value here must match it',
+  })
+  @IsOptional()
+  @IsUUID()
+  actorUuid?: string;
 }
 
 export class ListAllHistorialQueryDto extends PagedQueryDto {

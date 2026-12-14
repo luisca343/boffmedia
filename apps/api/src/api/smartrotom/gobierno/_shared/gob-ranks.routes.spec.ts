@@ -84,6 +84,7 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     deleteZona: 'zona',
     createParcela: 'parcela',
     updateParcela: 'parcela',
+    changeTitular: 'parcela',
     appendHistorial: 'parcela',
     createSubasta: 'subasta',
     updateSubasta: 'subasta',

@@ -26,16 +26,6 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "dep.resumen",
     items: [
       { slug: "", labelKey: "nav.inicio", icon: "home" },
-      { slug: "mapa", labelKey: "nav.mapa", icon: "map" },
-    ],
-  },
-  {
-    dep: "urbanismo",
-    labelKey: "dep.urbanismo",
-    items: [
-      { slug: "parcelas", labelKey: "nav.parcelas", icon: "mapPin" },
-      { slug: "zonas", labelKey: "nav.zonas", icon: "layers" },
-      { slug: "historial", labelKey: "nav.historial", icon: "history" },
     ],
   },
   {

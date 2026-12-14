@@ -40,6 +40,7 @@ import {
   UpdateParcelaDto,
   ListParcelasQueryDto,
   CreateParcelaHistorialDto,
+  ChangeParcelaTitularDto,
   ListAllHistorialQueryDto,
   CreateSubastaDto,
   UpdateSubastaDto,
@@ -204,6 +205,30 @@ export class UrbanismoController {
     @CurrentMcUuid() officer: string,
   ): Promise<GobiernoParcelaEntity> {
     return this.urbanismoService.updateParcela(regionId, dto, officer);
+  }
+
+  @Post('parcelas/:regionId/titular')
+  @UseGuards(JwtAuthGuard, GobRankGuard)
+  @GobRank('parcela')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Reassign, free or seize a plot: the game owner is set first, then the register',
+  })
+  @ApiParam({ name: 'regionId', type: String })
+  @ApiBody({ type: ChangeParcelaTitularDto })
+  @ApiResponse({ status: HttpStatus.OK, type: GobiernoParcelaEntity })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'The game server did not answer; nothing was recorded',
+  })
+  async changeTitular(
+    @Param('regionId') regionId: string,
+    @Body() dto: ChangeParcelaTitularDto,
+    @CurrentMcUuid() officer: string,
+  ): Promise<GobiernoParcelaEntity> {
+    return this.urbanismoService.changeTitular(regionId, dto, officer);
   }
 
   @Get('parcelas/:regionId/historial')

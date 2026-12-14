@@ -78,6 +78,8 @@ export const gobKeys = {
   parcelas: (q?: Query) => ["gob", "parcelas", q ?? {}] as const,
   historial: (q?: Query) => ["gob", "historial", q ?? {}] as const,
   parcelaHistorial: (regionId: string) => ["gob", "parcela-historial", regionId] as const,
+  /** Under ["gob","parcelas"], so a plot write refetches the one-plot read with the lists. */
+  parcela: (regionId: string) => ["gob", "parcelas", "detail", regionId] as const,
   subastas: (q?: Query) => ["gob", "subastas", q ?? {}] as const,
   /** Under ["gob","subastas"], so every auction mutation refetches the detail with the list. */
   subasta: (id: number) => ["gob", "subastas", "detail", id] as const,
@@ -139,6 +141,25 @@ export const useParcelas = (q?: Query) =>
   useQuery({
     queryKey: gobKeys.parcelas(q),
     queryFn: () => GobiernoService.parcelas(q).then((d) => mapPaged(d, normalizeParcela)) as Promise<Paged<Parcela>>,
+  })
+
+/** One plot, with what the lists leave out: how it was acquired, the embargo reason and its live auction. */
+export const useParcela = (regionId: string | null) =>
+  useQuery({
+    queryKey: gobKeys.parcela(regionId ?? ""),
+    queryFn: () => GobiernoService.parcela(regionId as string).then(normalizeParcela) as Promise<Parcela>,
+    enabled: Boolean(regionId),
+  })
+
+/** The owner changes of one plot, newest first. */
+export const useParcelaHistorial = (regionId: string | null) =>
+  useQuery({
+    queryKey: gobKeys.parcelaHistorial(regionId ?? ""),
+    queryFn: () =>
+      GobiernoService.parcelaHistorial(regionId as string).then((d) => mapPaged(d, normalizeParcelaHistorial)) as Promise<
+        Paged<ParcelaHistorial>
+      >,
+    enabled: Boolean(regionId),
   })
 
 export const useHistorial = (q?: Query) =>
@@ -655,6 +676,15 @@ export const useUpdateParcela = () => {
     { keys: [["gob", "parcelas"], ["gob", "zonas"]], success: () => t("toast.parcelaActualizada") },
   )
 }
+
+export type TitularAction = "reassign" | "free" | "seize"
+
+/** Reassign, free or seize a plot. The server sets the game owner first and answers 503 (nothing recorded) when the game is down. */
+export const useChangeTitular = () =>
+  useGobMutation<{ regionId: string; action: TitularAction; ownerUuid?: string; reason?: string }, Parcela>(
+    ({ regionId, ...b }) => GobiernoService.changeTitular(regionId, b).then(normalizeParcela),
+    { keys: [["gob", "parcelas"], ["gob", "parcela-historial"], ["gob", "historial"], ["gob", "zonas"]] },
+  )
 
 export const useAddBitacora = () => {
   const t = useTranslations("gobierno")

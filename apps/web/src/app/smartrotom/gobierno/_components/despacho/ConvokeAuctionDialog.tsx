@@ -12,22 +12,31 @@ import { Dialog, MoneyField, SegField, SelectField, TextField } from "../boletin
 import { useLockText, useShell } from "../shell/ShellContext"
 
 /**
- * Convoke an auction on a vacant or seized plot, from Casos until Catastro ships its own list. The
+ * Convoke an auction on a vacant or seized plot, from Despacho › Catastro (the Subastas tab or a plot's ficha). The
  * Inspector picks the plot, the starting bid and how long it runs (1, 3 or 7 days). Nothing is
  * charged: the plot becomes «En subasta» and citizens bid from Sede › Subastas. The server refuses
  * a plot that already has a live auction and says why; that sentence shows in the dialog.
  */
-export function ConvokeAuctionDialog({ onClose, onDone }: { onClose: () => void; onDone: (code: string, plot: string) => void }) {
+export function ConvokeAuctionDialog({
+  onClose,
+  onDone,
+  regionId: initialRegionId,
+}: {
+  onClose: () => void
+  onDone: (code: string, plot: string) => void
+  /** Start on this plot (from its Catastro ficha) instead of the first one that can be auctioned. */
+  regionId?: string
+}) {
   const t = useTranslations("boletin.despacho.dialogs.convoke")
   const format = useFormatter()
   const lockText = useLockText()
   const shell = useShell()
   const { me } = useGobMe()
-  const plots = useParcelas({ pageSize: 100 })
+  const plots = useParcelas({ pageSize: 500 })
   const create = useCreateSubasta()
   const lock = gate(me, "subasta", { offline: shell.offline, money: true })
   const options = convokable(plots.data?.items ?? [])
-  const [regionId, setRegionId] = useState("")
+  const [regionId, setRegionId] = useState(initialRegionId ?? "")
   const [start, setStart] = useState("5000")
   const [days, setDays] = useState(String(CONVOKE_DAYS[0]))
   const [reason, setReason] = useState("")

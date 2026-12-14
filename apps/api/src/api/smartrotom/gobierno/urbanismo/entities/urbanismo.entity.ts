@@ -59,6 +59,41 @@ export class GobiernoParcelaEntity {
   @ApiPropertyOptional({ type: PersonRefEntity, nullable: true })
   owner?: PersonRefEntity | null;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'How the current owner got it: the newest history reason. Only on the single-plot read, and only while the plot has an owner',
+  })
+  acquisition?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'When that history row was written (same conditions)',
+  })
+  acquiredAt?: Date | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'The written reason of the seizure: the newest history reason while the plot is embargada. Only on the single-plot read',
+  })
+  embargoReason?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'S-0008',
+    description:
+      'Public code of the live auction on this plot, if any. Only on the single-plot read',
+  })
+  liveAuctionCode?: string | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Id of that live auction, for the link. Single-plot read only',
+  })
+  liveAuctionId?: number | null;
+
   @ApiPropertyOptional({ nullable: true })
   createdAt?: Date | null;
 

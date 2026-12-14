@@ -444,7 +444,8 @@
         "signatureGov": "Government of Teras",
         "signedBy": "Signed",
         "link": {
-          "eventos": "See the events"
+          "eventos": "See the events",
+          "mapa": "See the plots on the Map"
         }
       },
       "eventos": {
@@ -668,7 +669,8 @@
           "pay": "Payment",
           "payValue": "Once, when it is awarded",
           "reason": "Reason",
-          "bids": "Bids"
+          "bids": "Bids",
+          "zone": "Zone"
         },
         "bidsTitle": "Bids",
         "bidsWhen": "When",
@@ -714,6 +716,43 @@
             "overBalance": "You are {amount} short of covering that bid."
           },
           "failed": "The bid could not be placed. Nothing was charged."
+        },
+        "seeOnMap": "See the plot on the Map"
+      },
+      "mapa": {
+        "title": "Map",
+        "sub": "The plots and zones of Teras. Press a plot to see who owns it.",
+        "chipsLabel": "Towns",
+        "chipAll": "All of Teras",
+        "mapLabel": "Land registry of Teras",
+        "regionsTitle": "The map could not be loaded",
+        "regionsBody": "The game server did not send the shape of the plots. Try again to see them.",
+        "retry": "Try again",
+        "panelLabel": "Plot card",
+        "notFoundTitle": "We could not find that plot",
+        "notFoundBody": "It may no longer be in the land registry. Pick another on the map.",
+        "noneTitle": "Pick a plot",
+        "noneBody": "Press any plot on the map to see who owns it, which zone it is in and what rules apply. Dashed lines mark the zones.",
+        "legendZone": "Zone (outline)",
+        "plotTitle": "Plot {number}",
+        "owner": "Owner",
+        "mine": "This is your plot",
+        "govOwner": "Government of Teras",
+        "zone": "Zone",
+        "noZone": "No zone assigned",
+        "acquisition": "Acquisition",
+        "auctionKick": "In auction",
+        "auctionText": "Auction {code} is open: any citizen can bid until it closes.",
+        "auctionTextBare": "This plot is in auction: any citizen can bid until it closes.",
+        "goAuction": "Go to the auction",
+        "vacantKick": "Vacant",
+        "vacantText": "It will go to auction when Urbanism convokes it. Every call is announced on the Notice board.",
+        "seizedKick": "Seized",
+        "seizedReason": "Reason: {reason}",
+        "seizedText": "Nobody may enter or build without an order. Urbanism will decide whether it goes to auction.",
+        "report": "Report something here",
+        "flash": {
+          "reported": "Report {code} filed. An officer will review it: follow it in My procedures."
         }
       }
     },
@@ -752,8 +791,7 @@
           "expediente": "Files"
         },
         "emptyTitle": "There are no cases yet",
-        "emptyBody": "Reports, fines, auctions and wanted orders will appear here as they come in.",
-        "convoke": "Convoke an auction"
+        "emptyBody": "Reports, fines, auctions and wanted orders will appear here as they come in."
       },
       "caso": {
         "back": "Back to the list",
@@ -1207,7 +1245,13 @@
         "auctionClosed": "Auction {code} closed.",
         "auctionExtended": "Auction {code} extended by {days, plural, one {# day} other {# days}}.",
         "auctionCancelled": "Auction {code} cancelled. Nobody was charged.",
-        "auctionConvoked": "Auction {code} convoked for plot {plot}."
+        "auctionConvoked": "Auction {code} convoked for plot {plot}.",
+        "plotReassigned": "Plot {number} assigned to {name}.",
+        "plotSeized": "Plot {number} seized.",
+        "plotFreed": "Plot {number} freed.",
+        "zoneSaved": "Zone {name} saved.",
+        "zoneCreated": "Zone {name} created.",
+        "plotZoneSaved": "Zone of plot {number} saved."
       },
       "publicar": {
         "title": "Publish",
@@ -1566,6 +1610,173 @@
             "sanctionError": "At most {max} characters."
           }
         }
+      },
+      "catastro": {
+        "title": "Land registry",
+        "sub": "Plots, zones and plot auctions of Teras.",
+        "tabsLabel": "Land registry sections",
+        "tabs": {
+          "mapa": "Map",
+          "parcelas": "Plots",
+          "zonas": "Zones",
+          "subastas": "Auctions"
+        },
+        "mapa": {
+          "label": "Land registry map",
+          "legendZone": "Zone (outline)",
+          "hint": "Press a plot to see its card.",
+          "regionsTitle": "The map could not be loaded",
+          "regionsBody": "The game server did not send the shape of the plots. The Plots and Zones tabs still work.",
+          "retry": "Try again"
+        },
+        "parcelas": {
+          "label": "Plots",
+          "townsLabel": "Filter by town",
+          "statusLabel": "Filter by state",
+          "townAll": "All towns",
+          "statusAll": "All",
+          "searchLabel": "Search plots by number or owner",
+          "searchPlaceholder": "Plot number or owner",
+          "noOwner": "No owner",
+          "emptyTitle": "No plots in the land registry",
+          "emptyBody": "Plots appear once they are drawn in the game.",
+          "noMatchTitle": "No plot matches",
+          "noMatchBody": "Try another town, another state or the plot number.",
+          "clearFilters": "Clear filters"
+        },
+        "ficha": {
+          "noneTitle": "No plot picked",
+          "noneBody": "Press a plot on the map or in the list to see its owner, how it was acquired and its history.",
+          "notFoundTitle": "We could not find that plot",
+          "notFoundBody": "It may no longer be in the land registry. Pick another.",
+          "back": "Back to the list",
+          "plotTitle": "Plot {number}",
+          "noZone": "No zone assigned",
+          "seizedLine": "Seized · {reason}",
+          "auctionLine": "Auction {code} is open.",
+          "goAuction": "View the case",
+          "owner": "Owner",
+          "noOwner": "No owner.",
+          "facts": {
+            "acquisition": "Acquisition",
+            "noAcquisition": "No owner",
+            "town": "Town",
+            "kind": "Type"
+          },
+          "zone": "Zone",
+          "zoneChange": "Change zone",
+          "norm": "Zone rule",
+          "noNorm": "The zone has no written rule.",
+          "history": "Owner history",
+          "historyNone": "No changes recorded.",
+          "more": "More",
+          "barLabel": "Actions on the plot",
+          "actions": {
+            "reassign": "Reassign owner",
+            "convoke": "Convoke auction",
+            "seize": "Seize",
+            "free": "Free"
+          },
+          "locks": {
+            "reassignAuction": "It is in auction: it is reassigned when the auction closes.",
+            "occupied": "Only vacant or seized plots are auctioned.",
+            "hasAuction": "It already has an open auction.",
+            "unregistered": "It is not in the land registry yet.",
+            "alreadySeized": "It is already seized.",
+            "cancelAuction": "Cancel the auction first.",
+            "alreadyVacant": "It is already vacant."
+          }
+        },
+        "zonas": {
+          "title": "Land registry zones",
+          "hint": "Zones group plots in the register and carry the rule citizens read on the Mapa.",
+          "create": "New zone",
+          "zone": "Zone",
+          "rule": "Rule",
+          "kind": "Type",
+          "plots": "Plots",
+          "actions": "Actions",
+          "noRule": "No written rule",
+          "edit": "Edit zone",
+          "emptyTitle": "No zone created",
+          "emptyBody": "Create the first zone with «New zone», then assign plots from their card."
+        },
+        "subastas": {
+          "title": "Plot auctions",
+          "convoke": "Convoke auction",
+          "case": "Case",
+          "best": "Highest bid",
+          "closing": "Closes",
+          "status": "State",
+          "actions": "Actions",
+          "noBids": "No bids · starts at {amount}",
+          "closedOn": "Closed {date}",
+          "viewCase": "View case",
+          "emptyTitle": "No auctions",
+          "emptyBody": "Convoke an auction on a vacant or seized plot. It appears here and in the Sede."
+        },
+        "dialogs": {
+          "reassign": {
+            "kicker": "Land registry · Plot {number}",
+            "title": "Reassign owner",
+            "intro": "The new owner is noted in the plot's history and gets a notice. The game changes first: if it does not answer, nothing is changed.",
+            "introOwned": "It is currently {name}'s. The new owner is noted in the plot's history and gets a notice. The game changes first: if it does not answer, nothing is changed.",
+            "person": "New owner",
+            "personPlaceholder": "Search by name",
+            "personRequired": "Pick who the plot is assigned to.",
+            "note": "Note (optional)",
+            "noteHint": "This is public: it shows on the Mapa as the plot's acquisition and stays in the history.",
+            "ok": "Reassign owner",
+            "failed": "The plot could not be reassigned. Nothing was changed."
+          },
+          "seize": {
+            "kicker": "Land registry · Plot {number}",
+            "title": "Seize the plot",
+            "intro": "The plot is seized and has no owner. Afterwards it can be auctioned or freed. The game changes first: if it does not answer, nothing is changed.",
+            "introOwned": "{name} stops being the owner and the plot is seized. Afterwards it can be auctioned or freed. The game changes first: if it does not answer, nothing is changed.",
+            "reason": "Written reason for the seizure",
+            "reasonPlaceholder": "E.g. occupied without title after the land registry notice",
+            "reasonHint": "Shown on the card and on the public Map, and kept in the history.",
+            "reasonShort": "Write at least {min} characters.",
+            "ok": "Seize",
+            "failed": "The plot could not be seized. Nothing was changed."
+          },
+          "free": {
+            "kicker": "Land registry · Plot {number}",
+            "title": "Free plot {number}",
+            "intro": "The plot becomes vacant and ready to auction.",
+            "introOwned": "{name} stops being the owner. The plot becomes vacant and ready to auction.",
+            "ok": "Free the plot",
+            "failed": "The plot could not be freed. Nothing was changed."
+          },
+          "assignZone": {
+            "kicker": "Land registry · Plot {number}",
+            "title": "Plot zone",
+            "intro": "Pick a zone of the same town, or none. A zone groups plots in the register and its rule shows on the Mapa.",
+            "zone": "Zone",
+            "none": "No zone",
+            "ok": "Save zone",
+            "failed": "The plot's zone could not be saved. Nothing was changed."
+          },
+          "zona": {
+            "kicker": "Land registry · Zones",
+            "title": "Edit zone",
+            "intro": "A zone groups plots in the register. Here you change the name, town, type and rule.",
+            "createTitle": "New zone",
+            "createIntro": "A zone groups plots in the register. Afterwards assign plots to it from each plot's card.",
+            "createOk": "Create zone",
+            "createFailed": "The zone could not be created. Nothing was changed.",
+            "name": "Name",
+            "nameRequired": "Write the zone's name.",
+            "town": "Town",
+            "kind": "Type",
+            "rule": "Zone rule",
+            "rulePlaceholder": "Maximum height, allowed uses…",
+            "ruleHint": "Shown to citizens on the Sede Map.",
+            "ok": "Save zone",
+            "failed": "The zone could not be saved. Nothing was changed."
+          }
+        }
       }
     },
     "dialogs": {
@@ -1588,10 +1799,6 @@
     "legacy": {
       "buscados": "Wanted",
       "recompensas": "Rewards",
-      "mapa": "Map",
-      "parcelas": "Plots",
-      "zonas": "Districts",
-      "historial": "Plot history",
       "patrullas": "Patrols",
       "censo": "Census",
       "oficiales": "Officers",
@@ -1606,6 +1813,27 @@
       "adminApps": "Admin · Player apps",
       "adminRendimiento": "Admin · Performance",
       "adminActividad": "Admin · Activity"
+    },
+    "mapa": {
+      "noPlotsTitle": "No plots to draw",
+      "noPlotsBody": "Plots appear here once the land registry has their region in the world.",
+      "plotLabel": "Plot {number}, {status}"
+    },
+    "catastro": {
+      "status": {
+        "ocupada": "Occupied",
+        "vacante": "Vacant",
+        "subasta": "In auction",
+        "embargada": "Seized",
+        "sin_registrar": "Unregistered"
+      },
+      "kinds": {
+        "residencial": "Residential",
+        "agricola": "Agricultural",
+        "comercial": "Commercial",
+        "civico": "Civic",
+        "industrial": "Industrial"
+      }
     }
   }
 }

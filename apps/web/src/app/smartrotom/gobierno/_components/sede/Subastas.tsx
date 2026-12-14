@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
-import { useSubasta, useSubastaBidders, useSubastas } from "../../_hooks/queries"
+import { useParcela, useSubasta, useSubastaBidders, useSubastas, useZonas } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Subasta } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
+import { plotHref } from "../../_utils/catastro"
 import { timeLeft, townName } from "../../_utils/format"
 import {
   type Chip,
@@ -152,10 +153,15 @@ function SubastaDetail({ subasta, position, now, onBack }: { subasta: Subasta; p
   const lockText = useLockText()
   const shell = useShell()
   const { me, uuid } = useGobMe()
+  const router = useRouter()
   const detail = useSubasta(subasta.id)
+  // The zone of the plot: the plot's own read says which, the zones list names it.
+  const plot = useParcela(subasta.regionId)
+  const zonas = useZonas()
   // The detail read carries the bid history; the list row is what shows until it lands.
   const s = detail.data ?? subasta
   const bids = detail.data?.recentBids ?? []
+  const zona = zonas.data?.find((z) => z.id === plot.data?.zonaId) ?? null
 
   const money = (n: number) => `${format.number(n)} ₽`
   const date = (iso: string | Date) => format.dateTime(new Date(iso), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
@@ -224,11 +230,17 @@ function SubastaDetail({ subasta, position, now, onBack }: { subasta: Subasta; p
         <Facts
           items={[
             { label: t("facts.plot"), value: t("plot", { number: s.number, town: townName(s.town) }) },
+            { label: t("facts.zone"), value: zona?.name ?? "—" },
             { label: t("facts.start"), value: money(s.startBid) },
             { label: t("facts.pay"), value: t("facts.payValue") },
             ...(s.reason ? [{ label: t("facts.reason"), value: s.reason }] : [{ label: t("facts.bids"), value: String(s.bids) }]),
           ]}
         />
+      </div>
+      <div style={{ marginTop: 12 }}>
+        <Button size="sm" icon="mapa" onClick={() => router.push(plotHref(s.regionId))}>
+          {t("seeOnMap")}
+        </Button>
       </div>
       <Section kicker={t("bidsTitle")}>
         {bids.length === 0 ? (

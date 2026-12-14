@@ -18,7 +18,7 @@ const CATEGORIES = ["griefing", "theft", "dispute", "harassment", "other"] as co
 const ROUTES = "__routes"
 
 /** Census search for the accused: waits for two letters and for the typing to pause. */
-function useCensusSearch(text: string) {
+export function useCensusSearch(text: string) {
   const [term, setTerm] = useState("")
   useEffect(() => {
     const id = setTimeout(() => setTerm(text.trim()), 250)
@@ -36,7 +36,18 @@ function useCensusSearch(text: string) {
  * Present a report in three steps (what, where, who). The reporter is the session: the dialog never
  * asks for it, and it promises the accused will not see it. Errors sit beside their field.
  */
-export function ReportDialog({ onClose, onDone }: { onClose: () => void; onDone: (code: string) => void }) {
+export function ReportDialog({
+  onClose,
+  onDone,
+  initialTown,
+  initialPlot,
+}: {
+  onClose: () => void
+  onDone: (code: string) => void
+  /** Prefill from a plot on the Mapa: its town and number. */
+  initialTown?: string
+  initialPlot?: number
+}) {
   const t = useTranslations("boletin.sede.report")
   const { uuid } = useGobMe()
   const create = useCreateDenuncia()
@@ -45,8 +56,8 @@ export function ReportDialog({ onClose, onDone }: { onClose: () => void; onDone:
   const [step, setStep] = useState(1)
   const [category, setCategory] = useState<string>("griefing")
   const [story, setStory] = useState("")
-  const [town, setTown] = useState<string | null>(null)
-  const [plot, setPlot] = useState("")
+  const [town, setTown] = useState<string | null>(initialTown ?? null)
+  const [plot, setPlot] = useState(initialPlot ? String(initialPlot) : "")
   const [accused, setAccused] = useState<{ uuid: string; name: string } | null>(null)
   const [query, setQuery] = useState("")
   const [errors, setErrors] = useState<{ story?: string; plot?: string }>({})
