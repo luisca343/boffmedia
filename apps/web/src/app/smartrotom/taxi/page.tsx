@@ -1,324 +1,222 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { useTranslations } from "next-intl"
-import { useBoffSession } from "@/services/useBoffSession"
-import { useApiError } from "@/hooks/useApiError"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import { formatNumber } from "@boffmedia/ui/format"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import { OutdatedDataWarning } from "@/components/smartrotom/behavior/OutdatedDataWarning"
 import { useRegions } from "../_hooks/useRegions"
-import { MapCanvas } from "../_components/map/MapCanvas"
-import type { MapLabels } from "../_components/map/MapControls"
-import { OffscreenPin, PlayerMarker, StopPin } from "./_components/map/StopPin"
-import { RouteBeam } from "./_components/map/RouteBeam"
-import { DestinationsPanel } from "./_components/DestinationsPanel"
-import { PassportPanel } from "./_components/PassportPanel"
-import { SelectedCard } from "./_components/SelectedCard"
-import { NavTabs, TopBar, taxiTabIds, type TaxiTab } from "./_components/TopBar"
-import { ConfirmModal, InsufficientModal } from "./_components/flows/ConfirmModal"
-import { TravelingOverlay } from "./_components/flows/TravelingOverlay"
-import { WalletModal } from "./_components/flows/WalletModal"
-import { ToastHost, toast } from "./_components/ui"
-import {
-  useBalance,
-  useLedger,
-  usePlayerPosition,
-  useStops,
-  useTaxiConfig,
-  useTeleport,
-} from "./_hooks/queries"
+import { Header, type Lamp } from "./_components/Header"
+import { StopsRail, type RailStatus } from "./_components/StopsRail"
+import { Ticket } from "./_components/Ticket"
+import { TaxiMap, type MapLayers } from "./_components/map/TaxiMap"
+import { useBalance, useLedger, usePlayerPosition, useStops, useTaxiConfig } from "./_hooks/queries"
 import { useEnrichedStops } from "./_hooks/useEnrichedStops"
 import { useFavorites } from "./_hooks/useFavorites"
-import { useReducedMotion, useViewportHeight, useWide } from "./_hooks/useMediaQuery"
-import { travelStats, tripsFromTransactions } from "./_utils/trips"
-import type { EnrichedStop } from "./_types"
+import { useSay } from "./_hooks/useSay"
+import { useTrip } from "./_hooks/useTrip"
+import { FILTER_ALL, FILTER_REACH, filterStops, type StopFilter, type StopSort } from "./_utils/stops"
+import { ticketModel } from "./_utils/ticket"
+import { recentStopIds, tripsFromTransactions } from "./_utils/trips"
 
-type Flow = "idle" | "confirm" | "insufficient" | "traveling"
+/** How long to wait before moving focus, so the element it lands on has rendered. */
+const FOCUS_DELAY_MS = 60
+const SHORTCUT_RECENTS = 6
 
-/** How much of the map the mobile sheet covers — the map centres above it. */
-const SHEET_RATIO = 0.46
-
+/**
+ * Taxi — «Mostrador»: a list of stops, a map and a ticket. Pick a stop and the ticket says
+ * what it costs; press twice to travel; the receipt says what was charged.
+ *
+ * Nothing here decides a price. The estimate comes from the fare model the server serves
+ * (`GET /taxi/config`) applied to the position the game reported, and the charge is the
+ * server's own — the ticket reads back what happened.
+ */
 export default function TaxiPage() {
   const t = useTranslations("taxi")
-  const tMap = useTranslations("taxi.map")
-  const { session } = useBoffSession()
+  const locale = useLocale()
   const uuid = useRotomUuid() ?? undefined
-  const playerName = session?.user?.name ?? t("playerFallback")
+  const say = useSay()
 
   const stopsQuery = useStops()
   const regionsQuery = useRegions()
-  const positionQuery = usePlayerPosition()
+  const configQuery = useTaxiConfig()
   const balanceQuery = useBalance(uuid)
   const ledgerQuery = useLedger(uuid)
-  const configQuery = useTaxiConfig()
-  const teleport = useTeleport(uuid)
-  const apiError = useApiError()
-
-  const wide = useWide()
-  const reduceMotion = useReducedMotion()
-  const viewportHeight = useViewportHeight()
+  const { inGame, position: origin } = usePlayerPosition()
   const { favorites, toggle: toggleFavorite } = useFavorites()
+  const trip = useTrip(uuid)
 
-  const [tab, setTab] = useState<TaxiTab>("go")
-  const [selected, setSelected] = useState<EnrichedStop | null>(null)
-  const [flow, setFlow] = useState<Flow>("idle")
-  const [walletOpen, setWalletOpen] = useState(false)
-  const [sheetFull, setSheetFull] = useState(false)
-  const [recenterSignal, setRecenterSignal] = useState(0)
+  const [selId, setSelId] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<StopFilter>(FILTER_ALL)
+  const [sort, setSort] = useState<StopSort>("near")
+  const [layers, setLayers] = useState<MapLayers>({ rings: true, reach: true })
+  const [desglose, setDesglose] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const mapLabels: MapLabels = {
-    north: tMap("north"),
-    zoomIn: tMap("zoomIn"),
-    zoomOut: tMap("zoomOut"),
-    recenter: tMap("recenter"),
-    scale: (blocks) => tMap("scale", { blocks }),
+  const cfg = configQuery.data ?? null
+  const balance = balanceQuery.data ?? null
+  const stops = useEnrichedStops(stopsQuery.data ?? [], origin, regionsQuery.data ?? [], cfg, balance)
+  const selected = useMemo(() => stops.find((s) => s.id === selId) ?? null, [stops, selId])
+
+  const status: RailStatus = stopsQuery.isLoading ? "loading" : stopsQuery.isError ? "error" : stops.length === 0 ? "empty" : "ok"
+  const travelling = trip.phase === "travelling"
+
+  // ── formatting, in the viewer's locale ─────────────────────────────────────
+  const formatNum = useCallback(
+    (n: number) =>
+      Number.isInteger(n) ? formatNumber(n, locale) : n.toLocaleString(locale, { maximumFractionDigits: 2 }),
+    [locale],
+  )
+  const formatMoney = useCallback((n: number) => `${formatNum(n)} ¥`, [formatNum])
+  const formatAt = useCallback(
+    (ts: number) => {
+      const d = new Date(ts)
+      const date = d.toLocaleDateString(locale, { day: "numeric", month: "short" })
+      const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false })
+      return `${date} · ${time}`
+    },
+    [locale],
+  )
+
+  // ── the list ───────────────────────────────────────────────────────────────
+  const effectiveFilter = filter === FILTER_REACH && balance == null ? FILTER_ALL : filter
+  const listed = useMemo(
+    () => filterStops({ stops, query, filter: effectiveFilter, sort }),
+    [stops, query, effectiveFilter, sort],
+  )
+  const recents = useMemo(
+    () => recentStopIds(tripsFromTransactions(ledgerQuery.data?.transactions ?? [], cfg?.serviceAccountId), SHORTCUT_RECENTS),
+    [ledgerQuery.data, cfg],
+  )
+
+  // ── focus ──────────────────────────────────────────────────────────────────
+  const focusSoon = useCallback((selector: string) => {
+    if (focusTimer.current) clearTimeout(focusTimer.current)
+    focusTimer.current = setTimeout(() => {
+      document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+    }, FOCUS_DELAY_MS)
+  }, [])
+  useEffect(
+    () => () => {
+      if (focusTimer.current) clearTimeout(focusTimer.current)
+    },
+    [],
+  )
+
+  // Picking a stop, or the trip changing state, lands focus on the ticket heading: a screen
+  // reader user hears what the ticket now says, and a keyboard user is one Tab from the pay button.
+  useEffect(() => {
+    if (trip.phase !== "idle") focusSoon("[data-tx-title]")
+  }, [trip.phase, focusSoon])
+  // Arming keeps focus on the button, so the next press is where the hand already is.
+  useEffect(() => {
+    if (trip.armed) focusSoon("[data-tx-pay]")
+  }, [trip.armed, focusSoon])
+
+  const pick = useCallback(
+    (id: string) => {
+      if (travelling) return
+      trip.reset()
+      setSelId(id)
+      focusSoon("[data-tx-title]")
+    },
+    [travelling, trip, focusSoon],
+  )
+
+  const close = useCallback(() => {
+    if (travelling) return
+    const prev = selId
+    trip.reset()
+    setSelId(null)
+    setDesglose(false)
+    focusSoon(prev ? `[data-tx-stop="${prev}"]` : 'input[type="search"]')
+  }, [travelling, selId, trip, focusSoon])
+
+  // ── the ticket ─────────────────────────────────────────────────────────────
+  const model = useMemo(
+    () =>
+      ticketModel({
+        stop: selected,
+        cfg,
+        balance,
+        inGame,
+        origin,
+        phase: trip.phase,
+        armed: trip.armed,
+        armViaKeyboard: trip.armViaKeyboard,
+        receipt: trip.receipt,
+        rejectionCode: trip.rejectionCode,
+        fmt: formatNum,
+        formatAt,
+      }),
+    [selected, cfg, balance, inGame, origin, trip.phase, trip.armed, trip.armViaKeyboard, trip.receipt, trip.rejectionCode, formatNum, formatAt],
+  )
+
+  const onAct = (id: "new" | "retry" | "other") => {
+    if (id === "retry") trip.reset()
+    else close()
   }
 
-  const player = positionQuery.data ?? { x: 0, z: 0 }
-  const positionIsStale = positionQuery.isStale ?? false
-  const balance = balanceQuery.data
-  const transactions = useMemo(() => ledgerQuery.data?.transactions ?? [], [ledgerQuery.data])
-
-  const stops = useEnrichedStops(stopsQuery.data ?? [], player, regionsQuery.data ?? [])
-
-  // The passport and the "recientes" rail are the same ledger read, seen two ways.
-  const trips = useMemo(
-    () => tripsFromTransactions(transactions, configQuery.data?.serviceAccountId),
-    [transactions, configQuery.data],
-  )
-  const stats = useMemo(() => travelStats(trips), [trips])
-
-  // The map is stale about the selected stop's fare the moment the player moves, so the
-  // selection is held by id and re-read from the live list.
-  const selectedLive = useMemo(
-    () => (selected ? (stops.find((s) => s.id === selected.id) ?? selected) : null),
-    [selected, stops],
-  )
-
-  useEffect(() => {
-    if (stopsQuery.isError) toast.error(t("loadStopsError"))
-  }, [stopsQuery.isError])
-
-  const onSelect = useCallback(
-    (stop: EnrichedStop) => {
-      setSelected(stop)
-      setTab("go")
-      if (!wide) setSheetFull(false)
-    },
-    [wide],
-  )
-
-  const onTravel = useCallback(
-    (stop: EnrichedStop) => {
-      if (balance === undefined) return
-      setSelected(stop)
-      setFlow(balance < stop.price ? "insufficient" : "confirm")
-    },
-    [balance],
-  )
-
-  const onConfirm = useCallback(() => {
-    if (!selectedLive || teleport.isPending) return
-    const stop = selectedLive
-    setFlow("traveling")
-    teleport.mutate(
-      { stop },
-      {
-        onSuccess: () => {
-          setFlow("idle")
-          setSelected(null)
-          setRecenterSignal((n) => n + 1)
-          toast.success(
-            t.rich("arrived", {
-              name: stop.id,
-              b: (chunks) => <strong>{chunks}</strong>,
-            }),
-          )
-        },
-        // Every refusal carries a code (offline, unsafe arrival, in a dungeon run, server
-        // busy) and none of them cost the player anything, so each one says plainly what
-        // happened rather than falling back to "contact support".
-        onError: (error) => {
-          setFlow("idle")
-          toast.error(apiError(error, t("errors.tripFailed")))
-        },
-      },
-    )
-  }, [selectedLive, teleport, apiError, t])
-
-  const openWallet = useCallback(() => {
-    setFlow("idle")
-    setWalletOpen(true)
-  }, [])
-
-  const panel = (
-    <div className="flex h-full min-h-0 flex-col">
-      <NavTabs tab={tab} onChange={setTab} />
-      <div
-        role="tabpanel"
-        id={taxiTabIds(tab).panel}
-        aria-labelledby={taxiTabIds(tab).tab}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-      {tab === "go" ? (
-        <DestinationsPanel
-          stops={stops}
-          balance={balance}
-          selected={selectedLive}
-          favorites={favorites}
-          recents={stats.recents}
-          onSelect={onSelect}
-          onToggleFavorite={toggleFavorite}
-        />
-      ) : (
-        <PassportPanel
-          stops={stops}
-          trips={trips}
-          stats={stats}
-          loading={ledgerQuery.isLoading || stopsQuery.isLoading}
-        />
-      )}
-      </div>
-    </div>
-  )
-
-  const card = selectedLive && (
-    <SelectedCard
-      stop={selectedLive}
-      balance={balance}
-      favorite={favorites.includes(selectedLive.id)}
-      onToggleFavorite={toggleFavorite}
-      onTravel={onTravel}
-      onTopUp={openWallet}
-      onClose={() => setSelected(null)}
-      onRecenter={() => setRecenterSignal((n) => n + 1)}
-      bare={!wide}
-    />
-  )
-
-  // On a phone the sheet sits over the map, so the camera's centre has to rise above it.
-  const bottomInset = wide ? 0 : Math.round(viewportHeight * SHEET_RATIO)
+  const lamp: Lamp = travelling ? "busy" : inGame ? "free" : "out"
+  const withTicket = Boolean(selId) || trip.phase !== "idle"
+  const classes = ["tx-in", withTicket && "tx-con-ticket", desglose && "tx-open-desglose"].filter(Boolean).join(" ")
 
   return (
-    <>
-      <TopBar
-        balance={balance}
-        loadingBalance={balanceQuery.isLoading}
-        playerName={playerName}
-        onWallet={openWallet}
-        onProfile={() => {
-          setSelected(null)
-          setTab("pass")
-          if (!wide) setSheetFull(true)
-        }}
-      />
-
-      {positionIsStale && (
-        <div className="px-4 py-2">
-          <OutdatedDataWarning messageKey="minecraft.outdated" descriptionKey="minecraft.outdatedDesc" />
-        </div>
-      )}
-
-      <div className={`relative flex min-h-0 flex-1 overflow-hidden ${wide ? "flex-row" : "flex-col"}`}>
-        <div className="relative min-h-0 min-w-0 flex-1">
-          <MapCanvas
-            items={stops}
-            regions={regionsQuery.data ?? []}
-            home={player}
-            selected={selectedLive}
-            reduceMotion={reduceMotion}
-            bottomInset={bottomInset}
-            recenterSignal={recenterSignal}
-            labels={mapLabels}
-            renderLayer={({ project, width, height }) => {
-              const playerPt = project(player.x, player.z)
-              const selectedPt = selectedLive ? project(selectedLive.x, selectedLive.z) : null
-              return (
-                <>
-                  {selectedPt && (
-                    <RouteBeam from={playerPt} to={selectedPt} width={width} height={height} reduceMotion={reduceMotion} />
-                  )}
-                  <PlayerMarker x={playerPt.x} y={playerPt.y} reduceMotion={reduceMotion} />
-                </>
-              )
-            }}
-            renderPin={({ item, x, y, selected }) => (
-              <StopPin stop={item} x={x} y={y} selected={selected} onSelect={onSelect} />
-            )}
-            renderOffscreen={({ item, x, y, angle, selected }) => (
-              <OffscreenPin stop={item} x={x} y={y} angle={angle} selected={selected} onSelect={onSelect} />
-            )}
-          >
-            {wide && card && <div className="absolute bottom-[1.125rem] left-[1.125rem] z-[25] w-[23.75rem] max-w-[calc(100%-5.625rem)]">{card}</div>}
-          </MapCanvas>
-        </div>
-
-        {wide ? (
-          <aside className="z-[12] flex w-[25.25rem] shrink-0 flex-col border-l border-solid border-tx-line bg-tx-bg-1/80 backdrop-blur-[20px]">
-            {panel}
-          </aside>
-        ) : (
-          <div
-            className="absolute inset-x-0 bottom-0 z-[26] flex flex-col rounded-t-[24px] border-t border-solid border-tx-line-2 bg-tx-bg-1/95 shadow-[0_-16px_50px_rgb(0_0_0/0.4)] backdrop-blur-[24px] transition-[height] duration-[400ms] ease-tx"
-            style={{ height: selectedLive ? "auto" : sheetFull ? "86vh" : "46vh", maxHeight: "88vh" }}
-          >
-            <button
-              type="button"
-              onClick={() => setSheetFull((f) => !f)}
-              aria-label={sheetFull ? t("sheet.collapse") : t("sheet.expand")}
-              aria-expanded={sheetFull}
-              className="grid shrink-0 place-items-center px-0 pb-1.5 pt-2.5"
-            >
-              <span className="h-[0.3125rem] w-[2.625rem] rounded-[3px] bg-tx-line-2" />
-            </button>
-            {selectedLive ? (
-              <div className="tx-scroll max-h-[86vh] overflow-y-auto px-3.5 pb-4">{card}</div>
-            ) : (
-              <div className="flex min-h-0 flex-1">
-                <div className="w-full">{panel}</div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {walletOpen && (
-        <WalletModal
+    <div className={classes}>
+      <p className="sr-only" role="status" aria-live="polite">
+        {say(model.announce)}
+      </p>
+      <Header lamp={lamp} balanceText={balance != null ? formatMoney(balance) : null} />
+      <main className="tx-body tx-body-viajar" aria-label={t("header.title")}>
+        <StopsRail
+          status={status}
+          stops={stops}
+          listed={listed}
+          query={query}
+          onQuery={setQuery}
+          filter={effectiveFilter}
+          onFilter={setFilter}
+          sort={sort}
+          onSort={setSort}
+          selectedId={selId}
+          onPick={pick}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          recents={recents}
           balance={balance}
-          transactions={transactions}
-          accountIds={ledgerQuery.data?.accountIds ?? []}
-          loading={ledgerQuery.isLoading || balanceQuery.isLoading}
-          playerName={playerName}
-          onClose={() => setWalletOpen(false)}
+          formatNumber={formatNum}
+          formatMoney={formatMoney}
+          onRetry={() => void stopsQuery.refetch()}
+          searchRef={searchRef}
         />
-      )}
-
-      {flow === "confirm" && selectedLive && balance !== undefined && (
-        <ConfirmModal
-          stop={selectedLive}
-          player={player}
+        <TaxiMap
+          status={status}
+          stops={stops}
+          regions={regionsQuery.data ?? []}
+          origin={origin}
+          cfg={cfg}
           balance={balance}
-          pending={teleport.isPending}
-          onConfirm={onConfirm}
-          onCancel={() => setFlow("idle")}
+          selected={selected}
+          phase={trip.phase}
+          layers={layers}
+          onLayers={setLayers}
+          onPick={pick}
+          formatMoney={formatMoney}
+          formatNumber={formatNum}
         />
-      )}
-
-      {flow === "insufficient" && selectedLive && balance !== undefined && (
-        <InsufficientModal
-          stop={selectedLive}
-          price={selectedLive.price}
-          balance={balance}
-          onClose={() => setFlow("idle")}
-          onTopUp={openWallet}
+        <Ticket
+          model={model}
+          isFavorite={Boolean(selId) && favorites.includes(selId ?? "")}
+          onToggleFavorite={toggleFavorite}
+          desglose={desglose}
+          onToggleDesglose={() => setDesglose((d) => !d)}
+          onClose={close}
+          onPay={(viaKeyboard) => selId && trip.press(selId, viaKeyboard)}
+          onPayBlur={trip.blur}
+          onAct={onAct}
         />
-      )}
-
-      {flow === "traveling" && selectedLive && (
-        <TravelingOverlay stopId={selectedLive.id} reduceMotion={reduceMotion} />
-      )}
-
-      <ToastHost />
-    </>
+      </main>
+    </div>
   )
 }

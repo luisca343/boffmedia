@@ -1,12 +1,10 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useTranslations } from "next-intl"
 import type { StarBankAccount, StarBankTransaction, TaxiStop } from "@boffmedia/shared"
 import { rotomAuthedPOSTOrThrow, rotomGETOrThrow, wingullGETOrThrow } from "@/services/boffAPI"
 import { getMcUserData } from "@/services/mcef/mcefApi"
-import { isMinecraft } from "@/services/mcef/mcefHelper"
-import { POSITION_REFRESH_INTERVAL } from "../_utils/constants"
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import type { Position, TaxiConfig, TripResult } from "../_types"
 
 export const taxiKeys = {
@@ -16,6 +14,9 @@ export const taxiKeys = {
   balance: (uuid?: string) => ["taxi", "balance", uuid] as const,
   accounts: (uuid?: string) => ["taxi", "accounts", uuid] as const,
 }
+
+/** The player's in-world position only moves while they play, so poll gently. */
+const POSITION_POLL_MS = 5000
 
 /**
  * The fare model and the account fares are paid into.
@@ -33,8 +34,8 @@ export function useTaxiConfig() {
 }
 
 /**
- * The player's ledger — their StarBank accounts and the movements on them. The taxi's
- * whole travel history is derived from this (`_utils/trips.ts`).
+ * The player's ledger — their StarBank accounts and the movements on them. The recents
+ * shortcut is derived from this (`_utils/trips.ts`) until the trips endpoint exists.
  *
  * It is read **per account**, not through `GET /starbank/transactions/user/:uuid`. Two
  * defects in that endpoint make it unusable here, both verified against the live API:
@@ -95,30 +96,25 @@ export function useStops() {
 }
 
 /**
- * Where the player is standing, from the Minecraft client bridge. Only resolves inside
- * MCEF — in a plain browser the bridge returns 0,0 and the map simply centres on spawn.
+ * Where the player is standing, from the Minecraft client bridge. It exists only inside
+ * MCEF: in a plain browser the bridge answers 0,0, which would price every stop from the
+ * middle of the sea — so there is no query at all, and `position` is `null`.
  */
 export function usePlayerPosition() {
-  const t = useTranslations("taxi.errors")
+  const inGame = useIsMinecraft()
   const query = useQuery<Position>({
     queryKey: taxiKeys.position,
     queryFn: async () => {
       const res = await getMcUserData()
-      if (res.status !== 200 || !res.data) throw new Error(t("noPlayerPosition"))
+      if (res.status !== 200 || !res.data) throw new Error("no player position")
       return { x: Math.floor(res.data.x), z: Math.floor(res.data.z) }
     },
-    refetchInterval: POSITION_REFRESH_INTERVAL,
-    placeholderData: { x: 0, z: 0 },
+    enabled: inGame,
+    refetchInterval: POSITION_POLL_MS,
     retry: false,
   })
 
-  // Show staleness warning when outside the game and using placeholder data
-  const isStale = !isMinecraft() && (query.data || query.isLoading)
-
-  return {
-    ...query,
-    isStale,
-  }
+  return { inGame, position: inGame ? (query.data ?? null) : null, isError: query.isError }
 }
 
 export function useBalance(uuid?: string) {
@@ -127,6 +123,7 @@ export function useBalance(uuid?: string) {
     queryFn: async () => (await rotomGETOrThrow<{ balance: number }>(`/starbank/balance/${uuid}`)).balance,
     enabled: Boolean(uuid),
     staleTime: 15_000,
+    retry: false,
   })
 }
 
@@ -143,19 +140,13 @@ export function useBalance(uuid?: string) {
  * also what stops a crafted request from naming its own fare. What the page shows is an
  * estimate from the same formula.
  */
-export function useTeleport(uuid?: string) {
+export function useTakeTrip(uuid?: string) {
   const qc = useQueryClient()
-  const t = useTranslations("taxi.errors")
   return useMutation({
-    mutationFn: async ({ stop }: { stop: TaxiStop }) => {
-      if (!uuid) throw new Error(t("loginRequired"))
-
-      await rotomAuthedPOSTOrThrow<TripResult>("/taxi/trip", { stopId: stop.id })
-      return stop
-    },
+    mutationFn: ({ stopId }: { stopId: string }) => rotomAuthedPOSTOrThrow<TripResult>("/taxi/trip", { stopId }),
     onSuccess: () => {
-      // The fare moved money and the trip is now in the ledger: both the balance and
-      // the derived passport/history are stale.
+      // The fare moved money and the trip is now in the ledger: the balance, the recents
+      // and the position are all stale.
       void qc.invalidateQueries({ queryKey: taxiKeys.balance(uuid) })
       void qc.invalidateQueries({ queryKey: taxiKeys.accounts(uuid) })
       void qc.invalidateQueries({ queryKey: taxiKeys.position })

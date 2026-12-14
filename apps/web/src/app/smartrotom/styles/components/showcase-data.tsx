@@ -64,7 +64,6 @@ const PRIM_EXTRAS: Partial<Record<AppKey, SecMeta[]>> = {
     { id: "pk-marca", label: "Pokéball y marca" },
     { id: "pk-cabeceras", label: "Cabeceras" },
   ],
-  tx: [{ id: "tx-cifras", label: "Cifras" }],
   ft: [{ id: "ft-avatares", label: "Avatares y cifras" }],
   rk: [
     { id: "rk-identidad", label: "Identidad" },
@@ -238,35 +237,6 @@ export const CHAPTERS: Chapter[] = [
       { id: "mtw-reproductor", label: "Reproductor" },
       { id: "mtw-estados", label: "Estados" },
       { id: "mtw-reglas", label: "Reglas" },
-    ],
-  },
-
-  // ── Taxi · tx-* ────────────────────────────────────────────────────────────
-  {
-    name: "Bases",
-    dom: "Taxi",
-    app: "tx",
-    sections: [
-      { id: "tx-color", label: "Color" },
-      { id: "tx-tipografia", label: "Tipografía" },
-      { id: "tx-geometria", label: "Geometría" },
-    ],
-  },
-  {
-    name: "Primitivas",
-    dom: "Taxi",
-    app: "tx",
-    sections: primSections("tx"),
-  },
-  {
-    name: "Viaje",
-    dom: "Taxi",
-    app: "tx",
-    sections: [
-      { id: "tx-mapa", label: "Mapa" },
-      { id: "tx-destinos", label: "Destinos" },
-      { id: "tx-pago", label: "Pago y llegada" },
-      { id: "tx-diferido", label: "Diferido" },
     ],
   },
 
@@ -471,7 +441,6 @@ export const DOMAIN_ORDER = [
   "Pokédex",
   "MewTube",
   "MewTwitch",
-  "Taxi",
   "Arcade",
   "Misiones",
   "Furret Today",
@@ -533,7 +502,6 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     progreso: "Inicio muestra «Tu Pokédex» con el siguiente hito, los mismos de Progreso",
     vacio: "usa ScreenMessage y los esqueletos .dex-skel",
   },
-  tx: { paneles: "DestinationsPanel y SelectedCard son componentes propios de Taxi" },
   ar: { avisos: "las pantallas usan párrafos role=alert, sin componente propio" },
   ft: { progreso: "ReadingProgress dibuja su barra con un div propio" },
   pc: {},
@@ -615,7 +583,6 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   Pokédex: { ns: "pk-*", note: "Gaming · oscuro" },
   MewTube: { ns: "mtb-*", note: "Vídeo · rosa sobre berenjena, oscuro" },
   MewTwitch: { ns: "mtw-*", note: "Directos · pizarra fría, morado solo para selección" },
-  Taxi: { ns: "tx-*", note: "Movilidad · azul estructura, ámbar dinero" },
   Arcade: { ns: "ar-*", note: "Synthwave CRT · oscuro, cinco neones" },
   Misiones: { ns: "ms-*", note: "Taberna · pergamino y cera, oscuro" },
   "Furret Today": { ns: "ft-*", note: "Revista pop · papel de periódico, claro" },

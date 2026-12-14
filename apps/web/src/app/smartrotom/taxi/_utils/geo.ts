@@ -36,10 +36,19 @@ function pointInPolygon(x: number, z: number, points: { x: number; z: number }[]
   return inside
 }
 
-/** WorldGuard region names are slugs (`pueblo_kinoko`) — the UI wants a label. */
-function prettify(name: string): string {
-  const words = name.replace(/[_-]+/g, " ").trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
+const LOWER_WORDS = new Set(["de", "del", "la", "el", "los", "las"])
+
+/**
+ * A slug (`pueblo_kinoko`, `mercado-de-bidkea`) as a label: words capitalised, the little
+ * connectors (`de`, `del`, `la`, `el`…) lowercase after the first. Stops and regions
+ * share it, so a stop and the region it stands in read the same way.
+ */
+export function placeName(slug: string): string {
+  return slug
+    .split(/[_\-\s]+/)
+    .filter(Boolean)
+    .map((w, i) => (i > 0 && LOWER_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ")
 }
 
 /**
@@ -59,7 +68,7 @@ export function regionForPoint(x: number, z: number, regions: Region[]): string 
     if (!points || points.length < 3) continue
     if (!pointInPolygon(x, z, points)) continue
     const area = polygonArea(points)
-    if (!best || area < best.area) best = { name: prettify(region.name), area }
+    if (!best || area < best.area) best = { name: placeName(region.name), area }
   }
   return best?.name
 }

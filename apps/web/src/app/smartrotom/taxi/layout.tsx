@@ -5,15 +5,14 @@ import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme"
 import { AppQueryProvider as TaxiQueryProvider } from "@/components/smartrotom/behavior/QueryProvider"
 
 /**
- * The taxi's scope root. Every `tx-*` token resolves off `.tx-app`,
- * and `data-theme` swaps the palette — the mode comes from the one platform theme picker,
- * never from an in-app toggle.
+ * The taxi's scope root. Every `tx-*` token resolves off `.tx-app`, and `data-theme` swaps
+ * Noche for Día — the mode comes from the one platform theme picker, never from an in-app
+ * toggle. `.tx-app` is also the size container the whole layout answers to, so the browser
+ * and the game window lay out by the same rules. The page renders the one `.tx-in` inside.
  *
  * The height is pinned explicitly (viewport minus the 3rem Rotom nav) rather than chained
  * up through AppWrapper's flex tree with `h-full` — the same way Starbank, ChatApp and
- * Notas root themselves. It matters more here than anywhere: the map is `absolute inset-0`
- * inside this box, so if the height ever failed to resolve the map would have none and the
- * app would render blank.
+ * Notas root themselves. A size container with no definite height collapses to nothing.
  */
 export default function TaxiLayout({ children }: { children: ReactNode }) {
   const mode = useRotomMode()
@@ -21,7 +20,7 @@ export default function TaxiLayout({ children }: { children: ReactNode }) {
   return (
     <TaxiQueryProvider>
       <div
-        className="tx-app flex h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 flex-col overflow-hidden bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased"
+        className="tx-app h-[calc(100dvh_-_var(--sr-nav-h,3rem))] w-full min-w-0 bg-tx-bg font-tx text-tx-ink"
         data-theme={mode}
       >
         {children}

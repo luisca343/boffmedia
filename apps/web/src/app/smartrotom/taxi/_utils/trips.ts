@@ -1,8 +1,7 @@
 import type { StarBankTransaction } from "@boffmedia/shared"
 import type { Trip } from "../_types"
-import { blocksFromFare } from "./fare"
 
-/** The concept every taxi fare is written to the ledger with — see `useTeleport`. */
+/** The concept every taxi fare is written to the ledger with — see `useTakeTrip`. */
 export const TRIP_CONCEPT_PREFIX = "Taxi a "
 
 /**
@@ -10,9 +9,8 @@ export const TRIP_CONCEPT_PREFIX = "Taxi a "
  *
  * The taxi keeps no trip table: a trip IS the transfer that paid for it. Every fare is
  * written with the concept `Taxi a <stop>` and paid INTO the taxi's service account, so
- * those two facts together recover the whole travel history — destination, price, when,
- * and (via the pricing formula) how far. This is what makes the passport real rather
- * than seeded.
+ * those two facts together recover the whole travel history — destination, price and
+ * when. This is what makes the passport real rather than seeded.
  *
  * Direction is read off `to`, NOT off `isPayer`: the entity declares `isPayer`, but
  * `GET /starbank/transactions/user/:uuid` does not populate it (verified against the
@@ -40,31 +38,17 @@ export function tripsFromTransactions(
         stopId: tx.reason.slice(TRIP_CONCEPT_PREFIX.length),
         price: tx.amount,
         ts: Number.isFinite(ts) ? ts : 0,
-        blocks: blocksFromFare(tx.amount),
       }
     })
     .sort((a, b) => b.ts - a.ts)
 }
 
-export interface TravelStats {
-  trips: number
-  spent: number
-  blocks: number
-  /** Stop ids the player has ever paid to reach — the passport's stamps. */
-  visited: string[]
-  /** Most recent distinct destinations, newest first. */
-  recents: string[]
-}
-
-export function travelStats(trips: Trip[]): TravelStats {
-  const visited: string[] = []
-  for (const trip of trips) if (!visited.includes(trip.stopId)) visited.push(trip.stopId)
-  return {
-    trips: trips.length,
-    spent: trips.reduce((sum, t) => sum + t.price, 0),
-    blocks: trips.reduce((sum, t) => sum + t.blocks, 0),
-    visited,
-    // `trips` is newest-first, so first-seen order is already recency order.
-    recents: visited.slice(0, 6),
+/** The last `n` distinct destinations, newest first. `trips` is already newest-first. */
+export function recentStopIds(trips: Trip[], n: number): string[] {
+  const seen: string[] = []
+  for (const trip of trips) {
+    if (!seen.includes(trip.stopId)) seen.push(trip.stopId)
+    if (seen.length >= n) break
   }
+  return seen
 }

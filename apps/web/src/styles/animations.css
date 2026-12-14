@@ -208,3 +208,11 @@
 @keyframes mn-hitB { 0% { filter: brightness(1.9); transform: translate(-2px, 2px); } }
 @keyframes mn-fall { to { opacity: 0; transform: translateY(10px); } }
 @keyframes mn-turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* Taxi (SmartRotom) — «Mostrador». Used by the `tx-*` component classes in tailwind.config.ts. */
+@keyframes tx-skel { to { background-position: -200% 0; } }
+@keyframes tx-dash { to { stroke-dashoffset: -20; } }
+@keyframes tx-ping { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes tx-prog { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes tx-blink { 50% { opacity: .55; } }
+@keyframes tx-arm { to { width: 0; } }

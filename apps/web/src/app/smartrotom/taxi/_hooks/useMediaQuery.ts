@@ -17,28 +17,4 @@ export function useMediaQuery(query: string): boolean {
   return matches
 }
 
-/** Wide enough for the map and the panel to sit side by side. */
-export const useWide = () => useMediaQuery("(min-width: 980px)")
-
-/**
- * Viewport height, or 0 before mount.
- *
- * Reading `window.innerHeight` during render would hydrate differently than it
- * server-rendered (the server has no window, the client has a real height), and the
- * mismatch lands on a `style` attribute — React would patch it and warn. Zero until
- * mounted means the first client render matches the server's exactly.
- */
-export function useViewportHeight(): number {
-  const [height, setHeight] = useState(0)
-
-  useEffect(() => {
-    const sync = () => setHeight(window.innerHeight)
-    sync()
-    window.addEventListener("resize", sync)
-    return () => window.removeEventListener("resize", sync)
-  }, [])
-
-  return height
-}
-
 export { useReducedMotion } from "../../_hooks/useReducedMotion"

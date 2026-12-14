@@ -1,145 +1,198 @@
 {
   "taxi": {
-    "playerFallback": "Trainer",
-    "loadStopsError": "Could not load taxi stops",
-    "topBar": {
-      "appName": "SmartRotom",
-      "taxiName": "Taxi de Teras",
-      "openWallet": "Open wallet",
-      "walletWithBalance": "Open wallet, balance {balance}",
-      "passport": "Your passport"
+    "header": {
+      "title": "Taxi",
+      "balance": "Balance",
+      "balanceAria": "Balance {amount}. Open Starbank",
+      "balanceNoneAria": "Balance unavailable. Open Starbank"
     },
-    "sheet": {
-      "collapse": "Collapse panel",
-      "expand": "Expand panel"
+    "lamp": {
+      "aria": "Taxi status: {state}, {detail}",
+      "free": {
+        "label": "FREE",
+        "sub": "In Teras"
+      },
+      "busy": {
+        "label": "BUSY",
+        "sub": "On the way"
+      },
+      "out": {
+        "label": "OUT OF SERVICE",
+        "sub": "You are not in Teras"
+      }
     },
-    "navTabs": {
-      "label": "Taxi sections",
-      "go": "Travel",
-      "pass": "Passport"
+    "rail": {
+      "aria": "Stops",
+      "searchLabel": "Search stops",
+      "searchPlaceholder": "Search a stop or area",
+      "clearSearch": "Clear search",
+      "filterLabel": "Filter stops",
+      "filters": {
+        "all": "All",
+        "reach": "Within reach"
+      },
+      "loading": "Loading stops",
+      "error": {
+        "title": "Could not load the stops",
+        "body": "The Teras server is not responding. Your balance has not been touched.",
+        "retry": "Try again"
+      },
+      "empty": {
+        "title": "There are no taxi stops yet",
+        "body": "The administration places them in the game. Once the first one exists, it will show up here and on the map."
+      },
+      "shortcuts": "Shortcuts",
+      "here": "here",
+      "shortcutTitle": "{name}, {price} · {kind, select, saved {saved shortcut} other {recent trip}}",
+      "sortLabel": "Sort stops",
+      "sort": {
+        "near": "Nearest",
+        "far": "Farthest",
+        "az": "A–Z"
+      },
+      "noMatch": {
+        "title": "No stop matches",
+        "query": "There are no stops or areas matching “{query}”.",
+        "filter": "No stop fits this filter.",
+        "showAll": "Show all"
+      }
     },
-    "destinations": {
-      "searchPlaceholder": "Search destination…",
-      "all": "All",
-      "favorites": "Favorites",
-      "recents": "Recent",
-      "destino": "{count, plural, =0 {No destinations} one {# destination} other {# destinations}}",
-      "nearest": "Nearest",
-      "farthest": "Farthest",
-      "emptyMessage": "No destination matches your search.",
-      "viewAll": "View all",
-      "loadingError": "Could not load taxi stops"
+    "list": {
+      "count": "{n, plural, one {# stop} other {# stops}}",
+      "here": "You are here",
+      "meta": "{dist} b {compass}",
+      "short": "{missing} short",
+      "star": "Save {name} as a shortcut",
+      "unstar": "Remove {name} from shortcuts"
     },
-    "selectedCard": {
-      "destination": "Destination {name}",
-      "removeFavorite": "Remove from favorites",
-      "addFavorite": "Add to favorites",
-      "close": "Close",
-      "coords": "Coords",
-      "distance": "Distance",
-      "fare": "Fare",
-      "balanceAfter": "Balance after trip",
-      "centerMap": "Center on map",
-      "travel": "Travel · {price}",
-      "topUp": "Top up balance"
+    "map": {
+      "label": "Map of Teras",
+      "note": "The stops on the map are the same ones as in the list.",
+      "loading": "Loading stops and areas…",
+      "error": "No map data",
+      "empty": "There are no stops in Teras yet",
+      "layers": {
+        "rings": "Fare rings",
+        "reach": "Your balance’s reach"
+      },
+      "reachFull": "Your balance reaches this far",
+      "reachShort": "Your reach",
+      "pinHere": "{name}, you are here",
+      "pinPrice": "{name}, {price}",
+      "you": "YOU",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "recenter": "Centre on you",
+      "fitAll": "Show all stops",
+      "layersLabel": "Map layers",
+      "scale": "{blocks} blocks",
+      "north": "N"
     },
-    "confirmModal": {
-      "title": "Confirm trip",
-      "origin": "Origin",
-      "yourPosition": "Your position",
-      "destination": "Destination",
-      "baseFare": "Base fare",
-      "distanceFare": "Distance · {blocks} b × {rate} ¥",
-      "total": "Total",
-      "currentBalance": "Current balance",
-      "afterTrip": "After trip",
-      "cancel": "Cancel",
-      "charging": "Charging…",
-      "confirm": "Confirm trip"
-    },
-    "insufficientModal": {
-      "title": "Insufficient balance",
-      "missing": "You are missing {amount} to travel to {destination}.",
+    "ticket": {
+      "aria": "Ticket",
+      "kicker": "Ticket",
+      "kickerTicketTo": "Ticket to",
+      "kickerRejected": "Trip not made",
+      "kickerReceipt": "Receipt",
+      "kickerTravelling": "On the way",
+      "titleArrived": "You have arrived at {stop}",
+      "titleTravelling": "Heading to {stop}",
+      "subTravelling": "Do not close Taxi",
+      "travellingBody": "The meter stops when you arrive. If the trip fails, nothing is charged.",
+      "emptyTitle": "Pick a stop",
+      "emptyBody": "Tap a stop in the list or on the map. You will see the exact price before paying, and you are only charged if you arrive.",
+      "outsideTitle": "You are not in Teras",
+      "outsideBody": "You can browse the stops in the list and on the map. To see fares and travel, join the server.",
+      "locatingTitle": "Finding you on the map",
+      "locatingBody": "Taxi is waiting for your position in Teras. Fares appear as soon as it arrives.",
+      "hereBody": "You are at this stop. Pick another one to travel.",
+      "sub": "{dist} b {compass}",
+      "subRegion": "{region} · {dist} b {compass}",
+      "moreFare": "Breakdown",
+      "moreReceipt": "Receipt",
+      "moreDetail": "Details",
+      "sealPaid": "Paid",
+      "star": "Save as shortcut",
+      "unstar": "Remove from shortcuts",
+      "close": "Clear this stop",
       "yourBalance": "Your balance",
-      "fare": "Fare",
-      "close": "Close",
-      "viewWallet": "View wallet"
+      "saldoShort": "not enough",
+      "routeYou": "Your position",
+      "blocks": "{n} b",
+      "lines": {
+        "flag": "Flag fall",
+        "perBlock": "Each block of distance",
+        "distanceFare": "Distance · {dist} b × {price}",
+        "charged": "Fare charged",
+        "distance": "Distance",
+        "operation": "Transaction no.",
+        "newBalance": "New balance"
+      },
+      "meter": {
+        "total": "Total",
+        "fare": "Fare",
+        "charged": "Charged"
+      },
+      "pay": {
+        "go": "Travel · {total}",
+        "confirm": "Confirm · {total}",
+        "here": "You are already here",
+        "insufficient": "Not enough balance",
+        "outside": "Join Teras to travel",
+        "locating": "Waiting for your position"
+      },
+      "hintGo": "You are only charged if you arrive.",
+      "hintArmedKeyboard": "Press again to pay. Leave the button to cancel.",
+      "hintArmedPointer": "Press again to pay. It cancels itself in 4 s.",
+      "hintOutside": "Fares and travel only work inside Teras.",
+      "hintLocating": "Waiting for the game to locate you.",
+      "avisoShort": "You are {missing} short",
+      "avisoShortBody": "Top up in Starbank or pick a stop within your reach.",
+      "openStarbank": "Open Starbank",
+      "avisoNothingCharged": "You have not been charged",
+      "avisoBalanceKept": "Your balance is still {balance}.",
+      "acts": {
+        "newTrip": "New trip",
+        "retry": "Try again",
+        "otherStop": "Another stop"
+      }
     },
-    "travelingOverlay": {
-      "teleporting": "Teleporting…",
-      "preparing": "Preparing your arrival at {destination}"
-    },
-    "walletModal": {
-      "title": "Wallet",
-      "starbankTitle": "StarBank Wallet",
-      "availableBalance": "Available balance",
-      "syncedWith": "Synced with your server account · {player}",
-      "recentMovements": "Recent movements",
-      "emptyMovements": "No movements in your account yet.",
-      "movement": "Movement"
-    },
-    "passportPanel": {
-      "visitedDestinations": "Destinations visited",
-      "totalTrips": "Total trips",
-      "blocksTravelled": "Blocks travelled",
-      "taxiSpent": "¥ in taxis",
-      "passportStamps": "Passport stamps",
-      "travelHistory": "Travel history",
-      "emptyHistory": "You haven't traveled by taxi yet."
-    },
-    "stopRow": {
-      "removeFromFavorites": "Remove {name} from favorites",
-      "addToFavorites": "Add {name} to favorites"
-    },
-    "eventsPanel": {
-      "title": "Events",
-      "empty": "No active events",
-      "activeCount": "{count, plural, one {# active} other {# active}}",
-      "liveEvents": "Live events",
-      "endingSoon": "Ending soon",
-      "hot": "Popular",
-      "go": "Go",
-      "featuredNow": "Featured now",
-      "endsIn": "Ends in {time}",
-      "travelTo": "Travel to {name}"
-    },
-    "presence": {
-      "online": "{count, plural, =0 {No one} one {# player} other {# players}} at this stop",
-      "onlineCount": "{count} online",
-      "happyHourTitle": "Happy hour · −{percent}% on every trip",
-      "happyHourSub": "Discount applied automatically at checkout"
-    },
-    "rewards": {
-      "title": "Rewards",
-      "empty": "No rewards available",
-      "groupTrip": "Group trip",
-      "passengers": "· {count, plural, one {# passenger} other {# passengers}}",
-      "groupExtra": "+{amount} for your party",
-      "bringParty": "Bring your party ({count} online)",
-      "online": "online",
-      "offline": "offline",
-      "member": "{tier} member",
-      "frequentProgram": "Frequent Rider Programme",
-      "perTrip": "on every trip",
-      "tripsToNext": "{count, plural, one {# trip to {tier}} other {# trips to {tier}}}",
-      "maxLevel": "Max level reached",
-      "streakDays": "{count, plural, one {# day} other {# days}}",
-      "activeStreak": "Active streak",
-      "freeTrip": "Free trip",
-      "achieved": "Achieved",
-      "bonus": "+{count} bonus",
-      "noBonus": "no bonus"
-    },
-    "countdown": {
-      "endingNow": "ending now",
-      "minutes": "{minutes} min",
-      "hours": "{hours} h",
-      "hoursMinutes": "{hours} h {minutes} m"
+    "announce": {
+      "travelling": "Heading to {stop}. Do not close Taxi.",
+      "arrived": "You have arrived at {stop}. Charged {charged}.",
+      "arrivedWithBalance": "You have arrived at {stop}. Charged {charged}. Balance: {balance}.",
+      "rejected": "Trip not made. {title}. You have not been charged.",
+      "armed": "Confirm · {total}. {hint}"
     },
     "errors": {
-      "noPlayerPosition": "No player position",
-      "loginRequired": "You need to sign in to travel",
-      "tripFailed": "The trip could not be completed"
+      "playerOffline": {
+        "title": "Teras cannot find you",
+        "body": "Your character is not on the server right now. Join the game and try again."
+      },
+      "stopNotFound": {
+        "title": "That stop no longer exists",
+        "body": "The administration has removed it. Pick another stop."
+      },
+      "unsafeArrival": {
+        "title": "There is no safe place to get out",
+        "body": "The stop is blocked right now and the taxi cannot drop you there. You are still where you were."
+      },
+      "inDungeonRun": {
+        "title": "You are in a dungeon",
+        "body": "Finish or leave the dungeon and the taxi can pick you up."
+      },
+      "serverBusy": {
+        "title": "The server did not confirm the trip",
+        "body": "Teras took too long to answer. You are still where you were; try again in a few seconds."
+      },
+      "insufficientFunds": {
+        "title": "Not enough balance",
+        "body": "Your balance does not cover this stop. Top up in Starbank or pick a closer one."
+      },
+      "generic": {
+        "title": "The trip could not be completed",
+        "body": "Something failed and the taxi has not moved you. You are still where you were; try again in a few seconds."
+      }
     },
     "compass": {
       "n": "N",
@@ -151,36 +204,11 @@
       "o": "W",
       "no": "NW"
     },
-    "map": {
-      "north": "N",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "recenter": "Centre on you",
-      "scale": "{blocks} blocks",
-      "you": "YOU",
-      "destination": "Destination {name}",
-      "goTo": "Go to {name}"
-    },
-    "searchBar": {
-      "placeholderPh": "Search a destination or zone…",
-      "search": "Search destination",
-      "clear": "Clear search",
-      "sortFarthest": "Sort by farthest",
-      "sortNearest": "Sort by nearest",
-      "nearestFirst": "Nearest first",
-      "farthestFirst": "Farthest first"
-    },
-    "modal": {
-      "close": "Close",
-      "loading": "Loading"
-    },
-    "eventTypes": {
-      "gym": "Gym",
-      "market": "Market",
-      "raid": "Raid",
-      "social": "Social",
-      "boss": "Boss"
-    },
-    "arrived": "You have arrived at <b>{name}</b>!"
+    "countdown": {
+      "endingNow": "ending now",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} m"
+    }
   }
 }

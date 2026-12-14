@@ -1,0 +1,349 @@
+import type { EnrichedStop, Position, TaxiConfig } from "../_types"
+import { fareLines } from "./fare"
+
+/**
+ * Everything the ticket can say, as DATA. `ticketModel` decides which state the ticket is in
+ * and what each part of it reads; it returns i18n keys and ICU values, never copy, so the
+ * one place that knows every state is testable without React or a translation catalogue.
+ * `Ticket.tsx` only renders it.
+ *
+ * Keys are paths under the `taxi` namespace. A value may itself be a message (a compass
+ * point, say) — the renderer resolves those first.
+ */
+export interface Msg {
+  key: string
+  values?: Record<string, string | number | Msg>
+}
+/** A string is verbatim (a stop name, a number); a Msg is translated. */
+export type Text = string | Msg
+
+export type TicketState =
+  | "empty"
+  | "payable"
+  | "armed"
+  | "here"
+  | "insufficient"
+  | "outside"
+  | "locating"
+  | "travelling"
+  | "receipt"
+  | "rejected"
+
+export interface Receipt {
+  stopId: string
+  charged: number
+  distance: number
+  transactionId: number
+  at: number
+  /** The balance read back after the trip, or null when there is no account to read. */
+  balanceAfter: number | null
+}
+
+export interface TicketCtx {
+  stop: EnrichedStop | null
+  cfg: TaxiConfig | null
+  balance: number | null
+  /** Running inside the Minecraft browser (MCEF). */
+  inGame: boolean
+  /** Where the viewer stands. Null: not read — nothing is priced. */
+  origin: Position | null
+  phase: "idle" | "travelling" | "receipt" | "rejected"
+  armed: boolean
+  armViaKeyboard: boolean
+  receipt: Receipt | null
+  /** The ApiErrorCode of the refusal, when there is one. */
+  rejectionCode: string | null
+  /** Number to text with the locale's thousands separator. */
+  fmt: (n: number) => string
+  /** Instant to «8 dic · 20:15». */
+  formatAt: (ts: number) => string
+}
+
+export interface TicketLine {
+  label: Text
+  value: Text
+  tone?: "strong" | "neg"
+}
+
+export interface TicketModel {
+  state: TicketState
+  /** Exactly one is true. */
+  flags: Record<TicketState, boolean>
+  /** `pay`: the pay ticket (stop chosen, stays on narrow layouts). `vacio`: nothing chosen yet (hidden on narrow layouts). */
+  variant: "pay" | "vacio" | null
+  code: string | null
+  kicker: Msg
+  title: Text
+  sub: Text | null
+  /** Label of the «Desglose» toggle shown on the 720–1199 px strip. */
+  more: Msg | null
+  /** The stop whose star is shown (favourite toggle). */
+  starFor: string | null
+  showClose: boolean
+  seal: Msg | null
+  paragraph: Msg | null
+  progress: boolean
+  route: { from: { title: Text; sub: string } | null; to: { title: Text; sub: string } } | null
+  lines: TicketLine[]
+  saldo: { before: string; after: Text } | null
+  aviso: { tone: "bad" | "ok" | null; title: Msg; body: Msg | null; link: { label: Msg; href: string } | null } | null
+  meter: { tone: "idle" | "run" | null; label: Msg; total: string }
+  pay: { label: Msg; disabled: boolean; armed: boolean; viaKeyboard: boolean; hint: Msg | null } | null
+  acts: { id: "new" | "retry" | "other"; label: Msg; primary: boolean }[]
+  /** What a screen reader hears when the trip changes state. */
+  announce: Msg | null
+}
+
+export const STARBANK_HREF = "/smartrotom/starbank"
+
+const m = (key: string, values?: Msg["values"]): Msg => ({ key, values })
+
+export type RejectionReason =
+  | "playerOffline"
+  | "stopNotFound"
+  | "unsafeArrival"
+  | "inDungeonRun"
+  | "serverBusy"
+  | "insufficientFunds"
+  | "generic"
+
+const REASONS: Record<string, RejectionReason> = {
+  TAXI_PLAYER_OFFLINE: "playerOffline",
+  TAXI_STOP_NOT_FOUND: "stopNotFound",
+  TAXI_UNSAFE_ARRIVAL: "unsafeArrival",
+  TAXI_IN_DUNGEON_RUN: "inDungeonRun",
+  TAXI_SERVER_BUSY: "serverBusy",
+  TAXI_INSUFFICIENT_FUNDS: "insufficientFunds",
+}
+
+export function rejectionReason(code: string | null): RejectionReason {
+  return (code && REASONS[code]) || "generic"
+}
+
+const ALL_FALSE: Record<TicketState, boolean> = {
+  empty: false,
+  payable: false,
+  armed: false,
+  here: false,
+  insufficient: false,
+  outside: false,
+  locating: false,
+  travelling: false,
+  receipt: false,
+  rejected: false,
+}
+
+function blank(state: TicketState, ctx: TicketCtx): TicketModel {
+  return {
+    state,
+    flags: { ...ALL_FALSE, [state]: true },
+    variant: null,
+    code: ctx.stop?.code ?? null,
+    kicker: m("ticket.kicker"),
+    title: "",
+    sub: null,
+    more: null,
+    starFor: null,
+    showClose: false,
+    seal: null,
+    paragraph: null,
+    progress: false,
+    route: null,
+    lines: [],
+    saldo: null,
+    aviso: null,
+    meter: { tone: "idle", label: m("ticket.meter.total"), total: `${ctx.fmt(0)} ¥` },
+    pay: null,
+    acts: [],
+    announce: null,
+  }
+}
+
+const coords = (fmt: (n: number) => string, p: { x: number; z: number }) => `${fmt(p.x)}, ${fmt(p.z)}`
+const yen = (fmt: (n: number) => string, n: number) => `${fmt(n)} ¥`
+
+export function ticketModel(ctx: TicketCtx): TicketModel {
+  const { stop, cfg, origin, fmt } = ctx
+
+  // ── a refusal or a trip already settled: the ticket tells the story, whatever the estimate says ──
+  if (stop && ctx.phase === "rejected") {
+    const reason = rejectionReason(ctx.rejectionCode)
+    const t = blank("rejected", ctx)
+    t.variant = "pay"
+    t.kicker = m("ticket.kickerRejected")
+    t.title = m(`errors.${reason}.title`)
+    t.sub = stop.name
+    t.paragraph = m(`errors.${reason}.body`)
+    t.aviso = {
+      tone: "ok",
+      title: m("ticket.avisoNothingCharged"),
+      body: ctx.balance != null ? m("ticket.avisoBalanceKept", { balance: yen(fmt, ctx.balance) }) : null,
+      link: null,
+    }
+    t.more = m("ticket.moreDetail")
+    t.meter = { tone: "idle", label: m("ticket.meter.charged"), total: yen(fmt, 0) }
+    t.acts = [
+      { id: "retry", label: m("ticket.acts.retry"), primary: true },
+      { id: "other", label: m("ticket.acts.otherStop"), primary: false },
+    ]
+    t.announce = m("announce.rejected", { title: m(`errors.${reason}.title`) })
+    return t
+  }
+
+  if (stop && ctx.phase === "receipt" && ctx.receipt) {
+    const r = ctx.receipt
+    const t = blank("receipt", ctx)
+    t.variant = "pay"
+    t.kicker = m("ticket.kickerReceipt")
+    t.title = m("ticket.titleArrived", { stop: stop.name })
+    t.sub = ctx.formatAt(r.at)
+    t.more = m("ticket.moreReceipt")
+    t.seal = m("ticket.sealPaid")
+    t.lines = [
+      { label: m("ticket.lines.charged"), value: yen(fmt, r.charged), tone: "strong" },
+      { label: m("ticket.lines.distance"), value: m("ticket.blocks", { n: fmt(r.distance) }) },
+      { label: m("ticket.lines.operation"), value: String(r.transactionId) },
+    ]
+    if (r.balanceAfter != null) t.lines.push({ label: m("ticket.lines.newBalance"), value: yen(fmt, r.balanceAfter), tone: "strong" })
+    t.meter = { tone: "idle", label: m("ticket.meter.charged"), total: yen(fmt, r.charged) }
+    t.acts = [{ id: "new", label: m("ticket.acts.newTrip"), primary: true }]
+    t.announce =
+      r.balanceAfter != null
+        ? m("announce.arrivedWithBalance", { stop: stop.name, charged: yen(fmt, r.charged), balance: yen(fmt, r.balanceAfter) })
+        : m("announce.arrived", { stop: stop.name, charged: yen(fmt, r.charged) })
+    return t
+  }
+
+  // ── nothing chosen ─────────────────────────────────────────────────────────
+  if (!stop) {
+    if (!origin) {
+      const t = blank(ctx.inGame ? "locating" : "outside", ctx)
+      t.kicker = m("ticket.kicker")
+      t.title = m(ctx.inGame ? "ticket.locatingTitle" : "ticket.outsideTitle")
+      t.paragraph = m(ctx.inGame ? "ticket.locatingBody" : "ticket.outsideBody")
+      t.meter = { tone: "idle", label: m("ticket.meter.total"), total: "— ¥" }
+      return t
+    }
+    const t = blank("empty", ctx)
+    t.variant = "vacio"
+    t.title = m("ticket.emptyTitle")
+    t.paragraph = m("ticket.emptyBody")
+    if (cfg) {
+      t.lines = [
+        { label: m("ticket.lines.flag"), value: yen(fmt, cfg.minimumFare) },
+        { label: m("ticket.lines.perBlock"), value: yen(fmt, cfg.pricePerBlock) },
+      ]
+    }
+    return t
+  }
+
+  // ── a stop is chosen ──────────────────────────────────────────────────────
+  const withStop = (t: TicketModel) => {
+    t.variant = "pay"
+    t.code = stop.code
+    t.starFor = stop.id
+    t.showClose = true
+    t.title = stop.name
+    return t
+  }
+
+  if (ctx.phase === "travelling") {
+    const t = withStop(blank("travelling", ctx))
+    t.starFor = null
+    t.showClose = false
+    t.kicker = m("ticket.kickerTravelling")
+    t.title = m("ticket.titleTravelling", { stop: stop.name })
+    t.sub = m("ticket.subTravelling")
+    t.paragraph = m("ticket.travellingBody")
+    t.progress = true
+    if (origin) t.route = routeOf(ctx, stop, origin)
+    t.meter = { tone: "run", label: m("ticket.meter.fare"), total: stop.price != null ? yen(fmt, stop.price) : "— ¥" }
+    t.announce = m("announce.travelling", { stop: stop.name })
+    return t
+  }
+
+  // No origin: the stop is shown, nothing is priced.
+  if (!origin || !cfg || stop.dist == null || stop.price == null) {
+    const t = withStop(blank(ctx.inGame ? "locating" : "outside", ctx))
+    t.kicker = m("ticket.kickerTicketTo")
+    t.sub = stop.region ?? null
+    t.pay = {
+      label: m(ctx.inGame ? "ticket.pay.locating" : "ticket.pay.outside"),
+      disabled: true,
+      armed: false,
+      viaKeyboard: false,
+      hint: m(ctx.inGame ? "ticket.hintLocating" : "ticket.hintOutside"),
+    }
+    t.meter = { tone: "idle", label: m("ticket.meter.total"), total: "— ¥" }
+    return t
+  }
+
+  const f = fareLines(stop.dist, cfg)
+  const t = withStop(blank("payable", ctx))
+  t.kicker = m("ticket.kickerTicketTo")
+  t.sub = stop.region
+    ? m("ticket.subRegion", { region: stop.region, dist: fmt(stop.dist), compass: m(`compass.${stop.compass}`) })
+    : m("ticket.sub", { dist: fmt(stop.dist), compass: m(`compass.${stop.compass}`) })
+  t.more = m("ticket.moreFare")
+  t.route = routeOf(ctx, stop, origin)
+  t.meter = { tone: null, label: m("ticket.meter.total"), total: yen(fmt, f.total) }
+
+  if (stop.here) {
+    t.state = "here"
+    t.flags = { ...ALL_FALSE, here: true }
+    t.paragraph = m("ticket.hereBody")
+    t.route = null
+    t.meter = { tone: "idle", label: m("ticket.meter.total"), total: yen(fmt, 0) }
+    t.pay = { label: m("ticket.pay.here"), disabled: true, armed: false, viaKeyboard: false, hint: null }
+    return t
+  }
+
+  t.lines = [
+    { label: m("ticket.lines.flag"), value: yen(fmt, f.base) },
+    { label: m("ticket.lines.distanceFare", { dist: fmt(f.dist), price: yen(fmt, cfg.pricePerBlock) }), value: yen(fmt, f.distanceFare) },
+  ]
+  const short = ctx.balance != null && f.total > ctx.balance
+  if (ctx.balance != null) {
+    t.saldo = { before: yen(fmt, ctx.balance), after: short ? m("ticket.saldoShort") : yen(fmt, ctx.balance - f.total) }
+  }
+
+  if (short && ctx.balance != null) {
+    t.state = "insufficient"
+    t.flags = { ...ALL_FALSE, insufficient: true }
+    t.pay = { label: m("ticket.pay.insufficient"), disabled: true, armed: false, viaKeyboard: false, hint: null }
+    t.aviso = {
+      tone: "bad",
+      title: m("ticket.avisoShort", { missing: yen(fmt, f.total - ctx.balance) }),
+      body: m("ticket.avisoShortBody"),
+      link: { label: m("ticket.openStarbank"), href: STARBANK_HREF },
+    }
+    return t
+  }
+
+  if (ctx.armed) {
+    t.state = "armed"
+    t.flags = { ...ALL_FALSE, armed: true }
+    t.pay = {
+      label: m("ticket.pay.confirm", { total: yen(fmt, f.total) }),
+      disabled: false,
+      armed: true,
+      viaKeyboard: ctx.armViaKeyboard,
+      hint: m(ctx.armViaKeyboard ? "ticket.hintArmedKeyboard" : "ticket.hintArmedPointer"),
+    }
+    t.announce = m("announce.armed", {
+      total: yen(fmt, f.total),
+      hint: m(ctx.armViaKeyboard ? "ticket.hintArmedKeyboard" : "ticket.hintArmedPointer"),
+    })
+    return t
+  }
+
+  t.pay = { label: m("ticket.pay.go", { total: yen(fmt, f.total) }), disabled: false, armed: false, viaKeyboard: false, hint: m("ticket.hintGo") }
+  return t
+}
+
+function routeOf(ctx: TicketCtx, stop: EnrichedStop, origin: Position): NonNullable<TicketModel["route"]> {
+  return {
+    from: { title: m("ticket.routeYou"), sub: coords(ctx.fmt, origin) },
+    to: { title: stop.name, sub: coords(ctx.fmt, stop) + (stop.region ? ` · ${stop.region}` : "") },
+  }
+}

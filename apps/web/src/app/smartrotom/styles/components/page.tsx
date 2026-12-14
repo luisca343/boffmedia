@@ -23,9 +23,6 @@ import { PkBasesChapter } from "./_chapters/PkBasesChapter"
 import { PkPrimitivasChapter } from "./_chapters/PkPrimitivasChapter"
 import { TubeKitChapter } from "./_chapters/TubeKitChapter"
 import { TwitchKitChapter } from "./_chapters/TwitchKitChapter"
-import { TxBasesChapter } from "./_chapters/TxBasesChapter"
-import { TxPrimitivasChapter } from "./_chapters/TxPrimitivasChapter"
-import { TxViajeChapter } from "./_chapters/TxViajeChapter"
 import { MsBasesChapter } from "./_chapters/MsBasesChapter"
 import { MsPrimitivasChapter } from "./_chapters/MsPrimitivasChapter"
 import { MsTableroChapter } from "./_chapters/MsTableroChapter"
@@ -64,9 +61,6 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Pokédex/Primitivas": PkPrimitivasChapter,
   "MewTube/Kit": TubeKitChapter,
   "MewTwitch/Kit": TwitchKitChapter,
-  "Taxi/Bases": TxBasesChapter,
-  "Taxi/Primitivas": TxPrimitivasChapter,
-  "Taxi/Viaje": TxViajeChapter,
   "Misiones/Bases": MsBasesChapter,
   "Misiones/Primitivas": MsPrimitivasChapter,
   "Misiones/Tablón": MsTableroChapter,

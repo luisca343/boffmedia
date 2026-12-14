@@ -32,7 +32,7 @@ export const sideLink = cn(
 // app's layout — the same classes, so a primitive looks here exactly as it does in
 // the app. `sr` is deliberately a no-op: the chrome has no scope root, it's global.
 export type AppKey =
-  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "tx" | "ms" | "ar" | "ft" | "pc" | "rk" | "wp" | "ps"
+  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "ms" | "ar" | "ft" | "pc" | "rk" | "wp" | "ps"
 
 // The scope CLASS is what makes an app's tokens resolve: `ca`/`nt` are CSS-var
 // backed and their vars are declared on `.ca-app`/`.nt-app` base layers, so
@@ -46,7 +46,6 @@ const SCOPE_VARS: Record<AppKey, string> = {
   pk: "pk-app",
   mtb: "mtb-app",
   mtw: "mtw-app",
-  tx: "tx-app",
   ms: "ms-app",
   ar: "ar-app",
   ft: "ft-app",
@@ -70,7 +69,6 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   // MewTube and MewTwitch each own a kit and a root; both roots already paint canvas and ink.
   mtb: "bg-mtb-bg font-mtb text-mtb-ink antialiased",
   mtw: "bg-mtw-bg font-mtw text-mtw-ink antialiased",
-  tx: "bg-tx-bg bg-[image:var(--tx-app-bg)] font-tx text-tx-txt antialiased",
   // Misiones' canvas is the tavern board itself — cork, wood and lamplight.
   ms: "ms-cork font-ms text-ms-ink-1 antialiased",
   // The Arcade's canvas is the synthwave void: two neon blooms over a violet gradient.
@@ -103,7 +101,7 @@ export function Scope({
 }: {
   app: AppKey
   /**
-   * ca / nt / tx — the real light/dark token swap. Rooker takes the same attribute but
+   * ca / nt — the real light/dark token swap. Rooker takes the same attribute but
    * has THREE canvases (`light` | `dim` | `lightsout`), because the reader picks which
    * dark; omit it there to get Tenue, its default.
    */
