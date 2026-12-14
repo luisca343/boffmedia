@@ -1,43 +1,255 @@
 {
   "mina": {
     "reclamar": {
-      "notInMinecraft": "You are not in Minecraft",
-      "giveBoxError": "Error giving the box",
-      "claimSuccess": "Rewards claimed successfully",
-      "claimError": "Error claiming rewards",
-      "noRewards": "No rewards to claim",
-      "claiming": "CLAIMING…",
-      "claimAll": "CLAIM ALL ({count} BOXES)"
+      "summary": {
+        "pending": "{count, plural, one {# item to claim} other {# items to claim}}",
+        "done": "All claimed",
+        "empty": "Nothing to claim",
+        "loading": "Your haul"
+      },
+      "line": "{items, plural, one {# item} other {# items}} · {boxes, plural, one {# box} other {# boxes}}",
+      "sub": {
+        "inGame": "Arrives as a box in your Minecraft inventory.",
+        "outside": "Claiming only works inside Minecraft. Open Mina from your SmartRotom in the game."
+      },
+      "button": {
+        "claim": "Claim all",
+        "claiming": "Delivering…",
+        "retry": "Retry delivery"
+      },
+      "error": {
+        "title": "Couldn't deliver the box",
+        "text": "Your items are still here. Try again."
+      },
+      "done": {
+        "title": "Box delivered",
+        "text": "You'll find it in your Minecraft inventory. If it's full, it drops at your feet.",
+        "cta": "Play another round"
+      },
+      "empty": {
+        "title": "Nothing to claim",
+        "text": "Whatever you dig up in the mine waits for you here until you claim it.",
+        "cta": "Play a round"
+      }
     },
     "menu": {
       "title": "Mina 2.0",
-      "play": "Play",
-      "history": "History",
-      "ranking": "Ranking",
-      "drops": "Drops",
-      "claim": "Claim",
-      "exit": "Exit"
+      "navLabel": "Mina menu",
+      "words": {
+        "play": "Play",
+        "history": "History",
+        "ranking": "Ranking",
+        "drops": "Drops",
+        "claim": "Claim",
+        "exit": "Exit"
+      },
+      "hint": {
+        "play": "Costs 1 energy",
+        "loading": "Loading…",
+        "signedOut": "Sign in to play",
+        "unlinked": "Minecraft not linked",
+        "offline": "Offline",
+        "failed": "Unavailable",
+        "noEnergy": "No energy · back in {time}"
+      },
+      "pending": "{count} to claim"
     },
     "energy": {
-      "nextRecharge": "Next recharge in: {time}"
+      "label": "Energy {energy}/{max}",
+      "next": "Next in {time}",
+      "full": "Full",
+      "aria": "Energy {energy} of {max}",
+      "loadingAria": "Loading your energy",
+      "note": {
+        "signedOut": {
+          "title": "Not signed in",
+          "text": "Sign in from the SmartRotom to dig."
+        },
+        "unlinked": {
+          "title": "No linked player",
+          "text": "This account has no Minecraft player."
+        },
+        "offline": {
+          "title": "Offline",
+          "text": "We can't reach the Mina server."
+        },
+        "failed": {
+          "title": "Couldn't read your energy",
+          "text": "The server didn't answer."
+        }
+      },
+      "retry": "Retry"
     },
     "drops": {
-      "title": "DROPS"
-    },
-    "history": {
-      "title": "HISTORY"
+      "summary": {
+        "found": "{found} of {total} found",
+        "signedOut": "{total} items hidden in the wall",
+        "loading": "Item guide"
+      },
+      "filtersLabel": "Item type",
+      "all": "All",
+      "progressAria": "Items found",
+      "odds": "{share} %",
+      "found": "Found ×{count}",
+      "notFound": "Not found yet",
+      "detail": {
+        "odds": "Odds",
+        "sizeLabel": "Size",
+        "size": "{w} × {h} cells",
+        "points": "Points",
+        "found": "Found",
+        "times": "{count, plural, one {# time} other {# times}}",
+        "never": "Never"
+      }
     },
     "ranking": {
-      "title": "RANKING",
-      "position": "Position",
-      "player": "Player",
-      "points": "Points"
+      "summary": "All-time top 50",
+      "cols": {
+        "position": "Rank",
+        "player": "Player",
+        "games": "Games",
+        "points": "Points"
+      },
+      "games": "{count, plural, one {# game} other {# games}}",
+      "youLabel": "You",
+      "you": "You · rank {rank} · {points} points",
+      "empty": {
+        "title": "Nobody is on the ranking yet",
+        "text": "The first to dig something up starts the list."
+      }
     },
     "play": {
-      "rewardsObtained": "Rewards obtained",
-      "start": "Play",
-      "playAgain": "Play again",
-      "close": "Close"
+      "starting": "Heading down the mine…",
+      "refused": {
+        "noEnergy": "You're out of energy. Come back when it recharges.",
+        "failed": "Couldn't start the round. Try again."
+      },
+      "rotate": {
+        "title": "Turn your phone",
+        "text": "The wall needs a landscape screen. You don't spend energy until the round starts.",
+        "back": "Back to the menu"
+      }
+    },
+    "panel": {
+      "names": {
+        "historial": "History",
+        "ranking": "Ranking",
+        "drops": "Drops",
+        "reclamar": "Claim"
+      },
+      "back": "Menu",
+      "close": "Close panel",
+      "esc": "Esc",
+      "loadingAria": "Loading",
+      "error": {
+        "failed": {
+          "title": "Couldn't load",
+          "text": "The server didn't answer. Your haul and your rounds are safe."
+        },
+        "offline": {
+          "title": "Offline",
+          "text": "We can't reach the Mina server. Check your connection and try again."
+        }
+      },
+      "gate": {
+        "signedOut": {
+          "title": "Sign in to see this",
+          "text": "Your rounds and your haul belong to your account. Sign in from the SmartRotom and come back."
+        },
+        "unlinked": {
+          "title": "Link your Minecraft player",
+          "text": "Your rounds and your haul belong to your player. Link it from the SmartRotom and come back."
+        }
+      },
+      "retry": "Retry"
+    },
+    "historial": {
+      "summary": "Your latest rounds",
+      "noFinds": "Derrumbe with no finds",
+      "points": "+{points}",
+      "empty": {
+        "title": "You haven't gone down the mine yet",
+        "text": "Every round you play is logged here with what you pulled out.",
+        "cta": "Play a round"
+      }
+    },
+    "rarity": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary"
+    },
+    "dig": {
+      "quit": "Finish",
+      "quitPop": {
+        "title": "Finish the round?",
+        "withFinds": "{count, plural, one {You take home # find. Whatever is left in the wall is lost.} other {You take home # finds. Whatever is left in the wall is lost.}}",
+        "none": "You haven't dug anything up yet. Spent energy isn't refunded.",
+        "confirm": "Yes, finish",
+        "cancel": "Keep digging"
+      },
+      "meter": {
+        "label": "Derrumbe meter",
+        "value": "{value} / {max}"
+      },
+      "sound": "Sound",
+      "tray": {
+        "label": "Finds",
+        "empty": "Not dug up",
+        "points": "Points"
+      },
+      "wallLabel": "Wall of 18 by 10 cells",
+      "cell": "Row {row}, column {col}, {layers, plural, one {# layer} other {# layers}}",
+      "cellCleared": "Row {row}, column {col}, cleared",
+      "tools": {
+        "label": "Tool",
+        "pick": "Pico",
+        "hammer": "Martillo",
+        "pickCaption": "Fine strike · +1 to the Derrumbe",
+        "hammerCaption": "Wide strike · +2 to the Derrumbe"
+      },
+      "legend": {
+        "title": "Rock layers",
+        "aria": "From one to six layers",
+        "text": "The darker it is, the more strikes it takes."
+      },
+      "toast": "¡{name}! +{points}"
+    },
+    "results": {
+      "label": "Round result",
+      "title": {
+        "clear": "Muro limpio",
+        "collapse": "Derrumbe",
+        "quit": "Round closed"
+      },
+      "sub": {
+        "clear": "You dug out everything the wall was hiding.",
+        "collapse": "The wall came down.",
+        "quit": "You left with what you were carrying."
+      },
+      "none": "You didn't dig anything up this time.",
+      "missed": "{count, plural, one {# item was left buried.} other {# items were left buried.}}",
+      "total": "Round total",
+      "saving": "Saving…",
+      "saved": "Saved to your haul: {count} to claim.",
+      "nothingToSave": "Nothing to save this time.",
+      "unsaved": "Not saved yet.",
+      "saveError": {
+        "title": "Couldn't save your haul",
+        "text": "Don't close Mina: we're holding it here."
+      },
+      "retry": "Retry",
+      "again": "Play again · 1 energy",
+      "againNoEnergy": "No energy · {time}",
+      "claim": "Claim",
+      "menu": "Menu"
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "text": "{count, plural, one {Your find hasn't been saved yet. If you leave now, it's lost.} other {Your # finds haven't been saved yet. If you leave now, they're lost.}}",
+      "retry": "Retry saving",
+      "leave": "Leave anyway"
     }
   }
 }

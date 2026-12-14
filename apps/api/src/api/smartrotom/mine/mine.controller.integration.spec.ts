@@ -1,4 +1,9 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const request = require('supertest') as typeof import('supertest');
@@ -134,6 +139,18 @@ describe('MineController — integration (ValidationPipe + GlobalExceptionFilter
       );
     });
 
+    it('returns 400, not 200, when the player has no energy', async () => {
+      mockFacade.playGame.mockRejectedValue(
+        new BadRequestException('Not enough energy'),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/mine/play')
+        .send({ uuid: VALID_UUID });
+
+      expect(res.status).toBe(400);
+    });
+
     it('returns 400 when uuid is missing', async () => {
       const res = await request(app.getHttpServer())
         .post('/smartrotom/mine/play')
@@ -168,6 +185,19 @@ describe('MineController — integration (ValidationPipe + GlobalExceptionFilter
       expect(mockFacade.endGame).toHaveBeenCalledWith(
         expect.objectContaining({ uuid: VALID_UUID }),
       );
+    });
+
+    it('returns 409 when the round haul is already saved', async () => {
+      mockFacade.endGame.mockRejectedValue(
+        new ConflictException("This round's haul is already saved."),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/smartrotom/mine/endgame')
+        .send(VALID_ENDGAME);
+
+      expect(res.status).toBe(409);
+      expect(res.body).toHaveProperty('statusCode', 409);
     });
 
     it('returns 400 when rewards array is missing', async () => {

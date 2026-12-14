@@ -3,6 +3,7 @@ import {
   Injectable,
   Inject,
   BadRequestException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { IMineRepository } from '../repositories/interfaces/mine.repository.interface';
@@ -69,11 +70,17 @@ export class GameService {
       throw new NotFoundException('No active game session found');
     }
 
-    // Validate rewards exist
+    // A round's haul is saved once; a second call would double the grant.
+    if (await this.mineRepository.hasGameRewards(gameSession.id)) {
+      throw new ConflictException("This round's haul is already saved.");
+    }
+
+    // Validate rewards exist (the same item can be found more than once)
     const rewardIds = rewards.map((r) => r.id);
+    const distinctIds = new Set(rewardIds);
     const validRewards = await this.mineRepository.findRewardsByIds(rewardIds);
 
-    if (validRewards.length !== rewardIds.length) {
+    if (validRewards.length !== distinctIds.size) {
       throw new BadRequestException('Some rewards do not exist');
     }
 

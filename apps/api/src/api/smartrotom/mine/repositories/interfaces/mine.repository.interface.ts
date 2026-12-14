@@ -67,6 +67,7 @@ export interface IMineRepository {
     gameId: number,
     rewards: { rewardId: number; value: number }[],
   ): Promise<void>;
+  hasGameRewards(gameId: number): Promise<boolean>;
 
   // History operations
   findPlayerHistory(uuid: string): Promise<HistoryEntry[]>;

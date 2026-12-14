@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { MineFacadeService } from './mine.facade.service';
 import { EnergyService } from './services/energy.service';
 import { GameService } from './services/game.service';
@@ -126,21 +127,20 @@ describe('MineFacadeService', () => {
       expect(result).toEqual(mockGameStart);
     });
 
-    it('should return error when player has no energy', async () => {
-      energyService.validateEnergyForPlay.mockResolvedValue(false);
+    it('should propagate the typed 400 when player has no energy', async () => {
+      energyService.consumeEnergy.mockRejectedValue(
+        new BadRequestException('Not enough energy'),
+      );
 
-      const result = await service.playGame({ uuid: 'test-uuid' });
-
-      expect(result).toEqual({
-        error: 'No tienes suficiente energía para jugar.',
-      });
+      await expect(service.playGame({ uuid: 'test-uuid' })).rejects.toThrow(
+        BadRequestException,
+      );
       expect(gameService.startGame).not.toHaveBeenCalled();
     });
   });
 
   describe('endGame', () => {
     it('should end game and return rewards', async () => {
-      rewardService.validateRewardsExist.mockResolvedValue(true);
       gameService.endGame.mockResolvedValue(mockGameEnd as any);
 
       const result = await service.endGame({
@@ -149,7 +149,34 @@ describe('MineFacadeService', () => {
       });
 
       expect(gameService.endGame).toHaveBeenCalled();
+      expect(rewardService.validateRewardsExist).not.toHaveBeenCalled();
       expect(result).toEqual(mockGameEnd);
+    });
+
+    it('should rethrow ConflictException from GameService unchanged', async () => {
+      const conflict = new ConflictException(
+        "This round's haul is already saved.",
+      );
+      gameService.endGame.mockRejectedValue(conflict);
+
+      await expect(
+        service.endGame({
+          uuid: 'test-uuid',
+          rewards: [{ id: 1, value: 100 }],
+        }),
+      ).rejects.toBe(conflict);
+    });
+
+    it('should rethrow BadRequestException from GameService unchanged', async () => {
+      const bad = new BadRequestException('Some rewards do not exist');
+      gameService.endGame.mockRejectedValue(bad);
+
+      await expect(
+        service.endGame({
+          uuid: 'test-uuid',
+          rewards: [{ id: 999, value: 1 }],
+        }),
+      ).rejects.toBe(bad);
     });
   });
 

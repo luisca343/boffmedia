@@ -108,9 +108,6 @@ const CROSS_DS_BASELINE = {
   "apps/web/src/app/smartrotom/camara/_components/ScreenshotPreviewDialog.tsx": 2,
   "apps/web/src/app/smartrotom/liga/camaralucha/page.tsx": 1,
   "apps/web/src/app/smartrotom/liga/page.tsx": 1,
-  "apps/web/src/app/smartrotom/mina/_components/LinkMina.tsx": 1,
-  "apps/web/src/app/smartrotom/mina/drops/page.tsx": 1,
-  "apps/web/src/app/smartrotom/mina/jugar/page.tsx": 2,
   "apps/web/src/components/smartrotom/apps/App.tsx": 1,
 };
 

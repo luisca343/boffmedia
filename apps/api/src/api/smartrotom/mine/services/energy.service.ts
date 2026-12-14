@@ -93,6 +93,15 @@ export class EnergyService {
     }
 
     const newEnergy = currentStatus.energy - amount;
+    // Spending from a full bar starts the refill clock at the spend; from
+    // below full the clock already runs and is kept.
+    const startsFromFull = currentStatus.energy >= this.MAX_ENERGY;
+    if (startsFromFull) {
+      const lastCharge = new Date();
+      await this.mineRepository.updatePlayerEnergy(uuid, newEnergy, lastCharge);
+      return { ...currentStatus, energy: newEnergy, lastCharge };
+    }
+
     await this.mineRepository.updatePlayerEnergy(uuid, newEnergy);
 
     return {

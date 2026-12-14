@@ -179,6 +179,31 @@ describe('EnergyService', () => {
       expect(mockRepo.updatePlayerEnergy).toHaveBeenCalledWith(UUID, 4);
     });
 
+    it('restarts the refill clock when the spend starts from full energy', async () => {
+      jest.spyOn(service, 'getPlayerEnergy').mockResolvedValue({
+        ...mockStatus,
+        energy: 10,
+        timeToNextCharge: 0,
+      });
+      const before = Date.now();
+
+      const result = await service.consumeEnergy(UUID, 1);
+
+      expect(result.energy).toBe(9);
+      const [, energy, lastCharge] = mockRepo.updatePlayerEnergy.mock.calls[0];
+      expect(energy).toBe(9);
+      expect(lastCharge).toBeInstanceOf(Date);
+      expect(lastCharge.getTime()).toBeGreaterThanOrEqual(before);
+      expect(result.lastCharge).toBe(lastCharge);
+    });
+
+    it('keeps lastCharge when the spend starts below full energy', async () => {
+      await service.consumeEnergy(UUID, 1);
+
+      expect(mockRepo.updatePlayerEnergy).toHaveBeenCalledTimes(1);
+      expect(mockRepo.updatePlayerEnergy.mock.calls[0]).toHaveLength(2);
+    });
+
     it('throws BadRequestException when energy is insufficient', async () => {
       jest
         .spyOn(service, 'getPlayerEnergy')

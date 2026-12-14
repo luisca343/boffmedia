@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { GameService, ItemRarity } from './game.service';
 import { MINE_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
@@ -12,6 +16,7 @@ const mockRepo = {
   createGameRewards: jest.fn(),
   createInventoryEntries: jest.fn(),
   findGameSession: jest.fn(),
+  hasGameRewards: jest.fn(),
 };
 
 const mockSession = { id: 42, uuid: UUID };
@@ -77,6 +82,7 @@ describe('GameService', () => {
       mockRepo.findRewardsByIds.mockResolvedValue(mockRewards);
       mockRepo.createGameRewards.mockResolvedValue(undefined);
       mockRepo.createInventoryEntries.mockResolvedValue(undefined);
+      mockRepo.hasGameRewards.mockResolvedValue(false);
     });
 
     it('returns success response with rewardsProcessed count', async () => {
@@ -126,6 +132,53 @@ describe('GameService', () => {
         'Some rewards do not exist',
       );
       expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
+    });
+
+    it('accepts the same item found twice (one distinct reward row)', async () => {
+      mockRepo.findRewardsByIds.mockResolvedValue([mockRewards[0]]);
+
+      const result = await service.endGame(UUID, [
+        { id: 1, value: 300 },
+        { id: 1, value: 300 },
+      ]);
+
+      expect(result.rewardsProcessed).toBe(2);
+      expect(mockRepo.createInventoryEntries.mock.calls[0][0]).toHaveLength(2);
+    });
+
+    it('throws BadRequestException when an id does not exist', async () => {
+      mockRepo.findRewardsByIds.mockResolvedValue([mockRewards[0]]);
+
+      await expect(
+        service.endGame(UUID, [
+          { id: 1, value: 300 },
+          { id: 999, value: 10 },
+        ]),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
+    });
+
+    it('throws ConflictException when the round already has a haul', async () => {
+      mockRepo.hasGameRewards.mockResolvedValue(true);
+
+      await expect(service.endGame(UUID, rewards)).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockRepo.hasGameRewards).toHaveBeenCalledWith(42);
+      expect(mockRepo.createGameRewards).not.toHaveBeenCalled();
+      expect(mockRepo.createInventoryEntries).not.toHaveBeenCalled();
+    });
+
+    it('succeeds with an empty haul on a fresh session', async () => {
+      mockRepo.findRewardsByIds.mockResolvedValue([]);
+
+      const result = await service.endGame(UUID, []);
+
+      expect(result).toEqual({
+        idPartida: 42,
+        success: true,
+        rewardsProcessed: 0,
+      });
     });
 
     it('throws BadRequestException when uuid is empty', async () => {

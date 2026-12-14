@@ -1,43 +1,255 @@
 {
   "mina": {
     "reclamar": {
-      "notInMinecraft": "No estás en Minecraft",
-      "giveBoxError": "Error al dar la caja",
-      "claimSuccess": "Recompensas reclamadas correctamente",
-      "claimError": "Error al reclamar las recompensas",
-      "noRewards": "No hay recompensas que reclamar",
-      "claiming": "RECLAMANDO…",
-      "claimAll": "RECLAMAR TODO ({count} CAJAS)"
+      "summary": {
+        "pending": "{count, plural, one {# objeto por recoger} other {# objetos por recoger}}",
+        "done": "Todo recogido",
+        "empty": "Nada por recoger",
+        "loading": "Tu botín"
+      },
+      "line": "{items, plural, one {# objeto} other {# objetos}} · {boxes, plural, one {# caja} other {# cajas}}",
+      "sub": {
+        "inGame": "Llega como caja a tu inventario de Minecraft.",
+        "outside": "Solo se recoge dentro de Minecraft. Abre Mina desde tu SmartRotom en el juego."
+      },
+      "button": {
+        "claim": "Reclamar todo",
+        "claiming": "Entregando…",
+        "retry": "Reintentar entrega"
+      },
+      "error": {
+        "title": "No se pudo entregar la caja",
+        "text": "Tus objetos siguen aquí. Prueba otra vez."
+      },
+      "done": {
+        "title": "Caja entregada",
+        "text": "La encontrarás en tu inventario de Minecraft. Si lo tienes lleno, cae a tus pies.",
+        "cta": "Jugar otra ronda"
+      },
+      "empty": {
+        "title": "Nada por recoger",
+        "text": "Lo que desentierres en la mina te esperará aquí hasta que lo recojas.",
+        "cta": "Jugar una ronda"
+      }
     },
     "menu": {
       "title": "Mina 2.0",
-      "play": "Jugar",
-      "history": "Historial",
-      "ranking": "Ranking",
-      "drops": "Drops",
-      "claim": "Reclamar",
-      "exit": "Salir"
+      "navLabel": "Menú de Mina",
+      "words": {
+        "play": "Jugar",
+        "history": "Historial",
+        "ranking": "Ranking",
+        "drops": "Drops",
+        "claim": "Reclamar",
+        "exit": "Salir"
+      },
+      "hint": {
+        "play": "Gasta 1 de energía",
+        "loading": "Cargando…",
+        "signedOut": "Inicia sesión para jugar",
+        "unlinked": "Falta vincular Minecraft",
+        "offline": "Sin conexión",
+        "failed": "No disponible",
+        "noEnergy": "Sin energía · vuelve en {time}"
+      },
+      "pending": "{count} por recoger"
     },
     "energy": {
-      "nextRecharge": "Siguiente recarga en: {time}"
+      "label": "Energía {energy}/{max}",
+      "next": "Siguiente en {time}",
+      "full": "Completa",
+      "aria": "Energía {energy} de {max}",
+      "loadingAria": "Cargando tu energía",
+      "note": {
+        "signedOut": {
+          "title": "Sin sesión",
+          "text": "Entra con tu cuenta desde el SmartRotom para excavar."
+        },
+        "unlinked": {
+          "title": "Sin jugador vinculado",
+          "text": "Esta cuenta no tiene un jugador de Minecraft."
+        },
+        "offline": {
+          "title": "Sin conexión",
+          "text": "No llegamos al servidor de Mina."
+        },
+        "failed": {
+          "title": "No se pudo leer tu energía",
+          "text": "El servidor no ha respondido."
+        }
+      },
+      "retry": "Reintentar"
     },
     "drops": {
-      "title": "DROPS"
-    },
-    "history": {
-      "title": "HISTORIAL"
+      "summary": {
+        "found": "{found} de {total} encontrados",
+        "signedOut": "{total} objetos escondidos en el muro",
+        "loading": "Guía de objetos"
+      },
+      "filtersLabel": "Tipo de objeto",
+      "all": "Todos",
+      "progressAria": "Objetos encontrados",
+      "odds": "{share} %",
+      "found": "Encontrado ×{count}",
+      "notFound": "Sin encontrar",
+      "detail": {
+        "odds": "Probabilidad",
+        "sizeLabel": "Tamaño",
+        "size": "{w} × {h} casillas",
+        "points": "Puntos",
+        "found": "Encontrado",
+        "times": "{count, plural, one {# vez} other {# veces}}",
+        "never": "Nunca"
+      }
     },
     "ranking": {
-      "title": "RANKING",
-      "position": "Posición",
-      "player": "Jugador",
-      "points": "Puntos"
+      "summary": "Top 50 de todos los tiempos",
+      "cols": {
+        "position": "Puesto",
+        "player": "Jugador",
+        "games": "Partidas",
+        "points": "Puntos"
+      },
+      "games": "{count, plural, one {# partida} other {# partidas}}",
+      "youLabel": "Tú",
+      "you": "Tú · puesto {rank} · {points} puntos",
+      "empty": {
+        "title": "Aún no hay nadie en el ranking",
+        "text": "El primero que desentierre algo estrena la lista."
+      }
     },
     "play": {
-      "rewardsObtained": "Recompensas obtenidas",
-      "start": "Jugar",
-      "playAgain": "Volver a Jugar",
-      "close": "Cerrar"
+      "starting": "Bajando a la mina…",
+      "refused": {
+        "noEnergy": "Te has quedado sin energía. Vuelve cuando se recargue.",
+        "failed": "No se pudo empezar la ronda. Inténtalo de nuevo."
+      },
+      "rotate": {
+        "title": "Gira el móvil",
+        "text": "El muro necesita la pantalla en horizontal. No gastas energía hasta que empiece la ronda.",
+        "back": "Volver al menú"
+      }
+    },
+    "panel": {
+      "names": {
+        "historial": "Historial",
+        "ranking": "Ranking",
+        "drops": "Drops",
+        "reclamar": "Reclamar"
+      },
+      "back": "Menú",
+      "close": "Cerrar panel",
+      "esc": "Esc",
+      "loadingAria": "Cargando",
+      "error": {
+        "failed": {
+          "title": "No se pudo cargar",
+          "text": "El servidor no ha respondido. Tu botín y tus rondas siguen a salvo."
+        },
+        "offline": {
+          "title": "Sin conexión",
+          "text": "No llegamos al servidor de Mina. Comprueba tu conexión y vuelve a intentarlo."
+        }
+      },
+      "gate": {
+        "signedOut": {
+          "title": "Inicia sesión para ver esto",
+          "text": "Tus rondas y tu botín van ligados a tu cuenta. Entra desde el SmartRotom y vuelve."
+        },
+        "unlinked": {
+          "title": "Vincula tu jugador de Minecraft",
+          "text": "Tus rondas y tu botín van ligados a tu jugador. Vincúlalo desde el SmartRotom y vuelve."
+        }
+      },
+      "retry": "Reintentar"
+    },
+    "historial": {
+      "summary": "Tus últimas rondas",
+      "noFinds": "Derrumbe sin hallazgos",
+      "points": "+{points}",
+      "empty": {
+        "title": "Todavía no has bajado a la mina",
+        "text": "Cada ronda que juegues quedará apuntada aquí con lo que saques.",
+        "cta": "Jugar una ronda"
+      }
+    },
+    "rarity": {
+      "common": "Común",
+      "uncommon": "Poco común",
+      "rare": "Raro",
+      "epic": "Épico",
+      "legendary": "Legendario"
+    },
+    "dig": {
+      "quit": "Terminar",
+      "quitPop": {
+        "title": "¿Terminar la ronda?",
+        "withFinds": "{count, plural, one {Te llevas # hallazgo. Lo que quede en el muro se pierde.} other {Te llevas # hallazgos. Lo que quede en el muro se pierde.}}",
+        "none": "Aún no has sacado nada. La energía gastada no se devuelve.",
+        "confirm": "Sí, terminar",
+        "cancel": "Seguir"
+      },
+      "meter": {
+        "label": "Derrumbe del muro",
+        "value": "{value} / {max}"
+      },
+      "sound": "Sonido",
+      "tray": {
+        "label": "Hallazgos",
+        "empty": "Sin desenterrar",
+        "points": "Puntos"
+      },
+      "wallLabel": "Muro de 18 por 10 casillas",
+      "cell": "Fila {row}, columna {col}, {layers, plural, one {# capa} other {# capas}}",
+      "cellCleared": "Fila {row}, columna {col}, despejada",
+      "tools": {
+        "label": "Herramienta",
+        "pick": "Pico",
+        "hammer": "Martillo",
+        "pickCaption": "Golpe fino · +1 al derrumbe",
+        "hammerCaption": "Golpe ancho · +2 al derrumbe"
+      },
+      "legend": {
+        "title": "Capas de roca",
+        "aria": "De una a seis capas",
+        "text": "Cuanto más oscura, más golpes aguanta."
+      },
+      "toast": "¡{name}! +{points}"
+    },
+    "results": {
+      "label": "Resultado de la ronda",
+      "title": {
+        "clear": "Muro limpio",
+        "collapse": "Derrumbe",
+        "quit": "Ronda cerrada"
+      },
+      "sub": {
+        "clear": "Has sacado todo lo que escondía el muro.",
+        "collapse": "El muro se ha venido abajo.",
+        "quit": "Has salido con lo que llevabas."
+      },
+      "none": "No has desenterrado nada esta vez.",
+      "missed": "{count, plural, one {Se ha quedado # objeto sin desenterrar.} other {Se han quedado # objetos sin desenterrar.}}",
+      "total": "Total de la ronda",
+      "saving": "Guardando…",
+      "saved": "Guardado en tu botín: {count} por recoger.",
+      "nothingToSave": "Nada que guardar esta vez.",
+      "unsaved": "Aún sin guardar.",
+      "saveError": {
+        "title": "No se pudo guardar tu botín",
+        "text": "No cierres Mina: lo tenemos aquí."
+      },
+      "retry": "Reintentar",
+      "again": "Volver a jugar · 1 de energía",
+      "againNoEnergy": "Sin energía · {time}",
+      "claim": "Reclamar",
+      "menu": "Menú"
+    },
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "text": "{count, plural, one {Tu hallazgo aún no se ha guardado. Si sales ahora, se pierde.} other {Tus # hallazgos aún no se han guardado. Si sales ahora, se pierden.}}",
+      "retry": "Reintentar guardado",
+      "leave": "Salir igualmente"
     }
   }
 }

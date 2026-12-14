@@ -127,6 +127,22 @@ describe('RewardService', () => {
       await expect(service.validateRewardsExist([1, 2])).resolves.toBe(true);
     });
 
+    it('counts distinct ids: [1, 1] with one row is valid', async () => {
+      mockRepo.findRewardsByIds.mockResolvedValue([
+        makeReward(1, 'weapon', 'Sword', 100),
+      ]);
+
+      await expect(service.validateRewardsExist([1, 1])).resolves.toBe(true);
+    });
+
+    it('returns false for [1, 999] with one row', async () => {
+      mockRepo.findRewardsByIds.mockResolvedValue([
+        makeReward(1, 'weapon', 'Sword', 100),
+      ]);
+
+      await expect(service.validateRewardsExist([1, 999])).resolves.toBe(false);
+    });
+
     it('returns false when some ids are not found', async () => {
       mockRepo.findRewardsByIds.mockResolvedValue([
         makeReward(1, 'weapon', 'Sword', 100),

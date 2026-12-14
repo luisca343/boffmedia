@@ -196,6 +196,16 @@ export class MineRepository {
     return result[0]?.maxValue || 0;
   }
 
+  async hasGameRewards(gameId: number): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: mineGameRewards.id })
+      .from(mineGameRewards)
+      .where(eq(mineGameRewards.gameId, gameId))
+      .limit(1);
+
+    return rows.length > 0;
+  }
+
   async createGameRewards(
     gameId: number,
     rewards: { rewardId: number; value: number; claimed?: number }[],

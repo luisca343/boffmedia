@@ -93,6 +93,10 @@ export class MineController {
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid game data or rewards.',
   })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: "This round's haul is already saved.",
+  })
   @ApiBody({ type: EndGameDto })
   async endGame(@Body() body: EndGameDto, @CurrentMcUuid() uuid: string) {
     return await this.mineFacadeService.endGame({ ...body, uuid });

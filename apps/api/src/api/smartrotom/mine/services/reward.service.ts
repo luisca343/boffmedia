@@ -61,7 +61,7 @@ export class RewardService {
     if (rewardIds.length === 0) return true;
 
     const rewards = await this.mineRepository.findRewardsByIds(rewardIds);
-    return rewards.length === rewardIds.length;
+    return rewards.length === new Set(rewardIds).size;
   }
 
   async getRewardDropRates(): Promise<{

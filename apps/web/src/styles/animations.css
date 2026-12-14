@@ -197,3 +197,14 @@
    breakpoints. The reduced-motion rule lives in the Rooker plugin of
    tailwind.config.ts (it clips every animation under .rk-app). */
 @keyframes rk-in { from { transform: translateX(28px); opacity: 0; } }
+
+/* Mina (SmartRotom) — the dig screen and menu. Reduced motion is handled in mina.css. */
+@keyframes mn-pulse { 50% { opacity: .45; } }
+@keyframes mn-in { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes mn-in2 { from { opacity: 0; transform: translateX(14px); } }
+@keyframes mn-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.06); } }
+@keyframes mn-shine { 0% { filter: brightness(2.4); } }
+@keyframes mn-hitA { 0% { filter: brightness(1.9); transform: translate(2px, -2px); } }
+@keyframes mn-hitB { 0% { filter: brightness(1.9); transform: translate(-2px, 2px); } }
+@keyframes mn-fall { to { opacity: 0; transform: translateY(10px); } }
+@keyframes mn-turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

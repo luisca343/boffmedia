@@ -61,19 +61,11 @@ export class MineFacadeService {
 
   // ==================== GAME MANAGEMENT ====================
 
-  async playGame(
-    request: PlayGameRequest,
-  ): Promise<GameStartResponse | { error: string }> {
+  async playGame(request: PlayGameRequest): Promise<GameStartResponse> {
     try {
       const { uuid } = request;
 
-      // Check if player has enough energy
-      const hasEnergy = await this.energyService.validateEnergyForPlay(uuid);
-      if (!hasEnergy) {
-        return { error: 'No tienes suficiente energía para jugar.' };
-      }
-
-      // Consume energy
+      // Consume energy (throws a typed 400 when there is none)
       await this.energyService.consumeEnergy(uuid, 1);
 
       // Start game
@@ -93,14 +85,6 @@ export class MineFacadeService {
   async endGame(request: EndGameRequest): Promise<GameEndResponse> {
     try {
       const { uuid, rewards } = request;
-
-      // Validate rewards exist
-      const rewardIds = rewards.map((r) => r.id);
-      const rewardsExist =
-        await this.rewardService.validateRewardsExist(rewardIds);
-      if (!rewardsExist) {
-        throw new Error('Some rewards do not exist');
-      }
 
       return await this.gameService.endGame(uuid, rewards);
     } catch (error: any) {
