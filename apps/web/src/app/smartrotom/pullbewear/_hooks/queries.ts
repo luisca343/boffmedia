@@ -194,3 +194,23 @@ export function useCollect() {
     },
   })
 }
+
+export interface PbPlayerSkin {
+  /** The player's skin image, or `null` when there is none to ask for. */
+  url: string | null
+  /** `true` when the viewer should wear the neutral mannequin: a guest, or a session with no linked player. */
+  mannequin: boolean
+}
+
+/**
+ * Where the viewer gets the player's skin. mc-heads answers any uuid with a PNG (64x64 or the
+ * legacy 64x32) and `access-control-allow-origin: *`, so the browser, and the game's webview,
+ * can read it straight onto a canvas; there is no proxy. A guest or an unlinked session gets the
+ * mannequin, which the viewer draws itself. A failed fetch is the viewer's to handle.
+ */
+export function usePlayerSkin(uuid: string | null): PbPlayerSkin {
+  return useMemo(
+    () => (uuid ? { url: `https://mc-heads.net/skin/${uuid.replace(/-/g, "")}`, mannequin: false } : { url: null, mannequin: true }),
+    [uuid],
+  )
+}

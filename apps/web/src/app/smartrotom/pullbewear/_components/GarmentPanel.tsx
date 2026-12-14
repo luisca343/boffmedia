@@ -2,9 +2,11 @@
 
 import { useEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
+import { useAccount, usePlayerSkin } from "../_hooks/queries"
 import type { PbCollection, PbGarment } from "../_types"
 import { fmtMoney, onSale } from "../_utils/shop"
 import { accentStyle, GarmentStill } from "./GarmentCard"
+import { PbViewer } from "./PbViewer"
 import { PbIcon } from "./ui/PbIcon"
 
 export interface GarmentPanelProps {
@@ -29,6 +31,7 @@ export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onA
   const closeRef = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const sale = onSale(collection)
+  const skin = usePlayerSkin(useAccount().uuid)
 
   useEffect(() => {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -59,7 +62,7 @@ export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onA
       <div className="pb-panel-s">
         <div className="pb-pv">
           <div className="pb-pic">
-            <GarmentStill garment={garment} eager />
+            <PbViewer garments={[garment]} skinUrl={skin.url} fallback={<GarmentStill garment={garment} eager />} />
           </div>
           <div className="pb-pv-t">
             {owned ? (

@@ -6,6 +6,7 @@
       "nav": {
         "label": "Sections",
         "tienda": "Shop",
+        "probador": "Fitting room",
         "armario": "Wardrobe",
         "recogida": "Recogida",
         "pending": "{count} to collect"
@@ -82,6 +83,43 @@
       "ownedNote": "It is already yours. You will find it in your wardrobe.",
       "notOnSale": "Not on sale",
       "needAccount": "Link your account to buy."
+    },
+    "viewer": {
+      "figure": "3D figure. Drag it to turn it.",
+      "tag": {
+        "skin": "Your skin",
+        "mannequin": "Mannequin",
+        "image": "Image"
+      },
+      "turnLeft": "Turn left",
+      "turnRight": "Turn right",
+      "loading": "Loading the 3D model…",
+      "unavailable": "3D is not available here. Showing the picture instead.",
+      "skinFailed": "We could not load your skin. Showing it on the mannequin.",
+      "retry": "Try again"
+    },
+    "probador": {
+      "title": "Fitting room",
+      "mine": "yours",
+      "mineTag": "OWNED",
+      "nothing": "Nothing on",
+      "none": "None",
+      "notOnSale": "Not sold",
+      "clear": "Clear all",
+      "guest": "You are looking at the mannequin. Sign in with your Minecraft player to try things on your own skin.",
+      "unlinked": "You are looking at the mannequin. Link your Minecraft player from SmartRotom to try things on your own skin.",
+      "wardrobeFailed": "We could not read your wardrobe. We do not know what is yours, so we are not working out what you are missing.",
+      "empty": "Pick a garment for each part and turn the figure. Whatever is not yours adds up here.",
+      "stat": {
+        "worn": "Wearing",
+        "mine": "Yours",
+        "missing": "Missing"
+      },
+      "allMine": "Everything you are wearing is already yours.",
+      "missingTotal": "You are missing:",
+      "addMissing": "Add what is missing to the Cesta",
+      "seeBasket": "See the Cesta",
+      "added": "{count, plural, =0 {Everything was already in the Cesta} one {# garment added to the Cesta} other {# garments added to the Cesta}}"
     },
     "cesta": {
       "title": "Cesta",

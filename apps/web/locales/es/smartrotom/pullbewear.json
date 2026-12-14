@@ -6,6 +6,7 @@
       "nav": {
         "label": "Secciones",
         "tienda": "Tienda",
+        "probador": "Probador",
         "armario": "Armario",
         "recogida": "Recogida",
         "pending": "{count} por recoger"
@@ -82,6 +83,43 @@
       "ownedNote": "Ya es tuya. La encontrarás en tu armario.",
       "notOnSale": "No está a la venta",
       "needAccount": "Vincula tu cuenta para comprar."
+    },
+    "viewer": {
+      "figure": "Figura en 3D. Arrástrala para girarla.",
+      "tag": {
+        "skin": "Tu skin",
+        "mannequin": "Maniquí",
+        "image": "Imagen"
+      },
+      "turnLeft": "Girar a la izquierda",
+      "turnRight": "Girar a la derecha",
+      "loading": "Cargando el modelo en 3D…",
+      "unavailable": "Aquí no se puede mostrar en 3D. Te enseñamos la imagen.",
+      "skinFailed": "No hemos podido cargar tu skin. Te lo enseñamos en el maniquí.",
+      "retry": "Reintentar"
+    },
+    "probador": {
+      "title": "Probador",
+      "mine": "tuya",
+      "mineTag": "TUYO",
+      "nothing": "Nada puesto",
+      "none": "Nada",
+      "notOnSale": "No se vende",
+      "clear": "Quitar todo",
+      "guest": "Estás viendo el maniquí. Inicia sesión con tu jugador de Minecraft para probártelo con tu skin.",
+      "unlinked": "Estás viendo el maniquí. Vincula tu jugador de Minecraft desde el SmartRotom para probártelo con tu skin.",
+      "wardrobeFailed": "No hemos podido leer tu armario. No sabemos qué es tuyo, así que no calculamos lo que te falta.",
+      "empty": "Elige una prenda de cada parte y gira la figura. Lo que no sea tuyo se suma aquí.",
+      "stat": {
+        "worn": "Llevas",
+        "mine": "Tuyas",
+        "missing": "Te faltan"
+      },
+      "allMine": "Todo lo que llevas ya es tuyo.",
+      "missingTotal": "Te falta:",
+      "addMissing": "Añadir lo que falta a la cesta",
+      "seeBasket": "Ver la cesta",
+      "added": "{count, plural, =0 {Ya estaba todo en la cesta} one {# prenda añadida a la cesta} other {# prendas añadidas a la cesta}}"
     },
     "cesta": {
       "title": "Cesta",

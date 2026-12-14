@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { PbCollection, PbGarment } from "../_types"
+import { emptyLook, missingTotal, summarize, wear, wornGarments } from "./probador"
 import { ALL_COLLECTIONS, accentInk, daysLeft, onSale, filterGarments, fmtMoney, groupBySlot, normalize } from "./shop"
 
 const collections: PbCollection[] = [
@@ -65,5 +66,43 @@ describe("shop", () => {
     expect(onSale(collections[0])).toBe(true)
     expect(onSale({ ...collections[0], saleState: "ended" })).toBe(false)
     expect(onSale(undefined)).toBe(false)
+  })
+})
+
+describe("probador", () => {
+  const catalogue = {
+    collections: [...collections, { id: "old", name: "Verano", accent: "#E4572E", saleState: "ended" as const, daysLeft: null, saleEnd: null }],
+    garments: [...garments, { ...garment("g4", "piernas", "Falda", "old"), price: 50 }, { ...garment("g5", "piernas", "Vaqueros", "bas"), price: 70 }],
+  }
+
+  it("wears one garment per slot and clears it", () => {
+    const a = wear(emptyLook(), "torso", "g2")
+    expect(a.torso).toBe("g2")
+    expect(wear(a, "torso", "g2")).toBe(a)
+    expect(wear(a, "torso", null).torso).toBeNull()
+  })
+
+  it("lists worn garments in body order and drops unknown or misfiled ids", () => {
+    const look = { ...emptyLook(), pies: "g3", cabeza: "g1", torso: "nope", piernas: "g2" }
+    expect(wornGarments(look, catalogue.garments).map((g) => g.id)).toEqual(["g1", "g3"])
+  })
+
+  it("sums only what is worn, not owned and on sale", () => {
+    const look = { ...emptyLook(), cabeza: "g1", torso: "g2", piernas: "g5" }
+    expect(missingTotal(look, new Set(), catalogue)).toBe(270)
+    expect(missingTotal(look, new Set(["g1", "g5"]), catalogue)).toBe(100)
+    expect(missingTotal(look, new Set(["g1", "g2", "g5"]), catalogue)).toBe(0)
+  })
+
+  it("does not charge for a piece that is no longer on sale", () => {
+    const look = { ...emptyLook(), piernas: "g4" }
+    const s = summarize(look, new Set(), catalogue)
+    expect(s.worn).toBe(1)
+    expect(s.missing).toEqual([])
+    expect(s.total).toBe(0)
+  })
+
+  it("an empty look is worth nothing", () => {
+    expect(summarize(emptyLook(), new Set(), catalogue)).toEqual({ worn: 0, owned: 0, missing: [], total: 0 })
   })
 })

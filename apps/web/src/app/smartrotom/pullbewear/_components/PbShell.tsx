@@ -17,13 +17,15 @@ import { PbIcon, type PbIconName } from "./ui/PbIcon"
 
 const BASE = "/smartrotom/pullbewear"
 
-const SECTIONS: Array<{ id: "tienda" | "armario" | "recogida"; href: string; icon: PbIconName }> = [
+const SECTIONS: Array<{ id: "tienda" | "probador" | "armario" | "recogida"; href: string; icon: PbIconName }> = [
   { id: "tienda", href: BASE, icon: "tienda" },
+  { id: "probador", href: `${BASE}/probador`, icon: "probador" },
   { id: "armario", href: `${BASE}/armario`, icon: "armario" },
   { id: "recogida", href: `${BASE}/recogida`, icon: "recogida" },
 ]
 
 function sectionOf(pathname: string): string {
+  if (pathname.startsWith(`${BASE}/probador`)) return "probador"
   if (pathname.startsWith(`${BASE}/armario`)) return "armario"
   if (pathname.startsWith(`${BASE}/recogida`)) return "recogida"
   return "tienda"

@@ -31,6 +31,15 @@ const GLYPHS = {
     </>
   ),
   recogida: <path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8" />,
+  probador: <path d="M9 4 3 7l2 4 2-1v10h10V10l2 1 2-4-6-3a3 3 0 0 1-6 0z" />,
+  nada: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="m6.3 6.3 11.4 11.4" />
+    </>
+  ),
+  turnLeft: <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4" />,
+  turnRight: <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4h-4" />,
   offline: <path d="M3 3l18 18M5 12a10 10 0 0 1 3-2M19 12a10 10 0 0 0-6-3M8.5 15.5a5 5 0 0 1 7 0M12 19v.5" />,
   warn: <path d="M12 4 3 20h18zM12 10v5M12 17.5v.5" />,
 } satisfies Record<string, ReactElement>
