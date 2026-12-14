@@ -1,5 +1,6 @@
 "use client"
 
+import { useMemo } from "react"
 import {
   useInfiniteQuery,
   useMutation,
@@ -10,7 +11,16 @@ import {
 } from "@tanstack/react-query"
 import { RookerService, type CreatePostBody, type UpdateProfileBody } from "@/services/api/smartrotom/rookerService"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import type { FeedChip, FeedTab, ProfileTab, RookerFeed, RookerNotification, RookerPost, RookerPostDetail } from "../_types"
+import type {
+  FeedChip,
+  FeedTab,
+  ProfileTab,
+  RookerFeed,
+  RookerNewTrinos,
+  RookerNotification,
+  RookerPost,
+  RookerPostDetail,
+} from "../_types"
 import { mergeById } from "../_utils/pages"
 import { applyReaction, type ReactionType } from "../_utils/reactions"
 
@@ -29,6 +39,9 @@ export const rookerKeys = {
   all: ["rooker"] as const,
   me: (uuid?: string | null) => ["rooker", "me", uuid] as const,
   feed: (tab: FeedTab, chip: FeedChip, uuid?: string | null) => ["rooker", "feed", tab, chip, uuid] as const,
+  // Not in POST_NAMESPACES: it holds a count, never posts, so the post patchers skip it.
+  newTrinos: (tab: FeedTab, chip: FeedChip, uuid: string | null | undefined, since: number) =>
+    ["rooker", "newtrinos", tab, chip, uuid, since] as const,
   post: (id: number, uuid?: string | null) => ["rooker", "post", id, uuid] as const,
   profile: (handle: string, viewer?: string | null) => ["rooker", "profile", handle, viewer] as const,
   profilePosts: (handle: string, tab: ProfileTab, uuid?: string | null) =>
@@ -70,6 +83,9 @@ export function useFeed(tab: FeedTab, chip: FeedChip) {
     queryFn: ({ pageParam }) =>
       RookerService.getFeed({ tab, type: chip === "todo" ? undefined : chip, limit: PAGE_SIZE, offset: pageParam }),
     getNextPageParam: nextOffset,
+    // Coming back to the tab must not slide new trinos in under the reader's eyes: the
+    // «N trinos nuevos» bar (useNewTrinos) asks instead, and the reader chooses when.
+    refetchOnWindowFocus: false,
     // "Siguiendo" is empty and meaningless for a signed-out reader — there is no
     // graph to follow — so it is only fetched once we know who is asking.
     enabled: tab === "parati" || Boolean(uuid),
@@ -79,6 +95,51 @@ export function useFeed(tab: FeedTab, chip: FeedChip) {
 function nextOffset(last: RookerFeed | undefined, pages: Array<RookerFeed | undefined>) {
   if (!last?.hasMore) return undefined
   return pages.reduce((n, p) => n + (p?.items?.length ?? 0), 0)
+}
+
+/**
+ * «N trinos nuevos». `since` is the highest non-pinned trino id on screen; the server counts
+ * what is newer. It is asked when the window regains focus and when the reader refreshes,
+ * never on a timer, and the first answer is simply "none": the list was fetched a moment
+ * ago, so there is nothing to ask until the tab has been left and come back.
+ *
+ * `load` is the bar's press: it drops the older pages, refetches page 1 so the new trinos
+ * land at the top, and the count resets on its own because `since` moves.
+ */
+export function useNewTrinos(tab: FeedTab, chip: FeedChip) {
+  const uuid = useRookerUuid()
+  const qc = useQueryClient()
+  const feed = useFeed(tab, chip)
+  const loaded = Boolean(feed.data)
+  const since = useMemo(() => {
+    let max = 0
+    for (const page of feed.data?.pages ?? []) {
+      for (const p of page?.items ?? []) if (!p.pinned && p.parentId == null && p.id > max) max = p.id
+    }
+    return max
+  }, [feed.data])
+
+  const none: RookerNewTrinos = { count: 0, authors: [] }
+  const query = useQuery({
+    queryKey: rookerKeys.newTrinos(tab, chip, uuid, since),
+    queryFn: () => RookerService.getNewSince({ since, tab, type: chip === "todo" ? undefined : chip }),
+    initialData: none,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: false,
+    refetchOnReconnect: false,
+    refetchInterval: false,
+    enabled: loaded && (tab === "parati" || Boolean(uuid)),
+  })
+
+  const load = async () => {
+    qc.setQueryData<InfiniteData<RookerFeed>>(rookerKeys.feed(tab, chip, uuid), (data) =>
+      data ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data,
+    )
+    await feed.refetch()
+  }
+
+  return { count: query.data?.count ?? 0, authors: query.data?.authors ?? [], check: query.refetch, load }
 }
 
 export function usePost(id: number) {
@@ -211,9 +272,9 @@ function patchValue(value: unknown, id: number, patch: PostPatch): unknown {
     return changed ? { ...v, pages } : value
   }
 
-  if (v.post && Array.isArray(v.replies)) {
+  if (Array.isArray(v.replies)) {
     const detail = value as RookerPostDetail
-    const post = detail.post.id === id ? patch(detail.post) : detail.post
+    const post = detail.post && detail.post.id === id ? patch(detail.post) : detail.post
     const replies = detail.replies.some((r) => r.id === id)
       ? detail.replies.map((r) => (r.id === id ? patch(r) : r))
       : detail.replies
@@ -378,12 +439,67 @@ export function useMarkNotificationRead() {
   })
 }
 
+/** Drops one post from every cached list that holds it (the sibling of `patchValue`). */
+function removeValue(value: unknown, id: number): unknown {
+  if (!value || typeof value !== "object") return value
+  const without = (list: unknown) =>
+    Array.isArray(list) && list.some((p) => p?.id === id) ? list.filter((p) => p?.id !== id) : list
+  if (Array.isArray(value)) return without(value)
+  const v = value as Record<string, unknown>
+
+  if (Array.isArray(v.pages)) {
+    let changed = false
+    const pages = v.pages.map((page: { items?: unknown }) => {
+      const items = without(page?.items)
+      if (items === page?.items) return page
+      changed = true
+      return { ...page, items }
+    })
+    return changed ? { ...v, pages } : value
+  }
+  if (Array.isArray(v.replies)) {
+    const replies = without(v.replies)
+    return replies === v.replies ? value : { ...v, replies }
+  }
+  if (Array.isArray(v.posts)) {
+    const posts = without(v.posts)
+    return posts === v.posts ? value : { ...v, posts }
+  }
+  return value
+}
+
+/**
+ * Deleting is optimistic: the trino leaves every list the moment it is confirmed, because
+ * the reader is about to see a Deshacer toast and the row has to be gone behind it. The
+ * server soft-deletes (replies stay attached), so after it settles everything that derived
+ * from the trino — the parent's reply counter, the profile's trino count, the trends — is
+ * refetched rather than corrected by hand.
+ */
 export function useDeletePost() {
   const uuid = useRookerUuid()
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => RookerService.deletePost(id, uuid!),
-    onSuccess: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: rookerKeys.all })
+      const snapshot = qc.getQueriesData({ queryKey: rookerKeys.all })
+      qc.setQueriesData({ predicate: (q) => holdsPosts(q.queryKey) }, (value: unknown) => removeValue(value, id))
+      return { snapshot }
+    },
+    onError: (_err, _id, ctx) => {
+      ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data))
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
+  })
+}
+
+/** Deshacer: the author brings the trino back; the lists refetch so it returns in its own place. */
+export function useRestorePost() {
+  const uuid = useRookerUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => RookerService.restorePost(id, uuid!),
+    onSettled: () => qc.invalidateQueries({ queryKey: rookerKeys.all }),
   })
 }
 

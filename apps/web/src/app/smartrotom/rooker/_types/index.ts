@@ -94,8 +94,17 @@ export interface RookerPost
 // Same shape as generated `RookerThreadEntity` — spelled out rather than aliased so its two
 // fields stay the app's own (already-aligned) `RookerPost`, not the raw entity.
 export interface RookerPostDetail {
-  post: RookerPost
+  /** Null when the trino was deleted but its replies survive: the pane shows a tombstone. */
+  post: RookerPost | null
+  /** True when the trino was deleted (`post` is then null). */
+  deleted: boolean
   replies: RookerPost[]
+}
+
+/** «N trinos nuevos»: the count and up to three authors for the bar's heads. */
+export interface RookerNewTrinos {
+  count: number
+  authors: RookerAuthor[]
 }
 
 /** The API pages every post list. `hasMore` drives "load more"; it is not a count. */

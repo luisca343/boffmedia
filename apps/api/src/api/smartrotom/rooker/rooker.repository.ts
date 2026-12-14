@@ -4,6 +4,7 @@ import {
   and,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -45,6 +46,13 @@ import { notHidden } from '@api/boffmedia/moderation/content-registry';
 
 const TRENDS_WINDOW_DAYS = 7;
 
+/**
+ * Soft delete (D13): a trino with `deleted_at` set is invisible to every read. Sits next to
+ * `notHidden()` (the moderator hide) and is added to every query that reads trinos, so a page
+ * is never short a row that `hydrate` would drop afterwards. Only `findPostAny` skips it.
+ */
+export const notDeleted = () => isNull(rookerPosts.deletedAt);
+
 @Injectable()
 export class RookerRepository {
   constructor(
@@ -57,9 +65,37 @@ export class RookerRepository {
     const rows = await this.db
       .select()
       .from(rookerPosts)
+      .where(
+        and(eq(rookerPosts.id, id), notHidden(rookerPosts.id), notDeleted()),
+      )
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /** Like {@link findPost} but also returns a soft-deleted trino (restore, tombstone). */
+  async findPostAny(id: number) {
+    const rows = await this.db
+      .select()
+      .from(rookerPosts)
       .where(and(eq(rookerPosts.id, id), notHidden(rookerPosts.id)))
       .limit(1);
     return rows[0] ?? null;
+  }
+
+  /** True when the trino has at least one reply a reader can still see. */
+  async hasVisibleReplies(id: number): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: rookerPosts.id })
+      .from(rookerPosts)
+      .where(
+        and(
+          eq(rookerPosts.parentId, id),
+          notHidden(rookerPosts.id),
+          notDeleted(),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
   }
 
   async createPost(data: NewRookerPost): Promise<number> {
@@ -67,8 +103,20 @@ export class RookerRepository {
     return res.id;
   }
 
-  async deletePost(id: number): Promise<void> {
-    await this.db.delete(rookerPosts).where(eq(rookerPosts.id, id));
+  // Soft delete: the row, its replies (parent_id kept), reactions, retrinos and bookmarks stay,
+  // so a restore brings back exactly what was there.
+  async softDelete(id: number): Promise<void> {
+    await this.db
+      .update(rookerPosts)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(rookerPosts.id, id), notDeleted()));
+  }
+
+  async restore(id: number): Promise<void> {
+    await this.db
+      .update(rookerPosts)
+      .set({ deletedAt: null })
+      .where(eq(rookerPosts.id, id));
   }
 
   async insertHashtags(postId: number, tags: string[]): Promise<void> {
@@ -98,6 +146,7 @@ export class RookerRepository {
       .where(
         and(
           isNull(rookerPosts.parentId),
+          notDeleted(),
           type ? eq(rookerPosts.type, type) : undefined,
         ),
       )
@@ -120,10 +169,78 @@ export class RookerRepository {
         and(
           isNull(rookerPosts.parentId),
           notHidden(rookerPosts.id),
+          notDeleted(),
           type ? eq(rookerPosts.type, type) : undefined,
         ),
       );
     return Number(r?.c ?? 0);
+  }
+
+  /**
+   * «N trinos nuevos»: top-level, visible, non-pinned trinos above `sinceId` on the tab, plus the
+   * newest up to three distinct authors for the bar's heads. "siguiendo" counts what followees
+   * authored (a retrino does not raise the count).
+   */
+  async countNewerThan(
+    sinceId: number,
+    tab: 'parati' | 'siguiendo',
+    type: RookerPostType | undefined,
+    followees: string[],
+  ): Promise<{ count: number; authors: PostAuthor[] }> {
+    if (tab === 'siguiendo' && followees.length === 0) {
+      return { count: 0, authors: [] };
+    }
+
+    const where = and(
+      gt(rookerPosts.id, sinceId),
+      isNull(rookerPosts.parentId),
+      eq(rookerPosts.pinned, false),
+      notHidden(rookerPosts.id),
+      notDeleted(),
+      tab === 'siguiendo' ? inArray(rookerPosts.uuid, followees) : undefined,
+      type ? eq(rookerPosts.type, type) : undefined,
+    );
+
+    const [[total], authorRows] = await Promise.all([
+      this.db
+        .select({ c: sql<number>`count(*)` })
+        .from(rookerPosts)
+        .where(where),
+      this.db
+        .select({
+          uuid: rotomUsers.uuid,
+          username: rotomUsers.username,
+          handle: rookerProfiles.handle,
+          displayName: rookerProfiles.displayName,
+          partnerPokemonId: rookerProfiles.partnerPokemonId,
+          newest: sql<number>`max(${rookerPosts.id})`,
+        })
+        .from(rookerPosts)
+        .innerJoin(rotomUsers, eq(rotomUsers.uuid, rookerPosts.uuid))
+        .leftJoin(rookerProfiles, eq(rookerProfiles.uuid, rotomUsers.uuid))
+        .where(where)
+        .groupBy(
+          rotomUsers.uuid,
+          rotomUsers.username,
+          rookerProfiles.handle,
+          rookerProfiles.displayName,
+          rookerProfiles.partnerPokemonId,
+        )
+        .orderBy(desc(sql`max(${rookerPosts.id})`))
+        .limit(3),
+    ]);
+
+    return {
+      count: Number(total?.c ?? 0),
+      authors: authorRows.map((a) => ({
+        uuid: a.uuid,
+        username: a.username,
+        handle: a.handle ?? null,
+        displayName: a.displayName ?? null,
+        partnerPokemonId: a.partnerPokemonId ?? null,
+        isVerified: false,
+      })),
+    };
   }
 
   async findFollowees(uuid: string): Promise<string[]> {
@@ -152,6 +269,7 @@ export class RookerRepository {
           and(
             inArray(rookerPosts.uuid, followees),
             isNull(rookerPosts.parentId),
+            notDeleted(),
             type ? eq(rookerPosts.type, type) : undefined,
           ),
         )
@@ -169,6 +287,7 @@ export class RookerRepository {
         .where(
           and(
             inArray(rookerRetrinos.uuid, followees),
+            notDeleted(),
             type ? eq(rookerPosts.type, type) : undefined,
           ),
         )
@@ -194,7 +313,7 @@ export class RookerRepository {
     const rows = await this.db
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
       .from(rookerPosts)
-      .where(eq(rookerPosts.parentId, parentId))
+      .where(and(eq(rookerPosts.parentId, parentId), notDeleted()))
       .orderBy(rookerPosts.createdAt)
       .limit(limit);
     return rows.map((r) => ({
@@ -214,6 +333,7 @@ export class RookerRepository {
     const conditions = [
       eq(rookerPosts.uuid, uuid),
       isNull(rookerPosts.parentId),
+      notDeleted(),
     ];
     if (types && types.length > 0) {
       conditions.push(inArray(rookerPosts.type, types));
@@ -248,7 +368,8 @@ export class RookerRepository {
         createdAt: rookerBookmarks.createdAt,
       })
       .from(rookerBookmarks)
-      .where(eq(rookerBookmarks.uuid, uuid))
+      .innerJoin(rookerPosts, eq(rookerPosts.id, rookerBookmarks.postId))
+      .where(and(eq(rookerBookmarks.uuid, uuid), notDeleted()))
       .orderBy(desc(rookerBookmarks.createdAt))
       .limit(limit)
       .offset(offset);
@@ -277,7 +398,13 @@ export class RookerRepository {
     const posts = await this.db
       .select()
       .from(rookerPosts)
-      .where(and(inArray(rookerPosts.id, ids), notHidden(rookerPosts.id)));
+      .where(
+        and(
+          inArray(rookerPosts.id, ids),
+          notHidden(rookerPosts.id),
+          notDeleted(),
+        ),
+      );
 
     if (posts.length === 0) return [];
 
@@ -321,7 +448,7 @@ export class RookerRepository {
       this.db
         .select({ parentId: rookerPosts.parentId, c: sql<number>`count(*)` })
         .from(rookerPosts)
-        .where(inArray(rookerPosts.parentId, ids))
+        .where(and(inArray(rookerPosts.parentId, ids), notDeleted()))
         .groupBy(rookerPosts.parentId),
 
       this.db
@@ -747,7 +874,13 @@ export class RookerRepository {
       this.db
         .select({ c: sql<number>`count(*)` })
         .from(rookerPosts)
-        .where(and(eq(rookerPosts.uuid, uuid), isNull(rookerPosts.parentId))),
+        .where(
+          and(
+            eq(rookerPosts.uuid, uuid),
+            isNull(rookerPosts.parentId),
+            notDeleted(),
+          ),
+        ),
       this.db
         .select({ c: sql<number>`count(*)` })
         .from(rookerFollows)
@@ -852,7 +985,7 @@ export class RookerRepository {
       })
       .from(rookerHashtags)
       .innerJoin(rookerPosts, eq(rookerPosts.id, rookerHashtags.postId))
-      .where(gte(rookerPosts.createdAt, since))
+      .where(and(gte(rookerPosts.createdAt, since), notDeleted()))
       .groupBy(rookerHashtags.tag)
       .orderBy(desc(sql`count(distinct ${rookerHashtags.postId})`))
       .limit(limit);
@@ -962,7 +1095,7 @@ export class RookerRepository {
     const rows = await this.db
       .select({ postId: rookerPosts.id, createdAt: rookerPosts.createdAt })
       .from(rookerPosts)
-      .where(like(rookerPosts.text, `%${term}%`))
+      .where(and(like(rookerPosts.text, `%${term}%`), notDeleted()))
       .orderBy(desc(rookerPosts.createdAt))
       .limit(limit);
 
@@ -980,7 +1113,8 @@ export class RookerRepository {
         c: sql<number>`count(distinct ${rookerHashtags.postId})`,
       })
       .from(rookerHashtags)
-      .where(like(rookerHashtags.tag, `%${term}%`))
+      .innerJoin(rookerPosts, eq(rookerPosts.id, rookerHashtags.postId))
+      .where(and(like(rookerHashtags.tag, `%${term}%`), notDeleted()))
       .groupBy(rookerHashtags.tag)
       .orderBy(desc(sql`count(distinct ${rookerHashtags.postId})`))
       .limit(limit);

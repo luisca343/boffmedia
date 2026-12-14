@@ -34,6 +34,7 @@ import type {
   ProfileTab,
   RookerFeed,
   RookerFollowResult,
+  RookerNewTrinos,
   RookerNotification,
   RookerPost,
   RookerPostDetail,
@@ -94,6 +95,27 @@ export class RookerService {
 
   static deletePost(id: number, uuid: string): Promise<{ ok: boolean; id: number }> {
     return rotomAuthedDELETEOrThrow<{ ok: boolean; id: number }>(`/rooker/posts/${id}`, { uuid })
+  }
+
+  /**
+   * Undo a delete. The route takes the author from the session; the body still carries the
+   * uuid because the API validates it as every other write does, then ignores it.
+   * Answers with the restored trino.
+   */
+  static restorePost(id: number, uuid: string): Promise<RookerPost> {
+    return rotomAuthedPOSTOrThrow<RookerPost>(`/rooker/posts/${id}/restore`, { uuid })
+  }
+
+  /**
+   * «N trinos nuevos»: how many top-level trinos newer than `since` (the highest non-pinned
+   * id the reader has) are on the tab. Read on window focus and on a manual refresh only.
+   */
+  static getNewSince(params: {
+    since: number
+    tab: FeedTab
+    type?: Exclude<FeedChip, "todo">
+  }): Promise<RookerNewTrinos> {
+    return rotomAuthedGETOrThrow<RookerNewTrinos>(`/rooker/feed/new${qs(params)}`)
   }
 
   // ── Engagement. All three toggle, and all three answer with the whole post,

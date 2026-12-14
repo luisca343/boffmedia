@@ -108,8 +108,31 @@ export class RookerFeedEntity {
 }
 
 export class RookerThreadEntity {
-  @ApiProperty({ type: RookerPostEntity }) post: RookerPostEntity;
+  @ApiProperty({
+    type: RookerPostEntity,
+    nullable: true,
+    description:
+      'Null when the trino was deleted but its replies survive (tombstone).',
+  })
+  post: RookerPostEntity | null;
+
+  @ApiProperty({
+    example: false,
+    description: 'True when the trino was deleted; `post` is then null.',
+  })
+  deleted: boolean;
+
   @ApiProperty({ type: [RookerPostEntity] }) replies: RookerPostEntity[];
+}
+
+export class RookerNewPostsEntity {
+  @ApiProperty({ example: 3 }) count: number;
+
+  @ApiProperty({
+    type: [RookerPostAuthorEntity],
+    description: 'The newest up to three distinct authors, for the bar heads.',
+  })
+  authors: RookerPostAuthorEntity[];
 }
 
 export class RookerProfileCountsEntity {

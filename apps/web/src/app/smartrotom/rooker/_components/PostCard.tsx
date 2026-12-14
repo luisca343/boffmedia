@@ -125,7 +125,7 @@ export function PostCard({ post, last = false }: PostCardProps) {
         <div className="pointer-events-none min-w-0 [&_a]:pointer-events-auto [&_a]:relative [&_a]:z-10">
           <div className="flex items-center justify-between gap-2">
             <AuthorLine author={post.author} createdAt={post.createdAt} compact={compact} onOpenProfile={openProfile} />
-            <PostMenu postId={post.id} className="pointer-events-auto relative z-10" />
+            <PostMenu postId={post.id} authorUuid={post.author.uuid} className="pointer-events-auto relative z-10" />
           </div>
 
           {post.text && (

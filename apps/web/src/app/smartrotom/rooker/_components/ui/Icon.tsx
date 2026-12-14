@@ -50,6 +50,7 @@ import {
   Camera,
   Copy,
   Swords,
+  Trash2,
   ShieldOff,
   SlidersVertical,
   User,
@@ -117,6 +118,7 @@ const MAP = {
   camera: Camera,
   copy: Copy,
   swords: Swords,
+  trash: Trash2,
   chart: BarChart3,
   user: User,
 } as const satisfies Record<string, IconGlyph>

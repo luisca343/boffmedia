@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Button, EmptyState, FeedSkeleton, Icon, PokeBall, PostSkeleton, SegTabs } from "./_components/ui"
 import { PostCard } from "./_components/PostCard"
 import { ComposeInline } from "./_components/ComposeInline"
+import { NewTrinosBar } from "./_components/NewTrinosBar"
 import { useFeed, useRookerUuid } from "./_hooks/queries"
 import { useRequireSignIn } from "./_hooks/useRequireSignIn"
 import { useComposeStore } from "./_stores/composeStore"
@@ -25,6 +26,11 @@ import type { FeedChip, FeedTab } from "./_types"
  * social network seeded with fake posts is a demo, not a product. So every empty state
  * is a first-class screen and says what to do next. When the box is short and wide
  * (the Minecraft window) the tabs and the chips share one row.
+ *
+ * «N trinos nuevos» hangs from the sticky header (NewTrinosBar), over the top of the list,
+ * so trinos that arrive while the reader is looking never move what they are aiming at. The
+ * feed does not refetch on window focus for the same reason: the bar asks the server and the
+ * reader decides. Reintentar refetches the feed, which moves the bar's `since` and re-checks it.
  */
 export default function RookerFeedPage() {
   const t = useTranslations("rooker")
@@ -36,6 +42,20 @@ export default function RookerFeedPage() {
   const setChip = useNidoStore((s) => s.setChip)
   const startNew = useComposeStore((s) => s.startNew)
   const openOverlay = usePaneStore((s) => s.openOverlay)
+
+  // The sticky header is one row in the short in-game layout and two otherwise, so its
+  // height is measured: the «N trinos nuevos» anchor pins right under it once scrolled.
+  const headRef = useRef<HTMLDivElement>(null)
+  const [headH, setHeadH] = useState(0)
+  useEffect(() => {
+    const el = headRef.current
+    if (!el) return
+    const measure = () => setHeadH(el.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   const feed = useFeed(tab, chip)
   const posts = useMemo(() => mergeById(feed.data?.pages), [feed.data])
@@ -133,6 +153,7 @@ export default function RookerFeedPage() {
   return (
     <div>
       <div
+        ref={headRef}
         className={cn(
           "sticky top-0 z-20 border-b border-rk-line bg-rk-nav backdrop-blur-md",
           "rkq-short:flex rkq-short:items-center",
@@ -157,6 +178,12 @@ export default function RookerFeedPage() {
       </div>
 
       <ComposeInline />
+      {/* Zero-height sticky anchor above the cards (their action rows are z-10) and below the
+          header (z-20): the bar overlays the list (never pushes it) and, at the
+          top of the nido, sits under the compose row instead of covering it. */}
+      <div className="sticky z-[15] h-0" style={{ top: headH }}>
+        <NewTrinosBar tab={tab} chip={chip} />
+      </div>
       {body}
     </div>
   )

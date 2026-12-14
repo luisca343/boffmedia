@@ -7,6 +7,7 @@ import {
   Button,
   EmptyState,
   FeedSkeleton,
+  Icon,
   ReactionControl,
   ReactionSummary,
   RichText,
@@ -37,7 +38,8 @@ import { useRouter } from "next/navigation"
  * pushes its thread onto the pane, and Volver walks back.
  *
  * A thread that cannot be read (deleted, moderated, a wrong id) says so in the pane
- * rather than showing an error code.
+ * rather than showing an error code. A deleted trino whose replies survive is the one
+ * exception: it stays a thread root as a tombstone, with the replies below it.
  */
 export function ThreadPane({ id }: { id: number }) {
   const t = useTranslations("rooker")
@@ -55,6 +57,30 @@ export function ThreadPane({ id }: { id: number }) {
   const openOverlay = usePaneStore((s) => s.openOverlay)
 
   if (isLoading) return <FeedSkeleton rows={3} />
+
+  if (!isError && data && !data.post && data.deleted) {
+    return (
+      <div>
+        <div className="flex items-start gap-3 border-b border-rk-line px-rk-x py-4">
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-rk bg-rk-card text-rk-fg-muted">
+            <Icon name="trash" size={20} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-rk-display text-[1rem] font-extrabold leading-tight text-rk-fg">
+              {t("thread.tombstone.title")}
+            </h2>
+            <p className="mt-0.5 text-[0.84375rem] text-rk-fg-muted">{t("thread.tombstone.body")}</p>
+          </div>
+        </div>
+        <h3 className="flex items-center justify-between px-rk-x pb-1.5 pt-3 font-rk-display text-[0.8125rem] font-extrabold uppercase leading-none tracking-[.07em] text-rk-fg-muted">
+          {t("thread.repliesTitle", { count: data.replies.length })}
+        </h3>
+        {data.replies.map((r, i) => (
+          <PostCard key={r.id} post={r} last={i === data.replies.length - 1} />
+        ))}
+      </div>
+    )
+  }
 
   if (isError || !data?.post) {
     return (
@@ -127,7 +153,7 @@ export function ThreadPane({ id }: { id: number }) {
             </span>
             {post.author.handle && <span className="truncate text-[0.875rem] text-rk-fg-muted">@{post.author.handle}</span>}
           </div>
-          <PostMenu postId={post.id} />
+          <PostMenu postId={post.id} authorUuid={post.author.uuid} />
         </div>
 
         {post.parentId != null && (

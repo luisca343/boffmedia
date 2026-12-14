@@ -113,6 +113,11 @@
       "profileSaveFailed": "No se pudo guardar el perfil.",
       "linkCopied": "Enlace copiado.",
       "linkCopyFailed": "No se pudo copiar el enlace.",
+      "deleted": "Trino eliminado",
+      "undo": "Deshacer",
+      "restored": "Trino recuperado.",
+      "deleteFailed": "No se pudo eliminar el trino.",
+      "restoreFailed": "No se pudo deshacer. Inténtalo de nuevo.",
       "saved": "Trino guardado.",
       "viewSaved": "Ver guardados",
       "signIn": {
@@ -130,6 +135,7 @@
         "todo": "Todo el nido"
       },
       "endOfFeed": "Has llegado al fondo del nido.",
+      "newTrinos": "{count, plural, one {# trino nuevo} other {# trinos nuevos}}",
       "error": {
         "title": "El nido no responde",
         "fallbackBody": "Inténtalo de nuevo en unos segundos."
@@ -278,7 +284,8 @@
       },
       "menu": {
         "label": "Más opciones",
-        "copyLink": "Copiar enlace"
+        "copyLink": "Copiar enlace",
+        "delete": "Eliminar trino"
       }
     },
     "dexTile": {
@@ -334,6 +341,10 @@
     },
     "thread": {
       "viewParent": "Ver el trino original",
+      "tombstone": {
+        "title": "Este trino ya no está",
+        "body": "Su autor lo ha eliminado. Las respuestas siguen aquí."
+      },
       "repliesTitle": "{count, plural, one {# respuesta} other {# respuestas}}"
     },
     "saved": {

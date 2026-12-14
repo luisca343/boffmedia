@@ -176,6 +176,13 @@
       "when": 1797210039620,
       "tag": "0024_gobierno_servicio",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1797258521503,
+      "tag": "0025_rooker_post_deleted_at",
+      "breakpoints": true
     }
   ]
 }

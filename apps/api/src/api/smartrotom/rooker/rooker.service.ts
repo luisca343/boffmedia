@@ -15,6 +15,7 @@ import {
 } from './dto/rooker.dto';
 import {
   FeedRow,
+  PostAuthor,
   PostView,
   ProfileView,
   RookerPostType,
@@ -110,9 +111,23 @@ export class RookerService {
   async getThread(
     id: number,
     viewer?: string,
-  ): Promise<{ post: PostView; replies: PostView[] }> {
-    const post = await this.repo.findPost(id);
+  ): Promise<{ post: PostView | null; deleted: boolean; replies: PostView[] }> {
+    const post = await this.repo.findPostAny(id);
     if (!post) throw new NotFoundException(`Trino ${id} not found`);
+
+    // A deleted trino whose replies survive stays a thread root as a tombstone (post null,
+    // deleted true) so those replies keep their context; with no replies left it is a 404.
+    if (post.deletedAt) {
+      if (!(await this.repo.hasVisibleReplies(id))) {
+        throw new NotFoundException(`Trino ${id} not found`);
+      }
+      const replyRows = await this.repo.findReplyIds(id, MAX_REPLIES);
+      return {
+        post: null,
+        deleted: true,
+        replies: await this.repo.hydrate(replyRows, viewer),
+      };
+    }
 
     const replyRows = await this.repo.findReplyIds(id, MAX_REPLIES);
 
@@ -130,7 +145,25 @@ export class RookerService {
       this.repo.hydrate(replyRows, viewer),
     ]);
 
-    return { post: postViews[0], replies };
+    return { post: postViews[0], deleted: false, replies };
+  }
+
+  /**
+   * «N trinos nuevos»: how many top-level, non-pinned trinos newer than `since` are on the
+   * tab. Anonymous readers have no "siguiendo", so that tab reads as zero for them.
+   */
+  async getNewSince(
+    since: number,
+    tab: 'parati' | 'siguiendo',
+    viewer: string | undefined,
+    type?: RookerPostType,
+  ): Promise<{ count: number; authors: PostAuthor[] }> {
+    let followees: string[] = [];
+    if (tab === 'siguiendo') {
+      if (!viewer) return { count: 0, authors: [] };
+      followees = await this.repo.findFollowees(viewer);
+    }
+    return this.repo.countNewerThan(since, tab, type, followees);
   }
 
   // ==================== POSTS ====================
@@ -190,8 +223,22 @@ export class RookerService {
     if (post.uuid !== uuid) {
       throw new ForbiddenException('Only the author can delete this trino');
     }
-    await this.repo.deletePost(id);
+    await this.repo.softDelete(id);
     return { ok: true, id };
+  }
+
+  /**
+   * Undo a delete. Author only, no time limit (OQ9); the web offers it only in the Deshacer
+   * toast. Restoring a trino that is not deleted is a no-op that still answers with the trino.
+   */
+  async restorePost(id: number, uuid: string): Promise<PostView> {
+    const post = await this.repo.findPostAny(id);
+    if (!post) throw new NotFoundException(`Trino ${id} not found`);
+    if (post.uuid !== uuid) {
+      throw new ForbiddenException('Only the author can restore this trino');
+    }
+    if (post.deletedAt) await this.repo.restore(id);
+    return this.reload(id, uuid);
   }
 
   // ==================== INTERACTIONS ====================

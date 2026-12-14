@@ -36,6 +36,7 @@ import {
   FollowDto,
   InboxQueryDto,
   MeQueryDto,
+  NewSinceQueryDto,
   ProfilePostsQueryDto,
   ProfileQueryDto,
   ReactDto,
@@ -49,6 +50,7 @@ import {
   RookerDeleteResultEntity,
   RookerFeedEntity,
   RookerFollowResultEntity,
+  RookerNewPostsEntity,
   RookerNotificationListEntity,
   RookerPostEntity,
   RookerProfileEntity,
@@ -94,6 +96,29 @@ export class RookerController {
       query.offset ?? 0,
       query.type,
     ) as unknown as Promise<RookerFeedEntity>;
+  }
+
+  // Declared before `posts/:id` (and next to `feed`): literal paths first. Same viewer rule as
+  // the feed (D9) — an anonymous reader gets "parati" counts and zero for "siguiendo".
+  @RequireSession()
+  @OptionalAuth()
+  @Get('feed/new')
+  @ApiOperation({
+    summary:
+      '«N trinos nuevos»: count of top-level, non-pinned trinos newer than `since` on the tab, ' +
+      'plus up to three authors. Read on window focus and manual refresh, never polled.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerNewPostsEntity })
+  async getNewSince(
+    @Query() query: NewSinceQueryDto,
+    @CurrentMcUuidOptional() viewer?: string,
+  ): Promise<RookerNewPostsEntity> {
+    return this.rookerService.getNewSince(
+      query.since,
+      query.tab ?? 'parati',
+      viewer,
+      query.type,
+    ) as unknown as Promise<RookerNewPostsEntity>;
   }
 
   // ==================== DISCOVERY (before /posts/:id — literal paths first) ====
@@ -327,7 +352,10 @@ export class RookerController {
 
   @RequireSession()
   @Delete('posts/:id')
-  @ApiOperation({ summary: 'Delete a trino. Author only — 403 otherwise.' })
+  @ApiOperation({
+    summary:
+      'Delete a trino (soft: replies stay attached, the author can restore it). Author only — 403 otherwise.',
+  })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: ActorDto })
   @ApiResponse({ status: HttpStatus.OK, type: RookerDeleteResultEntity })
@@ -338,6 +366,28 @@ export class RookerController {
     @CurrentMcUuid() actorUuid: string,
   ): Promise<RookerDeleteResultEntity> {
     return this.rookerService.deletePost(id, actorUuid);
+  }
+
+  @RequireSession()
+  @Post('posts/:id/restore')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Undo a delete. Author only — 403 otherwise; no time limit. Answers with the trino.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ActorDto })
+  @ApiResponse({ status: HttpStatus.OK, type: RookerPostEntity })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Not the author' })
+  async restorePost(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() _dto: ActorDto,
+    @CurrentMcUuid() actorUuid: string,
+  ): Promise<RookerPostEntity> {
+    return this.rookerService.restorePost(
+      id,
+      actorUuid,
+    ) as unknown as Promise<RookerPostEntity>;
   }
 
   @RequireSession()

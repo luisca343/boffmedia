@@ -4,18 +4,33 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { Icon, toast } from "./ui"
+import { useDeletePost, useRestorePost, useRookerUuid } from "../_hooks/queries"
 
 /**
  * The "···" menu on a trino. It is positioned `absolute` inside the card's own box (no
  * portal), so it stays inside the Rooker root, themed and clipped by it: it opens
  * downward, or upward when the room below inside the root would cut it off.
  *
- * The one entry today is Copiar enlace, which copies the canonical share link
- * (`/smartrotom/rooker/trino/<id>`, the route that opens the thread in the pane). Later
- * slices add their entries here; nothing is listed that does not work.
+ * Copiar enlace copies the canonical share link (`/smartrotom/rooker/trino/<id>`, the route
+ * that opens the thread in the pane). On the reader's own trino there is also Eliminar
+ * trino: the trino leaves the lists at once and a toast offers Deshacer. Later slices add
+ * their entries here; nothing is listed that does not work.
  */
-export function PostMenu({ postId, className }: { postId: number; className?: string }) {
+export function PostMenu({
+  postId,
+  authorUuid,
+  className,
+}: {
+  postId: number
+  /** The trino's author: the delete entry shows only when it is the signed-in reader. */
+  authorUuid: string
+  className?: string
+}) {
   const t = useTranslations("rooker")
+  const uuid = useRookerUuid()
+  const del = useDeletePost()
+  const restore = useRestorePost()
+  const own = uuid != null && uuid === authorUuid
   const [open, setOpen] = useState(false)
   const [up, setUp] = useState(false)
   const wrap = useRef<HTMLSpanElement>(null)
@@ -62,6 +77,27 @@ export function PostMenu({ postId, className }: { postId: number; className?: st
     }
   }
 
+  // `mutateAsync` and promise handlers, not per-call callbacks: the delete removes this very
+  // card (and so this menu) from the page, and callbacks of an unmounted component never run.
+  const remove = () => {
+    setOpen(false)
+    del.mutateAsync(postId).then(
+      () =>
+        toast(t("toast.deleted"), "success", 7000, {
+          action: {
+            label: t("toast.undo"),
+            onAction: () => {
+              restore.mutateAsync(postId).then(
+                () => toast(t("toast.restored")),
+                () => toast(t("toast.restoreFailed"), "error"),
+              )
+            },
+          },
+        }),
+      () => toast(t("toast.deleteFailed"), "error"),
+    )
+  }
+
   return (
     <span ref={wrap} className={cn("relative inline-flex", className)}>
       <button
@@ -101,6 +137,20 @@ export function PostMenu({ postId, className }: { postId: number; className?: st
             <Icon name="copy" size={18} />
             {t("post.menu.copyLink")}
           </button>
+          {own && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={(e) => {
+                e.stopPropagation()
+                remove()
+              }}
+              className="flex min-h-[2.375rem] w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[0.875rem] font-semibold text-rk-bad-ink transition-colors hover:bg-rk-raised"
+            >
+              <Icon name="trash" size={18} />
+              {t("post.menu.delete")}
+            </button>
+          )}
         </div>
       )}
     </span>

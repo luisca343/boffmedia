@@ -59,6 +59,30 @@ export class FeedQueryDto {
   offset?: number = 0;
 }
 
+export class NewSinceQueryDto {
+  @ApiProperty({
+    minimum: 0,
+    description: 'Highest non-pinned trino id the reader already has.',
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  since: number;
+
+  @ApiPropertyOptional({ enum: ['parati', 'siguiendo'], default: 'parati' })
+  @IsOptional()
+  @IsIn(['parati', 'siguiendo'])
+  tab?: 'parati' | 'siguiendo' = 'parati';
+
+  @ApiPropertyOptional({
+    enum: ['capture', 'battle', 'media'],
+    description: 'Same trino-kind filter as the feed; omitted = every kind.',
+  })
+  @IsOptional()
+  @IsIn(['capture', 'battle', 'media'])
+  type?: 'capture' | 'battle' | 'media';
+}
+
 export class ViewerQueryDto {
   @ApiPropertyOptional({
     description:

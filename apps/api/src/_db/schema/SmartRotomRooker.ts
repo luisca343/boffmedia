@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   char,
@@ -74,6 +75,8 @@ export const rookerPosts = mysqlTable(
       onDelete: 'set null',
       onUpdate: 'cascade',
     }),
+    // Soft delete: a row with deleted_at set is hidden from every read; its author can restore it.
+    deletedAt: timestamp('deleted_at').default(sql`NULL`),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
   },
