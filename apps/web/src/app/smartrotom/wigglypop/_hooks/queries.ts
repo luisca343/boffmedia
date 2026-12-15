@@ -272,6 +272,8 @@ export function useConfig() {
       incidentTextMax: Number(raw.incidentTextMax),
       offerTtlHours: Number(raw.offerTtlHours) > 0 ? Number(raw.offerTtlHours) : 48,
       savedSearchMax: Number(raw.savedSearchMax) > 0 ? Number(raw.savedSearchMax) : 10,
+      lotFormats: Array.isArray(raw.lotFormats) ? raw.lotFormats : [],
+      lotMax: Number(raw.lotMax) > 0 ? Number(raw.lotMax) : 1,
     }),
     staleTime: Infinity,
   })

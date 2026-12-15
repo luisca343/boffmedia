@@ -470,6 +470,8 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       auctionMaxDays: 7,
       offerTtlHours: 48,
       savedSearchMax: 10,
+      lotFormats: ['fixed', 'offer'],
+      lotMax: 6,
     });
   });
 

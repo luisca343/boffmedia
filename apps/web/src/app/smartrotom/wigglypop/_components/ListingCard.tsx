@@ -40,6 +40,18 @@ export function ListingWall({
   className?: string
 }) {
   const mon = L.mons[0]
+  // A Lote: the first Pokémon set the wall, the others stack on it (four on a card, six in the panel).
+  if (L.kind === "bundle" && L.mons.length > 1 && mon) {
+    return (
+      <SpriteStage mon={mon} className={className}>
+        <span className="wp-lotpile">
+          {L.mons.slice(0, hero ? 6 : 4).map((m, i) => (
+            <Sprite key={i} mon={m} className="wp-spr" />
+          ))}
+        </span>
+      </SpriteStage>
+    )
+  }
   if (mon) {
     return (
       <SpriteStage mon={mon} className={className}>
@@ -143,10 +155,11 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
   const { data: config } = useConfig()
   const mon = L.mons[0]
   const isItem = L.kind === "item"
+  const isLot = L.kind === "bundle"
   const price = listingPrice(L)
   const good = !isItem && L.format === "fixed" && config ? goodPrice(price, L.value, config.goodPricePct) : null
   const item = L.items[0]
-  const title = mon ? mon.name : (item?.name ?? L.title)
+  const title = isLot ? L.title : mon ? mon.name : (item?.name ?? L.title)
   const unavailable = L.status !== "activo"
 
   return (
@@ -154,13 +167,14 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
       <ListingWall listing={L} />
       <WatchButton id={L.id} name={title} className="wp-ibtn wp-fav" />
       <div className="wp-tags">
-        {mon?.shiny && (
+        {isLot && <span className="wp-tag">{t("card.lotTag")}</span>}
+        {!isLot && mon?.shiny && (
           <span className="wp-tag wp-shiny">
             <Icon name="sparkles" size={11} />
             {t("common.shinyBadge")}
           </span>
         )}
-        {mon?.legendary && <span className="wp-tag wp-legend">{t("common.legendaryBadge")}</span>}
+        {!isLot && mon?.legendary && <span className="wp-tag wp-legend">{t("common.legendaryBadge")}</span>}
         {unavailable && <span className="wp-tag wp-gone">{t(`status.listing.${L.status}`)}</span>}
       </div>
       {L.format !== "fixed" && !isItem && (
@@ -176,11 +190,15 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
             {title}
           </button>
           <span className="wp-lv wp-num">
-            {mon ? t("common.levelDot", { level: mon.level }) : item ? `×${fmt(item.qty)}` : ""}
+            {isLot ? t("card.lotCount", { count: L.mons.length }) : mon ? t("common.levelDot", { level: mon.level }) : item ? `×${fmt(item.qty)}` : ""}
           </span>
         </div>
 
-        {mon ? (
+        {isLot ? (
+          <span className="wp-muted wp-trunc" style={{ fontSize: 12.5 }}>
+            {L.mons.map((m) => m.name).join(" · ")}
+          </span>
+        ) : mon ? (
           <>
             <div className="wp-row wp-wrap" style={{ gap: "4px 10px" }}>
               <TypeChips types={mon.types} />

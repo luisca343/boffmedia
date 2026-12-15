@@ -214,6 +214,10 @@ export interface WpConfig {
   offerTtlHours: number
   /** Saved searches («Lo busco») one player may keep. 10 when the API does not send it. */
   savedSearchMax: number
+  /** Formats a Lote may be sold in. Empty when the API does not send it: lots stay off. */
+  lotFormats: WpFormat[]
+  /** Most Pokémon one Lote may hold. 1 when the API does not send it: lots stay off. */
+  lotMax: number
 }
 
 /** [web-only] One saved search of the signed-in player. `criteria` is converted by `_utils/criteria.ts`. */

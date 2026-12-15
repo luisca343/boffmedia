@@ -20,6 +20,7 @@ const KINDS: Array<{ key: WpKindTab; labelKey: string }> = [
   { key: "todo", labelKey: "mercado.kindAll" },
   { key: "pokemon", labelKey: "mercado.kindMon" },
   { key: "objeto", labelKey: "mercado.kindItem" },
+  { key: "lote", labelKey: "mercado.kindLot" },
 ]
 
 const SORTS: Array<[WpSort, string]> = [

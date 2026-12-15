@@ -445,7 +445,8 @@ export class CreateListingDto extends BaseDto {
   format?: string;
 
   @ApiPropertyOptional({
-    description: 'Defaults to the species name / item name when omitted',
+    description:
+      'Defaults to the species name / item name when omitted. A Lote (kind=bundle) needs one of 3-60 characters.',
   })
   @IsOptional()
   @IsString()

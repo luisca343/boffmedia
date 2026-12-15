@@ -58,6 +58,7 @@ describe('WigglypopListingsService', () => {
     findSalePricesByDex: jest.fn(),
     findCustodyLock: jest.fn(),
     lockMon: jest.fn(),
+    releaseCustodyByListing: jest.fn(),
     transition: jest.fn(),
     search: jest.fn(),
     delete: jest.fn(),
@@ -80,6 +81,7 @@ describe('WigglypopListingsService', () => {
     listingsRepository.findCatalogEntries.mockResolvedValue([]);
     listingsRepository.findCustodyLock.mockResolvedValue(null); // No lock by default
     listingsRepository.lockMon.mockResolvedValue(undefined); // Lock succeeds by default
+    listingsRepository.releaseCustodyByListing.mockResolvedValue(undefined);
     listingsRepository.transition.mockResolvedValue(1);
     listingsRepository.search.mockResolvedValue({ items: [], total: 0 });
     savedSearches.notifyNewListing.mockResolvedValue(undefined);
@@ -891,6 +893,169 @@ describe('WigglypopListingsService', () => {
   });
 
   // ───────────────────────────────────────────────────────────────────────────
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('lots (kind: bundle, RF-100)', () => {
+    // N distinct Pokémon in box 2: same species, different IVs, so each has its own key.
+    const lotMons = (n: number) =>
+      Array.from({ length: n }, (_, i) => {
+        const ivs = [31, 31, 31, 31, 31, i];
+        return {
+          pokemon: { ...LIVE_MON, ivs },
+          key: pokemonKey({
+            dex: LIVE_MON.dex,
+            palette: LIVE_MON.palette,
+            nature: LIVE_MON.nature,
+            ability: LIVE_MON.ability,
+            ivs,
+          }),
+          index: i,
+        };
+      });
+    const setPc = (n: number) => {
+      const mons = lotMons(n);
+      wingull.getPC.mockResolvedValue({
+        boxes: [
+          {
+            boxNumber: 2,
+            pokemon: mons.map((m) => ({
+              pokemon: m.pokemon,
+              box: 2,
+              index: m.index,
+            })),
+          },
+        ],
+      });
+      return mons;
+    };
+    const lot = (n: number, over: Record<string, unknown> = {}) => ({
+      sellerUuid: SELLER,
+      kind: 'bundle',
+      format: 'fixed',
+      title: 'Equipo de torneo',
+      price: 30000,
+      mons: setPc(n).map((m) => ({
+        pokemonKey: m.key,
+        sourceBox: 2,
+        sourceIndex: m.index,
+      })),
+      ...over,
+    });
+
+    it('creates one listing with N mon rows and locks every member', async () => {
+      await service.create(lot(3) as any);
+      const [row, mons] = listingsRepository.create.mock.calls[0];
+      expect(row).toMatchObject({ kind: 'bundle', title: 'Equipo de torneo' });
+      expect(mons).toHaveLength(3);
+      expect(listingsRepository.lockMon).toHaveBeenCalledTimes(3);
+      // The lot's valuation is the sum of its members.
+      expect(row.value).toBeGreaterThan(0);
+    });
+
+    it('refuses fewer than 2 or more than 6 Pokémon', async () => {
+      await expect(service.create(lot(1) as any)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.create(lot(7) as any)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(listingsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts exactly 6', async () => {
+      await service.create(lot(6) as any);
+      expect(listingsRepository.lockMon).toHaveBeenCalledTimes(6);
+    });
+
+    it('needs a title of 3-60 characters, with no fallback', async () => {
+      await expect(
+        service.create(lot(2, { title: undefined }) as any),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(lot(2, { title: 'ab' }) as any),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(lot(2, { title: 'x'.repeat(61) }) as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(listingsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('allows only fixed or offer, and a price above 0', async () => {
+      await expect(
+        service.create(lot(2, { format: 'auction', durationDays: 2 }) as any),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.create(lot(2, { format: 'trade' }) as any),
+      ).rejects.toThrow(BadRequestException);
+      await expect(service.create(lot(2, { price: 0 }) as any)).rejects.toThrow(
+        BadRequestException,
+      );
+      await service.create(lot(2, { format: 'offer' }) as any);
+    });
+
+    it('refuses the same Pokémon twice', async () => {
+      const l: any = lot(2);
+      l.mons = [l.mons[0], l.mons[0]];
+      await expect(service.create(l)).rejects.toThrow(BadRequestException);
+    });
+
+    it('one member already listed refuses the lot with WP_ALREADY_LISTED and locks nothing', async () => {
+      listingsRepository.findCustodyLock
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(9);
+      const err = await service.create(lot(3) as any).catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_ALREADY_LISTED' });
+      expect(listingsRepository.create).not.toHaveBeenCalled();
+      expect(listingsRepository.lockMon).not.toHaveBeenCalled();
+    });
+
+    it('a lock failure on the 3rd member releases every lock and deletes the listing', async () => {
+      listingsRepository.lockMon
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(
+          Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }),
+        );
+      const err = await service.create(lot(3) as any).catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(listingsRepository.releaseCustodyByListing).toHaveBeenCalledWith(
+        1,
+      );
+      expect(listingsRepository.delete).toHaveBeenCalledWith(1);
+      expect(savedSearches.notifyNewListing).not.toHaveBeenCalled();
+    });
+
+    it('buy re-check: one missing member cancels the lot and refuses WP_MON_GONE', async () => {
+      const mons = setPc(2);
+      const listing: any = {
+        id: 5,
+        code: 'LST-5',
+        sellerUuid: SELLER,
+        mons: [{ pokemonKey: mons[0].key }, { pokemonKey: 'gone-key' }],
+      };
+      const err = await service.verifyStillInPc([listing]).catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_MON_GONE' });
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        5,
+        ['activo', 'pausado'],
+        'cancelado',
+      );
+    });
+
+    it('buy re-check passes when every member is still held', async () => {
+      const mons = setPc(3);
+      const listing: any = {
+        id: 5,
+        code: 'LST-5',
+        sellerUuid: SELLER,
+        mons: mons.map((m) => ({ pokemonKey: m.key })),
+      };
+      await expect(service.verifyStillInPc([listing])).resolves.toBeUndefined();
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+  });
+
   describe('species types on the snapshot (RF-06)', () => {
     it('freezes type1/type2 from the datapack onto the listed mon', async () => {
       await service.create({

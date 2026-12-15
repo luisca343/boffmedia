@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpIncidentReason, WpOrder, WpTrade } from "../../_types/market.types"
+import { lotOfOrder } from "../../_utils/deals"
 import { wpErrorKey } from "../../_utils/errors"
 import { useConfig, useOpenIncident, useOpenTradeIncident } from "../../_hooks/queries"
 import { Button, Icon, Modal, ModalHead, Textarea } from "../ui"
@@ -46,6 +47,7 @@ export function IncidentModal({
       <ModalHead title={t("incident.title")} onClose={onClose} />
       <div className="wp-dlg-body">
         <p className="wp-muted">{trade ? t("incident.introTrade") : t("incident.intro")}</p>
+        {order && lotOfOrder(order) && <p className="wp-muted">{t("incident.lotNote", { count: lotOfOrder(order)?.count ?? 0 })}</p>}
         <div className="wp-col" style={{ gap: 6 }} role="radiogroup" aria-label={t("incident.reasonAria")}>
           {REASONS.map((r) => (
             <button

@@ -9,6 +9,8 @@ import {
   groupDeals,
   hoursLeft,
   isOrderDeal,
+  lotOfLine,
+  lotOfOrder,
   parseDealRef,
   reviewableSellers,
 } from "./deals"
@@ -547,5 +549,42 @@ describe("dealFromTrade", () => {
     expect(g.counts.cambios).toBe(1)
     expect(g.groups[0].deals).toHaveLength(1)
     expect(groupDeals([d], "compras").groups.flatMap((x) => x.deals)).toHaveLength(0)
+  })
+})
+
+describe("Lotes in Tratos", () => {
+  const mon = (name: string) => ({ name }) as unknown as WpMon
+  const lotOrder = (status: WpOrderStatus) => {
+    const base = order(status)
+    return {
+      ...base,
+      lines: [
+        { ...base.lines[0], kind: "bundle" as const, title: "Trio para empezar", mons: [mon("Eevee"), mon("Riolu"), mon("Magikarp")] },
+      ],
+    }
+  }
+
+  it("reads a bundle line by its own title and member count", () => {
+    expect(lotOfLine(lotOrder("escrow").lines[0])).toEqual({ title: "Trio para empezar", count: 3 })
+    expect(lotOfOrder(lotOrder("escrow"))).toEqual({ title: "Trio para empezar", count: 3 })
+  })
+
+  it("a single Pokémon or an item is not a lot", () => {
+    expect(lotOfLine(order("escrow").lines[0])).toBeNull()
+    expect(lotOfOrder(order("escrow"))).toBeNull()
+  })
+
+  it("a lot order is one deal with the usual turns: the seller delivers once, the buyer confirms once", () => {
+    const seller = dealFromOrder(lotOrder("escrow"), SELLER.uuid)
+    expect(seller?.actions).toEqual(["markDelivered", "cancelOrder"])
+    const buyer = dealFromOrder(lotOrder("transferido"), BUYER.uuid)
+    expect(buyer?.actions).toEqual(["confirmReceipt", "openIncident"])
+    expect(buyer?.order.lines).toHaveLength(1)
+  })
+
+  it("an incident freezes the whole lot", () => {
+    const d = dealFromOrder({ ...lotOrder("revision"), incident: incident() }, BUYER.uuid)
+    expect(d?.state).toBe("revision")
+    expect(d?.actions).toEqual([])
   })
 })

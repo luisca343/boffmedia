@@ -14,6 +14,7 @@ import type {
   WpOfferDeal,
   WpOfferDealState,
   WpOrder,
+  WpOrderLine,
   WpSeller,
   WpTrade,
   WpTradeAction,
@@ -162,6 +163,24 @@ export function dealFromOrder(
       side === "seller" ? mySellerLines.reduce((sum, l) => sum + l.lineTotal, 0) : order.total,
     createdAt: order.createdAt,
   }
+}
+
+/**
+ * A Lote line (kind `bundle`: several Pokémon bought as one). It is one order line and one
+ * delivery: the seller hands over every member, the buyer confirms once, and an incident
+ * covers the whole lot. `null` for a Pokémon or an item.
+ */
+export function lotOfLine(line: Pick<WpOrderLine, "kind" | "title" | "mons">): { title: string; count: number } | null {
+  return line.kind === "bundle" ? { title: line.title, count: line.mons.length } : null
+}
+
+/** The Lote an order is about (its first lot line), or `null` when it holds none. */
+export function lotOfOrder(order: Pick<WpOrder, "lines">): { title: string; count: number } | null {
+  for (const line of order.lines) {
+    const lot = lotOfLine(line)
+    if (lot) return lot
+  }
+  return null
 }
 
 /**

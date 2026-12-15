@@ -19,7 +19,7 @@ import type {
   WpTradeDeal,
   WpTradeResolution,
 } from "../../_types/market.types"
-import { hoursLeft, isOrderDeal, isTradeDeal, reviewableSellers } from "../../_utils/deals"
+import { hoursLeft, isOrderDeal, isTradeDeal, lotOfOrder, reviewableSellers } from "../../_utils/deals"
 import { countdown, fmt, timeAgo } from "../../_utils/format"
 import { protection } from "../../_utils/pricing"
 import { wpErrorKey } from "../../_utils/errors"
@@ -166,6 +166,11 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
         <div className="wp-col wp-grow" style={{ gap: 3, minWidth: 180 }}>
           <span className="wp-kick">{t(`deals.kind.${d.kind}`)}</span>
           <h2>{dealTitle(d)}</h2>
+          {lotOfOrder(o) && (
+            <span className="wp-muted" style={{ fontSize: 12.5 }}>
+              {t("deals.lotNote", { count: lotOfOrder(o)?.count ?? 0 })}
+            </span>
+          )}
           <span className="wp-faint" style={{ fontSize: 12.5 }}>
             {o.code} · {t("deals.updated", { ago: timeAgo(o.createdAt) })}
           </span>

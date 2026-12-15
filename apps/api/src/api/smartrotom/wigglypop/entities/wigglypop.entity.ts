@@ -545,4 +545,13 @@ export class WigglypopConfigEntity {
     description: 'Most saved searches («Lo busco») one player may keep.',
   })
   savedSearchMax: number;
+  @ApiProperty({
+    example: ['fixed', 'offer'],
+    isArray: true,
+    type: String,
+    description: 'Formats a Lote (several Pokémon, one listing) may use.',
+  })
+  lotFormats: string[];
+  @ApiProperty({ example: 6, description: 'Most Pokémon one Lote may hold.' })
+  lotMax: number;
 }

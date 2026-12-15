@@ -45,7 +45,9 @@
       "perUnit": "por unidad",
       "acceptsOffers": "Acepta ofertas",
       "openToAny": "Acepta cualquier propuesta",
-      "itemFallback": "Objeto"
+      "itemFallback": "Objeto",
+      "lotTag": "Lote",
+      "lotCount": "{count} Pokémon"
     },
     "slot": {
       "level": "Lv{level}"
@@ -88,7 +90,11 @@
       "newSeller": "Nuevo",
       "salesCount": "{count, plural, one {# venta} other {# ventas}}",
       "viewStall": "Ver puesto",
-      "meta": "{views} visitas · publicado {ago}"
+      "meta": "{views} visitas · publicado {ago}",
+      "lotIncludes": "Qué incluye",
+      "lotValuationTitle": "Valoración del lote",
+      "lotValuationNote": "Suma de la valoración de sus {count} Pokémon.",
+      "lotWholeNote": "Se compra entero: pagas una vez y el vendedor te entrega todos los Pokémon del lote."
     },
     "specs": {
       "ability": "Habilidad",
@@ -561,7 +567,8 @@
       "pagerPage": "Página {page} de {pages}",
       "shelfTitle": "Termina pronto",
       "shelfAll": "Ver todas las subastas",
-      "saveSearch": "Guardar búsqueda"
+      "saveSearch": "Guardar búsqueda",
+      "kindLot": "Lotes"
     },
     "rail": {
       "title": "Filtros",
@@ -947,7 +954,9 @@
       "resolvedTrade": {
         "liberar": "Resuelta: intercambio dado por completado.",
         "devolver": "Resuelta: intercambio cancelado."
-      }
+      },
+      "lotChip": "Lote · {count}",
+      "lotNote": "Lote de {count} Pokémon: una sola entrega y una sola confirmación."
     },
     "incident": {
       "title": "Abrir incidencia",
@@ -962,7 +971,8 @@
       "placeholder": "Cuándo quedasteis, qué ocurrió…",
       "counter": "{count} de {max} caracteres (mínimo {min})",
       "submit": "Abrir incidencia",
-      "introTrade": "Cuéntanos qué ha pasado. El intercambio se congela hasta que el equipo lo revise; no hay dinero en depósito."
+      "introTrade": "Cuéntanos qué ha pasado. El intercambio se congela hasta que el equipo lo revise; no hay dinero en depósito.",
+      "lotNote": "Esta compra es un lote de {count} Pokémon: la incidencia afecta a todo el lote, no a uno solo."
     },
     "resolve": {
       "releaseTitle": "Liberar al vendedor",
@@ -1055,7 +1065,28 @@
       "doneStall": "Ir a Mi puesto",
       "errorTitle": "No se ha podido publicar",
       "signInTitle": "Entra para vender",
-      "signInBody": "Para publicar un anuncio necesitas tu cuenta de SmartRotom, la misma del juego."
+      "signInBody": "Para publicar un anuncio necesitas tu cuenta de SmartRotom, la misma del juego.",
+      "pickedMany": "{count} elegidos: se venderán juntos como lote",
+      "pickedOneMore": "1 elegido: toca otro para hacer un lote",
+      "pickedNoneLots": "Elige uno, o varios para venderlos como lote",
+      "lotFull": "Un lote admite hasta {max} Pokémon.",
+      "lot": {
+        "membersLabel": "Tu lote: {count} Pokémon",
+        "remove": "Quitar {name} del lote",
+        "trust": "Todos verificados contra tu PC y bloqueados a la vez al publicar",
+        "nameLabel": "Nombre del lote",
+        "namePlaceholder": "Por ejemplo: Trío para empezar",
+        "nameCount": "{count}/{max} caracteres (mínimo {min})",
+        "formatsNote": "Un lote se vende a precio fijo o con ofertas; no se subasta ni se cambia.",
+        "priceLabel": "Precio del lote",
+        "valueLot": "Valoración del lote ₽{price} (suma de sus Pokémon)",
+        "publish": "Publicar lote",
+        "doneSub": "Lote de {count} Pokémon.",
+        "why": {
+          "title": "Ponle un nombre de al menos {min} caracteres",
+          "price": "Pon un precio"
+        }
+      }
     },
     "puesto": {
       "title": "Mi puesto",

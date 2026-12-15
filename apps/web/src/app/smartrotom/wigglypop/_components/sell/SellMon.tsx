@@ -10,6 +10,7 @@ import { wpErrorCode, wpErrorKey } from "../../_utils/errors"
 import { useConfig, useCreateListing, useWpUuid } from "../../_hooks/queries"
 import { usePcMons, type PcSlotMon } from "../../_hooks/usePcMons"
 import { Button, Icon, Sprite, SpriteStage, TypeBadge } from "../ui"
+import { LotForm } from "./LotForm"
 import { FormError, MoneyField, PublishBar, PublishedPanel, Summary, useAttemptKey } from "./parts"
 
 const FORMATS: WpFormat[] = ["fixed", "auction", "offer", "trade"]
@@ -25,8 +26,8 @@ const cleanWant = (s: string) => s.trim().replace(/\s+/g, " ")
  * «propiedad verificada» means the listing records the slot and the content hash and the
  * server proves at settlement that it is still the same individual.
  *
- * Several picks would be a Lote, which belongs to a later slice: a second pick replaces the
- * first and a hint says so. The four formats show only their own fields; the server decides
+ * One pick is a single listing; two or more (up to `config.lotMax`) are a Lote and the form
+ * becomes `LotForm`. Without a `lotMax` from the server a second pick replaces the first. The four formats show only their own fields; the server decides
  * the auction bounds and the field message comes back mapped from `WP_AUCTION_BOUNDS`.
  */
 export function SellMon({
@@ -50,7 +51,8 @@ export function SellMon({
   const attempt = useAttemptKey()
 
   const [boxIdx, setBoxIdx] = useState(0)
-  const [picked, setPicked] = useState<PcSlotMon | null>(null)
+  const [picks, setPicks] = useState<PcSlotMon[]>([])
+  const [full, setFull] = useState(false)
   const [swapped, setSwapped] = useState(false)
   const [format, setFormat] = useState<WpFormat>("fixed")
   const [price, setPrice] = useState("")
@@ -63,6 +65,11 @@ export function SellMon({
   const [plus, setPlus] = useState(false)
   const [note, setNote] = useState("")
   const [done, setDone] = useState<{ name: string; sub: string; id: number | null } | null>(null)
+
+  const lotMax = cfg?.lotMax ?? 1
+  // Exactly one pick is a single listing; two or more are a Lote (LotForm).
+  const picked = picks.length === 1 ? picks[0] : null
+  const isPicked = (m: PcSlotMon) => picks.some((p) => p.box === m.box && p.index === m.index)
 
   const box = boxes[Math.min(boxIdx, Math.max(0, boxes.length - 1))]
   // A box is 30 slots; the server only sends the occupied ones.
@@ -80,11 +87,28 @@ export function SellMon({
   }
 
   const pick = (m: PcSlotMon) => {
-    if (picked && !(picked.box === m.box && picked.index === m.index)) setSwapped(true)
     if (create.isError) create.reset()
     attempt.renew()
-    setPicked(m)
-    setPrice(String(m.value))
+    setFull(false)
+    if (lotMax <= 1) {
+      // The server offers no lots: one Pokémon per listing, the last tap wins.
+      if (picks.length === 1 && !isPicked(m)) setSwapped(true)
+      setPicks([m])
+      setPrice(String(m.value))
+      return
+    }
+    if (isPicked(m)) {
+      const rest = picks.filter((p) => !(p.box === m.box && p.index === m.index))
+      setPicks(rest)
+      if (rest.length === 1) setPrice(String(rest[0].value))
+      return
+    }
+    if (picks.length >= lotMax) {
+      setFull(true)
+      return
+    }
+    setPicks([...picks, m])
+    if (picks.length === 0) setPrice(String(m.value))
   }
 
   const isTrade = format === "trade"
@@ -167,7 +191,8 @@ export function SellMon({
 
   const reset = () => {
     setDone(null)
-    setPicked(null)
+    setPicks([])
+    setFull(false)
     setSwapped(false)
     setWants([])
     setOpen(false)
@@ -237,24 +262,29 @@ export function SellMon({
             ))}
           </div>
           <span className="wp-muted wp-grow" style={{ fontWeight: 600 }}>
-            {picked ? t("vender.pickedOne") : t("vender.pickedNone")}
+            {picks.length > 1
+              ? t("vender.pickedMany", { count: picks.length })
+              : picks.length === 1
+                ? t(lotMax > 1 ? "vender.pickedOneMore" : "vender.pickedOne")
+                : t(lotMax > 1 ? "vender.pickedNoneLots" : "vender.pickedNone")}
           </span>
         </div>
-        {swapped && picked && <span className="wp-faint" style={{ fontSize: 12.5 }}>{t("vender.oneOnly")}</span>}
+        {full && <span className="wp-faint" style={{ fontSize: 12.5 }}>{t("vender.lotFull", { max: lotMax })}</span>}
+        {swapped && picked && lotMax <= 1 && <span className="wp-faint" style={{ fontSize: 12.5 }}>{t("vender.oneOnly")}</span>}
         <div className="wp-slots">
           {grid.map((m, i) =>
             m ? (
               <button
                 key={i}
                 type="button"
-                className={cn("wp-slot wp-has", picked?.box === m.box && picked.index === m.index && "wp-on")}
-                aria-pressed={picked?.box === m.box && picked.index === m.index}
+                className={cn("wp-slot wp-has", isPicked(m) && "wp-on")}
+                aria-pressed={isPicked(m)}
                 aria-label={t("vender.slotAria", { name: m.name, level: m.level })}
                 onClick={() => pick(m)}
               >
                 <Sprite mon={m} className="wp-spr" />
                 <span className="wp-lv">{t("common.levelDot", { level: m.level })}</span>
-                {picked?.box === m.box && picked.index === m.index && (
+                {isPicked(m) && (
                   <span className="wp-mark">
                     <Icon name="check" size={12} stroke={3} />
                   </span>
@@ -277,6 +307,15 @@ export function SellMon({
   let form: ReactNode
   if (done) {
     form = <PublishedPanel name={done.name} sub={done.sub} listingId={done.id} onMore={reset} />
+  } else if (picks.length > 1) {
+    form = (
+      <LotForm
+        picks={picks}
+        onRemove={(m) => pick(m)}
+        onBack={() => onStep("pick")}
+        onDone={setDone}
+      />
+    )
   } else if (!picked) {
     form = (
       <div className="wp-empty">
@@ -491,7 +530,7 @@ export function SellMon({
         {head}
         {pc}
         <div className="wp-vd-next">
-          <Button variant="accent" size="lg" className="wp-block" disabled={!picked} onClick={() => onStep("form")}>
+          <Button variant="accent" size="lg" className="wp-block" disabled={picks.length === 0} onClick={() => onStep("form")}>
             {t("vender.next")}
           </Button>
         </div>

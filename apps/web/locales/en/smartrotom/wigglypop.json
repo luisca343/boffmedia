@@ -45,7 +45,9 @@
       "perUnit": "per unit",
       "acceptsOffers": "Takes offers",
       "openToAny": "Open to any proposal",
-      "itemFallback": "Item"
+      "itemFallback": "Item",
+      "lotTag": "Lot",
+      "lotCount": "{count} Pokémon"
     },
     "slot": {
       "level": "Lv{level}"
@@ -88,7 +90,11 @@
       "newSeller": "New",
       "salesCount": "{count, plural, one {# sale} other {# sales}}",
       "viewStall": "View stall",
-      "meta": "{views} views · listed {ago}"
+      "meta": "{views} views · listed {ago}",
+      "lotIncludes": "What's included",
+      "lotValuationTitle": "Lot valuation",
+      "lotValuationNote": "Sum of the valuation of its {count} Pokémon.",
+      "lotWholeNote": "It is bought whole: you pay once and the seller hands over every Pokémon in the lot."
     },
     "specs": {
       "ability": "Ability",
@@ -561,7 +567,8 @@
       "pagerPage": "Page {page} of {pages}",
       "shelfTitle": "Ending soon",
       "shelfAll": "See all auctions",
-      "saveSearch": "Save search"
+      "saveSearch": "Save search",
+      "kindLot": "Lots"
     },
     "rail": {
       "title": "Filters",
@@ -947,7 +954,9 @@
       "resolvedTrade": {
         "liberar": "Resolved: trade marked as completed.",
         "devolver": "Resolved: trade cancelled."
-      }
+      },
+      "lotChip": "Lot · {count}",
+      "lotNote": "Lot of {count} Pokémon: one delivery and one confirmation."
     },
     "incident": {
       "title": "Open an incident",
@@ -962,7 +971,8 @@
       "placeholder": "When you met, what happened…",
       "counter": "{count} of {max} characters (minimum {min})",
       "submit": "Open incident",
-      "introTrade": "Tell us what happened. The trade is frozen until the team reviews it; no money is held."
+      "introTrade": "Tell us what happened. The trade is frozen until the team reviews it; no money is held.",
+      "lotNote": "This purchase is a lot of {count} Pokémon: the incident covers the whole lot, not just one."
     },
     "resolve": {
       "releaseTitle": "Release to the seller",
@@ -1055,7 +1065,28 @@
       "doneStall": "Go to My stall",
       "errorTitle": "It could not be published",
       "signInTitle": "Sign in to sell",
-      "signInBody": "To publish a listing you need your SmartRotom account, the same one as in the game."
+      "signInBody": "To publish a listing you need your SmartRotom account, the same one as in the game.",
+      "pickedMany": "{count} picked: they will be sold together as a lot",
+      "pickedOneMore": "1 picked: tap another to make a lot",
+      "pickedNoneLots": "Pick one, or several to sell them as a lot",
+      "lotFull": "A lot holds up to {max} Pokémon.",
+      "lot": {
+        "membersLabel": "Your lot: {count} Pokémon",
+        "remove": "Remove {name} from the lot",
+        "trust": "All verified against your PC and locked together on publish",
+        "nameLabel": "Lot name",
+        "namePlaceholder": "For example: Starter trio",
+        "nameCount": "{count}/{max} characters (minimum {min})",
+        "formatsNote": "A lot is sold at a fixed price or with offers; it cannot be auctioned or traded.",
+        "priceLabel": "Lot price",
+        "valueLot": "Lot valuation ₽{price} (sum of its Pokémon)",
+        "publish": "Publish lot",
+        "doneSub": "Lot of {count} Pokémon.",
+        "why": {
+          "title": "Give it a name of at least {min} characters",
+          "price": "Set a price"
+        }
+      }
     },
     "puesto": {
       "title": "My stall",

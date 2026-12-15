@@ -460,6 +460,39 @@ export class WigglypopListingsService {
     );
   }
 
+  /** A Lote is 2-LOT_MAX Pokémon, a 3-60 character title, a price above 0 and a fixed or offer format. */
+  private assertLotShape(
+    dto: CreateListingDto,
+    format: string,
+    monCount: number,
+    itemCount: number,
+  ): void {
+    const { LOT_MIN, LOT_MAX, LOT_TITLE_MIN, LOT_TITLE_MAX, LOT_FORMATS } =
+      WIGGLYPOP_CONFIG;
+    if (itemCount > 0) {
+      throw new BadRequestException('A lot holds Pokémon only');
+    }
+    if (monCount < LOT_MIN || monCount > LOT_MAX) {
+      throw new BadRequestException(
+        `A lot must carry between ${LOT_MIN} and ${LOT_MAX} Pokémon`,
+      );
+    }
+    const title = dto.title?.trim() ?? '';
+    if (title.length < LOT_TITLE_MIN || title.length > LOT_TITLE_MAX) {
+      throw new BadRequestException(
+        `A lot title must be ${LOT_TITLE_MIN}-${LOT_TITLE_MAX} characters`,
+      );
+    }
+    if (!(LOT_FORMATS as readonly string[]).includes(format)) {
+      throw new BadRequestException(
+        `A lot can only be sold as ${LOT_FORMATS.join(' or ')}`,
+      );
+    }
+    if (dto.price <= 0) {
+      throw new BadRequestException('A lot needs a price above 0');
+    }
+  }
+
   async create(dto: CreateListingDto): Promise<WigglypopListingEntity> {
     const format = dto.format ?? 'fixed';
 
@@ -480,12 +513,8 @@ export class WigglypopListingsService {
     if (isItemsKind(dto.kind) && itemInputs.length === 0) {
       throw new BadRequestException('An item listing must carry an item');
     }
-    if (
-      dto.kind === 'bundle' &&
-      monInputs.length === 0 &&
-      itemInputs.length === 0
-    ) {
-      throw new BadRequestException('A `bundle` listing cannot be empty');
+    if (dto.kind === 'bundle') {
+      this.assertLotShape(dto, format, monInputs.length, itemInputs.length);
     }
 
     // An auction's end is computed HERE, from durationDays, and never taken from a client
@@ -540,6 +569,9 @@ export class WigglypopListingsService {
     }
 
     const mons = verified.map((v) => this.snapshotMon(v));
+    if (new Set(mons.map((m) => m.pokemonKey)).size !== mons.length) {
+      throw new BadRequestException('A Pokémon cannot be in the lot twice');
+    }
     const items = itemInputs.length ? await this.snapshotItems(itemInputs) : [];
 
     // CUSTODY LOCK: Before creating the listing, check if any mon is already locked.
@@ -607,7 +639,9 @@ export class WigglypopListingsService {
         );
       }
     } catch (error: any) {
-      // If locking fails, cascade delete the listing we just created.
+      // All or nothing: release whatever was locked, then delete the listing (the cascade
+      // removes its mon rows), so a half-locked lot never stays on the books.
+      await this.listingsRepository.releaseCustodyByListing(listing.id);
       await this.listingsRepository.delete(listing.id);
       // The unique key on (seller, pokemon_key) lost a race with another listing request.
       if (

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpAnyDeal, WpDeal, WpDealFilter, WpDealGroup, WpTradeDeal } from "../../_types/market.types"
-import { DEAL_GROUPS, hoursLeft, isOrderDeal, isTradeDeal, type WpDealGroups } from "../../_utils/deals"
+import { DEAL_GROUPS, hoursLeft, isOrderDeal, isTradeDeal, lotOfOrder, type WpDealGroups } from "../../_utils/deals"
 import { fmt, timeAgo } from "../../_utils/format"
 import { ListingWall } from "../ListingCard"
 import type { WpListing } from "../../_types/market.types"
@@ -79,7 +79,8 @@ export function dealTitle(deal: WpAnyDeal): string {
   const lines = deal.order.lines
   const first = lines[0]
   if (!first) return deal.order.code
-  const base = first.mons[0]?.name ?? first.items[0]?.name ?? first.title
+  // A Lote reads by its own name, never by its first Pokémon.
+  const base = first.kind === "bundle" ? first.title : (first.mons[0]?.name ?? first.items[0]?.name ?? first.title)
   const qty = first.kind === "item" && first.qty > 1 ? ` ×${first.qty}` : ""
   const more = lines.length > 1 ? ` +${lines.length - 1}` : ""
   return `${base}${qty}${more}`
@@ -210,6 +211,11 @@ export function DealList({
                   <span className="wp-col wp-grow" style={{ gap: 1 }}>
                     <span className="wp-t1 wp-trunc">
                       {t(`deals.kind.${d.kind}`)} · {dealTitle(d)}
+                      {isOrderDeal(d) && lotOfOrder(d.order) && (
+                        <span className="wp-chip wp-ink" style={{ marginLeft: 6 }}>
+                          {t("deals.lotChip", { count: lotOfOrder(d.order)?.count ?? 0 })}
+                        </span>
+                      )}
                     </span>
                     <span className="wp-t2 wp-trunc">{dealNext(t, d)}</span>
                   </span>

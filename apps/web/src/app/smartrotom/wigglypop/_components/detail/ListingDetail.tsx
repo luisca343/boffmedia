@@ -16,7 +16,7 @@ import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { EditPriceModal } from "../EditPriceModal"
 import { AskSellerModal } from "../modals/AskSellerModal"
 import { ListingWall, TypeChips, WatchButton } from "../ListingCard"
-import { Button, Icon, PriceChart, toast, type IconName } from "../ui"
+import { Button, Icon, PriceChart, Sprite, SpriteStage, toast, type IconName } from "../ui"
 import { buttonClasses } from "../ui/Button"
 import { MonSpecs, genderSymbol } from "./MonSpecs"
 import { PaneCta, PurchasePanel, type PurchaseActions } from "./PurchasePanel"
@@ -74,7 +74,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
   const mon = L?.mons[0]
   const isAuction = L?.format === "auction"
   const { data: bids } = useBids(isAuction ? id : null)
-  const { data: history } = usePriceHistory(mon?.dex ?? null)
+  const { data: history } = usePriceHistory(L?.kind === "mon" ? (mon?.dex ?? null) : null)
 
   // Focus the heading once the listing is there; give focus back to the card on close.
   useEffect(() => {
@@ -119,7 +119,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
         </button>
       )}
       {L && uuid !== L.seller.uuid && (
-        <WatchButton id={L.id} name={L.mons[0]?.name ?? L.items[0]?.name ?? L.title} className="wp-ibtn wp-sm" />
+        <WatchButton id={L.id} name={L.kind === "bundle" ? L.title : (L.mons[0]?.name ?? L.items[0]?.name ?? L.title)} className="wp-ibtn wp-sm" />
       )}
     </div>
   )
@@ -161,6 +161,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
 
   const own = !!uuid && L.seller.uuid === uuid
   const isItem = L.kind === "item"
+  const isLot = L.kind === "bundle"
   const item = L.items[0]
   const ended = L.format === "auction" && !!L.endsAt && new Date(L.endsAt).getTime() <= Date.now()
   const active = L.status === "activo" && !ended
@@ -206,22 +207,27 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
 
         <div className="wp-col" style={{ gap: 8 }}>
           <h1 className="wp-ld-title" ref={heading} tabIndex={-1}>
-            {mon ? mon.name : (item?.name ?? L.title)}
-            {mon && genderSymbol(mon.gender) && (
+            {isLot ? L.title : mon ? mon.name : (item?.name ?? L.title)}
+            {!isLot && mon && genderSymbol(mon.gender) && (
               <span className="wp-faint" style={{ fontSize: 20 }} aria-label={t(mon.gender === "male" ? "specs.male" : "specs.female")}>
                 {genderSymbol(mon.gender)}
               </span>
             )}
-            {mon?.shiny && (
+            {!isLot && mon?.shiny && (
               <span className="wp-chip wp-gold">
                 <Icon name="sparkles" size={12} />
                 {t("common.shinyBadge")}
               </span>
             )}
-            {mon?.legendary && <span className="wp-chip wp-ink">{t("common.legendaryBadge")}</span>}
+            {!isLot && mon?.legendary && <span className="wp-chip wp-ink">{t("common.legendaryBadge")}</span>}
           </h1>
           <div className="wp-row wp-wrap" style={{ gap: "4px 12px" }}>
-            {mon ? (
+            {isLot ? (
+              <>
+                <span className="wp-chip wp-ink">{t("card.lotTag")}</span>
+                <b>{t("card.lotCount", { count: L.mons.length })}</b>
+              </>
+            ) : mon ? (
               <>
                 <b>{t("specs.levelChip", { level: mon.level })}</b>
                 <TypeChips types={mon.types} />
@@ -312,7 +318,53 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
           </section>
         )}
 
-        {mon && (
+        {isLot && (
+          <section className="wp-sec">
+            <h2>{t("detail.lotIncludes")}</h2>
+            <div className="wp-col" style={{ gap: 6 }}>
+              {L.mons.map((m, i) => (
+                <div key={i} className="wp-lrow">
+                  <SpriteStage mon={m} className="wp-thumb">
+                    <Sprite mon={m} className="wp-spr" />
+                  </SpriteStage>
+                  <div className="wp-col wp-grow" style={{ gap: 0, minWidth: 0 }}>
+                    <b className="wp-trunc">
+                      {m.name}
+                      {m.shiny ? ` · ${t("common.shinyBadge")}` : ""}
+                    </b>
+                    <span className="wp-muted" style={{ fontSize: 12.5 }}>
+                      {t("common.levelIvPercent", { level: m.level, pct: m.ivPct })} · {m.types.join(" / ")}
+                    </span>
+                  </div>
+                  <span className="wp-price wp-num" style={{ fontSize: 13 }}>
+                    <span className="wp-rub">₽</span>
+                    {fmt(m.value)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="wp-valbox">
+              <div className="wp-col wp-grow" style={{ gap: 1 }}>
+                <span className="wp-kick" style={{ color: "rgb(var(--wp-money))" }}>
+                  {t("detail.lotValuationTitle")}
+                </span>
+                <span className="wp-price wp-md wp-num">
+                  <span className="wp-rub">₽</span>
+                  {fmt(L.value)}
+                </span>
+                <span className="wp-muted" style={{ fontSize: 12.5 }}>
+                  {t("detail.lotValuationNote", { count: L.mons.length })}
+                </span>
+              </div>
+            </div>
+            <div className="wp-note">
+              <Icon name="info" size={18} className="wp-i" />
+              <span>{t("detail.lotWholeNote")}</span>
+            </div>
+          </section>
+        )}
+
+        {mon && !isLot && (
           <div className="wp-valbox">
             <div className="wp-col wp-grow" style={{ gap: 1 }}>
               <span className="wp-kick" style={{ color: "rgb(var(--wp-money))" }}>
@@ -336,7 +388,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
           </div>
         )}
 
-        {mon && <MonSpecs mon={mon} />}
+        {mon && !isLot && <MonSpecs mon={mon} />}
 
         {L.note && (
           <section className="wp-sec">

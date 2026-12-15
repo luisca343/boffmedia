@@ -18,4 +18,12 @@ export const WIGGLYPOP_CONFIG = {
   SAVED_SEARCH_MAX: 10,
   SAVED_SEARCH_NAME_MAX: 40,
   ALERT_THROTTLE_MIN: 60,
+  // A Lote: 2 to LOT_MAX Pokémon sold as one listing. Only these formats make sense for one.
+  LOT_FORMATS: ['fixed', 'offer'],
+  LOT_MIN: 2,
+  LOT_MAX: 6,
+  LOT_TITLE_MIN: 3,
+  LOT_TITLE_MAX: 60,
 } as const;
+
+export type LotFormat = (typeof WIGGLYPOP_CONFIG.LOT_FORMATS)[number];

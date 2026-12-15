@@ -75,6 +75,8 @@ export class WigglypopFacadeService {
       auctionMaxDays: WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS,
       offerTtlHours: WIGGLYPOP_CONFIG.OFFER_TTL_HOURS,
       savedSearchMax: WIGGLYPOP_CONFIG.SAVED_SEARCH_MAX,
+      lotFormats: [...WIGGLYPOP_CONFIG.LOT_FORMATS],
+      lotMax: WIGGLYPOP_CONFIG.LOT_MAX,
     };
   }
 

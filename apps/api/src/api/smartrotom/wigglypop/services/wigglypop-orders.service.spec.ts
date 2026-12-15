@@ -369,6 +369,19 @@ describe('WigglypopOrdersService', () => {
         expect(listingsService.verifyStillInPc).toHaveBeenCalledWith([listing]);
       });
 
+      it('checks a Lote as a whole: every member is re-read, one order line', async () => {
+        const lot = {
+          ...mockListing(1),
+          kind: 'bundle',
+          mons: [{ pokemonKey: 'a' }, { pokemonKey: 'b' }, { pokemonKey: 'c' }],
+        } as unknown as ListingWithContents;
+        listingsRepository.findManyByIds.mockResolvedValue([lot]);
+
+        await service.create(createOrderDto);
+
+        expect(listingsService.verifyStillInPc).toHaveBeenCalledWith([lot]);
+      });
+
       it('does not check item listings: there is no PC to look in', async () => {
         listingsRepository.findManyByIds.mockResolvedValue([
           { ...mockListing(1), kind: 'item' },
