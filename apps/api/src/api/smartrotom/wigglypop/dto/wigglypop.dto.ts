@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -646,6 +646,94 @@ export class ValuateDto extends BaseDto {
   @ValidateNested({ each: true })
   @Type(() => ListingItemInputDto)
   items?: ListingItemInputDto[];
+}
+
+// ─── Saved searches («Lo busco») ──────────────────────────────────────────────
+
+// The filter state of a saved search. Every field except `formats` is picked straight from
+// ListListingsQueryDto, so its decorators (and what they accept) cannot drift from the live
+// feed's. `formats` is the Mercado's multi-select; the feed itself sends `format` singular.
+class SavedSearchCriteriaBase extends PickType(ListListingsQueryDto, [
+  'search',
+  'kind',
+  'rarities',
+  'types',
+  'shinyOnly',
+  'legendaryOnly',
+  'perfectOnly',
+  'priceMin',
+  'priceMax',
+] as const) {}
+
+export class SavedSearchCriteriaDto extends SavedSearchCriteriaBase {
+  @ApiPropertyOptional({ enum: LISTING_FORMATS, isArray: true })
+  @IsOptional()
+  @asStringArray()
+  @IsArray()
+  @IsIn(LISTING_FORMATS as unknown as string[], { each: true })
+  formats?: string[];
+}
+
+export class CreateSavedSearchDto extends BaseDto {
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description:
+      'The owner. Must be the caller (or the game server acting for them).',
+  })
+  @IsUUID()
+  userUuid: string;
+
+  @ApiProperty({ example: 'Garchomp shiny', minLength: 1, maxLength: 40 })
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Length(1, WIGGLYPOP_CONFIG.SAVED_SEARCH_NAME_MAX)
+  name: string;
+
+  @ApiProperty({ type: SavedSearchCriteriaDto })
+  @ValidateNested()
+  @Type(() => SavedSearchCriteriaDto)
+  criteria: SavedSearchCriteriaDto;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Notify me when a new listing matches (only while the server switch is on).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  alerts?: boolean;
+}
+
+export class UpdateSavedSearchDto extends BaseDto {
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description:
+      'The owner. Must be the caller (or the game server acting for them).',
+  })
+  @IsUUID()
+  userUuid: string;
+
+  @ApiPropertyOptional({ minLength: 1, maxLength: 40 })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Length(1, WIGGLYPOP_CONFIG.SAVED_SEARCH_NAME_MAX)
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  alerts?: boolean;
+}
+
+export class DeleteSavedSearchDto extends BaseDto {
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description:
+      'The owner. Must be the caller (or the game server acting for them).',
+  })
+  @IsUUID()
+  userUuid: string;
 }
 
 // ─── Watchlist ────────────────────────────────────────────────────────────────

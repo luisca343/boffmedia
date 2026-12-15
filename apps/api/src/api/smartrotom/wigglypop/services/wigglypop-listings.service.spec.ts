@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { WigglypopListingsService } from './wigglypop-listings.service';
 import { WigglypopValuationService } from './wigglypop-valuation.service';
+import { WigglypopSavedSearchesService } from './wigglypop-saved-searches.service';
 import { WigglypopListingsRepository } from '../repositories/wigglypop-listings.repository';
 import { WigglypopTradingRepository } from '../repositories/wigglypop-trading.repository';
 import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repository';
@@ -69,6 +70,7 @@ describe('WigglypopListingsService', () => {
   const ordersRepository = {};
   const wingull = { getPC: jest.fn() };
   const pokemon = { getPokemonByDex: jest.fn() };
+  const savedSearches = { notifyNewListing: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -80,6 +82,7 @@ describe('WigglypopListingsService', () => {
     listingsRepository.lockMon.mockResolvedValue(undefined); // Lock succeeds by default
     listingsRepository.transition.mockResolvedValue(1);
     listingsRepository.search.mockResolvedValue({ items: [], total: 0 });
+    savedSearches.notifyNewListing.mockResolvedValue(undefined);
     pokemon.getPokemonByDex.mockReturnValue({
       forms: [{ name: 'Normal', types: ['dragon', 'ground'] }],
     });
@@ -118,6 +121,7 @@ describe('WigglypopListingsService', () => {
         { provide: WigglypopOrdersRepository, useValue: ordersRepository },
         { provide: WingullFacadeService, useValue: wingull },
         { provide: PokemonFacadeService, useValue: pokemon },
+        { provide: WigglypopSavedSearchesService, useValue: savedSearches },
       ],
     }).compile();
 
@@ -138,6 +142,45 @@ describe('WigglypopListingsService', () => {
 
       expect(wingull.getPC).toHaveBeenCalledWith(SELLER);
       expect(listingsRepository.create).toHaveBeenCalled();
+    });
+
+    it('hands the created listing to the saved-search alerts once, after it exists', async () => {
+      await service.create({
+        sellerUuid: SELLER,
+        kind: 'mon',
+        format: 'fixed',
+        price: 15000,
+        mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+      } as any);
+
+      expect(savedSearches.notifyNewListing).toHaveBeenCalledTimes(1);
+      const arg = savedSearches.notifyNewListing.mock.calls[0][0];
+      expect(arg).toMatchObject({
+        id: 1,
+        sellerUuid: SELLER,
+        kind: 'mon',
+        format: 'fixed',
+        price: 15000,
+      });
+      expect(arg.mons[0]).toMatchObject({
+        species: 'Garchomp',
+        type1: 'dragon',
+        type2: 'ground',
+      });
+    });
+
+    it('does not run the alerts when the create is refused', async () => {
+      listingsRepository.findCustodyLock.mockResolvedValue({ id: 9 });
+      await expect(
+        service.create({
+          sellerUuid: SELLER,
+          kind: 'mon',
+          format: 'fixed',
+          price: 15000,
+          mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+        } as any),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(savedSearches.notifyNewListing).not.toHaveBeenCalled();
     });
 
     it('rejects a mon whose hash does not match the slot — it was moved or swapped', async () => {

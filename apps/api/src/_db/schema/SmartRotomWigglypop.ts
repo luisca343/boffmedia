@@ -519,6 +519,36 @@ export const wigglypopMonCustody = mysqlTable(
 
 export type WigglypopMonCustody = typeof wigglypopMonCustody.$inferSelect;
 
+// ─── Saved searches («Lo busco») ──────────────────────────────────────────────
+
+// A player's saved Mercado filters. `criteria` is the filter state as the API validates it
+// (search, kind, formats, rarities, types, flags, priceMax); with `alerts` on, a newly created
+// listing that matches notifies the owner at most once per throttle window (last_notified_at).
+export const wigglypopSavedSearches = mysqlTable(
+  'rotom_wigglypop_saved_searches',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    uuid: playerUuid('uuid').notNull(),
+    name: varchar('name', { length: 40 }).notNull(),
+    criteria: json('criteria').notNull(),
+    alerts: boolean('alerts').notNull().default(false),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    lastNotifiedAt: timestamp('last_notified_at'),
+  },
+  (t) => ({
+    userIdx: index('wp_saved_user_idx').on(t.uuid),
+    userFk: foreignKey({
+      name: 'wp_saved_user_fk',
+      columns: [t.uuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type WigglypopSavedSearch = typeof wigglypopSavedSearches.$inferSelect;
+
 // ─── Session Guard (S12) ────────────────────────────────────────────────────
 
 // Tracks active game sessions per UUID to detect concurrent custody operations.

@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Patch,
@@ -43,8 +44,10 @@ import {
   CreateOfferDto,
   CreateOrderDto,
   CreateReviewDto,
+  CreateSavedSearchDto,
   CreateTradeDto,
   DeleteListingDto,
+  DeleteSavedSearchDto,
   ListListingsQueryDto,
   OpenIncidentDto,
   OrderActorDto,
@@ -53,6 +56,7 @@ import {
   RespondOfferDto,
   RespondTradeDto,
   UpdateListingDto,
+  UpdateSavedSearchDto,
   ValuateDto,
   WatchlistDto,
 } from './dto/wigglypop.dto';
@@ -67,6 +71,8 @@ import {
   WigglypopOrderEntity,
   WigglypopPuestoEntity,
   WigglypopReviewEntity,
+  WigglypopSavedSearchEntity,
+  WigglypopSavedSearchListEntity,
   WigglypopSellerEntity,
   WigglypopSuccessEntity,
   WigglypopTradeOfferEntity,
@@ -345,6 +351,107 @@ export class WigglypopController {
     @Req() req: Request,
   ): Promise<WigglypopWatchResultEntity> {
     return this.wigglypop.setWatching(dto, resolveActor(req));
+  }
+
+  // ==================== SAVED SEARCHES («Lo busco») ====================
+
+  // ownership-ok: there is no uuid parameter at all; the service is called with
+  // @CurrentMcUuid(), so a player only ever reads their own saved searches.
+  @RequireSession()
+  @Get('saved-searches')
+  @ApiOperation({
+    summary: 'My saved searches («Lo busco»)',
+    description:
+      'Returns {items, total}, oldest first. Each item: {id, name, criteria, alerts, createdAt, ' +
+      'lastNotifiedAt}. Alerts only fire while the server switch WIGGLYPOP_SAVED_SEARCH_ALERTS is on.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopSavedSearchListEntity })
+  async listSavedSearches(
+    @CurrentMcUuid() uuid: string,
+  ): Promise<WigglypopSavedSearchListEntity> {
+    return this.wigglypop.listSavedSearches(uuid);
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('saved-searches')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Save a search',
+    description:
+      'name 1-40 characters; criteria uses the list-query filter fields (search, kind, formats, ' +
+      'rarities, types, shinyOnly, legendaryOnly, perfectOnly, priceMin, priceMax). At most 10 per ' +
+      'player: the 11th is refused with WP_SAVED_LIMIT (409).',
+  })
+  @ApiBody({ type: CreateSavedSearchDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopSavedSearchEntity })
+  async createSavedSearch(
+    @Body() dto: CreateSavedSearchDto,
+    @Req() req: Request,
+  ): Promise<WigglypopSavedSearchEntity> {
+    return this.wigglypop.createSavedSearch(dto, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Patch('saved-searches/:id')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Rename a saved search or switch its alerts',
+    description: "Another player's id is a 404, never a 403.",
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: UpdateSavedSearchDto })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopSavedSearchEntity })
+  async updateSavedSearch(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateSavedSearchDto,
+    @Req() req: Request,
+  ): Promise<WigglypopSavedSearchEntity> {
+    const row = await this.wigglypop.updateSavedSearch(
+      id,
+      dto,
+      resolveActor(req),
+    );
+    if (!row) throw new NotFoundException(`Saved search ${id} not found`);
+    return row;
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Delete('saved-searches/:id')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Delete a saved search',
+    description: "Another player's id is a 404, never a 403.",
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: DeleteSavedSearchDto })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopSuccessEntity })
+  async deleteSavedSearch(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: DeleteSavedSearchDto,
+    @Req() req: Request,
+  ): Promise<WigglypopSuccessEntity> {
+    const removed = await this.wigglypop.deleteSavedSearch(
+      id,
+      dto,
+      resolveActor(req),
+    );
+    if (!removed) throw new NotFoundException(`Saved search ${id} not found`);
+    return { success: true };
   }
 
   // ==================== ORDERS ====================

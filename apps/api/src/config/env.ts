@@ -137,6 +137,12 @@ export const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
+    // Kill switch for «Lo busco» alerts: when false (default) a new listing never notifies
+    // anyone about a matching saved search. Saved searches themselves work either way.
+    WIGGLYPOP_SAVED_SEARCH_ALERTS: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // How long an atomic order may sit mid-delivery before the saga sweeper calls
     // it crashed. It MUST outlast the outbox's own retry ladder (1s + 5s + 30s +
     // 5m + 1h ≈ 65 min), or the sweeper escalates orders the dispatcher is still

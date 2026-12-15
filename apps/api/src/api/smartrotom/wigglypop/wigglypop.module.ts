@@ -16,11 +16,13 @@ import { StarbankHouseAccountService } from '../starbank/services/starbank-house
 import { WigglypopListingsRepository } from './repositories/wigglypop-listings.repository';
 import { WigglypopOrdersRepository } from './repositories/wigglypop-orders.repository';
 import { WigglypopTradingRepository } from './repositories/wigglypop-trading.repository';
+import { WigglypopSavedSearchesRepository } from './repositories/wigglypop-saved-searches.repository';
 
 import { WigglypopValuationService } from './services/wigglypop-valuation.service';
 import { WigglypopEscrowService } from './services/wigglypop-escrow.service';
 import { WigglypopCustodyService } from './services/wigglypop-custody.service';
 import { WigglypopNotifyService } from './services/wigglypop-notify.service';
+import { WigglypopSavedSearchesService } from './services/wigglypop-saved-searches.service';
 import { WigglypopListingsService } from './services/wigglypop-listings.service';
 import { WigglypopOrdersService } from './services/wigglypop-orders.service';
 import { WigglypopTradingService } from './services/wigglypop-trading.service';
@@ -68,11 +70,13 @@ import { WigglypopController } from './wigglypop.controller';
     WigglypopListingsRepository,
     WigglypopOrdersRepository,
     WigglypopTradingRepository,
+    WigglypopSavedSearchesRepository,
 
     WigglypopValuationService,
     WigglypopEscrowService,
     WigglypopCustodyService,
     WigglypopNotifyService,
+    WigglypopSavedSearchesService,
     WigglypopListingsService,
     WigglypopOrdersService,
     WigglypopTradingService,

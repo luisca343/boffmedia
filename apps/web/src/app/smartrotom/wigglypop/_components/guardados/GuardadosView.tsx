@@ -6,11 +6,13 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpListing } from "../../_types/market.types"
 import { MARKET_PATH, marketHref } from "../../_hooks/useMarketUrl"
-import { useWatchPending, useWatchlist, useWpUuid } from "../../_hooks/queries"
+import { useSavedSearches, useWatchPending, useWatchlist, useWpUuid } from "../../_hooks/queries"
 import { ListingCard, listingPrice } from "../ListingCard"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { Icon } from "../ui"
+import { SavedSearches } from "./SavedSearches"
 
+type SavedTab = "anuncios" | "busquedas"
 type SavedSort = "recent" | "price-asc" | "price-desc" | "ending"
 
 const SORTS: Array<[SavedSort, string]> = [
@@ -49,9 +51,11 @@ export function GuardadosView() {
   const uuid = useWpUuid()
   const ask = useLoginPrompt((s) => s.ask)
   const [sort, setSort] = useState<SavedSort>("recent")
+  const [tab, setTab] = useState<SavedTab>("anuncios")
 
   const { data, isLoading, isError, refetch } = useWatchlist()
   const pending = useWatchPending((s) => s.pending)
+  const searches = useSavedSearches()
 
   const items = useMemo(
     () => sortSaved((data ?? []).filter((l) => pending[l.id] !== false), sort),
@@ -62,7 +66,28 @@ export function GuardadosView() {
     <div className="wp-mk-body">
       <div className="wp-pagehead">
         <h1>{t("guardados.title")}</h1>
-        {uuid && !isLoading && !isError && items.length > 0 && (
+        {uuid && (
+          <div className="wp-seg" role="group" aria-label={t("lobusco.tabsAria")}>
+            {(
+              [
+                ["anuncios", "lobusco.tabListings", (data ?? []).filter((l) => pending[l.id] !== false).length],
+                ["busquedas", "lobusco.tabSearches", searches.data?.length ?? 0],
+              ] as const
+            ).map(([key, labelKey, n]) => (
+              <button
+                key={key}
+                type="button"
+                className={cn(tab === key && "wp-on")}
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}
+              >
+                {t(labelKey)}
+                <span className="wp-n">{n}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {uuid && tab === "anuncios" && !isLoading && !isError && items.length > 0 && (
           <>
             <span className="wp-muted wp-grow" style={{ fontWeight: 600 }} role="status">
               {t("guardados.count", { count: items.length })}
@@ -83,7 +108,9 @@ export function GuardadosView() {
         )}
       </div>
 
-      {!uuid ? (
+      {uuid && tab === "busquedas" ? (
+        <SavedSearches />
+      ) : !uuid ? (
         <div className="wp-empty">
           <span className="wp-ring">
             <Icon name="heart" size={30} />

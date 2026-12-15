@@ -14,4 +14,8 @@ export const WIGGLYPOP_CONFIG = {
   AUCTION_MAX_DAYS: 7,
   // An offer or counter-offer not answered within this many hours reads as caducada.
   OFFER_TTL_HOURS: 48,
+  // «Lo busco»: saved searches per player, and the minimum gap between two alerts of one search.
+  SAVED_SEARCH_MAX: 10,
+  SAVED_SEARCH_NAME_MAX: 40,
+  ALERT_THROTTLE_MIN: 60,
 } as const;

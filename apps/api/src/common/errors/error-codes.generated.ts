@@ -159,6 +159,7 @@ export const ApiErrorCode = {
   WP_OFFER_EXPIRED: 'WP_OFFER_EXPIRED',
   WP_ORDER_STATE_LOCKED: 'WP_ORDER_STATE_LOCKED',
   WP_OWN_LISTING: 'WP_OWN_LISTING',
+  WP_SAVED_LIMIT: 'WP_SAVED_LIMIT',
   WP_STATUS_TRANSITION: 'WP_STATUS_TRANSITION',
   WP_TRADE_STATE_LOCKED: 'WP_TRADE_STATE_LOCKED',
 } as const;
@@ -392,6 +393,8 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   WP_ORDER_STATE_LOCKED:
     'Este trato ya no admite ese cambio en su estado actual.',
   WP_OWN_LISTING: 'No puedes comprar tu propio anuncio.',
+  WP_SAVED_LIMIT:
+    'Ya tienes 10 búsquedas guardadas. Borra alguna para guardar otra.',
   WP_STATUS_TRANSITION:
     'Este anuncio no admite ese cambio en su estado actual.',
   WP_TRADE_STATE_LOCKED:

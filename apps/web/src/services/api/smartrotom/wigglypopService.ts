@@ -289,4 +289,19 @@ export class WigglypopService {
   }): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/reviews`, body)
   }
+
+  // ── saved searches («Lo busco») ────────────────────────────────────────────
+  // Session-scoped: the server reads the owner from the Bearer, so no uuid in the URL.
+  static getSavedSearches<T>(): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/saved-searches`)
+  }
+  static createSavedSearch<T>(body: { userUuid: string; name: string; criteria: unknown; alerts: boolean }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/saved-searches`, body)
+  }
+  static updateSavedSearch<T>(id: number, body: { userUuid: string; name?: string; alerts?: boolean }): Promise<T> {
+    return rotomAuthedPATCHOrThrow<T>(`${BASE}/saved-searches/${id}`, body)
+  }
+  static deleteSavedSearch<T>(id: number, userUuid: string): Promise<T> {
+    return rotomAuthedDELETEOrThrow<T>(`${BASE}/saved-searches/${id}`, { userUuid })
+  }
 }

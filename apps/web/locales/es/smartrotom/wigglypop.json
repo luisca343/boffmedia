@@ -419,7 +419,14 @@
         "delivered": "Entrega marcada",
         "confirm": "Recepción confirmada",
         "cancel": "Intercambio cancelado"
-      }
+      },
+      "searchSaved": "Guardada en «Lo busco»",
+      "searchSavedAlerts": "Guardada en «Lo busco». Te avisaremos.",
+      "searchDeleted": "Búsqueda eliminada",
+      "alertsOn": "Avisos activados",
+      "alertsOff": "Avisos pausados",
+      "searchUpdateError": "No se pudo cambiar el aviso",
+      "searchDeleteError": "No se pudo eliminar la búsqueda"
     },
     "common": {
       "back": "Volver",
@@ -496,7 +503,8 @@
       "bidTooLow": "Alguien ha pujado antes que tú. Revisa el mínimo actual y vuelve a pujar.",
       "auctionEnded": "Esta subasta ya ha terminado.",
       "offerExpired": "Esta oferta ha caducado.",
-      "tradeLocked": "Este intercambio ya cambió de estado. Actualiza e inténtalo de nuevo."
+      "tradeLocked": "Este intercambio ya cambió de estado. Actualiza e inténtalo de nuevo.",
+      "savedLimit": "Ya tienes el máximo de búsquedas guardadas. Borra alguna para guardar otra."
     },
     "buy": {
       "title": "Confirmar compra",
@@ -552,7 +560,8 @@
       "pagerNext": "Siguiente",
       "pagerPage": "Página {page} de {pages}",
       "shelfTitle": "Termina pronto",
-      "shelfAll": "Ver todas las subastas"
+      "shelfAll": "Ver todas las subastas",
+      "saveSearch": "Guardar búsqueda"
     },
     "rail": {
       "title": "Filtros",
@@ -1201,6 +1210,33 @@
       "sentBody": "La conversación con {who} sigue en ChatApp.",
       "openChat": "Abrir ChatApp",
       "close": "Cerrar"
+    },
+    "saveSearch": {
+      "title": "Guardar en «Lo busco»",
+      "close": "Cerrar",
+      "nameLabel": "Nombre",
+      "criteriaLabel": "Lo que buscas",
+      "alertsLabel": "Avisarme en el juego y en la web",
+      "cancel": "Cancelar",
+      "save": "Guardar búsqueda",
+      "used": "{count} de {max} búsquedas guardadas",
+      "full": "Has llegado al máximo de {max} búsquedas. Borra alguna en Guardados para añadir otra."
+    },
+    "lobusco": {
+      "kindBundle": "Lotes",
+      "allMarket": "Todo el mercado",
+      "defaultName": "Mi búsqueda",
+      "tabsAria": "Qué ver",
+      "tabListings": "Anuncios",
+      "tabSearches": "Lo busco",
+      "intro": "Te avisamos en el juego y en la web cuando alguien publique algo que encaje.",
+      "alerts": "Avisos",
+      "apply": "Ver resultados",
+      "deleteAria": "Eliminar búsqueda {name}",
+      "emptyTitle": "No buscas nada todavía",
+      "emptyBody": "Filtra el mercado y pulsa «Guardar búsqueda». Te avisaremos cuando alguien publique algo que encaje.",
+      "errorTitle": "No hemos podido cargar tus búsquedas",
+      "count": "{count, plural, one {# búsqueda guardada} other {# búsquedas guardadas}}"
     }
   }
 }

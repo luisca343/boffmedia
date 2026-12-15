@@ -12,6 +12,7 @@ import { Feed } from "../Feed"
 import { FilterRail } from "../FilterRail"
 import { ListingDetail } from "../detail/ListingDetail"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
+import { SaveSearchModal } from "../modals/SaveSearchModal"
 import { Icon } from "../ui"
 import { EndingShelf } from "./EndingShelf"
 
@@ -46,6 +47,7 @@ export function MercadoView() {
   const ask = useLoginPrompt((s) => s.ask)
   const { state, query, activeCount, setFilters, clearFilters, openListing, closeListing } = useMarketUrl()
   const [fopen, setFopen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const list = useListings(query)
   const multiFormat = state.formats.length > 1
@@ -158,6 +160,10 @@ export function MercadoView() {
             <button type="button" className="wp-btn wp-ghost wp-sm" onClick={clearFilters}>
               {t("mercado.clearAll")}
             </button>
+            <button type="button" className="wp-btn wp-soft wp-sm" onClick={() => (uuid ? setSaving(true) : ask())}>
+              <Icon name="bookmark" size={15} />
+              {t("mercado.saveSearch")}
+            </button>
           </div>
         )}
 
@@ -176,6 +182,8 @@ export function MercadoView() {
           onPage={(page) => setFilters({ page })}
         />
       </div>
+
+      {saving && <SaveSearchModal filters={state} onClose={() => setSaving(false)} />}
 
       {state.anuncio !== null && <ListingDetail key={state.anuncio} id={state.anuncio} onClose={closePane} />}
     </div>

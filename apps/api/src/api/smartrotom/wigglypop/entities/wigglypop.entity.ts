@@ -479,6 +479,36 @@ export class WigglypopWatchResultEntity {
   @ApiProperty() watching: boolean;
 }
 
+export class WigglypopSavedSearchCriteriaEntity {
+  @ApiPropertyOptional() search?: string;
+  @ApiPropertyOptional() kind?: string;
+  @ApiPropertyOptional({ type: String, isArray: true }) formats?: string[];
+  @ApiPropertyOptional({ type: String, isArray: true }) rarities?: string[];
+  @ApiPropertyOptional({ type: String, isArray: true }) types?: string[];
+  @ApiPropertyOptional() shinyOnly?: boolean;
+  @ApiPropertyOptional() legendaryOnly?: boolean;
+  @ApiPropertyOptional() perfectOnly?: boolean;
+  @ApiPropertyOptional() priceMin?: number;
+  @ApiPropertyOptional() priceMax?: number;
+}
+
+export class WigglypopSavedSearchEntity {
+  @ApiProperty() id: number;
+  @ApiProperty() name: string;
+  @ApiProperty({ type: WigglypopSavedSearchCriteriaEntity })
+  criteria: WigglypopSavedSearchCriteriaEntity;
+  @ApiProperty() alerts: boolean;
+  @ApiProperty() createdAt: Date;
+  @ApiPropertyOptional({ type: Date, nullable: true })
+  lastNotifiedAt: Date | null;
+}
+
+export class WigglypopSavedSearchListEntity {
+  @ApiProperty({ type: WigglypopSavedSearchEntity, isArray: true })
+  items: WigglypopSavedSearchEntity[];
+  @ApiProperty() total: number;
+}
+
 export class WigglypopSuccessEntity {
   @ApiProperty() success: boolean;
 }
@@ -510,4 +540,9 @@ export class WigglypopConfigEntity {
       'Hours an offer or counter-offer stays open before it reads as caducada.',
   })
   offerTtlHours: number;
+  @ApiProperty({
+    example: 10,
+    description: 'Most saved searches («Lo busco») one player may keep.',
+  })
+  savedSearchMax: number;
 }

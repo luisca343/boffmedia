@@ -1,3 +1,4 @@
+import type { WpSavedCriteria } from "../_utils/criteria"
 /**
  * The view-model Wigglypop's components actually render.
  *
@@ -211,6 +212,17 @@ export interface WpConfig {
   incidentTextMax: number
   /** Hours an offer (or counter-offer) lives before it reads «caducada». 48 when the API does not send it. */
   offerTtlHours: number
+  /** Saved searches («Lo busco») one player may keep. 10 when the API does not send it. */
+  savedSearchMax: number
+}
+
+/** [web-only] One saved search of the signed-in player. `criteria` is converted by `_utils/criteria.ts`. */
+export interface WpSavedSearch {
+  id: number
+  name: string
+  criteria: WpSavedCriteria
+  alerts: boolean
+  createdAt: string
 }
 
 export interface WpOrder {

@@ -24,6 +24,7 @@ import type {
   WpPuestoRow,
   WpPuestoTab,
   WpReview,
+  WpSavedSearch,
   WpSeller,
   WpTrade,
   WpTradeOffer,
@@ -46,6 +47,7 @@ export const wpKeys = {
   orders: (uuid: string) => ["wigglypop", "orders", uuid] as const,
   order: (id: number) => ["wigglypop", "order", id] as const,
   config: ["wigglypop", "config"] as const,
+  savedSearches: (uuid: string) => ["wigglypop", "saved-searches", uuid] as const,
   offers: (uuid: string) => ["wigglypop", "offers", uuid] as const,
   userOffers: (uuid: string) => ["wigglypop", "user-offers", uuid] as const,
   userBids: (uuid: string) => ["wigglypop", "user-bids", uuid] as const,
@@ -269,6 +271,7 @@ export function useConfig() {
       incidentTextMin: Number(raw.incidentTextMin),
       incidentTextMax: Number(raw.incidentTextMax),
       offerTtlHours: Number(raw.offerTtlHours) > 0 ? Number(raw.offerTtlHours) : 48,
+      savedSearchMax: Number(raw.savedSearchMax) > 0 ? Number(raw.savedSearchMax) : 10,
     }),
     staleTime: Infinity,
   })
@@ -1111,6 +1114,80 @@ export function useResolveTrade() {
     onSuccess: () => {
       toast(t("toast.incidentResolved"), "success")
       invalidate()
+    },
+  })
+}
+
+// ── saved searches («Lo busco») ──────────────────────────────────────────────
+
+const toSavedSearch = (r: any): WpSavedSearch => ({
+  id: r.id,
+  name: String(r.name ?? ""),
+  criteria: r.criteria && typeof r.criteria === "object" ? r.criteria : {},
+  alerts: Boolean(r.alerts),
+  createdAt: r.createdAt ?? "",
+})
+
+/** The player's saved searches, newest first. Accepts a bare array or `{items}`. */
+export function useSavedSearches() {
+  const uuid = useWpUuid()
+  return useQuery({
+    queryKey: wpKeys.savedSearches(uuid ?? ""),
+    queryFn: () => WigglypopService.getSavedSearches<any>(),
+    select: (raw): WpSavedSearch[] =>
+      (Array.isArray(raw) ? raw : (raw?.items ?? []))
+        .map(toSavedSearch)
+        .sort((a: WpSavedSearch, b: WpSavedSearch) => b.id - a.id),
+    enabled: Boolean(uuid),
+  })
+}
+
+/** Errors are shown in the dialog (`wpErrorKey`), so no toast here. */
+export function useCreateSavedSearch() {
+  const uuid = useWpUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { name: string; criteria: WpSavedSearch["criteria"]; alerts: boolean }) =>
+      WigglypopService.createSavedSearch<unknown>({ ...v, userUuid: uuid ?? "" }),
+    onSettled: () => {
+      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.savedSearches(uuid) })
+    },
+  })
+}
+
+/** Alerts toggle: the switch flips at once and rolls back if the server refuses. */
+export function useUpdateSavedSearch() {
+  const uuid = useWpUuid()
+  const qc = useQueryClient()
+  const key = wpKeys.savedSearches(uuid ?? "")
+  return useMutation({
+    mutationFn: (v: { id: number; alerts?: boolean; name?: string }) => {
+      const { id, ...body } = v
+      return WigglypopService.updateSavedSearch<unknown>(id, { ...body, userUuid: uuid ?? "" })
+    },
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: key })
+      const prev = qc.getQueryData<any>(key)
+      const patch = (rows: any[]) => rows.map((r) => (r.id === v.id ? { ...r, ...v } : r))
+      qc.setQueryData(key, (old: any) => (Array.isArray(old) ? patch(old) : old?.items ? { ...old, items: patch(old.items) } : old))
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev !== undefined) qc.setQueryData(key, ctx.prev)
+    },
+    onSettled: () => {
+      if (uuid) void qc.invalidateQueries({ queryKey: key })
+    },
+  })
+}
+
+export function useDeleteSavedSearch() {
+  const uuid = useWpUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => WigglypopService.deleteSavedSearch<unknown>(id, uuid ?? ""),
+    onSettled: () => {
+      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.savedSearches(uuid) })
     },
   })
 }

@@ -15,6 +15,7 @@ import {
 import { WigglypopTradingRepository } from '../repositories/wigglypop-trading.repository';
 import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repository';
 import { WigglypopValuationService } from './wigglypop-valuation.service';
+import { WigglypopSavedSearchesService } from './wigglypop-saved-searches.service';
 import { pokemonKey } from '../_shared/pokemon-key.util';
 import { generateWpCode } from '../_shared/code.util';
 import { typesFor } from '../_shared/species-types.util';
@@ -78,6 +79,7 @@ export class WigglypopListingsService {
     private readonly valuation: WigglypopValuationService,
     private readonly wingull: WingullFacadeService,
     private readonly pokemon: PokemonFacadeService,
+    private readonly savedSearches: WigglypopSavedSearchesService,
   ) {}
 
   // ─── PC verification ────────────────────────────────────────────────────────
@@ -623,6 +625,27 @@ export class WigglypopListingsService {
         error?.message ?? 'Could not lock the Pokémon',
       );
     }
+
+    // «Lo busco»: tell the players whose saved search this listing matches. Best-effort and
+    // behind its own kill switch: it never fails or delays the create.
+    await this.savedSearches.notifyNewListing({
+      id: listing.id,
+      sellerUuid: listing.sellerUuid,
+      title: listing.title,
+      kind: listing.kind,
+      format: listing.format,
+      price: listing.price,
+      mons: mons.map((m) => ({
+        species: m.species,
+        rarity: m.rarity,
+        shiny: m.shiny,
+        legendary: m.legendary,
+        ivs: m.ivs ?? null,
+        type1: m.type1 ?? null,
+        type2: m.type2 ?? null,
+      })),
+      items: items.map((i) => ({ itemName: i.itemName })),
+    });
 
     return this.toEntity(listing);
   }

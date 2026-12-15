@@ -48,6 +48,8 @@ const { WigglypopTradingService } =
   require('./services/wigglypop-trading.service') as typeof import('./services/wigglypop-trading.service');
 const { WigglypopCustodyService } =
   require('./services/wigglypop-custody.service') as typeof import('./services/wigglypop-custody.service');
+const { WigglypopSavedSearchesService } =
+  require('./services/wigglypop-saved-searches.service') as typeof import('./services/wigglypop-saved-searches.service');
 const { JwtAuthGuard } =
   require('@api/auth/jwt-auth.guard') as typeof import('@api/auth/jwt-auth.guard');
 const { JwtStrategy } =
@@ -153,6 +155,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
         { provide: WigglypopOrdersService, useValue: orders },
         { provide: WigglypopTradingService, useValue: trading },
         { provide: WigglypopCustodyService, useValue: custody },
+        { provide: WigglypopSavedSearchesService, useValue: {} },
         // REAL — GameOrUserAuthGuard delegates to it for every Bearer that is
         // not the mod's opaque token.
         JwtStrategy,
@@ -466,6 +469,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       auctionMinHours: 1,
       auctionMaxDays: 7,
       offerTtlHours: 48,
+      savedSearchMax: 10,
     });
   });
 

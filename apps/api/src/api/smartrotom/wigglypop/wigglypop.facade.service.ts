@@ -8,6 +8,7 @@ import { WigglypopListingsService } from './services/wigglypop-listings.service'
 import { WigglypopOrdersService } from './services/wigglypop-orders.service';
 import { WigglypopTradingService } from './services/wigglypop-trading.service';
 import { WigglypopCustodyService } from './services/wigglypop-custody.service';
+import { WigglypopSavedSearchesService } from './services/wigglypop-saved-searches.service';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { WIGGLYPOP_CONFIG } from './_shared/wigglypop.config';
 import {
@@ -17,12 +18,15 @@ import {
   CreateOfferDto,
   CreateOrderDto,
   CreateReviewDto,
+  CreateSavedSearchDto,
   CreateTradeDto,
+  DeleteSavedSearchDto,
   ListListingsQueryDto,
   OpenIncidentDto,
   PuestoQueryDto,
   ResolveIncidentDto,
   UpdateListingDto,
+  UpdateSavedSearchDto,
   ValuateDto,
   WatchlistDto,
 } from './dto/wigglypop.dto';
@@ -37,6 +41,8 @@ import {
   WigglypopOrderEntity,
   WigglypopPuestoEntity,
   WigglypopReviewEntity,
+  WigglypopSavedSearchEntity,
+  WigglypopSavedSearchListEntity,
   WigglypopSellerEntity,
   WigglypopTradeOfferEntity,
   WigglypopValuationEntity,
@@ -53,6 +59,7 @@ export class WigglypopFacadeService {
     private readonly orders: WigglypopOrdersService,
     private readonly trading: WigglypopTradingService,
     private readonly custody: WigglypopCustodyService,
+    private readonly savedSearches: WigglypopSavedSearchesService,
   ) {}
 
   // ─── Config ─────────────────────────────────────────────────────────────────
@@ -67,6 +74,7 @@ export class WigglypopFacadeService {
       auctionMinHours: WIGGLYPOP_CONFIG.AUCTION_MIN_HOURS,
       auctionMaxDays: WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS,
       offerTtlHours: WIGGLYPOP_CONFIG.OFFER_TTL_HOURS,
+      savedSearchMax: WIGGLYPOP_CONFIG.SAVED_SEARCH_MAX,
     };
   }
 
@@ -146,6 +154,38 @@ export class WigglypopFacadeService {
   ): Promise<{ watching: boolean }> {
     assertActsAsSelfStrict(dto.userUuid, actor);
     return this.listings.setWatching(dto.userUuid, dto.listingId, dto.watching);
+  }
+
+  // ─── Saved searches («Lo busco») ────────────────────────────────────────────
+
+  listSavedSearches(uuid: string): Promise<WigglypopSavedSearchListEntity> {
+    return this.savedSearches.list(uuid);
+  }
+
+  createSavedSearch(
+    dto: CreateSavedSearchDto,
+    actor?: ActorContext,
+  ): Promise<WigglypopSavedSearchEntity> {
+    assertActsAsSelfStrict(dto.userUuid, actor);
+    return this.savedSearches.create(dto.userUuid, dto);
+  }
+
+  updateSavedSearch(
+    id: number,
+    dto: UpdateSavedSearchDto,
+    actor?: ActorContext,
+  ): Promise<WigglypopSavedSearchEntity | null> {
+    assertActsAsSelfStrict(dto.userUuid, actor);
+    return this.savedSearches.update(dto.userUuid, id, dto);
+  }
+
+  deleteSavedSearch(
+    id: number,
+    dto: DeleteSavedSearchDto,
+    actor?: ActorContext,
+  ): Promise<boolean> {
+    assertActsAsSelfStrict(dto.userUuid, actor);
+    return this.savedSearches.remove(dto.userUuid, id);
   }
 
   // ─── Orders ─────────────────────────────────────────────────────────────────

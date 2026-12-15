@@ -54,6 +54,21 @@ export class WigglypopNotifyService {
     return `/smartrotom/wigglypop/tratos?trato=b${listingId}`;
   }
 
+  /** A new listing matched one of the player's saved searches («Lo busco»). */
+  async savedSearchMatch(
+    userUuid: string,
+    searchName: string,
+    listingId: number,
+  ): Promise<void> {
+    await this.send(
+      userUuid,
+      'wigglypop.saved_search.match',
+      `Nuevo anuncio para ${searchName}`,
+      'Un anuncio nuevo coincide con tu búsqueda guardada.',
+      this.listingLink(listingId),
+    );
+  }
+
   async outbid(
     userUuid: string,
     listingId: number,

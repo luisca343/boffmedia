@@ -419,7 +419,14 @@
         "delivered": "Handover marked",
         "confirm": "Receipt confirmed",
         "cancel": "Trade cancelled"
-      }
+      },
+      "searchSaved": "Saved to «Wanted»",
+      "searchSavedAlerts": "Saved to «Wanted». We will let you know.",
+      "searchDeleted": "Search deleted",
+      "alertsOn": "Alerts on",
+      "alertsOff": "Alerts paused",
+      "searchUpdateError": "Could not change the alert",
+      "searchDeleteError": "Could not delete the search"
     },
     "common": {
       "back": "Back",
@@ -496,7 +503,8 @@
       "bidTooLow": "Someone bid before you. Check the current minimum and bid again.",
       "auctionEnded": "This auction has ended.",
       "offerExpired": "This offer has expired.",
-      "tradeLocked": "This trade has already changed state. Refresh and try again."
+      "tradeLocked": "This trade has already changed state. Refresh and try again.",
+      "savedLimit": "You already have the maximum number of saved searches. Delete one to save another."
     },
     "buy": {
       "title": "Confirm purchase",
@@ -552,7 +560,8 @@
       "pagerNext": "Next",
       "pagerPage": "Page {page} of {pages}",
       "shelfTitle": "Ending soon",
-      "shelfAll": "See all auctions"
+      "shelfAll": "See all auctions",
+      "saveSearch": "Save search"
     },
     "rail": {
       "title": "Filters",
@@ -1201,6 +1210,33 @@
       "sentBody": "The conversation with {who} continues in ChatApp.",
       "openChat": "Open ChatApp",
       "close": "Close"
+    },
+    "saveSearch": {
+      "title": "Save to «Wanted»",
+      "close": "Close",
+      "nameLabel": "Name",
+      "criteriaLabel": "What you are looking for",
+      "alertsLabel": "Notify me in the game and on the web",
+      "cancel": "Cancel",
+      "save": "Save search",
+      "used": "{count} of {max} saved searches",
+      "full": "You have reached the limit of {max} searches. Delete one in Saved to add another."
+    },
+    "lobusco": {
+      "kindBundle": "Bundles",
+      "allMarket": "The whole market",
+      "defaultName": "My search",
+      "tabsAria": "What to show",
+      "tabListings": "Listings",
+      "tabSearches": "Wanted",
+      "intro": "We notify you in the game and on the web when someone lists something that matches.",
+      "alerts": "Alerts",
+      "apply": "See results",
+      "deleteAria": "Delete search {name}",
+      "emptyTitle": "You are not looking for anything yet",
+      "emptyBody": "Filter the market and press «Save search». We will let you know when someone lists a match.",
+      "errorTitle": "We could not load your searches",
+      "count": "{count, plural, one {# saved search} other {# saved searches}}"
     }
   }
 }

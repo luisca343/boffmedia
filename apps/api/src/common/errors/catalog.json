@@ -613,6 +613,10 @@
       "es": "No puedes comprar tu propio anuncio.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
     },
+    "WP_SAVED_LIMIT": {
+      "es": "Ya tienes 10 búsquedas guardadas. Borra alguna para guardar otra.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-saved-searches.service.ts"
+    },
     "WP_STATUS_TRANSITION": {
       "es": "Este anuncio no admite ese cambio en su estado actual.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
