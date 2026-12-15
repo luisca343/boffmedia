@@ -786,6 +786,18 @@ export class RespondOfferDto extends BaseDto {
   actorUuid?: string;
 }
 
+export class CounterOfferDto extends BaseDto {
+  @ApiPropertyOptional({ description: 'Must be the seller of the listing' })
+  @IsOptional()
+  @IsUUID()
+  actorUuid?: string;
+
+  @ApiProperty({ example: 4800, description: "The seller's counter price" })
+  @IsInt()
+  @Min(1)
+  amount: number;
+}
+
 export class CreateTradeDto extends BaseDto {
   @ApiProperty({ example: 12 })
   @IsInt()

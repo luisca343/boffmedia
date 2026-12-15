@@ -321,7 +321,14 @@ export const wigglypopBids = mysqlTable(
     amount: bigint('amount', { mode: 'number' }).notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
-  (t) => ({ listingIdx: index('wp_bids_listing_idx').on(t.listingId) }),
+  (t) => ({
+    listingIdx: index('wp_bids_listing_idx').on(t.listingId),
+    // findTopBid and the closer read the highest amount per listing.
+    listingAmountIdx: index('wp_bids_listing_amount_idx').on(
+      t.listingId,
+      t.amount,
+    ),
+  }),
 );
 
 export type WigglypopBid = typeof wigglypopBids.$inferSelect;
@@ -342,6 +349,11 @@ export const wigglypopOffers = mysqlTable(
     status: varchar('status', { length: 16 }).notNull().default('pendiente'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     respondedAt: timestamp('responded_at'),
+    // NULL on legacy rows: they expire at created_at + OFFER_TTL_HOURS, computed on read.
+    expiresAt: timestamp('expires_at'),
+    // The seller's counter price (status 'contraoferta'); bigint like every amount here.
+    counterAmount: bigint('counter_amount', { mode: 'number' }),
+    counteredAt: timestamp('countered_at'),
   },
   (t) => ({
     listingIdx: index('wp_offers_listing_idx').on(t.listingId),

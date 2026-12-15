@@ -6,9 +6,9 @@ import { useTranslations } from "next-intl"
 import { USER_ROLES } from "@boffmedia/shared/roles"
 import { useBoffSession } from "@/services/useBoffSession"
 import { cn } from "@/lib/utils"
-import type { WpDealFilter } from "../../_types/market.types"
-import { dealFromOrder, groupDeals, parseDealRef } from "../../_utils/deals"
-import { useOrder, useOrders, useWpUuid } from "../../_hooks/queries"
+import type { WpAnyDeal, WpDealFilter } from "../../_types/market.types"
+import { dealFromBid, dealFromOffer, dealFromOrder, groupDeals, parseDealRef } from "../../_utils/deals"
+import { useOrder, useOrders, useUserBids, useUserOffers, useWpUuid } from "../../_hooks/queries"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { Button, Icon } from "../ui"
@@ -35,10 +35,18 @@ export function TratosView() {
   const [filter, setFilter] = useState<WpDealFilter>("todo")
 
   const { data: orders, isLoading, isError, refetch } = useOrders()
-  const deals = useMemo(
-    () => (orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin })).filter((d) => d !== null),
-    [orders, uuid, isAdmin],
-  )
+  // Offers and bids are read beside the orders; a failure there (or an API without them yet)
+  // leaves the orders on screen rather than blocking the whole screen.
+  const { data: offers } = useUserOffers()
+  const { data: bids } = useUserBids()
+  const deals = useMemo<WpAnyDeal[]>(() => {
+    const now = Date.now()
+    return [
+      ...(orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin })),
+      ...(offers ?? []).map((o) => dealFromOffer(o, uuid, now)),
+      ...(bids ?? []).map((b) => dealFromBid(b, now)),
+    ].filter((d) => d !== null)
+  }, [orders, offers, bids, uuid, isAdmin])
   const grouped = useMemo(() => groupDeals(deals, filter), [deals, filter])
 
   const openRef = params.get("trato")

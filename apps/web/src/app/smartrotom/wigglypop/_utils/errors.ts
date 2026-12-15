@@ -18,6 +18,9 @@ const KEY_BY_CODE: Record<string, string> = {
   WP_ALREADY_LISTED: "errors.alreadyListed",
   WP_AUCTION_BOUNDS: "errors.auctionBounds",
   WP_STATUS_TRANSITION: "errors.statusTransition",
+  WP_BID_TOO_LOW: "errors.bidTooLow",
+  WP_AUCTION_ENDED: "errors.auctionEnded",
+  WP_OFFER_EXPIRED: "errors.offerExpired",
 }
 
 export const WP_GENERIC_ERROR_KEY = "errors.generic"

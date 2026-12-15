@@ -223,6 +223,34 @@ export class WigglypopBidEntity {
   @ApiProperty() createdAt: Date;
 }
 
+// One row per auction the player bid on (GET bids/user/:uuid).
+export class WigglypopMyBidEntity {
+  @ApiProperty() listingId: number;
+  @ApiProperty({ description: "The player's highest bid on this auction" })
+  myTopBid: number;
+  @ApiProperty({ description: 'The auction current bid (the leader)' })
+  currentBid: number;
+  @ApiProperty({
+    description:
+      'Lowest bid accepted right now: current + increment, or the asking price before any bid',
+  })
+  minNextBid: number;
+  @ApiProperty() bids: number;
+  @ApiProperty({ description: 'The player holds the highest bid' })
+  leading: boolean;
+  @ApiProperty({ description: 'Someone bid above the player (not leading)' })
+  outbid: boolean;
+  @ApiProperty({
+    example: 'activo',
+    description: 'Listing status: activo while open',
+  })
+  status: string;
+  @ApiPropertyOptional({ nullable: true }) endsAt: Date | null;
+  @ApiProperty() lastBidAt: Date;
+  @ApiPropertyOptional({ type: WigglypopListingEntity })
+  listing?: WigglypopListingEntity;
+}
+
 export class WigglypopValuationEntity {
   @ApiProperty({ example: 12350, description: 'Rounded to the nearest 50' })
   value: number;
@@ -321,9 +349,26 @@ export class WigglypopOfferEntity {
   @ApiProperty({ type: WigglypopPersonRef }) buyer: WigglypopPersonRef;
   @ApiProperty() amount: number;
   @ApiProperty() qty: number;
-  @ApiProperty({ example: 'pendiente' }) status: string;
+  @ApiProperty({
+    example: 'pendiente',
+    description:
+      'pendiente | contraoferta | aceptada | rechazada | retirada | caducada (effective: an offer past expiresAt reads caducada)',
+  })
+  status: string;
   @ApiProperty() createdAt: Date;
   @ApiPropertyOptional({ nullable: true }) respondedAt: Date | null;
+
+  @ApiProperty({
+    description:
+      'When the offer (or the seller counter) stops being answerable. Legacy rows: created + OFFER_TTL_HOURS.',
+  })
+  expiresAt: Date;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: "The seller's counter price",
+  })
+  counterAmount: number | null;
+  @ApiPropertyOptional({ nullable: true }) counteredAt: Date | null;
 
   @ApiPropertyOptional({ type: WigglypopListingEntity })
   listing?: WigglypopListingEntity;
@@ -431,4 +476,10 @@ export class WigglypopConfigEntity {
   auctionMinHours: number;
   @ApiProperty({ example: 7, description: 'Longest auction, in days.' })
   auctionMaxDays: number;
+  @ApiProperty({
+    example: 48,
+    description:
+      'Hours an offer or counter-offer stays open before it reads as caducada.',
+  })
+  offerTtlHours: number;
 }

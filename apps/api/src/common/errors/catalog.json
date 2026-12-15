@@ -581,6 +581,14 @@
       "es": "Los datos de la subasta están fuera de los límites permitidos.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
     },
+    "WP_AUCTION_ENDED": {
+      "es": "Esta subasta ya ha terminado.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-trading.service.ts"
+    },
+    "WP_BID_TOO_LOW": {
+      "es": "Tu puja es demasiado baja: alguien ha pujado antes o no alcanza el mínimo.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-trading.service.ts"
+    },
     "WP_INSUFFICIENT_FUNDS": {
       "es": "No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
@@ -592,6 +600,10 @@
     "WP_MON_GONE": {
       "es": "El Pokémon de este anuncio ya no está en el PC del vendedor.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
+    },
+    "WP_OFFER_EXPIRED": {
+      "es": "Esta oferta ha caducado.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-trading.service.ts"
     },
     "WP_ORDER_STATE_LOCKED": {
       "es": "Este trato ya no admite ese cambio en su estado actual.",

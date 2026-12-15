@@ -1,97 +1,111 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import type { WpListing } from "../../_types/market.types"
-import { fmt } from "../../_utils/format"
-import { useBalance, usePlaceBid } from "../../_hooks/queries"
-import { Button, Icon, Modal, ModalHead, Price } from "../ui"
-import { MonRow, listingHero } from "./parts"
+import { countdown, fmt } from "../../_utils/format"
+import { protection } from "../../_utils/pricing"
+import { wpErrorKey } from "../../_utils/errors"
+import { useBalance, useConfig, usePlaceBid } from "../../_hooks/queries"
+import { Button, Icon, Modal, ModalHead } from "../ui"
+import { AmountField, ListingLrow } from "./AmountField"
 
 /**
- * A bid.
- *
- * Note what this does NOT do: it does not take your money. A bid is a commitment,
- * not a payment — the escrow is only taken from the winner when the auction closes
- * (the cron in `WigglypopAuctionService`). So the balance check here is a *guard*
- * against bidding what you cannot pay, not a charge.
+ * A bid (scene pujar). It does not take your money: the escrow is only taken from the winner
+ * when the auction closes, so the balance check here is a guard against bidding what you cannot
+ * pay, and the dialog says so. The server decides every bid with one conditional update; a
+ * loser of a race gets `WP_BID_TOO_LOW` and the listing refetches, so the minimum shown here
+ * is the new one by the time the message does. The first bid may be the starting bid itself;
+ * later ones must clear the current bid by the increment.
  */
 export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose: () => void }) {
   const t = useTranslations("wigglypop")
   const current = L.currentBid ?? L.price
-  const step = L.minIncrement ?? 50
-  const min = current + step
+  const step = L.minIncrement ?? 1
+  const hasBids = (L.bids ?? 0) > 0
+  const min = hasBids ? current + step : current
 
   const [amount, setAmount] = useState(min)
-  const { data: balanceRaw } = useBalance()
-  const balance = balanceRaw ?? null
+  const { data: balance } = useBalance()
+  const { data: config } = useConfig()
   const placeBid = usePlaceBid()
 
-  const insufficient = balance !== null && amount > balance
-  const mon = listingHero(L)
+  const left = L.endsAt ? countdown(L.endsAt, t("status.auctionEnded")) : null
+  const low = amount < min
+  const short = balance !== undefined && amount > balance
+  const total = amount + (config ? protection(amount, config.feeRate) : 0)
 
   return (
     <Modal label={t("modal.bid.title")} onClose={onClose}>
-      <ModalHead
-        title={t("modal.bid.title")}
-        sub={
-          <>
-            {t("modal.bid.currentBidPrefix", { amount: fmt(current) })} ·{" "}
-            {t("common.bidsCount", { count: L.bids ?? 0 })}
-          </>
-        }
-        onClose={onClose}
-      />
-      <div className="p-5">
-        {mon && <MonRow mon={mon} />}
+      <ModalHead title={t("modal.bid.title")} onClose={onClose} />
+      <div className="wp-dlg-body">
+        <ListingLrow listing={L} />
+        <span className="wp-muted" style={{ fontWeight: 600 }}>
+          {hasBids ? t("modal.bid.leadCurrent", { amount: fmt(current) }) : t("modal.bid.leadStart", { amount: fmt(current) })}
+          {left && !left.over ? ` · ${t("modal.bid.endsIn", { left: left.text })}` : ""}
+        </span>
 
-        <div className="my-5 text-center">
-          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-            {t("modal.bid.yourBid")}
+        <AmountField label={t("modal.bid.yourBid")} value={amount} onChange={setAmount} step={step} />
+
+        {low && amount > 0 && (
+          <div className="wp-verdict wp-low" role="alert">
+            <Icon name="alert" size={15} />
+            <span className="wp-grow">{t("modal.bid.minError", { min: fmt(min) })}</span>
+            <Button variant="neutral" size="sm" onClick={() => setAmount(min)}>
+              {t("modal.bid.useMin", { min: fmt(min) })}
+            </Button>
           </div>
-          <Price amount={amount} size={34} />
+        )}
+
+        <div className="wp-wline">
+          <span>{t("modal.bid.wallet", { amount: balance === undefined ? "—" : `₽${fmt(balance)}` })}</span>
+          {balance !== undefined && (
+            <span className={short ? "wp-txt-bad" : "wp-muted"}>
+              {short ? t("modal.bid.missing", { amount: fmt(amount - balance) }) : t("modal.bid.remaining", { amount: fmt(balance - amount) })}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="neutral"
-            iconOnly
-            aria-label={t("modal.bid.decreaseAria")}
-            disabled={amount <= min}
-            onClick={() => setAmount((a) => Math.max(min, a - step))}
-          >
-            <Icon name="minus" size={16} />
-          </Button>
-          <div className="wp-num flex-1 rounded-[10px] border border-wp-line/24 bg-wp-panel-2 py-2.5 text-center font-wp text-[0.9375rem] text-wp-fg">
-            ₽{fmt(amount)}
+        {short && (
+          <div className="wp-note wp-bad" role="alert">
+            <Icon name="alert" size={18} className="wp-i" />
+            <span>
+              {t("modal.bid.shortBody")}{" "}
+              <Link href="/smartrotom/starbank" className="underline">
+                {t("buy.goStarbank")}
+              </Link>
+            </span>
           </div>
-          <Button variant="neutral"
-            iconOnly
-            aria-label={t("modal.bid.increaseAria")}
-            onClick={() => setAmount((a) => a + step)}
-          >
-            <Icon name="plus" size={16} />
-          </Button>
+        )}
+
+        <div className="wp-note">
+          <Icon name="info" size={18} className="wp-i" />
+          <span>
+            <b>{t("modal.bid.noHold")}</b>{" "}
+            {t("modal.bid.hint", { min: fmt(min), total: fmt(total) })}
+          </span>
         </div>
 
-        <div className="mt-2 text-center font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-          {t("modal.bid.minIncrementNote", { step: fmt(step) })}
-        </div>
-
+        {placeBid.isError && (
+          <div className="wp-verdict wp-low" role="alert">
+            <Icon name="alert" size={15} />
+            {t(wpErrorKey(placeBid.error))}
+          </div>
+        )}
+      </div>
+      <div className="wp-dlg-foot">
+        <Button variant="neutral" onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
         <Button
           variant="accent"
-          size="lg"
-          className="mt-4 w-full"
-          disabled={insufficient || placeBid.isPending}
-          onClick={() =>
-            placeBid.mutate({ listingId: L.id, amount }, { onSuccess: onClose })
-          }
+          loading={placeBid.isPending}
+          disabled={!amount || low || short}
+          onClick={() => placeBid.mutate({ listingId: L.id, amount }, { onSuccess: onClose })}
         >
           <Icon name="gavel" size={16} />
-          {insufficient
-            ? t("common.insufficientBalance")
-            : placeBid.isPending
-              ? t("modal.bid.submitting")
-              : t("modal.bid.confirmButton", { amount: fmt(amount) })}
+          {short ? t("common.insufficientBalance") : t("modal.bid.confirmButton", { amount: fmt(amount) })}
         </Button>
       </div>
     </Modal>

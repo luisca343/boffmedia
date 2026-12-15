@@ -1,4 +1,6 @@
 import type {
+  WpAnyDeal,
+  WpBidDeal,
   WpDeal,
   WpDealAction,
   WpDealFilter,
@@ -6,6 +8,11 @@ import type {
   WpDealState,
   WpDealStep,
   WpDealTurn,
+  WpMyBid,
+  WpOffer,
+  WpOfferAction,
+  WpOfferDeal,
+  WpOfferDealState,
   WpOrder,
   WpSeller,
 } from "../_types/market.types"
@@ -169,28 +176,41 @@ export function reviewableSellers(deal: WpDeal): WpSeller[] {
   return out
 }
 
-const byNewest = (a: WpDeal, b: WpDeal) =>
-  a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.order.id - a.order.id
+/** The numeric id inside a ref (`7`, `of7`, `b7`, `t7`), the tie-break between deals of the same instant. */
+function idOf(d: WpAnyDeal): number {
+  return parseDealRef(d.ref)?.id ?? 0
+}
+
+const byNewest = (a: WpAnyDeal, b: WpAnyDeal) =>
+  a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : idOf(b) - idOf(a)
 
 export interface WpDealGroups {
   /** Always the three groups, in display order; the view hides the empty ones. */
-  groups: Array<{ id: WpDealGroup; deals: WpDeal[] }>
+  groups: Array<{ id: WpDealGroup; deals: WpAnyDeal[] }>
   /** Per filter chip, over ALL deals (the chip shows how many it would reveal). */
   counts: Record<WpDealFilter, number>
   /** Deals waiting on the viewer: the badge on the nav's «Tratos». */
   mine: number
 }
 
+const FILTER_MATCH: Record<WpDealFilter, (d: WpAnyDeal) => boolean> = {
+  todo: () => true,
+  compras: (d) => d.kind === "compra",
+  ventas: (d) => d.kind === "venta",
+  ofertas: (d) => d.kind === "oferta-in" || d.kind === "oferta-out",
+  pujas: (d) => d.kind === "puja",
+}
+
 /** Filter, group by turn, newest first inside each group. */
-export function groupDeals(deals: WpDeal[], filter: WpDealFilter = "todo"): WpDealGroups {
+export function groupDeals(deals: WpAnyDeal[], filter: WpDealFilter = "todo"): WpDealGroups {
   const counts: Record<WpDealFilter, number> = {
     todo: deals.length,
-    compras: deals.filter((d) => d.kind === "compra").length,
-    ventas: deals.filter((d) => d.kind === "venta").length,
+    compras: deals.filter(FILTER_MATCH.compras).length,
+    ventas: deals.filter(FILTER_MATCH.ventas).length,
+    ofertas: deals.filter(FILTER_MATCH.ofertas).length,
+    pujas: deals.filter(FILTER_MATCH.pujas).length,
   }
-  const shown = deals.filter(
-    (d) => filter === "todo" || (filter === "compras" ? d.kind === "compra" : d.kind === "venta"),
-  )
+  const shown = deals.filter(FILTER_MATCH[filter])
   return {
     groups: DEAL_GROUPS.map((id) => ({
       id,
@@ -198,6 +218,152 @@ export function groupDeals(deals: WpDeal[], filter: WpDealFilter = "todo"): WpDe
     })),
     counts,
     mine: deals.filter((d) => d.turn === "me").length,
+  }
+}
+
+/** Narrow a listed deal to one backed by an order (the three-step escrow line). */
+export function isOrderDeal(d: WpAnyDeal): d is WpDeal {
+  return "order" in d
+}
+
+// ── offers and bids ──────────────────────────────────────────────────────────
+
+const OFFER_LIVE: ReadonlyArray<WpOffer["status"]> = ["pendiente", "contraoferta"]
+
+/** Whole hours until `iso` (at least 1 while it is still in the future), or `null` when there is no deadline or it passed. */
+export function hoursLeft(iso: string | null | undefined, now: number = Date.now()): number | null {
+  if (!iso) return null
+  const ms = Date.parse(iso) - now
+  if (!Number.isFinite(ms) || ms <= 0) return null
+  return Math.max(1, Math.ceil(ms / 3_600_000))
+}
+
+/**
+ * An offer as the viewer's deal. The state is the server's, except that a live offer
+ * (`pendiente` / `contraoferta`) past its `expiresAt` already reads «caducada»: the server
+ * writes that on its first touch, but a cached list may be older than the deadline.
+ *
+ *   seller  pendiente -> Te toca: Aceptar · Contraofertar · Rechazar
+ *           contraoferta -> waits for the buyer (the seller cannot take it back)
+ *   buyer   pendiente -> waits: Retirar
+ *           contraoferta -> Te toca: Aceptar el precio de la contra · Rechazar (POST reject)
+ *
+ * `null` when the viewer is neither the buyer nor the listing's seller.
+ */
+export function dealFromOffer(
+  offer: WpOffer,
+  me: string | null,
+  now: number = Date.now(),
+): WpOfferDeal | null {
+  const isBuyer = !!me && offer.buyerUuid === me
+  const isSeller = !isBuyer && !!me && !!offer.sellerUuid && offer.sellerUuid === me
+  if (!isBuyer && !isSeller) return null
+
+  const lapsed =
+    OFFER_LIVE.includes(offer.status) &&
+    !!offer.expiresAt &&
+    Number.isFinite(Date.parse(offer.expiresAt)) &&
+    Date.parse(offer.expiresAt) <= now
+  const state: WpOfferDealState = lapsed
+    ? "caducada"
+    : offer.status === "contraoferta"
+      ? "contra"
+      : offer.status
+
+  let turn: WpDealTurn = "wait"
+  let actions: WpOfferAction[] = []
+  if (state === "pendiente") {
+    if (isSeller) {
+      turn = "me"
+      actions = ["accept", "counter", "reject"]
+    } else actions = ["withdraw"]
+  } else if (state === "contra") {
+    if (isBuyer) {
+      turn = "me"
+      actions = ["acceptCounter", "declineCounter"]
+    }
+  } else turn = "done"
+
+  const chip: Pick<WpOfferDeal, "chip" | "chipKey"> =
+    turn === "me"
+      ? { chip: "acc", chipKey: "toca" }
+      : turn === "wait"
+        ? { chip: "plain", chipKey: "espera" }
+        : state === "aceptada"
+          ? { chip: "ok", chipKey: "aceptada" }
+          : { chip: "plain", chipKey: state as "rechazada" | "retirada" | "caducada" }
+
+  return {
+    ref: dealRef({ type: "offer", id: offer.id }),
+    kind: isSeller ? "oferta-in" : "oferta-out",
+    state,
+    turn,
+    group: GROUP_BY_TURN[turn],
+    side: isSeller ? "seller" : "buyer",
+    counterpart: isSeller
+      ? { uuid: offer.buyerUuid, name: offer.buyerName }
+      : { uuid: offer.sellerUuid, name: offer.sellerName },
+    ...chip,
+    actions,
+    offer,
+    listing: offer.listing,
+    amount: state === "contra" && offer.counterAmount ? offer.counterAmount : offer.amount,
+    createdAt: offer.counteredAt ?? offer.createdAt,
+  }
+}
+
+/**
+ * The viewer's standing in an auction (one row per auction, their top bid).
+ *   still running, outbid      -> Te toca: Pujar de nuevo
+ *   still running, on top      -> Vas ganando (waits)
+ *   over, on top, sold         -> Ganada: the order exists and lists on its own
+ *   over, outbid or cancelled  -> Perdida: nothing was charged
+ *   over but not closed yet    -> still Vas ganando until the closer runs
+ * A bid is never charged until the auction closes, so there is nothing to cancel.
+ */
+export function dealFromBid(bid: WpMyBid, now: number = Date.now()): WpBidDeal {
+  const running =
+    bid.status === "activo" && (!bid.endsAt || Date.parse(bid.endsAt) > now)
+  const sold = bid.status === "vendido" || bid.status === "reservado"
+  let state: WpBidDeal["state"]
+  let turn: WpDealTurn
+  if (running) {
+    state = bid.outbid ? "superada" : "ganando"
+    turn = bid.outbid ? "me" : "wait"
+  } else if (bid.outbid || (!sold && bid.status !== "activo")) {
+    state = "perdida"
+    turn = "done"
+  } else if (sold) {
+    state = "ganada"
+    turn = "done"
+  } else {
+    // Past endsAt but the closer has not run yet: still «Vas ganando», not yet an order.
+    state = "ganando"
+    turn = "wait"
+  }
+  const chip: Pick<WpBidDeal, "chip" | "chipKey"> =
+    state === "superada"
+      ? { chip: "acc", chipKey: "toca" }
+      : state === "ganando"
+        ? { chip: "ok", chipKey: "ganando" }
+        : state === "ganada"
+          ? { chip: "ok", chipKey: "ganada" }
+          : { chip: "plain", chipKey: "perdida" }
+  const seller = bid.listing?.seller
+  return {
+    ref: dealRef({ type: "bid", id: bid.listingId }),
+    kind: "puja",
+    state,
+    turn,
+    group: GROUP_BY_TURN[turn],
+    side: "buyer",
+    counterpart: { uuid: seller?.uuid ?? "", name: seller?.username ?? "" },
+    ...chip,
+    actions: state === "superada" ? ["rebid"] : [],
+    bid,
+    listing: bid.listing,
+    amount: bid.amount,
+    createdAt: bid.createdAt,
   }
 }
 

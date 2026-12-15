@@ -465,6 +465,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       incidentTextMax: 500,
       auctionMinHours: 1,
       auctionMaxDays: 7,
+      offerTtlHours: 48,
     });
   });
 

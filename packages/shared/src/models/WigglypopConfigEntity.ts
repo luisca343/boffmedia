@@ -21,5 +21,9 @@ export type WigglypopConfigEntity = {
      * Longest auction, in days.
      */
     auctionMaxDays: number;
+    /**
+     * Hours an offer or counter-offer stays open before it reads as caducada.
+     */
+    offerTtlHours: number;
 };
 

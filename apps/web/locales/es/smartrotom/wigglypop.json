@@ -145,7 +145,18 @@
         "increaseAria": "Subir la puja",
         "minIncrementNote": "Incremento mínimo ₽{step} · sólo se te cobra si ganas",
         "submitting": "Pujando…",
-        "confirmButton": "Confirmar puja ₽{amount}"
+        "confirmButton": "Confirmar puja ₽{amount}",
+        "leadCurrent": "Puja actual ₽{amount}",
+        "leadStart": "Puja inicial ₽{amount}",
+        "endsIn": "termina en {left}",
+        "minError": "El mínimo es ₽{min}",
+        "useMin": "Pujar ₽{min}",
+        "wallet": "Monedero {amount}",
+        "missing": "Te faltan ₽{amount}",
+        "remaining": "Te quedarían ₽{amount}",
+        "shortBody": "No tienes saldo para pujar tanto.",
+        "noHold": "No se retiene saldo hasta que ganes.",
+        "hint": "Mínimo ₽{min}. Si ganas, se crea el pedido y pagas ₽{total} con la protección."
       },
       "offer": {
         "title": "Hacer una oferta",
@@ -157,7 +168,16 @@
         "verdictLikely": "Muy probable",
         "pctOfValuation": "{pct}% de la valoración",
         "submitButton": "Enviar oferta de ₽{amount}",
-        "disclaimer": "No se te cobra nada ahora. Si {seller} acepta, se creará el pedido y el pago quedará en depósito."
+        "disclaimer": "No se te cobra nada ahora. Si {seller} acepta, se creará el pedido y el pago quedará en depósito.",
+        "lead": "Precio ₽{price} · valoración ₽{value}",
+        "leadItem": "Precio por esa cantidad ₽{price}",
+        "ofPrice": "del precio",
+        "pctOfPrice": "{pct}% del precio",
+        "hint": "No se te cobra nada ahora. Si acepta, pagarás ₽{total} con la protección. La oferta caduca en {hours} h y puedes retirarla.",
+        "existingTitle": "Ya tienes una oferta en este anuncio.",
+        "existingBody": "Esperando respuesta: ofreciste ₽{amount}.",
+        "existingCounter": "El vendedor te propone ₽{amount}.",
+        "existingLink": "Ver la oferta en Tratos"
       },
       "trade": {
         "sellerWants": "{seller} busca: {wants}",
@@ -196,6 +216,22 @@
       },
       "buy": {
         "paid": "pagados"
+      },
+      "amount": {
+        "decAria": "Bajar {step}",
+        "incAria": "Subir {step}"
+      },
+      "counter": {
+        "title": "Contraoferta a {who}",
+        "lead": "Ofrece ₽{offer} · tu precio es ₽{price}",
+        "leadNoPrice": "Ofrece ₽{offer}",
+        "label": "Tu contraoferta",
+        "between": "Entre su oferta (₽{offer}) y tu precio (₽{price})",
+        "above": "Por encima de su oferta (₽{offer})",
+        "errMin": "Tiene que superar su oferta: mínimo ₽{min}",
+        "errRange": "Tiene que estar entre ₽{min} y ₽{max}",
+        "hint": "{who} podrá aceptar o rechazar hasta que la oferta caduque (como mucho {hours} h). Si acepta, el pedido se crea a ese precio.",
+        "cta": "Enviar ₽{amount}"
       }
     },
     "compras": {
@@ -372,7 +408,9 @@
       "incidentOpened": "Incidencia abierta · un administrador la revisará",
       "incidentResolved": "Incidencia resuelta",
       "listingCancelled": "Anuncio cancelado",
-      "reviewSent": "Gracias, tu valoración ya está publicada"
+      "reviewSent": "Gracias, tu valoración ya está publicada",
+      "counterSent": "Contraoferta enviada",
+      "offerWithdrawn": "Oferta retirada"
     },
     "common": {
       "back": "Volver",
@@ -445,7 +483,10 @@
       "generic": "Algo ha fallado. Inténtalo de nuevo.",
       "alreadyListed": "Este Pokémon ya está a la venta en otro anuncio.",
       "auctionBounds": "Revisa la subasta: «Cómpralo ya» no puede ser menor que la puja inicial, el incremento va de 1 a la puja inicial y la duración de 1 a 7 días.",
-      "statusTransition": "Este anuncio ya no se puede cambiar así: puede tener un comprador, estar vendido o tener pujas."
+      "statusTransition": "Este anuncio ya no se puede cambiar así: puede tener un comprador, estar vendido o tener pujas.",
+      "bidTooLow": "Alguien ha pujado antes que tú. Revisa el mínimo actual y vuelve a pujar.",
+      "auctionEnded": "Esta subasta ya ha terminado.",
+      "offerExpired": "Esta oferta ha caducado."
     },
     "buy": {
       "title": "Confirmar compra",
@@ -517,7 +558,9 @@
       "filter": {
         "todo": "Todo",
         "compras": "Compras",
-        "ventas": "Ventas"
+        "ventas": "Ventas",
+        "ofertas": "Ofertas",
+        "pujas": "Pujas"
       },
       "group": {
         "te-toca": "Te toca",
@@ -526,14 +569,24 @@
       },
       "kind": {
         "compra": "Compra",
-        "venta": "Venta"
+        "venta": "Venta",
+        "oferta-in": "Oferta recibida",
+        "oferta-out": "Tu oferta",
+        "puja": "Puja"
       },
       "chip": {
         "toca": "Te toca",
         "espera": "En espera",
         "completado": "Completado",
         "cancelado": "Cancelado",
-        "incidencia": "Incidencia"
+        "incidencia": "Incidencia",
+        "ganando": "Vas ganando",
+        "ganada": "Ganada",
+        "perdida": "Terminada",
+        "aceptada": "Aceptada",
+        "rechazada": "Rechazada",
+        "retirada": "Retirada",
+        "caducada": "Caducada"
       },
       "next": {
         "revision": "Incidencia abierta · depósito congelado",
@@ -545,7 +598,19 @@
         "sellerEscrow": "Entrégaselo a {who}",
         "sellerTransferred": "Esperando a que {who} confirme",
         "sellerDone": "Cobrado ₽{amount}",
-        "sellerCancelled": "Venta cancelada"
+        "sellerCancelled": "Venta cancelada",
+        "offerInPending": "{who} ofrece ₽{amount}",
+        "offerInCounter": "Contraoferta enviada: ₽{amount}",
+        "offerOutPending": "Esperando respuesta",
+        "offerOutCounter": "{who} pide ₽{amount}",
+        "offerAccepted": "Oferta aceptada",
+        "offerRejected": "Oferta rechazada",
+        "offerWithdrawn": "Oferta retirada",
+        "offerExpired": "Oferta caducada",
+        "bidOutbid": "Te han superado · va por ₽{amount}",
+        "bidWinning": "Vas ganando con ₽{amount}",
+        "bidWon": "Subasta ganada · mira tu pedido",
+        "bidLost": "Subasta terminada"
       },
       "noneTitle": "Todavía no tienes tratos",
       "noneBody": "Cuando compres o vendas, todo lo que esté en marcha aparecerá aquí, con lo que te toca hacer arriba.",
@@ -573,7 +638,14 @@
         "notReceived": "No lo he recibido",
         "openIncident": "Abrir incidencia",
         "resolveRelease": "Liberar al vendedor",
-        "resolveRefund": "Devolver al comprador"
+        "resolveRefund": "Devolver al comprador",
+        "accept": "Aceptar ₽{amount}",
+        "reject": "Rechazar",
+        "counter": "Contraofertar",
+        "withdraw": "Retirar oferta",
+        "acceptCounter": "Aceptar ₽{amount}",
+        "declineCounter": "Rechazar",
+        "rebid": "Pujar ₽{amount}"
       },
       "cancelTitle": "¿Cancelar el pedido?",
       "cancelBody": "Recuperas ₽{total} en tu monedero y el anuncio vuelve al mercado.",
@@ -628,6 +700,74 @@
         "adminNone": {
           "title": "Sin acciones para ti",
           "body": "Este trato no tiene ninguna incidencia abierta."
+        },
+        "offerInPending": {
+          "title": "{who} ofrece ₽{amount}",
+          "body": "Lo tienes a ₽{price}. Si aceptas, se crea el pedido y el pago queda en depósito. {expires}"
+        },
+        "offerInCounter": {
+          "title": "Pediste ₽{amount}",
+          "body": "{who} puede aceptar o rechazar. {expires}"
+        },
+        "offerInAccepted": {
+          "title": "Oferta aceptada",
+          "body": "Se creó el pedido a ₽{amount}. Lo encontrarás en Tratos, entre las ventas."
+        },
+        "offerInRejected": {
+          "title": "Oferta rechazada",
+          "body": "Tu anuncio sigue activo a ₽{price}."
+        },
+        "offerInWithdrawn": {
+          "title": "Oferta retirada",
+          "body": "{who} ha retirado su oferta."
+        },
+        "offerInExpired": {
+          "title": "Oferta caducada",
+          "body": "Nadie respondió a tiempo. Tu anuncio sigue activo."
+        },
+        "offerOutPending": {
+          "title": "Esperando a {who}",
+          "body": "No se te cobra nada todavía. Si acepta, se creará el pedido y pagarás ₽{total} con la protección. {expires}"
+        },
+        "offerOutCounter": {
+          "title": "{who} pide ₽{amount}",
+          "body": "Ofreciste ₽{offered}. Si aceptas, pagas ₽{total} con la protección. {expires}"
+        },
+        "offerOutCounterShort": {
+          "title": "{who} pide ₽{amount}",
+          "body": "Ofreciste ₽{offered}. Si aceptas, pagas ₽{total} con la protección, y ahora mismo no te llega el saldo. {expires}"
+        },
+        "offerOutAccepted": {
+          "title": "Oferta aceptada",
+          "body": "{who} aceptó. Se creó el pedido: lo encontrarás en Tratos, entre las compras."
+        },
+        "offerOutRejected": {
+          "title": "Oferta rechazada",
+          "body": "No se te cobró nada."
+        },
+        "offerOutWithdrawn": {
+          "title": "Oferta retirada",
+          "body": "No se te cobró nada."
+        },
+        "offerOutExpired": {
+          "title": "Oferta caducada",
+          "body": "No se te cobró nada."
+        },
+        "bidOutbid": {
+          "title": "Te han superado",
+          "body": "La subasta va por ₽{current}.{ends} Solo pagas si ganas."
+        },
+        "bidWinning": {
+          "title": "Vas ganando",
+          "body": "{ends} Si ganas, se creará el pedido y pagarás ₽{total}."
+        },
+        "bidWon": {
+          "title": "Subasta ganada",
+          "body": "Se ha creado el pedido a ₽{amount}. Lo encontrarás en Tratos, entre las compras."
+        },
+        "bidLost": {
+          "title": "Subasta terminada",
+          "body": "No la ganaste. No se te cobró nada."
         }
       },
       "step": {
@@ -649,7 +789,15 @@
         "protection": "Protección del comprador",
         "totalPaid": "Total pagado",
         "sellerFee": "Comisión para ti",
-        "youCollect": "Cobrarás"
+        "youCollect": "Cobrarás",
+        "yourPrice": "Tu precio",
+        "offerOf": "Oferta de {who}",
+        "yourCounter": "Tu contraoferta",
+        "listingPrice": "Precio del anuncio",
+        "yourOffer": "Tu oferta",
+        "counterOf": "Contraoferta de {who}",
+        "yourBid": "Tu puja",
+        "currentBid": "Puja actual"
       },
       "role": {
         "seller": "Vendedor",
@@ -662,7 +810,11 @@
       "resolved": {
         "liberar": "Resuelta: liberado al vendedor.",
         "devolver": "Resuelta: devuelto al comprador."
-      }
+      },
+      "expiresIn": "La oferta caduca en {h} h.",
+      "expiresShort": "caduca en {h} h",
+      "endsIn": "Termina en {left}.",
+      "offerShort": "Te faltan ₽{amount} para aceptar. Añade saldo y vuelve."
     },
     "incident": {
       "title": "Abrir incidencia",

@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   wigglypopBids,
@@ -16,6 +16,39 @@ import {
 } from '@/_db/schema/SmartRotomWigglypop';
 import { transitionListingStatus } from './wigglypop-listings.repository';
 
+/** Offer states that still wait for someone to answer. */
+export const OPEN_OFFER_STATUSES = ['pendiente', 'contraoferta'] as const;
+
+/** One row per auction the player bid on: their best bid next to where the auction stands. */
+export interface BidderAuctionRow {
+  listingId: number;
+  myTopBid: number;
+  lastBidAt: Date;
+}
+
+export type PlaceBidResult =
+  | { ok: true; bid: WigglypopBid }
+  | {
+      ok: false;
+      reason: 'ended' | 'own' | 'too_low';
+      /** The lowest bid that would be accepted right now (meaningful for 'too_low'). */
+      minimum: number;
+    };
+
+/**
+ * When an offer stops being answerable (D30): its own expires_at, or for legacy rows created
+ * before the column existed, created_at + the TTL. Computed, never stored for old rows.
+ */
+export function effectiveOfferExpiry(
+  offer: { expiresAt: Date | null; createdAt: Date },
+  ttlHours: number,
+): Date {
+  return (
+    offer.expiresAt ??
+    new Date(offer.createdAt.getTime() + ttlHours * 3_600_000)
+  );
+}
+
 @Injectable()
 export class WigglypopTradingRepository {
   constructor(
@@ -24,19 +57,96 @@ export class WigglypopTradingRepository {
 
   // ─── Bids ───────────────────────────────────────────────────────────────────
 
-  async createBid(
+  /**
+   * THE bid (D8). One conditional UPDATE on the listing decides every race: it only matches while
+   * the auction is open, the bidder is not the seller, and the amount clears the floor (the
+   * asking price for the first bid, current + increment after). Two simultaneous bids cannot
+   * both match, so currentBid and the bids count never lie. The bid row is written in the same
+   * transaction; a loser gets a reason and the new minimum instead of a row.
+   */
+  async placeBidAtomic(
     listingId: number,
     bidderUuid: string,
     amount: number,
-  ): Promise<WigglypopBid> {
-    const inserted = await this.db
-      .insert(wigglypopBids)
-      .values({ listingId, bidderUuid, amount });
+  ): Promise<PlaceBidResult> {
+    return this.db.transaction(async (tx) => {
+      const claimed = await tx
+        .update(wigglypopListings)
+        .set({
+          currentBid: amount,
+          bids: sql`${wigglypopListings.bids} + 1`,
+        })
+        .where(
+          and(
+            eq(wigglypopListings.id, listingId),
+            eq(wigglypopListings.status, 'activo'),
+            eq(wigglypopListings.format, 'auction'),
+            gt(wigglypopListings.endsAt, new Date()),
+            ne(wigglypopListings.sellerUuid, bidderUuid),
+            or(
+              and(
+                eq(wigglypopListings.bids, 0),
+                sql`${wigglypopListings.currentBid} <= ${amount}`,
+              ),
+              and(
+                sql`${wigglypopListings.bids} > 0`,
+                sql`${wigglypopListings.currentBid} + ${wigglypopListings.minIncrement} <= ${amount}`,
+              ),
+            ),
+          ),
+        );
+
+      if (claimed[0].affectedRows === 0) {
+        const rows = await tx
+          .select()
+          .from(wigglypopListings)
+          .where(eq(wigglypopListings.id, listingId));
+        const l = rows[0];
+        if (
+          !l ||
+          l.status !== 'activo' ||
+          l.format !== 'auction' ||
+          !l.endsAt ||
+          l.endsAt.getTime() <= Date.now()
+        ) {
+          return { ok: false, reason: 'ended', minimum: l?.currentBid ?? 0 };
+        }
+        const minimum =
+          l.bids === 0 ? l.currentBid : l.currentBid + l.minIncrement;
+        if (l.sellerUuid === bidderUuid) {
+          return { ok: false, reason: 'own', minimum };
+        }
+        return { ok: false, reason: 'too_low', minimum };
+      }
+
+      const inserted = await tx
+        .insert(wigglypopBids)
+        .values({ listingId, bidderUuid, amount });
+      const rows = await tx
+        .select()
+        .from(wigglypopBids)
+        .where(eq(wigglypopBids.id, inserted[0].insertId));
+      return { ok: true, bid: rows[0] };
+    });
+  }
+
+  /** The auctions a player bid on, newest activity first: their best bid per listing. */
+  async listBidsForUser(bidderUuid: string): Promise<BidderAuctionRow[]> {
     const rows = await this.db
-      .select()
+      .select({
+        listingId: wigglypopBids.listingId,
+        myTopBid: sql<string>`MAX(${wigglypopBids.amount})`,
+        lastBidAt: sql<Date>`MAX(${wigglypopBids.createdAt})`,
+      })
       .from(wigglypopBids)
-      .where(eq(wigglypopBids.id, inserted[0].insertId));
-    return rows[0];
+      .where(eq(wigglypopBids.bidderUuid, bidderUuid))
+      .groupBy(wigglypopBids.listingId)
+      .orderBy(desc(sql`MAX(${wigglypopBids.createdAt})`));
+    return rows.map((r) => ({
+      listingId: r.listingId,
+      myTopBid: Number(r.myTopBid),
+      lastBidAt: new Date(r.lastBidAt),
+    }));
   }
 
   async listBids(listingId: number): Promise<WigglypopBid[]> {
@@ -90,6 +200,7 @@ export class WigglypopTradingRepository {
     buyerUuid: string;
     amount: number;
     qty: number;
+    expiresAt: Date;
   }): Promise<WigglypopOffer> {
     const inserted = await this.db.insert(wigglypopOffers).values(data);
     return (await this.findOffer(inserted[0].insertId)) as WigglypopOffer;
@@ -117,6 +228,43 @@ export class WigglypopTradingRepository {
     return rows.map((r) => r.offer);
   }
 
+  /** Both sides of the book: offers the player made and offers on listings they sell. */
+  async listOffersForUser(uuid: string): Promise<WigglypopOffer[]> {
+    const rows = await this.db
+      .select({ offer: wigglypopOffers })
+      .from(wigglypopOffers)
+      .innerJoin(
+        wigglypopListings,
+        eq(wigglypopOffers.listingId, wigglypopListings.id),
+      )
+      .where(
+        or(
+          eq(wigglypopOffers.buyerUuid, uuid),
+          eq(wigglypopListings.sellerUuid, uuid),
+        ),
+      )
+      .orderBy(desc(wigglypopOffers.createdAt));
+    return rows.map((r) => r.offer);
+  }
+
+  /** The buyer's offer on this listing that still waits for an answer, if any. */
+  async findPendingOffer(
+    buyerUuid: string,
+    listingId: number,
+  ): Promise<WigglypopOffer | null> {
+    const rows = await this.db
+      .select()
+      .from(wigglypopOffers)
+      .where(
+        and(
+          eq(wigglypopOffers.buyerUuid, buyerUuid),
+          eq(wigglypopOffers.listingId, listingId),
+          inArray(wigglypopOffers.status, [...OPEN_OFFER_STATUSES]),
+        ),
+      );
+    return rows[0] ?? null;
+  }
+
   async setOfferStatus(id: number, status: string): Promise<WigglypopOffer> {
     await this.db
       .update(wigglypopOffers)
@@ -125,7 +273,71 @@ export class WigglypopTradingRepository {
     return (await this.findOffer(id)) as WigglypopOffer;
   }
 
-  /** When a listing sells, every other pending offer on it is dead. */
+  /** Moves an offer to `to` only if it is still in one of the `from` states. True when it moved. */
+  async setOfferStatusIf(
+    id: number,
+    from: readonly string[],
+    to: string,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(wigglypopOffers)
+      .set({ status: to, respondedAt: new Date() })
+      .where(
+        and(
+          eq(wigglypopOffers.id, id),
+          inArray(wigglypopOffers.status, [...from]),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /**
+   * The seller's counter: only from `pendiente`, so two clicks (or a withdraw in between) cannot
+   * both win. The counter gets its own answer window, so the buyer is not handed an offer that
+   * is about to lapse. True when it was written.
+   */
+  async counterOffer(
+    id: number,
+    counterAmount: number,
+    expiresAt: Date,
+  ): Promise<boolean> {
+    const result = await this.db
+      .update(wigglypopOffers)
+      .set({
+        status: 'contraoferta',
+        counterAmount,
+        counteredAt: new Date(),
+        expiresAt,
+      })
+      .where(
+        and(
+          eq(wigglypopOffers.id, id),
+          eq(wigglypopOffers.status, 'pendiente'),
+        ),
+      );
+    return result[0].affectedRows > 0;
+  }
+
+  /**
+   * Expiry on first touch (D30): an open offer past its effective expiry is written `caducada`
+   * by a conditional UPDATE and returned as such. Anything else comes back unchanged.
+   */
+  async expireIfDue(
+    offer: WigglypopOffer,
+    ttlHours: number,
+    now: Date = new Date(),
+  ): Promise<WigglypopOffer> {
+    if (!(OPEN_OFFER_STATUSES as readonly string[]).includes(offer.status)) {
+      return offer;
+    }
+    if (effectiveOfferExpiry(offer, ttlHours).getTime() > now.getTime()) {
+      return offer;
+    }
+    await this.setOfferStatusIf(offer.id, OPEN_OFFER_STATUSES, 'caducada');
+    return (await this.findOffer(offer.id)) ?? { ...offer, status: 'caducada' };
+  }
+
+  /** When a listing sells, every other open offer (pending or countered) on it is dead. */
   async rejectOtherPendingOffers(
     listingId: number,
     exceptOfferId: number,
@@ -136,7 +348,7 @@ export class WigglypopTradingRepository {
       .where(
         and(
           eq(wigglypopOffers.listingId, listingId),
-          eq(wigglypopOffers.status, 'pendiente'),
+          inArray(wigglypopOffers.status, [...OPEN_OFFER_STATUSES]),
           ne(wigglypopOffers.id, exceptOfferId),
         ),
       );

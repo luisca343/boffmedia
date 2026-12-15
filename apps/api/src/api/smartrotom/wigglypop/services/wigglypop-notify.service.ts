@@ -45,6 +45,15 @@ export class WigglypopNotifyService {
     return `/smartrotom/wigglypop/tratos?trato=${orderId}`;
   }
 
+  // Deal refs (D16): offers are `of<id>`, a player's bids on one auction are `b<listingId>`.
+  private offerLink(offerId: number): string {
+    return `/smartrotom/wigglypop/tratos?trato=of${offerId}`;
+  }
+
+  private bidLink(listingId: number): string {
+    return `/smartrotom/wigglypop/tratos?trato=b${listingId}`;
+  }
+
   async outbid(
     userUuid: string,
     listingId: number,
@@ -56,13 +65,13 @@ export class WigglypopNotifyService {
       'wigglypop.outbid',
       'Te han superado la puja',
       `Alguien ha pujado ${amount} por "${title}".`,
-      this.listingLink(listingId),
+      this.bidLink(listingId),
     );
   }
 
   async offerReceived(
     sellerUuid: string,
-    listingId: number,
+    offerId: number,
     title: string,
     amount: number,
   ): Promise<void> {
@@ -71,13 +80,14 @@ export class WigglypopNotifyService {
       'wigglypop.offer.received',
       'Nueva oferta',
       `Han ofrecido ${amount} por "${title}".`,
-      this.listingLink(listingId),
+      this.offerLink(offerId),
     );
   }
 
+  /** The offer became an order; the buyer lands on that order's deal. */
   async offerAccepted(
     buyerUuid: string,
-    listingId: number,
+    orderId: number,
     title: string,
     amount: number,
   ): Promise<void> {
@@ -86,13 +96,13 @@ export class WigglypopNotifyService {
       'wigglypop.offer.accepted',
       'Oferta aceptada',
       `Tu oferta de ${amount} por "${title}" ha sido aceptada.`,
-      this.listingLink(listingId),
+      this.orderLink(orderId),
     );
   }
 
   async offerRejected(
     buyerUuid: string,
-    listingId: number,
+    offerId: number,
     title: string,
   ): Promise<void> {
     await this.send(
@@ -100,7 +110,23 @@ export class WigglypopNotifyService {
       'wigglypop.offer.rejected',
       'Oferta rechazada',
       `Tu oferta por "${title}" ha sido rechazada.`,
-      this.listingLink(listingId),
+      this.offerLink(offerId),
+    );
+  }
+
+  /** The seller answered an offer with a different price. */
+  async offerCountered(
+    buyerUuid: string,
+    offerId: number,
+    title: string,
+    amount: number,
+  ): Promise<void> {
+    await this.send(
+      buyerUuid,
+      'wigglypop.offer.countered',
+      'Contraoferta recibida',
+      `El vendedor te propone ${amount} por "${title}".`,
+      this.offerLink(offerId),
     );
   }
 
@@ -186,7 +212,7 @@ export class WigglypopNotifyService {
       'wigglypop.auction.lost',
       'Subasta terminada',
       `No has ganado "${title}".`,
-      this.listingLink(listingId),
+      this.bidLink(listingId),
     );
   }
 

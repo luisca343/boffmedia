@@ -1,11 +1,20 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
-import { WigglypopTradingRepository } from '../repositories/wigglypop-trading.repository';
+import {
+  effectiveOfferExpiry,
+  OPEN_OFFER_STATUSES,
+  WigglypopTradingRepository,
+} from '../repositories/wigglypop-trading.repository';
+import { WigglypopOffer } from '@/_db/schema/SmartRotomWigglypop';
+import { ApiErrorCode, userError } from '@/common/errors/user-error';
+import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
+import { WIGGLYPOP_CONFIG } from '../_shared/wigglypop.config';
 import {
   ListingWithContents,
   WigglypopListingsRepository,
@@ -20,6 +29,7 @@ import {
 } from '../dto/wigglypop.dto';
 import {
   WigglypopBidEntity,
+  WigglypopMyBidEntity,
   WigglypopOfferEntity,
   WigglypopOrderEntity,
   WigglypopTradeOfferEntity,
@@ -34,6 +44,7 @@ export class WigglypopTradingService {
     private readonly listingsService: WigglypopListingsService,
     private readonly ordersService: WigglypopOrdersService,
     private readonly notify: WigglypopNotifyService,
+    private readonly houseAccounts: StarbankHouseAccountService,
   ) {}
 
   private async loadListing(id: number): Promise<ListingWithContents> {
@@ -49,10 +60,11 @@ export class WigglypopTradingService {
   // ─── Bids ───────────────────────────────────────────────────────────────────
 
   /**
-   * Places a bid on a live auction. No money moves here — a bid is a promise, and it is the
-   * auction closer that turns the winning one into a real, escrowed order. (Which means a
-   * bidder can in principle win an auction they can no longer afford; the closer treats that
-   * as a failed sale rather than letting the account go negative.)
+   * Places a bid on a live auction. No money is held — a bid is a promise, and it is the
+   * auction closer that turns the winning one into a real, escrowed order. What IS checked is
+   * that the bidder can cover it right now (Q3): a bid above the main balance is refused before
+   * anything is written. A winner who spends the money meanwhile is the closer's failed-payment
+   * path. The bid itself is decided by one conditional UPDATE (placeBidAtomic, D8).
    */
   async placeBid(dto: CreateBidDto): Promise<WigglypopBidEntity> {
     const listing = await this.loadListing(dto.listingId);
@@ -60,27 +72,14 @@ export class WigglypopTradingService {
     if (listing.format !== 'auction') {
       throw new BadRequestException(`"${listing.title}" is not an auction`);
     }
-    if (listing.status !== 'activo') {
-      throw new BadRequestException(
-        `"${listing.title}" is no longer accepting bids (${listing.status})`,
-      );
-    }
-    if (listing.sellerUuid === dto.bidderUuid) {
-      throw new BadRequestException('You cannot bid on your own auction');
-    }
-    if (listing.endsAt && listing.endsAt.getTime() <= Date.now()) {
-      throw new BadRequestException('This auction has already ended');
-    }
 
-    // The first bid must at least meet the asking price (which the auction seeded currentBid
-    // with); every later one must clear the current bid by the seller's minimum increment.
-    const floor =
-      listing.bids === 0
-        ? listing.currentBid
-        : listing.currentBid + listing.minIncrement;
-    if (dto.amount < floor) {
+    const balance = await this.houseAccounts.playerMainBalance(dto.bidderUuid);
+    if (dto.amount > balance) {
       throw new BadRequestException(
-        `Your bid must be at least ${floor} (current ${listing.currentBid}, minimum increment ${listing.minIncrement})`,
+        userError(
+          ApiErrorCode.WP_INSUFFICIENT_FUNDS,
+          `Bid ${dto.amount} is above the bidder's balance`,
+        ),
       );
     }
 
@@ -91,12 +90,39 @@ export class WigglypopTradingService {
       dto.bidderUuid,
     );
 
-    const bid = await this.tradingRepository.createBid(
+    const result = await this.tradingRepository.placeBidAtomic(
       dto.listingId,
       dto.bidderUuid,
       dto.amount,
     );
-    await this.listingsRepository.bumpBid(dto.listingId, dto.amount);
+
+    if (!result.ok) {
+      if (result.reason === 'ended') {
+        throw new ConflictException(
+          userError(
+            ApiErrorCode.WP_AUCTION_ENDED,
+            `Auction ${listing.code} is no longer accepting bids`,
+          ),
+        );
+      }
+      if (result.reason === 'own') {
+        throw new ForbiddenException(
+          userError(
+            ApiErrorCode.WP_OWN_LISTING,
+            'You cannot bid on your own auction',
+            'No puedes pujar en tu propia subasta.',
+          ),
+        );
+      }
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_BID_TOO_LOW,
+          `Your bid must be at least ${result.minimum}`,
+          `Tu puja debe ser de al menos ${result.minimum}.`,
+        ),
+      );
+    }
+    const bid = result.bid;
 
     for (const uuid of outbid) {
       await this.notify.outbid(uuid, listing.id, listing.title, dto.amount);
@@ -131,7 +157,55 @@ export class WigglypopTradingService {
     }));
   }
 
+  /** The player's own bids: one row per auction, with where it stands now. */
+  async listBidsForUser(uuid: string): Promise<WigglypopMyBidEntity[]> {
+    const rows = await this.tradingRepository.listBidsForUser(uuid);
+    const listings = await this.listingsRepository.findManyByIds(
+      rows.map((r) => r.listingId),
+    );
+    const byId = new Map(listings.map((l) => [l.id, l]));
+
+    const out: WigglypopMyBidEntity[] = [];
+    for (const row of rows) {
+      const listing = byId.get(row.listingId);
+      if (!listing) continue;
+      const leading = listing.bids > 0 && row.myTopBid >= listing.currentBid;
+      out.push({
+        listingId: row.listingId,
+        myTopBid: row.myTopBid,
+        currentBid: listing.currentBid,
+        minNextBid:
+          listing.bids === 0
+            ? listing.currentBid
+            : listing.currentBid + listing.minIncrement,
+        bids: listing.bids,
+        leading,
+        outbid: !leading,
+        status: listing.status,
+        endsAt: listing.endsAt,
+        lastBidAt: row.lastBidAt,
+        listing: (await this.listingsService.toEntities([listing]))[0],
+      });
+    }
+    return out;
+  }
+
   // ─── Offers ─────────────────────────────────────────────────────────────────
+
+  private readonly offerTtlHours = WIGGLYPOP_CONFIG.OFFER_TTL_HOURS;
+
+  /** Loads an offer and writes `caducada` if it lapsed (D30): every touch goes through here. */
+  private async loadOffer(id: number): Promise<WigglypopOffer> {
+    const offer = await this.tradingRepository.findOffer(id);
+    if (!offer) throw new NotFoundException(`Offer ${id} not found`);
+    return this.tradingRepository.expireIfDue(offer, this.offerTtlHours);
+  }
+
+  private expired(offer: { id: number }): ConflictException {
+    return new ConflictException(
+      userError(ApiErrorCode.WP_OFFER_EXPIRED, `Offer ${offer.id} has expired`),
+    );
+  }
 
   async createOffer(dto: CreateOfferDto): Promise<WigglypopOfferEntity> {
     const listing = await this.loadListing(dto.listingId);
@@ -152,16 +226,34 @@ export class WigglypopTradingService {
       );
     }
 
+    // One open offer per buyer and listing: the dialog shows the existing one instead.
+    const existing = await this.tradingRepository.findPendingOffer(
+      dto.buyerUuid,
+      dto.listingId,
+    );
+    if (existing) {
+      const live = await this.tradingRepository.expireIfDue(
+        existing,
+        this.offerTtlHours,
+      );
+      if (live.status === 'pendiente' || live.status === 'contraoferta') {
+        throw new ConflictException(
+          'You already have an open offer on this listing',
+        );
+      }
+    }
+
     const offer = await this.tradingRepository.createOffer({
       listingId: dto.listingId,
       buyerUuid: dto.buyerUuid,
       amount: dto.amount,
       qty: dto.qty ?? 1,
+      expiresAt: new Date(Date.now() + this.offerTtlHours * 3_600_000),
     });
 
     await this.notify.offerReceived(
       listing.sellerUuid,
-      listing.id,
+      offer.id,
       listing.title,
       dto.amount,
     );
@@ -171,13 +263,30 @@ export class WigglypopTradingService {
 
   async listOffersForSeller(uuid: string): Promise<WigglypopOfferEntity[]> {
     const offers = await this.tradingRepository.findOffersForSeller(uuid);
+    return this.hydrateOffers(offers);
+  }
+
+  /** Both sides of the book (offers I made and offers on my listings), effective status. */
+  async listOffersForUser(uuid: string): Promise<WigglypopOfferEntity[]> {
+    const offers = await this.tradingRepository.listOffersForUser(uuid);
+    return this.hydrateOffers(offers);
+  }
+
+  private async hydrateOffers(
+    offers: WigglypopOffer[],
+  ): Promise<WigglypopOfferEntity[]> {
+    const live = await Promise.all(
+      offers.map((o) =>
+        this.tradingRepository.expireIfDue(o, this.offerTtlHours),
+      ),
+    );
     const listings = await this.listingsRepository.findManyByIds(
-      offers.map((o) => o.listingId),
+      live.map((o) => o.listingId),
     );
     const byId = new Map(listings.map((l) => [l.id, l]));
 
     return Promise.all(
-      offers.map((o) => this.toOfferEntity(o, byId.get(o.listingId))),
+      live.map((o) => this.toOfferEntity(o, byId.get(o.listingId))),
     );
   }
 
@@ -189,27 +298,65 @@ export class WigglypopTradingService {
     id: number,
     actorUuid?: string,
   ): Promise<WigglypopOrderEntity> {
-    const offer = await this.tradingRepository.findOffer(id);
-    if (!offer) throw new NotFoundException(`Offer ${id} not found`);
+    const offer = await this.loadOffer(id);
 
     const listing = await this.loadListing(offer.listingId);
     if (actorUuid && actorUuid !== listing.sellerUuid) {
       throw new ForbiddenException('Only the seller can accept this offer');
     }
+    if (offer.status === 'caducada') throw this.expired(offer);
     if (offer.status !== 'pendiente') {
       throw new BadRequestException(`This offer is already ${offer.status}`);
     }
+
+    return this.settleOfferAsOrder(offer, listing, offer.amount, 'accepted');
+  }
+
+  /**
+   * The buyer accepts the seller's counter: an order at the COUNTER price, through the same
+   * path as an accepted offer.
+   */
+  async acceptCounter(
+    id: number,
+    actorUuid?: string,
+  ): Promise<WigglypopOrderEntity> {
+    const offer = await this.loadOffer(id);
+    if (actorUuid && actorUuid !== offer.buyerUuid) {
+      throw new ForbiddenException('Only the buyer can accept a counter-offer');
+    }
+    if (offer.status === 'caducada') throw this.expired(offer);
+    if (offer.status !== 'contraoferta' || offer.counterAmount == null) {
+      throw new BadRequestException(
+        'This offer has no counter-offer to accept',
+      );
+    }
+
+    const listing = await this.loadListing(offer.listingId);
+    return this.settleOfferAsOrder(
+      offer,
+      listing,
+      offer.counterAmount,
+      'counter',
+    );
+  }
+
+  private async settleOfferAsOrder(
+    offer: WigglypopOffer,
+    listing: ListingWithContents,
+    price: number,
+    via: 'accepted' | 'counter',
+  ): Promise<WigglypopOrderEntity> {
     if (listing.status !== 'activo') {
       throw new BadRequestException(
         `"${listing.title}" is no longer available (${listing.status})`,
       );
     }
 
-    // The offered price is what the buyer pays, so the listing is temporarily repriced to it
+    // The agreed price is what the buyer pays, so the listing is temporarily repriced to it
     // and the order is built from the listing exactly like any other buy. Doing it this way
     // means an accepted offer cannot drift away from what a normal purchase would charge.
     const originalPrice = listing.price;
-    await this.listingsRepository.update(listing.id, { price: offer.amount });
+    await this.listingsRepository.update(listing.id, { price });
 
     let order: WigglypopOrderEntity;
     try {
@@ -226,64 +373,150 @@ export class WigglypopTradingService {
       throw error;
     }
 
-    await this.tradingRepository.setOfferStatus(id, 'aceptada');
-    await this.notify.offerAccepted(
-      offer.buyerUuid,
-      listing.id,
-      listing.title,
-      offer.amount,
+    await this.tradingRepository.setOfferStatusIf(
+      offer.id,
+      OPEN_OFFER_STATUSES,
+      'aceptada',
     );
+    // A counter accepted by the buyer needs no message of its own: the order already told the
+    // seller they sold.
+    if (via === 'accepted') {
+      await this.notify.offerAccepted(
+        offer.buyerUuid,
+        order.id,
+        listing.title,
+        price,
+      );
+    }
 
-    // The listing is gone; every other offer on it is dead.
+    // The listing is gone; every other open offer on it is dead.
     const rejected = await this.tradingRepository.rejectOtherPendingOffers(
       listing.id,
-      id,
+      offer.id,
     );
     for (const other of rejected) {
-      await this.notify.offerRejected(
-        other.buyerUuid,
-        listing.id,
-        listing.title,
-      );
+      await this.notify.offerRejected(other.buyerUuid, other.id, listing.title);
     }
 
     return order;
   }
 
+  /**
+   * Rejecting: the seller turns down a pending offer, or the buyer turns down the seller's
+   * counter. The other side is told only when it is the buyer who is being answered.
+   */
   async rejectOffer(
     id: number,
     actorUuid?: string,
   ): Promise<WigglypopOfferEntity> {
-    const offer = await this.tradingRepository.findOffer(id);
-    if (!offer) throw new NotFoundException(`Offer ${id} not found`);
+    const offer = await this.loadOffer(id);
+    const listing = await this.loadListing(offer.listingId);
 
+    if (offer.status === 'caducada') throw this.expired(offer);
+    if (offer.status === 'contraoferta') {
+      if (actorUuid && actorUuid !== offer.buyerUuid) {
+        throw new ForbiddenException(
+          'Only the buyer can reject a counter-offer',
+        );
+      }
+    } else {
+      if (actorUuid && actorUuid !== listing.sellerUuid) {
+        throw new ForbiddenException('Only the seller can reject this offer');
+      }
+      if (offer.status !== 'pendiente') {
+        throw new BadRequestException(`This offer is already ${offer.status}`);
+      }
+    }
+
+    const moved = await this.tradingRepository.setOfferStatusIf(
+      id,
+      [offer.status],
+      'rechazada',
+    );
+    if (!moved) {
+      throw new ConflictException('This offer was just answered');
+    }
+    if (offer.status === 'pendiente') {
+      await this.notify.offerRejected(offer.buyerUuid, offer.id, listing.title);
+    }
+    return this.toOfferEntity(
+      (await this.tradingRepository.findOffer(id)) as WigglypopOffer,
+      listing,
+    );
+  }
+
+  /** The seller names a price instead of accepting or rejecting. Only from `pendiente`. */
+  async counterOffer(
+    id: number,
+    amount: number,
+    actorUuid?: string,
+  ): Promise<WigglypopOfferEntity> {
+    const offer = await this.loadOffer(id);
     const listing = await this.loadListing(offer.listingId);
     if (actorUuid && actorUuid !== listing.sellerUuid) {
-      throw new ForbiddenException('Only the seller can reject this offer');
+      throw new ForbiddenException('Only the seller can counter this offer');
     }
+    if (offer.status === 'caducada') throw this.expired(offer);
     if (offer.status !== 'pendiente') {
       throw new BadRequestException(`This offer is already ${offer.status}`);
     }
+    if (listing.status !== 'activo') {
+      throw new BadRequestException(
+        `"${listing.title}" is no longer available (${listing.status})`,
+      );
+    }
 
-    const updated = await this.tradingRepository.setOfferStatus(
+    const moved = await this.tradingRepository.counterOffer(
       id,
-      'rechazada',
+      amount,
+      new Date(Date.now() + this.offerTtlHours * 3_600_000),
     );
-    await this.notify.offerRejected(offer.buyerUuid, listing.id, listing.title);
-    return this.toOfferEntity(updated, listing);
+    if (!moved) {
+      throw new ConflictException('This offer was just answered');
+    }
+    await this.notify.offerCountered(
+      offer.buyerUuid,
+      offer.id,
+      listing.title,
+      amount,
+    );
+    return this.toOfferEntity(
+      (await this.tradingRepository.findOffer(id)) as WigglypopOffer,
+      listing,
+    );
+  }
+
+  /** Only the author (the buyer) can take an offer or a counter back. */
+  async withdrawOffer(
+    id: number,
+    actorUuid?: string,
+  ): Promise<WigglypopOfferEntity> {
+    const offer = await this.loadOffer(id);
+    if (actorUuid && actorUuid !== offer.buyerUuid) {
+      throw new ForbiddenException('Only the author can withdraw this offer');
+    }
+    if (offer.status === 'caducada') throw this.expired(offer);
+    if (!(OPEN_OFFER_STATUSES as readonly string[]).includes(offer.status)) {
+      throw new BadRequestException(`This offer is already ${offer.status}`);
+    }
+
+    const moved = await this.tradingRepository.setOfferStatusIf(
+      id,
+      OPEN_OFFER_STATUSES,
+      'retirada',
+    );
+    if (!moved) {
+      throw new ConflictException('This offer was just answered');
+    }
+    const listing = await this.loadListing(offer.listingId);
+    return this.toOfferEntity(
+      (await this.tradingRepository.findOffer(id)) as WigglypopOffer,
+      listing,
+    );
   }
 
   private async toOfferEntity(
-    offer: {
-      id: number;
-      listingId: number;
-      buyerUuid: string;
-      amount: number;
-      qty: number;
-      status: string;
-      createdAt: Date;
-      respondedAt: Date | null;
-    },
+    offer: WigglypopOffer,
     listing?: ListingWithContents,
   ): Promise<WigglypopOfferEntity> {
     return {
@@ -298,6 +531,9 @@ export class WigglypopTradingService {
       status: offer.status,
       createdAt: offer.createdAt,
       respondedAt: offer.respondedAt,
+      expiresAt: effectiveOfferExpiry(offer, this.offerTtlHours),
+      counterAmount: offer.counterAmount ?? null,
+      counteredAt: offer.counteredAt ?? null,
       listing: listing
         ? (await this.listingsService.toEntities([listing]))[0]
         : undefined,

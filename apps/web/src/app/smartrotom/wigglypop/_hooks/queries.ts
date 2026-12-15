@@ -17,6 +17,7 @@ import type {
   WpIncidentResolution,
   WpListing,
   WpMon,
+  WpMyBid,
   WpOffer,
   WpOrder,
   WpPuesto,
@@ -44,6 +45,8 @@ export const wpKeys = {
   order: (id: number) => ["wigglypop", "order", id] as const,
   config: ["wigglypop", "config"] as const,
   offers: (uuid: string) => ["wigglypop", "offers", uuid] as const,
+  userOffers: (uuid: string) => ["wigglypop", "user-offers", uuid] as const,
+  userBids: (uuid: string) => ["wigglypop", "user-bids", uuid] as const,
   trades: (uuid: string) => ["wigglypop", "trades", uuid] as const,
   seller: (uuid: string) => ["wigglypop", "seller", uuid] as const,
   balance: (uuid: string) => ["wigglypop", "balance", uuid] as const,
@@ -261,6 +264,7 @@ export function useConfig() {
       goodPricePct: Number(raw.goodPricePct),
       incidentTextMin: Number(raw.incidentTextMin),
       incidentTextMax: Number(raw.incidentTextMax),
+      offerTtlHours: Number(raw.offerTtlHours) > 0 ? Number(raw.offerTtlHours) : 48,
     }),
     staleTime: Infinity,
   })
@@ -371,23 +375,78 @@ export function useOrders() {
   })
 }
 
+function toOffer(o: any, byDex: Record<number, Pokemon>): WpOffer {
+  const listing: WpListing | null = o.listing && o.listing.id ? toListing(o.listing, byDex) : null
+  return {
+    id: o.id,
+    listingId: o.listingId,
+    listingTitle: o.listing?.title ?? "Anuncio",
+    buyerUuid: o.buyer?.uuid ?? "",
+    buyerName: o.buyer?.username ?? "Entrenador",
+    sellerUuid: o.listing?.seller?.uuid ?? o.seller?.uuid ?? "",
+    sellerName: o.listing?.seller?.username ?? o.seller?.username ?? "Entrenador",
+    amount: o.amount,
+    qty: o.qty ?? 1,
+    status: o.status,
+    createdAt: o.createdAt,
+    expiresAt: o.expiresAt ?? null,
+    counterAmount: o.counterAmount ?? null,
+    counteredAt: o.counteredAt ?? null,
+    listing,
+  }
+}
+
 export function useSellerOffers() {
   const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
   return useQuery({
     queryKey: wpKeys.offers(uuid ?? ""),
     queryFn: () => WigglypopService.getSellerOffers<any[]>(uuid!),
-    select: (rows): WpOffer[] =>
-      rows.map((o) => ({
-        id: o.id,
-        listingId: o.listingId,
-        listingTitle: o.listing?.title ?? "Anuncio",
-        buyerUuid: o.buyer?.uuid ?? "",
-        buyerName: o.buyer?.username ?? "Entrenador",
-        amount: o.amount,
-        qty: o.qty ?? 1,
-        status: o.status,
-        createdAt: o.createdAt,
-      })),
+    select: (rows): WpOffer[] => rows.map((o) => toOffer(o, byDex)),
+    enabled: Boolean(uuid),
+  })
+}
+
+/**
+ * The viewer's offers on both sides (as buyer and as the listing's seller): what Tratos lists as
+ * `oferta-in` / `oferta-out`. Expiry is the server's call (it writes `caducada` on first read);
+ * `dealFromOffer` also reads a past `expiresAt` as caducada for a list that went stale.
+ */
+export function useUserOffers() {
+  const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.userOffers(uuid ?? ""),
+    queryFn: () => WigglypopService.getUserOffers<any[]>(uuid!),
+    select: (rows): WpOffer[] => rows.map((o) => toOffer(o, byDex)),
+    enabled: Boolean(uuid),
+  })
+}
+
+/** The viewer's standing in every auction they bid on (one row each). */
+export function useUserBids() {
+  const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.userBids(uuid ?? ""),
+    queryFn: () => WigglypopService.getUserBids<any[]>(uuid!),
+    select: (rows): WpMyBid[] =>
+      rows.map((b) => {
+        const listing: WpListing | null = b.listing && b.listing.id ? toListing(b.listing, byDex) : null
+        const mine = Number(b.myTopBid ?? 0)
+        const current = Number(b.currentBid ?? mine)
+        return {
+          listingId: b.listingId ?? b.listing?.id,
+          listing,
+          amount: mine,
+          currentBid: current,
+          minNextBid: b.minNextBid != null ? Number(b.minNextBid) : null,
+          outbid: typeof b.outbid === "boolean" ? b.outbid : b.leading === false,
+          status: b.status ?? "activo",
+          endsAt: b.endsAt ?? null,
+          createdAt: b.lastBidAt ?? new Date(0).toISOString(),
+        }
+      }),
     enabled: Boolean(uuid),
   })
 }
@@ -691,6 +750,11 @@ export function useCancelOrder() {
   })
 }
 
+/**
+ * Place a bid. No toast on error: the dialog shows `wpErrorKey(error)`. A bid refused because the
+ * floor moved (`WP_BID_TOO_LOW`) or the auction closed (`WP_AUCTION_ENDED`) refetches the listing, so the
+ * dialog's «mínimo» is the new one the moment the message appears.
+ */
 export function usePlaceBid() {
   const t = useTranslations("wigglypop")
   const uuid = useWpUuid()
@@ -706,11 +770,16 @@ export function usePlaceBid() {
       invalidate()
       void qc.invalidateQueries({ queryKey: wpKeys.listing(listingId) })
       void qc.invalidateQueries({ queryKey: wpKeys.bids(listingId) })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "user-bids"] })
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.bidError")), "error"),
+    onError: (_e, { listingId }) => {
+      void qc.invalidateQueries({ queryKey: wpKeys.listing(listingId) })
+      void qc.invalidateQueries({ queryKey: wpKeys.bids(listingId) })
+    },
   })
 }
 
+/** Send an offer. `qty` only for item listings. No toast on error: the dialog shows the mapped message. */
 export function useCreateOffer() {
   const t = useTranslations("wigglypop")
   const uuid = useWpUuid()
@@ -731,8 +800,61 @@ export function useCreateOffer() {
     onSuccess: (_d, { listingId }) => {
       toast(t("toast.offerSent"), "success")
       void qc.invalidateQueries({ queryKey: wpKeys.listing(listingId) })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "user-offers"] })
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.offerSendError")), "error"),
+  })
+}
+
+export type WpOfferVerb = "accept" | "reject" | "counter" | "withdraw" | "acceptCounter"
+
+/**
+ * One answer to an offer, for either side: the seller accepts, rejects or counters; the buyer
+ * withdraws (also how a counter is declined) or accepts the counter. The server decides authorship;
+ * the buttons only show what `dealFromOffer` allows. Accepting creates an order (and moves money), so
+ * it refreshes orders, balance and listings too. No toast on error: the deal shows the mapped
+ * message (`WP_OFFER_EXPIRED`, `WP_INSUFFICIENT_FUNDS`, `WP_ORDER_STATE_LOCKED`...) next to the buttons.
+ */
+export function useOfferAction() {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateAfterMoney()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, verb, amount }: { id: number; verb: WpOfferVerb; amount?: number }) => {
+      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+      switch (verb) {
+        case "accept":
+          return WigglypopService.acceptOffer<unknown>(id, uuid)
+        case "reject":
+          return WigglypopService.rejectOffer<unknown>(id, uuid)
+        case "counter":
+          return WigglypopService.counterOffer<unknown>(id, { actorUuid: uuid, amount: amount ?? 0 })
+        case "withdraw":
+          return WigglypopService.withdrawOffer<unknown>(id, uuid)
+        case "acceptCounter":
+          return WigglypopService.acceptCounter<unknown>(id, uuid)
+      }
+    },
+    onSuccess: (_d, { verb }) => {
+      toast(
+        t(
+          verb === "accept" || verb === "acceptCounter"
+            ? "toast.offerAccepted"
+            : verb === "reject"
+              ? "toast.offerRejected"
+              : verb === "counter"
+                ? "toast.counterSent"
+                : "toast.offerWithdrawn",
+        ),
+        "success",
+      )
+      invalidate()
+    },
+    // A refused answer (expired, already answered) means the list is out of date: refetch it.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "user-offers"] })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "offers"] })
+    },
   })
 }
 

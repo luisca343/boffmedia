@@ -209,6 +209,8 @@ export interface WpConfig {
   goodPricePct: number
   incidentTextMin: number
   incidentTextMax: number
+  /** Hours an offer (or counter-offer) lives before it reads «caducada». 48 when the API does not send it. */
+  offerTtlHours: number
 }
 
 export interface WpOrder {
@@ -239,6 +241,15 @@ export interface WpBid {
   createdAt: string // [web-only] server `Date` serialised to string
 }
 
+/** An offer's server status; `contraoferta` = the seller answered with a price of their own. */
+export type WpOfferStatus =
+  | "pendiente"
+  | "contraoferta"
+  | "aceptada"
+  | "rechazada"
+  | "retirada"
+  | "caducada"
+
 export interface WpOffer {
   id: WigglypopOfferEntity["id"]
   listingId: WigglypopOfferEntity["listingId"]
@@ -247,11 +258,39 @@ export interface WpOffer {
   /** [web-only] flattened from the server's nested `buyer` ref. */
   buyerUuid: string
   buyerName: string // [web-only] flattened from the server's nested `buyer` ref
+  /** [web-only] the listing's seller, from the joined listing (empty when the API does not join it). */
+  sellerUuid: string
+  sellerName: string
   amount: WigglypopOfferEntity["amount"]
   qty: WigglypopOfferEntity["qty"]
   /** [web-only] narrowed from server `status: string`. */
-  status: "pendiente" | "aceptada" | "rechazada" | "retirada" | "caducada"
+  status: WpOfferStatus
   createdAt: string // [web-only] server `Date` serialised to string
+  /** [web-only] when it lapses; `null` on legacy rows (the server then applies created + TTL itself). */
+  expiresAt: string | null
+  /** [web-only] the seller's counter price, once there is one. */
+  counterAmount: number | null
+  counteredAt: string | null
+  /** [web-only] the joined listing mapped like any other (art, title); `null` when the API did not join it. */
+  listing: WpListing | null
+}
+
+/** One row of GET bids/user: the viewer's standing in ONE auction (their top bid). */
+export interface WpMyBid {
+  listingId: number
+  listing: WpListing | null
+  /** The viewer's top bid. */
+  amount: number
+  /** What the auction stands at now. */
+  currentBid: number
+  /** The server's minimum next bid (current, or current + increment once there are bids); `null` if not sent. */
+  minNextBid: number | null
+  outbid: boolean
+  /** The listing's status (`activo` while it runs). */
+  status: string
+  endsAt: string | null
+  /** When the viewer last bid. */
+  createdAt: string
 }
 
 export interface WpTradeOffer {
@@ -300,7 +339,7 @@ export type WpDealTurn = "me" | "wait" | "done"
 export type WpDealGroup = "te-toca" | "en-espera" | "terminados"
 
 /** The Todo / Compras / Ventas filter of Tratos. */
-export type WpDealFilter = "todo" | "compras" | "ventas"
+export type WpDealFilter = "todo" | "compras" | "ventas" | "ofertas" | "pujas"
 
 /** One step of the three-step line (Pagado · Entrega · Recibido). */
 export interface WpDealStep {
@@ -342,6 +381,54 @@ export interface WpDeal {
   amount: number
   createdAt: string
 }
+
+/** Buttons of an offer deal. `declineCounter` is the buyer saying no to a counter (the server calls it withdraw). */
+export type WpOfferAction = "accept" | "reject" | "counter" | "withdraw" | "acceptCounter" | "declineCounter"
+
+export type WpOfferDealState = "pendiente" | "contra" | "aceptada" | "rechazada" | "retirada" | "caducada"
+
+/** An offer seen from its seller (`oferta-in`) or its buyer (`oferta-out`). No order yet: accepting creates it. */
+export interface WpOfferDeal {
+  ref: string
+  kind: "oferta-in" | "oferta-out"
+  state: WpOfferDealState
+  turn: WpDealTurn
+  group: WpDealGroup
+  side: "buyer" | "seller"
+  counterpart: { uuid: string; name: string }
+  chip: "acc" | "ok" | "bad" | "plain"
+  chipKey: "toca" | "espera" | "aceptada" | "rechazada" | "retirada" | "caducada"
+  actions: WpOfferAction[]
+  offer: WpOffer
+  listing: WpListing | null
+  /** The price on the table: the counter once there is one, else the offer. */
+  amount: number
+  createdAt: string
+}
+
+export type WpBidDealState = "superada" | "ganando" | "ganada" | "perdida"
+
+/** The viewer's standing in an auction. «Te toca» only when they were outbid and it still runs. */
+export interface WpBidDeal {
+  ref: string
+  kind: "puja"
+  state: WpBidDealState
+  turn: WpDealTurn
+  group: WpDealGroup
+  side: "buyer"
+  counterpart: { uuid: string; name: string }
+  chip: "acc" | "ok" | "bad" | "plain"
+  chipKey: "toca" | "ganando" | "ganada" | "perdida"
+  actions: Array<"rebid">
+  bid: WpMyBid
+  listing: WpListing | null
+  /** The viewer's top bid. */
+  amount: number
+  createdAt: string
+}
+
+/** Everything Tratos lists. Order deals carry `order`; offer and bid deals carry `offer` / `bid`. */
+export type WpAnyDeal = WpDeal | WpOfferDeal | WpBidDeal
 
 // ── Mi puesto (the seller's own stall) ───────────────────────────────────────
 

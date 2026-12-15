@@ -4,14 +4,36 @@ import Link from "next/link"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpDeal, WpDealAction, WpIncidentReason, WpIncidentResolution, WpSeller } from "../../_types/market.types"
-import { reviewableSellers } from "../../_utils/deals"
-import { fmt, timeAgo } from "../../_utils/format"
+import type {
+  WpAnyDeal,
+  WpBidDeal,
+  WpDeal,
+  WpDealAction,
+  WpIncidentReason,
+  WpIncidentResolution,
+  WpOfferAction,
+  WpOfferDeal,
+  WpSeller,
+} from "../../_types/market.types"
+import { hoursLeft, isOrderDeal, reviewableSellers } from "../../_utils/deals"
+import { countdown, fmt, timeAgo } from "../../_utils/format"
+import { protection } from "../../_utils/pricing"
+import { wpErrorKey } from "../../_utils/errors"
 import { MARKET_PATH, marketHref } from "../../_hooks/useMarketUrl"
-import { useCancelOrder, useConfirmOrder, useMarkTransferred } from "../../_hooks/queries"
+import {
+  useBalance,
+  useCancelOrder,
+  useConfig,
+  useConfirmOrder,
+  useListing,
+  useMarkTransferred,
+  useOfferAction,
+} from "../../_hooks/queries"
 import { SellerAva } from "../detail/ListingDetail"
 import { ListingWall } from "../ListingCard"
 import { AskSellerModal } from "../modals/AskSellerModal"
+import { BidModal } from "../modals/BidModal"
+import { CounterOfferModal } from "../modals/CounterOfferModal"
 import { IncidentModal } from "../modals/IncidentModal"
 import { ResolveModal } from "../modals/ResolveModal"
 import { ReviewModal } from "../modals/ReviewModal"
@@ -68,7 +90,7 @@ const ACTION_ICON: Partial<Record<WpDealAction, IconName>> = {
  * waiting for a ROTOM_ADMIN, who rules with two buttons. «Cancelar» is not offered once the
  * seller may have handed the goods over. Chat and valoraciones arrive in a later slice.
  */
-export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void }) {
+function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void }) {
   const t = useTranslations("wigglypop")
   const [dialog, setDialog] = useState<Dialog>(null)
   const confirm = useConfirmOrder()
@@ -309,4 +331,290 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
       )}
     </div>
   )
+}
+
+// ── offers and bids ──────────────────────────────────────────────────────────
+
+type T = ReturnType<typeof useTranslations>
+
+/** The head every offer and bid deal shares: art, what it is, its chip and the way back to the listing. */
+function NegHead({ deal: d, onBack, sub }: { deal: WpOfferDeal | WpBidDeal; onBack: () => void; sub: string }) {
+  const t = useTranslations("wigglypop")
+  const listingId = d.kind === "puja" ? d.bid.listingId : d.offer.listingId
+  return (
+    <>
+      <button type="button" className="wp-btn wp-ghost wp-sm wp-tr-back" style={{ alignSelf: "flex-start" }} onClick={onBack}>
+        <Icon name="arrowL" size={15} />
+        {t("deals.title")}
+      </button>
+      <div className="wp-dealhead">
+        <ListingWall listing={dealArt(d)} className="wp-thumb wp-lg" />
+        <div className="wp-col wp-grow" style={{ gap: 3, minWidth: 180 }}>
+          <span className="wp-kick">{t(`deals.kind.${d.kind}`)}</span>
+          <h2>{dealTitle(d)}</h2>
+          <span className="wp-faint" style={{ fontSize: 12.5 }}>
+            {sub}
+          </span>
+        </div>
+        <span className={cn("wp-chip", d.chip !== "plain" && `wp-${d.chip}`)}>{t(`deals.chip.${d.chipKey}`)}</span>
+        <Link href={marketHref({ anuncio: listingId })} className={buttonClasses({ variant: "neutral", size: "sm" })}>
+          {t("deals.viewListing")}
+        </Link>
+      </div>
+    </>
+  )
+}
+
+/** The money lines of the deal; the last one is the total row. */
+function NegMoney({ lines }: { lines: Array<[string, string, boolean]> }) {
+  const t = useTranslations("wigglypop")
+  return (
+    <div className="wp-panel wp-pad wp-col" style={{ gap: 10 }}>
+      <h3 className="wp-hd" style={{ fontSize: 16 }}>
+        {t("deals.money.title")}
+      </h3>
+      <div className="wp-sum">
+        {lines.map(([k, v, tot]) => (
+          <div key={k} className={cn("wp-ln", tot && "wp-tot")}>
+            <span>{k}</span>
+            <b className="wp-num">{v}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Who is on the other side, with the way to write to them and to their stall. */
+function NegOther({ role, other, onAsk }: { role: string; other: { uuid: string; name: string }; onAsk: () => void }) {
+  const t = useTranslations("wigglypop")
+  return (
+    <div className="wp-panel wp-pad wp-col" style={{ gap: 10 }}>
+      <h3 className="wp-hd" style={{ fontSize: 16 }}>
+        {role}
+      </h3>
+      <div className="wp-row">
+        <SellerAva seller={{ uuid: other.uuid, username: other.name }} />
+        <div className="wp-col wp-grow" style={{ gap: 0 }}>
+          <b className="wp-trunc">{other.name}</b>
+        </div>
+      </div>
+      <div className="wp-row wp-wrap">
+        <Button variant="neutral" size="sm" onClick={onAsk}>
+          <Icon name="chat" size={15} />
+          {t("ask.writeTo", { who: other.name })}
+        </Button>
+        {other.uuid && (
+          <Link href={`${MARKET_PATH}/vendedor/${other.uuid}`} className={buttonClasses({ variant: "ghost", size: "sm" })}>
+            {t("detail.viewStall")}
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function offerTodo(t: T, d: WpOfferDeal, total: number, short: boolean) {
+  const who = d.counterpart.name
+  const h = hoursLeft(d.offer.expiresAt)
+  const dir = d.kind === "oferta-in" ? "In" : "Out"
+  const part =
+    d.state === "pendiente"
+      ? "Pending"
+      : d.state === "contra"
+        ? short && dir === "Out"
+          ? "CounterShort"
+          : "Counter"
+        : d.state === "aceptada"
+          ? "Accepted"
+          : d.state === "rechazada"
+            ? "Rejected"
+            : d.state === "retirada"
+              ? "Withdrawn"
+              : "Expired"
+  const key = `offer${dir}${part}`
+  const values = {
+    who,
+    amount: fmt(d.amount),
+    offered: fmt(d.offer.amount),
+    price: fmt(d.listing?.price ?? 0),
+    total: fmt(total),
+    expires: h === null ? "" : t("deals.expiresIn", { h }),
+  }
+  const cls: "" | "wp-wait" | "wp-done" = d.turn === "me" ? "" : d.state === "aceptada" ? "wp-done" : "wp-wait"
+  return { cls, title: t(`deals.todo.${key}.title`, values), body: t(`deals.todo.${key}.body`, values) }
+}
+
+const OFFER_ICON: Partial<Record<WpOfferAction, IconName>> = { accept: "check", acceptCounter: "check" }
+
+/**
+ * An offer, from either seat (scenes trato-oferta and trato-contra). The buttons are the ones
+ * `dealFromOffer` allows; the server decides again (authorship, expiry), and a refusal shows
+ * here with its mapped message, keeping the deal open: an expired offer says so and the list refetches.
+ * Accepting a counter pays for real, so it is disabled with «Te faltan» when the balance is short.
+ */
+function OfferDealDetail({ deal: d, onBack }: { deal: WpOfferDeal; onBack: () => void }) {
+  const t = useTranslations("wigglypop")
+  const [dialog, setDialog] = useState<null | "counter" | "ask">(null)
+  const action = useOfferAction()
+  const { data: config } = useConfig()
+  const { data: balance } = useBalance()
+  const o = d.offer
+  const fee = config ? protection(d.amount, config.feeRate) : 0
+  const total = d.amount + fee
+  const buyerPays = d.side === "buyer"
+  const short = buyerPays && balance !== undefined && total > balance
+  const todo = offerTodo(t, d, total, short)
+  const L = d.listing
+
+  const run = (a: WpOfferAction) => {
+    if (a === "counter") return setDialog("counter")
+    const verb = a === "declineCounter" ? "reject" : a
+    action.mutate({ id: o.id, verb })
+  }
+  const label = (a: WpOfferAction) =>
+    a === "accept" || a === "acceptCounter" ? t("deals.act.accept", { amount: fmt(d.amount) }) : t(`deals.act.${a}`)
+  const primary: WpOfferAction[] = ["accept", "acceptCounter"]
+
+  const money: Array<[string, string, boolean]> =
+    d.side === "seller"
+      ? [
+          [t("deals.money.yourPrice"), `₽${fmt(L?.price ?? 0)}`, false],
+          [t("deals.money.offerOf", { who: d.counterpart.name }), `₽${fmt(o.amount)}`, d.state !== "contra"],
+          ...(o.counterAmount ? [[t("deals.money.yourCounter"), `₽${fmt(o.counterAmount)}`, true] as [string, string, boolean]] : []),
+        ]
+      : [
+          [t("deals.money.listingPrice"), `₽${fmt(L?.price ?? 0)}`, false],
+          [t("deals.money.yourOffer"), `₽${fmt(o.amount)}`, d.state !== "contra"],
+          ...(o.counterAmount ? [[t("deals.money.counterOf", { who: d.counterpart.name }), `₽${fmt(o.counterAmount)}`, true] as [string, string, boolean]] : []),
+        ]
+  const other = { ...d.counterpart, role: d.side === "buyer" ? t("deals.role.seller") : t("deals.role.buyer") }
+
+  return (
+    <div className="wp-tr-in">
+      <NegHead deal={d} onBack={onBack} sub={t("deals.updated", { ago: timeAgo(d.createdAt) })} />
+
+      <div className={cn("wp-todo", todo.cls)}>
+        <h3>{todo.title}</h3>
+        <p>{todo.body}</p>
+        {d.actions.length > 0 && (
+          <div className="wp-acts">
+            {d.actions.map((a) => (
+              <Button
+                key={a}
+                variant={primary.includes(a) ? "accent" : a === "reject" || a === "withdraw" || a === "declineCounter" ? "bad" : "neutral"}
+                size={primary.includes(a) ? "lg" : "md"}
+                disabled={action.isPending || (a === "acceptCounter" && short)}
+                loading={action.isPending && action.variables?.verb === (a === "declineCounter" ? "reject" : a)}
+                className={a === "reject" || a === "withdraw" || a === "declineCounter" ? "wp-ghost" : undefined}
+                onClick={() => run(a)}
+              >
+                {OFFER_ICON[a] && <Icon name={OFFER_ICON[a]!} size={16} />}
+                {label(a)}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {action.isError && (
+        <div className="wp-note wp-bad" role="alert">
+          <Icon name="alert" size={18} className="wp-i" />
+          <span>{t(wpErrorKey(action.error))}</span>
+        </div>
+      )}
+      {short && d.state === "contra" && (
+        <div className="wp-note wp-bad" role="alert">
+          <Icon name="alert" size={18} className="wp-i" />
+          <span>
+            <b>{t("buy.shortTitle")}</b> {t("deals.offerShort", { amount: fmt(total - (balance ?? 0)) })}{" "}
+            <Link href="/smartrotom/starbank" className="underline">
+              {t("buy.goStarbank")}
+            </Link>
+          </span>
+        </div>
+      )}
+
+      <div className="wp-two">
+        <NegMoney lines={money} />
+        <NegOther role={other.role} other={other} onAsk={() => setDialog("ask")} />
+      </div>
+
+      {dialog === "counter" && <CounterOfferModal deal={d} onClose={() => setDialog(null)} />}
+      {dialog === "ask" && (
+        <AskSellerModal other={{ uuid: other.uuid, username: other.name }} listing={L ?? undefined} onClose={() => setDialog(null)} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * The viewer's standing in an auction (scene trato-puja). Nothing here moves money: a bid is only
+ * charged to the winner when the auction closes. Outbid and still running, the one button is
+ * «Pujar ₽N» with the fresh listing (so the dialog's minimum is live); a won auction already has its
+ * order, which lists on its own.
+ */
+function BidDealDetail({ deal: d, onBack }: { deal: WpBidDeal; onBack: () => void }) {
+  const t = useTranslations("wigglypop")
+  const [dialog, setDialog] = useState<null | "bid" | "ask">(null)
+  const { data: config } = useConfig()
+  const { data: fresh } = useListing(d.state === "superada" ? d.bid.listingId : null)
+  const b = d.bid
+  const left = b.endsAt ? countdown(b.endsAt, t("status.auctionEnded")) : null
+  const nextBid = b.minNextBid ?? (fresh ? ((fresh.bids ?? 0) > 0 ? (fresh.currentBid ?? fresh.price) + (fresh.minIncrement ?? 1) : (fresh.currentBid ?? fresh.price)) : b.currentBid + (d.listing?.minIncrement ?? 1))
+  const total = b.amount + (config ? protection(b.amount, config.feeRate) : 0)
+  const values = {
+    amount: fmt(b.amount),
+    current: fmt(b.currentBid),
+    total: fmt(total),
+    ends: left && !left.over ? ` ${t("deals.endsIn", { left: left.text })}` : "",
+  }
+  const key = d.state === "superada" ? "bidOutbid" : d.state === "ganando" ? "bidWinning" : d.state === "ganada" ? "bidWon" : "bidLost"
+  const cls: "" | "wp-wait" | "wp-done" = d.state === "superada" ? "" : d.state === "perdida" ? "wp-wait" : "wp-done"
+  const money: Array<[string, string, boolean]> = [
+    [t("deals.money.yourBid"), `₽${fmt(b.amount)}`, false],
+    [t("deals.money.currentBid"), `₽${fmt(b.currentBid)}`, true],
+  ]
+
+  return (
+    <div className="wp-tr-in">
+      <NegHead deal={d} onBack={onBack} sub={t("deals.updated", { ago: timeAgo(d.createdAt) })} />
+
+      <div className={cn("wp-todo", cls)}>
+        <h3>{t(`deals.todo.${key}.title`, values)}</h3>
+        <p>{t(`deals.todo.${key}.body`, values)}</p>
+        {d.state === "superada" && (
+          <div className="wp-acts">
+            <Button variant="accent" size="lg" loading={!fresh} disabled={!fresh} onClick={() => setDialog("bid")}>
+              <Icon name="gavel" size={16} />
+              {t("deals.act.rebid", { amount: fmt(nextBid) })}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <div className="wp-two">
+        <NegMoney lines={money} />
+        {d.counterpart.uuid ? (
+          <NegOther role={t("deals.role.seller")} other={d.counterpart} onAsk={() => setDialog("ask")} />
+        ) : null}
+      </div>
+
+      {dialog === "bid" && fresh && <BidModal listing={fresh} onClose={() => setDialog(null)} />}
+      {dialog === "ask" && (
+        <AskSellerModal
+          other={{ uuid: d.counterpart.uuid, username: d.counterpart.name }}
+          listing={d.listing ?? undefined}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/** One deal of any kind: an order (three-step escrow line), an offer or an auction bid. */
+export function DealDetail({ deal, onBack }: { deal: WpAnyDeal; onBack: () => void }) {
+  if (isOrderDeal(deal)) return <OrderDealDetail deal={deal} onBack={onBack} />
+  if (deal.kind === "puja") return <BidDealDetail deal={deal} onBack={onBack} />
+  return <OfferDealDetail deal={deal} onBack={onBack} />
 }

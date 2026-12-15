@@ -37,6 +37,7 @@ import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { resolveActor } from '@api/_utils/auth/actor';
 import { WigglypopFacadeService } from './wigglypop.facade.service';
 import {
+  CounterOfferDto,
   CreateBidDto,
   CreateListingDto,
   CreateOfferDto,
@@ -61,6 +62,7 @@ import {
   WigglypopItemCatalogEntity,
   WigglypopListingEntity,
   WigglypopListingListEntity,
+  WigglypopMyBidEntity,
   WigglypopOfferEntity,
   WigglypopOrderEntity,
   WigglypopPuestoEntity,
@@ -563,7 +565,9 @@ export class WigglypopController {
   @ApiOperation({
     summary: 'Bid on an auction',
     description:
-      'No money moves. The auction closer turns the winning bid into a real escrowed order.',
+      'No money is held, but a bid above the bidder main balance is refused (WP_INSUFFICIENT_FUNDS). ' +
+      'One conditional UPDATE decides races: WP_BID_TOO_LOW (409, with the new minimum in userMessage), ' +
+      'WP_AUCTION_ENDED (409) or WP_OWN_LISTING (403). The auction closer turns the winning bid into a real escrowed order.',
   })
   @ApiBody({ type: CreateBidDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopBidEntity })
@@ -572,6 +576,22 @@ export class WigglypopController {
     @Req() req: Request,
   ): Promise<WigglypopBidEntity> {
     return this.wigglypop.createBid(dto, resolveActor(req));
+  }
+
+  // ownership-ok: the path uuid is discarded; the service is called with
+  // @CurrentMcUuid(), so a player only ever reads their own bids - another bidder's ceiling must not be readable.
+  @RequireSession()
+  @Get('bids/user/:uuid')
+  @ApiOperation({
+    summary: "The player's bids: one row per auction, with where it stands",
+  })
+  @ApiParam({ name: 'uuid', type: String })
+  @ApiResponse({ status: HttpStatus.OK, type: [WigglypopMyBidEntity] })
+  async getUserBids(
+    @Param('uuid') _pathUuid: string,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<WigglypopMyBidEntity[]> {
+    return this.wigglypop.getUserBids(uuid);
   }
 
   // ==================== OFFERS ====================
@@ -606,6 +626,25 @@ export class WigglypopController {
     @CurrentMcUuid() uuid: string,
   ): Promise<WigglypopOfferEntity[]> {
     return this.wigglypop.getSellerOffers(uuid);
+  }
+
+  // ownership-ok: the path uuid is discarded; the service is called with
+  // @CurrentMcUuid(), so a player only ever reads offers they made or received.
+  @RequireSession()
+  @Get('offers/user/:uuid')
+  @ApiOperation({
+    summary:
+      'Offers on both sides: made by the player and received on their listings',
+    description:
+      'Status is effective: an offer past expiresAt is written and returned as caducada.',
+  })
+  @ApiParam({ name: 'uuid', type: String })
+  @ApiResponse({ status: HttpStatus.OK, type: [WigglypopOfferEntity] })
+  async getUserOffers(
+    @Param('uuid') _pathUuid: string,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<WigglypopOfferEntity[]> {
+    return this.wigglypop.getUserOffers(uuid);
   }
 
   // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
@@ -651,6 +690,78 @@ export class WigglypopController {
     @Req() req: Request,
   ): Promise<WigglypopOfferEntity> {
     return this.wigglypop.rejectOffer(id, dto.actorUuid, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('offers/:id/counter')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Seller counters a pending offer with a different price',
+    description:
+      'Seller only; status becomes contraoferta with a new answer window.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: CounterOfferDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOfferEntity })
+  async counterOffer(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CounterOfferDto,
+    @Req() req: Request,
+  ): Promise<WigglypopOfferEntity> {
+    return this.wigglypop.counterOffer(id, dto, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('offers/:id/withdraw')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'The author withdraws their offer or counter',
+    description: 'Buyer only; status becomes retirada.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: RespondOfferDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOfferEntity })
+  async withdrawOffer(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RespondOfferDto,
+    @Req() req: Request,
+  ): Promise<WigglypopOfferEntity> {
+    return this.wigglypop.withdrawOffer(id, dto.actorUuid, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('offers/:id/accept-counter')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      "Buyer accepts the seller's counter — creates an order at the counter price",
+    description:
+      'Buyer only. After expiry it is WP_OFFER_EXPIRED. Settles through the ordinary purchase path.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: RespondOfferDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOrderEntity })
+  async acceptCounter(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RespondOfferDto,
+    @Req() req: Request,
+  ): Promise<WigglypopOrderEntity> {
+    return this.wigglypop.acceptCounter(id, dto.actorUuid, resolveActor(req));
   }
 
   // ==================== TRADES ====================

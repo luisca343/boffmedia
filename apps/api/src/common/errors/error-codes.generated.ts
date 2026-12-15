@@ -151,9 +151,12 @@ export const ApiErrorCode = {
   TOURNAMENT_TEAMSHEET_REQUIRED: 'TOURNAMENT_TEAMSHEET_REQUIRED',
   WP_ALREADY_LISTED: 'WP_ALREADY_LISTED',
   WP_AUCTION_BOUNDS: 'WP_AUCTION_BOUNDS',
+  WP_AUCTION_ENDED: 'WP_AUCTION_ENDED',
+  WP_BID_TOO_LOW: 'WP_BID_TOO_LOW',
   WP_INSUFFICIENT_FUNDS: 'WP_INSUFFICIENT_FUNDS',
   WP_LISTING_UNAVAILABLE: 'WP_LISTING_UNAVAILABLE',
   WP_MON_GONE: 'WP_MON_GONE',
+  WP_OFFER_EXPIRED: 'WP_OFFER_EXPIRED',
   WP_ORDER_STATE_LOCKED: 'WP_ORDER_STATE_LOCKED',
   WP_OWN_LISTING: 'WP_OWN_LISTING',
   WP_STATUS_TRANSITION: 'WP_STATUS_TRANSITION',
@@ -377,10 +380,14 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   WP_ALREADY_LISTED: 'Este Pokémon ya está en otro anuncio o trato activo.',
   WP_AUCTION_BOUNDS:
     'Los datos de la subasta están fuera de los límites permitidos.',
+  WP_AUCTION_ENDED: 'Esta subasta ya ha terminado.',
+  WP_BID_TOO_LOW:
+    'Tu puja es demasiado baja: alguien ha pujado antes o no alcanza el mínimo.',
   WP_INSUFFICIENT_FUNDS:
     'No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.',
   WP_LISTING_UNAVAILABLE: 'Este anuncio ya no está disponible.',
   WP_MON_GONE: 'El Pokémon de este anuncio ya no está en el PC del vendedor.',
+  WP_OFFER_EXPIRED: 'Esta oferta ha caducado.',
   WP_ORDER_STATE_LOCKED:
     'Este trato ya no admite ese cambio en su estado actual.',
   WP_OWN_LISTING: 'No puedes comprar tu propio anuncio.',

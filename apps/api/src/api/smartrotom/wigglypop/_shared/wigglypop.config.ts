@@ -12,4 +12,6 @@ export const WIGGLYPOP_CONFIG = {
   // An auction must end between now + AUCTION_MIN_HOURS and now + AUCTION_MAX_DAYS.
   AUCTION_MIN_HOURS: 1,
   AUCTION_MAX_DAYS: 7,
+  // An offer or counter-offer not answered within this many hours reads as caducada.
+  OFFER_TTL_HOURS: 48,
 } as const;

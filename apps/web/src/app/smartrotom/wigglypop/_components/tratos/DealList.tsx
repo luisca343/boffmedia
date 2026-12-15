@@ -2,18 +2,18 @@
 
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpDeal, WpDealFilter, WpDealGroup } from "../../_types/market.types"
-import { DEAL_GROUPS, type WpDealGroups } from "../../_utils/deals"
+import type { WpAnyDeal, WpDeal, WpDealFilter, WpDealGroup } from "../../_types/market.types"
+import { DEAL_GROUPS, hoursLeft, isOrderDeal, type WpDealGroups } from "../../_utils/deals"
 import { fmt, timeAgo } from "../../_utils/format"
 import { ListingWall } from "../ListingCard"
 import type { WpListing } from "../../_types/market.types"
 
-const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas"]
+const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas", "ofertas", "pujas"]
 
 type T = ReturnType<typeof useTranslations>
 
 /** The first line of an order as a pseudo-listing, so the deal reuses the listing wall and name. */
-export function dealArt(deal: WpDeal): WpListing {
+function orderArt(deal: WpDeal): WpListing {
   const line = deal.order.lines[0]
   return {
     id: line?.listingId ?? 0,
@@ -35,8 +35,40 @@ export function dealArt(deal: WpDeal): WpListing {
   }
 }
 
+/** The thing a deal is about, as a listing for the wall. Offers and bids carry the joined listing (or an empty stand-in). */
+export function dealArt(deal: WpAnyDeal): WpListing {
+  if (isOrderDeal(deal)) return orderArt(deal)
+  const l = deal.listing
+  if (l) return l
+  const title = deal.kind === "puja" ? "" : deal.offer.listingTitle
+  return {
+    id: deal.kind === "puja" ? deal.bid.listingId : deal.offer.listingId,
+    code: "",
+    kind: "mon",
+    format: deal.kind === "puja" ? "auction" : "offer",
+    status: "activo",
+    title,
+    price: deal.amount,
+    value: 0,
+    rarity: "comun",
+    seller: { uuid: deal.counterpart.uuid, username: deal.counterpart.name, rating: null, reviews: 0, sales: 0 },
+    escrow: true,
+    views: 0,
+    watchers: 0,
+    createdAt: deal.createdAt,
+    mons: [],
+    items: [],
+  }
+}
+
 /** «Nombre», «Nombre ×3» for items, «Nombre +2» when the order has several lines. */
-export function dealTitle(deal: WpDeal): string {
+export function dealTitle(deal: WpAnyDeal): string {
+  if (!isOrderDeal(deal)) {
+    const l = deal.listing
+    const base = l?.mons[0]?.name ?? l?.items[0]?.name ?? l?.title ?? (deal.kind === "puja" ? "" : deal.offer.listingTitle)
+    const qty = deal.kind !== "puja" && deal.offer.qty > 1 ? ` ×${deal.offer.qty}` : ""
+    return `${base}${qty}`
+  }
   const lines = deal.order.lines
   const first = lines[0]
   if (!first) return deal.order.code
@@ -47,9 +79,40 @@ export function dealTitle(deal: WpDeal): string {
 }
 
 /** The one line under a deal's title: what happens next, from the viewer's side. */
-export function dealNext(t: T, d: WpDeal): string {
+export function dealNext(t: T, d: WpAnyDeal): string {
   const who = d.counterpart.name
   const amount = fmt(d.amount)
+  if ("bid" in d) {
+    switch (d.state) {
+      case "superada":
+        return t("deals.next.bidOutbid", { amount: fmt(d.bid.currentBid) })
+      case "ganando":
+        return t("deals.next.bidWinning", { amount })
+      case "ganada":
+        return t("deals.next.bidWon")
+      default:
+        return t("deals.next.bidLost")
+    }
+  }
+  if ("offer" in d) {
+    const inbound = d.kind === "oferta-in"
+    const h = hoursLeft(d.offer.expiresAt)
+    const expires = h === null ? "" : ` · ${t("deals.expiresShort", { h })}`
+    switch (d.state) {
+      case "pendiente":
+        return inbound ? t("deals.next.offerInPending", { who, amount }) : t("deals.next.offerOutPending") + expires
+      case "contra":
+        return inbound ? t("deals.next.offerInCounter", { amount }) : t("deals.next.offerOutCounter", { who, amount })
+      case "aceptada":
+        return t("deals.next.offerAccepted")
+      case "rechazada":
+        return t("deals.next.offerRejected")
+      case "retirada":
+        return t("deals.next.offerWithdrawn")
+      default:
+        return t("deals.next.offerExpired")
+    }
+  }
   if (d.state === "revision") return t("deals.next.revision")
   if (d.side === "admin") return t("deals.next.admin", { state: t(`deals.chip.${d.chipKey}`) })
   if (d.side === "buyer") {

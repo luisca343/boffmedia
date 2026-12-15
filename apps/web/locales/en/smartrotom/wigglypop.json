@@ -145,7 +145,18 @@
         "increaseAria": "Raise the bid",
         "minIncrementNote": "Minimum increment ₽{step} · you're only charged if you win",
         "submitting": "Bidding…",
-        "confirmButton": "Confirm bid ₽{amount}"
+        "confirmButton": "Confirm bid ₽{amount}",
+        "leadCurrent": "Current bid ₽{amount}",
+        "leadStart": "Starting bid ₽{amount}",
+        "endsIn": "ends in {left}",
+        "minError": "The minimum is ₽{min}",
+        "useMin": "Bid ₽{min}",
+        "wallet": "Wallet {amount}",
+        "missing": "You are ₽{amount} short",
+        "remaining": "You'd have ₽{amount} left",
+        "shortBody": "You don't have enough balance to bid that much.",
+        "noHold": "No balance is held until you win.",
+        "hint": "Minimum ₽{min}. If you win, the order is created and you pay ₽{total} with protection."
       },
       "offer": {
         "title": "Make an offer",
@@ -157,7 +168,16 @@
         "verdictLikely": "Very likely",
         "pctOfValuation": "{pct}% of valuation",
         "submitButton": "Send offer of ₽{amount}",
-        "disclaimer": "You're not charged anything now. If {seller} accepts, the order will be created and the payment will be held in escrow."
+        "disclaimer": "You're not charged anything now. If {seller} accepts, the order will be created and the payment will be held in escrow.",
+        "lead": "Price ₽{price} · valuation ₽{value}",
+        "leadItem": "Price for that quantity ₽{price}",
+        "ofPrice": "of the price",
+        "pctOfPrice": "{pct}% of the price",
+        "hint": "You're not charged anything now. If they accept, you'll pay ₽{total} with protection. The offer expires in {hours} h and you can withdraw it.",
+        "existingTitle": "You already have an offer on this listing.",
+        "existingBody": "Waiting for an answer: you offered ₽{amount}.",
+        "existingCounter": "The seller proposes ₽{amount}.",
+        "existingLink": "See the offer in Deals"
       },
       "trade": {
         "sellerWants": "{seller} wants: {wants}",
@@ -196,6 +216,22 @@
       },
       "buy": {
         "paid": "paid"
+      },
+      "amount": {
+        "decAria": "Lower by {step}",
+        "incAria": "Raise by {step}"
+      },
+      "counter": {
+        "title": "Counter-offer to {who}",
+        "lead": "They offer ₽{offer} · your price is ₽{price}",
+        "leadNoPrice": "They offer ₽{offer}",
+        "label": "Your counter-offer",
+        "between": "Between their offer (₽{offer}) and your price (₽{price})",
+        "above": "Above their offer (₽{offer})",
+        "errMin": "It has to beat their offer: minimum ₽{min}",
+        "errRange": "It has to be between ₽{min} and ₽{max}",
+        "hint": "{who} can accept or reject until the offer expires (at most {hours} h). If they accept, the order is created at that price.",
+        "cta": "Send ₽{amount}"
       }
     },
     "compras": {
@@ -372,7 +408,9 @@
       "incidentOpened": "Incident opened · an admin will review it",
       "incidentResolved": "Incident resolved",
       "listingCancelled": "Listing cancelled",
-      "reviewSent": "Thanks, your review is live"
+      "reviewSent": "Thanks, your review is live",
+      "counterSent": "Counter-offer sent",
+      "offerWithdrawn": "Offer withdrawn"
     },
     "common": {
       "back": "Back",
@@ -445,7 +483,10 @@
       "generic": "Something went wrong. Try again.",
       "alreadyListed": "This Pokémon is already for sale in another listing.",
       "auctionBounds": "Check the auction: Buy now cannot be lower than the starting bid, the increment runs from 1 up to the starting bid and the duration from 1 to 7 days.",
-      "statusTransition": "This listing can no longer be changed that way: it may have a buyer, be sold or have bids."
+      "statusTransition": "This listing can no longer be changed that way: it may have a buyer, be sold or have bids.",
+      "bidTooLow": "Someone bid before you. Check the current minimum and bid again.",
+      "auctionEnded": "This auction has ended.",
+      "offerExpired": "This offer has expired."
     },
     "buy": {
       "title": "Confirm purchase",
@@ -517,7 +558,9 @@
       "filter": {
         "todo": "All",
         "compras": "Purchases",
-        "ventas": "Sales"
+        "ventas": "Sales",
+        "ofertas": "Offers",
+        "pujas": "Bids"
       },
       "group": {
         "te-toca": "Your turn",
@@ -526,14 +569,24 @@
       },
       "kind": {
         "compra": "Purchase",
-        "venta": "Sale"
+        "venta": "Sale",
+        "oferta-in": "Offer received",
+        "oferta-out": "Your offer",
+        "puja": "Bid"
       },
       "chip": {
         "toca": "Your turn",
         "espera": "Waiting",
         "completado": "Completed",
         "cancelado": "Cancelled",
-        "incidencia": "Incident"
+        "incidencia": "Incident",
+        "ganando": "You're winning",
+        "ganada": "Won",
+        "perdida": "Ended",
+        "aceptada": "Accepted",
+        "rechazada": "Rejected",
+        "retirada": "Withdrawn",
+        "caducada": "Expired"
       },
       "next": {
         "revision": "Incident open · escrow frozen",
@@ -545,7 +598,19 @@
         "sellerEscrow": "Hand it over to {who}",
         "sellerTransferred": "Waiting for {who} to confirm",
         "sellerDone": "Collected ₽{amount}",
-        "sellerCancelled": "Sale cancelled"
+        "sellerCancelled": "Sale cancelled",
+        "offerInPending": "{who} offers ₽{amount}",
+        "offerInCounter": "Counter-offer sent: ₽{amount}",
+        "offerOutPending": "Waiting for an answer",
+        "offerOutCounter": "{who} asks ₽{amount}",
+        "offerAccepted": "Offer accepted",
+        "offerRejected": "Offer rejected",
+        "offerWithdrawn": "Offer withdrawn",
+        "offerExpired": "Offer expired",
+        "bidOutbid": "You've been outbid · now ₽{amount}",
+        "bidWinning": "You're winning with ₽{amount}",
+        "bidWon": "Auction won · see your order",
+        "bidLost": "Auction ended"
       },
       "noneTitle": "You have no deals yet",
       "noneBody": "When you buy or sell, everything in progress shows up here, with what is on you at the top.",
@@ -573,7 +638,14 @@
         "notReceived": "I did not receive it",
         "openIncident": "Open an incident",
         "resolveRelease": "Release to the seller",
-        "resolveRefund": "Refund the buyer"
+        "resolveRefund": "Refund the buyer",
+        "accept": "Accept ₽{amount}",
+        "reject": "Reject",
+        "counter": "Counter-offer",
+        "withdraw": "Withdraw offer",
+        "acceptCounter": "Accept ₽{amount}",
+        "declineCounter": "Reject",
+        "rebid": "Bid ₽{amount}"
       },
       "cancelTitle": "Cancel the order?",
       "cancelBody": "You get ₽{total} back in your wallet and the listing returns to the market.",
@@ -628,6 +700,74 @@
         "adminNone": {
           "title": "Nothing for you to do",
           "body": "This deal has no open incident."
+        },
+        "offerInPending": {
+          "title": "{who} offers ₽{amount}",
+          "body": "You have it at ₽{price}. If you accept, the order is created and the payment is held in escrow. {expires}"
+        },
+        "offerInCounter": {
+          "title": "You asked ₽{amount}",
+          "body": "{who} can accept or reject. {expires}"
+        },
+        "offerInAccepted": {
+          "title": "Offer accepted",
+          "body": "The order was created at ₽{amount}. You'll find it in Deals, under sales."
+        },
+        "offerInRejected": {
+          "title": "Offer rejected",
+          "body": "Your listing is still active at ₽{price}."
+        },
+        "offerInWithdrawn": {
+          "title": "Offer withdrawn",
+          "body": "{who} withdrew their offer."
+        },
+        "offerInExpired": {
+          "title": "Offer expired",
+          "body": "Nobody answered in time. Your listing is still active."
+        },
+        "offerOutPending": {
+          "title": "Waiting for {who}",
+          "body": "You're not charged anything yet. If they accept, the order will be created and you'll pay ₽{total} with protection. {expires}"
+        },
+        "offerOutCounter": {
+          "title": "{who} asks ₽{amount}",
+          "body": "You offered ₽{offered}. If you accept, you pay ₽{total} with protection. {expires}"
+        },
+        "offerOutCounterShort": {
+          "title": "{who} asks ₽{amount}",
+          "body": "You offered ₽{offered}. If you accept, you pay ₽{total} with protection, and right now your balance falls short. {expires}"
+        },
+        "offerOutAccepted": {
+          "title": "Offer accepted",
+          "body": "{who} accepted. The order was created: you'll find it in Deals, under purchases."
+        },
+        "offerOutRejected": {
+          "title": "Offer rejected",
+          "body": "You weren't charged anything."
+        },
+        "offerOutWithdrawn": {
+          "title": "Offer withdrawn",
+          "body": "You weren't charged anything."
+        },
+        "offerOutExpired": {
+          "title": "Offer expired",
+          "body": "You weren't charged anything."
+        },
+        "bidOutbid": {
+          "title": "You've been outbid",
+          "body": "The auction is at ₽{current}.{ends} You only pay if you win."
+        },
+        "bidWinning": {
+          "title": "You're winning",
+          "body": "{ends} If you win, the order will be created and you'll pay ₽{total}."
+        },
+        "bidWon": {
+          "title": "Auction won",
+          "body": "The order was created at ₽{amount}. You'll find it in Deals, under purchases."
+        },
+        "bidLost": {
+          "title": "Auction ended",
+          "body": "You didn't win it. You weren't charged anything."
         }
       },
       "step": {
@@ -649,7 +789,15 @@
         "protection": "Buyer protection",
         "totalPaid": "Total paid",
         "sellerFee": "Fee for you",
-        "youCollect": "You collect"
+        "youCollect": "You collect",
+        "yourPrice": "Your price",
+        "offerOf": "{who}'s offer",
+        "yourCounter": "Your counter-offer",
+        "listingPrice": "Listing price",
+        "yourOffer": "Your offer",
+        "counterOf": "{who}'s counter-offer",
+        "yourBid": "Your bid",
+        "currentBid": "Current bid"
       },
       "role": {
         "seller": "Seller",
@@ -662,7 +810,11 @@
       "resolved": {
         "liberar": "Resolved: released to the seller.",
         "devolver": "Resolved: refunded to the buyer."
-      }
+      },
+      "expiresIn": "The offer expires in {h} h.",
+      "expiresShort": "expires in {h} h",
+      "endsIn": "Ends in {left}.",
+      "offerShort": "You are ₽{amount} short to accept. Top up and come back."
     },
     "incident": {
       "title": "Open an incident",

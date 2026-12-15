@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest"
-import type { WpIncident, WpOrder, WpOrderStatus, WpSeller } from "../_types/market.types"
-import { dealFromOrder, dealRef, groupDeals, parseDealRef, reviewableSellers } from "./deals"
+import type { WpIncident, WpMyBid, WpOffer, WpOrder, WpOrderStatus, WpSeller } from "../_types/market.types"
+import {
+  dealFromBid,
+  dealFromOffer,
+  dealFromOrder,
+  dealRef,
+  groupDeals,
+  hoursLeft,
+  isOrderDeal,
+  parseDealRef,
+  reviewableSellers,
+} from "./deals"
 
 const person = (uuid: string, username: string): WpSeller => ({
   uuid,
@@ -180,15 +190,15 @@ describe("groupDeals", () => {
   it("groups by turn, newest first, with counts", () => {
     const g = groupDeals(deals)
     expect(g.groups.map((x) => x.id)).toEqual(["te-toca", "en-espera", "terminados"])
-    expect(g.groups[0].deals.map((d) => d.order.id)).toEqual([2, 3, 1])
-    expect(g.groups[2].deals.map((d) => d.order.id)).toEqual([4])
-    expect(g.counts).toEqual({ todo: 4, compras: 3, ventas: 1 })
+    expect(g.groups[0].deals.map((d) => d.ref)).toEqual(["2", "3", "1"])
+    expect(g.groups[2].deals.map((d) => d.ref)).toEqual(["4"])
+    expect(g.counts).toEqual({ todo: 4, compras: 3, ventas: 1, ofertas: 0, pujas: 0 })
     expect(g.mine).toBe(3)
   })
 
   it("filters by side but counts over everything", () => {
     const g = groupDeals(deals, "ventas")
-    expect(g.groups.flatMap((x) => x.deals).map((d) => d.order.id)).toEqual([3])
+    expect(g.groups.flatMap((x) => x.deals).map((d) => d.ref)).toEqual(["3"])
     expect(g.counts.todo).toBe(4)
     expect(groupDeals(deals, "compras").groups.flatMap((x) => x.deals)).toHaveLength(3)
   })
@@ -237,5 +247,180 @@ describe("reviewableSellers", () => {
     expect(reviewableSellers(dealFromOrder(order("transferido"), BUYER.uuid)!)).toEqual([])
     expect(reviewableSellers(dealFromOrder(order("completado"), SELLER.uuid)!)).toEqual([])
     expect(reviewableSellers(dealFromOrder(order("completado"), "admin", { admin: true })!)).toEqual([])
+  })
+})
+
+// ── offers and bids (SL4) ────────────────────────────────────────────────────
+
+const NOW = Date.parse("2026-12-15T12:00:00Z")
+const HOUR = 3_600_000
+const iso = (offsetMs: number) => new Date(NOW + offsetMs).toISOString()
+
+function offer(over: Partial<WpOffer> = {}): WpOffer {
+  return {
+    id: 5,
+    listingId: 3,
+    listingTitle: "Garchomp",
+    buyerUuid: BUYER.uuid,
+    buyerName: BUYER.username,
+    sellerUuid: SELLER.uuid,
+    sellerName: SELLER.username,
+    amount: 9_000,
+    qty: 1,
+    status: "pendiente",
+    createdAt: iso(-2 * HOUR),
+    expiresAt: iso(46 * HOUR),
+    counterAmount: null,
+    counteredAt: null,
+    listing: null,
+    ...over,
+  }
+}
+
+function bid(over: Partial<WpMyBid> = {}): WpMyBid {
+  return {
+    listingId: 8,
+    listing: null,
+    amount: 20_500,
+    currentBid: 20_500,
+    minNextBid: 20_600,
+    outbid: false,
+    status: "activo",
+    endsAt: iso(5 * HOUR),
+    createdAt: iso(-HOUR),
+    ...over,
+  }
+}
+
+describe("dealFromOffer", () => {
+  it("seller: a pending offer is Te toca with accept, counter and reject", () => {
+    const d = dealFromOffer(offer(), SELLER.uuid, NOW)!
+    expect(d.kind).toBe("oferta-in")
+    expect(d.turn).toBe("me")
+    expect(d.group).toBe("te-toca")
+    expect(d.actions).toEqual(["accept", "counter", "reject"])
+    expect(d.counterpart).toEqual({ uuid: BUYER.uuid, name: BUYER.username })
+    expect(d.amount).toBe(9_000)
+    expect(d.ref).toBe("of5")
+  })
+
+  it("buyer: a pending offer waits and can only be withdrawn", () => {
+    const d = dealFromOffer(offer(), BUYER.uuid, NOW)!
+    expect(d.kind).toBe("oferta-out")
+    expect(d.turn).toBe("wait")
+    expect(d.group).toBe("en-espera")
+    expect(d.actions).toEqual(["withdraw"])
+    expect(d.counterpart.uuid).toBe(SELLER.uuid)
+  })
+
+  it("a counter-offer flips the turn: the buyer decides at the counter price", () => {
+    const o = offer({ status: "contraoferta", counterAmount: 10_200, counteredAt: iso(-HOUR) })
+    const buyer = dealFromOffer(o, BUYER.uuid, NOW)!
+    expect(buyer.turn).toBe("me")
+    expect(buyer.state).toBe("contra")
+    expect(buyer.amount).toBe(10_200)
+    expect(buyer.actions).toEqual(["acceptCounter", "declineCounter"])
+    const seller = dealFromOffer(o, SELLER.uuid, NOW)!
+    expect(seller.turn).toBe("wait")
+    expect(seller.actions).toEqual([])
+    expect(seller.amount).toBe(10_200)
+  })
+
+  it("a live offer past expiresAt reads caducada with no buttons", () => {
+    const o = offer({ expiresAt: iso(-1) })
+    for (const me of [BUYER.uuid, SELLER.uuid]) {
+      const d = dealFromOffer(o, me, NOW)!
+      expect(d.state).toBe("caducada")
+      expect(d.turn).toBe("done")
+      expect(d.group).toBe("terminados")
+      expect(d.actions).toEqual([])
+    }
+    expect(dealFromOffer(offer({ status: "contraoferta", expiresAt: iso(-1) }), BUYER.uuid, NOW)!.state).toBe("caducada")
+  })
+
+  it("a legacy offer without expiresAt is left to the server's own status", () => {
+    expect(dealFromOffer(offer({ expiresAt: null }), SELLER.uuid, NOW)!.state).toBe("pendiente")
+  })
+
+  it("ended offers are history for both sides", () => {
+    for (const status of ["aceptada", "rechazada", "retirada", "caducada"] as const) {
+      const d = dealFromOffer(offer({ status }), SELLER.uuid, NOW)!
+      expect(d.turn).toBe("done")
+      expect(d.chipKey).toBe(status)
+    }
+    expect(dealFromOffer(offer({ status: "aceptada" }), SELLER.uuid, NOW)!.chip).toBe("ok")
+  })
+
+  it("is nobody else's deal", () => {
+    expect(dealFromOffer(offer(), "stranger", NOW)).toBeNull()
+    expect(dealFromOffer(offer(), null, NOW)).toBeNull()
+  })
+})
+
+describe("dealFromBid", () => {
+  it("outbid while it runs is Te toca with Pujar de nuevo", () => {
+    const d = dealFromBid(bid({ outbid: true, currentBid: 21_000 }), NOW)
+    expect(d.state).toBe("superada")
+    expect(d.turn).toBe("me")
+    expect(d.actions).toEqual(["rebid"])
+    expect(d.ref).toBe("b8")
+    expect(d.amount).toBe(20_500)
+  })
+
+  it("leading while it runs waits", () => {
+    const d = dealFromBid(bid(), NOW)
+    expect(d.state).toBe("ganando")
+    expect(d.turn).toBe("wait")
+    expect(d.chip).toBe("ok")
+    expect(d.actions).toEqual([])
+  })
+
+  it("closed on top is Ganada, outbid or cancelled is Perdida", () => {
+    expect(dealFromBid(bid({ status: "vendido", endsAt: iso(-HOUR) }), NOW).state).toBe("ganada")
+    expect(dealFromBid(bid({ status: "reservado", endsAt: iso(-HOUR) }), NOW).group).toBe("terminados")
+    expect(dealFromBid(bid({ status: "vendido", outbid: true, endsAt: iso(-HOUR) }), NOW).state).toBe("perdida")
+    expect(dealFromBid(bid({ status: "cancelado", endsAt: iso(-HOUR) }), NOW).state).toBe("perdida")
+  })
+
+  it("past endsAt but not closed yet stays Vas ganando", () => {
+    const d = dealFromBid(bid({ endsAt: iso(-60_000) }), NOW)
+    expect(d.state).toBe("ganando")
+    expect(d.turn).toBe("wait")
+  })
+})
+
+describe("offers and bids in Tratos", () => {
+  const deals = [
+    dealFromOrder(order("transferido", { id: 1 }), BUYER.uuid)!,
+    dealFromOffer(offer({ id: 2 }), SELLER.uuid, NOW)!,
+    dealFromOffer(offer({ id: 3, status: "contraoferta", counterAmount: 10_000 }), SELLER.uuid, NOW)!,
+    dealFromBid(bid({ listingId: 4, outbid: true }), NOW),
+  ]
+
+  it("counts every filter and badges only the deals waiting on the viewer", () => {
+    const g = groupDeals(deals)
+    expect(g.counts).toEqual({ todo: 4, compras: 1, ventas: 0, ofertas: 2, pujas: 1 })
+    expect(g.mine).toBe(3)
+    expect(g.groups[0].deals.map((d) => d.ref).sort()).toEqual(["1", "b4", "of2"])
+    expect(g.groups[1].deals.map((d) => d.ref)).toEqual(["of3"])
+  })
+
+  it("filters offers and bids apart", () => {
+    expect(groupDeals(deals, "ofertas").groups.flatMap((x) => x.deals)).toHaveLength(2)
+    expect(groupDeals(deals, "pujas").groups.flatMap((x) => x.deals).map((d) => d.ref)).toEqual(["b4"])
+  })
+
+  it("tells order deals apart", () => {
+    expect(deals.map(isOrderDeal)).toEqual([true, false, false, false])
+  })
+})
+
+describe("hoursLeft", () => {
+  it("rounds up, floors at 1 and says null once passed or unknown", () => {
+    expect(hoursLeft(iso(46 * HOUR), NOW)).toBe(46)
+    expect(hoursLeft(iso(46 * HOUR - 1), NOW)).toBe(46)
+    expect(hoursLeft(iso(60_000), NOW)).toBe(1)
+    expect(hoursLeft(iso(-1), NOW)).toBeNull()
+    expect(hoursLeft(null, NOW)).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ import { WigglypopCustodyService } from './services/wigglypop-custody.service';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { WIGGLYPOP_CONFIG } from './_shared/wigglypop.config';
 import {
+  CounterOfferDto,
   CreateBidDto,
   CreateListingDto,
   CreateOfferDto,
@@ -31,6 +32,7 @@ import {
   WigglypopItemCatalogEntity,
   WigglypopListingEntity,
   WigglypopListingListEntity,
+  WigglypopMyBidEntity,
   WigglypopOfferEntity,
   WigglypopOrderEntity,
   WigglypopPuestoEntity,
@@ -64,6 +66,7 @@ export class WigglypopFacadeService {
       incidentTextMax: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MAX,
       auctionMinHours: WIGGLYPOP_CONFIG.AUCTION_MIN_HOURS,
       auctionMaxDays: WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS,
+      offerTtlHours: WIGGLYPOP_CONFIG.OFFER_TTL_HOURS,
     };
   }
 
@@ -245,6 +248,44 @@ export class WigglypopFacadeService {
 
   getSellerOffers(uuid: string): Promise<WigglypopOfferEntity[]> {
     return this.trading.listOffersForSeller(uuid);
+  }
+
+  /** Offers on both sides: the ones the player made and the ones on their listings. */
+  getUserOffers(uuid: string): Promise<WigglypopOfferEntity[]> {
+    return this.trading.listOffersForUser(uuid);
+  }
+
+  /** The auctions the player bid on, one row each. */
+  getUserBids(uuid: string): Promise<WigglypopMyBidEntity[]> {
+    return this.trading.listBidsForUser(uuid);
+  }
+
+  counterOffer(
+    id: number,
+    dto: CounterOfferDto,
+    actor?: ActorContext,
+  ): Promise<WigglypopOfferEntity> {
+    return this.trading.counterOffer(
+      id,
+      dto.amount,
+      actingUuidStrict(dto.actorUuid, actor),
+    );
+  }
+
+  withdrawOffer(
+    id: number,
+    actorUuid?: string,
+    actor?: ActorContext,
+  ): Promise<WigglypopOfferEntity> {
+    return this.trading.withdrawOffer(id, actingUuidStrict(actorUuid, actor));
+  }
+
+  acceptCounter(
+    id: number,
+    actorUuid?: string,
+    actor?: ActorContext,
+  ): Promise<WigglypopOrderEntity> {
+    return this.trading.acceptCounter(id, actingUuidStrict(actorUuid, actor));
   }
 
   acceptOffer(

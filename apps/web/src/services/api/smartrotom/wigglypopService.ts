@@ -193,11 +193,32 @@ export class WigglypopService {
   static getSellerOffers<T>(uuid: string): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/offers/seller/${uuid}`)
   }
-  static acceptOffer<T>(id: number, actorUuid: string): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/offers/${id}/accept`, { actorUuid })
+  /** The viewer's offers on BOTH sides (as buyer and as listing seller). The path uuid is discarded server-side. */
+  static getUserOffers<T>(uuid: string): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/offers/user/${uuid}`)
   }
-  static rejectOffer<T>(id: number, actorUuid: string): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/offers/${id}/reject`, { actorUuid })
+  /** One row per auction the viewer bid on: their top bid, the current bid, the outbid flag, status and end. */
+  static getUserBids<T>(uuid: string): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/bids/user/${uuid}`)
+  }
+  /** Seller: accept (creates the order at the offered price). Throws with the server's `WP_*` code. */
+  static acceptOffer<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/offers/${id}/accept`, { actorUuid })
+  }
+  static rejectOffer<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/offers/${id}/reject`, { actorUuid })
+  }
+  /** Seller: answer a pending offer with a price of their own (status `contraoferta`). */
+  static counterOffer<T>(id: number, body: { actorUuid: string; amount: number }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/offers/${id}/counter`, body)
+  }
+  /** Buyer: take the offer back (also how a counter is declined). */
+  static withdrawOffer<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/offers/${id}/withdraw`, { actorUuid })
+  }
+  /** Buyer: accept the seller's counter; creates the order at the counter price. */
+  static acceptCounter<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/offers/${id}/accept-counter`, { actorUuid })
   }
 
   // ── trades ─────────────────────────────────────────────────────────────────
