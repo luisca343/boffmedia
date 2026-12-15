@@ -61,6 +61,18 @@ export class BidkeaPickupLine {
     description: 'ISO instant; null until the game delivers it',
   })
   deliveredAt: string | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'The unit number when the line is a numbered edition',
+  })
+  editionNumber: number | null;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'The run size when the line is a numbered edition',
+  })
+  tirada: number | null;
 }
 
 export class BidkeaOrders {

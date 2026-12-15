@@ -3,6 +3,7 @@ import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import {
+  BIDKEA_EDITIONS_REPOSITORY_TOKEN,
   BIDKEA_ORDERS_REPOSITORY_TOKEN,
   BIDKEA_PIECES_REPOSITORY_TOKEN,
   BIDKEA_SAVED_REPOSITORY_TOKEN,
@@ -14,6 +15,7 @@ import { StarbankAccountRepository } from '../starbank/repositories/starbank-acc
 import { StarbankTransactionRepository } from '../starbank/repositories/starbank-transaction.repository';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { BidkeaController } from './bidkea.controller';
+import { BidkeaEditionsRepository } from './repositories/editions.repository';
 import { BidkeaOrdersRepository } from './repositories/orders.repository';
 import { BidkeaPiecesRepository } from './repositories/pieces.repository';
 import { BidkeaSavedRepository } from './repositories/saved.repository';
@@ -47,6 +49,10 @@ import { BidkeaSavedService } from './services/saved.service';
     {
       provide: BIDKEA_SAVED_REPOSITORY_TOKEN,
       useClass: BidkeaSavedRepository,
+    },
+    {
+      provide: BIDKEA_EDITIONS_REPOSITORY_TOKEN,
+      useClass: BidkeaEditionsRepository,
     },
     BidkeaCatalogueService,
     BidkeaCheckoutService,

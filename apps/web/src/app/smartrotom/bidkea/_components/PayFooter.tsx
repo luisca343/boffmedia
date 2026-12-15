@@ -48,7 +48,8 @@ export function PayFooter({ total, balance, reason, paying, refusal, withdrawnNa
   const left = remainingAfter(total, balance)
 
   let refusalText: string | null = null
-  if (refusal?.kind === "unavailable") refusalText = withdrawnName ? tErr("unavailable", { name: withdrawnName }) : tErr("failed")
+  if (refusal?.kind === "unavailable")
+    refusalText = withdrawnName ? tErr(refusal.why === "gone" ? "unavailable" : `edition.${refusal.why}`, { name: withdrawnName }) : tErr("failed")
   else if (refusal?.kind === "noAccount") refusalText = tErr("noAccount")
   else if (refusal?.kind === "noSession") refusalText = tErr("noSession")
   else if (refusal?.kind === "failed") refusalText = tErr("failed")

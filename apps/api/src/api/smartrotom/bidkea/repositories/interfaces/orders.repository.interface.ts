@@ -26,7 +26,13 @@ export interface PendingOrderInput {
   buyerUuid: string;
   idempotencyKey: string;
   total: number;
-  lines: { pieceId: number; qty: number; unitPrice: number }[];
+  /** `editionId` marks a numbered line: its unit is claimed in the same transaction (qty 1). */
+  lines: {
+    pieceId: number;
+    qty: number;
+    unitPrice: number;
+    editionId?: number;
+  }[];
 }
 
 /** One `rotom_inventory` delivery row to write when the order is paid. */
@@ -46,13 +52,18 @@ export interface PickupRow {
   qty: number;
   paidAt: Date | null;
   deliveredAt: Date | null;
+  /** The unit's number and run size when the line is a numbered edition, else null. */
+  editionNumber: number | null;
+  tirada: number | null;
 }
 
 export interface IBidkeaOrdersRepository {
   /**
    * Inserts the order and its lines in one transaction. When (buyer, key) already exists it
    * inserts nothing and returns the stored order with `created: false`. A collision on `code`
-   * alone is rethrown (duplicate-key error) so the caller can draw another code.
+   * alone is rethrown (duplicate-key error) so the caller can draw another code. Edition lines
+   * claim their numbered unit in the same transaction; a refusal throws `EditionRefusedError`
+   * and nothing is written.
    */
   createPending(
     input: PendingOrderInput,
@@ -68,8 +79,13 @@ export interface IBidkeaOrdersRepository {
     txId: number,
     rows: DeliveryRowInput[],
   ): Promise<OrderRow>;
-  /** pending -> cancelled. Never touches a paid order. */
+  /** pending -> cancelled, giving back the edition numbers it held. Never touches a paid order. */
   cancel(orderId: number): Promise<void>;
+  /**
+   * The in-game name of each numbered delivery row (RF-63), joined rotom_inventory -> order
+   * line -> edition unit. Rows that are not an edition unit are absent from the map.
+   */
+  editionNames(inventoryIds: number[]): Promise<Map<number, string>>;
   /** Paid lines not yet delivered in game, newest first. */
   listPendingByBuyer(buyerUuid: string): Promise<PickupRow[]>;
   /** The last 20 delivered lines, newest delivery first. */

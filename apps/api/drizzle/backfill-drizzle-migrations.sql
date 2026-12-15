@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (39 entries) in an empty ledger.
+-- Records the current journal (40 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -64,11 +64,12 @@ SELECT * FROM (
   UNION ALL SELECT '170a00ce48b8c8180c878a8bc649f8f75922f4f7e726c4e49f64a2a8741b1025', 1797285822976  -- 0036_rooker_reactions_created_idx
   UNION ALL SELECT '0375d955af3e50493c12ede06ba9de52d49e8519b0da4440f1e009b1b18f1f25', 1797288087041  -- 0037_bidkea_saved
   UNION ALL SELECT '0d6ac134ce7fb766cd55c5b8d03c37c4c025266e492503a9bc399220bf812042', 1797292554184  -- 0038_pullbewear_saved
+  UNION ALL SELECT 'fc81ec3f2626235b969794a6bddd1b223b2196cbd95451dd3701455a26b45618', 1797292620018  -- 0039_bidkea_editions
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 39 rows, and a newest `created_at` of
--- 1797292554184 (0038_pullbewear_saved).
+-- What you should see: 40 rows, and a newest `created_at` of
+-- 1797292620018 (0039_bidkea_editions).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

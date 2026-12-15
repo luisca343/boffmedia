@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { BIDKEA_ORDERS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
+import type { IBidkeaOrdersRepository } from '../bidkea/repositories/interfaces/orders.repository.interface';
 import { CajaRepository, ClaimedRow } from './repositories/caja.repository';
 import {
   ClaimCajaResponse,
@@ -12,7 +14,12 @@ const SKIN_PREFIX = 'skin:';
 
 @Injectable()
 export class CajaService {
-  constructor(private readonly cajaRepository: CajaRepository) {}
+  constructor(
+    private readonly cajaRepository: CajaRepository,
+    // Only the label join: a numbered Bidkea piece is handed over with its «n.º 07 de 40» name.
+    @Inject(BIDKEA_ORDERS_REPOSITORY_TOKEN)
+    private readonly bidkeaOrders: Pick<IBidkeaOrdersRepository, 'editionNames'>,
+  ) {}
 
   /**
    * One-shot claim: spends and returns in one step, so the caller must deliver what it
@@ -28,7 +35,7 @@ export class CajaService {
         ? await this.cajaRepository.spendByIds(uuid, ids)
         : await this.cajaRepository.spend(uuid, source);
 
-    return this.toGrant(rows);
+    return this.toGrant(rows, await this.namesFor(rows));
   }
 
   /**
@@ -46,7 +53,10 @@ export class CajaService {
         ? await this.cajaRepository.reserveByIds(uuid, ids)
         : await this.cajaRepository.reserve(uuid, source);
 
-    return { reservationId, ...this.toGrant(rows) };
+    return {
+      reservationId,
+      ...this.toGrant(rows, await this.namesFor(rows)),
+    };
   }
 
   /** Phase two: finalize a delivered reservation. Idempotent — a replay or expired reservation reports `confirmed: 0`. */
@@ -58,27 +68,43 @@ export class CajaService {
     return { confirmed };
   }
 
+  /** Display names for skinned rows that are numbered editions (empty when none is). */
+  private async namesFor(rows: ClaimedRow[]): Promise<Map<number, string>> {
+    const skinned = rows
+      .filter((r) => r.itemType.startsWith(SKIN_PREFIX))
+      .map((r) => r.id);
+    return skinned.length > 0
+      ? this.bidkeaOrders.editionNames(skinned)
+      : new Map();
+  }
+
   /**
    * A row is a skinned item when `itemType` is `skin:<aw type>`: `itemId` stays the carrier item,
-   * `itemData` is the skin id. Every other row keeps the bare `{ id, cantidad }` shape, byte-identical.
+   * `itemData` is the skin id, and `name` is set only for a numbered edition. Every other row keeps
+   * the bare `{ id, cantidad }` shape, byte-identical.
    */
-  private toObjeto(r: ClaimedRow): ObjetoMC {
+  private toObjeto(r: ClaimedRow, names: Map<number, string>): ObjetoMC {
     const objeto: ObjetoMC = { id: r.itemId, cantidad: r.granted };
     if (r.itemType.startsWith(SKIN_PREFIX) && r.itemData) {
       objeto.skin = {
         id: r.itemData,
         type: r.itemType.slice(SKIN_PREFIX.length),
       };
+      const name = names.get(r.id);
+      if (name) objeto.name = name;
     }
     return objeto;
   }
 
   /** Splits rows into the two delivery channels: items → `objetos` (chested), Pokémon → `pokemon` (party). Both empty = nothing owed. */
-  private toGrant(rows: ClaimedRow[]): ClaimCajaResponse {
+  private toGrant(
+    rows: ClaimedRow[],
+    names: Map<number, string>,
+  ): ClaimCajaResponse {
     return {
       objetos: rows
         .filter((r) => r.itemType !== 'pokemon')
-        .map((r) => this.toObjeto(r)),
+        .map((r) => this.toObjeto(r, names)),
       pokemon: rows
         .filter((r) => r.itemType === 'pokemon')
         .map((r) => ({ spec: r.itemData || r.itemId, cantidad: r.granted })),

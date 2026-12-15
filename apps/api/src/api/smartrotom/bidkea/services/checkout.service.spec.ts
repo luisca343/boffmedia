@@ -11,6 +11,12 @@ import type {
   IBidkeaPiecesRepository,
   PieceRow,
 } from '../repositories/interfaces/pieces.repository.interface';
+import {
+  EditionRefusal,
+  EditionRefusedError,
+  EditionRow,
+  IBidkeaEditionsRepository,
+} from '../repositories/interfaces/editions.repository.interface';
 
 const BUYER = '00000000-0000-4000-8000-000000000001';
 
@@ -48,10 +54,22 @@ class FakePieces implements IBidkeaPiecesRepository {
   deactivateMissing = async () => [];
 }
 
+class FakeEditions implements IBidkeaEditionsRepository {
+  constructor(public rows: EditionRow[] = []) {}
+  listForCatalogue = async () => [];
+  findByPieceIds = async (ids: number[]) =>
+    this.rows.filter((r) => ids.includes(r.pieceId));
+  findAll = async () => this.rows;
+  upsertByPiece = async () => undefined;
+}
+
 class FakeOrders implements IBidkeaOrdersRepository {
   orders: OrderRow[] = [];
   inventory: (DeliveryRowInput & { orderId: number })[] = [];
   failRowsOnce = false;
+  /** What the real transaction's edition claim would refuse, by piece id. */
+  refuse = new Map<number, EditionRefusal>();
+  pendingInputs: PendingOrderInput[] = [];
   private nextId = 1;
 
   async createPending(input: PendingOrderInput) {
@@ -61,6 +79,11 @@ class FakeOrders implements IBidkeaOrdersRepository {
         o.idempotencyKey === input.idempotencyKey,
     );
     if (dup) return { order: dup, created: false };
+    for (const l of input.lines) {
+      const reason = this.refuse.get(l.pieceId);
+      if (l.editionId && reason) throw new EditionRefusedError(l.pieceId, reason);
+    }
+    this.pendingInputs.push(input);
     const order: OrderRow = {
       id: this.nextId++,
       code: input.code,
@@ -72,8 +95,10 @@ class FakeOrders implements IBidkeaOrdersRepository {
       createdAt: new Date(),
       paidAt: null,
       lines: input.lines.map((l, i) => ({
-        ...l,
         id: i + 1,
+        pieceId: l.pieceId,
+        qty: l.qty,
+        unitPrice: l.unitPrice,
         inventoryId: null,
       })),
     };
@@ -104,6 +129,7 @@ class FakeOrders implements IBidkeaOrdersRepository {
     const order = this.orders.find((o) => o.id === orderId)!;
     if (order.status === 'pending') order.status = 'cancelled';
   }
+  editionNames = async () => new Map<number, string>();
   listPendingByBuyer = async () => [];
   listDeliveredLast20 = async () => [];
 }
@@ -142,6 +168,7 @@ class FakeBank {
 describe('BidkeaCheckoutService', () => {
   let pieces: FakePieces;
   let orders: FakeOrders;
+  let editions: FakeEditions;
   let bank: FakeBank;
   let service: BidkeaCheckoutService;
   const logger = { error: jest.fn(), warn: jest.fn() } as any;
@@ -151,10 +178,27 @@ describe('BidkeaCheckoutService', () => {
       piece(1, 'piano', 300),
       piece(2, 'lamp', 40),
       piece(3, 'old', 10, false),
+      piece(4, 'lapras', 200),
     ]);
     orders = new FakeOrders();
+    editions = new FakeEditions([
+      {
+        id: 9,
+        pieceId: 4,
+        serie: 'Edición de invierno',
+        tirada: 50,
+        startsAt: new Date('2026-12-01T00:00:00Z'),
+        endsAt: new Date('2027-01-01T00:00:00Z'),
+      },
+    ]);
     bank = new FakeBank();
-    service = new BidkeaCheckoutService(logger, pieces, orders, bank as any);
+    service = new BidkeaCheckoutService(
+      logger,
+      pieces,
+      orders,
+      editions,
+      bank as any,
+    );
   });
 
   const lines = [
@@ -282,6 +326,58 @@ describe('BidkeaCheckoutService', () => {
     expect(orders.orders[0].status).toBe('paid');
     expect(orders.inventory).toHaveLength(2);
   });
+
+  it('an edition line is always one unit and carries its run into the order', async () => {
+    const result = await service.checkout(BUYER, {
+      key: 'k1',
+      lines: [
+        { slug: 'lapras', qty: 3 },
+        { slug: 'lamp', qty: 2 },
+      ],
+    });
+
+    expect(result.total).toBe(200 + 80);
+    expect(orders.pendingInputs[0].lines).toEqual([
+      { pieceId: 4, qty: 1, unitPrice: 200, editionId: 9 },
+      { pieceId: 2, qty: 2, unitPrice: 40 },
+    ]);
+    expect(orders.inventory[0]).toMatchObject({ itemData: 'ws:/lapras', amount: 1 });
+    // The client's retry with the qty it sent is still the same basket.
+    const again = await service.checkout(BUYER, {
+      key: 'k1',
+      lines: [
+        { slug: 'lapras', qty: 3 },
+        { slug: 'lamp', qty: 2 },
+      ],
+    });
+    expect(again.replayed).toBe(true);
+    expect(bank.charges).toHaveLength(1);
+  });
+
+  it.each([
+    ['soldOut', ApiErrorCode.BIDKEA_EDITION_SOLD_OUT],
+    ['closed', ApiErrorCode.BIDKEA_EDITION_CLOSED],
+    ['owned', ApiErrorCode.BIDKEA_EDITION_OWNED],
+  ] as const)(
+    'a %s edition refuses the whole payment, naming the piece, before any money moves',
+    async (reason, code) => {
+      orders.refuse.set(4, reason);
+
+      const refused = service.checkout(BUYER, {
+        key: 'k1',
+        lines: [
+          { slug: 'lamp', qty: 2 },
+          { slug: 'lapras', qty: 1 },
+        ],
+      });
+
+      await expect(refused).rejects.toMatchObject({ code });
+      await expect(refused).rejects.toThrow(/: lapras$/);
+      expect(bank.credit).not.toHaveBeenCalled();
+      expect(orders.orders).toHaveLength(0);
+      expect(orders.inventory).toHaveLength(0);
+    },
+  );
 
   it('order codes are random, 11 characters, never ambiguous', () => {
     const codes = new Set(Array.from({ length: 200 }, newOrderCode));

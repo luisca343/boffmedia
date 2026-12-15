@@ -11,6 +11,8 @@ import {
   BidkeaSkinType,
 } from '../../_db/schema/SmartRotomBidkea';
 import { BidkeaPiecesRepository } from '../../api/smartrotom/bidkea/repositories/pieces.repository';
+import { BidkeaEditionsRepository } from '../../api/smartrotom/bidkea/repositories/editions.repository';
+import type { IBidkeaEditionsRepository } from '../../api/smartrotom/bidkea/repositories/interfaces/editions.repository.interface';
 import type {
   IBidkeaPiecesRepository,
   PieceRow,
@@ -34,6 +36,16 @@ export interface CatalogueEntry {
   code: string;
   order: number;
   exportDir: string;
+  /** A numbered run (Ediciones): one per player, `tirada` units, on sale startsAt <= now < endsAt. */
+  edition?: EditionEntry;
+}
+
+/** The edition block of a piece. Dates are ISO 8601 with an offset ("2026-12-19T18:00:00+01:00"). */
+export interface EditionEntry {
+  serie: string;
+  tirada: number;
+  startsAt: string;
+  endsAt: string;
 }
 
 /** One copy of a piece in an ambiente: [x, z] or [x, z, y], whole blocks from the wall corner. */
@@ -66,11 +78,18 @@ export interface LoadReport {
   added: string[];
   changed: string[];
   deactivated: string[];
+  /** Pieces whose edition block was written (new or changed). */
+  editions: string[];
 }
 
 export class CatalogueError extends Error {}
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** ISO 8601 with seconds optional and an explicit offset, so the file never depends on a server's zone. */
+const ISO_WITH_OFFSET =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const instant = (v: unknown): number =>
+  typeof v === 'string' && ISO_WITH_OFFSET.test(v) ? Date.parse(v) : NaN;
 const isPosInt = (n: unknown): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= 1;
 const isText = (v: unknown, max: number): v is string =>
@@ -114,6 +133,16 @@ export function validateCatalogue(
     if (!isText(p.exportDir, 64)) fail('exportDir is required');
     if (!options.hasExport(p.exportDir))
       fail(`no OBJ export found under bidkea-src/${p.exportDir}`);
+    if (p.edition !== undefined) {
+      const e = p.edition;
+      if (!isText(e?.serie, 40)) fail('edition serie is required (max 40)');
+      if (!isPosInt(e.tirada)) fail('edition tirada must be an integer >= 1');
+      const starts = instant(e.startsAt);
+      const ends = instant(e.endsAt);
+      if (Number.isNaN(starts) || Number.isNaN(ends))
+        fail('edition startsAt and endsAt must be ISO dates with an offset');
+      if (starts >= ends) fail('edition startsAt must be before endsAt');
+    }
   });
 }
 
@@ -214,20 +243,46 @@ function differs(row: PieceRow, next: PieceUpsert): boolean {
 
 /**
  * Validates everything first (so a bad entry changes nothing), then upserts by slug. Pieces that
- * left the file are deactivated, never deleted: order lines still point at them. Idempotent.
+ * left the file are deactivated, never deleted: order lines still point at them. Edition blocks
+ * are upserted by piece after the pieces; a `tirada` smaller than the stored one is refused before
+ * anything is written (numbers already issued would fall outside the run). A block that leaves the
+ * file is not deleted: issued numbers keep pointing at it. Idempotent.
  */
 export async function loadCatalogue(
   repository: IBidkeaPiecesRepository,
   file: CatalogueFile,
   options: LoadOptions,
+  editionsRepository?: IBidkeaEditionsRepository,
 ): Promise<LoadReport> {
   validateCatalogue(file, options);
   validateAmbientes(file);
 
+  const withEdition = file.pieces.filter((p) => p.edition);
+  if (withEdition.length > 0 && !editionsRepository) {
+    throw new CatalogueError('Edition blocks need the editions repository');
+  }
   const existing = new Map(
     (await repository.findAll()).map((r) => [r.slug, r]),
   );
-  const report: LoadReport = { added: [], changed: [], deactivated: [] };
+  const storedEditions = new Map(
+    ((await editionsRepository?.findAll()) ?? []).map((e) => [e.pieceId, e]),
+  );
+  for (const entry of withEdition) {
+    const pieceId = existing.get(entry.slug)?.id;
+    const stored = pieceId ? storedEditions.get(pieceId) : undefined;
+    if (stored && entry.edition!.tirada < stored.tirada) {
+      throw new CatalogueError(
+        `Piece "${entry.slug}": edition tirada ${entry.edition!.tirada} is smaller than the stored ${stored.tirada}; a run never shrinks`,
+      );
+    }
+  }
+
+  const report: LoadReport = {
+    added: [],
+    changed: [],
+    deactivated: [],
+    editions: [],
+  };
   for (const entry of file.pieces) {
     const next = toUpsert(entry);
     const row = existing.get(entry.slug);
@@ -239,6 +294,34 @@ export async function loadCatalogue(
   report.deactivated = await repository.deactivateMissing(
     file.pieces.map((p) => p.slug),
   );
+
+  if (withEdition.length > 0) {
+    const ids = new Map(
+      (await repository.findAll()).map((r) => [r.slug, r.id]),
+    );
+    for (const entry of withEdition) {
+      const e = entry.edition!;
+      const pieceId = ids.get(entry.slug)!;
+      const next = {
+        pieceId,
+        serie: e.serie,
+        tirada: e.tirada,
+        startsAt: new Date(e.startsAt),
+        endsAt: new Date(e.endsAt),
+      };
+      const stored = storedEditions.get(pieceId);
+      if (
+        stored &&
+        stored.serie === next.serie &&
+        stored.tirada === next.tirada &&
+        stored.startsAt.getTime() === next.startsAt.getTime() &&
+        stored.endsAt.getTime() === next.endsAt.getTime()
+      )
+        continue;
+      await editionsRepository!.upsertByPiece(next);
+      report.editions.push(entry.slug);
+    }
+  }
   return report;
 }
 
@@ -265,13 +348,15 @@ async function main() {
 
   const connection = await mysql.createConnection(env.DATABASE_URL);
   try {
-    const repository = new BidkeaPiecesRepository(drizzle(connection));
-    const report = await loadCatalogue(repository, file, {
-      production,
-      hasExport: exportPresent,
-    });
+    const db = drizzle(connection);
+    const report = await loadCatalogue(
+      new BidkeaPiecesRepository(db),
+      file,
+      { production, hasExport: exportPresent },
+      new BidkeaEditionsRepository(db),
+    );
     logger.info(
-      `Bidkea catalogue: ${report.added.length} added, ${report.changed.length} changed, ${report.deactivated.length} deactivated`,
+      `Bidkea catalogue: ${report.added.length} added, ${report.changed.length} changed, ${report.deactivated.length} deactivated, ${report.editions.length} editions written`,
     );
     for (const [what, slugs] of Object.entries(report)) {
       if (slugs.length > 0) logger.info(`${what}: ${slugs.join(', ')}`);

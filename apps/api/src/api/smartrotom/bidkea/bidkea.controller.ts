@@ -17,7 +17,11 @@ import {
 } from '@nestjs/swagger';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import { OptionalAuth } from '@api/_utils/decorators/optional-auth.decorator';
+import {
+  CurrentMcUuid,
+  CurrentMcUuidOptional,
+} from '@api/_utils/decorators/current-user.decorator';
 import { BidkeaCatalogueService } from './services/catalogue.service';
 import { BidkeaCheckoutService } from './services/checkout.service';
 import { BidkeaSavedService } from './services/saved.service';
@@ -28,6 +32,7 @@ import {
   BidkeaPiece,
 } from './dto/bidkea-responses.dto';
 import { BidkeaSavedPiece } from './dto/saved.dto';
+import { BidkeaEdition } from './dto/editions.dto';
 
 @ApiTags('SmartRotom | Bidkea')
 @Controller('smartrotom/bidkea')
@@ -48,6 +53,21 @@ export class BidkeaController {
   @ApiResponse({ status: HttpStatus.OK, type: [BidkeaPiece] })
   getCatalogue(): Promise<BidkeaPiece[]> {
     return this.catalogue.list();
+  }
+
+  // Optional session, not @Public(): anyone sees the runs; a signed-in player also gets `mine`.
+  @Get('editions')
+  @OptionalAuth()
+  @ApiOperation({
+    summary: 'Numbered editions',
+    description:
+      "Runs of pieces on sale with their stock and window. `mine` is the caller's own unit (null anonymously).",
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [BidkeaEdition] })
+  getEditions(
+    @CurrentMcUuidOptional() uuid: string | undefined,
+  ): Promise<BidkeaEdition[]> {
+    return this.catalogue.listEditions(uuid);
   }
 
   @Post('checkout')
@@ -71,7 +91,8 @@ export class BidkeaController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED or BANK_IDEMPOTENCY_CONFLICT.',
+      'BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED or BANK_IDEMPOTENCY_CONFLICT. ' +
+      'An edition refusal names the piece by slug and nothing is charged.',
   })
   checkout(
     @CurrentMcUuid() uuid: string,

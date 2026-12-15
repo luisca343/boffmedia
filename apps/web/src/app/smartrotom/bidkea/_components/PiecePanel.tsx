@@ -6,12 +6,14 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import type { BidkeaPiece } from "../_hooks/apiTypes"
-import { useAmbientes, useBuyReason, useGuardados } from "../_hooks/queries"
+import { useAmbientes, useBuyReason, useEditionMap, useGuardados } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { ambienteOf } from "../_utils/ambientes"
+import { editionAddBlock, editionPctGone, editionState, padEditionNumber, useCoarseNow } from "../_utils/edition"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
 import { BTN_PRI, GHOST, IB, LG, LINK, MONO } from "./classes"
+import { EditionBar, useEditionTexts } from "./EditionCard"
 import { Medidas } from "./Medidas"
 import { QtyStepper } from "./QtyStepper"
 import { Stage3D, pieceStillUrl, useStageController } from "./Stage3D"
@@ -32,10 +34,15 @@ const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-
  * unmounts this stage (and its WebGL context) before the next one mounts. Esc, ×, «Volver» and
  * browser Back close it (RF-11). «Guardar» shows for a linked player only, «Está en el ambiente»
  * only when the piece stands in one and that ambiente is not the page behind (RF-47, RF-57).
+ * A numbered piece shows its run (serie, «una por jugador», the bar and its state line) and has no
+ * quantity; when it cannot be added the footer says why (RF-60).
  */
 export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   const t = useTranslations("bidkea.pieza")
   const tReasons = useTranslations("bidkea.buy.reasons")
+  const text = useEditionTexts()
+  const edition = useEditionMap().get(piece.slug)
+  const now = useCoarseNow()
   const cesta = useCesta()
   const reason = useBuyReason()
   const guardados = useGuardados()
@@ -45,6 +52,24 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   const [qty, setQty] = useState(1)
   const [big, setBig] = useState(false)
   const inCesta = cesta.lines.find((line) => line.slug === piece.slug)?.qty ?? 0
+  const block = edition ? editionAddBlock(edition, now, inCesta > 0) : null
+  const editionLine = (() => {
+    if (!edition) return null
+    switch (editionState(edition, now)) {
+      case "onSale": {
+        const endsIn = text.endsIn(edition, now)
+        return endsIn ? `${text.left(edition)} · ${endsIn}` : text.left(edition)
+      }
+      case "mine":
+        return t("edition.mine", { number: padEditionNumber(edition.mine!.number, edition.tirada), tirada: edition.tirada })
+      case "upcoming":
+        return text.numbered(edition)
+      case "soldOut":
+        return t("edition.soldOut", { tirada: edition.tirada })
+      case "closed":
+        return text.closedOn(edition)
+    }
+  })()
 
   // Esc closes the panel, unless a dialog above it (Ver en grande, the cesta) owns the key.
   const dialogOpen = big || cesta.open
@@ -58,11 +83,12 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   }, [dialogOpen, onClose])
 
   const add = (count: number) => {
+    if (block) return
     cesta.add(piece.slug, count)
     toast(t("added", { name: piece.name }), "success")
   }
 
-  const price = fmtMoney(piece.price * qty)
+  const price = fmtMoney(piece.price * (edition ? 1 : qty))
   const saved = guardados.isSaved(piece.slug)
   const ambiente = ambienteOf(ambientes.data ?? [], piece.slug)
   const ambienteHref = ambiente ? `${BIDKEA_BASE}/ambientes/${ambiente.slug}` : null
@@ -116,6 +142,13 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
               </span>
             ) : null}
           </div>
+          {edition ? (
+            <div className="flex flex-col gap-1.5 border-2 border-bk-ink px-2.5 py-2 text-[13px] bkq-short:gap-1 bkq-short:py-1.5">
+              <span>{t.rich("edition.line", { serie: edition.serie, b: (chunks) => <b className="font-extrabold">{chunks}</b> })}</span>
+              <EditionBar pct={editionState(edition, now) === "soldOut" ? 100 : editionPctGone(edition)} label={text.left(edition)} />
+              <span>{editionLine}</span>
+            </div>
+          ) : null}
           <Medidas w={piece.size.w} h={piece.size.h} d={piece.size.d} />
           {ambiente && ambienteHref && pathname !== ambienteHref ? (
             <Link href={ambienteHref} className={`${LINK} w-fit`}>
@@ -128,15 +161,24 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
       </div>
 
       <div className="flex flex-none flex-col gap-2 border-t border-bk-line px-4 py-2.5 bkq-short:gap-1 bkq-short:px-3 bkq-short:py-1.5">
-        {reason ? (
+        {block || reason ? (
           <span className="flex items-center gap-1.5 text-xs font-semibold text-bk-redink">
             <BkIcon name="warn" className="!h-4 !w-4" />
-            {tReasons(reason)}
+            {block && edition
+              ? t(`edition.reasons.${block}`, { starts: text.startsOn(edition) })
+              : reason
+                ? tReasons(reason)
+                : null}
           </span>
         ) : null}
         <div className="flex items-center gap-2">
-          <QtyStepper value={qty} onChange={setQty} name={piece.name} />
-          <button type="button" className={`${BTN_PRI} ${LG} min-w-0 flex-1 !px-2.5 !text-[15px] bkq-short:!h-10 bkq-short:!text-sm`} onClick={() => add(qty)}>
+          {edition ? null : <QtyStepper value={qty} onChange={setQty} name={piece.name} />}
+          <button
+            type="button"
+            className={`${BTN_PRI} ${LG} min-w-0 flex-1 !px-2.5 !text-[15px] bkq-short:!h-10 bkq-short:!text-sm`}
+            onClick={() => add(edition ? 1 : qty)}
+            disabled={Boolean(block)}
+          >
             <span className="bkq-short:hidden">{t("add", { price })}</span>
             <span className="hidden bkq-short:inline">{t("addShort", { price })}</span>
           </button>
@@ -162,6 +204,7 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
           controller={controller}
           onClose={() => setBig(false)}
           onAdd={() => add(1)}
+          addDisabled={Boolean(block)}
         />
       ) : null}
     </aside>

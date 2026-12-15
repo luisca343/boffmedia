@@ -15,5 +15,13 @@ export type BidkeaPickupLine = {
      * ISO instant; null until the game delivers it
      */
     deliveredAt: string | null;
+    /**
+     * The unit number when the line is a numbered edition
+     */
+    editionNumber: number | null;
+    /**
+     * The run size when the line is a numbered edition
+     */
+    tirada: number | null;
 };
 

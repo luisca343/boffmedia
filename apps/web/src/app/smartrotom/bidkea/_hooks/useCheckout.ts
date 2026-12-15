@@ -7,12 +7,12 @@ import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSub
 import type { CestaLine } from "../_utils/cesta"
 import type { BidkeaCheckoutResult, CheckoutBody } from "./apiTypes"
 import { bkKeys, useBidkeaAccount } from "./queries"
-import { useCesta } from "./useCesta"
+import { useCesta, type WithdrawnWhy } from "./useCesta"
 
 /** Why the server refused, one kind per message the footer shows (RF-26). */
 export type PayRefusal =
   | { kind: "short" }
-  | { kind: "unavailable"; slugs: string[] }
+  | { kind: "unavailable"; slugs: string[]; why: WithdrawnWhy }
   | { kind: "noAccount" }
   | { kind: "noSession" }
   | { kind: "failed" }
@@ -54,7 +54,17 @@ function writeAttempt(uuid: string, attempt: Attempt | null) {
   }
 }
 
-/** The slugs a BIDKEA_PIECE_UNAVAILABLE refusal names ("Not on sale: a, b"); empty when it names none. */
+/** The edition refusals (RF-62): each marks its line with its own reason. */
+const EDITION_REFUSALS: Record<string, WithdrawnWhy> = {
+  BIDKEA_EDITION_SOLD_OUT: "soldOut",
+  BIDKEA_EDITION_OWNED: "owned",
+  BIDKEA_EDITION_CLOSED: "closed",
+}
+
+/**
+ * The slugs a refusal names ("Not on sale: a, b", "Edition unavailable: a"); empty when it names
+ * none.
+ */
 function unavailableSlugs(error: ApiError, lines: readonly CestaLine[]): string[] {
   const named = /:\s*(.+)$/.exec(error.message)?.[1]?.split(",").map((slug) => slug.trim()) ?? []
   return named.filter((slug) => lines.some((line) => line.slug === slug))
@@ -92,6 +102,7 @@ export function useCheckout() {
         qc.setQueryData(bkKeys.balance(uuid), paid.balanceAfter)
         void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
         void qc.invalidateQueries({ queryKey: bkKeys.orders(uuid) })
+        void qc.invalidateQueries({ queryKey: bkKeys.editions(uuid) })
       } catch (error) {
         const code = error instanceof ApiError ? error.code : undefined
         const status = error instanceof ApiError ? error.statusCode : 0
@@ -111,8 +122,15 @@ export function useCheckout() {
           void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
         } else if (code === "BIDKEA_PIECE_UNAVAILABLE") {
           const slugs = unavailableSlugs(error as ApiError, lines)
-          cesta.markWithdrawn(slugs)
-          setRefusal({ kind: "unavailable", slugs })
+          cesta.markWithdrawn(slugs, "gone")
+          setRefusal({ kind: "unavailable", slugs, why: "gone" })
+        } else if (code && code in EDITION_REFUSALS) {
+          // Nothing was charged; the other lines stay and the run's stock is read again.
+          const why = EDITION_REFUSALS[code]
+          const slugs = unavailableSlugs(error as ApiError, lines)
+          cesta.markWithdrawn(slugs, why)
+          setRefusal({ kind: "unavailable", slugs, why })
+          void qc.invalidateQueries({ queryKey: bkKeys.editions(uuid) })
         } else if (code === "BIDKEA_NO_ACCOUNT") {
           setRefusal({ kind: "noAccount" })
           void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })

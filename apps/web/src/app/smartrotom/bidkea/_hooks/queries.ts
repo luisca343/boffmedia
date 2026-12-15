@@ -13,7 +13,7 @@ import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
 import { useSocketState } from "@/services/useSocketState"
 import useSocketStore from "@/stores/useSocketStore"
 import { buyBlockedReason, type BuyReason } from "../_utils/buyReasons"
-import type { BidkeaAmbiente, BidkeaAmbientesManifest, BidkeaOrders, BidkeaPiece, BidkeaSavedPiece } from "./apiTypes"
+import type { BidkeaAmbiente, BidkeaAmbientesManifest, BidkeaEdition, BidkeaOrders, BidkeaPiece, BidkeaSavedPiece } from "./apiTypes"
 
 export const bkKeys = {
   catalogue: ["bidkea", "catalogue"] as const,
@@ -21,6 +21,7 @@ export const bkKeys = {
   orders: (uuid?: string | null) => ["bidkea", "orders", uuid ?? ""] as const,
   saved: (uuid?: string | null) => ["bidkea", "saved", uuid ?? ""] as const,
   ambientes: ["bidkea", "ambientes"] as const,
+  editions: (uuid?: string | null) => ["bidkea", "editions", uuid ?? ""] as const,
 }
 
 export type BkAccountState = "loading" | "signedOut" | "unlinked" | "ready"
@@ -63,6 +64,28 @@ export function useCatalogue() {
     queryFn: () => rotomGETOrThrow<BidkeaPiece[]>("/bidkea/catalogue"),
     staleTime: 5 * 60_000,
   })
+}
+
+/**
+ * The numbered runs (Ediciones), public so visitors see them too; a linked player's call carries
+ * the session, so each run also says which number is theirs (`mine`). A failure or no runs hides
+ * the Ediciones tab and the EDICIÓN flags, nothing else.
+ */
+export function useEditions() {
+  const { state, uuid } = useBidkeaAccount()
+  return useQuery({
+    queryKey: bkKeys.editions(uuid),
+    queryFn: () =>
+      uuid ? rotomAuthedGETOrThrow<BidkeaEdition[]>("/bidkea/editions") : rotomGETOrThrow<BidkeaEdition[]>("/bidkea/editions"),
+    enabled: state !== "loading",
+    staleTime: 60_000,
+  })
+}
+
+/** The runs by piece slug, for the flag, the panel and the cesta (empty until they load). */
+export function useEditionMap(): ReadonlyMap<string, BidkeaEdition> {
+  const { data } = useEditions()
+  return useMemo(() => new Map((data ?? []).map((edition) => [edition.slug, edition])), [data])
 }
 
 /**

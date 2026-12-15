@@ -2,9 +2,12 @@
 
 import { useTranslations } from "next-intl"
 import type { BidkeaPiece } from "../_hooks/apiTypes"
+import { useEditionMap } from "../_hooks/queries"
+import { editionAddBlock } from "../_utils/edition"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
 import { FOCUS, MONO, PRICE } from "./classes"
+import { EDITION_FLAG } from "./EditionCard"
 import { pieceStillUrl } from "./Stage3D"
 
 export interface PieceCardProps {
@@ -29,11 +32,15 @@ const HEART =
 /**
  * One catalogue card: the pre-rendered still (never a live 3D canvas), the size in blocks, name,
  * one-line description, the red price and «+». The whole card is one «Abrir NAME, description»
- * hit target under the «+» and the heart, which act without opening (RF-03, RF-47).
+ * hit target under the «+» and the heart, which act without opening (RF-03, RF-47). A numbered
+ * piece carries the EDICIÓN flag, and its «+» is off when the run cannot take it (RF-59, RF-61).
  */
 export function PieceCard({ piece, inCesta, selected, onOpen, onAdd, saved = false, onToggleSave, unavailable = false }: PieceCardProps) {
   const t = useTranslations("bidkea.catalogo.card")
   const { w, h, d } = piece.size
+  const edition = useEditionMap().get(piece.slug)
+  // The panel and Ediciones say why; here the «+» is just off. Judged at render, which is enough.
+  const addBlocked = edition ? editionAddBlock(edition, Date.now(), inCesta > 0) !== null : false
   return (
     <article
       className={`relative flex min-w-0 flex-col border bg-bk-paper ${unavailable ? "" : "hover:border-bk-ink hover:shadow-[4px_4px_0_var(--bk-line)]"} ${
@@ -51,6 +58,7 @@ export function PieceCard({ piece, inCesta, selected, onOpen, onAdd, saved = fal
       )}
       <div className={`relative aspect-[4/3] w-full flex-none overflow-hidden bg-bk-bg ${unavailable ? "opacity-45" : ""}`}>
         <span className={`${MONO} pointer-events-none absolute left-2 top-1.5 z-[1] whitespace-nowrap`}>{t("dims", { w, h, d })}</span>
+        {edition ? <span className={`${EDITION_FLAG} pointer-events-none absolute left-2 top-[30px] z-[1]`}>{t("edition")}</span> : null}
         <img src={pieceStillUrl(piece.slug)} alt="" loading="lazy" draggable={false} className="h-full w-full object-contain" />
       </div>
       {onToggleSave ? (
@@ -76,8 +84,9 @@ export function PieceCard({ piece, inCesta, selected, onOpen, onAdd, saved = fal
               <span className="flex-1" />
               <button
                 type="button"
-                className={`relative z-[2] inline-flex h-8 w-8 flex-none items-center justify-center rounded-[3px] border-2 border-bk-ink hover:bg-bk-ink hover:text-bk-paper bkq-phone:h-10 bkq-phone:w-10 ${FOCUS}`}
+                className={`relative z-[2] inline-flex h-8 w-8 flex-none items-center justify-center rounded-[3px] border-2 border-bk-ink hover:bg-bk-ink hover:text-bk-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-bk-ink bkq-phone:h-10 bkq-phone:w-10 ${FOCUS}`}
                 onClick={() => onAdd(piece)}
+                disabled={addBlocked}
                 aria-label={t("add", { name: piece.name })}
               >
                 <BkIcon name="plus" />

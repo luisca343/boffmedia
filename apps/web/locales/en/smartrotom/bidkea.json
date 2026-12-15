@@ -8,7 +8,8 @@
         "catalogo": "Catalogue",
         "recogida": "Pickup",
         "pending": "{count, plural, one {# piece to collect} other {# pieces to collect}}",
-        "ambientes": "Showrooms"
+        "ambientes": "Showrooms",
+        "ediciones": "Editions"
       },
       "search": {
         "label": "Search pieces",
@@ -90,7 +91,8 @@
         "inCesta": "{count} in the basket",
         "save": "Save {name}",
         "unsave": "Remove {name} from saved",
-        "unavailable": "No longer on sale"
+        "unavailable": "No longer on sale",
+        "edition": "Edition"
       }
     },
     "pieza": {
@@ -107,7 +109,19 @@
       "inCesta": "{count} in the basket",
       "save": "Save",
       "saved": "Saved",
-      "inAmbiente": "It is in the showroom «{name}»"
+      "inAmbiente": "It is in the showroom «{name}»",
+      "edition": {
+        "line": "<b>{serie}</b> · one per player",
+        "mine": "Yours is no. {number} of {tirada}",
+        "soldOut": "All {tirada} pieces have an owner",
+        "reasons": {
+          "owned": "You already have this piece. One per player.",
+          "soldOut": "Run sold out.",
+          "closed": "This edition has closed.",
+          "upcoming": "{starts}.",
+          "inCesta": "It is already in your basket. One per player."
+        }
+      }
     },
     "stage": {
       "label": "Piece view",
@@ -152,7 +166,11 @@
       "line": {
         "unit": "{price} each",
         "remove": "Remove",
-        "gone": "No longer for sale"
+        "gone": "No longer for sale",
+        "numbered": "edition, one per player",
+        "soldOut": "Sold out",
+        "owned": "You already have it",
+        "closed": "Edition closed"
       },
       "total": "Total",
       "balance": "Your StarBank balance",
@@ -183,7 +201,12 @@
       "oldJar": "Your game cannot deliver Bidkea pieces yet. Update the Teras mod.",
       "inGameOnly": "You are in the browser. Enter the game and open Bidkea in your SmartRotom to collect. Your pieces are waiting.",
       "deliveryFailed": "Delivery failed. Your pieces are still waiting.",
-      "deliveryLocked": "A previous delivery is still finishing. Try again in a few minutes."
+      "deliveryLocked": "A previous delivery is still finishing. Try again in a few minutes.",
+      "edition": {
+        "soldOut": "{name} has sold out. Nothing was charged.",
+        "owned": "You already have {name}. One per player. Nothing was charged.",
+        "closed": "{name} is no longer on sale. Nothing was charged."
+      }
     },
     "recogida": {
       "title": "Pickup",
@@ -212,7 +235,8 @@
       "error": {
         "title": "We couldn't open your orders",
         "body": "Your pieces are safe. Try again."
-      }
+      },
+      "number": "no. {number} of {tirada}"
     },
     "guardados": {
       "title": "Saved",
@@ -278,6 +302,39 @@
         "alt": "3D scene of {name}. Drag to turn it.",
         "stillAlt": "{name}, put together with catalogue pieces"
       }
+    },
+    "ediciones": {
+      "title": "Limited editions",
+      "intro": "Numbered runs at a fixed price. One per player. Once they are gone, they do not come back.",
+      "loading": "Loading the editions",
+      "error": {
+        "title": "We could not open the editions",
+        "body": "The warehouse is not answering. Your basket and your orders are safe.",
+        "retry": "Try again"
+      },
+      "empty": {
+        "title": "No editions right now",
+        "body": "When a numbered run comes out, it shows up here.",
+        "cta": "See the catalogue"
+      },
+      "open": "Open {name}, {description}",
+      "serie": "{serie} · run of {tirada}",
+      "left": "{left} of {tirada} left",
+      "endsIn": {
+        "days": "Ends in {days} d {hours} h",
+        "hours": "Ends in {hours} h {minutes} min",
+        "minutes": "Ends in {minutes} min"
+      },
+      "startsOn": "On sale {date} at {time}",
+      "numbered": "{tirada} numbered pieces",
+      "soldOut": "Sold out",
+      "soldOutOn": "Sold out on {date}",
+      "closedOn": "Closed on {date}",
+      "mine": "Your piece no. {number} of {tirada}",
+      "boughtOn": "You bought it on {date}. One per player.",
+      "paying": "Payment in progress. One per player.",
+      "add": "Add to basket",
+      "inCesta": "In the basket"
     }
   }
 }

@@ -28,6 +28,9 @@ export const PULLBEWEAR_REPOSITORY_TOKEN = Symbol('IPullbewearRepository');
 export const BIDKEA_PIECES_REPOSITORY_TOKEN = Symbol('IBidkeaPiecesRepository');
 export const BIDKEA_ORDERS_REPOSITORY_TOKEN = Symbol('IBidkeaOrdersRepository');
 export const BIDKEA_SAVED_REPOSITORY_TOKEN = Symbol('IBidkeaSavedRepository');
+export const BIDKEA_EDITIONS_REPOSITORY_TOKEN = Symbol(
+  'IBidkeaEditionsRepository',
+);
 export const DUNGEONS_REPOSITORY_TOKEN = Symbol('IDungeonsRepository');
 export const KARTS_REPOSITORY_TOKEN = Symbol('IKartsRepository');
 export const PC_MARKS_REPOSITORY_TOKEN = Symbol('IPcMarksRepository');

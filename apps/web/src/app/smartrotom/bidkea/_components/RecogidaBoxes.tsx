@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from "react"
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import type { BidkeaPickupLine, BidkeaPiece } from "../_hooks/apiTypes"
+import { padEditionNumber } from "../_utils/edition"
 import { BkIcon } from "./BkIcon"
 import { BkEmpty } from "./CatalogueStates"
 import { BTN, MONO } from "./classes"
@@ -45,7 +46,7 @@ function groupByOrder(lines: readonly BidkeaPickupLine[]): OrderBox[] {
  * Recogida: the headline with the pieces waiting and «Recoger todo», one box per paid order (newest
  * first), and «Entregadas» beside it, the last 20 with their date. A full inventory is no state:
  * the pieces arrive in a «Paquete» at the player's feet (owner Q1), which the headline says
- * (RF-30, RF-31, RF-32, RF-37).
+ * (RF-30, RF-31, RF-32, RF-37). A numbered piece shows «n.º 07 de 40» instead of its quantity (RF-63).
  */
 export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: RecogidaBoxesProps) {
   const t = useTranslations("bidkea.recogida")
@@ -53,6 +54,8 @@ export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: 
   const boxes = useMemo(() => groupByOrder(pending), [pending])
   const describe = useMemo(() => new Map((pieces ?? []).map((piece) => [piece.slug, piece.description])), [pieces])
   const waiting = pending.reduce((sum, line) => sum + line.qty, 0)
+  const numberOf = (line: BidkeaPickupLine) =>
+    line.editionNumber && line.tirada ? t("number", { number: padEditionNumber(line.editionNumber, line.tirada), tirada: line.tirada }) : null
   const when = (iso: string | null) =>
     iso ? format.dateTime(new Date(iso), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""
 
@@ -90,7 +93,7 @@ export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: 
                         <b className="font-extrabold">{line.name}</b>
                         {describe.get(line.slug) ? <span className="text-[13px] text-bk-dim">{describe.get(line.slug)}</span> : null}
                       </div>
-                      <span className={MONO}>{t("qty", { count: line.qty })}</span>
+                      <span className={MONO}>{numberOf(line) ?? t("qty", { count: line.qty })}</span>
                     </li>
                   ))}
                 </ul>
@@ -122,11 +125,12 @@ export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: 
               <li key={`${line.orderCode}-${line.slug}-${index}`} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
                 <div className="flex min-w-0 flex-1 flex-col">
                   <b className="font-extrabold">
-                    {line.name} <span className={MONO}>{t("qty", { count: line.qty })}</span>
+                    {line.name} {numberOf(line) ? null : <span className={MONO}>{t("qty", { count: line.qty })}</span>}
                   </b>
                   {line.deliveredAt ? (
                     <span className="text-[13px] text-bk-dim">
                       {t("delivered.on", { date: format.dateTime(new Date(line.deliveredAt), { day: "numeric", month: "long" }) })}
+                      {numberOf(line) ? ` · ${numberOf(line)}` : null}
                     </span>
                   ) : null}
                 </div>

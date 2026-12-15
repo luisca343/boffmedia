@@ -102,7 +102,8 @@ export function CestaSheet() {
                 key={line.slug}
                 piece={piece}
                 qty={line.qty}
-                withdrawn={cesta.withdrawn.has(line.slug)}
+                withdrawn={cesta.withdrawn.get(line.slug) ?? null}
+                numbered={cesta.numbered.has(line.slug)}
                 frozen={checkout.paying}
                 onQty={(qty) => cesta.setQty(line.slug, qty)}
                 onRemove={() => cesta.remove(line.slug)}

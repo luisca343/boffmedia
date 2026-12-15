@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { randomInt } from 'node:crypto';
 import {
+  BIDKEA_EDITIONS_REPOSITORY_TOKEN,
   BIDKEA_ORDERS_REPOSITORY_TOKEN,
   BIDKEA_PIECES_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
@@ -23,6 +24,18 @@ import type {
   IBidkeaPiecesRepository,
   PieceRow,
 } from '../repositories/interfaces/pieces.repository.interface';
+import {
+  EditionRefusal,
+  EditionRefusedError,
+  type IBidkeaEditionsRepository,
+} from '../repositories/interfaces/editions.repository.interface';
+
+/** The typed refusal of an edition line; the message names the piece by slug, as the client reads it. */
+const EDITION_REFUSAL_CODES: Record<EditionRefusal, ApiErrorCode> = {
+  soldOut: ApiErrorCode.BIDKEA_EDITION_SOLD_OUT,
+  closed: ApiErrorCode.BIDKEA_EDITION_CLOSED,
+  owned: ApiErrorCode.BIDKEA_EDITION_OWNED,
+};
 
 /** The carrier item every delivered skin travels as (the Caja hands the skin over through it). */
 export const BIDKEA_CARRIER_ITEM = 'armourers_workshop:skin';
@@ -79,6 +92,8 @@ export class BidkeaCheckoutService {
     private readonly pieces: IBidkeaPiecesRepository,
     @Inject(BIDKEA_ORDERS_REPOSITORY_TOKEN)
     private readonly orders: IBidkeaOrdersRepository,
+    @Inject(BIDKEA_EDITIONS_REPOSITORY_TOKEN)
+    private readonly editions: IBidkeaEditionsRepository,
     private readonly houseAccounts: StarbankHouseAccountService,
   ) {}
 
@@ -104,19 +119,41 @@ export class BidkeaCheckoutService {
         `Not on sale: ${missing.join(', ')}`,
       );
     }
-    const priced = input.lines.map((l) => ({
-      pieceId: bySlug.get(l.slug)!.id,
-      qty: l.qty,
-      unitPrice: bySlug.get(l.slug)!.price,
-    }));
+    // A numbered piece is one per player: its line is always qty 1, whatever the client sent.
+    const editionOf = new Map(
+      (
+        await this.editions.findByPieceIds(
+          input.lines.map((l) => bySlug.get(l.slug)!.id),
+        )
+      ).map((e) => [e.pieceId, e.id]),
+    );
+    const priced = input.lines.map((l) => {
+      const piece = bySlug.get(l.slug)!;
+      const editionId = editionOf.get(piece.id);
+      return {
+        pieceId: piece.id,
+        qty: editionId ? 1 : l.qty,
+        unitPrice: piece.price,
+        ...(editionId ? { editionId } : {}),
+      };
+    });
     const total = priced.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
 
-    const { order, created } = await this.createPending(
-      buyerUuid,
-      input.key,
-      total,
-      priced,
-    );
+    let pending: { order: OrderRow; created: boolean };
+    try {
+      pending = await this.createPending(buyerUuid, input.key, total, priced);
+    } catch (error) {
+      // Sold out, closed or already owned: nothing was written and nothing is charged.
+      if (!(error instanceof EditionRefusedError)) throw error;
+      const slug = input.lines.find(
+        (l) => bySlug.get(l.slug)!.id === error.pieceId,
+      )!.slug;
+      throw new ConflictError(
+        EDITION_REFUSAL_CODES[error.reason],
+        `Edition unavailable: ${slug}`,
+      );
+    }
+    const { order, created } = pending;
     // Two identical requests raced and the other one inserted first: it owns the flow.
     return created ? this.charge(order, false) : this.resume(order, input);
   }
@@ -125,7 +162,12 @@ export class BidkeaCheckoutService {
     buyerUuid: string,
     key: string,
     total: number,
-    lines: { pieceId: number; qty: number; unitPrice: number }[],
+    lines: {
+      pieceId: number;
+      qty: number;
+      unitPrice: number;
+      editionId?: number;
+    }[],
   ): Promise<{ order: OrderRow; created: boolean }> {
     for (let attempt = 1; ; attempt += 1) {
       try {
@@ -156,6 +198,8 @@ export class BidkeaCheckoutService {
       qty: r.qty,
       paidAt: r.paidAt?.toISOString() ?? null,
       deliveredAt: r.deliveredAt?.toISOString() ?? null,
+      editionNumber: r.editionNumber,
+      tirada: r.tirada,
     });
     return { pending: pending.map(line), delivered: delivered.map(line) };
   }
@@ -169,11 +213,17 @@ export class BidkeaCheckoutService {
     const byId = new Map(
       (await this.pieces.findByIds(ids)).map((p) => [p.id, p]),
     );
+    const numbered = new Set(
+      (await this.editions.findByPieceIds(ids)).map((e) => e.pieceId),
+    );
     const sameBasket =
       order.lines.length === input.lines.length &&
       order.lines.every((l) => {
         const slug = byId.get(l.pieceId)?.slug;
-        return input.lines.some((i) => i.slug === slug && i.qty === l.qty);
+        return input.lines.some(
+          (i) =>
+            i.slug === slug && (i.qty === l.qty || numbered.has(l.pieceId)),
+        );
       });
     if (!sameBasket) {
       throw new ConflictError(

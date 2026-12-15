@@ -8,7 +8,8 @@
         "catalogo": "Catálogo",
         "recogida": "Recogida",
         "pending": "{count, plural, one {# pieza por recoger} other {# piezas por recoger}}",
-        "ambientes": "Ambientes"
+        "ambientes": "Ambientes",
+        "ediciones": "Ediciones"
       },
       "search": {
         "label": "Buscar piezas",
@@ -90,7 +91,8 @@
         "inCesta": "{count} en la cesta",
         "save": "Guardar {name}",
         "unsave": "Quitar {name} de guardados",
-        "unavailable": "Ya no está a la venta"
+        "unavailable": "Ya no está a la venta",
+        "edition": "Edición"
       }
     },
     "pieza": {
@@ -107,7 +109,19 @@
       "inCesta": "{count} en la cesta",
       "save": "Guardar",
       "saved": "Guardada",
-      "inAmbiente": "Está en el ambiente «{name}»"
+      "inAmbiente": "Está en el ambiente «{name}»",
+      "edition": {
+        "line": "<b>{serie}</b> · una por jugador",
+        "mine": "Tu pieza es la n.º {number} de {tirada}",
+        "soldOut": "Las {tirada} piezas tienen dueño",
+        "reasons": {
+          "owned": "Ya tienes esta pieza. Una por jugador.",
+          "soldOut": "Tirada agotada.",
+          "closed": "Esta edición ya está cerrada.",
+          "upcoming": "{starts}.",
+          "inCesta": "Ya está en tu cesta. Una por jugador."
+        }
+      }
     },
     "stage": {
       "label": "Vista de la pieza",
@@ -152,7 +166,11 @@
       "line": {
         "unit": "{price} la unidad",
         "remove": "Quitar",
-        "gone": "Ya no está a la venta"
+        "gone": "Ya no está a la venta",
+        "numbered": "edición, una por jugador",
+        "soldOut": "Agotada",
+        "owned": "Ya la tienes",
+        "closed": "Edición cerrada"
       },
       "total": "Total",
       "balance": "Tu saldo en StarBank",
@@ -183,7 +201,12 @@
       "oldJar": "Tu juego aún no puede entregar piezas de Bidkea. Actualiza el mod de Teras.",
       "inGameOnly": "Estás en el navegador. Entra al juego y abre Bidkea en tu SmartRotom para recoger. Tus piezas te esperan.",
       "deliveryFailed": "No se pudo entregar. Tus piezas siguen esperando.",
-      "deliveryLocked": "Se está terminando una entrega anterior. Prueba otra vez en unos minutos."
+      "deliveryLocked": "Se está terminando una entrega anterior. Prueba otra vez en unos minutos.",
+      "edition": {
+        "soldOut": "{name} se ha agotado. No se ha cobrado nada.",
+        "owned": "Ya tienes {name}. Una por jugador. No se ha cobrado nada.",
+        "closed": "{name} ya no está a la venta. No se ha cobrado nada."
+      }
     },
     "recogida": {
       "title": "Recogida",
@@ -212,7 +235,8 @@
       "error": {
         "title": "No hemos podido abrir tus pedidos",
         "body": "Tus piezas siguen a salvo. Vuelve a intentarlo."
-      }
+      },
+      "number": "n.º {number} de {tirada}"
     },
     "guardados": {
       "title": "Guardados",
@@ -278,6 +302,39 @@
         "alt": "Escena 3D de {name}. Arrastra para girarla.",
         "stillAlt": "{name}, montado con piezas del catálogo"
       }
+    },
+    "ediciones": {
+      "title": "Ediciones limitadas",
+      "intro": "Tiradas numeradas a precio fijo. Una por jugador. Cuando se acaban, no vuelven.",
+      "loading": "Cargando las ediciones",
+      "error": {
+        "title": "No hemos podido abrir las ediciones",
+        "body": "El almacén no responde. Tu cesta y tus pedidos siguen a salvo.",
+        "retry": "Reintentar"
+      },
+      "empty": {
+        "title": "No hay ediciones ahora mismo",
+        "body": "Cuando salga una tirada numerada, aparecerá aquí.",
+        "cta": "Ver el catálogo"
+      },
+      "open": "Abrir {name}, {description}",
+      "serie": "{serie} · tirada de {tirada}",
+      "left": "Quedan {left} de {tirada}",
+      "endsIn": {
+        "days": "Termina en {days} d {hours} h",
+        "hours": "Termina en {hours} h {minutes} min",
+        "minutes": "Termina en {minutes} min"
+      },
+      "startsOn": "Sale el {date} a las {time}",
+      "numbered": "{tirada} piezas numeradas",
+      "soldOut": "Agotada",
+      "soldOutOn": "Se agotó el {date}",
+      "closedOn": "Cerrada el {date}",
+      "mine": "Tu pieza n.º {number} de {tirada}",
+      "boughtOn": "La compraste el {date}. Una por jugador.",
+      "paying": "Se está pagando. Una por jugador.",
+      "add": "Añadir a la cesta",
+      "inCesta": "En la cesta"
     }
   }
 }

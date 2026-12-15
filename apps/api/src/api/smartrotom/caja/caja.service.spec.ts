@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ClaimCajaDto } from './dto/claim-caja.dto';
 import { CajaRepository } from './repositories/caja.repository';
+import { BIDKEA_ORDERS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
 describe('CajaService', () => {
   let service: CajaService;
@@ -12,6 +13,7 @@ describe('CajaService', () => {
   const reserve = jest.fn();
   const reserveByIds = jest.fn();
   const confirm = jest.fn();
+  const editionNames = jest.fn();
 
   beforeEach(async () => {
     const module = await Test.createTestingModule({
@@ -21,6 +23,7 @@ describe('CajaService', () => {
           provide: CajaRepository,
           useValue: { spend, spendByIds, reserve, reserveByIds, confirm },
         },
+        { provide: BIDKEA_ORDERS_REPOSITORY_TOKEN, useValue: { editionNames } },
       ],
     }).compile();
     service = module.get(CajaService);
@@ -29,6 +32,7 @@ describe('CajaService', () => {
     reserve.mockReset();
     reserveByIds.mockReset();
     confirm.mockReset();
+    editionNames.mockReset().mockResolvedValue(new Map());
   });
 
   it('splits spent rows into chested items and party Pokémon', async () => {
@@ -84,6 +88,63 @@ describe('CajaService', () => {
       { id: 'minecraft:diamond', cantidad: 1 },
     ]);
     expect(Object.keys(res.objetos[1])).toEqual(['id', 'cantidad']);
+  });
+
+  it('names a numbered edition piece from the label join, and only that one', async () => {
+    const rows = [
+      {
+        id: 5,
+        itemId: 'armourers_workshop:skin',
+        itemType: 'skin:block',
+        itemData: 'ws:/bidkea/lapras',
+        granted: 1,
+      },
+      {
+        id: 6,
+        itemId: 'armourers_workshop:skin',
+        itemType: 'skin:block',
+        itemData: 'ws:/bidkea/silla',
+        granted: 1,
+      },
+      {
+        id: 7,
+        itemId: 'minecraft:diamond',
+        itemType: 'item',
+        itemData: null,
+        granted: 1,
+      },
+    ];
+    reserve.mockResolvedValue({ reservationId: 'r', rows });
+    editionNames.mockResolvedValue(
+      new Map([[5, 'Lapras · Edición de invierno n.º 07 de 50']]),
+    );
+
+    const res = await service.reserve('u', 'bidkea');
+
+    // Only skinned rows are looked up; a plain item never is.
+    expect(editionNames).toHaveBeenCalledWith([5, 6]);
+    expect(res.objetos[0]).toEqual({
+      id: 'armourers_workshop:skin',
+      cantidad: 1,
+      skin: { id: 'ws:/bidkea/lapras', type: 'block' },
+      name: 'Lapras · Edición de invierno n.º 07 de 50',
+    });
+    expect(res.objetos[1]).not.toHaveProperty('name');
+    expect(Object.keys(res.objetos[2])).toEqual(['id', 'cantidad']);
+  });
+
+  it('does not ask for labels when nothing skinned is granted', async () => {
+    spend.mockResolvedValue([
+      {
+        id: 8,
+        itemId: 'minecraft:diamond',
+        itemType: 'item',
+        itemData: null,
+        granted: 1,
+      },
+    ]);
+    await service.claim('u', 'arcade');
+    expect(editionNames).not.toHaveBeenCalled();
   });
 
   it('accepts bidkea as a claim source', async () => {

@@ -18,20 +18,30 @@ const clampQty = (qty: number): number => {
   return Math.min(MAX_QTY, Math.max(1, whole))
 }
 
-/** Adds `qty` of a piece. An existing line absorbs it (merge) and the line caps at 99. */
-export function addToCesta(lines: readonly CestaLine[], slug: string, qty = 1): CestaLine[] {
-  const add = clampQty(qty)
+/**
+ * Slugs of numbered pieces (Ediciones): one per player, so their line is always quantity 1 and
+ * adding one again changes nothing (RF-61).
+ */
+export type NumberedSlugs = ReadonlySet<string>
+const NONE: NumberedSlugs = new Set()
+
+/** Adds `qty` of a piece. An existing line absorbs it (merge) and the line caps at 99; a numbered piece stays at 1. */
+export function addToCesta(lines: readonly CestaLine[], slug: string, qty = 1, numbered: NumberedSlugs = NONE): CestaLine[] {
+  const single = numbered.has(slug)
+  const add = single ? 1 : clampQty(qty)
   if (lines.some((line) => line.slug === slug)) {
+    if (single) return [...lines]
     return lines.map((line) => (line.slug === slug ? { slug, qty: Math.min(MAX_QTY, line.qty + add) } : line))
   }
   return [...lines, { slug, qty: add }]
 }
 
 /** Sets a line to an exact quantity (1..99). Zero or less removes it; an unknown slug changes nothing. */
-export function setCestaQty(lines: readonly CestaLine[], slug: string, qty: number): CestaLine[] {
+export function setCestaQty(lines: readonly CestaLine[], slug: string, qty: number, numbered: NumberedSlugs = NONE): CestaLine[] {
   if (!lines.some((line) => line.slug === slug)) return [...lines]
   if (qty <= 0) return removeFromCesta(lines, slug)
-  return lines.map((line) => (line.slug === slug ? { slug, qty: clampQty(qty) } : line))
+  const next = numbered.has(slug) ? 1 : clampQty(qty)
+  return lines.map((line) => (line.slug === slug ? { slug, qty: next } : line))
 }
 
 export function removeFromCesta(lines: readonly CestaLine[], slug: string): CestaLine[] {
@@ -49,19 +59,20 @@ export function indexBySlug<T extends PricedPiece>(catalogue: readonly T[]): Map
 
 /**
  * Checks stored lines against the live catalogue: pieces that are gone leave the basket (their slugs
- * come back in `dropped`, for the toast), quantities are clamped, duplicate slugs are merged.
- * Returns the SAME array when nothing changed, so a caller can skip a state update.
+ * come back in `dropped`, for the toast), quantities are clamped (numbered pieces to 1), duplicate
+ * slugs are merged. Returns the SAME array when nothing changed, so a caller can skip a state update.
  */
 export function revalidateCesta<T extends PricedPiece>(
   lines: readonly CestaLine[],
   catalogue: readonly T[],
+  numbered: NumberedSlugs = NONE,
 ): { lines: CestaLine[]; dropped: string[] } {
   const live = indexBySlug(catalogue)
   const dropped: string[] = []
   let next: CestaLine[] = []
   for (const line of lines) {
     if (!live.has(line.slug)) dropped.push(line.slug)
-    else next = addToCesta(next, line.slug, line.qty)
+    else next = addToCesta(next, line.slug, line.qty, numbered)
   }
   const same = next.length === lines.length && next.every((line, i) => line.slug === lines[i].slug && line.qty === lines[i].qty)
   return { lines: same ? (lines as CestaLine[]) : next, dropped }
@@ -103,13 +114,14 @@ export function addManyToCesta<T extends PricedPiece>(
   lines: readonly CestaLine[],
   items: readonly AddManyItem[],
   catalogue: readonly T[],
+  numbered: NumberedSlugs = NONE,
 ): { lines: CestaLine[]; skipped: string[] } {
   const live = indexBySlug(catalogue)
   const skipped: string[] = []
   let next = [...lines]
   for (const item of items) {
     if (!live.has(item.slug)) skipped.push(item.name)
-    else next = addToCesta(next, item.slug, item.qty)
+    else next = addToCesta(next, item.slug, item.qty, numbered)
   }
   return { lines: next, skipped }
 }

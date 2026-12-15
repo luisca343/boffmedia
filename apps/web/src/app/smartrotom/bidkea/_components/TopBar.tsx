@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { useAmbientes, useBalance, useBidkeaAccount, useGuardados, usePendingCount } from "../_hooks/queries"
+import { useAmbientes, useBalance, useBidkeaAccount, useEditions, useGuardados, usePendingCount } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
@@ -13,20 +13,30 @@ import { COUNT, COUNT_RED, FOCUS, IB } from "./classes"
 export const BIDKEA_BASE = "/smartrotom/bidkea"
 export const SEARCH_PARAM = "q"
 
-export type BkSection = "catalogo" | "ambientes" | "recogida"
+export type BkSection = "catalogo" | "ambientes" | "ediciones" | "recogida"
 
 /** Every section in nav order. Guardados is not one: it is the heart in the top bar (plan D19). */
 const ALL_SECTIONS: { id: BkSection; href: string }[] = [
   { id: "catalogo", href: BIDKEA_BASE },
   { id: "ambientes", href: `${BIDKEA_BASE}/ambientes` },
+  { id: "ediciones", href: `${BIDKEA_BASE}/ediciones` },
   { id: "recogida", href: `${BIDKEA_BASE}/recogida` },
 ]
 
-/** The sections to show: Ambientes only once the build has baked at least one (no empty tab). */
+/**
+ * The sections to show: Ambientes only once the build has baked at least one, Ediciones only while
+ * a run exists (no empty tab, RF-59). The page the player is on always keeps its tab, also while
+ * its list loads or after it failed.
+ */
 export function useSections(): { id: BkSection; href: string }[] {
   const ambientes = useAmbientes()
-  const hasAmbientes = (ambientes.data?.length ?? 0) > 0
-  return ALL_SECTIONS.filter((item) => item.id !== "ambientes" || hasAmbientes)
+  const editions = useEditions()
+  const here = sectionOf(usePathname())
+  const hasAmbientes = (ambientes.data?.length ?? 0) > 0 || here === "ambientes"
+  const hasEditions = (editions.data?.length ?? 0) > 0 || here === "ediciones"
+  return ALL_SECTIONS.filter(
+    (item) => (item.id !== "ambientes" || hasAmbientes) && (item.id !== "ediciones" || hasEditions),
+  )
 }
 
 export const GUARDADOS_HREF = `${BIDKEA_BASE}/guardados`
@@ -35,6 +45,7 @@ export const GUARDADOS_HREF = `${BIDKEA_BASE}/guardados`
 export function sectionOf(pathname: string): BkSection | "guardados" {
   if (pathname.startsWith(GUARDADOS_HREF)) return "guardados"
   if (pathname.startsWith(`${BIDKEA_BASE}/ambientes`)) return "ambientes"
+  if (pathname.startsWith(`${BIDKEA_BASE}/ediciones`)) return "ediciones"
   if (pathname.startsWith(`${BIDKEA_BASE}/recogida`)) return "recogida"
   return "catalogo"
 }
@@ -67,7 +78,7 @@ const NAV_LINK =
   `bkq-short:h-8 bkq-short:px-2 bkq-short:text-[13px] ${FOCUS}`
 
 /**
- * The top bar: the Bidkea mark (to Catálogo), the sections (Ambientes once one exists) with the
+ * The top bar: the Bidkea mark (to Catálogo), the sections (Ambientes and Ediciones once one exists) with the
  * red count of pieces waiting on Recogida, search, the Guardados heart with its count (a linked
  * player only), the Cesta with its count and «Tu saldo» (a dash while it loads, nothing when signed
  * out or without a StarBank account). Under 760 the sections move to the bottom bar and the balance

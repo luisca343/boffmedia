@@ -66,6 +66,8 @@ export type { BattlesimTeamUploadDto } from './models/BattlesimTeamUploadDto';
 export type { BattlesimTicketDto } from './models/BattlesimTicketDto';
 export type { BidkeaCheckoutLine } from './models/BidkeaCheckoutLine';
 export type { BidkeaCheckoutResult } from './models/BidkeaCheckoutResult';
+export type { BidkeaEdition } from './models/BidkeaEdition';
+export type { BidkeaEditionMine } from './models/BidkeaEditionMine';
 export type { BidkeaOrders } from './models/BidkeaOrders';
 export type { BidkeaPickupLine } from './models/BidkeaPickupLine';
 export { BidkeaPiece } from './models/BidkeaPiece';

@@ -445,6 +445,18 @@
       "es": "No se puede regalar esta prenda a ese jugador.",
       "where": "smartrotom/pullbewear/services/checkout.service.ts"
     },
+    "BIDKEA_EDITION_CLOSED": {
+      "es": "Esa edición no está a la venta ahora mismo.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_EDITION_OWNED": {
+      "es": "Ya tienes esa edición. Una por jugador.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_EDITION_SOLD_OUT": {
+      "es": "Esa edición se ha agotado.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
     "BIDKEA_FAILED": {
       "es": "No hemos podido completar la compra. Vuelve a intentarlo.",
       "where": "smartrotom/bidkea/services/checkout.service.ts"

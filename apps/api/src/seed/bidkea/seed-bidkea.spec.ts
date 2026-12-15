@@ -11,6 +11,11 @@ import type {
   PieceRow,
   PieceUpsert,
 } from '../../api/smartrotom/bidkea/repositories/interfaces/pieces.repository.interface';
+import type {
+  EditionRow,
+  EditionUpsert,
+  IBidkeaEditionsRepository,
+} from '../../api/smartrotom/bidkea/repositories/interfaces/editions.repository.interface';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -49,6 +54,19 @@ class FakePieces implements IBidkeaPiecesRepository {
   }
 }
 
+class FakeEditions implements IBidkeaEditionsRepository {
+  rows = new Map<number, EditionRow>();
+  writes = 0;
+  listForCatalogue = async () => [];
+  findByPieceIds = async (ids: number[]) =>
+    [...this.rows.values()].filter((r) => ids.includes(r.pieceId));
+  findAll = async () => [...this.rows.values()];
+  async upsertByPiece(e: EditionUpsert) {
+    this.writes += 1;
+    this.rows.set(e.pieceId, { ...e, id: this.rows.get(e.pieceId)?.id ?? e.pieceId });
+  }
+}
+
 const entry = (
   slug: string,
   over: Partial<CatalogueEntry> = {},
@@ -77,7 +95,12 @@ describe('loadCatalogue', () => {
       file(entry('a'), entry('b')),
       options,
     );
-    expect(report).toEqual({ added: ['a', 'b'], changed: [], deactivated: [] });
+    expect(report).toEqual({
+      added: ['a', 'b'],
+      changed: [],
+      deactivated: [],
+      editions: [],
+    });
     expect(repo.rows.get('a')).toMatchObject({
       price: 50,
       w: 1,
@@ -94,7 +117,12 @@ describe('loadCatalogue', () => {
 
     const report = await loadCatalogue(repo, f, options);
 
-    expect(report).toEqual({ added: [], changed: [], deactivated: [] });
+    expect(report).toEqual({
+      added: [],
+      changed: [],
+      deactivated: [],
+      editions: [],
+    });
     expect(repo.writes).toBe(0);
   });
 
@@ -190,8 +218,105 @@ describe('loadCatalogue', () => {
       readFileSync(join(__dirname, 'catalogue.json'), 'utf8'),
     ) as CatalogueFile;
     await expect(
-      loadCatalogue(new FakePieces(), shipped, options),
-    ).resolves.toMatchObject({ added: ['piano'] });
+      loadCatalogue(new FakePieces(), shipped, options, new FakeEditions()),
+    ).resolves.toMatchObject({
+      added: ['piano', 'piano-edicion'],
+      editions: ['piano-edicion'],
+    });
+  });
+
+  it('the shipped placeholder edition is refused in production', async () => {
+    const shipped = JSON.parse(
+      readFileSync(join(__dirname, 'catalogue.json'), 'utf8'),
+    ) as CatalogueFile;
+    const onlyEdition = { pieces: shipped.pieces.filter((p) => p.edition) };
+    await expect(
+      loadCatalogue(
+        new FakePieces(),
+        onlyEdition,
+        { ...options, production: true },
+        new FakeEditions(),
+      ),
+    ).rejects.toThrow(/placeholder/);
+  });
+});
+
+describe('edition blocks in the catalogue file', () => {
+  const run = {
+    serie: 'Edición de invierno',
+    tirada: 40,
+    startsAt: '2026-12-19T18:00:00+01:00',
+    endsAt: '2027-01-06T23:59:00+01:00',
+  };
+
+  it('writes the run by piece, with the dates as instants, once', async () => {
+    const pieces = new FakePieces();
+    const editions = new FakeEditions();
+    const f = file(entry('a'), entry('lapras', { edition: run }));
+
+    const first = await loadCatalogue(pieces, f, options, editions);
+    expect(first.editions).toEqual(['lapras']);
+    const stored = [...editions.rows.values()][0];
+    expect(stored).toMatchObject({
+      pieceId: pieces.rows.get('lapras')!.id,
+      serie: 'Edición de invierno',
+      tirada: 40,
+    });
+    expect(stored.startsAt.toISOString()).toBe('2026-12-19T17:00:00.000Z');
+
+    const second = await loadCatalogue(pieces, f, options, editions);
+    expect(second.editions).toEqual([]);
+    expect(editions.writes).toBe(1);
+  });
+
+  it('lets a run grow and refuses one that shrinks, writing nothing', async () => {
+    const pieces = new FakePieces();
+    const editions = new FakeEditions();
+    await loadCatalogue(pieces, file(entry('lapras', { edition: run })), options, editions);
+
+    const grown = await loadCatalogue(
+      pieces,
+      file(entry('lapras', { edition: { ...run, tirada: 50 } })),
+      options,
+      editions,
+    );
+    expect(grown.editions).toEqual(['lapras']);
+
+    const writes = pieces.writes;
+    await expect(
+      loadCatalogue(
+        pieces,
+        file(entry('lapras', { edition: { ...run, tirada: 30 }, price: 99 })),
+        options,
+        editions,
+      ),
+    ).rejects.toThrow(/"lapras".*never shrinks/);
+    expect(pieces.writes).toBe(writes);
+    expect([...editions.rows.values()][0].tirada).toBe(50);
+  });
+
+  it.each([
+    [{ serie: '' }, /serie/],
+    [{ tirada: 0 }, /tirada/],
+    [{ tirada: 2.5 }, /tirada/],
+    [{ startsAt: '2026-12-19T18:00:00' }, /offset/],
+    [{ endsAt: 'mañana' }, /offset/],
+    [{ startsAt: '2027-01-06T23:59:00+01:00', endsAt: '2026-12-19T18:00:00+01:00' }, /before/],
+  ])('refuses a bad edition block %o naming the piece', async (bad, why) => {
+    await expect(
+      loadCatalogue(
+        new FakePieces(),
+        file(entry('lapras', { edition: { ...run, ...bad } })),
+        options,
+        new FakeEditions(),
+      ),
+    ).rejects.toThrow(new RegExp(`"lapras".*${why.source}`));
+  });
+
+  it('needs the editions repository when the file has a run', async () => {
+    await expect(
+      loadCatalogue(new FakePieces(), file(entry('lapras', { edition: run })), options),
+    ).rejects.toThrow(/editions repository/);
   });
 });
 

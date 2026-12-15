@@ -1,5 +1,5 @@
 {
-  "$comment": "Bidkea catalogue, Spanish only. The loader (pnpm --filter api seed:bidkea) upserts by slug and deactivates pieces missing from this file. PLACEHOLDER: the piano entry is a stand-in. The owner still has to supply its real price, name/description, footprint (size was read from the OBJ bounds: 48 x 37 x 48 voxels, so 3 x 3 x 3 blocks is a guess to confirm in game) and the real Armourers Workshop skin id (skin.id starts with PLACEHOLDER until then; the loader refuses it when NODE_ENV=production). Exports live in public/smartrotom/bidkea-src/<exportDir>/. AMBIENTES (slice 2): each is a room of room.w x room.d blocks; items[].at lists where each copy of a piece stands as [x, z] or [x, z, y] in whole blocks, x from the left wall and z from the back wall (the corner where the two walls meet is 0,0), y from the floor; the piece's footprint (size.w x size.d) must stay inside the room and must not overlap another one. The scripts/tools/build-bidkea-assets.mjs build bakes one scene and one still per ambiente and writes public/smartrotom/bidkea/ambientes.json. Mark at most one \"featured\": true (else the first is featured). PLACEHOLDER: \"rincon-piano\" only exists so the pipeline and the screens can be built; the owner supplies the real ambientes and pieces.",
+  "$comment": "Bidkea catalogue, Spanish only. The loader (pnpm --filter api seed:bidkea) upserts by slug and deactivates pieces missing from this file. PLACEHOLDER: the piano entry is a stand-in. The owner still has to supply its real price, name/description, footprint (size was read from the OBJ bounds: 48 x 37 x 48 voxels, so 3 x 3 x 3 blocks is a guess to confirm in game) and the real Armourers Workshop skin id (skin.id starts with PLACEHOLDER until then; the loader refuses it when NODE_ENV=production). Exports live in public/smartrotom/bidkea-src/<exportDir>/. AMBIENTES (slice 2): each is a room of room.w x room.d blocks; items[].at lists where each copy of a piece stands as [x, z] or [x, z, y] in whole blocks, x from the left wall and z from the back wall (the corner where the two walls meet is 0,0), y from the floor; the piece's footprint (size.w x size.d) must stay inside the room and must not overlap another one. The scripts/tools/build-bidkea-assets.mjs build bakes one scene and one still per ambiente and writes public/smartrotom/bidkea/ambientes.json. Mark at most one \"featured\": true (else the first is featured). PLACEHOLDER: \"rincon-piano\" only exists so the pipeline and the screens can be built; the owner supplies the real ambientes and pieces. EDICIONES (slice 3): a piece with an \"edition\" block {serie, tirada, startsAt, endsAt} is a numbered run, one per player, on sale while startsAt <= now < endsAt (ISO dates WITH an offset); tirada can grow but never shrink once loaded. PLACEHOLDER: \"piano-edicion\" only exists so the pipeline and the screens can be built (it reuses the piano export; its skin id is a placeholder, so production refuses it); the owner picks the real edition pieces, series, runs and dates.",
   "pieces": [
     {
       "slug": "piano",
@@ -12,6 +12,24 @@
       "code": "ART-001",
       "order": 1,
       "exportDir": "piano"
+    },
+    {
+      "slug": "piano-edicion",
+      "name": "Piano (edición de prueba)",
+      "description": "Texto provisional: las ediciones reales las aporta el propietario.",
+      "room": "musica",
+      "price": 300,
+      "size": { "w": 3, "h": 3, "d": 3 },
+      "skin": { "id": "PLACEHOLDER:piano-edicion", "type": "block_multi" },
+      "code": "ART-E01",
+      "order": 2,
+      "exportDir": "piano",
+      "edition": {
+        "serie": "Edición de prueba",
+        "tirada": 10,
+        "startsAt": "2026-12-15T00:00:00+01:00",
+        "endsAt": "2027-01-31T23:59:00+01:00"
+      }
     }
   ],
   "ambientes": [

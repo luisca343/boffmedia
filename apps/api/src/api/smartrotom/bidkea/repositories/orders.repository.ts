@@ -1,11 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { rotomInventory } from '@/_db/schema/SmartRotom';
 import {
+  rotomBidkeaEditionUnits,
+  rotomBidkeaEditions,
   rotomBidkeaOrderLines,
   rotomBidkeaOrders,
   rotomBidkeaPieces,
@@ -17,9 +19,25 @@ import {
   PendingOrderInput,
   PickupRow,
 } from './interfaces/orders.repository.interface';
+import { claimEditionUnits, releaseEditionUnits } from './editions.repository';
 
 /** The `rotom_inventory.source_type` of everything Bidkea delivers (a Caja source). */
 const SOURCE_TYPE = 'bidkea';
+
+/** «07» of 40, «007» of 100: the number padded to the run's width, at least two digits. */
+export function padEditionNumber(n: number, tirada: number): string {
+  return String(n).padStart(Math.max(2, String(tirada).length), '0');
+}
+
+/** The name a numbered piece carries in game (RF-63): «Piano · Edición de invierno n.º 07 de 40». */
+export function editionGrantName(
+  pieceName: string,
+  serie: string,
+  n: number,
+  tirada: number,
+): string {
+  return `${pieceName} · ${serie} n.º ${padEditionNumber(n, tirada)} de ${tirada}`;
+}
 
 function isDuplicateKey(error: unknown): boolean {
   const e = error as {
@@ -46,24 +64,48 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
     input: PendingOrderInput,
   ): Promise<{ order: OrderRow; created: boolean }> {
     try {
-      const orderId = await this.db.transaction(async (tx) => {
-        const [res] = await tx.insert(rotomBidkeaOrders).values({
-          code: input.code,
-          buyerUuid: input.buyerUuid,
-          idempotencyKey: input.idempotencyKey,
-          status: 'pending',
-          total: input.total,
-        });
-        await tx.insert(rotomBidkeaOrderLines).values(
-          input.lines.map((l) => ({
-            orderId: res.insertId,
-            pieceId: l.pieceId,
-            qty: l.qty,
-            unitPrice: l.unitPrice,
-          })),
-        );
-        return res.insertId;
-      });
+      // Edition lines claim their number in the same transaction (row lock on the edition), so a
+      // sold-out, closed or owned run refuses the whole order before anything is charged.
+      const orderId = await retryDeadlocks(() =>
+        this.db.transaction(async (tx) => {
+          const [res] = await tx.insert(rotomBidkeaOrders).values({
+            code: input.code,
+            buyerUuid: input.buyerUuid,
+            idempotencyKey: input.idempotencyKey,
+            status: 'pending',
+            total: input.total,
+          });
+          await tx.insert(rotomBidkeaOrderLines).values(
+            input.lines.map((l) => ({
+              orderId: res.insertId,
+              pieceId: l.pieceId,
+              qty: l.qty,
+              unitPrice: l.unitPrice,
+            })),
+          );
+          const editionLines = input.lines.filter((l) => l.editionId);
+          if (editionLines.length > 0) {
+            const stored = await tx
+              .select({
+                id: rotomBidkeaOrderLines.id,
+                pieceId: rotomBidkeaOrderLines.pieceId,
+              })
+              .from(rotomBidkeaOrderLines)
+              .where(eq(rotomBidkeaOrderLines.orderId, res.insertId));
+            const lineOf = new Map(stored.map((l) => [l.pieceId, l.id]));
+            await claimEditionUnits(
+              tx,
+              input.buyerUuid,
+              editionLines.map((l) => ({
+                editionId: l.editionId!,
+                pieceId: l.pieceId,
+                orderLineId: lineOf.get(l.pieceId)!,
+              })),
+            );
+          }
+          return res.insertId;
+        }),
+      );
       return { order: (await this.load(this.db, orderId))!, created: true };
     } catch (error) {
       if (!isDuplicateKey(error)) throw error;
@@ -138,15 +180,51 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
   }
 
   async cancel(orderId: number): Promise<void> {
-    await this.db
-      .update(rotomBidkeaOrders)
-      .set({ status: 'cancelled' })
-      .where(
-        and(
-          eq(rotomBidkeaOrders.id, orderId),
-          eq(rotomBidkeaOrders.status, 'pending'),
-        ),
-      );
+    await this.db.transaction(async (tx) => {
+      const [res] = await tx
+        .update(rotomBidkeaOrders)
+        .set({ status: 'cancelled' })
+        .where(
+          and(
+            eq(rotomBidkeaOrders.id, orderId),
+            eq(rotomBidkeaOrders.status, 'pending'),
+          ),
+        );
+      // A refused order gives back the edition numbers it held.
+      if (res.affectedRows > 0) await releaseEditionUnits(tx, orderId);
+    });
+  }
+
+  async editionNames(inventoryIds: number[]): Promise<Map<number, string>> {
+    if (inventoryIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        inventoryId: rotomBidkeaOrderLines.inventoryId,
+        pieceName: rotomBidkeaPieces.name,
+        serie: rotomBidkeaEditions.serie,
+        tirada: rotomBidkeaEditions.tirada,
+        number: rotomBidkeaEditionUnits.number,
+      })
+      .from(rotomBidkeaOrderLines)
+      .innerJoin(
+        rotomBidkeaEditionUnits,
+        eq(rotomBidkeaEditionUnits.orderLineId, rotomBidkeaOrderLines.id),
+      )
+      .innerJoin(
+        rotomBidkeaEditions,
+        eq(rotomBidkeaEditionUnits.editionId, rotomBidkeaEditions.id),
+      )
+      .innerJoin(
+        rotomBidkeaPieces,
+        eq(rotomBidkeaOrderLines.pieceId, rotomBidkeaPieces.id),
+      )
+      .where(inArray(rotomBidkeaOrderLines.inventoryId, inventoryIds));
+    return new Map(
+      rows.map((r) => [
+        r.inventoryId!,
+        editionGrantName(r.pieceName, r.serie, r.number, r.tirada),
+      ]),
+    );
   }
 
   listPendingByBuyer(buyerUuid: string): Promise<PickupRow[]> {
@@ -174,6 +252,8 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
         qty: rotomBidkeaOrderLines.qty,
         paidAt: rotomBidkeaOrders.paidAt,
         deliveredAt: rotomInventory.deliveredAt,
+        editionNumber: rotomBidkeaEditionUnits.number,
+        tirada: rotomBidkeaEditions.tirada,
       })
       .from(rotomBidkeaOrderLines)
       .innerJoin(
@@ -187,6 +267,14 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
       .innerJoin(
         rotomInventory,
         eq(rotomBidkeaOrderLines.inventoryId, rotomInventory.id),
+      )
+      .leftJoin(
+        rotomBidkeaEditionUnits,
+        eq(rotomBidkeaEditionUnits.orderLineId, rotomBidkeaOrderLines.id),
+      )
+      .leftJoin(
+        rotomBidkeaEditions,
+        eq(rotomBidkeaEditionUnits.editionId, rotomBidkeaEditions.id),
       )
       .where(
         and(

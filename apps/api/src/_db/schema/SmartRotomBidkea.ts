@@ -174,6 +174,70 @@ export const rotomBidkeaSaved = mysqlTable(
   }),
 );
 
+/**
+ * A numbered run of one piece (Ediciones). The catalogue file is the source: the loader upserts by
+ * piece and refuses to shrink `tirada` below what is already issued. The window is judged on the
+ * server clock: on sale while `starts_at <= now < ends_at`.
+ */
+export const rotomBidkeaEditions = mysqlTable(
+  'rotom_bidkea_editions',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    pieceId: int('piece_id').notNull(),
+    serie: varchar('serie', { length: 40 }).notNull(),
+    tirada: int('tirada').notNull(),
+    startsAt: timestamp('starts_at').notNull(),
+    endsAt: timestamp('ends_at').notNull(),
+  },
+  (t) => ({
+    pieceUq: unique('bk_editions_piece_uq').on(t.pieceId),
+    pieceFk: foreignKey({
+      name: 'bk_editions_piece_fk',
+      columns: [t.pieceId],
+      foreignColumns: [rotomBidkeaPieces.id],
+    }).onDelete('restrict'),
+  }),
+);
+
+/**
+ * One numbered unit of a run, written with the pending order (under a lock on the edition row),
+ * so the number is held while the payment runs and freed again if the order is refused.
+ * PK (edition, number) means no number is issued twice; UNIQUE (edition, buyer) means one per
+ * player.
+ */
+export const rotomBidkeaEditionUnits = mysqlTable(
+  'rotom_bidkea_edition_units',
+  {
+    editionId: int('edition_id').notNull(),
+    number: int('number').notNull(),
+    buyerUuid: char('buyer_uuid', { length: 36 }).notNull(),
+    orderLineId: int('order_line_id').notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'bk_units_pk', columns: [t.editionId, t.number] }),
+    buyerUq: unique('bk_units_edition_buyer_uq').on(t.editionId, t.buyerUuid),
+    lineUq: unique('bk_units_line_uq').on(t.orderLineId),
+    buyerIdx: index('bk_units_buyer_idx').on(t.buyerUuid),
+    editionFk: foreignKey({
+      name: 'bk_units_edition_fk',
+      columns: [t.editionId],
+      foreignColumns: [rotomBidkeaEditions.id],
+    }).onDelete('restrict'),
+    buyerFk: foreignKey({
+      name: 'bk_units_buyer_fk',
+      columns: [t.buyerUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    lineFk: foreignKey({
+      name: 'bk_units_line_fk',
+      columns: [t.orderLineId],
+      foreignColumns: [rotomBidkeaOrderLines.id],
+    }).onDelete('cascade'),
+  }),
+);
+
 export type RotomBidkeaPiece = typeof rotomBidkeaPieces.$inferSelect;
 export type NewRotomBidkeaPiece = typeof rotomBidkeaPieces.$inferInsert;
 export type RotomBidkeaOrder = typeof rotomBidkeaOrders.$inferSelect;
@@ -181,3 +245,6 @@ export type NewRotomBidkeaOrder = typeof rotomBidkeaOrders.$inferInsert;
 export type RotomBidkeaOrderLine = typeof rotomBidkeaOrderLines.$inferSelect;
 export type NewRotomBidkeaOrderLine = typeof rotomBidkeaOrderLines.$inferInsert;
 export type RotomBidkeaSaved = typeof rotomBidkeaSaved.$inferSelect;
+export type RotomBidkeaEdition = typeof rotomBidkeaEditions.$inferSelect;
+export type RotomBidkeaEditionUnit =
+  typeof rotomBidkeaEditionUnits.$inferSelect;

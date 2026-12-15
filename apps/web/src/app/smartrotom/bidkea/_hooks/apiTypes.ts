@@ -7,6 +7,8 @@ export type {
   BidkeaPickupLine,
   BidkeaOrders,
   BidkeaSavedPiece,
+  BidkeaEdition,
+  BidkeaEditionMine,
 } from "@boffmedia/shared"
 
 /** POST /bidkea/checkout body. */

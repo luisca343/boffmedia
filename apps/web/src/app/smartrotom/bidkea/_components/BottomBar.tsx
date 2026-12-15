@@ -8,7 +8,7 @@ import { BkIcon, type BkIconName } from "./BkIcon"
 import { COUNT_RED, FOCUS } from "./classes"
 import { sectionOf, useSections, type BkSection } from "./TopBar"
 
-const ICONS: Record<BkSection, BkIconName> = { catalogo: "grid", ambientes: "home", recogida: "box" }
+const ICONS: Record<BkSection, BkIconName> = { catalogo: "grid", ambientes: "home", ediciones: "star", recogida: "box" }
 
 /** Under 760 wide the sections live here (the same ones as the top bar), with icons and the count of pieces waiting (RF-01). */
 export function BottomBar({ hidden = false }: { hidden?: boolean }) {
