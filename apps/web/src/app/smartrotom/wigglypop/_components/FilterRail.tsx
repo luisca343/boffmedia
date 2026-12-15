@@ -8,6 +8,7 @@ import type { MarketFilters } from "../_hooks/useMarketUrl"
 import { fmt } from "../_utils/format"
 import { ALL_TYPES, typeTcClass } from "../_utils/typeColors"
 import { PRICE_CAP, useRailDraft } from "../_stores/filterStore"
+import { useTypeName } from "../_hooks/useTypeName"
 import { Button, Checkbox, Icon } from "./ui"
 
 const FORMATS: WpFormat[] = ["fixed", "auction", "offer", "trade"]
@@ -38,11 +39,14 @@ export function FilterRail({
   state: MarketFilters
   setFilters: (patch: Partial<MarketFilters>) => void
   clearFilters: () => void
-  /** Results for the current filters, for the drawer's «Ver N anuncios». */
-  total: number
+  /** Results for the current filters, for the drawer's «Ver N anuncios»; `null` while unknown. */
+  total: number | null
   onClose: () => void
 }) {
   const t = useTranslations("wigglypop")
+  const typeName = useTypeName()
+  // Rarity, specials and type describe a Pokémon: on the Objetos tab they could never match.
+  const monFilters = state.tipo !== "objeto"
   const draftMax = useRailDraft((s) => s.priceMax)
   const setDraftMax = useRailDraft((s) => s.setPriceMax)
   const resetDraft = useRailDraft((s) => s.reset)
@@ -99,68 +103,72 @@ export function FilterRail({
           </span>
         </div>
 
-        <div className="wp-grp">
-          <h3>{t("filters.sectionRarity")}</h3>
-          {RARITIES.map((r) => (
-            <Checkbox
-              key={r}
-              on={state.rarities.includes(r)}
-              onChange={() => setFilters({ rarities: toggle(state.rarities, r) })}
-            >
-              <span className={cn("wp-rar", `wp-${r}`)} style={{ fontSize: 14 }}>
-                {t(`status.rarity.${r}`)}
-              </span>
-            </Checkbox>
-          ))}
-        </div>
-
-        <div className="wp-grp">
-          <h3>{t("filters.sectionSpecial")}</h3>
-          {SPECIALS.map((sp) => {
-            const on = state[sp.key]
-            return (
-              <button
-                key={sp.key}
-                type="button"
-                role="switch"
-                aria-checked={on}
-                className={cn("wp-sw", on && "wp-on")}
-                onClick={() => setFilters({ [sp.key]: !on })}
-              >
-                {t(sp.labelKey)}
-                <span className="wp-track" />
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="wp-grp">
-          <h3>{t("filters.sectionType")}</h3>
-          <div className="wp-types">
-            {ALL_TYPES.map((ty) => {
-              const on = state.types.includes(ty)
-              return (
-                <button
-                  key={ty}
-                  type="button"
-                  aria-pressed={on}
-                  className={cn(typeTcClass(ty), on && "wp-on", "capitalize")}
-                  onClick={() => setFilters({ types: toggle(state.types, ty) })}
+        {monFilters && (
+          <>
+            <div className="wp-grp">
+              <h3>{t("filters.sectionRarity")}</h3>
+              {RARITIES.map((r) => (
+                <Checkbox
+                  key={r}
+                  on={state.rarities.includes(r)}
+                  onChange={() => setFilters({ rarities: toggle(state.rarities, r) })}
                 >
-                  <i className="wp-tdot" />
-                  {ty}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+                  <span className={cn("wp-rar", `wp-${r}`)} style={{ fontSize: 14 }}>
+                    {t(`status.rarity.${r}`)}
+                  </span>
+                </Checkbox>
+              ))}
+            </div>
+
+            <div className="wp-grp">
+              <h3>{t("filters.sectionSpecial")}</h3>
+              {SPECIALS.map((sp) => {
+                const on = state[sp.key]
+                return (
+                  <button
+                    key={sp.key}
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    className={cn("wp-sw", on && "wp-on")}
+                    onClick={() => setFilters({ [sp.key]: !on })}
+                  >
+                    {t(sp.labelKey)}
+                    <span className="wp-track" />
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="wp-grp">
+              <h3>{t("filters.sectionType")}</h3>
+              <div className="wp-types">
+                {ALL_TYPES.map((ty) => {
+                  const on = state.types.includes(ty)
+                  return (
+                    <button
+                      key={ty}
+                      type="button"
+                      aria-pressed={on}
+                      className={cn(typeTcClass(ty), on && "wp-on")}
+                      onClick={() => setFilters({ types: toggle(state.types, ty) })}
+                    >
+                      <i className="wp-tdot" />
+                      {typeName(ty)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="wp-rail-foot">
           <Button variant="ghost" onClick={clearFilters}>
             {t("mercado.clearAll")}
           </Button>
           <Button variant="accent" className="wp-grow" onClick={onClose}>
-            {t("rail.see", { count: total })}
+            {total === null ? t("rail.seeAll") : t("rail.see", { count: total })}
           </Button>
         </div>
       </aside>

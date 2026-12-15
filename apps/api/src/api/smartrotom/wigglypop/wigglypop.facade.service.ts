@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { env } from '@/config/env';
 import {
   ActorContext,
   actingUuidStrict,
@@ -78,6 +79,8 @@ export class WigglypopFacadeService {
       lotFormats: [...WIGGLYPOP_CONFIG.LOT_FORMATS],
       lotMax: WIGGLYPOP_CONFIG.LOT_MAX,
       custody: this.isAtomicCustody() ? 'auto' : 'mano',
+      // «Lo busco» only promises alerts while the server actually sends them.
+      alertsActive: env.WIGGLYPOP_SAVED_SEARCH_ALERTS === true,
     };
   }
 

@@ -9,7 +9,7 @@ import { useCartStore } from "../../_stores/cartStore"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
 import { afterPay, cestaTotals, payableLines, resolveCesta } from "../../_utils/cesta"
 import { wpErrorKey } from "../../_utils/errors"
-import { fmt } from "../../_utils/format"
+import { fmt, pct } from "../../_utils/format"
 import { useBalance, useConfig, useCreateOrder, useListings, useWpUuid } from "../../_hooks/queries"
 import { ListingWall } from "../ListingCard"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
@@ -60,7 +60,7 @@ export function CestaSheet({ onClose }: { onClose: () => void }) {
   const feeRate = config?.feeRate ?? 0
   const totals = cestaTotals(lines, feeRate)
   const short = balance !== undefined && totals.total > balance
-  const feePct = config ? Math.round(config.feeRate * 1000) / 10 : null
+  const feePct = config ? pct(config.feeRate) : null
   const unreadable = ids.length > 0 && live.isError
 
   async function pay() {

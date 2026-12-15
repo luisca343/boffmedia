@@ -6,7 +6,7 @@ import type { WpListing } from "../../_types/market.types"
 import { userMessageFrom } from "@/services/boffAPI"
 import { wpErrorKey } from "../../_utils/errors"
 import { usePcMons } from "../../_hooks/usePcMons"
-import { useCreateTrade } from "../../_hooks/queries"
+import { useCreateTrade, useListedMonKeys } from "../../_hooks/queries"
 import { Button, DividerLabel, EmptyState, Icon, Modal, ModalHead, Skeleton, Slot } from "../ui"
 import { MonRow, listingHero } from "./parts"
 
@@ -24,14 +24,16 @@ export function TradeModal({ listing: L, onClose }: { listing: WpListing; onClos
   const { mons, isLoading, error } = usePcMons()
   const create = useCreateTrade()
   const [picked, setPicked] = useState<string | null>(null)
+  // A Pokémon already up for sale cannot be offered (the server refuses it): left out of the grid.
+  const listedKeys = useListedMonKeys()
 
   const mon = listingHero(L)
   const wanted = useMemo(() => new Set((L.wants ?? []).map((w) => w.trim().toLowerCase())), [L.wants])
   const isWanted = (m: { name: string; species: string }) =>
     wanted.has(m.name.trim().toLowerCase()) || wanted.has(m.species.trim().toLowerCase())
   const ordered = useMemo(
-    () => [...mons].sort((a, b) => Number(isWanted(b)) - Number(isWanted(a))),
-    [mons, wanted],
+    () => mons.filter((m) => !listedKeys.has(m.pokemonKey)).sort((a, b) => Number(isWanted(b)) - Number(isWanted(a))),
+    [mons, wanted, listedKeys],
   )
   const hasWanted = ordered.some(isWanted)
   const chosen = mons.find((m) => m.pokemonKey === picked) ?? null

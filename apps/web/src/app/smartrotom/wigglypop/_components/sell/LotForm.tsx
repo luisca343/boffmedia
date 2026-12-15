@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpFormat } from "../../_types/market.types"
-import { FORMAT_HINT_KEY, FORMAT_ICON, FORMAT_LABEL_KEY, fmt } from "../../_utils/format"
+import { FORMAT_HINT_KEY, FORMAT_ICON, FORMAT_LABEL_KEY, fmt, pct } from "../../_utils/format"
 import { goodPrice, protection } from "../../_utils/pricing"
 import { wpErrorKey } from "../../_utils/errors"
 import { useConfig, useCreateListing, useWpUuid } from "../../_hooks/queries"
@@ -216,7 +216,7 @@ export function LotForm({
       </label>
 
       {amount > 0 && cfg && (
-        <Summary label={t("vender.sumGet")} collect={amount} pay={amount + fee} feePct={fmt(cfg.feeRate * 100)} />
+        <Summary label={t("vender.sumGet")} collect={amount} pay={amount + fee} feePct={pct(cfg.feeRate)} />
       )}
 
       {error && <FormError>{error}</FormError>}

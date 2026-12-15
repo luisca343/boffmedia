@@ -8,6 +8,7 @@ import { PRICE_CAP } from "../../_stores/filterStore"
 import { MARKET_PATH, useMarketUrl, type MarketFilters, type WpKindTab, type WpSort } from "../../_hooks/useMarketUrl"
 import { fmt } from "../../_utils/format"
 import { useListings, useWpUuid } from "../../_hooks/queries"
+import { useTypeName } from "../../_hooks/useTypeName"
 import { Feed } from "../Feed"
 import { FilterRail } from "../FilterRail"
 import { ListingDetail } from "../detail/ListingDetail"
@@ -58,6 +59,10 @@ export function MercadoView() {
     return multiFormat ? items.filter((L) => state.formats.includes(L.format)) : items
   }, [list.data?.items, multiFormat, state.formats])
   const total = multiFormat ? listings.length : (list.data?.total ?? 0)
+  // The bar's count says only what is known: nothing while loading or after a failed read, and
+  // nothing with several formats ticked (the API takes one, so the page is narrowed here and
+  // its length is not the market's).
+  const knownTotal = list.isLoading || list.isError || multiFormat ? null : total
 
   const closePane = () => (fopen ? setFopen(false) : closeListing())
 
@@ -68,7 +73,8 @@ export function MercadoView() {
     return () => window.removeEventListener("keydown", onKey)
   }, [fopen, state.anuncio])
 
-  const chips = useMemo(() => buildChips(state, t, setFilters), [state, t, setFilters])
+  const typeName = useTypeName()
+  const chips = useMemo(() => buildChips(state, t, setFilters, typeName), [state, t, setFilters, typeName])
 
   return (
     <div className={cn("wp-mk", state.anuncio !== null && "wp-has-pane", fopen && "wp-fopen")}>
@@ -76,11 +82,12 @@ export function MercadoView() {
         state={state}
         setFilters={setFilters}
         clearFilters={clearFilters}
-        total={total}
+        total={knownTotal}
         onClose={() => setFopen(false)}
       />
 
       <div className="wp-mk-body">
+        <h1 className="sr-only">{t("nav.market")}</h1>
         {state.tipo === "todo" && activeCount === 0 && state.page === 1 && (
           <EndingShelf
             onOpen={openListing}
@@ -108,7 +115,7 @@ export function MercadoView() {
             {activeCount > 0 && <span className="wp-nbadge">{activeCount}</span>}
           </button>
           <span className="wp-muted wp-nowrap" style={{ fontWeight: 600, flex: "1 0 auto" }} role="status">
-            {t("mercado.resultCount", { count: total })}
+            {knownTotal === null ? null : t("mercado.resultCount", { count: knownTotal })}
           </span>
           <select
             className="wp-sel"
@@ -195,6 +202,7 @@ function buildChips(
   state: MarketFilters,
   t: (key: string, values?: Record<string, string | number>) => string,
   setFilters: (patch: Partial<MarketFilters>) => void,
+  typeName: (type: string) => string,
 ): Array<{ key: string; label: string; remove: () => void }> {
   const chips: Array<{ key: string; label: string; remove: () => void }> = []
   if (state.q.trim()) chips.push({ key: "q", label: `«${state.q.trim()}»`, remove: () => setFilters({ q: "" }) })
@@ -205,7 +213,7 @@ function buildChips(
   for (const ty of state.types)
     chips.push({
       key: `t-${ty}`,
-      label: t("mercado.chipType", { type: ty.charAt(0).toUpperCase() + ty.slice(1) }),
+      label: t("mercado.chipType", { type: typeName(ty) }),
       remove: () => setFilters({ types: state.types.filter((x) => x !== ty) }),
     })
   if (state.shiny) chips.push({ key: "shiny", label: t("filters.shinyOnly"), remove: () => setFilters({ shiny: false }) })

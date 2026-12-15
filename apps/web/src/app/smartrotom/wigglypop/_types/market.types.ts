@@ -162,8 +162,8 @@ export interface WpListing {
   endsAt?: string // [web-only] server `Date | null` serialised to string
 
   // ── offer only ────────────────────────────────────────────────────────────
+  /** How many offers are open. Buyers see the count only, never an amount (offers are private). */
   offers?: number
-  bestOffer?: number | null
 
   // ── trade only ──────────────────────────────────────────────────────────────
   wants?: string[]
@@ -220,6 +220,8 @@ export interface WpConfig {
   lotMax: number
   /** Which custody path the server runs: `mano` (players hand over in-game) or `auto` (the server takes and gives). `mano` when the API does not send it. */
   custody: "mano" | "auto"
+  /** «Lo busco» alerts are actually sent (the server's WIGGLYPOP_SAVED_SEARCH_ALERTS). `false` when the API does not say. */
+  alertsActive: boolean
 }
 
 /** [web-only] One saved search of the signed-in player. `criteria` is converted by `_utils/criteria.ts`. */

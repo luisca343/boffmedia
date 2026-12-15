@@ -33,8 +33,9 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
 
   const left = L.endsAt ? countdown(L.endsAt, t("status.auctionEnded")) : null
   const low = amount < min
-  const short = balance !== undefined && amount > balance
+  // A won bid is charged with the protection fee, so the wallet is measured against the total.
   const total = amount + (config ? protection(amount, config.feeRate) : 0)
+  const short = balance !== undefined && total > balance
 
   return (
     <Modal label={t("modal.bid.title")} onClose={onClose}>
@@ -62,7 +63,7 @@ export function BidModal({ listing: L, onClose }: { listing: WpListing; onClose:
           <span>{t("modal.bid.wallet", { amount: balance === undefined ? "—" : `₽${fmt(balance)}` })}</span>
           {balance !== undefined && (
             <span className={short ? "wp-txt-bad" : "wp-muted"}>
-              {short ? t("modal.bid.missing", { amount: fmt(amount - balance) }) : t("modal.bid.remaining", { amount: fmt(balance - amount) })}
+              {short ? t("modal.bid.missing", { amount: fmt(total - balance) }) : t("modal.bid.remaining", { amount: fmt(balance - total) })}
             </span>
           )}
         </div>

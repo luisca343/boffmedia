@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
-import { useDeleteSavedSearch, useSavedSearches, useUpdateSavedSearch } from "../../_hooks/queries"
+import { useConfig, useDeleteSavedSearch, useSavedSearches, useUpdateSavedSearch } from "../../_hooks/queries"
+import { useTypeName } from "../../_hooks/useTypeName"
 import { criteriaHref, criteriaLabels } from "../../_utils/criteria"
 import { fmt } from "../../_utils/format"
 import { Icon, toast } from "../ui"
@@ -20,6 +21,9 @@ export function SavedSearches() {
   const { data, isLoading, isError, refetch } = useSavedSearches()
   const update = useUpdateSavedSearch()
   const remove = useDeleteSavedSearch()
+  const typeName = useTypeName()
+  // The server only sends alerts behind its switch: while it is off there is no switch to offer.
+  const alertsActive = useConfig().data?.alertsActive === true
 
   if (isLoading)
     return (
@@ -51,7 +55,7 @@ export function SavedSearches() {
           <Icon name="bookmark" size={30} />
         </span>
         <h3>{t("lobusco.emptyTitle")}</h3>
-        <p>{t("lobusco.emptyBody")}</p>
+        <p>{t(alertsActive ? "lobusco.emptyBody" : "lobusco.emptyBodyNoAlerts")}</p>
         <button type="button" className="wp-btn wp-primary" onClick={() => router.push(MARKET_PATH)}>
           {t("common.exploreMarket")}
         </button>
@@ -60,9 +64,9 @@ export function SavedSearches() {
 
   return (
     <div className="wp-col" style={{ gap: 10, maxWidth: 900 }}>
-      <p className="wp-muted">{t("lobusco.intro")}</p>
+      <p className="wp-muted">{t(alertsActive ? "lobusco.intro" : "lobusco.introNoAlerts")}</p>
       {data.map((s) => {
-        const labels = criteriaLabels(s.criteria, t, fmt)
+        const labels = criteriaLabels(s.criteria, t, fmt, typeName)
         return (
           <div key={s.id} className="wp-panel wp-pad wp-row wp-wrap" style={{ gap: "10px 16px" }}>
             <div className="wp-col wp-grow" style={{ gap: 6, minWidth: 200 }}>
@@ -79,26 +83,28 @@ export function SavedSearches() {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              className={cn("wp-sw", s.alerts && "wp-on")}
-              style={{ width: "auto" }}
-              role="switch"
-              aria-checked={s.alerts}
-              onClick={() =>
-                update.mutate(
-                  { id: s.id, alerts: !s.alerts },
-                  {
-                    onSuccess: () => toast(t(s.alerts ? "toast.alertsOff" : "toast.alertsOn"), "success"),
-                    onError: () => toast(t("toast.searchUpdateError"), "error"),
-                  },
-                )
-              }
-            >
-              <Icon name="bell" size={15} />
-              {t("lobusco.alerts")}
-              <span className="wp-track" />
-            </button>
+            {alertsActive && (
+              <button
+                type="button"
+                className={cn("wp-sw", s.alerts && "wp-on")}
+                style={{ width: "auto" }}
+                role="switch"
+                aria-checked={s.alerts}
+                onClick={() =>
+                  update.mutate(
+                    { id: s.id, alerts: !s.alerts },
+                    {
+                      onSuccess: () => toast(t(s.alerts ? "toast.alertsOff" : "toast.alertsOn"), "success"),
+                      onError: () => toast(t("toast.searchUpdateError"), "error"),
+                    },
+                  )
+                }
+              >
+                <Icon name="bell" size={15} />
+                {t("lobusco.alerts")}
+                <span className="wp-track" />
+              </button>
+            )}
             <button type="button" className="wp-btn wp-sm" onClick={() => router.push(criteriaHref(s.criteria))}>
               {t("lobusco.apply")}
             </button>

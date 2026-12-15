@@ -58,6 +58,7 @@ export function Slot({
       {mon.shiny && (
         <span className="absolute left-1 top-1 z-[3] text-wp-ok">
           <Icon name="sparkles" size={12} />
+          <span className="sr-only">{t("common.shinyBadge")}</span>
         </span>
       )}
       {selected && (

@@ -37,11 +37,25 @@ export function TratosView() {
   const { data: orders, isLoading, isError, refetch } = useOrders()
   // Automatic custody only when the server says so; until the config loads the deals read as `mano`.
   const custody = useConfig().data?.custody
-  // Offers and bids are read beside the orders; a failure there (or an API without them yet)
-  // leaves the orders on screen rather than blocking the whole screen.
-  const { data: offers } = useUserOffers()
-  const { data: bids } = useUserBids()
-  const { data: trades } = useUserTrades()
+  // Offers, bids and trades are read beside the orders; a failure there leaves the orders on
+  // screen rather than blocking the whole screen, and says which part is missing.
+  const offersQ = useUserOffers()
+  const bidsQ = useUserBids()
+  const tradesQ = useUserTrades()
+  const offers = offersQ.data
+  const bids = bidsQ.data
+  const trades = tradesQ.data
+  const failed = [
+    offersQ.isError && ("offers" as const),
+    bidsQ.isError && ("bids" as const),
+    tradesQ.isError && ("trades" as const),
+  ].filter((x): x is "offers" | "bids" | "trades" => x !== false)
+  const retryFailed = () => {
+    if (offersQ.isError) void offersQ.refetch()
+    if (bidsQ.isError) void bidsQ.refetch()
+    if (tradesQ.isError) void tradesQ.refetch()
+  }
+  const retrying = offersQ.isFetching || bidsQ.isFetching || tradesQ.isFetching
   const deals = useMemo<WpAnyDeal[]>(() => {
     const now = Date.now()
     return [
@@ -71,6 +85,12 @@ export function TratosView() {
   const open = inList ?? fetchedDeal ?? fetchedTradeDeal
   const loadingOpen =
     (orderId !== null && fetched.isLoading) || (tradeId !== null && fetchedTrade.isLoading)
+  // A link to an offer, a bid or a trade whose list failed: we do not know it is gone.
+  const openUnknown =
+    !open &&
+    ((parsed?.type === "offer" && offersQ.isError) ||
+      (parsed?.type === "bid" && bidsQ.isError) ||
+      (parsed?.type === "trade" && tradesQ.isError && fetchedTrade.isError))
 
   const pick = (ref: string) => router.push(`${TRATOS_PATH}?trato=${ref}`, { scroll: false })
   const back = () => router.push(TRATOS_PATH, { scroll: false })
@@ -126,7 +146,7 @@ export function TratosView() {
     )
   }
 
-  if (deals.length === 0 && !openRef) {
+  if (deals.length === 0 && !openRef && failed.length === 0) {
     return (
       <div className="wp-scr">
         <div className="wp-empty">
@@ -145,7 +165,16 @@ export function TratosView() {
 
   return (
     <div className={cn("wp-tr", openRef && "wp-has-open")}>
-      <DealList grouped={grouped} filter={filter} onFilter={setFilter} openRef={open?.ref ?? openRef} onPick={pick} />
+      <DealList
+        grouped={grouped}
+        filter={filter}
+        onFilter={setFilter}
+        openRef={open?.ref ?? openRef}
+        onPick={pick}
+        failed={failed}
+        retrying={retrying}
+        onRetry={retryFailed}
+      />
       <div className="wp-tr-detail">
         {open ? (
           <DealDetail key={open.ref} deal={open} onBack={back} />
@@ -153,6 +182,22 @@ export function TratosView() {
           <div className="wp-tr-in" role="status" aria-busy="true">
             <div className="wp-sk" style={{ height: 80 }} />
             <div className="wp-sk" style={{ height: 160 }} />
+          </div>
+        ) : openUnknown ? (
+          <div className="wp-empty wp-bad" role="alert">
+            <span className="wp-ring">
+              <Icon name="alert" size={30} />
+            </span>
+            <h3>{t("deals.openErrorTitle")}</h3>
+            <p>{t("deals.openErrorBody")}</p>
+            <div className="wp-row wp-wrap" style={{ justifyContent: "center" }}>
+              <Button variant="accent" loading={retrying} onClick={retryFailed}>
+                {t("mercado.retry")}
+              </Button>
+              <Button variant="neutral" onClick={back}>
+                {t("deals.title")}
+              </Button>
+            </div>
           </div>
         ) : openRef ? (
           <div className="wp-empty">
@@ -172,7 +217,8 @@ export function TratosView() {
             </span>
             <h3>{t("deals.pickTitle")}</h3>
             <p>{t("deals.pickBody")}</p>
-            <span className="wp-chip wp-acc">{t("deals.waitingOnYou", { count: grouped.mine })}</span>
+            {/* With a list missing the count would be short: the banner on the list says so instead. */}
+            {failed.length === 0 && <span className="wp-chip wp-acc">{t("deals.waitingOnYou", { count: grouped.mine })}</span>}
           </div>
         )}
       </div>

@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
 import { FORMAT_ICON, FORMAT_LABEL_KEY, fmt, timeAgo } from "../../_utils/format"
 import { useBids, useConfig, useListing, usePriceHistory, useWpUuid } from "../../_hooks/queries"
+import { useTypeName } from "../../_hooks/useTypeName"
+import { wpIsNotFound } from "../../_utils/errors"
 import { useOnline } from "../shell/Banners"
 import { BuyModal } from "../modals/BuyModal"
 import { BidModal } from "../modals/BidModal"
@@ -69,7 +71,8 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
   const [sheet, setSheet] = useState<Sheet>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
-  const { data: L, isLoading, isError } = useListing(id)
+  const { data: L, isLoading, isError, error, refetch, isFetching } = useListing(id)
+  const typeName = useTypeName()
   const { data: config } = useConfig()
   const mon = L?.mons[0]
   const isAuction = L?.format === "auction"
@@ -132,6 +135,34 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
           <div className="wp-sk" style={{ height: 250, borderRadius: 20 }} />
           <div className="wp-sk" style={{ height: 30, width: "60%" }} />
           <div className="wp-sk" style={{ height: 120 }} />
+        </div>
+      </aside>
+    )
+  }
+
+  // Only a listing the server says is not there reads as gone; any other failure is a load error.
+  if (isError && !wpIsNotFound(error)) {
+    return (
+      <aside className="wp-pane" aria-label={t("detail.paneAria")}>
+        {bar(t("detail.breadcrumbMarket"), "store")}
+        <div className="wp-pane-scroll">
+          <div className="wp-empty wp-bad" role="alert">
+            <span className="wp-ring">
+              <Icon name="alert" size={30} />
+            </span>
+            <h3 ref={heading} tabIndex={-1}>
+              {t("detail.loadErrorTitle")}
+            </h3>
+            <p>{t("detail.loadErrorBody")}</p>
+            <div className="wp-row wp-wrap" style={{ justifyContent: "center" }}>
+              <Button variant="accent" loading={isFetching} onClick={() => void refetch()}>
+                {t("mercado.retry")}
+              </Button>
+              <Button variant="neutral" onClick={onClose}>
+                {t("detail.backToMarket")}
+              </Button>
+            </div>
+          </div>
         </div>
       </aside>
     )
@@ -333,7 +364,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
                       {m.shiny ? ` · ${t("common.shinyBadge")}` : ""}
                     </b>
                     <span className="wp-muted" style={{ fontSize: 12.5 }}>
-                      {t("common.levelIvPercent", { level: m.level, pct: m.ivPct })} · {m.types.join(" / ")}
+                      {t("common.levelIvPercent", { level: m.level, pct: m.ivPct })} · {m.types.map(typeName).join(" / ")}
                     </span>
                   </div>
                   <span className="wp-price wp-num" style={{ fontSize: 13 }}>

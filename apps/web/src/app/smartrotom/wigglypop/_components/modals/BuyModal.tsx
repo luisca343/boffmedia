@@ -6,7 +6,7 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 import type { WpListing } from "../../_types/market.types"
 import { marketHref } from "../../_hooks/useMarketUrl"
-import { fmt } from "../../_utils/format"
+import { fmt, pct } from "../../_utils/format"
 import { protection } from "../../_utils/pricing"
 import { wpErrorCode, wpErrorKey } from "../../_utils/errors"
 import { useBalance, useConfig, useCreateOrder } from "../../_hooks/queries"
@@ -46,7 +46,7 @@ export function BuyModal({ listing: L, onClose }: { listing: WpListing; onClose:
   const fee = config ? protection(subtotal, config.feeRate) : 0
   const total = subtotal + fee
   const short = balance !== undefined && total > balance
-  const feePct = config ? Math.round(config.feeRate * 1000) / 10 : null
+  const feePct = config ? pct(config.feeRate) : null
 
   const errorCode = createOrder.isError ? wpErrorCode(createOrder.error) : undefined
   const gone = errorCode === "WP_LISTING_UNAVAILABLE" || errorCode === "WP_MON_GONE"

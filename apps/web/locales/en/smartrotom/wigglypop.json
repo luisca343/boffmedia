@@ -94,7 +94,9 @@
       "lotIncludes": "What's included",
       "lotValuationTitle": "Lot valuation",
       "lotValuationNote": "Sum of the valuation of its {count} Pokémon.",
-      "lotWholeNote": "It is bought whole: you pay once and the seller hands over every Pokémon in the lot."
+      "lotWholeNote": "It is bought whole: you pay once and the seller hands over every Pokémon in the lot.",
+      "loadErrorTitle": "We could not load the listing",
+      "loadErrorBody": "The server is not responding. Your money in escrow is safe."
     },
     "specs": {
       "ability": "Ability",
@@ -124,7 +126,6 @@
       "belowValuationPct": "{pct}% below valuation",
       "buyNowCta": "Buy now",
       "acceptsOffers": "Takes offers",
-      "offersBest": "{count, plural, one {# offer} other {# offers}} · best ₽{best}",
       "noOffers": "No offers yet",
       "offerCta": "Make an offer",
       "buyItem": "Buy",
@@ -137,7 +138,8 @@
       "openToAny": "Open to any proposal",
       "acceptsMoney": "Accepts ₽ on top",
       "escrowShort": "StarBank escrow payment",
-      "deliveryInGame": "Delivery in the game"
+      "deliveryInGame": "Delivery in the game",
+      "offersCount": "{count, plural, one {# offer} other {# offers}}"
     },
     "modal": {
       "common": {
@@ -303,7 +305,7 @@
     },
     "vendedor": {
       "notFoundTitle": "Seller not found",
-      "newSellerNoRatings": "New seller · no ratings yet",
+      "newSellerNoRatings": "New seller · no reviews yet",
       "reviewsSuffix": "reviews",
       "statRating": "Rating",
       "statSales": "Sales",
@@ -321,8 +323,8 @@
     "status": {
       "format": {
         "fixed": {
-          "label": "Buy it now",
-          "hint": "Fixed price, immediate sale"
+          "label": "Fixed price",
+          "hint": "Immediate sale at the set price"
         },
         "auction": {
           "label": "Auction",
@@ -577,7 +579,8 @@
       "format": "Format",
       "noLimit": "No limit",
       "upTo": "Up to ₽{amount}",
-      "see": "{count, plural, one {See # listing} other {See # listings}}"
+      "see": "{count, plural, one {See # listing} other {See # listings}}",
+      "seeAll": "See listings"
     },
     "deals": {
       "title": "Deals",
@@ -970,7 +973,29 @@
         "devolver": "Resolved: trade cancelled."
       },
       "lotChip": "Lot · {count}",
-      "lotNote": "Lot of {count} Pokémon: one delivery and one confirmation."
+      "lotNote": "Lot of {count} Pokémon: one delivery and one confirmation.",
+      "partial": {
+        "title": "We could not load {missing}.",
+        "body": "More deals may be waiting on you than you see here.",
+        "offers": "your offers",
+        "bids": "your bids",
+        "trades": "your trades"
+      },
+      "openErrorTitle": "We could not load this deal",
+      "openErrorBody": "Its list did not load, so we cannot tell where it stands. Your money in escrow is safe.",
+      "confirmReceipt": {
+        "title": "Did you get it?",
+        "body": "Confirming releases ₽{amount} from escrow and pays {who}.",
+        "final": "Only do it once it is in your PC. This cannot be undone.",
+        "notYet": "Not yet",
+        "cta": "Release ₽{amount}"
+      },
+      "confirmTrade": {
+        "title": "Did you get it?",
+        "body": "Confirm that {who} has handed {mon} over to you.",
+        "final": "Only do it once it is in your PC. This cannot be undone: the trade closes once you have both confirmed.",
+        "cta": "Confirm receipt"
+      }
     },
     "incident": {
       "title": "Open an incident",
@@ -1100,7 +1125,9 @@
           "title": "Give it a name of at least {min} characters",
           "price": "Set a price"
         }
-      }
+      },
+      "slotListedAria": "{name}, level {level}, already for sale",
+      "listedFlag": "For sale"
     },
     "puesto": {
       "title": "My stall",
@@ -1111,7 +1138,7 @@
       "kpi": {
         "enVenta": "For sale",
         "vendidoMes": "Sold this month",
-        "valoracion": "Valuation",
+        "valoracion": "Listed value",
         "porCobrar": "To collect"
       },
       "kpiHint": {
@@ -1281,7 +1308,10 @@
       "emptyTitle": "You are not looking for anything yet",
       "emptyBody": "Filter the market and press «Save search». We will let you know when someone lists a match.",
       "errorTitle": "We could not load your searches",
-      "count": "{count, plural, one {# saved search} other {# saved searches}}"
+      "count": "{count, plural, one {# saved search} other {# saved searches}}",
+      "introNoAlerts": "Your saved searches. Alerts for new listings are not active yet: press «See results» to run a search again.",
+      "emptyBodyNoAlerts": "Filter the market and press «Save search» to run it again from here in one tap.",
+      "alertsInactive": "Alerts are not active yet: the search is saved and you run it again from «Wanted»."
     }
   }
 }

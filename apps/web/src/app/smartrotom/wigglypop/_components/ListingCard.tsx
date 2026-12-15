@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpListing } from "../_types/market.types"
@@ -8,8 +8,10 @@ import { FORMAT_ICON, FORMAT_LABEL_KEY, countdown, fmt } from "../_utils/format"
 import { goodPrice } from "../_utils/pricing"
 import { typeTcClass } from "../_utils/typeColors"
 import { useConfig, useIsWatched, useToggleWatch, useWpUuid } from "../_hooks/queries"
+import { useTypeName } from "../_hooks/useTypeName"
 import { useLoginPrompt } from "./modals/LoginPromptModal"
 import { Icon, Sprite, SpriteStage } from "./ui"
+import { ItemArt } from "./ui/ItemArt"
 
 /**
  * The listing card: the atom of the market. One `.wp-card` markup, two layouts (the
@@ -18,7 +20,7 @@ import { Icon, Sprite, SpriteStage } from "./ui"
  *
  * What a buyer scans for is on the card without opening it: the sprite on its type wall,
  * shiny/legendary tags, the rarity word, IV bars, the price in ₽, «Buen precio» when the
- * ask is under the server's valuation band, the format when it is not «Cómpralo ya», the
+ * ask is under the server's valuation band, the format (on the wall) when it is not a fixed price, the
  * seller and, for auctions, the clock.
  */
 
@@ -29,15 +31,20 @@ export function listingPrice(L: WpListing): number {
   return L.price
 }
 
-/** The wall a listing's art stands on: the first type for a Pokémon, the neutral item tint otherwise. */
+/**
+ * The wall a listing's art stands on: the first type for a Pokémon, the neutral item tint
+ * otherwise. `children` sit on the wall over the art (the card's format tag).
+ */
 export function ListingWall({
   listing: L,
   hero = false,
   className,
+  children,
 }: {
   listing: WpListing
   hero?: boolean
   className?: string
+  children?: ReactNode
 }) {
   const mon = L.mons[0]
   // A Lote: the first Pokémon set the wall, the others stack on it (four on a card, six in the panel).
@@ -49,6 +56,7 @@ export function ListingWall({
             <Sprite key={i} mon={m} className="wp-spr" />
           ))}
         </span>
+        {children}
       </SpriteStage>
     )
   }
@@ -56,12 +64,14 @@ export function ListingWall({
     return (
       <SpriteStage mon={mon} className={className}>
         <Sprite mon={mon} hero={hero} className={cn("wp-spr", hero && "wp-hero")} />
+        {children}
       </SpriteStage>
     )
   }
   return (
     <div className={cn("wp-twall", typeTcClass("item"), className)}>
-      <Icon name="package" size={hero ? 72 : 44} className="relative z-[1] text-wp-ink-3" />
+      <ItemArt itemId={L.items[0]?.itemId} size={hero ? 104 : 64} />
+      {children}
     </div>
   )
 }
@@ -99,12 +109,13 @@ export function IvBars({ ivs, label }: { ivs: number[]; label: string }) {
 }
 
 export function TypeChips({ types }: { types: string[] }) {
+  const typeName = useTypeName()
   return (
     <>
       {types.map((ty) => (
-        <span key={ty} className={cn("wp-tchip capitalize", typeTcClass(ty))}>
+        <span key={ty} className={cn("wp-tchip", typeTcClass(ty))}>
           <i className="wp-tdot" />
-          {ty}
+          {typeName(ty)}
         </span>
       ))}
     </>
@@ -164,7 +175,14 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
 
   return (
     <article data-wp-card={L.id} className={cn("wp-card", open && "wp-open")}>
-      <ListingWall listing={L} />
+      <ListingWall listing={L}>
+        {L.format !== "fixed" && !isItem && (
+          <span className="wp-tag wp-fmtline">
+            <Icon name={FORMAT_ICON[L.format]} size={11} />
+            {t(FORMAT_LABEL_KEY[L.format])}
+          </span>
+        )}
+      </ListingWall>
       <WatchButton id={L.id} name={title} className="wp-ibtn wp-fav" />
       <div className="wp-tags">
         {isLot && <span className="wp-tag">{t("card.lotTag")}</span>}
@@ -177,12 +195,6 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
         {!isLot && mon?.legendary && <span className="wp-tag wp-legend">{t("common.legendaryBadge")}</span>}
         {unavailable && <span className="wp-tag wp-gone">{t(`status.listing.${L.status}`)}</span>}
       </div>
-      {L.format !== "fixed" && !isItem && (
-        <span className="wp-tag wp-fmtline">
-          <Icon name={FORMAT_ICON[L.format]} size={11} />
-          {t(FORMAT_LABEL_KEY[L.format])}
-        </span>
-      )}
 
       <div className="wp-cb">
         <div className="wp-row" style={{ gap: 6 }}>
@@ -203,7 +215,7 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
             <div className="wp-row wp-wrap" style={{ gap: "4px 10px" }}>
               <TypeChips types={mon.types} />
             </div>
-            <div className="wp-row" style={{ gap: 8 }}>
+            <div className="wp-row wp-wrap" style={{ gap: "4px 8px" }}>
               <IvBars ivs={mon.ivs} label={t("card.ivPercent", { pct: mon.ivPct })} />
               <span className="wp-nowrap" style={{ fontWeight: 700, fontSize: 12.5 }}>
                 {t("card.ivPercent", { pct: mon.ivPct })}
@@ -247,7 +259,6 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
         </div>
 
         <div className="wp-foot">
-          <span className="wp-dot" />
           <span className="wp-trunc wp-grow">{L.seller.username}</span>
           {L.format === "auction" && L.endsAt && <WpTimer endsAt={L.endsAt} />}
         </div>

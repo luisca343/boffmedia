@@ -31,11 +31,13 @@ export function WigglypopShell({ children }: { children: ReactNode }) {
   }, [allPokemon.length, fetchAllPokemon])
 
   const { data: balance } = useBalance()
-  const { data: orders } = useOrders()
-  const { data: offers } = useUserOffers()
-  const { data: bids } = useUserBids()
+  const { data: orders, isError: ordersFailed } = useOrders()
+  const { data: offers, isError: offersFailed } = useUserOffers()
+  const { data: bids, isError: bidsFailed } = useUserBids()
   const custody = useConfig().data?.custody
-  const { data: trades } = useUserTrades()
+  const { data: trades, isError: tradesFailed } = useUserTrades()
+  // One of the four reads failed: the count below may be short, so the badge says «N+».
+  const dealsPartial = ordersFailed || offersFailed || bidsFailed || tradesFailed
 
   // «Tratos» badge: deals whose turn is the viewer's (orders, offers, trades and auctions they were outbid in).
   const dealsMine = useMemo(() => {
@@ -51,11 +53,11 @@ export function WigglypopShell({ children }: { children: ReactNode }) {
   return (
     <>
       <Suspense fallback={null}>
-        <TopNav balance={balance ?? null} signedIn={signedIn} dealsMine={dealsMine} />
+        <TopNav balance={balance ?? null} signedIn={signedIn} dealsMine={dealsMine} dealsPartial={dealsPartial} />
       </Suspense>
       <Banners signedIn={signedIn} />
       <div className="flex min-h-0 flex-1">{children}</div>
-      <BottomTabs signedIn={signedIn} dealsMine={dealsMine} />
+      <BottomTabs signedIn={signedIn} dealsMine={dealsMine} dealsPartial={dealsPartial} />
       <LoginPromptHost />
     </>
   )

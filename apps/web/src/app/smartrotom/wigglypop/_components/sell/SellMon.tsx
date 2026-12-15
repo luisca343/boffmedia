@@ -4,10 +4,10 @@ import { useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpFormat } from "../../_types/market.types"
-import { FORMAT_HINT_KEY, FORMAT_ICON, FORMAT_LABEL_KEY, fmt } from "../../_utils/format"
+import { FORMAT_HINT_KEY, FORMAT_ICON, FORMAT_LABEL_KEY, fmt, pct } from "../../_utils/format"
 import { goodPrice, protection } from "../../_utils/pricing"
 import { wpErrorCode, wpErrorKey } from "../../_utils/errors"
-import { useConfig, useCreateListing, useWpUuid } from "../../_hooks/queries"
+import { useConfig, useCreateListing, useListedMonKeys, useWpUuid } from "../../_hooks/queries"
 import { usePcMons, type PcSlotMon } from "../../_hooks/usePcMons"
 import { Button, Icon, Sprite, SpriteStage, TypeBadge } from "../ui"
 import { LotForm } from "./LotForm"
@@ -46,6 +46,8 @@ export function SellMon({
   const t = useTranslations("wigglypop")
   const uuid = useWpUuid()
   const { boxes, isLoading, error, refetch } = usePcMons()
+  // Already up for sale: flagged «En venta» and not pickable (the server would refuse it).
+  const listedKeys = useListedMonKeys()
   const { data: cfg } = useConfig()
   const create = useCreateListing()
   const attempt = useAttemptKey()
@@ -69,6 +71,7 @@ export function SellMon({
   const lotMax = cfg?.lotMax ?? 1
   // Exactly one pick is a single listing; two or more are a Lote (LotForm).
   const picked = picks.length === 1 ? picks[0] : null
+  const livePicks = picks.filter((p) => !listedKeys.has(p.pokemonKey)).length
   const isPicked = (m: PcSlotMon) => picks.some((p) => p.box === m.box && p.index === m.index)
 
   const box = boxes[Math.min(boxIdx, Math.max(0, boxes.length - 1))]
@@ -262,9 +265,10 @@ export function SellMon({
             ))}
           </div>
           <span className="wp-muted wp-grow" style={{ fontWeight: 600 }}>
-            {picks.length > 1
-              ? t("vender.pickedMany", { count: picks.length })
-              : picks.length === 1
+            {/* A pick that is now on sale (just published) no longer counts as chosen. */}
+            {livePicks > 1
+              ? t("vender.pickedMany", { count: livePicks })
+              : livePicks === 1
                 ? t(lotMax > 1 ? "vender.pickedOneMore" : "vender.pickedOne")
                 : t(lotMax > 1 ? "vender.pickedNoneLots" : "vender.pickedNone")}
           </span>
@@ -273,7 +277,21 @@ export function SellMon({
         {swapped && picked && lotMax <= 1 && <span className="wp-faint" style={{ fontSize: 12.5 }}>{t("vender.oneOnly")}</span>}
         <div className="wp-slots">
           {grid.map((m, i) =>
-            m ? (
+            m && listedKeys.has(m.pokemonKey) ? (
+              <button
+                key={i}
+                type="button"
+                className="wp-slot wp-has wp-listed"
+                aria-disabled="true"
+                aria-label={t("vender.slotListedAria", { name: m.name, level: m.level })}
+              >
+                <Sprite mon={m} className="wp-spr" />
+                <span className="wp-flag" aria-hidden="true">
+                  {t("vender.listedFlag")}
+                </span>
+                <span className="wp-lv">{t("common.levelDot", { level: m.level })}</span>
+              </button>
+            ) : m ? (
               <button
                 key={i}
                 type="button"
@@ -283,6 +301,7 @@ export function SellMon({
                 onClick={() => pick(m)}
               >
                 <Sprite mon={m} className="wp-spr" />
+                {m.shiny && <span className="sr-only">{t("common.shinyBadge")}</span>}
                 <span className="wp-lv">{t("common.levelDot", { level: m.level })}</span>
                 {isPicked(m) && (
                   <span className="wp-mark">
@@ -508,7 +527,7 @@ export function SellMon({
             label={isAuction ? t("vender.sumGetAuction") : t("vender.sumGet")}
             collect={amount}
             pay={amount + fee}
-            feePct={fmt(cfg.feeRate * 100)}
+            feePct={pct(cfg.feeRate)}
           />
         )}
 

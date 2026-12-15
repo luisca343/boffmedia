@@ -125,6 +125,8 @@ export function PuestoTable({
                     {note}
                   </span>
                 )}
+                {/* The state column is hidden at phone width: the chip comes under the title instead. */}
+                <span className={`wp-c-narrow ${CHIP[L.status]}`}>{t(`status.listing.${L.status}`)}</span>
               </div>
             </div>
             <span className="wp-c-mid" role="cell">{t(FORMAT_LABEL_KEY[L.format])}</span>

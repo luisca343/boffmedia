@@ -1,11 +1,12 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpAnyDeal, WpDeal, WpDealFilter, WpDealGroup, WpTradeDeal } from "../../_types/market.types"
 import { DEAL_GROUPS, hoursLeft, isOrderDeal, isTradeDeal, lotOfOrder, type WpDealGroups } from "../../_utils/deals"
 import { fmt, timeAgo } from "../../_utils/format"
 import { ListingWall } from "../ListingCard"
+import { Button, Icon } from "../ui"
 import type { WpListing } from "../../_types/market.types"
 
 const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas", "ofertas", "cambios", "pujas"]
@@ -162,20 +163,29 @@ export function DealList({
   onFilter,
   openRef,
   onPick,
+  failed = [],
+  retrying = false,
+  onRetry,
 }: {
   grouped: WpDealGroups
   filter: WpDealFilter
   onFilter: (f: WpDealFilter) => void
   openRef: string | null
   onPick: (ref: string) => void
+  /** The deal lists that failed to load: the list is partial and says so above the groups. */
+  failed?: ReadonlyArray<"offers" | "bids" | "trades">
+  retrying?: boolean
+  onRetry?: () => void
 }) {
   const t = useTranslations("wigglypop")
+  const locale = useLocale()
+  const missing = new Intl.ListFormat(locale, { type: "conjunction" }).format(failed.map((f) => t(`deals.partial.${f}`)))
   const visible = grouped.groups.some((g) => g.deals.length > 0)
   return (
     <div className="wp-tr-list">
       <div className="wp-tr-head">
         <h1>{t("deals.title")}</h1>
-        <div className="wp-hscroll" role="group" aria-label={t("deals.filterAria")}>
+        <div className="wp-row wp-wrap" style={{ gap: 6 }} role="group" aria-label={t("deals.filterAria")}>
           {FILTERS.map((f) => (
             <button
               key={f}
@@ -190,6 +200,21 @@ export function DealList({
         </div>
       </div>
       <div className="wp-tr-scroll">
+        {failed.length > 0 && (
+          <div className="wp-note wp-bad" role="alert" style={{ margin: "0 0 10px" }}>
+            <Icon name="alert" size={18} className="wp-i" />
+            <div className="wp-col" style={{ gap: 8 }}>
+              <span>
+                <b>{t("deals.partial.title", { missing })}</b> {t("deals.partial.body")}
+              </span>
+              {onRetry && (
+                <Button variant="neutral" size="sm" loading={retrying} onClick={onRetry} className="self-start">
+                  {t("mercado.retry")}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
         {DEAL_GROUPS.map((id: WpDealGroup) => {
           const g = grouped.groups.find((x) => x.id === id)
           if (!g || g.deals.length === 0) return null

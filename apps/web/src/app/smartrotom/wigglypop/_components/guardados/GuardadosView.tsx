@@ -89,7 +89,7 @@ export function GuardadosView() {
         )}
         {uuid && tab === "anuncios" && !isLoading && !isError && items.length > 0 && (
           <>
-            <span className="wp-muted wp-grow" style={{ fontWeight: 600 }} role="status">
+            <span className="wp-muted wp-nowrap" style={{ fontWeight: 600, flex: "1 0 auto" }} role="status">
               {t("guardados.count", { count: items.length })}
             </span>
             <select

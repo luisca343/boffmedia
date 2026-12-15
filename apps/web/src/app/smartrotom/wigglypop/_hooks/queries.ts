@@ -23,6 +23,7 @@ import type {
   WpPuesto,
   WpPuestoRow,
   WpPuestoTab,
+  WpRarity,
   WpReview,
   WpSavedSearch,
   WpSeller,
@@ -129,6 +130,13 @@ function toSeller(raw: any): WpSeller {
   }
 }
 
+const RARITY_RANK: Record<WpRarity, number> = { comun: 0, raro: 1, epico: 2, legendario: 3 }
+
+/** The highest tier among the members (a Lote reads as its best Pokémon); común when there are none. */
+function bestRarity(mons: WpMon[]): WpRarity {
+  return mons.reduce<WpRarity>((best, m) => (RARITY_RANK[m.rarity] > RARITY_RANK[best] ? m.rarity : best), "comun")
+}
+
 function toListing(raw: any, byDex: Record<number, Pokemon>): WpListing {
   const mons: WpMon[] = (raw.mons ?? []).map((m: any) => toMon(m, byDex))
   return {
@@ -143,7 +151,7 @@ function toListing(raw: any, byDex: Record<number, Pokemon>): WpListing {
     value: raw.value,
     // A bundle's rarity is the rarity of its best Pokémon; an item listing has none,
     // so it falls back to común rather than crashing the rarity maps.
-    rarity: mons[0]?.rarity ?? "comun",
+    rarity: bestRarity(mons),
     seller: toSeller(raw.seller),
     escrow: !!raw.escrow,
     views: raw.views ?? 0,
@@ -275,6 +283,7 @@ export function useConfig() {
       lotFormats: Array.isArray(raw.lotFormats) ? raw.lotFormats : [],
       lotMax: Number(raw.lotMax) > 0 ? Number(raw.lotMax) : 1,
       custody: raw.custody === "auto" ? "auto" : "mano",
+      alertsActive: raw.alertsActive === true,
     }),
     staleTime: Infinity,
   })
@@ -636,6 +645,32 @@ export function usePuesto(tab: WpPuestoTab, page: number) {
     placeholderData: keepPreviousData,
     enabled: Boolean(uuid),
   })
+}
+
+/**
+ * The Pokémon the seller already has up for sale (`pokemonKey`s of every listing still holding
+ * its Pokémon: activo, reservado, pausado), read from their own stall so Vender can flag those
+ * PC slots «En venta» instead of letting a second publish fail at the server. One page of 100,
+ * the API's cap; the server's WP_ALREADY_LISTED still guards anything beyond it.
+ */
+export function useListedMonKeys(): Set<string> {
+  const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
+  const { data } = useQuery({
+    queryKey: ["wigglypop", "puesto", uuid ?? "", "listed-keys"] as const,
+    queryFn: () => WigglypopService.getPuesto<any>({ tab: "todos", page: 1, limit: 100 }),
+    select: (raw) => toPuesto(raw, byDex, 1, 100).rows,
+    enabled: Boolean(uuid),
+  })
+  return useMemo(() => {
+    const keys = new Set<string>()
+    for (const row of data ?? []) {
+      const st = row.listing.status
+      if (st !== "activo" && st !== "reservado" && st !== "pausado") continue
+      for (const m of row.listing.mons) if (m.pokemonKey) keys.add(m.pokemonKey)
+    }
+    return keys
+  }, [data])
 }
 
 /**

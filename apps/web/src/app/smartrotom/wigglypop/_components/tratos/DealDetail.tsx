@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type {
   WpAnyDeal,
@@ -51,6 +51,7 @@ type Dialog =
   | { type: "incident"; reason: WpIncidentReason }
   | { type: "resolve"; resolution: WpIncidentResolution }
   | { type: "cancel" }
+  | { type: "confirm" }
   | { type: "review"; seller: WpSeller }
   | { type: "ask" }
 
@@ -101,6 +102,7 @@ const ACTION_ICON: Partial<Record<WpDealAction, IconName>> = {
  */
 function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void }) {
   const t = useTranslations("wigglypop")
+  const locale = useLocale()
   const [dialog, setDialog] = useState<Dialog>(null)
   const confirm = useConfirmOrder()
   const deliver = useMarkTransferred()
@@ -115,7 +117,8 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
   const listingId = line?.listingId
 
   const run = (a: WpDealAction) => {
-    if (a === "confirmReceipt") confirm.mutate(o.id)
+    // Confirming pays the seller out of escrow and cannot be undone: it always asks first.
+    if (a === "confirmReceipt") setDialog({ type: "confirm" })
     else if (a === "markDelivered") deliver.mutate(o.id)
     else if (a === "cancelOrder") setDialog({ type: "cancel" })
     else if (a === "openIncident") setDialog({ type: "incident", reason: buyer ? "no_recibido" : "otro" })
@@ -332,6 +335,40 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
       )}
       {dialog?.type === "resolve" && (
         <ResolveModal order={o} resolution={dialog.resolution} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === "confirm" && (
+        <Modal label={t("deals.confirmReceipt.title")} onClose={() => setDialog(null)}>
+          <ModalHead title={t("deals.confirmReceipt.title")} onClose={() => setDialog(null)} />
+          <div className="wp-dlg-body">
+            <p>
+              {t("deals.confirmReceipt.body", {
+                amount: fmt(o.subtotal),
+                who: new Intl.ListFormat(locale, { type: "conjunction" }).format([
+                  ...new Set(o.lines.map((l) => l.seller.username).filter(Boolean)),
+                ]),
+              })}
+            </p>
+            <p className="wp-muted">{t("deals.confirmReceipt.final")}</p>
+            {confirm.isError && (
+              <div className="wp-note wp-bad" role="alert">
+                <Icon name="alert" size={18} className="wp-i" />
+                <span>{t(wpErrorKey(confirm.error))}</span>
+              </div>
+            )}
+          </div>
+          <div className="wp-dlg-foot">
+            <Button variant="neutral" onClick={() => setDialog(null)}>
+              {t("deals.confirmReceipt.notYet")}
+            </Button>
+            <Button
+              variant="accent"
+              loading={confirm.isPending}
+              onClick={() => confirm.mutate(o.id, { onSuccess: () => setDialog(null) })}
+            >
+              {t("deals.confirmReceipt.cta", { amount: fmt(o.subtotal) })}
+            </Button>
+          </div>
+        </Modal>
       )}
       {dialog?.type === "cancel" && (
         <Modal label={t("deals.cancelTitle")} onClose={() => setDialog(null)}>
@@ -640,7 +677,7 @@ function BidDealDetail({ deal: d, onBack }: { deal: WpBidDeal; onBack: () => voi
 
 // ── trades ───────────────────────────────────────────────────────────────────
 
-type TradeDialog = null | "ask" | "cancel" | { type: "incident" } | { type: "resolve"; resolution: WpTradeResolution }
+type TradeDialog = null | "ask" | "cancel" | "confirm" | { type: "incident" } | { type: "resolve"; resolution: WpTradeResolution }
 
 /** The box that says what to do next, from the viewer's seat (scene trato-cambio). */
 function tradeTodo(t: T, d: WpTradeDeal) {
@@ -738,7 +775,8 @@ function TradeDealDetail({ deal: d, onBack }: { deal: WpTradeDeal; onBack: () =>
     if (a === "accept") action.mutate({ id: tr.id, verb: "accept" })
     else if (a === "reject") action.mutate({ id: tr.id, verb: "reject" })
     else if (a === "markDelivered") action.mutate({ id: tr.id, verb: "delivered" })
-    else if (a === "confirmReceipt") action.mutate({ id: tr.id, verb: "confirm" })
+    // Confirming closes the swap for good: it always asks first.
+    else if (a === "confirmReceipt") setDialog("confirm")
     else if (a === "withdraw" || a === "cancelTrade") setDialog("cancel")
     else if (a === "openIncident") setDialog({ type: "incident" })
     else setDialog({ type: "resolve", resolution: a === "resolveComplete" ? "liberar" : "devolver" })
@@ -903,6 +941,33 @@ function TradeDealDetail({ deal: d, onBack }: { deal: WpTradeDeal; onBack: () =>
       )}
       {typeof dialog === "object" && dialog?.type === "resolve" && (
         <ResolveModal trade={tr} tradeResolution={dialog.resolution} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "confirm" && (
+        <Modal label={t("deals.confirmTrade.title")} onClose={() => setDialog(null)}>
+          <ModalHead title={t("deals.confirmTrade.title")} onClose={() => setDialog(null)} />
+          <div className="wp-dlg-body">
+            <p>{t("deals.confirmTrade.body", { who, mon: owner ? tr.offered.name : (listed?.name ?? tr.listingTitle) })}</p>
+            <p className="wp-muted">{t("deals.confirmTrade.final")}</p>
+            {action.isError && (
+              <div className="wp-note wp-bad" role="alert">
+                <Icon name="alert" size={18} className="wp-i" />
+                <span>{t(wpErrorKey(action.error))}</span>
+              </div>
+            )}
+          </div>
+          <div className="wp-dlg-foot">
+            <Button variant="neutral" onClick={() => setDialog(null)}>
+              {t("deals.confirmReceipt.notYet")}
+            </Button>
+            <Button
+              variant="accent"
+              loading={action.isPending}
+              onClick={() => action.mutate({ id: tr.id, verb: "confirm" }, { onSuccess: () => setDialog(null) })}
+            >
+              {t("deals.confirmTrade.cta")}
+            </Button>
+          </div>
+        </Modal>
       )}
       {dialog === "cancel" && (
         <Modal label={t("deals.cancelTradeTitle")} onClose={() => setDialog(null)}>

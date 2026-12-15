@@ -241,7 +241,7 @@ export function PuestoView() {
             <Button variant="neutral" onClick={() => setCancelling(null)}>
               {t("puesto.cancelKeep")}
             </Button>
-            <Button variant="accent" loading={del.isPending} onClick={confirmCancel}>
+            <Button variant="bad" loading={del.isPending} onClick={confirmCancel}>
               {t("puesto.cancelConfirm")}
             </Button>
           </div>

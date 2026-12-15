@@ -50,6 +50,11 @@ export function breadcrumbRewrite(parts: string[], index: number): string {
   const notas = parts.indexOf('notas')
   if (notas !== -1 && notas <= 1 && parts[notas + 1] === 'p' && index > notas) return ""
 
+  // A Wigglypop seller's stall (/wigglypop/vendedor/<uuid>): the uuid is an id, not a place a
+  // player would read, so the trail ends at «vendedor».
+  const wigglypop = parts.indexOf('wigglypop')
+  if (wigglypop !== -1 && wigglypop <= 1 && parts[wigglypop + 1] === 'vendedor' && index > wigglypop + 1) return ""
+
   const start = spannedIdStart(parts)
   if (start !== -1 && index >= start) {
     // The whole id on the first crumb; the segments it swallowed render nothing.

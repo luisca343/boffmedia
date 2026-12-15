@@ -69,8 +69,24 @@ export function escrowStep(status: WpOrderStatus): number {
   return 0
 }
 
-// Every figure in the app goes through `fmt` (locale-aware grouping, no symbol).
-export { formatNumber as fmt, timeAgo } from "@boffmedia/ui/format"
+export { timeAgo } from "@boffmedia/ui/format"
+
+/**
+ * Every figure in the app goes through `fmt`: a rounded integer, no symbol, grouped ALWAYS.
+ * The shared `formatNumber` follows the locale's minimum grouping, so Spanish writes «9400»
+ * beside «12.600» in the same grid; a price list has to read as one column, so Wigglypop
+ * groups every thousand («₽9.400»). `es` stays the default for callers without a locale.
+ */
+export function fmt(n: number, locale: string = "es"): string {
+  if (!Number.isFinite(n)) return "—"
+  // `+0` collapses -0: Math.round(-0.4) is -0, which Intl renders as "-0".
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: true }).format(Math.round(n) + 0)
+}
+
+/** A rate as a percentage with at most one decimal: 0.025 → «2,5». Never rounds 2,5 up to 3. */
+export function pct(rate: number, locale: string = "es"): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(rate * 100)
+}
 
 /** An auction's remaining time. Under an hour it counts seconds and turns urgent.
  *  `overLabel` is the caller's translated string for the "ended" state. */

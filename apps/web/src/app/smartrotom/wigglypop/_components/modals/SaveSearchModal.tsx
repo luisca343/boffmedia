@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { MarketFilters } from "../../_hooks/useMarketUrl"
 import { useConfig, useCreateSavedSearch, useSavedSearches } from "../../_hooks/queries"
+import { useTypeName } from "../../_hooks/useTypeName"
 import { SAVED_NAME_MAX, criteriaLabels, defaultSearchName, filtersToCriteria } from "../../_utils/criteria"
 import { wpErrorKey } from "../../_utils/errors"
 import { fmt } from "../../_utils/format"
@@ -23,11 +24,14 @@ export function SaveSearchModal({ filters, onClose }: { filters: MarketFilters; 
   const create = useCreateSavedSearch()
 
   const criteria = useMemo(() => filtersToCriteria(filters), [filters])
-  const labels = useMemo(() => criteriaLabels(criteria, t, fmt), [criteria, t])
+  const typeName = useTypeName()
+  const labels = useMemo(() => criteriaLabels(criteria, t, fmt, typeName), [criteria, t, typeName])
   const [name, setName] = useState(() => defaultSearchName(labels, t("lobusco.defaultName")))
   const [alerts, setAlerts] = useState(true)
 
   const max = config.data?.savedSearchMax ?? 10
+  // While the server sends no alerts the dialog offers no switch and promises nothing.
+  const alertsActive = config.data?.alertsActive === true
   const count = saved.data?.length ?? 0
   const full = saved.isSuccess && count >= max
   const cant = !name.trim() || full
@@ -38,7 +42,7 @@ export function SaveSearchModal({ filters, onClose }: { filters: MarketFilters; 
       { name: name.trim().slice(0, SAVED_NAME_MAX), criteria, alerts },
       {
         onSuccess: () => {
-          toast(t(alerts ? "toast.searchSavedAlerts" : "toast.searchSaved"), "success")
+          toast(t(alerts && alertsActive ? "toast.searchSavedAlerts" : "toast.searchSaved"), "success")
           onClose()
         },
       },
@@ -74,17 +78,23 @@ export function SaveSearchModal({ filters, onClose }: { filters: MarketFilters; 
             )}
           </div>
         </div>
-        <button
-          type="button"
-          className={cn("wp-sw", alerts && "wp-on")}
-          role="switch"
-          aria-checked={alerts}
-          onClick={() => setAlerts((v) => !v)}
-        >
-          <Icon name="bell" size={15} />
-          {t("saveSearch.alertsLabel")}
-          <span className="wp-track" />
-        </button>
+        {alertsActive ? (
+          <button
+            type="button"
+            className={cn("wp-sw", alerts && "wp-on")}
+            role="switch"
+            aria-checked={alerts}
+            onClick={() => setAlerts((v) => !v)}
+          >
+            <Icon name="bell" size={15} />
+            {t("saveSearch.alertsLabel")}
+            <span className="wp-track" />
+          </button>
+        ) : (
+          <span className="wp-muted" style={{ fontSize: 13 }}>
+            {t("lobusco.alertsInactive")}
+          </span>
+        )}
         <span className="wp-faint" style={{ fontSize: 12 }}>
           {full ? t("saveSearch.full", { max }) : saved.isSuccess ? t("saveSearch.used", { count, max }) : null}
         </span>

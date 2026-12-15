@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type MouseEvent } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -13,6 +13,14 @@ import { useLoginPrompt } from "./modals/LoginPromptModal"
 import { CestaSheet } from "./cesta/CestaSheet"
 
 const BASE = "/smartrotom/wigglypop"
+
+/** The section the path is in, or `null` outside Mercado, Tratos and Mi puesto (Vender, Guardados, a seller's stall). */
+export function activeSection(pathname: string): "mercado" | "tratos" | "puesto" | null {
+  if (pathname === BASE) return "mercado"
+  if (pathname.startsWith(`${BASE}/tratos`)) return "tratos"
+  if (pathname.startsWith(`${BASE}/puesto`)) return "puesto"
+  return null
+}
 
 interface NavItem {
   key: "mercado" | "tratos" | "puesto"
@@ -42,11 +50,14 @@ export function TopNav({
   balance,
   signedIn,
   dealsMine,
+  dealsPartial = false,
 }: {
   balance: number | null
   signedIn: boolean
   /** Deals waiting on the viewer: the badge on «Tratos». */
   dealsMine: number
+  /** A deal list failed to load, so `dealsMine` may be short: the badge reads «N+». */
+  dealsPartial?: boolean
 }) {
   const t = useTranslations("wigglypop")
   const pathname = usePathname()
@@ -72,18 +83,23 @@ export function TopNav({
     // `state.q` / `setSearch` change with every URL write; only the text drives the timer.
   }, [text])
 
-  const go = (item: NavItem) => (item.gated && !signedIn ? ask() : router.push(item.href))
-  const activeKey = pathname.startsWith(`${BASE}/tratos`)
-    ? "tratos"
-    : pathname.startsWith(`${BASE}/puesto`)
-      ? "puesto"
-      : "mercado"
+  // Real links (middle-click, new tab); signed out, a gated section opens the login prompt instead.
+  const gate = (item: NavItem) => (e: MouseEvent) => {
+    if (item.gated && !signedIn) {
+      e.preventDefault()
+      ask()
+    }
+  }
+  // Only the three sections are marked: Vender, Guardados and a seller's stall are none of them.
+  const activeKey = activeSection(pathname)
 
   return (
     <>
     <header className="wp-top">
       <Link href={BASE} className="wp-brand" aria-label="Wigglypop">
-        <WigglypopMark size={34} />
+        <span className="wp-brandmark">
+          <WigglypopMark size={24} />
+        </span>
         <span>Wigglypop</span>
       </Link>
 
@@ -91,17 +107,19 @@ export function TopNav({
         {NAV.map((item) => {
           const on = item.key === activeKey
           return (
-            <button
+            <Link
               key={item.key}
-              type="button"
+              href={item.href}
               className={on ? "wp-on" : undefined}
               aria-current={on ? "page" : undefined}
-              onClick={() => go(item)}
+              onClick={gate(item)}
             >
               <Icon name={item.icon} size={18} />
               {t(item.labelKey)}
-              {item.key === "tratos" && dealsMine > 0 && <span className="wp-nbadge">{dealsMine}</span>}
-            </button>
+              {item.key === "tratos" && dealsMine > 0 && (
+                <span className="wp-nbadge">{dealsPartial ? `${dealsMine}+` : dealsMine}</span>
+              )}
+            </Link>
           )
         })}
       </nav>

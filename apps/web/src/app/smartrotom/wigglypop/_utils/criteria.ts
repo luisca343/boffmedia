@@ -81,8 +81,16 @@ type Tr = (key: string, values?: Record<string, string | number>) => string
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Human labels for the criteria, one per condition; `[]` for «the whole market». */
-export function criteriaLabels(c: WpSavedCriteria | null | undefined, t: Tr, fmtMoney: (n: number) => string): string[] {
+/**
+ * Human labels for the criteria, one per condition; `[]` for «the whole market». `typeName`
+ * turns a type key into its name (`useTypeName`); without it the key is capitalised.
+ */
+export function criteriaLabels(
+  c: WpSavedCriteria | null | undefined,
+  t: Tr,
+  fmtMoney: (n: number) => string,
+  typeName: (type: string) => string = cap,
+): string[] {
   const f = criteriaToFilters(c)
   const out: string[] = []
   if (f.q.trim()) out.push(`«${f.q.trim()}»`)
@@ -91,7 +99,7 @@ export function criteriaLabels(c: WpSavedCriteria | null | undefined, t: Tr, fmt
   else if (f.tipo === "lote") out.push(t("lobusco.kindBundle"))
   for (const x of f.formats) out.push(t(`status.format.${x}.label`))
   for (const x of f.rarities) out.push(t(`status.rarity.${x}`))
-  for (const x of f.types) out.push(t("mercado.chipType", { type: cap(x) }))
+  for (const x of f.types) out.push(t("mercado.chipType", { type: typeName(x) }))
   if (f.shiny) out.push(t("filters.shinyOnly"))
   if (f.legendary) out.push(t("filters.legendaryOnly"))
   if (f.perfect) out.push(t("filters.perfectIv"))

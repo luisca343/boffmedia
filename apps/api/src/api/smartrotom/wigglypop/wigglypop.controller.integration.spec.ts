@@ -473,7 +473,20 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       lotFormats: ['fixed', 'offer'],
       lotMax: 6,
       custody: 'mano',
+      alertsActive: false,
     });
+  });
+
+  it('GET config reports alertsActive only when the saved-search switch is on', async () => {
+    (mockEnv as Record<string, unknown>).WIGGLYPOP_SAVED_SEARCH_ALERTS = true;
+    try {
+      const res = await request(app.getHttpServer()).get(
+        '/smartrotom/wigglypop/config',
+      );
+      expect(res.body.alertsActive).toBe(true);
+    } finally {
+      delete (mockEnv as Record<string, unknown>).WIGGLYPOP_SAVED_SEARCH_ALERTS;
+    }
   });
 
   it('GET config reports custody auto only when the atomic flag is on', async () => {

@@ -1,4 +1,4 @@
-import { apiErrorCodeFrom } from "@/services/http/core"
+import { ApiError, apiErrorCodeFrom } from "@/services/http/core"
 
 /**
  * Server error code -> locale key (under the `wigglypop` namespace). Views show the
@@ -37,4 +37,14 @@ export function wpErrorKey(error: unknown): string {
 /** The raw server code, for views that branch (e.g. «Ver parecidos» on an unavailable listing). */
 export function wpErrorCode(error: unknown): string | undefined {
   return apiErrorCodeFrom(error)
+}
+
+/**
+ * Did the read fail because the thing is not there (the server answers 404)?
+ * Only that may be told as «ya no existe»: a 500, a timeout or no network is a failed load
+ * and gets «No hemos podido cargar» with Reintentar.
+ */
+export function wpIsNotFound(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false
+  return error.statusCode === 404
 }

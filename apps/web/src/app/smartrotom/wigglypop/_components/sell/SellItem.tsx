@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { WigglypopService } from "@/services/api/smartrotom/wigglypopService"
-import { fmt } from "../../_utils/format"
+import { fmt, pct } from "../../_utils/format"
 import { goodPrice, protection } from "../../_utils/pricing"
 import { wpErrorKey } from "../../_utils/errors"
 import { typeTcClass } from "../../_utils/typeColors"
@@ -276,7 +276,7 @@ export function SellItem({
             label={t("vender.sumGet")}
             collect={total}
             pay={total + protection(total, cfg.feeRate)}
-            feePct={fmt(cfg.feeRate * 100)}
+            feePct={pct(cfg.feeRate)}
           />
         )}
 

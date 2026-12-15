@@ -561,4 +561,10 @@ export class WigglypopConfigEntity {
       "Which custody path is live: 'mano' = in-game hand-off by the players, 'auto' = the market takes and gives the goods itself (WIGGLYPOP_ATOMIC_CUSTODY).",
   })
   custody: 'mano' | 'auto';
+  @ApiProperty({
+    example: false,
+    description:
+      '«Lo busco» alerts are sent (WIGGLYPOP_SAVED_SEARCH_ALERTS). While false the web saves searches but offers no alerts switch.',
+  })
+  alertsActive: boolean;
 }

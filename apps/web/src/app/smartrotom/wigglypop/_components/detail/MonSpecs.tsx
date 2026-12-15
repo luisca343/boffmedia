@@ -5,10 +5,14 @@ import { cn } from "@/lib/utils"
 import type { WpMon } from "../../_types/market.types"
 import { STAT_KEYS, STAT_LABEL_KEY } from "../../_utils/typeColors"
 
-/** Pixelmon ships translation-key-ish strings ("item.pixelmon.leftovers"). */
+/**
+ * Pixelmon ships translation-key-ish strings ("item.pixelmon.leftovers"). Capitalises the
+ * first letter of each word, Unicode-aware: an ASCII `\b\w` reads «ó» as a word break and
+ * wrote «Garra DragóN».
+ */
 export function prettyItem(raw: string): string {
   const leaf = raw.split(".").pop() ?? raw
-  return leaf.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  return leaf.replace(/_/g, " ").replace(/(^|\s)(\p{L})/gu, (_m, sp: string, c: string) => sp + c.toUpperCase())
 }
 
 /** ♂ / ♀ for the title line; genderless shows nothing. */

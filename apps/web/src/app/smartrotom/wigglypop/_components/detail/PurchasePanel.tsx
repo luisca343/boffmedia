@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { WpListing } from "../../_types/market.types"
-import { fmt } from "../../_utils/format"
+import { fmt, pct } from "../../_utils/format"
 import { goodPrice, protection } from "../../_utils/pricing"
 import { useMarketUrl } from "../../_hooks/useMarketUrl"
 import { CESTA_MAX, useCartStore } from "../../_stores/cartStore"
@@ -63,7 +63,7 @@ export function PurchasePanel({
   }
   const verdict = !isItem && goodPct !== null ? goodPrice(L.price, L.value, goodPct) : null
   const nextBid = (L.currentBid ?? L.price) + (L.bids ? (L.minIncrement ?? 50) : 0)
-  const feePct = feeRate === null ? null : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(feeRate * 100)
+  const feePct = feeRate === null ? null : pct(feeRate, locale)
   const protectionLine =
     feeRate === null || feePct === null ? null : (
       <span className="wp-faint" style={{ fontSize: 12.5 }}>
@@ -160,7 +160,8 @@ export function PurchasePanel({
           {L.format === "offer" && (
             <span className="wp-muted" style={{ fontWeight: 600 }}>
               {t("purchase.acceptsOffers")} ·{" "}
-              {L.offers ? t("purchase.offersBest", { count: L.offers, best: fmt(L.bestOffer ?? 0) }) : t("purchase.noOffers")}
+              {/* Count only: offers are private, the seller weighs them in Tratos. */}
+              {L.offers ? t("purchase.offersCount", { count: L.offers }) : t("purchase.noOffers")}
             </span>
           )}
           {isItem && L.value > 0 && (

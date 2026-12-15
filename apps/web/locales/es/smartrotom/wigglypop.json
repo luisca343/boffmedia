@@ -94,7 +94,9 @@
       "lotIncludes": "Qué incluye",
       "lotValuationTitle": "Valoración del lote",
       "lotValuationNote": "Suma de la valoración de sus {count} Pokémon.",
-      "lotWholeNote": "Se compra entero: pagas una vez y el vendedor te entrega todos los Pokémon del lote."
+      "lotWholeNote": "Se compra entero: pagas una vez y el vendedor te entrega todos los Pokémon del lote.",
+      "loadErrorTitle": "No hemos podido cargar el anuncio",
+      "loadErrorBody": "El servidor no responde. Tu dinero en depósito está a salvo."
     },
     "specs": {
       "ability": "Habilidad",
@@ -124,7 +126,6 @@
       "belowValuationPct": "{pct}% bajo valoración",
       "buyNowCta": "Comprar ahora",
       "acceptsOffers": "Acepta ofertas",
-      "offersBest": "{count, plural, one {# oferta} other {# ofertas}} · la mejor ₽{best}",
       "noOffers": "Aún sin ofertas",
       "offerCta": "Hacer una oferta",
       "buyItem": "Comprar",
@@ -137,7 +138,8 @@
       "openToAny": "Acepta cualquier propuesta",
       "acceptsMoney": "Acepta ₽ encima",
       "escrowShort": "Pago en depósito StarBank",
-      "deliveryInGame": "Entrega en el juego"
+      "deliveryInGame": "Entrega en el juego",
+      "offersCount": "{count, plural, one {# oferta} other {# ofertas}}"
     },
     "modal": {
       "common": {
@@ -303,7 +305,7 @@
     },
     "vendedor": {
       "notFoundTitle": "Vendedor no encontrado",
-      "newSellerNoRatings": "Vendedor nuevo · aún sin valoraciones",
+      "newSellerNoRatings": "Vendedor nuevo · aún sin reseñas",
       "reviewsSuffix": "reseñas",
       "statRating": "Valoración",
       "statSales": "Ventas",
@@ -321,8 +323,8 @@
     "status": {
       "format": {
         "fixed": {
-          "label": "Cómpralo ya",
-          "hint": "Precio fijo, venta inmediata"
+          "label": "Precio fijo",
+          "hint": "Venta inmediata al precio marcado"
         },
         "auction": {
           "label": "Subasta",
@@ -416,7 +418,7 @@
       "incidentOpened": "Incidencia abierta · un administrador la revisará",
       "incidentResolved": "Incidencia resuelta",
       "listingCancelled": "Anuncio cancelado",
-      "reviewSent": "Gracias, tu valoración ya está publicada",
+      "reviewSent": "Gracias, tu reseña ya está publicada",
       "counterSent": "Contraoferta enviada",
       "offerWithdrawn": "Oferta retirada",
       "trade": {
@@ -577,7 +579,8 @@
       "format": "Formato",
       "noLimit": "Sin límite",
       "upTo": "Hasta ₽{amount}",
-      "see": "{count, plural, one {Ver # anuncio} other {Ver # anuncios}}"
+      "see": "{count, plural, one {Ver # anuncio} other {Ver # anuncios}}",
+      "seeAll": "Ver anuncios"
     },
     "deals": {
       "title": "Tratos",
@@ -588,7 +591,7 @@
         "ventas": "Ventas",
         "ofertas": "Ofertas",
         "pujas": "Pujas",
-        "cambios": "Intercambios"
+        "cambios": "Cambios"
       },
       "group": {
         "te-toca": "Te toca",
@@ -970,7 +973,29 @@
         "devolver": "Resuelta: intercambio cancelado."
       },
       "lotChip": "Lote · {count}",
-      "lotNote": "Lote de {count} Pokémon: una sola entrega y una sola confirmación."
+      "lotNote": "Lote de {count} Pokémon: una sola entrega y una sola confirmación.",
+      "partial": {
+        "title": "No hemos podido cargar {missing}.",
+        "body": "Puede que te esperen más tratos de los que ves aquí.",
+        "offers": "las ofertas",
+        "bids": "las pujas",
+        "trades": "los intercambios"
+      },
+      "openErrorTitle": "No hemos podido cargar este trato",
+      "openErrorBody": "Su lista no ha cargado, así que no sabemos cómo está. Tu dinero en depósito está a salvo.",
+      "confirmReceipt": {
+        "title": "¿Lo has recibido?",
+        "body": "Al confirmar se liberan ₽{amount} del depósito y se pagan a {who}.",
+        "final": "Hazlo sólo si ya lo tienes en tu PC. No se puede deshacer.",
+        "notYet": "Todavía no",
+        "cta": "Liberar ₽{amount}"
+      },
+      "confirmTrade": {
+        "title": "¿Lo has recibido?",
+        "body": "Confirma que {who} te ha entregado a {mon}.",
+        "final": "Hazlo sólo si ya lo tienes en tu PC. No se puede deshacer: el intercambio se cierra cuando los dos hayáis confirmado.",
+        "cta": "Confirmar recepción"
+      }
     },
     "incident": {
       "title": "Abrir incidencia",
@@ -1100,18 +1125,20 @@
           "title": "Ponle un nombre de al menos {min} caracteres",
           "price": "Pon un precio"
         }
-      }
+      },
+      "slotListedAria": "{name}, nivel {level}, ya en venta",
+      "listedFlag": "En venta"
     },
     "puesto": {
       "title": "Mi puesto",
       "sell": "Vender",
       "signInTitle": "Entra para ver tu puesto",
-      "signInBody": "Mi puesto reúne tus anuncios, lo que has vendido y las valoraciones que recibes.",
+      "signInBody": "Mi puesto reúne tus anuncios, lo que has vendido y las reseñas que recibes.",
       "kpisAria": "Resumen",
       "kpi": {
         "enVenta": "En venta",
         "vendidoMes": "Vendido este mes",
-        "valoracion": "Valoración",
+        "valoracion": "Valor en venta",
         "porCobrar": "Por cobrar"
       },
       "kpiHint": {
@@ -1168,10 +1195,10 @@
       "cancelKeep": "Mantenerlo",
       "cancelConfirm": "Cancelar anuncio",
       "reviews": {
-        "title": "Valoraciones recibidas",
+        "title": "Reseñas recibidas",
         "average": "{rating} de 5",
-        "count": "{count, plural, =0 {Sin valoraciones} one {# valoración} other {# valoraciones}}",
-        "empty": "Todavía nadie te ha valorado. Llegarán cuando completes ventas.",
+        "count": "{count, plural, =0 {Sin reseñas} one {# reseña} other {# reseñas}}",
+        "empty": "Todavía nadie te ha dejado una reseña. Llegarán cuando completes ventas.",
         "order": "Pedido {id}",
         "stars": "{count} de 5"
       }
@@ -1191,7 +1218,7 @@
       "bodyLabel": "Cuéntalo (opcional)",
       "bodyPlaceholder": "Rápido, amable, tal cual el anuncio…",
       "count": "{n} / {max}",
-      "send": "Publicar valoración",
+      "send": "Publicar reseña",
       "sending": "Enviando…",
       "action": "Valorar a {who}",
       "prompt": "Cuéntales a otros cómo fue la compra."
@@ -1281,7 +1308,10 @@
       "emptyTitle": "No buscas nada todavía",
       "emptyBody": "Filtra el mercado y pulsa «Guardar búsqueda». Te avisaremos cuando alguien publique algo que encaje.",
       "errorTitle": "No hemos podido cargar tus búsquedas",
-      "count": "{count, plural, one {# búsqueda guardada} other {# búsquedas guardadas}}"
+      "count": "{count, plural, one {# búsqueda guardada} other {# búsquedas guardadas}}",
+      "introNoAlerts": "Tus búsquedas guardadas. Los avisos de anuncios nuevos aún no están activos: pulsa «Ver resultados» para repetir una búsqueda.",
+      "emptyBodyNoAlerts": "Filtra el mercado y pulsa «Guardar búsqueda» para repetirla desde aquí con un toque.",
+      "alertsInactive": "Los avisos aún no están activos: la búsqueda se guarda y la repites desde «Lo busco»."
     }
   }
 }
