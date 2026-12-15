@@ -7,11 +7,11 @@ import { fmtMoney, isArchived, onSale } from "../_utils/shop"
 import { accentStyle, GarmentStill } from "./GarmentCard"
 import { PbIcon } from "./ui/PbIcon"
 
-/** The stills of a set's pieces, side by side (two to a row; an odd last one sits centred). */
+/** The stills of a set's pieces, at most four: a 2x2 stack, or one row on the short in-game window. */
 export function SetStack({ set, garments }: { set: PbSet; garments: ReadonlyMap<string, PbGarment> }) {
   return (
     <span className="pb-stack">
-      {set.items.map((i) => {
+      {set.items.slice(0, 4).map((i) => {
         const g = garments.get(i.garmentId)
         return g ? (
           <span key={g.id} className="pb-stack-c">
@@ -33,10 +33,12 @@ export interface SetCardProps {
   onOpen: (setId: string) => void
   /** Puts the missing pieces in the basket. */
   onAdd: (garmentIds: string[]) => void
+  /** Leaves the «Archivo» flag off: inside the Archivo filter the banner already says it. */
+  hideFlag?: boolean
 }
 
 /** A set in the grid: its pieces' stills, how many are missing, and the price of the missing ones. */
-export function SetCard({ set, collection, garments, owned, basket, onOpen, onAdd }: SetCardProps) {
+export function SetCard({ set, collection, garments, owned, basket, onOpen, onAdd, hideFlag }: SetCardProps) {
   const t = useTranslations("pullbewear.sets")
   const sale = onSale(collection)
   const archived = isArchived(collection)
@@ -47,10 +49,10 @@ export function SetCard({ set, collection, garments, owned, basket, onOpen, onAd
   const canAdd = sale && !complete && !inBasket
 
   return (
-    <article className="pb-card" style={accentStyle(collection)}>
+    <article className="pb-card pb-card-set" style={accentStyle(collection)}>
       <button type="button" className="pb-hit" onClick={() => onOpen(set.id)} aria-label={t("card.open", { name: set.name })} />
       <div className="pb-pic">
-        {archived ? <span className="pb-flag ink">{ta("flag")}</span> : null}
+        {archived && !hideFlag ? <span className="pb-flag ink">{ta("flag")}</span> : null}
         <SetStack set={set} garments={garments} />
       </div>
       <div className="pb-card-b">

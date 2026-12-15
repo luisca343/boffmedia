@@ -196,7 +196,7 @@ export function GiftSheet({ garment, editing, onConfirm, onClose }: GiftSheetPro
               {picked ? ` · ${fmtMoney(garment.price)}` : ""}
             </button>
           </div>
-          <span className="pb-dim" style={{ fontSize: 12 }}>
+          <span className="pb-dim pb-foot">
             {t("foot")}
           </span>
         </div>

@@ -48,6 +48,7 @@
         "ended": "Colección terminada",
         "daysLeft": "{count, plural, =0 {termina hoy} one {queda # día} other {quedan # días}}",
         "open": "Sin fecha de cierre",
+        "countUnit": "{count, plural, one {artículo} other {artículos}}",
         "see": "Ver la colección"
       },
       "card": {
@@ -199,7 +200,7 @@
       "text": "Tus prendas te esperan aquí hasta que las recojas en el juego. No caducan.",
       "how": "Cómo llega",
       "steps": {
-        "1": "Deja un hueco libre en el inventario (si no lo hay, el paquete cae a tus pies)",
+        "1": "Deja un hueco libre en el inventario.",
         "2": "Pulsa Recoger: te llega una Caja con las prendas.",
         "3": "Ábrela y coloca cada prenda en tu armario de skins para llevarla puesta."
       },
@@ -309,7 +310,7 @@
         "pick": "Elige a quién",
         "confirm": "Regalar a {name}",
         "save": "Guardar el regalo para {name}",
-        "foot": "Se paga con el resto de la cesta. Le llega a su Armario y a su Recogida con tu nota."
+        "foot": "Se paga con la cesta. Le llega a su Armario y a su Recogida con tu nota."
       }
     },
     "saved": {

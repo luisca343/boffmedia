@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { useAccount, usePlayerSkin } from "../_hooks/queries"
 import type { PbCollection, PbGarment, PbSet } from "../_types"
 import { isComplete, missingIds, missingListPrice, missingPrice } from "../_utils/sets"
-import { fmtMoney, onSale } from "../_utils/shop"
+import { fmtMoney, isArchived, onSale } from "../_utils/shop"
 import { accentStyle, GarmentStill } from "./GarmentCard"
 import { PbViewer } from "./PbViewer"
 import { SetStack } from "./SetCard"
@@ -38,6 +38,7 @@ export function SetPanel({ set, collection, garments, owned, basket, canBuy, onA
   const pieces = useMemo(() => set.items.map((i) => byId.get(i.garmentId)).filter((g): g is PbGarment => g != null), [set, byId])
 
   const sale = onSale(collection)
+  const archived = isArchived(collection)
   const missing = missingIds(set, owned)
   const complete = isComplete(set, owned)
   const inBasket = missing.length > 0 && missing.every((id) => basket.includes(id))
@@ -66,6 +67,7 @@ export function SetPanel({ set, collection, garments, owned, basket, canBuy, onA
     <aside className="pb-panel" role="dialog" aria-label={set.name} style={accentStyle(collection)}>
       <div className="pb-panel-h">
         <span className="pb-mono">{t("sets.panel.kicker", { count: set.items.length })}</span>
+        {archived ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
         <span className="pb-sp" />
         <button ref={closeRef} type="button" className="pb-ib" onClick={onClose} aria-label={t("panel.close")}>
           <PbIcon name="close" />
@@ -142,7 +144,7 @@ export function SetPanel({ set, collection, garments, owned, basket, canBuy, onA
         {complete ? (
           <span style={{ fontSize: 13 }}>{t("sets.panel.completeNote")}</span>
         ) : !sale ? (
-          <span className="pb-mono">{t("sets.noSale")}</span>
+          <span className="pb-mono">{archived ? t("archive.row") : t("sets.noSale")}</span>
         ) : inBasket ? (
           <>
             <span className="pb-incesta" style={{ marginTop: 0 }}>

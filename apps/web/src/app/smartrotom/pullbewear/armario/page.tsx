@@ -82,7 +82,8 @@ export default function ArmarioPage() {
             </Link>
           </EmptyState>
         ) : (
-          groups.map((group) => (
+          <div className="pb-wardrobe">
+          {groups.map((group) => (
             <section key={group.slot} aria-labelledby={`pb-arm-${group.slot}`} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <h2 className="pb-sec" id={`pb-arm-${group.slot}`}>
                 {t(`tienda.slots.${group.slot}`)}
@@ -117,7 +118,8 @@ export default function ArmarioPage() {
                 </div>
               )}
             </section>
-          ))
+          ))}
+          </div>
         ))}
     </div>
   )

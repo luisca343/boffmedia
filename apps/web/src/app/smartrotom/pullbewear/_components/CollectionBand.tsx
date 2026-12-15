@@ -7,17 +7,18 @@ import { daysLeft } from "../_utils/shop"
 import { accentStyle } from "./GarmentCard"
 
 /**
- * The running collection's banner: its name, how long it sells for and one action. Hidden at the
- * in-game window height by the stylesheet. The accent block carries the garment count so the
- * colour is never the only thing it says.
+ * The running collection's banner: its name, the last day it sells and how many days are left, and
+ * one action. At the in-game window height the stylesheet folds it into a thin strip (name, date,
+ * days) so the closing date never disappears. The accent block counts what the grid counts: the
+ * garments and sets of this collection.
  */
 export function CollectionBand({
   collection,
-  garmentCount,
+  itemCount,
   onSee,
 }: {
   collection: PbCollection
-  garmentCount: number
+  itemCount: number
   onSee: (collectionId: string) => void
 }) {
   const t = useTranslations("pullbewear.tienda")
@@ -26,11 +27,9 @@ export function CollectionBand({
   const days = daysLeft(collection)
   const until = collection.saleEnd ? dayMonth(collection.saleEnd) : ""
   return (
-    <section className="pb-band" style={accentStyle(collection)} aria-label={collection.name}>
+    <section className="pb-band" style={accentStyle(collection)} aria-label={`${t("band.on")}: ${collection.name}`}>
       <div className="pb-band-t">
-        <span className="pb-flag">
-          {t("band.on")} · {until ? ta("until", { date: until }) : t("band.open")}
-        </span>
+        <span className="pb-flag">{until ? ta("until", { date: until }) : t("band.open")}</span>
         <h2>{collection.name}</h2>
         {days != null ? <span className="pb-mono">{t("band.daysLeft", { count: days })}</span> : null}
         <div className="pb-row">
@@ -39,8 +38,9 @@ export function CollectionBand({
           </button>
         </div>
       </div>
-      <div className="pb-band-a" aria-hidden="true">
-        {garmentCount}
+      <div className="pb-band-a">
+        <b>{itemCount}</b>
+        <span>{t("band.countUnit", { count: itemCount })}</span>
       </div>
     </section>
   )

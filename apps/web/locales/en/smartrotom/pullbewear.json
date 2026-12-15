@@ -48,6 +48,7 @@
         "ended": "Collection ended",
         "daysLeft": "{count, plural, =0 {ends today} one {# day left} other {# days left}}",
         "open": "No closing date",
+        "countUnit": "{count, plural, one {item} other {items}}",
         "see": "See the collection"
       },
       "card": {
@@ -199,7 +200,7 @@
       "text": "Your garments wait here until you collect them in the game. They never expire.",
       "how": "How it arrives",
       "steps": {
-        "1": "Leave a free slot in your inventory (if there is none, the package drops at your feet)",
+        "1": "Leave a free slot in your inventory.",
         "2": "Press Collect: a Caja with the garments reaches you.",
         "3": "Open it and place each garment in your skin wardrobe to wear it."
       },
@@ -309,7 +310,7 @@
         "pick": "Pick who",
         "confirm": "Gift to {name}",
         "save": "Save the gift for {name}",
-        "foot": "Paid with the rest of the Cesta. It arrives in their Armario and Recogida with your note."
+        "foot": "Paid with the Cesta. It arrives in their Armario and Recogida with your note."
       }
     },
     "saved": {

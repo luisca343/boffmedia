@@ -113,7 +113,7 @@ export function CestaSheet() {
     : null
 
   const canPay = !blocker && !isPending && !short && lines.length + gifts.length > 0 && quoteData != null && !stale
-  const title = receipt ? t("receipt.title") : t("cesta.title")
+  const title = t("cesta.title")
 
   return (
     <div className="pb-over">

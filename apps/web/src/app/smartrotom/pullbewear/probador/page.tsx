@@ -180,7 +180,7 @@ export default function ProbadorPage() {
                   </>
                 )}
                 {archived.length > 0 ? (
-                  <p className="pb-note" style={{ flex: "1 1 100%" }}>
+                  <p className="pb-note">
                     <PbIcon name="archive" />
                     <span>{t("archive.footer", { count: archived.length })}</span>
                   </p>

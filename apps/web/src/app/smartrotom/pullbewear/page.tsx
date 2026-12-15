@@ -79,7 +79,7 @@ export default function TiendaPage() {
                 <CollectionBand
                   key={c.id}
                   collection={c}
-                  garmentCount={garments!.filter((g) => g.collectionId === c.id).length}
+                  itemCount={garments!.filter((g) => g.collectionId === c.id).length + sets.filter((x) => x.collectionId === c.id).length}
                   onSee={setCollectionId}
                 />
               ))
@@ -140,6 +140,7 @@ export default function TiendaPage() {
                   basket={basket.lines}
                   onOpen={openSet}
                   onAdd={addMany}
+                  hideFlag={inArchive}
                 />
               ))}
               {shown.map((g) => (
@@ -153,6 +154,7 @@ export default function TiendaPage() {
                   onAdd={add}
                   saved={saved.enabled ? saved.isSaved(g.id) : undefined}
                   onToggleSave={saved.enabled ? saved.toggle : undefined}
+                  hideFlag={inArchive}
                 />
               ))}
             </div>

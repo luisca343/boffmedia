@@ -64,9 +64,11 @@ export interface GarmentCardProps {
   /** The heart. Absent for a guest: no control is drawn. */
   saved?: boolean
   onToggleSave?: (garmentId: string) => void
+  /** Leaves the «Archivo» flag off: inside the Archivo filter the banner already says it. */
+  hideFlag?: boolean
 }
 
-export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd, saved, onToggleSave }: GarmentCardProps) {
+export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd, saved, onToggleSave, hideFlag }: GarmentCardProps) {
   const t = useTranslations("pullbewear")
   const sale = onSale(collection)
   const archived = isArchived(collection)
@@ -76,7 +78,7 @@ export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAd
     <article className="pb-card" style={accentStyle(collection)}>
       <button type="button" className="pb-hit" onClick={() => onOpen(garment.id)} aria-label={t("tienda.card.open", { name: garment.name })} />
       <div className="pb-pic">
-        {archived ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
+        {archived && !hideFlag ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
         <GarmentStill garment={garment} />
       </div>
       {onToggleSave ? <HeartButton garment={garment} saved={Boolean(saved)} onToggle={onToggleSave} small /> : null}
