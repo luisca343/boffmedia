@@ -60,6 +60,10 @@ describe('WigglypopListingsService', () => {
     transition: jest.fn(),
     search: jest.fn(),
     delete: jest.fn(),
+    update: jest.fn(),
+    puestoPage: jest.fn(),
+    puestoCounts: jest.fn(),
+    puestoKpis: jest.fn(),
   };
   const tradingRepository = {};
   const ordersRepository = {};
@@ -221,6 +225,15 @@ describe('WigglypopListingsService', () => {
   // ───────────────────────────────────────────────────────────────────────────
   describe('item listings (kind: item)', () => {
     it('records a declared item WITHOUT any ownership check — there is no bag API', async () => {
+      listingsRepository.findCatalogEntries.mockResolvedValue([
+        {
+          id: 'pixelmon:master_ball',
+          name: 'Master Ball',
+          category: 'pokeballs',
+          refPrice: 30000,
+          sprite: null,
+        },
+      ]);
       await service.create({
         sellerUuid: SELLER,
         kind: 'item',
@@ -248,19 +261,19 @@ describe('WigglypopListingsService', () => {
       });
     });
 
-    it('records an item that is not in the catalogue rather than rejecting it', async () => {
+    it('rejects an item that is not in the catalogue and writes nothing', async () => {
       listingsRepository.findCatalogEntries.mockResolvedValue([]);
 
-      await service.create({
-        sellerUuid: SELLER,
-        kind: 'item',
-        format: 'fixed',
-        price: 500,
-        item: { itemId: 'pixelmon:mystery', qty: 2, unitPrice: 250 },
-      } as any);
-
-      const [, , items] = listingsRepository.create.mock.calls[0];
-      expect(items[0].itemId).toBe('pixelmon:mystery');
+      await expect(
+        service.create({
+          sellerUuid: SELLER,
+          kind: 'item',
+          format: 'fixed',
+          price: 500,
+          item: { itemId: 'pixelmon:mystery', qty: 2, unitPrice: 250 },
+        } as any),
+      ).rejects.toThrow(/Unknown catalogue item/);
+      expect(listingsRepository.create).not.toHaveBeenCalled();
     });
 
     it('falls back to the catalogue for anything the client did not send', async () => {
@@ -336,17 +349,311 @@ describe('WigglypopListingsService', () => {
       ).rejects.toThrow(/durationDays/);
     });
 
-    it('refuses an explicit end date in the past', async () => {
+    const auction = (extra: Record<string, unknown>) =>
+      ({
+        sellerUuid: SELLER,
+        kind: 'mon',
+        format: 'auction',
+        price: 5000,
+        mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+        ...extra,
+      }) as any;
+    const inHours = (h: number) =>
+      new Date(Date.now() + h * 3_600_000).toISOString();
+
+    it('refuses an explicit end date in the past, naming endsAt', async () => {
       await expect(
-        service.create({
+        service.create(
+          auction({ endsAt: new Date(Date.now() - 1000).toISOString() }),
+        ),
+      ).rejects.toThrow(/^endsAt:/);
+      expect(listingsRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses an explicit end under one hour away', async () => {
+      await expect(
+        service.create(auction({ endsAt: inHours(0.5) })),
+      ).rejects.toThrow(/^endsAt:/);
+    });
+
+    it('refuses an explicit end more than seven days away', async () => {
+      await expect(
+        service.create(auction({ endsAt: inHours(24 * 7 + 1) })),
+      ).rejects.toThrow(/^endsAt:/);
+    });
+
+    it('accepts an explicit end inside the window', async () => {
+      await service.create(auction({ endsAt: inHours(48) }));
+      expect(listingsRepository.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries the WP_AUCTION_BOUNDS code', async () => {
+      const err = await service
+        .create(auction({ endsAt: inHours(0.5) }))
+        .catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_AUCTION_BOUNDS' });
+    });
+
+    it('refuses a buy-now price below the starting price', async () => {
+      await expect(
+        service.create(auction({ durationDays: 2, buyNow: 4999 })),
+      ).rejects.toThrow(/^buyNow:/);
+    });
+
+    it('refuses an increment of 0 or above the starting price', async () => {
+      await expect(
+        service.create(auction({ durationDays: 2, minIncrement: 0 })),
+      ).rejects.toThrow(/^minIncrement:/);
+      await expect(
+        service.create(auction({ durationDays: 2, minIncrement: 5001 })),
+      ).rejects.toThrow(/^minIncrement:/);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('listing refusals that carry a code', () => {
+    const fixed = {
+      sellerUuid: SELLER,
+      kind: 'mon',
+      format: 'fixed',
+      price: 15000,
+      mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+    } as any;
+
+    it('a Pokémon already locked is a 409 WP_ALREADY_LISTED', async () => {
+      listingsRepository.findCustodyLock.mockResolvedValue(9);
+      const err = await service.create(fixed).catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_ALREADY_LISTED' });
+    });
+
+    it('losing the lock race (ER_DUP_ENTRY) is the same 409 and deletes the listing', async () => {
+      listingsRepository.lockMon.mockRejectedValueOnce(
+        Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }),
+      );
+      const err = await service.create(fixed).catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_ALREADY_LISTED' });
+      expect(listingsRepository.delete).toHaveBeenCalledWith(1);
+    });
+
+    it('a Pokémon that left the PC is a 409 WP_MON_GONE', async () => {
+      const err = await service
+        .create({ ...fixed, mon: { ...fixed.mon, sourceIndex: 99 } })
+        .catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_MON_GONE' });
+    });
+
+    it('an unreadable PC stays a plain 400', async () => {
+      wingull.getPC.mockRejectedValue(new Error('down'));
+      await expect(service.create(fixed)).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('update: only activo <-> pausado (D13)', () => {
+    const open = (over: Record<string, unknown> = {}) => ({
+      id: 1,
+      sellerUuid: SELLER,
+      status: 'activo',
+      format: 'fixed',
+      bids: 0,
+      mons: [],
+      items: [],
+      watchers: 0,
+      offers: 0,
+      ...over,
+    });
+    const refused = async (promise: Promise<unknown>) => {
+      const err: any = await promise.catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse()).toMatchObject({ code: 'WP_STATUS_TRANSITION' });
+    };
+
+    beforeEach(() => {
+      listingsRepository.update = jest
+        .fn()
+        .mockImplementation(async () => open());
+    });
+
+    it.each([
+      ['activo', 'pausado'],
+      ['pausado', 'activo'],
+    ])('allows %s -> %s through a conditional transition', async (from, to) => {
+      listingsRepository.findById.mockResolvedValue(open({ status: from }));
+      await service.update(1, { status: to, actorUuid: SELLER });
+      expect(listingsRepository.transition).toHaveBeenCalledWith(1, [from], to);
+    });
+
+    it.each(['reservado', 'vendido', 'cancelado'])(
+      'refuses to edit a %s listing',
+      async (status) => {
+        listingsRepository.findById.mockResolvedValue(open({ status }));
+        await refused(service.update(1, { price: 10, actorUuid: SELLER }));
+        await refused(
+          service.update(1, { status: 'activo', actorUuid: SELLER }),
+        );
+        expect(listingsRepository.transition).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['reservado', 'vendido', 'cancelado'])(
+      'refuses to move a listing TO %s',
+      async (target) => {
+        listingsRepository.findById.mockResolvedValue(open());
+        await refused(service.update(1, { status: target, actorUuid: SELLER }));
+      },
+    );
+
+    it('an auction with bids cannot be paused or repriced, but a note is fine', async () => {
+      listingsRepository.findById.mockResolvedValue(
+        open({ format: 'auction', bids: 2 }),
+      );
+      await refused(
+        service.update(1, { status: 'pausado', actorUuid: SELLER }),
+      );
+      await refused(service.update(1, { price: 10, actorUuid: SELLER }));
+      await service.update(1, { note: 'hola', actorUuid: SELLER });
+      expect(listingsRepository.update).toHaveBeenCalledWith(1, {
+        price: undefined,
+        note: 'hola',
+      });
+    });
+
+    it('an auction without bids may be repriced', async () => {
+      listingsRepository.findById.mockResolvedValue(
+        open({ format: 'auction' }),
+      );
+      await service.update(1, { price: 10, actorUuid: SELLER });
+      expect(listingsRepository.update).toHaveBeenCalledWith(1, {
+        price: 10,
+        note: undefined,
+      });
+    });
+
+    it('a status change that loses the race to an order is refused', async () => {
+      listingsRepository.findById.mockResolvedValue(open());
+      listingsRepository.transition.mockResolvedValue(0);
+      await refused(
+        service.update(1, { status: 'pausado', actorUuid: SELLER }),
+      );
+    });
+
+    it('refuses another seller', async () => {
+      listingsRepository.findById.mockResolvedValue(open());
+      await expect(
+        service.update(1, { status: 'pausado', actorUuid: 'someone-else' }),
+      ).rejects.toThrow('Only the seller');
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('remove: reservado and vendido are not deletable (D13)', () => {
+    it.each(['reservado', 'vendido'])(
+      'refuses a %s listing with WP_STATUS_TRANSITION',
+      async (status) => {
+        listingsRepository.findById.mockResolvedValue({
+          id: 1,
           sellerUuid: SELLER,
-          kind: 'mon',
-          format: 'auction',
-          price: 5000,
-          endsAt: new Date(Date.now() - 1000).toISOString(),
-          mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
-        } as any),
-      ).rejects.toThrow(/in the past/);
+          status,
+        });
+        const err = await service.remove(1, SELLER).catch((e) => e);
+        expect(err).toBeInstanceOf(ConflictException);
+        expect(err.getResponse()).toMatchObject({
+          code: 'WP_STATUS_TRANSITION',
+        });
+        expect(listingsRepository.transition).not.toHaveBeenCalled();
+        expect(listingsRepository.delete).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['activo', 'pausado'])(
+      'deletes a %s listing after releasing the lock',
+      async (status) => {
+        listingsRepository.findById.mockResolvedValue({
+          id: 1,
+          sellerUuid: SELLER,
+          status,
+        });
+        await service.remove(1, SELLER);
+        expect(listingsRepository.transition).toHaveBeenCalledWith(
+          1,
+          ['activo', 'pausado', 'cancelado'],
+          'cancelado',
+        );
+        expect(listingsRepository.delete).toHaveBeenCalledWith(1);
+      },
+    );
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('puesto (the seller board)', () => {
+    const counts = { activos: 2, pausados: 1, vendidos: 3, todos: 6 };
+    const kpis = {
+      enVenta: 2,
+      vendidoMes: 900,
+      valoracion: 5000,
+      porCobrar: 300,
+    };
+
+    beforeEach(() => {
+      listingsRepository.puestoPage.mockResolvedValue({
+        items: [
+          {
+            id: 4,
+            sellerUuid: SELLER,
+            status: 'vendido',
+            soldFor: 1200,
+            soldAt: new Date(),
+            watchers: 3,
+            offers: 0,
+            mons: [],
+            items: [],
+          },
+        ],
+        total: 1,
+      });
+      listingsRepository.puestoCounts.mockResolvedValue(counts);
+      listingsRepository.puestoKpis.mockResolvedValue(kpis);
+    });
+
+    it('reads only the uuid it is given, with any status the tab covers', async () => {
+      const res = await service.puesto(SELLER, {
+        tab: 'vendidos',
+        page: 2,
+        limit: 5,
+      });
+
+      expect(listingsRepository.puestoPage).toHaveBeenCalledWith(
+        SELLER,
+        'vendidos',
+        2,
+        5,
+      );
+      expect(listingsRepository.puestoCounts).toHaveBeenCalledWith(SELLER);
+      expect(listingsRepository.puestoKpis).toHaveBeenCalledWith(
+        SELLER,
+        expect.any(Date),
+      );
+      expect(res).toMatchObject({ total: 1, page: 2, limit: 5, counts, kpis });
+    });
+
+    it('each row carries saves, soldPrice and soldAt', async () => {
+      const res = await service.puesto(SELLER, {});
+      expect(res.items[0]).toMatchObject({ saves: 3, soldPrice: 1200 });
+      expect(res.items[0].soldAt).toBeInstanceOf(Date);
+    });
+
+    it('defaults to the activos tab, page 1, 20 rows', async () => {
+      await service.puesto(SELLER, {});
+      expect(listingsRepository.puestoPage).toHaveBeenCalledWith(
+        SELLER,
+        'activos',
+        1,
+        20,
+      );
     });
   });
 

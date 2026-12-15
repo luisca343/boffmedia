@@ -19,6 +19,7 @@ import {
   CreateTradeDto,
   ListListingsQueryDto,
   OpenIncidentDto,
+  PuestoQueryDto,
   ResolveIncidentDto,
   UpdateListingDto,
   ValuateDto,
@@ -32,6 +33,7 @@ import {
   WigglypopListingListEntity,
   WigglypopOfferEntity,
   WigglypopOrderEntity,
+  WigglypopPuestoEntity,
   WigglypopReviewEntity,
   WigglypopSellerEntity,
   WigglypopTradeOfferEntity,
@@ -60,6 +62,8 @@ export class WigglypopFacadeService {
       goodPricePct: WIGGLYPOP_CONFIG.GOOD_PRICE_PCT,
       incidentTextMin: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MIN,
       incidentTextMax: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MAX,
+      auctionMinHours: WIGGLYPOP_CONFIG.AUCTION_MIN_HOURS,
+      auctionMaxDays: WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS,
     };
   }
 
@@ -69,6 +73,13 @@ export class WigglypopFacadeService {
     query: ListListingsQueryDto,
   ): Promise<WigglypopListingListEntity> {
     return this.listings.list(query);
+  }
+
+  getPuesto(
+    uuid: string,
+    query: PuestoQueryDto,
+  ): Promise<WigglypopPuestoEntity> {
+    return this.listings.puesto(uuid, query);
   }
 
   getListing(id: number): Promise<WigglypopListingEntity> {

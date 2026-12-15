@@ -3,9 +3,10 @@ import {
   rotomGETOrThrow,
   rotomAuthedPOST,
   rotomAuthedPOSTOrThrow,
+  rotomAuthedGETOrThrow,
+  rotomAuthedDELETEOrThrow,
   rotomAuthedPUTOrThrow,
   rotomAuthedPATCHOrThrow,
-  rotomAuthedDELETE,
   type ApiResponse,
 } from "@/services/boffAPI"
 
@@ -72,14 +73,24 @@ export class WigglypopService {
   static getListing<T>(id: number): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/listings/${id}`)
   }
-  static createListing<T>(body: unknown): Promise<T> {
-    return rotomAuthedPOSTOrThrow<T>(`${BASE}/listings`, body)
+  /** `idempotencyKey`: minted once per publish attempt; a retried POST returns the first listing. */
+  static createListing<T>(body: unknown, idempotencyKey?: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(
+      `${BASE}/listings`,
+      body,
+      idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    )
   }
   static updateListing<T>(id: number, body: unknown): Promise<T> {
     return rotomAuthedPATCHOrThrow<T>(`${BASE}/listings/${id}`, body)
   }
-  static deleteListing<T>(id: number, actorUuid: string): Promise<ApiResponse<T>> {
-    return rotomAuthedDELETE<T>(`${BASE}/listings/${id}`, { actorUuid })
+  /** Cancel: releases the PC lock and removes an `activo`/`pausado` listing (409 once reservado/vendido). */
+  static deleteListing<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedDELETEOrThrow<T>(`${BASE}/listings/${id}`, { actorUuid })
+  }
+  /** The signed-in seller's own listings of ANY status, with counts per tab and the four KPIs. */
+  static getPuesto<T>(q: { tab?: string; page?: number; limit?: number } = {}): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/puesto${qs(q as ListingQuery)}`)
   }
   static getBids<T>(id: number): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/listings/${id}/bids`)
@@ -211,13 +222,14 @@ export class WigglypopService {
   static getSeller<T>(uuid: string): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/sellers/${uuid}`)
   }
+  /** One review per (order, reviewer, seller); a repeat is refused. */
   static createReview<T>(body: {
     orderId: number
     reviewerUuid: string
     sellerUuid: string
     rating: number
     body?: string
-  }): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/reviews`, body)
+  }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/reviews`, body)
   }
 }

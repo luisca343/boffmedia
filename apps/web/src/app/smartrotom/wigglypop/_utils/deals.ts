@@ -7,6 +7,7 @@ import type {
   WpDealStep,
   WpDealTurn,
   WpOrder,
+  WpSeller,
 } from "../_types/market.types"
 
 /**
@@ -150,6 +151,22 @@ export function dealFromOrder(
       side === "seller" ? mySellerLines.reduce((sum, l) => sum + l.lineTotal, 0) : order.total,
     createdAt: order.createdAt,
   }
+}
+
+/**
+ * Sellers of a completed order the viewer, as its buyer, has not reviewed yet: one «Valorar»
+ * each (a multi-seller order offers one review per seller). Reviews exist for purchases only.
+ */
+export function reviewableSellers(deal: WpDeal): WpSeller[] {
+  if (deal.side !== "buyer" || deal.state !== "completado") return []
+  const seen = new Set<string>(deal.order.reviewedSellers)
+  const out: WpSeller[] = []
+  for (const line of deal.order.lines) {
+    if (!line.seller.uuid || seen.has(line.seller.uuid)) continue
+    seen.add(line.seller.uuid)
+    out.push(line.seller)
+  }
+  return out
 }
 
 const byNewest = (a: WpDeal, b: WpDeal) =>

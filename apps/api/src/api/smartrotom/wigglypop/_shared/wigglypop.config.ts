@@ -9,4 +9,7 @@ export const WIGGLYPOP_CONFIG = {
   // Incident text length, shared by the DTO and the web counter.
   INCIDENT_TEXT_MIN: 10,
   INCIDENT_TEXT_MAX: 500,
+  // An auction must end between now + AUCTION_MIN_HOURS and now + AUCTION_MAX_DAYS.
+  AUCTION_MIN_HOURS: 1,
+  AUCTION_MAX_DAYS: 7,
 } as const;

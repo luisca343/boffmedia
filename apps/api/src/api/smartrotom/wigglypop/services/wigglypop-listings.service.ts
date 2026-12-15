@@ -18,12 +18,14 @@ import { WigglypopValuationService } from './wigglypop-valuation.service';
 import { pokemonKey } from '../_shared/pokemon-key.util';
 import { generateWpCode } from '../_shared/code.util';
 import { typesFor } from '../_shared/species-types.util';
+import { WIGGLYPOP_CONFIG } from '../_shared/wigglypop.config';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import {
   CreateListingDto,
   ListListingsQueryDto,
   ListingItemInputDto,
   ListingMonInputDto,
+  PuestoQueryDto,
   UpdateListingDto,
   ValuateDto,
   isItemsKind,
@@ -33,6 +35,7 @@ import {
   WigglypopItemCatalogEntity,
   WigglypopListingEntity,
   WigglypopListingListEntity,
+  WigglypopPuestoEntity,
   WigglypopSellerEntity,
   WigglypopValuationEntity,
   WigglypopWatchlistEntity,
@@ -107,8 +110,11 @@ export class WigglypopListingsService {
       (p): p is PcSlot => !!p && p.index === index,
     );
     if (!slot?.pokemon) {
-      throw new BadRequestException(
-        `There is no Pokémon in box ${boxNo}, slot ${index} of your PC — it may have been moved.`,
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_MON_GONE,
+          `There is no Pokémon in box ${boxNo}, slot ${index} of your PC — it may have been moved.`,
+        ),
       );
     }
 
@@ -123,9 +129,12 @@ export class WigglypopListingsService {
     });
 
     if (actualKey !== input.pokemonKey) {
-      throw new BadRequestException(
-        `The Pokémon in box ${boxNo}, slot ${index} is not the one you selected — it may have ` +
-          `been moved or changed. Reopen your PC and try again.`,
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_MON_GONE,
+          `The Pokémon in box ${boxNo}, slot ${index} is not the one you selected — it may have ` +
+            `been moved or changed. Reopen your PC and try again.`,
+        ),
       );
     }
 
@@ -260,15 +269,22 @@ export class WigglypopListingsService {
    * what they have. That is a real hole and the UI says so; it is also why an item sale still
    * settles through escrow, with the buyer confirming receipt before the seller sees a coin.
    *
-   * The catalogue fills in whatever the client did not send (name, category, price), but an
-   * item that is not in it is still recorded rather than rejected — the seller is describing
-   * their own bag, not picking from an authoritative inventory.
+   * The catalogue fills in whatever the client did not send (name, category, price). An id
+   * that is not in it is rejected: the sell flow only offers catalogue items.
    */
   private async snapshotItems(inputs: ListingItemInputDto[]) {
     const catalog = await this.listingsRepository.findCatalogEntries(
       inputs.map((i) => i.itemId),
     );
     const byId = new Map(catalog.map((c) => [c.id, c]));
+
+    // An id the catalogue does not know is refused: the picker only offers catalogue items.
+    const unknown = inputs.find((i) => !byId.has(i.itemId));
+    if (unknown) {
+      throw new BadRequestException(
+        `Unknown catalogue item "${unknown.itemId}"`,
+      );
+    }
 
     return inputs.map((i) => {
       const entry = byId.get(i.itemId);
@@ -386,6 +402,37 @@ export class WigglypopListingsService {
     };
   }
 
+  /**
+   * The seller's own board: their listings of any status for the tab, the count per tab and the
+   * four KPIs. Private, so it is keyed by the session uuid the caller passes, never by a path.
+   */
+  async puesto(
+    sellerUuid: string,
+    query: PuestoQueryDto,
+  ): Promise<WigglypopPuestoEntity> {
+    const tab = query.tab ?? 'activos';
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const [{ items, total }, counts, kpis] = await Promise.all([
+      this.listingsRepository.puestoPage(sellerUuid, tab, page, limit),
+      this.listingsRepository.puestoCounts(sellerUuid),
+      this.listingsRepository.puestoKpis(sellerUuid, new Date()),
+    ]);
+    const entities = await this.toEntities(items);
+    return {
+      items: entities.map((e) => ({
+        ...e,
+        saves: e.watchers,
+        soldPrice: e.soldFor,
+      })),
+      total,
+      page,
+      limit,
+      counts,
+      kpis,
+    };
+  }
+
   async get(id: number): Promise<WigglypopListingEntity> {
     const listing = await this.listingsRepository.findById(id);
     if (!listing) throw new NotFoundException(`Listing ${id} not found`);
@@ -394,6 +441,20 @@ export class WigglypopListingsService {
   }
 
   // ─── Mutations ──────────────────────────────────────────────────────────────
+
+  /** A WP_STATUS_TRANSITION refusal (409): the listing's state does not allow that change. */
+  private statusTransition(message: string): ConflictException {
+    return new ConflictException(
+      userError(ApiErrorCode.WP_STATUS_TRANSITION, message),
+    );
+  }
+
+  /** A WP_AUCTION_BOUNDS refusal; the message starts with the offending field's name. */
+  private auctionBounds(field: string, detail: string): BadRequestException {
+    return new BadRequestException(
+      userError(ApiErrorCode.WP_AUCTION_BOUNDS, `${field}: ${detail}`),
+    );
+  }
 
   async create(dto: CreateListingDto): Promise<WigglypopListingEntity> {
     const format = dto.format ?? 'fixed';
@@ -425,18 +486,44 @@ export class WigglypopListingsService {
 
     // An auction's end is computed HERE, from durationDays, and never taken from a client
     // clock — a skewed or hostile browser must not be able to decide when bidding closes.
+    // Whatever way it arrives, the end must fall in [now + AUCTION_MIN_HOURS, now + AUCTION_MAX_DAYS].
     let endsAt: Date | null = null;
     if (format === 'auction') {
+      const now = Date.now();
       if (dto.durationDays) {
-        endsAt = new Date(Date.now() + dto.durationDays * 24 * 60 * 60 * 1000);
+        endsAt = new Date(now + dto.durationDays * 24 * 60 * 60 * 1000);
       } else if (dto.endsAt) {
         endsAt = new Date(dto.endsAt);
-        if (endsAt <= new Date()) {
-          throw new BadRequestException('An auction cannot end in the past');
-        }
       } else {
         throw new BadRequestException(
           'An auction needs a `durationDays` (1-7) or an explicit `endsAt`',
+        );
+      }
+      const earliest = now + WIGGLYPOP_CONFIG.AUCTION_MIN_HOURS * 3_600_000;
+      const latest = now + WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS * 86_400_000;
+      if (
+        Number.isNaN(endsAt.getTime()) ||
+        endsAt.getTime() < earliest ||
+        endsAt.getTime() > latest
+      ) {
+        throw this.auctionBounds(
+          'endsAt',
+          `An auction must end between ${WIGGLYPOP_CONFIG.AUCTION_MIN_HOURS} hour and ${WIGGLYPOP_CONFIG.AUCTION_MAX_DAYS} days from now`,
+        );
+      }
+      if (dto.buyNow != null && dto.buyNow < dto.price) {
+        throw this.auctionBounds(
+          'buyNow',
+          'The buy-now price cannot be below the starting price',
+        );
+      }
+      if (
+        dto.minIncrement != null &&
+        (dto.minIncrement < 1 || dto.minIncrement > dto.price)
+      ) {
+        throw this.auctionBounds(
+          'minIncrement',
+          'The minimum increment must be between 1 and the starting price',
         );
       }
     }
@@ -459,7 +546,12 @@ export class WigglypopListingsService {
         mon.pokemonKey,
       );
       if (existingLock !== null) {
-        throw new BadRequestException('This Pokémon is already listed');
+        throw new ConflictException(
+          userError(
+            ApiErrorCode.WP_ALREADY_LISTED,
+            'This Pokémon is already listed',
+          ),
+        );
       }
     }
 
@@ -513,6 +605,18 @@ export class WigglypopListingsService {
     } catch (error: any) {
       // If locking fails, cascade delete the listing we just created.
       await this.listingsRepository.delete(listing.id);
+      // The unique key on (seller, pokemon_key) lost a race with another listing request.
+      if (
+        error?.code === 'ER_DUP_ENTRY' ||
+        error?.message === 'This Pokémon is already listed'
+      ) {
+        throw new ConflictException(
+          userError(
+            ApiErrorCode.WP_ALREADY_LISTED,
+            'This Pokémon is already listed',
+          ),
+        );
+      }
       throw new BadRequestException(
         error?.message ?? 'Could not lock the Pokémon',
       );
@@ -529,28 +633,47 @@ export class WigglypopListingsService {
     if (!listing) throw new NotFoundException(`Listing ${id} not found`);
     this.assertSeller(listing, dto.actorUuid);
 
-    if (listing.status === 'vendido') {
-      throw new BadRequestException('A sold listing can no longer be edited');
-    }
-    if (listing.status === 'reservado') {
-      throw new BadRequestException(
-        'This listing has a pending order against it and cannot be edited',
+    // D13: a seller edits an open listing only. reservado (an order holds it), vendido and
+    // cancelado are not theirs to touch; the only status they move is activo <-> pausado.
+    if (listing.status !== 'activo' && listing.status !== 'pausado') {
+      throw this.statusTransition(
+        `A ${listing.status} listing can no longer be edited`,
       );
     }
+    const target = dto.status;
+    if (target !== undefined && target !== 'activo' && target !== 'pausado') {
+      throw this.statusTransition(`A listing cannot be moved to ${target}`);
+    }
+    // An auction with bids is frozen: its price is what bidders agreed to chase and pausing
+    // it would stop the clock on them.
     if (
-      dto.price !== undefined &&
       listing.format === 'auction' &&
-      listing.bids > 0
+      listing.bids > 0 &&
+      (dto.price !== undefined ||
+        (target !== undefined && target !== listing.status))
     ) {
-      throw new BadRequestException(
-        'An auction that already has bids cannot be repriced',
+      throw this.statusTransition(
+        'An auction that already has bids cannot be paused or repriced',
       );
+    }
+
+    if (target !== undefined && target !== listing.status) {
+      // Conditional on the status we just read: an order that reserved it meanwhile wins.
+      const moved = await this.listingsRepository.transition(
+        id,
+        [listing.status],
+        target,
+      );
+      if (moved === 0) {
+        throw this.statusTransition(
+          'This listing changed state while you were editing it',
+        );
+      }
     }
 
     const updated = await this.listingsRepository.update(id, {
       price: dto.price,
       note: dto.note,
-      status: dto.status,
     });
     return this.toEntity(updated as ListingWithContents);
   }
@@ -561,14 +684,14 @@ export class WigglypopListingsService {
     this.assertSeller(listing, actorUuid);
 
     if (listing.status === 'reservado') {
-      throw new BadRequestException(
+      throw this.statusTransition(
         'This listing has a pending order against it and cannot be deleted',
       );
     }
     // A sold listing is a receipt — the order lines point at it. Deleting it would cascade the
-    // sale out of existence, so it is soft-cancelled instead.
+    // sale out of existence.
     if (listing.status === 'vendido') {
-      throw new BadRequestException(
+      throw this.statusTransition(
         'A sold listing cannot be deleted — it is part of an order',
       );
     }
@@ -581,7 +704,7 @@ export class WigglypopListingsService {
       'cancelado',
     );
     if (released === 0) {
-      throw new BadRequestException(
+      throw this.statusTransition(
         'This listing has a pending order against it and cannot be deleted',
       );
     }

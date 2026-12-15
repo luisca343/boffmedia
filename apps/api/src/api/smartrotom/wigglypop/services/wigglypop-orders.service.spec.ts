@@ -507,4 +507,89 @@ describe('WigglypopOrdersService', () => {
       );
     });
   });
+
+  describe('createReview() — one per seller (N4)', () => {
+    const twoSellers = (status = 'completado') => {
+      const base = mockOrder(1);
+      return {
+        ...base,
+        status,
+        lines: [
+          { ...base.lines[0], id: 1, sellerUuid: 'seller-a' },
+          { ...base.lines[0], id: 2, sellerUuid: 'seller-b' },
+        ],
+      } as OrderWithLines;
+    };
+    const dto = (over: Record<string, unknown> = {}) => ({
+      orderId: 1,
+      reviewerUuid: 'buyer-uuid',
+      rating: 5,
+      ...over,
+    });
+
+    beforeEach(() => {
+      ordersRepository.findById.mockResolvedValue(twoSellers());
+      tradingRepository.findExistingReview.mockResolvedValue(null);
+      tradingRepository.createReview.mockImplementation(async (d: any) => ({
+        id: 9,
+        createdAt: new Date(),
+        body: null,
+        ...d,
+      }));
+      listingsRepository.findSellerUsername.mockResolvedValue('name');
+    });
+
+    it('defaults to the first line seller for clients without sellerUuid', async () => {
+      await service.createReview(dto());
+      expect(tradingRepository.findExistingReview).toHaveBeenCalledWith(
+        1,
+        'buyer-uuid',
+        'seller-a',
+      );
+      expect(tradingRepository.createReview).toHaveBeenCalledWith(
+        expect.objectContaining({ sellerUuid: 'seller-a' }),
+      );
+    });
+
+    it('a multi-seller order takes one review per seller', async () => {
+      await service.createReview(dto({ sellerUuid: 'seller-a' }));
+      await service.createReview(dto({ sellerUuid: 'seller-b' }));
+      expect(tradingRepository.createReview).toHaveBeenCalledTimes(2);
+    });
+
+    it('a second review of the same seller is a conflict', async () => {
+      tradingRepository.findExistingReview.mockResolvedValue({ id: 1 } as any);
+      await expect(
+        service.createReview(dto({ sellerUuid: 'seller-b' })),
+      ).rejects.toThrow(ConflictException);
+      expect(tradingRepository.createReview).not.toHaveBeenCalled();
+    });
+
+    it('the unique key losing a race is the same conflict', async () => {
+      tradingRepository.createReview.mockRejectedValue(
+        Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }),
+      );
+      await expect(service.createReview(dto())).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('refuses a seller with no line in the order', async () => {
+      await expect(
+        service.createReview(dto({ sellerUuid: 'stranger' })),
+      ).rejects.toThrow(BadRequestException);
+      expect(tradingRepository.createReview).not.toHaveBeenCalled();
+    });
+
+    it('refuses an order that is not completado, and a non-buyer', async () => {
+      ordersRepository.findById.mockResolvedValue(twoSellers('escrow'));
+      await expect(service.createReview(dto())).rejects.toThrow(
+        BadRequestException,
+      );
+      ordersRepository.findById.mockResolvedValue(twoSellers());
+      await expect(
+        service.createReview(dto({ reviewerUuid: 'someone-else' })),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
 });

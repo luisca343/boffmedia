@@ -30,6 +30,7 @@ export const LISTING_STATUS_STYLE: Record<
 > = {
   activo: { key: "status.listing.activo", text: "text-wp-ok", bg: "bg-wp-money-soft" },
   pausado: { key: "status.listing.pausado", text: "text-wp-warn", bg: "bg-wp-warn-soft" },
+  reservado: { key: "status.listing.reservado", text: "text-wp-accent-ink", bg: "bg-wp-accent-soft" },
   vendido: { key: "status.listing.vendido", text: "text-wp-accent-ink", bg: "bg-wp-accent-soft" },
   cancelado: { key: "status.listing.cancelado", text: "text-wp-bad", bg: "bg-wp-bad-soft" },
 }

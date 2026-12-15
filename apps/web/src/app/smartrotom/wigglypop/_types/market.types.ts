@@ -31,7 +31,8 @@ import type {
 export type WpFormat = "fixed" | "auction" | "offer" | "trade"
 export type WpKind = "mon" | "item" | "bundle"
 export type WpRarity = "comun" | "raro" | "epico" | "legendario"
-export type WpListingStatus = "activo" | "pausado" | "vendido" | "cancelado"
+/** `reservado` = an order holds it in escrow: not editable, not deletable (system-owned). */
+export type WpListingStatus = "activo" | "pausado" | "reservado" | "vendido" | "cancelado"
 export type WpOrderStatus =
   | "escrow"
   | "transferido"
@@ -225,6 +226,8 @@ export interface WpOrder {
   buyer: WpSeller
   /** [web-only] null until someone opens an incident. */
   incident: WpIncident | null
+  /** [web-only] sellers the viewer already reviewed on this order (uuids). Empty when the API does not send it. */
+  reviewedSellers: string[]
 }
 
 export interface WpBid {
@@ -337,5 +340,51 @@ export interface WpDeal {
   order: WpOrder
   /** What the viewer pays (buyer) or collects (seller). */
   amount: number
+  createdAt: string
+}
+
+// ── Mi puesto (the seller's own stall) ───────────────────────────────────────
+
+/** The tabs of Mi puesto; `todos` is every status. */
+export type WpPuestoTab = "activo" | "pausado" | "vendido" | "todos"
+
+/** One table row: the listing plus the owner-only numbers GET puesto adds. */
+export interface WpPuestoRow {
+  listing: WpListing
+  views: number
+  /** Watchlist count. */
+  saves: number
+  /** Set once sold: what it fetched and when. */
+  soldPrice: number | null
+  soldAt: string | null
+}
+
+export interface WpPuestoKpis {
+  /** Active listings. */
+  enVenta: number
+  /** ₽ collected from sales confirmed this calendar month. */
+  vendidoMes: number
+  /** Sum of the valuation of the active Pokémon. */
+  valoracion: number
+  /** ₽ held in escrow for the seller's lines (escrow, transferido, revision). */
+  porCobrar: number
+}
+
+export interface WpPuesto {
+  rows: WpPuestoRow[]
+  total: number
+  page: number
+  limit: number
+  counts: Record<WpPuestoTab, number>
+  kpis: WpPuestoKpis
+}
+
+/** A review the seller received (`GET sellers/:uuid` -> `reviews`). */
+export interface WpReview {
+  id: number
+  orderId: number
+  reviewerName: string
+  rating: number
+  body: string
   createdAt: string
 }

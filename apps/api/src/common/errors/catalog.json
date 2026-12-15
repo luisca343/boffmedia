@@ -573,6 +573,14 @@
       "es": "Envía tu lista de equipo antes de hacer check-in.",
       "where": "boffmedia/tournaments/services/registration.service.ts"
     },
+    "WP_ALREADY_LISTED": {
+      "es": "Este Pokémon ya está en otro anuncio o trato activo.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
+    },
+    "WP_AUCTION_BOUNDS": {
+      "es": "Los datos de la subasta están fuera de los límites permitidos.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
+    },
     "WP_INSUFFICIENT_FUNDS": {
       "es": "No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
@@ -592,6 +600,10 @@
     "WP_OWN_LISTING": {
       "es": "No puedes comprar tu propio anuncio.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
+    },
+    "WP_STATUS_TRANSITION": {
+      "es": "Este anuncio no admite ese cambio en su estado actual.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
     }
   }
 }

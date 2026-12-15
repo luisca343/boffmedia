@@ -55,6 +55,9 @@ import {
   ArrowUpRight,
   LogIn,
   Wallet,
+  Pencil,
+  Play,
+  Box,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { Mars, Venus } from "@boffmedia/ui"
@@ -128,6 +131,10 @@ const MAP = {
   arrowUR: ArrowUpRight,
   login: LogIn,
   wallet: Wallet,
+  // Mi puesto row actions and the empty PC
+  pencil: Pencil,
+  play: Play,
+  box: Box,
 } as const satisfies Record<string, IconGlyph>
 
 export type IconName = keyof typeof MAP

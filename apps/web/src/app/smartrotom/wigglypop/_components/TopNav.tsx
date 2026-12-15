@@ -21,11 +21,11 @@ interface NavItem {
   gated: boolean
 }
 
-// Mi puesto is the seller's listings in this slice; its full screen arrives later.
+// Mi puesto: the seller's own stall (KPIs, every listing, reviews).
 const NAV: NavItem[] = [
   { key: "mercado", href: BASE, labelKey: "nav.market", icon: "store", gated: false },
   { key: "tratos", href: `${BASE}/tratos`, labelKey: "nav.deals", icon: "inbox", gated: true },
-  { key: "puesto", href: `${BASE}/anuncios`, labelKey: "nav.myStall", icon: "user", gated: true },
+  { key: "puesto", href: `${BASE}/puesto`, labelKey: "nav.myStall", icon: "user", gated: true },
 ]
 
 /**
@@ -66,7 +66,7 @@ export function TopNav({
   const go = (item: NavItem) => (item.gated && !signedIn ? ask() : router.push(item.href))
   const activeKey = pathname.startsWith(`${BASE}/tratos`)
     ? "tratos"
-    : pathname.startsWith(`${BASE}/anuncios`)
+    : pathname.startsWith(`${BASE}/puesto`)
       ? "puesto"
       : "mercado"
 

@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpDeal, WpDealAction, WpIncidentReason, WpIncidentResolution } from "../../_types/market.types"
+import type { WpDeal, WpDealAction, WpIncidentReason, WpIncidentResolution, WpSeller } from "../../_types/market.types"
+import { reviewableSellers } from "../../_utils/deals"
 import { fmt, timeAgo } from "../../_utils/format"
 import { MARKET_PATH, marketHref } from "../../_hooks/useMarketUrl"
 import { useCancelOrder, useConfirmOrder, useMarkTransferred } from "../../_hooks/queries"
@@ -12,6 +13,7 @@ import { SellerAva } from "../detail/ListingDetail"
 import { ListingWall } from "../ListingCard"
 import { IncidentModal } from "../modals/IncidentModal"
 import { ResolveModal } from "../modals/ResolveModal"
+import { ReviewModal } from "../modals/ReviewModal"
 import { Button, Icon, Modal, ModalHead, type IconName } from "../ui"
 import { buttonClasses } from "../ui/Button"
 import { dealArt, dealTitle } from "./DealList"
@@ -21,6 +23,7 @@ type Dialog =
   | { type: "incident"; reason: WpIncidentReason }
   | { type: "resolve"; resolution: WpIncidentResolution }
   | { type: "cancel" }
+  | { type: "review"; seller: WpSeller }
 
 /** The state of the deal told from the viewer's seat: the box that says what to do next. */
 function todoFor(t: ReturnType<typeof useTranslations>, d: WpDeal) {
@@ -72,6 +75,7 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
   const o = d.order
   const line = o.lines[0]
   const todo = todoFor(t, d)
+  const toReview = reviewableSellers(d)
   const busy = confirm.isPending || deliver.isPending || cancel.isPending
   const buyer = d.side === "buyer"
   const protectionFee = o.fee
@@ -168,6 +172,22 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
         )}
       </div>
 
+      {toReview.length > 0 && (
+        <div className="wp-note wp-ok">
+          <Icon name="star" size={18} className="wp-i" />
+          <span className="wp-col wp-grow" style={{ gap: 8 }}>
+            <span>{t("review.prompt")}</span>
+            <span className="wp-row wp-wrap">
+              {toReview.map((s) => (
+                <Button key={s.uuid} variant="neutral" size="sm" onClick={() => setDialog({ type: "review", seller: s })}>
+                  {t("review.action", { who: s.username })}
+                </Button>
+              ))}
+            </span>
+          </span>
+        </div>
+      )}
+
       {o.incident && (
         <div className="wp-note wp-bad">
           <Icon name="flag" size={18} className="wp-i" />
@@ -247,6 +267,9 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
 
       {dialog?.type === "incident" && (
         <IncidentModal order={o} initialReason={dialog.reason} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === "review" && (
+        <ReviewModal order={o} seller={dialog.seller} onClose={() => setDialog(null)} />
       )}
       {dialog?.type === "resolve" && (
         <ResolveModal order={o} resolution={dialog.resolution} onClose={() => setDialog(null)} />

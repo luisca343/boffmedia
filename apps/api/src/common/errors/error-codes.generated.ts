@@ -149,11 +149,14 @@ export const ApiErrorCode = {
     'TOURNAMENT_REOPEN_BLOCKED_BY_COMPLETED_EVENT',
   TOURNAMENT_TEAMSHEET_LOCKED: 'TOURNAMENT_TEAMSHEET_LOCKED',
   TOURNAMENT_TEAMSHEET_REQUIRED: 'TOURNAMENT_TEAMSHEET_REQUIRED',
+  WP_ALREADY_LISTED: 'WP_ALREADY_LISTED',
+  WP_AUCTION_BOUNDS: 'WP_AUCTION_BOUNDS',
   WP_INSUFFICIENT_FUNDS: 'WP_INSUFFICIENT_FUNDS',
   WP_LISTING_UNAVAILABLE: 'WP_LISTING_UNAVAILABLE',
   WP_MON_GONE: 'WP_MON_GONE',
   WP_ORDER_STATE_LOCKED: 'WP_ORDER_STATE_LOCKED',
   WP_OWN_LISTING: 'WP_OWN_LISTING',
+  WP_STATUS_TRANSITION: 'WP_STATUS_TRANSITION',
 } as const;
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
@@ -371,6 +374,9 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'Las listas de equipo están bloqueadas: el torneo ya ha empezado.',
   TOURNAMENT_TEAMSHEET_REQUIRED:
     'Envía tu lista de equipo antes de hacer check-in.',
+  WP_ALREADY_LISTED: 'Este Pokémon ya está en otro anuncio o trato activo.',
+  WP_AUCTION_BOUNDS:
+    'Los datos de la subasta están fuera de los límites permitidos.',
   WP_INSUFFICIENT_FUNDS:
     'No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.',
   WP_LISTING_UNAVAILABLE: 'Este anuncio ya no está disponible.',
@@ -378,4 +384,6 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   WP_ORDER_STATE_LOCKED:
     'Este trato ya no admite ese cambio en su estado actual.',
   WP_OWN_LISTING: 'No puedes comprar tu propio anuncio.',
+  WP_STATUS_TRANSITION:
+    'Este anuncio no admite ese cambio en su estado actual.',
 };

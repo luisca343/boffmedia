@@ -18,6 +18,10 @@ import type {
   WpMon,
   WpOffer,
   WpOrder,
+  WpPuesto,
+  WpPuestoRow,
+  WpPuestoTab,
+  WpReview,
   WpSeller,
   WpTradeOffer,
 } from "../_types/market.types"
@@ -42,6 +46,8 @@ export const wpKeys = {
   trades: (uuid: string) => ["wigglypop", "trades", uuid] as const,
   seller: (uuid: string) => ["wigglypop", "seller", uuid] as const,
   balance: (uuid: string) => ["wigglypop", "balance", uuid] as const,
+  puesto: (uuid: string, tab: WpPuestoTab, page: number) =>
+    ["wigglypop", "puesto", uuid, tab, page] as const,
 }
 
 // ── server → view-model ───────────────────────────────────────────────────────
@@ -176,6 +182,7 @@ export function toOrder(raw: any, byDex: Record<number, Pokemon>): WpOrder {
     createdAt: raw.createdAt,
     buyer: toSeller(raw.buyer),
     incident: toIncident(raw.incident),
+    reviewedSellers: Array.isArray(raw.reviewedSellers) ? raw.reviewedSellers.map(String) : [],
     lines: (raw.lines ?? []).map((l: any) => ({
       id: l.id,
       listingId: l.listingId,
@@ -376,8 +383,69 @@ export function useSeller(uuid: string | null) {
         sales: raw.sales,
       }),
       activeListings: raw.activeListings ?? 0,
-      reviews: raw.reviews ?? [],
+      reviews: (raw.reviews ?? []).map(
+        (r: any): WpReview => ({
+          id: r.id,
+          orderId: r.orderId,
+          reviewerName: r.reviewer?.username ?? r.reviewerName ?? "Entrenador",
+          rating: Number(r.rating) || 0,
+          body: r.body ?? "",
+          createdAt: r.createdAt,
+        }),
+      ),
     }),
+    enabled: Boolean(uuid),
+  })
+}
+
+const PUESTO_TABS: WpPuestoTab[] = ["activo", "pausado", "vendido", "todos"]
+/** The API names its tabs in the plural (activos, pausados, vendidos, todos). */
+const PLURAL: Record<WpPuestoTab, string> = {
+  activo: "activos",
+  pausado: "pausados",
+  vendido: "vendidos",
+  todos: "todos",
+}
+
+/** `GET puesto` -> the view-model. Tolerant on the envelope: `items`/`total`/`counts`/`kpis`. */
+export function toPuesto(raw: any, byDex: Record<number, Pokemon>, page: number, limit: number): WpPuesto {
+  const counts = {} as Record<WpPuestoTab, number>
+  for (const tab of PUESTO_TABS) counts[tab] = Number(raw?.counts?.[tab] ?? raw?.counts?.[PLURAL[tab]] ?? 0)
+  const k = raw?.kpis ?? {}
+  return {
+    rows: (raw?.items ?? []).map(
+      (it: any): WpPuestoRow => ({
+        listing: toListing(it, byDex),
+        views: it.views ?? 0,
+        saves: it.saves ?? 0,
+        soldPrice: it.soldPrice ?? null,
+        soldAt: it.soldAt ?? null,
+      }),
+    ),
+    total: Number(raw?.total ?? 0),
+    page: Number(raw?.page ?? page),
+    limit: Number(raw?.limit ?? limit),
+    counts,
+    kpis: {
+      enVenta: Number(k.enVenta ?? 0),
+      vendidoMes: Number(k.vendidoMes ?? 0),
+      valoracion: Number(k.valoracion ?? 0),
+      porCobrar: Number(k.porCobrar ?? 0),
+    },
+  }
+}
+
+export const PUESTO_PAGE_SIZE = 12
+
+/** The signed-in seller's own stall: any status, counts per tab and KPIs, paged on the server. */
+export function usePuesto(tab: WpPuestoTab, page: number) {
+  const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.puesto(uuid ?? "", tab, page),
+    queryFn: () => WigglypopService.getPuesto<any>({ tab: PLURAL[tab], page, limit: PUESTO_PAGE_SIZE }),
+    select: (raw) => toPuesto(raw, byDex, page, PUESTO_PAGE_SIZE),
+    placeholderData: keepPreviousData,
     enabled: Boolean(uuid),
   })
 }
@@ -607,35 +675,81 @@ export function useCreateOffer() {
   })
 }
 
+/**
+ * Publish. `idempotencyKey` is minted by the form once per attempt and reused on a retry, so a
+ * double click or a lost response never creates two listings. No toast on error: the form
+ * shows the mapped message next to the field it is about.
+ */
 export function useCreateListing() {
   const t = useTranslations("wigglypop")
   const qc = useQueryClient()
-  const uuid = useWpUuid()
   return useMutation({
-    mutationFn: (body: unknown) => WigglypopService.createListing<any>(body),
+    mutationFn: ({ body, idempotencyKey }: { body: unknown; idempotencyKey: string }) =>
+      WigglypopService.createListing<any>(body, idempotencyKey),
     onSuccess: () => {
       toast(t("toast.listingPublished"), "success")
       void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
-      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.seller(uuid) })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "puesto"] })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "pc"] })
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.listingPublishError")), "error"),
   })
 }
 
-export function useUpdateListing() {
-  const t = useTranslations("wigglypop")
+function useInvalidateStall() {
   const qc = useQueryClient()
   const uuid = useWpUuid()
+  return (id?: number) => {
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "puesto"] })
+    if (id !== undefined) void qc.invalidateQueries({ queryKey: wpKeys.listing(id) })
+    if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.seller(uuid) })
+  }
+}
+
+/**
+ * PATCH a listing: `status` only between `activo` and `pausado`, or `price`. The server refuses
+ * the rest (`WP_STATUS_TRANSITION`, an auction with bids). No toast on error: callers show
+ * `wpErrorKey(error)` where the action was taken.
+ */
+export function usePatchListing() {
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateStall()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: Record<string, unknown> }) => {
-      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+    mutationFn: ({ id, patch }: { id: number; patch: { status?: "activo" | "pausado"; price?: number } }) => {
+      if (!uuid) throw new Error("no session")
       return WigglypopService.updateListing<any>(id, { ...patch, actorUuid: uuid })
     },
-    onSuccess: (_d, { id }) => {
-      void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
-      void qc.invalidateQueries({ queryKey: wpKeys.listing(id) })
-      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.seller(uuid) })
+    onSuccess: (_d, { id }) => invalidate(id),
+  })
+}
+
+/** Cancel a listing (DELETE): releases the PC lock. */
+export function useDeleteListing() {
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateStall()
+  return useMutation({
+    mutationFn: (id: number) => {
+      if (!uuid) throw new Error("no session")
+      return WigglypopService.deleteListing<unknown>(id, uuid)
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.listingUpdateError")), "error"),
+    onSuccess: (_d, id) => invalidate(id),
+  })
+}
+
+/** A buyer reviews one seller of a completed order. The dialog shows the mapped error. */
+export function useCreateReview() {
+  const uuid = useWpUuid()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { orderId: number; sellerUuid: string; rating: number; body?: string }) => {
+      if (!uuid) throw new Error("no session")
+      return WigglypopService.createReview<unknown>({ ...v, reviewerUuid: uuid })
+    },
+    // Success or a refused repeat both mean the seller now has a review from this buyer.
+    onSettled: (_d, _e, v) => {
+      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.orders(uuid) })
+      void qc.invalidateQueries({ queryKey: ["wigglypop", "order"] })
+      void qc.invalidateQueries({ queryKey: wpKeys.seller(v.sellerUuid) })
+    },
   })
 }

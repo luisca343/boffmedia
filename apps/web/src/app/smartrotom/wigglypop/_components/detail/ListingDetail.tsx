@@ -250,7 +250,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
                     {t("detail.editPrice")}
                   </Button>
                 )}
-                <Link href="/smartrotom/wigglypop/anuncios" className={buttonClasses({ variant: "neutral", size: "sm" })}>
+                <Link href="/smartrotom/wigglypop/puesto" className={buttonClasses({ variant: "neutral", size: "sm" })}>
                   {t("detail.goMyStall")}
                 </Link>
               </div>

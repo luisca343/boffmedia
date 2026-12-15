@@ -148,6 +148,7 @@ export function usePcMons() {
     mons,
     boxes,
     isLoading: pc.isLoading,
+    refetch: pc.refetch,
     error: (pc.error as Error | null) ?? null,
   }
 }

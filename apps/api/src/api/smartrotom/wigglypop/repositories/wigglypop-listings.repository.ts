@@ -22,6 +22,7 @@ import {
   wigglypopMonCustody,
   wigglypopOffers,
   wigglypopOrderLines,
+  wigglypopOrders,
   wigglypopWatchlist,
   wigglypopSessions,
   WigglypopCatalogItem,
@@ -58,6 +59,36 @@ const IV_SUM_SQL = sql`(
 type Db = MySql2Database<Record<string, never>>;
 /** The transaction handle drizzle passes to `db.transaction(async (tx) => ...)`. */
 export type DbTx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** The tabs of the seller's own board (GET puesto). `activos` includes reservado: still theirs. */
+export const PUESTO_TABS = [
+  'activos',
+  'pausados',
+  'vendidos',
+  'todos',
+] as const;
+export type PuestoTab = (typeof PUESTO_TABS)[number];
+
+const PUESTO_TAB_STATUSES: Record<PuestoTab, readonly string[] | null> = {
+  activos: ['activo', 'reservado'],
+  pausados: ['pausado'],
+  vendidos: ['vendido'],
+  todos: null,
+};
+
+export interface PuestoCounts {
+  activos: number;
+  pausados: number;
+  vendidos: number;
+  todos: number;
+}
+
+export interface PuestoKpis {
+  enVenta: number;
+  vendidoMes: number;
+  valoracion: number;
+  porCobrar: number;
+}
 
 /** Extra columns a transition may write together with the status (a sale records its price). */
 export type ListingTransitionFields = Partial<
@@ -320,6 +351,145 @@ export class WigglypopListingsRepository {
     return {
       items: await this.withContents(rows),
       total: Number(totalRows[0]?.total ?? 0),
+    };
+  }
+
+  // ─── Mi puesto (the seller's own board) ──────────────────────────────────────
+  // Every read below is keyed by the uuid the controller took from the session; none of them
+  // accepts a uuid from a path or a body.
+
+  /** One page of the seller's own listings, any status the tab covers, newest edit first. */
+  async puestoPage(
+    sellerUuid: string,
+    tab: PuestoTab,
+    page: number,
+    limit: number,
+  ): Promise<{ items: ListingWithContents[]; total: number }> {
+    const statuses = PUESTO_TAB_STATUSES[tab];
+    const where = and(
+      eq(wigglypopListings.sellerUuid, sellerUuid),
+      statuses ? inArray(wigglypopListings.status, [...statuses]) : undefined,
+    );
+    const [rows, totalRows] = await Promise.all([
+      this.db
+        .select()
+        .from(wigglypopListings)
+        .where(where)
+        .orderBy(desc(wigglypopListings.updatedAt), desc(wigglypopListings.id))
+        .limit(limit)
+        .offset((page - 1) * limit),
+      this.db
+        .select({ total: sql<number>`count(*)` })
+        .from(wigglypopListings)
+        .where(where),
+    ]);
+    return {
+      items: await this.withContents(rows),
+      total: Number(totalRows[0]?.total ?? 0),
+    };
+  }
+
+  /** Listings per tab for one seller, from a single grouped read. */
+  async puestoCounts(sellerUuid: string): Promise<PuestoCounts> {
+    const rows = await this.db
+      .select({
+        status: wigglypopListings.status,
+        total: sql<number>`count(*)`,
+      })
+      .from(wigglypopListings)
+      .where(eq(wigglypopListings.sellerUuid, sellerUuid))
+      .groupBy(wigglypopListings.status);
+    const by = new Map(rows.map((r) => [r.status, Number(r.total)]));
+    const sum = (statuses: readonly string[]) =>
+      statuses.reduce((acc, st) => acc + (by.get(st) ?? 0), 0);
+    return {
+      activos: sum(PUESTO_TAB_STATUSES.activos!),
+      pausados: sum(PUESTO_TAB_STATUSES.pausados!),
+      vendidos: sum(PUESTO_TAB_STATUSES.vendidos!),
+      todos: [...by.values()].reduce((acc, n) => acc + n, 0),
+    };
+  }
+
+  /**
+   * The four numbers on top of Mi puesto.
+   *  - enVenta: listings in `activo`.
+   *  - vendidoMes: this seller's lines of `completado` orders paid out in the current calendar
+   *    month (server time).
+   *  - valoracion: the tasación of every Pokémon in their `activo` listings.
+   *  - porCobrar: their lines whose order is still in escrow, transferido or revision.
+   */
+  async puestoKpis(sellerUuid: string, now: Date): Promise<PuestoKpis> {
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+    const [enVenta, vendidoMes, valoracion, porCobrar] = await Promise.all([
+      this.db
+        .select({ total: sql<number>`count(*)` })
+        .from(wigglypopListings)
+        .where(
+          and(
+            eq(wigglypopListings.sellerUuid, sellerUuid),
+            eq(wigglypopListings.status, 'activo'),
+          ),
+        ),
+      this.db
+        .select({
+          total: sql<number>`COALESCE(SUM(${wigglypopOrderLines.lineTotal}), 0)`,
+        })
+        .from(wigglypopOrderLines)
+        .innerJoin(
+          wigglypopOrders,
+          eq(wigglypopOrders.id, wigglypopOrderLines.orderId),
+        )
+        .where(
+          and(
+            eq(wigglypopOrderLines.sellerUuid, sellerUuid),
+            eq(wigglypopOrders.status, 'completado'),
+            gte(wigglypopOrderLines.confirmedAt, monthStart),
+            sql`${wigglypopOrderLines.confirmedAt} < ${nextMonth}`,
+          ),
+        ),
+      this.db
+        .select({
+          total: sql<number>`COALESCE(SUM(${wigglypopListingMons.value}), 0)`,
+        })
+        .from(wigglypopListingMons)
+        .innerJoin(
+          wigglypopListings,
+          eq(wigglypopListings.id, wigglypopListingMons.listingId),
+        )
+        .where(
+          and(
+            eq(wigglypopListings.sellerUuid, sellerUuid),
+            eq(wigglypopListings.status, 'activo'),
+          ),
+        ),
+      this.db
+        .select({
+          total: sql<number>`COALESCE(SUM(${wigglypopOrderLines.lineTotal}), 0)`,
+        })
+        .from(wigglypopOrderLines)
+        .innerJoin(
+          wigglypopOrders,
+          eq(wigglypopOrders.id, wigglypopOrderLines.orderId),
+        )
+        .where(
+          and(
+            eq(wigglypopOrderLines.sellerUuid, sellerUuid),
+            inArray(wigglypopOrders.status, [
+              'escrow',
+              'transferido',
+              'revision',
+            ]),
+          ),
+        ),
+    ]);
+
+    return {
+      enVenta: Number(enVenta[0]?.total ?? 0),
+      vendidoMes: Number(vendidoMes[0]?.total ?? 0),
+      valoracion: Number(valoracion[0]?.total ?? 0),
+      porCobrar: Number(porCobrar[0]?.total ?? 0),
     };
   }
 

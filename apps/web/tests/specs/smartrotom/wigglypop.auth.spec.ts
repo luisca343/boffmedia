@@ -79,12 +79,12 @@ const MC_WORLD = process.env.NEXT_PUBLIC_MC_WORLD ?? ""
 const LISTINGS = `${API}/smartrotom/wigglypop/listings`
 
 // ─── Locators that survive a locale switch ───────────────────────────────────
-// The button is labelled `t("anuncios.pauseAria")`. Reading both catalogues keeps
-// the locator correct whichever locale the app renders, and keeps it from drifting
-// when the copy is edited.
+// The button is labelled `t("puesto.act.pause", { name })`, e.g. "Pausar Pikachu". The
+// locator matches the fixed words before the name, in both catalogues, so it is correct
+// whichever locale the app renders and does not drift when the copy is edited.
 const PAUSE_LABEL = new RegExp(
-  [enWigglypop.wigglypop.anuncios.pauseAria, esWigglypop.wigglypop.anuncios.pauseAria]
-    .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  [enWigglypop.wigglypop.puesto.act.pause, esWigglypop.wigglypop.puesto.act.pause]
+    .map((s) => s.split("{name}")[0].trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|"),
 )
 
@@ -189,7 +189,7 @@ test.describe("Wigglypop — the session Bearer reaches the API", () => {
    * leave it paused.
    */
   async function openMyListings(page: Page) {
-    await page.goto("/smartrotom/wigglypop/anuncios")
+    await page.goto("/smartrotom/wigglypop/puesto")
     const row = page.getByRole("row").filter({ hasText: FIXTURE_TITLE })
     await expect(
       row,

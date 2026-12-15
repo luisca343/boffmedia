@@ -47,6 +47,7 @@ import {
   ListListingsQueryDto,
   OpenIncidentDto,
   OrderActorDto,
+  PuestoQueryDto,
   ResolveIncidentDto,
   RespondOfferDto,
   RespondTradeDto,
@@ -62,6 +63,7 @@ import {
   WigglypopListingListEntity,
   WigglypopOfferEntity,
   WigglypopOrderEntity,
+  WigglypopPuestoEntity,
   WigglypopReviewEntity,
   WigglypopSellerEntity,
   WigglypopSuccessEntity,
@@ -121,6 +123,26 @@ export class WigglypopController {
     return this.wigglypop.listListings(query);
   }
 
+  // ownership-ok: there is no uuid parameter at all; the service is called with
+  // @CurrentMcUuid(), so a player only ever reads their own board - unpublished, paused and
+  // cancelled listings plus sales figures are private.
+  @RequireSession()
+  @Get('puesto')
+  @ApiOperation({
+    summary: 'My stall: my own listings, tab counts and four KPIs',
+    description:
+      'tab = activos (activo + reservado) | pausados | vendidos | todos; ordered by last ' +
+      'change. Returns {items (with saves and soldPrice), total, page, limit, counts, kpis}. ' +
+      'vendidoMes is the current calendar month in server time.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopPuestoEntity })
+  async getPuesto(
+    @CurrentMcUuid() uuid: string,
+    @Query() query: PuestoQueryDto,
+  ): Promise<WigglypopPuestoEntity> {
+    return this.wigglypop.getPuesto(uuid, query);
+  }
+
   // ownership-ok: public by design - one listing on the public board.
   @Public()
   @Get('listings/:id')
@@ -164,7 +186,13 @@ export class WigglypopController {
   @Patch('listings/:id')
   @UseGuards(GameOrUserAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Edit a listing (price, note, status)' })
+  @ApiOperation({
+    summary: 'Edit a listing (price, note, pause or resume)',
+    description:
+      'status only moves activo <-> pausado. reservado, vendido and cancelado listings are ' +
+      'refused with WP_STATUS_TRANSITION (409), and so is pausing or repricing an auction ' +
+      'that already has bids.',
+  })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: UpdateListingDto })
   @ApiResponse({ status: HttpStatus.OK, type: WigglypopListingEntity })
@@ -184,7 +212,12 @@ export class WigglypopController {
   @Delete('listings/:id')
   @UseGuards(GameOrUserAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Delete a listing that has not sold' })
+  @ApiOperation({
+    summary: 'Cancel a listing (delete it)',
+    description:
+      'Only activo or pausado listings. reservado and vendido ones are refused with ' +
+      'WP_STATUS_TRANSITION (409). Frees the Pokémon lock.',
+  })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: DeleteListingDto })
   @ApiResponse({ status: HttpStatus.OK, type: WigglypopSuccessEntity })
@@ -716,8 +749,9 @@ export class WigglypopController {
   @ApiOperation({
     summary: 'Review a completed order',
     description:
-      'Only the real buyer of a completed order may review, and only once. The seller is taken ' +
-      'from the order line, never from the request.',
+      'Only the real buyer of a completed order may review, once per seller on it. `sellerUuid` ' +
+      'is optional (default: the first line seller) and must be a seller with a line in the ' +
+      'order; a second review of the same seller is a 409.',
   })
   @ApiBody({ type: CreateReviewDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopReviewEntity })

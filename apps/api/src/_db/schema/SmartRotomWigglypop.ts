@@ -431,9 +431,12 @@ export const wigglypopReviews = mysqlTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (t) => ({
-    oneReviewPerOrder: uniqueIndex('wp_reviews_order_reviewer_uq').on(
+    // One review per (order, reviewer, seller): an order with lines from several sellers takes
+    // one review for each of them.
+    oneReviewPerOrder: uniqueIndex('wp_reviews_order_reviewer_seller_uq').on(
       t.orderId,
       t.reviewerUuid,
+      t.sellerUuid,
     ),
     sellerIdx: index('wp_reviews_seller_idx').on(t.sellerUuid),
   }),

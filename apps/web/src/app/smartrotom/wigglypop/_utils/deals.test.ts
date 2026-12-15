@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { WpIncident, WpOrder, WpOrderStatus, WpSeller } from "../_types/market.types"
-import { dealFromOrder, dealRef, groupDeals, parseDealRef } from "./deals"
+import { dealFromOrder, dealRef, groupDeals, parseDealRef, reviewableSellers } from "./deals"
 
 const person = (uuid: string, username: string): WpSeller => ({
   uuid,
@@ -38,6 +38,7 @@ function order(
     createdAt: "2026-12-14T09:00:00Z",
     buyer: BUYER,
     incident: null,
+    reviewedSellers: [],
     lines: [
       {
         id: 1,
@@ -213,5 +214,28 @@ describe("deal refs", () => {
     for (const bad of [null, undefined, "", "x", "0", "-3", "of", "b-1", "1e3", "t0", "12abc"]) {
       expect(parseDealRef(bad)).toBeNull()
     }
+  })
+})
+
+describe("reviewableSellers", () => {
+  const other = person("seller-2", "Otra")
+  const line2 = (seller: WpSeller) => ({ ...order("completado").lines[0], id: 2, seller })
+
+  it("offers one review per seller of a completed purchase", () => {
+    const o = order("completado")
+    o.lines = [...o.lines, line2(other), line2(SELLER)]
+    const d = dealFromOrder(o, BUYER.uuid)!
+    expect(reviewableSellers(d).map((s) => s.uuid)).toEqual([SELLER.uuid, other.uuid])
+  })
+
+  it("skips the sellers already reviewed", () => {
+    const o = order("completado", { reviewedSellers: [SELLER.uuid] })
+    expect(reviewableSellers(dealFromOrder(o, BUYER.uuid)!)).toEqual([])
+  })
+
+  it("offers nothing before completion, to the seller or to an admin", () => {
+    expect(reviewableSellers(dealFromOrder(order("transferido"), BUYER.uuid)!)).toEqual([])
+    expect(reviewableSellers(dealFromOrder(order("completado"), SELLER.uuid)!)).toEqual([])
+    expect(reviewableSellers(dealFromOrder(order("completado"), "admin", { admin: true })!)).toEqual([])
   })
 })

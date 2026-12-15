@@ -158,6 +158,54 @@ export class WigglypopListingEntity {
   @ApiProperty() updatedAt: Date;
 }
 
+/** One row of Mi puesto: the listing plus what only its owner sees. */
+export class WigglypopPuestoItemEntity extends WigglypopListingEntity {
+  @ApiProperty({ example: 4, description: 'Players with this listing saved.' })
+  saves: number;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'What it sold for (vendido only).',
+  })
+  soldPrice: number | null;
+}
+
+export class WigglypopPuestoCountsEntity {
+  @ApiProperty() activos: number;
+  @ApiProperty() pausados: number;
+  @ApiProperty() vendidos: number;
+  @ApiProperty() todos: number;
+}
+
+export class WigglypopPuestoKpisEntity {
+  @ApiProperty({ description: 'Listings in activo.' }) enVenta: number;
+  @ApiProperty({
+    description:
+      'Sum of this seller line totals paid out in the current calendar month (server time).',
+  })
+  vendidoMes: number;
+  @ApiProperty({ description: 'Sum of the tasación of their activo listings.' })
+  valoracion: number;
+  @ApiProperty({
+    description:
+      'Their lines whose order is in escrow, transferido or revision.',
+  })
+  porCobrar: number;
+}
+
+export class WigglypopPuestoEntity {
+  @ApiProperty({ type: WigglypopPuestoItemEntity, isArray: true })
+  items: WigglypopPuestoItemEntity[];
+  @ApiProperty({ description: 'Rows in the requested tab.' }) total: number;
+  @ApiProperty() page: number;
+  @ApiProperty() limit: number;
+  @ApiProperty({ type: WigglypopPuestoCountsEntity })
+  counts: WigglypopPuestoCountsEntity;
+  @ApiProperty({ type: WigglypopPuestoKpisEntity })
+  kpis: WigglypopPuestoKpisEntity;
+}
+
 export class WigglypopListingListEntity {
   @ApiProperty({ type: WigglypopListingEntity, isArray: true })
   items: WigglypopListingEntity[];
@@ -379,4 +427,8 @@ export class WigglypopConfigEntity {
   goodPricePct: number;
   @ApiProperty({ example: 10 }) incidentTextMin: number;
   @ApiProperty({ example: 500 }) incidentTextMax: number;
+  @ApiProperty({ example: 1, description: 'Shortest auction, in hours.' })
+  auctionMinHours: number;
+  @ApiProperty({ example: 7, description: 'Longest auction, in days.' })
+  auctionMaxDays: number;
 }

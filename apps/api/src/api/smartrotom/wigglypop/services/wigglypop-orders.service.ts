@@ -447,12 +447,14 @@ export class WigglypopOrdersService {
   // ─── Reviews ────────────────────────────────────────────────────────────────
 
   /**
-   * Only a real buyer of a real, completed order may review, and only once. The seller is taken
-   * from the order line, never from the request — otherwise anyone could review anyone.
+   * Only a real buyer of a real, completed order may review, once per seller on it. The seller
+   * must be one of the order's line sellers, never an arbitrary uuid — otherwise anyone could
+   * review anyone.
    */
   async createReview(dto: {
     orderId: number;
     reviewerUuid: string;
+    sellerUuid?: string;
     rating: number;
     body?: string;
   }): Promise<WigglypopReviewEntity> {
@@ -469,26 +471,45 @@ export class WigglypopOrdersService {
       );
     }
 
-    const existing = await this.tradingRepository.findExistingReview(
-      dto.orderId,
-      dto.reviewerUuid,
-    );
-    if (existing) {
-      throw new BadRequestException('You have already reviewed this order');
-    }
-
-    const sellerUuid = order.lines[0]?.sellerUuid;
+    // The seller reviewed is one of the order's line sellers: the one the client names, or the
+    // first line's for clients that predate per-seller reviews. Never an arbitrary uuid.
+    const sellerUuid = dto.sellerUuid ?? order.lines[0]?.sellerUuid;
     if (!sellerUuid) {
       throw new BadRequestException('This order has no seller to review');
     }
+    if (!order.lines.some((l) => l.sellerUuid === sellerUuid)) {
+      throw new BadRequestException('That seller has no line in this order');
+    }
 
-    const review = await this.tradingRepository.createReview({
-      orderId: dto.orderId,
-      reviewerUuid: dto.reviewerUuid,
+    const existing = await this.tradingRepository.findExistingReview(
+      dto.orderId,
+      dto.reviewerUuid,
       sellerUuid,
-      rating: dto.rating,
-      body: dto.body ?? null,
-    });
+    );
+    if (existing) {
+      throw new ConflictException(
+        'You have already reviewed this seller on this order',
+      );
+    }
+
+    let review;
+    try {
+      review = await this.tradingRepository.createReview({
+        orderId: dto.orderId,
+        reviewerUuid: dto.reviewerUuid,
+        sellerUuid,
+        rating: dto.rating,
+        body: dto.body ?? null,
+      });
+    } catch (error: any) {
+      // Two taps at once: the unique key (order, reviewer, seller) decides, not the read above.
+      if (error?.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException(
+          'You have already reviewed this seller on this order',
+        );
+      }
+      throw error;
+    }
 
     const username = await this.listingsRepository.findSellerUsername(
       dto.reviewerUuid,

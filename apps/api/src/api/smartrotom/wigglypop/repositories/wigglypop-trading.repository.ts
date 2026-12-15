@@ -321,9 +321,11 @@ export class WigglypopTradingRepository {
       .orderBy(desc(wigglypopReviews.createdAt));
   }
 
+  /** The review this reviewer already left for this seller on this order, if any. */
   async findExistingReview(
     orderId: number,
     reviewerUuid: string,
+    sellerUuid: string,
   ): Promise<WigglypopReview | null> {
     const rows = await this.db
       .select()
@@ -332,6 +334,7 @@ export class WigglypopTradingRepository {
         and(
           eq(wigglypopReviews.orderId, orderId),
           eq(wigglypopReviews.reviewerUuid, reviewerUuid),
+          eq(wigglypopReviews.sellerUuid, sellerUuid),
         ),
       );
     return rows[0] ?? null;

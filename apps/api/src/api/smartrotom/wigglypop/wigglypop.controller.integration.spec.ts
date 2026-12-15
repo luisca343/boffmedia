@@ -75,7 +75,12 @@ const OTHER_UUID = 'a1b2c3d4-1111-4222-8333-444455556666';
  * assertion for "the request got through the guard into business logic" — the
  * facade above them is real, so `assertActsAsSelfStrict` still runs first.
  */
-const listings = { create: jest.fn(), update: jest.fn(), remove: jest.fn() };
+const listings = {
+  create: jest.fn(),
+  update: jest.fn(),
+  remove: jest.fn(),
+  puesto: jest.fn(),
+};
 const orders = {
   create: jest.fn(),
   getForViewer: jest.fn(),
@@ -447,7 +452,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       mcUuid,
     })}`;
 
-  it('GET config is public and returns the four numbers the UI shows', async () => {
+  it('GET config is public and returns the numbers the UI shows', async () => {
     const res = await request(app.getHttpServer()).get(
       '/smartrotom/wigglypop/config',
     );
@@ -458,7 +463,54 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       goodPricePct: 5,
       incidentTextMin: 10,
       incidentTextMax: 500,
+      auctionMinHours: 1,
+      auctionMaxDays: 7,
     });
+  });
+
+  it('GET puesto needs a session', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/wigglypop/puesto',
+    );
+
+    expect(res.status).toBe(401);
+    expect(listings.puesto).not.toHaveBeenCalled();
+  });
+
+  it('GET puesto reads the session uuid and has no uuid parameter to spoof', async () => {
+    listings.puesto.mockResolvedValue({ items: [] });
+
+    const ok = await request(app.getHttpServer())
+      .get('/smartrotom/wigglypop/puesto?tab=pausados&page=2')
+      .set('Authorization', sessionBearer(OWN_UUID));
+
+    expect(ok.status).toBe(200);
+    expect(listings.puesto).toHaveBeenCalledWith(
+      OWN_UUID,
+      expect.objectContaining({ tab: 'pausados', page: 2 }),
+    );
+
+    listings.puesto.mockClear();
+    const spoof = await request(app.getHttpServer())
+      .get(`/smartrotom/wigglypop/puesto?uuid=${OTHER_UUID}`)
+      .set('Authorization', sessionBearer(OWN_UUID));
+
+    expect(spoof.status).toBe(400);
+    expect(listings.puesto).not.toHaveBeenCalled();
+  });
+
+  it('PATCH listings/:id refuses a status other than activo or pausado', async () => {
+    const res = await request(app.getHttpServer())
+      .patch(`${LISTINGS_URL}/1`)
+      .set('Authorization', sessionBearer(OWN_UUID))
+      .send({
+        server: mockEnv.MC_WORLD,
+        actorUuid: OWN_UUID,
+        status: 'vendido',
+      });
+
+    expect(res.status).toBe(400);
+    expect(listings.update).not.toHaveBeenCalled();
   });
 
   it('GET orders/:id needs a session', async () => {

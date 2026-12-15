@@ -18,7 +18,7 @@ const TABS: Tab[] = [
   { key: "mercado", href: BASE, icon: "store", labelKey: "nav.market" },
   { key: "tratos", href: `${BASE}/tratos`, icon: "inbox", labelKey: "nav.deals" },
   { key: "vender", href: `${BASE}/vender`, icon: "plus", labelKey: "nav.sellButton" },
-  { key: "puesto", href: `${BASE}/anuncios`, icon: "user", labelKey: "nav.myStall" },
+  { key: "puesto", href: `${BASE}/puesto`, icon: "user", labelKey: "nav.myStall" },
 ]
 
 /**

@@ -49,6 +49,8 @@ export const LISTING_STATUSES = [
   'cancelado',
   'pausado',
 ] as const;
+// What a seller may set through PATCH: pausing and resuming only (D13).
+export const UPDATABLE_LISTING_STATUSES = ['activo', 'pausado'] as const;
 export const RARITIES = ['comun', 'raro', 'epico', 'legendario'] as const;
 // The 18 type keys, lowercase English like the datapack and the web's chips ('dragon', 'fire').
 export const POKEMON_TYPES = [
@@ -222,6 +224,41 @@ export class ListListingsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number = 24;
+}
+
+export const PUESTO_TAB_KEYS = [
+  'activos',
+  'pausados',
+  'vendidos',
+  'todos',
+] as const;
+
+// GET, so no BaseDto. The seller is never a parameter: the controller reads it from the session.
+export class PuestoQueryDto {
+  @ApiPropertyOptional({
+    enum: PUESTO_TAB_KEYS,
+    default: 'activos',
+    description:
+      'activos = activo + reservado; pausados; vendidos; todos = every status the seller has.',
+  })
+  @IsOptional()
+  @IsIn(PUESTO_TAB_KEYS as unknown as string[])
+  tab?: (typeof PUESTO_TAB_KEYS)[number] = 'activos';
+
+  @ApiPropertyOptional({ minimum: 1, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = 20;
 }
 
 /**
@@ -513,9 +550,13 @@ export class UpdateListingDto extends BaseDto {
   @IsString()
   note?: string;
 
-  @ApiPropertyOptional({ enum: LISTING_STATUSES })
+  @ApiPropertyOptional({
+    enum: UPDATABLE_LISTING_STATUSES,
+    description:
+      'Only activo <-> pausado. Cancelling is DELETE; reservado and vendido are system-owned.',
+  })
   @IsOptional()
-  @IsIn(LISTING_STATUSES as unknown as string[])
+  @IsIn(UPDATABLE_LISTING_STATUSES as unknown as string[])
   status?: string;
 
   @ApiPropertyOptional({
@@ -761,6 +802,16 @@ export class CreateReviewDto extends BaseDto {
   @ApiProperty({ example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4' })
   @IsUUID()
   reviewerUuid: string;
+
+  @ApiPropertyOptional({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description:
+      'Which seller of the order is being reviewed. Defaults to the seller of the first line; ' +
+      'a multi-seller order takes one review per seller.',
+  })
+  @IsOptional()
+  @IsUUID()
+  sellerUuid?: string;
 
   @ApiProperty({ example: 5, minimum: 1, maximum: 5 })
   @IsInt()

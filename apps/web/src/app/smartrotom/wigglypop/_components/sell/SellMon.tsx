@@ -1,414 +1,502 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { userMessageFrom } from "@/services/boffAPI"
 import type { WpFormat } from "../../_types/market.types"
 import { FORMAT_HINT_KEY, FORMAT_ICON, FORMAT_LABEL_KEY, fmt } from "../../_utils/format"
-import { useCreateListing, useWpUuid } from "../../_hooks/queries"
+import { goodPrice, protection } from "../../_utils/pricing"
+import { wpErrorCode, wpErrorKey } from "../../_utils/errors"
+import { useConfig, useCreateListing, useWpUuid } from "../../_hooks/queries"
 import { usePcMons, type PcSlotMon } from "../../_hooks/usePcMons"
-import {
-  Button,
-  Chip,
-  EmptyState,
-  Icon,
-  Price,
-  PriceInput,
-  RarityBadge,
-  Range,
-  Skeleton,
-  Slot,
-  Sprite,
-  SpriteStage,
-  Textarea,
-  Toggle,
-  TypeBadge,
-  ValueBox,
-} from "../ui"
+import { Button, Icon, Sprite, SpriteStage, TypeBadge } from "../ui"
+import { FormError, MoneyField, PublishBar, PublishedPanel, Summary, useAttemptKey } from "./parts"
 
-const STEPS = ["Elegir Pokémon", "Formato y precio", "Publicar"] as const
 const FORMATS: WpFormat[] = ["fixed", "auction", "offer", "trade"]
+/** How many species a trade can ask for. */
+const MAX_WANTS = 6
+
+/** A species name typed by the seller: trimmed, one space between words, no empty entries. */
+const cleanWant = (s: string) => s.trim().replace(/\s+/g, " ")
 
 /**
- * List a Pokémon.
+ * Sell a Pokémon: the PC on the left, the listing on the right (one column at a time on a
+ * narrow pane: Elegir, then Publicar). The picker reads the seller's LIVE PC, so
+ * «propiedad verificada» means the listing records the slot and the content hash and the
+ * server proves at settlement that it is still the same individual.
  *
- * The picker reads the seller's **live PC** — you cannot list a Pokémon you do not
- * have, and the listing records the `(box, index)` plus the content hash so the
- * server can prove at settlement that it is still the same individual. That is what
- * "Propiedad verificada (PC)" on the card actually means.
+ * Several picks would be a Lote, which belongs to a later slice: a second pick replaces the
+ * first and a hint says so. The four formats show only their own fields; the server decides
+ * the auction bounds and the field message comes back mapped from `WP_AUCTION_BOUNDS`.
  */
-export function SellMon() {
+export function SellMon({
+  step,
+  onStep,
+  head,
+  onPickItems,
+}: {
+  step: "pick" | "form"
+  onStep: (next: "pick" | "form") => void
+  /** The page head (title and kind switch), rendered at the top of the picker column. */
+  head: ReactNode
+  /** From the empty-PC state: «Vender objetos». */
+  onPickItems: () => void
+}) {
   const t = useTranslations("wigglypop")
-  const router = useRouter()
   const uuid = useWpUuid()
-  const { boxes, isLoading, error } = usePcMons()
-  const createListing = useCreateListing()
+  const { boxes, isLoading, error, refetch } = usePcMons()
+  const { data: cfg } = useConfig()
+  const create = useCreateListing()
+  const attempt = useAttemptKey()
 
-  const [step, setStep] = useState(0)
   const [boxIdx, setBoxIdx] = useState(0)
   const [picked, setPicked] = useState<PcSlotMon | null>(null)
+  const [swapped, setSwapped] = useState(false)
   const [format, setFormat] = useState<WpFormat>("fixed")
-  const [price, setPrice] = useState(0)
+  const [price, setPrice] = useState("")
+  const [buyNow, setBuyNow] = useState("")
+  const [inc, setInc] = useState("50")
   const [days, setDays] = useState(3)
+  const [wants, setWants] = useState<string[]>([])
+  const [draft, setDraft] = useState("")
+  const [open, setOpen] = useState(false)
+  const [plus, setPlus] = useState(false)
   const [note, setNote] = useState("")
-  const [wants, setWants] = useState("")
-  const [published, setPublished] = useState(false)
+  const [done, setDone] = useState<{ name: string; sub: string; id: number | null } | null>(null)
 
-  const box = boxes[boxIdx]
-
-  // A box in the game is 30 slots; the server only sends the occupied ones, so the
-  // grid is materialised here rather than assumed dense.
+  const box = boxes[Math.min(boxIdx, Math.max(0, boxes.length - 1))]
+  // A box is 30 slots; the server only sends the occupied ones.
   const grid = useMemo(() => {
     const slots: (PcSlotMon | null)[] = Array.from({ length: 30 }, () => null)
-    for (const m of box?.mons ?? []) {
-      if (m.index >= 0 && m.index < 30) slots[m.index] = m
-    }
+    for (const m of box?.mons ?? []) if (m.index >= 0 && m.index < 30) slots[m.index] = m
     return slots
   }, [box])
 
-  function choose(m: PcSlotMon) {
+  /** Any edit clears a refused publish and starts a new attempt (new body, new key). */
+  const edit = <T,>(setter: (v: T) => void) => (v: T) => {
+    if (create.isError) create.reset()
+    attempt.renew()
+    setter(v)
+  }
+
+  const pick = (m: PcSlotMon) => {
+    if (picked && !(picked.box === m.box && picked.index === m.index)) setSwapped(true)
+    if (create.isError) create.reset()
+    attempt.renew()
     setPicked(m)
-    setPrice(m.value)
-    setStep(1)
+    setPrice(String(m.value))
+  }
+
+  const isTrade = format === "trade"
+  const isAuction = format === "auction"
+  const amount = parseInt(price, 10) || 0
+  const ready = !!picked && !!uuid && (isTrade ? open || wants.length > 0 : amount > 0)
+  const why = !picked ? t("vender.why.pick") : isTrade && !ready ? t("vender.why.wants") : !isTrade && !amount ? t("vender.why.price") : ""
+
+  const verdict = (() => {
+    if (!picked || !cfg || !amount) return null
+    const g = goodPrice(amount, picked.value, cfg.goodPricePct)
+    if (!g) return null
+    if (g.good) return { tone: "wp-ok", key: "vender.verdictGood" }
+    return g.pct > 15 ? { tone: "wp-mid", key: "vender.verdictAbove" } : { tone: "wp-ok", key: "vender.verdictInline" }
+  })()
+
+  const addWant = () => {
+    const w = cleanWant(draft)
+    if (!w || wants.length >= MAX_WANTS || wants.some((x) => x.toLowerCase() === w.toLowerCase())) {
+      setDraft("")
+      return
+    }
+    edit(setWants)([...wants, w])
+    setOpen(false)
+    setDraft("")
   }
 
   function publish() {
-    if (!picked || !uuid) return
-    createListing.mutate(
+    if (!picked || !ready || !uuid) return
+    const body = {
+      sellerUuid: uuid,
+      kind: "mon",
+      format,
+      title: picked.name,
+      note: note.trim() || undefined,
+      // A trade carries the valuation as its price: it is what the server shows as the worth.
+      price: isTrade ? picked.value : amount,
+      escrow: true,
+      durationDays: isAuction ? days : undefined,
+      buyNow: isAuction && parseInt(buyNow, 10) > 0 ? parseInt(buyNow, 10) : undefined,
+      minIncrement: isAuction ? Math.min(parseInt(inc, 10) || 50, amount || 50) : undefined,
+      wants: isTrade ? (open ? [] : wants) : undefined,
+      tradePlus: isTrade ? plus : undefined,
+      mon: {
+        pokemonKey: picked.pokemonKey,
+        sourceBox: picked.box,
+        sourceIndex: picked.index,
+        dex: picked.dex,
+        species: picked.species,
+        form: picked.form,
+        palette: picked.palette,
+        name: picked.name,
+        level: picked.level,
+        nature: picked.nature,
+        ability: picked.ability,
+        gender: picked.gender,
+        heldItem: picked.heldItem,
+        ivs: picked.ivs,
+        evs: picked.evs,
+        stats: picked.stats,
+        moves: picked.moves,
+      },
+    }
+    create.mutate(
+      { body, idempotencyKey: attempt.get() },
       {
-        sellerUuid: uuid,
-        kind: "mon",
-        format,
-        title: picked.name,
-        note: note || undefined,
-        price: format === "trade" ? picked.value : price,
-        escrow: true,
-        durationDays: format === "auction" ? days : undefined,
-        wants:
-          format === "trade"
-            ? wants.split(",").map((w) => w.trim()).filter(Boolean)
-            : undefined,
-        mon: {
-          pokemonKey: picked.pokemonKey,
-          sourceBox: picked.box,
-          sourceIndex: picked.index,
-          dex: picked.dex,
-          species: picked.species,
-          form: picked.form,
-          palette: picked.palette,
-          name: picked.name,
-          level: picked.level,
-          nature: picked.nature,
-          ability: picked.ability,
-          gender: picked.gender,
-          heldItem: picked.heldItem,
-          ivs: picked.ivs,
-          evs: picked.evs,
-          stats: picked.stats,
-          moves: picked.moves,
+        onSuccess: (raw: any) => {
+          attempt.renew()
+          setDone({
+            name: picked.name,
+            id: typeof raw?.id === "number" ? raw.id : null,
+            sub: isTrade
+              ? t("vender.doneSubTrade")
+              : `${t(FORMAT_LABEL_KEY[format])} · ₽${fmt(amount)}`,
+          })
         },
       },
-      { onSuccess: () => { setPublished(true); setStep(2) } },
     )
   }
 
-  // ── step 2: done ───────────────────────────────────────────────────────────
-  if (step === 2 && published && picked) {
-    return (
-      <div className="mx-auto mt-10 max-w-[28.75rem] text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-wp-pill border border-wp-accent bg-wp-accent/[.13]">
-          <Icon name="tag" size={28} className="text-wp-accent-ink" />
-        </div>
-        <h2 className="font-wp-display text-[1.375rem] font-semibold text-wp-fg">{t("sell.mon.publishedTitle")}</h2>
-        <p className="mt-2 font-wp text-[0.84375rem] font-semibold leading-relaxed text-wp-fg-muted">
-          <b className="text-wp-fg">{picked.name}</b>{" "}
-          {t("sell.mon.publishedBody", {
-            suffix:
-              format !== "trade"
-                ? t("sell.mon.publishedPriceSuffix", { price: fmt(price) })
-                : t("sell.mon.publishedTradeSuffix"),
-          })}
-        </p>
-        <div className="mt-6 flex justify-center gap-2.5">
-          <Button variant="neutral"
-            onClick={() => {
-              setPicked(null)
-              setPublished(false)
-              setStep(0)
-            }}
-          >
-            {t("common.publishAnother")}
-          </Button>
-          <Button variant="accent" onClick={() => router.push("/smartrotom/wigglypop/anuncios")}>
-            {t("common.viewMyListings")}
-          </Button>
-        </div>
+  const reset = () => {
+    setDone(null)
+    setPicked(null)
+    setSwapped(false)
+    setWants([])
+    setOpen(false)
+    setNote("")
+    setBuyNow("")
+    setFormat("fixed")
+    onStep("pick")
+  }
+
+  const fee = cfg ? protection(amount, cfg.feeRate) : 0
+  const errorCode = create.isError ? wpErrorCode(create.error) : undefined
+  const boundsError = errorCode === "WP_AUCTION_BOUNDS"
+  const otherError = create.isError && !boundsError ? t(wpErrorKey(create.error)) : null
+
+  // ── left: the PC ─────────────────────────────────────────────────────────────
+  let pc: ReactNode
+  if (error) {
+    pc = (
+      <div className="wp-empty wp-bad" role="alert">
+        <span className="wp-ring">
+          <Icon name="alert" size={30} />
+        </span>
+        <h3>{t("vender.pcErrorTitle")}</h3>
+        <p>{t("vender.pcErrorBody")}</p>
+        <Button variant="accent" onClick={() => void refetch()}>
+          {t("vender.retry")}
+        </Button>
       </div>
     )
-  }
-
-  // ── step 0: pick ───────────────────────────────────────────────────────────
-  if (step === 0 || !picked) {
-    if (error)
-      return (
-        <EmptyState
-          icon="alert"
-          title={t("common.pcReadErrorTitle")}
-          body={userMessageFrom(error, t("common.retryFallback"))}
-        />
-      )
-    if (isLoading) {
-      return (
-        <div className="mx-auto max-w-[57.5rem]">
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2.5">
-            {Array.from({ length: 30 }).map((_, i) => (
-              <Skeleton key={i} className="aspect-square rounded-wp-sm" />
-            ))}
-          </div>
-        </div>
-      )
-    }
-    if (boxes.length === 0) {
-      return (
-        <EmptyState
-          icon="package"
-          title={t("common.emptyPcTitle")}
-          body={t("sell.mon.emptyPcBody")}
-        />
-      )
-    }
-
-    return (
-      <div className="mx-auto max-w-[57.5rem]">
-        <div className="mb-4 flex flex-wrap items-center gap-2.5">
-          <span className="mr-1 flex items-center gap-1.5 font-wp text-[0.8125rem] font-semibold text-wp-fg-muted">
-            <Icon name="shieldCheck" size={15} className="text-wp-green-ink" />
-            {t("sell.mon.pcLabel")}
-          </span>
-          <div className="flex flex-wrap gap-1.5">
+  } else if (isLoading) {
+    pc = (
+      <div className="wp-slots" role="status" aria-busy="true">
+        {Array.from({ length: 30 }).map((_, i) => (
+          <span key={i} className="wp-sk" style={{ aspectRatio: "1", borderRadius: 14 }} />
+        ))}
+      </div>
+    )
+  } else if (boxes.length === 0) {
+    pc = (
+      <div className="wp-empty">
+        <span className="wp-ring">
+          <Icon name="box" size={30} />
+        </span>
+        <h3>{t("vender.pcEmptyTitle")}</h3>
+        <p>{t("vender.pcEmptyBody")}</p>
+        <Button variant="accent" onClick={onPickItems}>
+          {t("vender.sellItems")}
+        </Button>
+      </div>
+    )
+  } else {
+    pc = (
+      <>
+        <div className="wp-row wp-wrap" style={{ gap: "8px 14px" }}>
+          <div className="wp-seg" role="group" aria-label={t("vender.boxAria")}>
             {boxes.map((b, i) => (
-              <Button
+              <button
                 key={b.box}
-                variant={i === boxIdx ? "accent" : "neutral"}
-                size="sm"
-                aria-pressed={i === boxIdx}
+                type="button"
+                className={cn(box?.box === b.box && "wp-on")}
+                aria-pressed={box?.box === b.box}
                 onClick={() => setBoxIdx(i)}
-                className="rounded-wp-pill px-3.5"
               >
-                {t("sell.mon.boxLabel", { n: b.box + 1 })} <span className="opacity-60">{b.mons.length}</span>
-              </Button>
+                {t("vender.boxLabel", { n: b.box + 1 })}
+                <span className="wp-n">{b.mons.length}</span>
+              </button>
             ))}
           </div>
+          <span className="wp-muted wp-grow" style={{ fontWeight: 600 }}>
+            {picked ? t("vender.pickedOne") : t("vender.pickedNone")}
+          </span>
         </div>
-
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2.5">
-          {grid.map((m, i) => (
-            <Slot key={i} mon={m} onClick={m ? () => choose(m) : undefined} />
-          ))}
+        {swapped && picked && <span className="wp-faint" style={{ fontSize: 12.5 }}>{t("vender.oneOnly")}</span>}
+        <div className="wp-slots">
+          {grid.map((m, i) =>
+            m ? (
+              <button
+                key={i}
+                type="button"
+                className={cn("wp-slot wp-has", picked?.box === m.box && picked.index === m.index && "wp-on")}
+                aria-pressed={picked?.box === m.box && picked.index === m.index}
+                aria-label={t("vender.slotAria", { name: m.name, level: m.level })}
+                onClick={() => pick(m)}
+              >
+                <Sprite mon={m} className="wp-spr" />
+                <span className="wp-lv">{t("common.levelDot", { level: m.level })}</span>
+                {picked?.box === m.box && picked.index === m.index && (
+                  <span className="wp-mark">
+                    <Icon name="check" size={12} stroke={3} />
+                  </span>
+                )}
+              </button>
+            ) : (
+              <span key={i} className="wp-slot wp-none" aria-hidden="true" title={t("vender.emptySlot")} />
+            ),
+          )}
         </div>
-      </div>
+        <div className="wp-note">
+          <Icon name="shieldCheck" size={18} className="wp-i" />
+          <span>{t("vender.pcNote")}</span>
+        </div>
+      </>
     )
   }
 
-  // ── step 1: price it ───────────────────────────────────────────────────────
-  const overpriced = price > picked.value * 1.15
-  const cheap = price < picked.value
+  // ── right: the listing ───────────────────────────────────────────────────────
+  let form: ReactNode
+  if (done) {
+    form = <PublishedPanel name={done.name} sub={done.sub} listingId={done.id} onMore={reset} />
+  } else if (!picked) {
+    form = (
+      <div className="wp-empty">
+        <span className="wp-ring">
+          <Icon name="tag" size={30} />
+        </span>
+        <h3>{t("vender.guideTitle")}</h3>
+        <p>{t("vender.guideBody")}</p>
+      </div>
+    )
+  } else {
+    form = (
+      <>
+        <button type="button" className="wp-btn wp-ghost wp-sm wp-vd-back" style={{ alignSelf: "flex-start" }} onClick={() => onStep("pick")}>
+          <Icon name="arrowL" size={14} />
+          {t("vender.back")}
+        </button>
 
-  return (
-    <div className="mx-auto grid max-w-[55rem] gap-6 md:grid-cols-[18.75rem_1fr]">
-      {/* preview */}
-      <div>
-        <SpriteStage
-          mon={picked}
-          className="relative flex-col rounded-wp border-wp border-wp-line/24 p-[1.125rem] text-center"
-        >
-          <Sprite mon={picked} className="relative z-[2] h-32 w-[78%]" />
-          <div className="relative z-[2]">
-            <div className="font-wp text-lg font-bold text-wp-fg">
-              {picked.shiny && <span className="text-wp-teal-ink">✦ </span>}
+        <div className="wp-preview">
+          <SpriteStage mon={picked} className="wp-thumb wp-lg">
+            <Sprite mon={picked} className="wp-spr" />
+          </SpriteStage>
+          <div className="wp-col wp-grow" style={{ gap: 2 }}>
+            <b className="wp-trunc" style={{ fontSize: 16 }}>
               {picked.name}
-            </div>
-            <div className="mt-2 flex justify-center gap-1.5">
+            </b>
+            <span className="wp-muted" style={{ fontSize: 12.5 }}>
+              {t("common.levelIvPercent", { level: picked.level, pct: picked.ivPct })} · {picked.nature}
+            </span>
+            <span className="wp-row" style={{ gap: 5 }}>
               {picked.types.map((ty) => (
                 <TypeBadge key={ty} type={ty} size="sm" />
               ))}
-            </div>
+            </span>
+            <span className="wp-row" style={{ gap: 5, fontSize: 12.5, fontWeight: 600 }}>
+              <Icon name="shieldCheck" size={13} />
+              {t("vender.trustMon")}
+            </span>
           </div>
-        </SpriteStage>
-
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <MiniSpec k={t("common.level")} v={String(picked.level)} />
-          <MiniSpec k={t("common.ivsLabel")} v={`${picked.ivPct}%`} />
-          <MiniSpec k={t("common.nature")} v={picked.nature} />
-          <MiniSpec k={t("common.rarity")} v={<RarityBadge rarity={picked.rarity} />} />
         </div>
 
-        <Button
-          variant="ghost"
-          className="mt-3 w-full"
-          onClick={() => {
-            setPicked(null)
-            setStep(0)
-          }}
-        >
-          <Icon name="arrowL" size={14} />
-          {t("common.pickAnother")}
-        </Button>
-      </div>
-
-      {/* form */}
-      <div>
-        <h3 className="mb-3 font-wp text-[0.9375rem] font-bold text-wp-fg">{t("sell.mon.formatHeading")}</h3>
-        <div className="grid grid-cols-2 gap-2.5">
-          {FORMATS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setFormat(k)}
-              aria-pressed={format === k}
-              className={cn(
-                "rounded-xl border-wp p-3 text-left transition-colors",
-                format === k ? "border-wp-accent bg-wp-accent/[.13]" : "border-wp-line/24 bg-white",
-              )}
-            >
-              <div className="flex items-center gap-2 font-wp text-[0.84375rem] font-bold text-wp-fg">
-                <Icon
-                  name={FORMAT_ICON[k]}
-                  size={16}
-                  className={format === k ? "text-wp-accent-ink" : "text-wp-fg-muted"}
-                />
-                {t(FORMAT_LABEL_KEY[k])}
-              </div>
-              <div className="mt-1 font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-                {t(FORMAT_HINT_KEY[k])}
-              </div>
-            </button>
-          ))}
+        <div className="wp-field">
+          <span className="wp-lab">{t("vender.formatLabel")}</span>
+          <div className="wp-fmt">
+            {FORMATS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={cn(format === f && "wp-on")}
+                aria-pressed={format === f}
+                onClick={() => edit(setFormat)(f)}
+              >
+                <b>
+                  <Icon name={FORMAT_ICON[f]} size={15} />
+                  {t(FORMAT_LABEL_KEY[f])}
+                </b>
+                <small>{t(FORMAT_HINT_KEY[f])}</small>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <ValueBox className="mt-4">
-          <div className="flex items-center gap-2">
-            <Icon name="wand" size={15} className="text-wp-teal-ink" />
-            <span className="font-wp text-[0.78125rem] font-bold text-wp-fg">{t("common.smartRotomSuggests")}</span>
-            <Price amount={picked.value} size={16} symbolClassName="text-wp-teal-ink" />
-            <Button variant="neutral"
-              size="sm"
-              className="ml-auto"
-              onClick={() => setPrice(picked.value)}
-            >
-              {t("common.useSuggested")}
-            </Button>
-          </div>
-        </ValueBox>
-
-        {format !== "trade" && (
-          <div className="mt-4">
-            <label className="font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">
-              {format === "auction" ? t("common.initialBid") : t("common.price")} (₽)
-            </label>
-            <div className="mt-1.5 flex items-center gap-2.5">
-              <PriceInput
-                value={price || ""}
-                min={0}
-                onChange={(e) => setPrice(Number(e.target.value) || 0)}
+        {!isTrade && (
+          <>
+            <div className="wp-fgrid">
+              <MoneyField
+                label={isAuction ? t("vender.bidStart") : t("vender.priceLabel")}
+                value={price}
+                onChange={edit(setPrice)}
+                invalid={boundsError}
               />
-              {price > 0 && (
-                <Chip
-                  className={cn(
-                    overpriced ? "text-wp-rose-ink" : cheap ? "text-wp-green-ink" : "text-wp-fg-muted",
-                  )}
-                >
-                  {overpriced
-                    ? t("common.priceVerdictAbove")
-                    : cheap
-                      ? t("common.priceVerdictGood")
-                      : t("common.priceVerdictInline")}
-                </Chip>
+              {isAuction && (
+                <>
+                  <MoneyField
+                    label={t("vender.buyNow")}
+                    placeholder={t("vender.buyNowPlaceholder")}
+                    value={buyNow}
+                    onChange={edit(setBuyNow)}
+                    invalid={boundsError}
+                  />
+                  <MoneyField label={t("vender.increment")} value={inc} onChange={edit(setInc)} invalid={boundsError} />
+                  <div className="wp-field">
+                    <span className="wp-lab">{t("vender.duration")}</span>
+                    <div className="wp-stepper" style={{ alignSelf: "flex-start", height: 44 }}>
+                      <Button variant="ghost" size="sm" iconOnly aria-label={t("vender.daysDecAria")} disabled={days <= 1} onClick={() => edit(setDays)(Math.max(1, days - 1))}>
+                        <Icon name="minus" size={16} />
+                      </Button>
+                      <b style={{ minWidth: 62 }}>{t("vender.days", { count: days })}</b>
+                      <Button variant="ghost" size="sm" iconOnly aria-label={t("vender.daysIncAria")} disabled={days >= 7} onClick={() => edit(setDays)(Math.min(7, days + 1))}>
+                        <Icon name="plus" size={16} />
+                      </Button>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
-          </div>
+            {boundsError && <FormError>{t("errors.auctionBounds")}</FormError>}
+            <div className="wp-row wp-wrap" style={{ gap: "4px 8px" }}>
+              <span className="wp-muted" style={{ fontSize: 13, fontWeight: 600 }}>
+                {t("vender.valueMon", { price: fmt(picked.value) })}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => edit(setPrice)(String(picked.value))}>
+                {t("vender.useValue")}
+              </Button>
+            </div>
+            {verdict && <div className={cn("wp-verdict", verdict.tone)}>{t(verdict.key)}</div>}
+          </>
         )}
 
-        {format === "auction" && (
-          <div className="mt-4">
-            <label className="font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">
-              {t("sell.mon.durationLabel")} <b className="text-wp-fg">{t("sell.mon.daysCount", { days })}</b>
-            </label>
-            <Range
-              min={1}
-              max={7}
-              value={days}
-              aria-label={t("sell.mon.durationAria")}
-              className="mt-2"
-              onChange={(e) => setDays(Number(e.target.value))}
-            />
-          </div>
+        {isTrade && (
+          <>
+            <div className="wp-field">
+              <span className="wp-lab">{t("vender.wantsLabel")}</span>
+              {wants.length > 0 && (
+                <div className="wp-row wp-wrap" style={{ gap: 6 }}>
+                  {wants.map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      className="wp-chip wp-acc"
+                      aria-label={t("vender.wantsRemove", { name: w })}
+                      onClick={() => edit(setWants)(wants.filter((x) => x !== w))}
+                    >
+                      {w}
+                      <Icon name="x" size={12} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="wp-row" style={{ gap: 8 }}>
+                <input
+                  className="wp-inp"
+                  value={draft}
+                  placeholder={t("vender.wantsInput")}
+                  aria-label={t("vender.wantsInputAria")}
+                  maxLength={40}
+                  disabled={wants.length >= MAX_WANTS}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      addWant()
+                    }
+                  }}
+                />
+                <Button variant="neutral" disabled={!cleanWant(draft) || wants.length >= MAX_WANTS} onClick={addWant}>
+                  {t("vender.wantsAdd")}
+                </Button>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={cn("wp-sw", open && "wp-on")}
+              role="switch"
+              aria-checked={open}
+              onClick={() => {
+                edit(setOpen)(!open)
+                if (!open) setWants([])
+              }}
+            >
+              {t("vender.openToAny")}
+              <span className="wp-track" />
+            </button>
+            <button
+              type="button"
+              className={cn("wp-sw", plus && "wp-on")}
+              role="switch"
+              aria-checked={plus}
+              onClick={() => edit(setPlus)(!plus)}
+            >
+              {t("vender.tradePlus")}
+              <span className="wp-track" />
+            </button>
+          </>
         )}
 
-        {format === "trade" && (
-          <div className="mt-4">
-            <label className="font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">
-              {t("sell.mon.wantsLabel")}
-            </label>
-            <Textarea
-              value={wants}
-              onChange={(e) => setWants(e.target.value)}
-              placeholder={t("sell.mon.wantsPlaceholder")}
-              className="mt-1.5 min-h-[3.25rem]"
-            />
-          </div>
-        )}
-
-        <div className="mt-4">
-          <label className="font-wp text-[0.78125rem] font-semibold text-wp-fg-muted">
-            {t("sell.mon.noteLabel")}
-          </label>
-          <Textarea
+        <label className="wp-field">
+          <span className="wp-lab">{t("vender.note")}</span>
+          <textarea
+            className="wp-inp"
+            maxLength={300}
+            placeholder={t("vender.notePlaceholder")}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={t("sell.mon.notePlaceholder")}
-            className="mt-1.5"
+            onChange={(e) => edit(setNote)(e.target.value)}
           />
-        </div>
+        </label>
 
-        {/* Escrow is not optional and there is no toggle for it. The handoff drew one,
-            but a marketplace where the seller can switch off the buyer's protection is
-            a marketplace with a scam button — every sale here is escrowed. */}
-        <div className="mt-3 flex items-center gap-2 rounded-[11px] border border-wp-green/20 bg-wp-green/[.08] px-3 py-2.5">
-          <Icon name="lock" size={15} className="text-wp-green" />
-          <span className="font-wp text-[0.8125rem] font-semibold text-wp-fg">
-            {t("sell.mon.escrowActiveNote")}
-          </span>
-        </div>
+        {!isTrade && amount > 0 && cfg && (
+          <Summary
+            label={isAuction ? t("vender.sumGetAuction") : t("vender.sumGet")}
+            collect={amount}
+            pay={amount + fee}
+            feePct={fmt(cfg.feeRate * 100)}
+          />
+        )}
 
-        <div className="mt-5 flex gap-2.5">
-          <Button variant="neutral" onClick={() => setStep(0)}>{t("sell.mon.backStepButton")}</Button>
-          <Button
-            variant="accent"
-            className="flex-1"
-            disabled={(format !== "trade" && !price) || createListing.isPending}
-            onClick={publish}
-          >
-            <Icon name="tag" size={15} />
-            {createListing.isPending ? t("common.publishing") : t("common.publishListingButton")}
+        {otherError && <FormError>{otherError}</FormError>}
+        <PublishBar
+          label={t("vender.publish")}
+          busy={create.isPending}
+          disabled={!ready || create.isPending}
+          why={why}
+          onPublish={publish}
+        />
+      </>
+    )
+  }
+
+  return (
+    <>
+      <div className="wp-vd-pick">
+        {head}
+        {pc}
+        <div className="wp-vd-next">
+          <Button variant="accent" size="lg" className="wp-block" disabled={!picked} onClick={() => onStep("form")}>
+            {t("vender.next")}
           </Button>
         </div>
       </div>
-    </div>
+      <div className="wp-vd-form">{form}</div>
+    </>
   )
 }
-
-function MiniSpec({ k, v }: { k: string; v: React.ReactNode }) {
-  return (
-    <div className="rounded-[14px] border-wp border-wp-line/24 bg-white px-3.5 py-3">
-      <div className="font-wp text-[0.6875rem] font-black uppercase tracking-[.06em] text-wp-fg-subtle">
-        {k}
-      </div>
-      <div className="mt-0.5 font-wp text-[0.8125rem] font-extrabold text-wp-fg">{v}</div>
-    </div>
-  )
-}
-
-export { STEPS as SELL_MON_STEPS }
