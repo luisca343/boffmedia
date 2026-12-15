@@ -339,6 +339,14 @@ export class WigglypopOrderEntity {
   })
   incident: WigglypopOrderIncidentEntity | null;
 
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description:
+      'Uuids of the sellers on this order that its BUYER has already reviewed (hides «Valorar»)',
+  })
+  reviewedSellers: string[];
+
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
 }

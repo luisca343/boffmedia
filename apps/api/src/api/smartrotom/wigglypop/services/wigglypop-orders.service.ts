@@ -53,7 +53,29 @@ export class WigglypopOrdersService {
 
   // ─── Entity mapping ─────────────────────────────────────────────────────────
 
-  private async toEntity(order: OrderWithLines): Promise<WigglypopOrderEntity> {
+  /** order id → seller uuids its buyer reviewed; ONE query for the whole list. */
+  private async reviewedSellersByOrder(
+    orders: OrderWithLines[],
+  ): Promise<Map<number, string[]>> {
+    const buyerOf = new Map(orders.map((o) => [o.id, o.buyerUuid]));
+    const rows = await this.tradingRepository.findReviewedSellersByOrders([
+      ...buyerOf.keys(),
+    ]);
+    const out = new Map<number, string[]>();
+    for (const r of rows) {
+      if (buyerOf.get(r.orderId) !== r.reviewerUuid) continue;
+      out.set(r.orderId, [...(out.get(r.orderId) ?? []), r.sellerUuid]);
+    }
+    return out;
+  }
+
+  private async toEntity(
+    order: OrderWithLines,
+    reviewed?: Map<number, string[]>,
+  ): Promise<WigglypopOrderEntity> {
+    const reviewedSellers = (
+      reviewed ?? (await this.reviewedSellersByOrder([order]))
+    ).get(order.id);
     const listings = await this.listingsRepository.findManyByIds(
       order.lines.map((l) => l.listingId),
     );
@@ -108,6 +130,7 @@ export class WigglypopOrdersService {
               resolvedAt: order.incidentResolvedAt ?? null,
             }
           : null,
+      reviewedSellers: reviewedSellers ?? [],
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
     };
@@ -329,11 +352,11 @@ export class WigglypopOrdersService {
     const merged = new Map<number, OrderWithLines>();
     for (const o of [...bought, ...sold]) merged.set(o.id, o);
 
-    return Promise.all(
-      Array.from(merged.values())
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-        .map((o) => this.toEntity(o)),
+    const sorted = Array.from(merged.values()).sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
     );
+    const reviewed = await this.reviewedSellersByOrder(sorted);
+    return Promise.all(sorted.map((o) => this.toEntity(o, reviewed)));
   }
 
   private async load(id: number): Promise<OrderWithLines> {

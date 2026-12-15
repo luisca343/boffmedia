@@ -126,6 +126,7 @@ describe('WigglypopOrdersService', () => {
     tradingRepository = {
       findExistingReview: jest.fn(),
       createReview: jest.fn(),
+      findReviewedSellersByOrders: jest.fn().mockResolvedValue([]),
     } as any;
 
     listingsService = {
@@ -518,6 +519,38 @@ describe('WigglypopOrdersService', () => {
         'admin-uuid',
         'devolver',
       );
+    });
+  });
+
+  describe('reviewedSellers on the order reads (RF-39)', () => {
+    beforeEach(() => {
+      ordersRepository.findByBuyer.mockResolvedValue([
+        mockOrder(1),
+        mockOrder(2),
+      ]);
+      ordersRepository.findBySeller.mockResolvedValue([]);
+      listingsRepository.findManyByIds.mockResolvedValue([]);
+      listingsService.toEntities.mockResolvedValue([]);
+      listingsRepository.findSellerUsername.mockResolvedValue('name');
+    });
+
+    it('is empty before any review', async () => {
+      const list = await service.findByUser('buyer-uuid');
+      expect(list.map((o) => o.reviewedSellers)).toEqual([[], []]);
+    });
+
+    it('is filled after a review, from ONE batched query, buyer reviews only', async () => {
+      tradingRepository.findReviewedSellersByOrders.mockResolvedValue([
+        { orderId: 2, reviewerUuid: 'buyer-uuid', sellerUuid: 'seller-uuid' },
+        { orderId: 1, reviewerUuid: 'other', sellerUuid: 'seller-uuid' },
+      ]);
+      const list = await service.findByUser('buyer-uuid');
+      expect(
+        tradingRepository.findReviewedSellersByOrders,
+      ).toHaveBeenCalledTimes(1);
+      const byId = new Map(list.map((o) => [o.id, o.reviewedSellers]));
+      expect(byId.get(2)).toEqual(['seller-uuid']);
+      expect(byId.get(1)).toEqual([]);
     });
   });
 

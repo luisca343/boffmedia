@@ -883,6 +883,21 @@ export class WigglypopTradingRepository {
     return rows[0] ?? null;
   }
 
+  /** Who each reviewer reviewed on these orders: ONE query for any number of orders. */
+  async findReviewedSellersByOrders(
+    orderIds: number[],
+  ): Promise<{ orderId: number; reviewerUuid: string; sellerUuid: string }[]> {
+    if (orderIds.length === 0) return [];
+    return this.db
+      .select({
+        orderId: wigglypopReviews.orderId,
+        reviewerUuid: wigglypopReviews.reviewerUuid,
+        sellerUuid: wigglypopReviews.sellerUuid,
+      })
+      .from(wigglypopReviews)
+      .where(inArray(wigglypopReviews.orderId, orderIds));
+  }
+
   /**
    * Mean rating over real reviews, or null when there are none. Deliberately NOT defaulted to
    * 5 or 0 — a seller nobody has reviewed has no rating, and the API must say so.
