@@ -38,6 +38,8 @@ export type WpOrderStatus =
   | "completado"
   | "cancelado"
   | "reembolsado"
+  /** An incident is open (`transferido` -> `revision`) or the atomic saga escalated; money is frozen. */
+  | "revision"
 export type WpDeliveryStatus = "pendiente" | "transferido" | "confirmado" | "reembolsado"
 
 export type WpSpriteWall =
@@ -73,7 +75,13 @@ export interface WpMon {
   caughtIn?: string // [web-only] server string | null → optional
   shiny: WigglypopListingMonEntity["shiny"]
   legendary: WigglypopListingMonEntity["legendary"]
-  /** [web-only] not on the server snapshot — looked up on the species' form. */
+  /** [web-only] `type1`/`type2` straight from the server snapshot (NULL on rows not yet backfilled). */
+  type1: string | null
+  type2: string | null
+  /**
+   * [web-only] the mon's types, lowercase English keys: the server snapshot when it has
+   * them, else looked up on the species' form in the Pokédex store (`typesOf`).
+   */
   types: string[]
   ivs: number[] // [web-only] server number[] | null → [] fallback
   evs: number[] // [web-only] server number[] | null → [] fallback
@@ -177,6 +185,31 @@ export interface WpOrderLine {
   items: WpItem[]
 }
 
+/** Why an order went to `revision`. [web-only] the server's incident enums, spelled out. */
+export type WpIncidentReason = "no_recibido" | "distinto" | "otro"
+export type WpIncidentResolution = "liberar" | "devolver"
+
+/** [web-only] The one incident an order may have; `null` on the order when there is none. */
+export interface WpIncident {
+  reason: WpIncidentReason
+  text: string
+  openedBy: string
+  openedAt: string
+  resolution: WpIncidentResolution | null
+  resolvedBy: string | null
+  resolvedAt: string | null
+}
+
+/** [web-only] `GET /smartrotom/wigglypop/config`: the server's own constants. */
+export interface WpConfig {
+  /** Protection fee rate (0.025). The web shows `Math.round(subtotal * feeRate)`. */
+  feeRate: number
+  /** A price at least this many percent under the valuation reads «Buen precio». */
+  goodPricePct: number
+  incidentTextMin: number
+  incidentTextMax: number
+}
+
 export interface WpOrder {
   id: WigglypopOrderEntity["id"]
   code: WigglypopOrderEntity["code"]
@@ -188,6 +221,10 @@ export interface WpOrder {
   total: WigglypopOrderEntity["total"]
   createdAt: string // [web-only] server `Date` serialised to string
   lines: WpOrderLine[]
+  /** [web-only] the buyer, flattened from the server's `buyer` ref (empty on older responses). */
+  buyer: WpSeller
+  /** [web-only] null until someone opens an incident. */
+  incident: WpIncident | null
 }
 
 export interface WpBid {
@@ -234,4 +271,71 @@ export interface WpCartLine {
   key: string
   listing: WpListing
   qty: number
+}
+
+// ── Tratos (the deal model) ──────────────────────────────────────────────────
+// `_utils/deals.ts` turns an order (and, in later slices, offers, bids and trades) into
+// these. They are pure view-model: no server entity leaks past that file.
+
+/** SL1 builds the first two; the rest land with offers/bids (SL4) and trades (SL5). */
+export type WpDealKind =
+  | "compra"
+  | "venta"
+  | "oferta-in"
+  | "oferta-out"
+  | "puja"
+  | "cambio-in"
+  | "cambio-out"
+
+/** Where a deal stands, regardless of who is looking. */
+export type WpDealState = "escrow" | "transferido" | "revision" | "completado" | "cancelado"
+
+/** Whose court the ball is in for the viewer. */
+export type WpDealTurn = "me" | "wait" | "done"
+
+/** The three list sections of Tratos. */
+export type WpDealGroup = "te-toca" | "en-espera" | "terminados"
+
+/** The Todo / Compras / Ventas filter of Tratos. */
+export type WpDealFilter = "todo" | "compras" | "ventas"
+
+/** One step of the three-step line (Pagado · Entrega · Recibido). */
+export interface WpDealStep {
+  /** i18n key suffix under `tratos.step`; args are filled by the view. */
+  key: "paid" | "delivery" | "received"
+  status: "done" | "now" | "todo" | "bad"
+}
+
+/** A button the detail may show. The view maps each to its mutation and i18n label. */
+export type WpDealAction =
+  | "markDelivered" // seller: «Ya lo he entregado»
+  | "confirmReceipt" // buyer: «Confirmar recepción»
+  | "cancelOrder" // buyer: «Cancelar pedido» / seller: «Cancelar venta»
+  | "openIncident" // buyer («No lo he recibido») or seller
+  | "resolveRelease" // admin: «Liberar al vendedor»
+  | "resolveRefund" // admin: «Devolver al comprador»
+
+export interface WpDeal {
+  /** Ref used in `?trato=`: the plain order id for orders (see `dealRef`). */
+  ref: string
+  kind: WpDealKind
+  state: WpDealState
+  turn: WpDealTurn
+  group: WpDealGroup
+  /** The viewer is the buyer (kind `compra`), a line seller (`venta`), or a ROTOM_ADMIN who is neither. */
+  side: "buyer" | "seller" | "admin"
+  /** The other player, for «Esperando a <name>». */
+  counterpart: { uuid: string; name: string }
+  steps: WpDealStep[]
+  /** Index into `steps` of the current one (steps.length when everything is done, -1 when off-ramped). */
+  stepAt: number
+  /** Chip tone for the list row and the head. */
+  chip: "acc" | "ok" | "bad" | "plain"
+  /** i18n key suffix under `tratos.chip`. */
+  chipKey: "toca" | "completado" | "incidencia" | "cancelado" | "espera"
+  actions: WpDealAction[]
+  order: WpOrder
+  /** What the viewer pays (buyer) or collects (seller). */
+  amount: number
+  createdAt: string
 }

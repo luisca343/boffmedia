@@ -36,12 +36,13 @@ export class WigglypopNotifyService {
     }
   }
 
+  // Deep links the web actually serves (D16): the panel for a listing, the deal for an order.
   private listingLink(listingId: number): string {
-    return `/smartrotom/wigglypop/listing/${listingId}`;
+    return `/smartrotom/wigglypop?anuncio=${listingId}`;
   }
 
   private orderLink(orderId: number): string {
-    return `/smartrotom/wigglypop/orders/${orderId}`;
+    return `/smartrotom/wigglypop/tratos?trato=${orderId}`;
   }
 
   async outbid(
@@ -232,18 +233,97 @@ export class WigglypopNotifyService {
     );
   }
 
-  async orderCancelled(
-    buyerUuid: string,
-    orderId: number,
-    code: string,
-    amount: number,
-  ): Promise<void> {
+  /**
+   * The order was cancelled and refunded. The buyer hears the amount; every seller on it hears
+   * that the sale fell through (N6: it used to reach the buyer only).
+   */
+  async orderCancelled(order: {
+    id: number;
+    code: string;
+    total: number;
+    buyerUuid: string;
+    lines: Array<{ sellerUuid: string }>;
+  }): Promise<void> {
     await this.send(
-      buyerUuid,
+      order.buyerUuid,
       'wigglypop.order.cancelled',
       'Pedido cancelado',
-      `El pedido ${code} se ha cancelado y se te han devuelto ${amount}.`,
-      this.orderLink(orderId),
+      `El pedido ${order.code} se ha cancelado y se te han devuelto ${order.total}.`,
+      this.orderLink(order.id),
     );
+    for (const sellerUuid of new Set(order.lines.map((l) => l.sellerUuid))) {
+      if (sellerUuid === order.buyerUuid) continue;
+      await this.send(
+        sellerUuid,
+        'wigglypop.order.cancelled',
+        'Venta cancelada',
+        `El pedido ${order.code} se ha cancelado antes de entregarlo.`,
+        this.orderLink(order.id),
+      );
+    }
+  }
+
+  /** An incident was opened: the other side hears it, and every ROTOM_ADMIN has one to resolve. */
+  async incidentOpened(
+    order: { id: number; code: string },
+    openerUuid: string,
+    otherUuids: string[],
+    adminUuids: string[],
+  ): Promise<void> {
+    const others = new Set(otherUuids.filter((u) => u !== openerUuid));
+    for (const uuid of others) {
+      await this.send(
+        uuid,
+        'wigglypop.order.incident',
+        'Incidencia abierta',
+        `Se ha abierto una incidencia en el pedido ${order.code}. El pago queda retenido hasta que un administrador la resuelva.`,
+        this.orderLink(order.id),
+      );
+    }
+    for (const uuid of new Set(adminUuids)) {
+      if (uuid === openerUuid || others.has(uuid)) continue;
+      await this.send(
+        uuid,
+        'wigglypop.order.incident',
+        'Incidencia pendiente de resolver',
+        `El pedido ${order.code} tiene una incidencia abierta que necesita un administrador.`,
+        this.orderLink(order.id),
+      );
+    }
+  }
+
+  /** An admin resolved an incident: buyer and sellers hear which way it went. */
+  async incidentResolved(
+    order: {
+      id: number;
+      code: string;
+      total: number;
+      buyerUuid: string;
+      lines: Array<{ sellerUuid: string; lineTotal: number }>;
+    },
+    resolution: 'liberar' | 'devolver',
+  ): Promise<void> {
+    const link = this.orderLink(order.id);
+    await this.send(
+      order.buyerUuid,
+      'wigglypop.order.incident.resolved',
+      'Incidencia resuelta',
+      resolution === 'devolver'
+        ? `Un administrador ha resuelto la incidencia del pedido ${order.code}: se te han devuelto ${order.total}.`
+        : `Un administrador ha resuelto la incidencia del pedido ${order.code}: el pago se ha liberado al vendedor.`,
+      link,
+    );
+    for (const line of order.lines) {
+      if (line.sellerUuid === order.buyerUuid) continue;
+      await this.send(
+        line.sellerUuid,
+        'wigglypop.order.incident.resolved',
+        'Incidencia resuelta',
+        resolution === 'liberar'
+          ? `Un administrador ha resuelto la incidencia del pedido ${order.code}: has recibido ${line.lineTotal}.`
+          : `Un administrador ha resuelto la incidencia del pedido ${order.code}: el pago se ha devuelto al comprador.`,
+        link,
+      );
+    }
   }
 }

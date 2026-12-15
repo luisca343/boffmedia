@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { WigglypopListingsService } from './wigglypop-listings.service';
 import { WigglypopValuationService } from './wigglypop-valuation.service';
@@ -7,6 +7,7 @@ import { WigglypopListingsRepository } from '../repositories/wigglypop-listings.
 import { WigglypopTradingRepository } from '../repositories/wigglypop-trading.repository';
 import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repository';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
+import { PokemonFacadeService } from '../../pokemon/pokemon.facade.service';
 import { pokemonKey } from '../_shared/pokemon-key.util';
 
 const SELLER = 'seller-uuid';
@@ -50,26 +51,34 @@ describe('WigglypopListingsService', () => {
     create: jest.fn(),
     findById: jest.fn(),
     findSellerUsername: jest.fn(),
+    findUsernamesByUuids: jest.fn(),
     findCatalogEntries: jest.fn(),
     listCatalog: jest.fn(),
     findSalePricesByDex: jest.fn(),
     findCustodyLock: jest.fn(),
     lockMon: jest.fn(),
-    releaseCustodyByListing: jest.fn(),
+    transition: jest.fn(),
+    search: jest.fn(),
     delete: jest.fn(),
   };
   const tradingRepository = {};
   const ordersRepository = {};
   const wingull = { getPC: jest.fn() };
+  const pokemon = { getPokemonByDex: jest.fn() };
 
   beforeEach(async () => {
     jest.clearAllMocks();
     wingull.getPC.mockResolvedValue(PC);
     listingsRepository.findSellerUsername.mockResolvedValue('Luisca');
+    listingsRepository.findUsernamesByUuids.mockResolvedValue(new Map());
     listingsRepository.findCatalogEntries.mockResolvedValue([]);
     listingsRepository.findCustodyLock.mockResolvedValue(null); // No lock by default
     listingsRepository.lockMon.mockResolvedValue(undefined); // Lock succeeds by default
-    listingsRepository.releaseCustodyByListing.mockResolvedValue(undefined);
+    listingsRepository.transition.mockResolvedValue(1);
+    listingsRepository.search.mockResolvedValue({ items: [], total: 0 });
+    pokemon.getPokemonByDex.mockReturnValue({
+      forms: [{ name: 'Normal', types: ['dragon', 'ground'] }],
+    });
     listingsRepository.delete.mockResolvedValue(true);
     listingsRepository.create.mockImplementation(async (listing) => ({
       id: 1,
@@ -96,11 +105,15 @@ describe('WigglypopListingsService', () => {
       providers: [
         WigglypopListingsService,
         WigglypopValuationService,
-        { provide: Logger, useValue: { log: jest.fn(), error: jest.fn() } },
+        {
+          provide: Logger,
+          useValue: { log: jest.fn(), error: jest.fn(), warn: jest.fn() },
+        },
         { provide: WigglypopListingsRepository, useValue: listingsRepository },
         { provide: WigglypopTradingRepository, useValue: tradingRepository },
         { provide: WigglypopOrdersRepository, useValue: ordersRepository },
         { provide: WingullFacadeService, useValue: wingull },
+        { provide: PokemonFacadeService, useValue: pokemon },
       ],
     }).compile();
 
@@ -423,8 +436,7 @@ describe('WigglypopListingsService', () => {
       expect(listingsRepository.delete).toHaveBeenCalledWith(1);
     });
 
-    it('releases custody locks when a listing is cancelled', async () => {
-      // Set up a listing
+    it('releases custody locks when a listing is deleted — through the transition, before the row goes', async () => {
       listingsRepository.findById.mockResolvedValue({
         id: 1,
         sellerUuid: SELLER,
@@ -433,11 +445,28 @@ describe('WigglypopListingsService', () => {
 
       await service.remove(1, SELLER);
 
-      // releaseCustodyByListing must be called before delete
-      expect(listingsRepository.releaseCustodyByListing).toHaveBeenCalledWith(
+      // The transition to cancelado is what deletes the lock (same transaction).
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
         1,
+        ['activo', 'pausado', 'cancelado'],
+        'cancelado',
       );
+      expect(
+        listingsRepository.transition.mock.invocationCallOrder[0],
+      ).toBeLessThan(listingsRepository.delete.mock.invocationCallOrder[0]);
       expect(listingsRepository.delete).toHaveBeenCalledWith(1);
+    });
+
+    it('does not delete a listing an order reserved since it was read', async () => {
+      listingsRepository.findById.mockResolvedValue({
+        id: 1,
+        sellerUuid: SELLER,
+        status: 'activo',
+      });
+      listingsRepository.transition.mockResolvedValue(0);
+
+      await expect(service.remove(1, SELLER)).rejects.toThrow(/pending order/);
+      expect(listingsRepository.delete).not.toHaveBeenCalled();
     });
 
     it('prevents double-listing rejection for a different seller — seller B can list the same mon as seller A', async () => {
@@ -508,6 +537,141 @@ describe('WigglypopListingsService', () => {
 
       // Both succeeded
       expect(listingsRepository.create).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('species types on the snapshot (RF-06)', () => {
+    it('freezes type1/type2 from the datapack onto the listed mon', async () => {
+      await service.create({
+        sellerUuid: SELLER,
+        kind: 'mon',
+        format: 'fixed',
+        price: 15000,
+        mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+      } as any);
+
+      expect(pokemon.getPokemonByDex).toHaveBeenCalledWith(445);
+      const [, mons] = listingsRepository.create.mock.calls[0];
+      expect(mons[0].type1).toBe('dragon');
+      expect(mons[0].type2).toBe('ground');
+    });
+
+    it('lists a mon whose species the datapack does not know, with NULL types', async () => {
+      pokemon.getPokemonByDex.mockReturnValue(undefined);
+      await service.create({
+        sellerUuid: SELLER,
+        kind: 'mon',
+        format: 'fixed',
+        price: 15000,
+        mon: { pokemonKey: LIVE_KEY, sourceBox: 2, sourceIndex: 7 },
+      } as any);
+
+      const [, mons] = listingsRepository.create.mock.calls[0];
+      expect(mons[0].type1).toBeNull();
+      expect(mons[0].type2).toBeNull();
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('listing filters (RF-27)', () => {
+    it('hands types, sellerUuid and priceMin to the query untouched', async () => {
+      await service.list({
+        types: ['dragon'],
+        sellerUuid: SELLER,
+        priceMin: 100,
+        priceMax: 900,
+      } as any);
+
+      expect(listingsRepository.search).toHaveBeenCalledWith(
+        expect.objectContaining({
+          types: ['dragon'],
+          sellerUuid: SELLER,
+          priceMin: 100,
+          priceMax: 900,
+        }),
+      );
+    });
+
+    it('refuses priceMin above priceMax', async () => {
+      await expect(
+        service.list({ priceMin: 500, priceMax: 100 } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(listingsRepository.search).not.toHaveBeenCalled();
+    });
+
+    it('clamps the public statuses to activo and vendido', async () => {
+      await service.list({
+        statuses: ['activo', 'pausado', 'cancelado', 'vendido'],
+      } as any);
+
+      expect(listingsRepository.search).toHaveBeenCalledWith(
+        expect.objectContaining({ statuses: ['activo', 'vendido'] }),
+      );
+    });
+
+    it('falls back to activo when every requested status is private', async () => {
+      await service.list({ statuses: ['pausado', 'cancelado'] } as any);
+
+      expect(listingsRepository.search).toHaveBeenCalledWith(
+        expect.objectContaining({ statuses: ['activo'] }),
+      );
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('verifyStillInPc (RF-15)', () => {
+    const monListing = (id: number, key = LIVE_KEY) =>
+      ({
+        id,
+        code: `WP-${id}`,
+        sellerUuid: SELLER,
+        kind: 'mon',
+        mons: [{ pokemonKey: key }],
+      }) as any;
+
+    it('passes when the Pokémon is still there, in ANY box (a moved mon is still theirs)', async () => {
+      await expect(
+        service.verifyStillInPc([monListing(1)]),
+      ).resolves.toBeUndefined();
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+
+    it('cancels the listing (releasing its lock) and refuses WP_MON_GONE when the read succeeds and the key is absent', async () => {
+      const err: any = await service
+        .verifyStillInPc([monListing(1, 'gone')])
+        .catch((e) => e);
+
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse().code).toBe('WP_MON_GONE');
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        1,
+        ['activo', 'pausado'],
+        'cancelado',
+      );
+    });
+
+    it('lets the purchase continue when the PC cannot be read', async () => {
+      wingull.getPC.mockRejectedValue(new Error('mod down'));
+
+      await expect(
+        service.verifyStillInPc([monListing(1, 'gone')]),
+      ).resolves.toBeUndefined();
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+
+    it('reads each seller PC once however many of their listings are in the order', async () => {
+      await service.verifyStillInPc([monListing(1), monListing(2)]);
+
+      expect(wingull.getPC).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores item listings: there is nothing to look for in a PC', async () => {
+      await service.verifyStillInPc([
+        { id: 3, sellerUuid: SELLER, kind: 'item', mons: [] } as any,
+      ]);
+
+      expect(wingull.getPC).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -20,9 +21,16 @@ import {
   computeFee,
 } from './wigglypop-custody.service';
 import { WigglypopNotifyService } from './wigglypop-notify.service';
+import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
+import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import { OutboxRepository } from '@api/outbox/repositories/outbox.repository';
 import { generateWpCode } from '../_shared/code.util';
-import { CreateOrderDto, isItemsKind } from '../dto/wigglypop.dto';
+import {
+  CreateOrderDto,
+  OpenIncidentDto,
+  ResolveIncidentDto,
+  isItemsKind,
+} from '../dto/wigglypop.dto';
 import {
   WigglypopOrderEntity,
   WigglypopReviewEntity,
@@ -40,6 +48,7 @@ export class WigglypopOrdersService {
     private readonly custody: WigglypopCustodyService,
     private readonly notify: WigglypopNotifyService,
     private readonly outbox: OutboxRepository,
+    private readonly houseAccounts: StarbankHouseAccountService,
   ) {}
 
   // ─── Entity mapping ─────────────────────────────────────────────────────────
@@ -87,6 +96,18 @@ export class WigglypopOrdersService {
         confirmedAt: l.confirmedAt,
         listing: entityById.get(l.listingId) ?? undefined,
       })),
+      incident:
+        order.incidentOpenedAt && order.incidentReason && order.incidentOpenedBy
+          ? {
+              reason: order.incidentReason,
+              text: order.incidentText ?? '',
+              openedBy: order.incidentOpenedBy,
+              openedAt: order.incidentOpenedAt,
+              resolution: order.incidentResolution ?? null,
+              resolvedBy: order.incidentResolvedBy ?? null,
+              resolvedAt: order.incidentResolvedAt ?? null,
+            }
+          : null,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
     };
@@ -111,6 +132,18 @@ export class WigglypopOrdersService {
     dto: CreateOrderDto,
     opts: { closingAuction?: boolean; idempotencyKey?: string } = {},
   ): Promise<WigglypopOrderEntity> {
+    // A replay of a buy that already went through is answered with that order BEFORE any
+    // check: the listings are now reserved and the balance already spent, so the new
+    // availability and balance checks below would report «Ya no está disponible» for a
+    // purchase that succeeded (D29). The key is scoped to the buyer.
+    if (opts.idempotencyKey) {
+      const existing = await this.ordersRepository.findByIdempotency(
+        dto.buyerUuid,
+        opts.idempotencyKey,
+      );
+      if (existing) return this.toEntity(existing);
+    }
+
     const listingIds = dto.lines.map((l) => l.listingId);
     if (new Set(listingIds).size !== listingIds.length) {
       throw new BadRequestException(
@@ -139,6 +172,29 @@ export class WigglypopOrdersService {
 
     const subtotal = lines.reduce((acc, l) => acc + l.lineTotal, 0);
     const fee = computeFee(subtotal);
+
+    // Refuse what cannot be paid BEFORE anything is written. The hold stays the authority (the
+    // balance can still move between this read and the charge, and settleManual compensates),
+    // but this is what makes «no money moves» true for the ordinary case.
+    const balance = await this.houseAccounts.playerMainBalance(dto.buyerUuid);
+    if (subtotal + fee > balance) {
+      throw new BadRequestException(
+        userError(
+          ApiErrorCode.WP_INSUFFICIENT_FUNDS,
+          `Order total ${subtotal + fee} is above the buyer's balance`,
+        ),
+      );
+    }
+
+    // RF-15: with manual custody the Pokémon is still in the seller's PC; make sure it is
+    // before the buyer pays for it. (The atomic path takes it for real anyway.)
+    if (!this.custody.isAtomic()) {
+      await this.listingsService.verifyStillInPc(
+        lines
+          .map((l) => byId.get(l.listingId))
+          .filter((l): l is ListingWithContents => !!l && !isItemsKind(l.kind)),
+      );
+    }
 
     const order = await this.ordersRepository.create(
       {
@@ -192,11 +248,19 @@ export class WigglypopOrdersService {
     closingAuction: boolean,
   ): NewOrderLine {
     if (listing.sellerUuid === buyerUuid) {
-      throw new BadRequestException('You cannot buy your own listing');
+      throw new ForbiddenException(
+        userError(
+          ApiErrorCode.WP_OWN_LISTING,
+          'You cannot buy your own listing',
+        ),
+      );
     }
     if (listing.status !== 'activo') {
-      throw new BadRequestException(
-        `"${listing.title}" is no longer available (${listing.status})`,
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_LISTING_UNAVAILABLE,
+          `"${listing.title}" is no longer available (${listing.status})`,
+        ),
       );
     }
     if (listing.format === 'trade') {
@@ -332,13 +396,51 @@ export class WigglypopOrdersService {
       );
     }
 
-    await this.custody.cancelOrder(order);
-    await this.notify.orderCancelled(
-      order.buyerUuid,
-      order.id,
-      order.code,
-      order.total,
+    await this.custody.cancelOrder(
+      order,
+      actorUuid && actorUuid !== order.buyerUuid ? 'seller' : 'buyer',
     );
+    await this.notify.orderCancelled(order);
+    return this.toEntity(await this.load(id));
+  }
+
+  /**
+   * One order, for someone who is allowed to see it: the buyer, a seller on one of its lines,
+   * or a ROTOM_ADMIN (who reaches a deal from an incident notification). Anyone else gets a
+   * 404, not a 403, so order ids cannot be enumerated.
+   */
+  async getForViewer(
+    id: number,
+    viewer: { uuid: string; isAdmin: boolean },
+  ): Promise<WigglypopOrderEntity> {
+    const order = await this.ordersRepository.findById(id);
+    const allowed =
+      !!order &&
+      (viewer.isAdmin ||
+        order.buyerUuid === viewer.uuid ||
+        order.lines.some((l) => l.sellerUuid === viewer.uuid));
+    if (!order || !allowed)
+      throw new NotFoundException(`Order ${id} not found`);
+    return this.toEntity(order);
+  }
+
+  /** A buyer or seller on the order opens its one incident (transferido -> revision). */
+  async openIncident(
+    id: number,
+    actorUuid: string,
+    dto: OpenIncidentDto,
+  ): Promise<WigglypopOrderEntity> {
+    await this.custody.openIncident(id, actorUuid, dto);
+    return this.toEntity(await this.load(id));
+  }
+
+  /** An admin closes an incident: liberar pays the sellers, devolver refunds the buyer. */
+  async resolveIncident(
+    id: number,
+    adminUuid: string,
+    dto: ResolveIncidentDto,
+  ): Promise<WigglypopOrderEntity> {
+    await this.custody.resolveIncident(id, adminUuid, dto.resolution);
     return this.toEntity(await this.load(id));
   }
 

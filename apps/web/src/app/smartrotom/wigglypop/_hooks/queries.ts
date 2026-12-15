@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import { useTranslations } from "next-intl"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { usePokemonStore } from "@/stores/pokemonStore"
 import { WigglypopService, type ListingQuery } from "@/services/api/smartrotom/wigglypopService"
@@ -10,6 +10,10 @@ import { rotomGETOrThrow, userMessageFrom } from "@/services/boffAPI"
 import type { Pokemon } from "@/types/Pokemon"
 import type {
   WpBid,
+  WpConfig,
+  WpIncident,
+  WpIncidentReason,
+  WpIncidentResolution,
   WpListing,
   WpMon,
   WpOffer,
@@ -32,6 +36,8 @@ export const wpKeys = {
   priceHistory: (dex: number) => ["wigglypop", "price-history", dex] as const,
   watchlist: (uuid: string) => ["wigglypop", "watchlist", uuid] as const,
   orders: (uuid: string) => ["wigglypop", "orders", uuid] as const,
+  order: (id: number) => ["wigglypop", "order", id] as const,
+  config: ["wigglypop", "config"] as const,
   offers: (uuid: string) => ["wigglypop", "offers", uuid] as const,
   trades: (uuid: string) => ["wigglypop", "trades", uuid] as const,
   seller: (uuid: string) => ["wigglypop", "seller", uuid] as const,
@@ -42,10 +48,11 @@ export const wpKeys = {
 // Mapped in exactly ONE place. Components never touch a server entity.
 
 /**
- * Types are NOT on the listing's mon snapshot — the game payload does not always
- * carry them, so like the PC we look them up on the species' form in the Pokédex
- * store, which is real data we already fetch. Never guessed; a species we have not
- * loaded yet yields `[]` and the card simply shows no type pills.
+ * Fallback for a snapshot with no `type1` (rows listed before the types column was
+ * backfilled, or a species the backfill could not resolve): look the types up on the
+ * species' form in the Pokédex store, which is real data we already fetch. Never
+ * guessed; a species we have not loaded yet yields `[]` and the card simply shows no
+ * type pills.
  */
 function typesOf(dex: number, form: string | null, byDex: Record<number, Pokemon>): string[] {
   const species = byDex[dex]
@@ -58,6 +65,9 @@ function typesOf(dex: number, form: string | null, byDex: Record<number, Pokemon
 
 function toMon(raw: any, byDex: Record<number, Pokemon>): WpMon {
   const ivs: number[] = Array.isArray(raw.ivs) ? raw.ivs : []
+  // The server snapshot is the source of truth; typesOf only fills the gap while NULL.
+  const type1: string | null = raw.type1 ? String(raw.type1).toLowerCase() : null
+  const type2: string | null = raw.type2 ? String(raw.type2).toLowerCase() : null
   return {
     pokemonKey: raw.pokemonKey,
     dex: raw.dex,
@@ -75,7 +85,13 @@ function toMon(raw: any, byDex: Record<number, Pokemon>): WpMon {
     caughtIn: raw.caughtIn ?? undefined,
     shiny: !!raw.shiny,
     legendary: !!raw.legendary,
-    types: typesOf(raw.dex, raw.form ?? null, byDex),
+    type1,
+    type2,
+    types: type1
+      ? type2
+        ? [type1, type2]
+        : [type1]
+      : typesOf(raw.dex, raw.form ?? null, byDex),
     ivs,
     evs: Array.isArray(raw.evs) ? raw.evs : [],
     stats: Array.isArray(raw.stats) ? raw.stats : [],
@@ -136,7 +152,20 @@ function toListing(raw: any, byDex: Record<number, Pokemon>): WpListing {
   }
 }
 
-function toOrder(raw: any, byDex: Record<number, Pokemon>): WpOrder {
+function toIncident(raw: any): WpIncident | null {
+  if (!raw) return null
+  return {
+    reason: raw.reason,
+    text: raw.text ?? "",
+    openedBy: raw.openedBy,
+    openedAt: raw.openedAt,
+    resolution: raw.resolution ?? null,
+    resolvedBy: raw.resolvedBy ?? null,
+    resolvedAt: raw.resolvedAt ?? null,
+  }
+}
+
+export function toOrder(raw: any, byDex: Record<number, Pokemon>): WpOrder {
   return {
     id: raw.id,
     code: raw.code,
@@ -145,6 +174,8 @@ function toOrder(raw: any, byDex: Record<number, Pokemon>): WpOrder {
     fee: raw.fee,
     total: raw.total,
     createdAt: raw.createdAt,
+    buyer: toSeller(raw.buyer),
+    incident: toIncident(raw.incident),
     lines: (raw.lines ?? []).map((l: any) => ({
       id: l.id,
       listingId: l.listingId,
@@ -179,11 +210,14 @@ function useSpeciesByDex(): Record<number, Pokemon> {
 
 // ── reads ────────────────────────────────────────────────────────────────────
 
+/** `q` is the URL filter object (`useMarketUrl().query`): every filter is applied server-side. */
 export function useListings(q: ListingQuery) {
   const byDex = useSpeciesByDex()
   return useQuery({
     queryKey: wpKeys.listings(q),
     queryFn: () => WigglypopService.getListings<any>(q),
+    // A filter change keeps the old grid on screen until the new one lands: no flash of skeleton.
+    placeholderData: keepPreviousData,
     select: (data): { total: number; items: WpListing[] } => ({
       total: data.total as number,
       items: (data.items ?? []).map((l: any) => toListing(l, byDex)),
@@ -198,6 +232,39 @@ export function useListing(id: number | null) {
     queryFn: () => WigglypopService.getListing<any>(id!),
     select: (raw) => toListing(raw, byDex),
     enabled: id !== null,
+    // The GET counts a view: one per panel open, never per tab focus.
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** The server's own constants (fee rate, good-price band, incident text limits). Never changes in a session. */
+export function useConfig() {
+  return useQuery({
+    queryKey: wpKeys.config,
+    queryFn: () => WigglypopService.getConfig<any>(),
+    select: (raw): WpConfig => ({
+      feeRate: Number(raw.feeRate),
+      goodPricePct: Number(raw.goodPricePct),
+      incidentTextMin: Number(raw.incidentTextMin),
+      incidentTextMax: Number(raw.incidentTextMax),
+    }),
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * One order by id: for a deal opened from a notification link that is not in the
+ * player's own list (an admin resolving someone else's incident). 404 for anyone who
+ * is not the buyer, a line seller or a ROTOM_ADMIN.
+ */
+export function useOrder(id: number | null) {
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.order(id ?? 0),
+    queryFn: () => WigglypopService.getOrder<any>(id!),
+    select: (raw): WpOrder => toOrder(raw, byDex),
+    enabled: id !== null,
+    retry: false,
   })
 }
 
@@ -339,6 +406,7 @@ function useInvalidateAfterMoney() {
     if (!uuid) return
     void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
     void qc.invalidateQueries({ queryKey: wpKeys.orders(uuid) })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "order"] })
     void qc.invalidateQueries({ queryKey: wpKeys.balance(uuid) })
   }
 }
@@ -361,22 +429,83 @@ export function useToggleWatch() {
   })
 }
 
-/** THE buy. One escrow payment for the whole basket. */
-export function useCreateOrder() {
+/**
+ * THE buy. One escrow payment for the whole basket.
+ *
+ * `idempotencyKey` is a `crypto.randomUUID()` the caller mints ONCE per dialog open and
+ * reuses on every retry of that open: a replay returns the first order instead of charging
+ * twice. `toastErrors: false` lets a dialog show the mapped error itself (`wpErrorKey`).
+ */
+export function useCreateOrder({ toastErrors = true }: { toastErrors?: boolean } = {}) {
   const t = useTranslations("wigglypop")
   const uuid = useWpUuid()
   const invalidate = useInvalidateAfterMoney()
   const byDex = useSpeciesByDex()
   return useMutation({
-    mutationFn: (lines: Array<{ listingId: number; qty: number }>) => {
+    mutationFn: ({
+      lines,
+      idempotencyKey,
+    }: {
+      lines: Array<{ listingId: number; qty: number }>
+      idempotencyKey: string
+    }) => {
       if (!uuid) throw new Error(t("toast.sessionNotStarted"))
-      return WigglypopService.createOrder<any>({ buyerUuid: uuid, lines })
+      return WigglypopService.createOrder<any>({ buyerUuid: uuid, lines }, idempotencyKey)
     },
     onSuccess: (raw) => {
       invalidate()
       return toOrder(raw, byDex)
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.orderCreateError")), "error"),
+    onError: (e: unknown) => {
+      if (toastErrors) toast(userMessageFrom(e, t("toast.orderCreateError")), "error")
+    },
+  })
+}
+
+/**
+ * A party of a `transferido` order opens its one incident. No toast on error: the dialog
+ * reads `mutation.error`, shows the mapped message and keeps what the player typed.
+ */
+export function useOpenIncident() {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateAfterMoney()
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      reason,
+      text,
+    }: {
+      orderId: number
+      reason: WpIncidentReason
+      text: string
+    }) => {
+      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+      return WigglypopService.openIncident(orderId, { actorUuid: uuid, reason, text })
+    },
+    onSuccess: () => {
+      toast(t("toast.incidentOpened"), "success")
+      invalidate()
+    },
+  })
+}
+
+/** ROTOM_ADMIN: pay the seller (`liberar`) or refund the buyer (`devolver`). Errors stay on the mutation. */
+export function useResolveIncident() {
+  const t = useTranslations("wigglypop")
+  const invalidate = useInvalidateAfterMoney()
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      resolution,
+    }: {
+      orderId: number
+      resolution: WpIncidentResolution
+    }) => WigglypopService.resolveIncident(orderId, { resolution }),
+    onSuccess: () => {
+      toast(t("toast.incidentResolved"), "success")
+      invalidate()
+    },
   })
 }
 

@@ -44,7 +44,7 @@ export function ValueBox({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "rounded-wp border-wp border-wp-teal/[.32] p-4",
+        "rounded-wp border border-wp-ok/30 p-4",
         "bg-[linear-gradient(150deg,rgb(var(--wp-teal)/.14),rgb(var(--wp-teal)/.06))]",
         className,
       )}
@@ -59,7 +59,7 @@ export function BuyPanel({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "rounded-wp border-wp border-wp-line/46 bg-white p-[1.125rem] shadow-wp",
+        "rounded-wp border border-wp-line bg-wp-surface p-[1.125rem] shadow-wp",
         className,
       )}
     >
@@ -73,9 +73,9 @@ export function DividerLabel({ children, className }: { children: ReactNode; cla
   return (
     <div
       className={cn(
-        "flex items-center gap-3 font-wp text-[0.6875rem] font-black uppercase tracking-[.08em] text-wp-fg-subtle",
-        "before:h-[1.5px] before:flex-1 before:rounded-wp-pill before:bg-wp-line/24 before:content-['']",
-        "after:h-[1.5px] after:flex-1 after:rounded-wp-pill after:bg-wp-line/24 after:content-['']",
+        "flex items-center gap-3 font-wp text-[0.6875rem] font-black uppercase tracking-[.08em] text-wp-ink-3",
+        "before:h-[1.5px] before:flex-1 before:rounded-full before:bg-wp-line-2 before:content-['']",
+        "after:h-[1.5px] after:flex-1 after:rounded-full after:bg-wp-line-2 after:content-['']",
         className,
       )}
     >
@@ -98,13 +98,13 @@ export function PageHead({
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-none flex-wrap items-center gap-4 border-b border-wp-line/24 px-[1.875rem] py-[1.125rem]">
+    <div className="flex flex-none flex-wrap items-center gap-4 border-b border-wp-line px-[1.875rem] py-[1.125rem]">
       <div className="min-w-[13.75rem] flex-1">
-        <h1 className="flex items-center gap-2.5 font-wp-display text-[1.3125rem] font-semibold text-wp-fg">
+        <h1 className="flex items-center gap-2.5 font-wp text-[1.3125rem] font-extrabold text-wp-ink">
           {icon && <Icon name={icon} size={20} className="text-wp-accent" />}
           {title}
         </h1>
-        {sub && <p className="mt-0.5 font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">{sub}</p>}
+        {sub && <p className="mt-0.5 font-wp text-[0.78125rem] font-semibold text-wp-ink-3">{sub}</p>}
       </div>
       {children}
     </div>
@@ -123,9 +123,9 @@ export function EmptyState({
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-5 py-20 text-center text-wp-fg-subtle">
+    <div className="flex flex-col items-center justify-center gap-3 px-5 py-20 text-center text-wp-ink-3">
       <Icon name={icon} size={40} />
-      <div className="font-wp text-base font-bold text-wp-fg-muted">{title}</div>
+      <div className="font-wp text-base font-bold text-wp-ink-2">{title}</div>
       {body && <div className="font-wp text-[0.84375rem] font-semibold">{body}</div>}
       {children && <div className="mt-1 flex gap-2.5">{children}</div>}
     </div>
@@ -136,7 +136,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-wp-sm bg-wp-line/[.18] motion-reduce:animate-none",
+        "animate-pulse rounded-wp-sm bg-wp-line motion-reduce:animate-none",
         className,
       )}
     />

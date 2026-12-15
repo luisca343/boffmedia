@@ -10,6 +10,7 @@ import { StarbankAccountRepository } from '../starbank/repositories/starbank-acc
 import { StarbankTransactionRepository } from '../starbank/repositories/starbank-transaction.repository';
 import { WingullModule } from '../wingull/wingull.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { PokemonModule } from '../pokemon/pokemon.module';
 
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import { WigglypopListingsRepository } from './repositories/wigglypop-listings.repository';
@@ -44,6 +45,8 @@ import { WigglypopController } from './wigglypop.controller';
     // give/take bridge the atomic custody path uses.
     WingullModule,
     NotificationsModule,
+    // Species types for the listing snapshot (PokemonFacadeService.getPokemonByDex).
+    PokemonModule,
     // Drives the auction closer. forRoot() with no args produces the same dynamic-module token
     // as the one in TwitchModule, so Nest dedupes it rather than starting a second scheduler.
   ],

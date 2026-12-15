@@ -5,7 +5,7 @@ import { use } from "react"
 import { useTranslations } from "next-intl"
 import { userMessageFrom } from "@/services/boffAPI"
 import { fmt, timeAgo } from "../../_utils/format"
-import { useListings, useSeller, useToggleWatch, useWatchlist } from "../../_hooks/queries"
+import { useListings, useSeller } from "../../_hooks/queries"
 import { ListingCard } from "../../_components/ListingCard"
 import {
   Avatar,
@@ -33,15 +33,12 @@ export default function SellerPage({ params }: { params: Promise<{ uuid: string 
 
   const { data, isLoading, error } = useSeller(uuid)
   const { data: listingData } = useListings({ limit: 100 })
-  const { data: watched } = useWatchlist()
-  const toggleWatch = useToggleWatch()
 
   const seller = data?.seller
   const reviews = data?.reviews ?? []
   const listings = (listingData?.items ?? []).filter(
     (L) => L.seller.uuid === uuid && L.status === "activo",
   )
-  const watchedIds = new Set((watched ?? []).map((l) => l.id))
 
   if (error)
     return (
@@ -108,10 +105,6 @@ export default function SellerPage({ params }: { params: Promise<{ uuid: string 
                   <ListingCard
                     key={L.id}
                     listing={L}
-                    variant="compact"
-                    watched={watchedIds.has(L.id)}
-                    onWatch={() => toggleWatch.mutate(L.id)}
-                    watchBusy={toggleWatch.isPending}
                     onOpen={() => router.push(`/smartrotom/wigglypop/anuncio/${L.id}`)}
                   />
                 ))}

@@ -34,5 +34,10 @@ export type WigglypopListingMonEntity = {
      * Deterministic valuation at listing time
      */
     value: number;
+    /**
+     * Species type keys (lowercase English). null on mons listed before the backfill; the web then falls back to its own species table.
+     */
+    type1?: string | null;
+    type2?: string | null;
 };
 

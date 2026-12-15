@@ -40,6 +40,7 @@
     "seed:house-accounts": "ts-node -r tsconfig-paths/register src/seed/house-accounts.ts",
     "seed:bidkea": "ts-node -r tsconfig-paths/register src/seed/bidkea/seed-bidkea.ts",
     "backfill:taxi-trips": "ts-node -r tsconfig-paths/register src/seed/taxi-trips-backfill.ts",
+    "backfill:wigglypop-types": "ts-node -r tsconfig-paths/register src/seed/wigglypop-types-backfill.ts",
     "seed:sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts",
     "check:seed-sql": "ts-node -r tsconfig-paths/register src/seed/generate-sql.ts --check",
     "generate": "drizzle-kit generate",

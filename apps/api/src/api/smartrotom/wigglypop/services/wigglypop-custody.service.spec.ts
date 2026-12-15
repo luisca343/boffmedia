@@ -1,5 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import {
   WigglypopCustodyService,
@@ -10,6 +15,7 @@ import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repository';
 import { WigglypopListingsRepository } from '../repositories/wigglypop-listings.repository';
 import { OutboxRepository } from '@api/outbox/repositories/outbox.repository';
+import { WigglypopNotifyService } from './wigglypop-notify.service';
 
 // The env module is read at call time by isAtomic(), so the flag is swapped per-test here.
 jest.mock('@/config/env', () => ({
@@ -90,6 +96,11 @@ describe('WigglypopCustodyService', () => {
     findById: jest.fn(),
     setEscrowTx: jest.fn(),
     setStatus: jest.fn(),
+    setStatusIf: jest.fn(),
+    openIncident: jest.fn(),
+    resolveIncident: jest.fn(),
+    revertResolution: jest.fn(),
+    findRotomAdminUuids: jest.fn(),
     setLineDelivery: jest.fn(),
     setLineDeliveryIf: jest.fn(),
     setAllLinesDelivery: jest.fn(),
@@ -97,14 +108,16 @@ describe('WigglypopCustodyService', () => {
     findStalled: jest.fn(),
   };
   const outbox = { enqueue: jest.fn(), enqueueTx: jest.fn() };
+  const notify = {
+    incidentOpened: jest.fn(),
+    incidentResolved: jest.fn(),
+  };
   const listingsRepository = {
     findManyByIds: jest.fn(),
     findById: jest.fn(),
-    markSold: jest.fn(),
-    setStatus: jest.fn(),
-    // A sold or cancelled listing must give the mon back (S9): the custody lock
-    // is released on every path that takes the listing off the shelf.
-    releaseCustodyByListing: jest.fn(),
+    // THE status change, and the only thing that may free a custody lock (S9, D12): to
+    // cancelado/vendido it deletes the lock, to activo it keeps it.
+    transition: jest.fn(),
     // S12: Session tracking for divergence detection
     recordSession: jest.fn(),
     getActiveSessions: jest.fn(),
@@ -123,6 +136,13 @@ describe('WigglypopCustodyService', () => {
     // call won the line". Tests that need a lost race override it explicitly.
     ordersRepository.setLineDeliveryIf.mockResolvedValue(true);
     outbox.enqueue.mockResolvedValue(1);
+    // Every conditional write wins by default; a test hands one back to simulate a lost race.
+    ordersRepository.setStatusIf.mockResolvedValue(1);
+    ordersRepository.openIncident.mockResolvedValue(1);
+    ordersRepository.resolveIncident.mockResolvedValue(1);
+    ordersRepository.revertResolution.mockResolvedValue(1);
+    ordersRepository.findRotomAdminUuids.mockResolvedValue(['admin-uuid']);
+    listingsRepository.transition.mockResolvedValue(1);
     listingsRepository.findManyByIds.mockResolvedValue([makeListing()]);
     listingsRepository.findById.mockResolvedValue(makeListing());
     // S12: Default to single session (no divergence)
@@ -146,6 +166,7 @@ describe('WigglypopCustodyService', () => {
         { provide: WigglypopOrdersRepository, useValue: ordersRepository },
         { provide: WigglypopListingsRepository, useValue: listingsRepository },
         { provide: OutboxRepository, useValue: outbox },
+        { provide: WigglypopNotifyService, useValue: notify },
       ],
     }).compile();
 
@@ -204,7 +225,11 @@ describe('WigglypopCustodyService', () => {
       expect(escrow.hold).not.toHaveBeenCalled();
       expect(escrow.release).not.toHaveBeenCalled();
       expect(escrow.refund).not.toHaveBeenCalled();
-      expect(ordersRepository.setStatus).toHaveBeenCalledWith(1, 'transferido');
+      expect(ordersRepository.setStatusIf).toHaveBeenCalledWith(
+        1,
+        ['escrow'],
+        'transferido',
+      );
     });
 
     it('pays the seller only when the BUYER confirms', async () => {
@@ -218,8 +243,19 @@ describe('WigglypopCustodyService', () => {
         10000, // the line total — the fee stays in the escrow account
         expect.stringContaining('ORD-TEST'),
       );
-      expect(ordersRepository.setStatus).toHaveBeenCalledWith(1, 'completado');
-      expect(listingsRepository.markSold).toHaveBeenCalledWith(101, 1, 10000);
+      expect(ordersRepository.setStatusIf).toHaveBeenCalledWith(
+        1,
+        ['transferido'],
+        'completado',
+      );
+      // The sale goes through the transition, which is what frees the lock (RF-21).
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        101,
+        ['reservado', 'activo', 'pausado'],
+        'vendido',
+        undefined,
+        expect.objectContaining({ soldFor: 10000, soldOrderId: 1 }),
+      );
     });
 
     it('refuses to release escrow that was never taken', async () => {
@@ -242,8 +278,22 @@ describe('WigglypopCustodyService', () => {
         10250,
         expect.stringContaining('ORD-TEST'),
       );
-      expect(ordersRepository.setStatus).toHaveBeenCalledWith(1, 'cancelado');
-      expect(listingsRepository.setStatus).toHaveBeenCalledWith(101, 'activo');
+      expect(ordersRepository.setStatusIf).toHaveBeenCalledWith(
+        1,
+        ['escrow'],
+        'cancelado',
+      );
+      // Back on the shelf with its lock KEPT: reservado -> activo never frees it (defect b2).
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        101,
+        ['reservado'],
+        'activo',
+      );
+      expect(listingsRepository.transition).not.toHaveBeenCalledWith(
+        101,
+        expect.anything(),
+        'cancelado',
+      );
     });
 
     it('does not refund an order that never took any money — that would MINT it', async () => {
@@ -252,7 +302,51 @@ describe('WigglypopCustodyService', () => {
       );
 
       expect(escrow.refund).not.toHaveBeenCalled();
-      expect(ordersRepository.setStatus).toHaveBeenCalledWith(1, 'cancelado');
+      expect(ordersRepository.setStatusIf).toHaveBeenCalledWith(
+        1,
+        ['escrow'],
+        'cancelado',
+      );
+    });
+
+    // D11: the order and its reservation are written BEFORE the charge, so a refused charge
+    // used to leave an unpayable order and a listing stuck on «reservado».
+    it('compensates a refused charge: order cancelado, listing back to activo with its lock kept, nothing refunded', async () => {
+      escrow.hold.mockRejectedValue(
+        new BadRequestException('insufficient funds'),
+      );
+
+      const err: any = await service
+        .settleNewOrder(makeOrder())
+        .catch((e) => e);
+
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse().code).toBe('WP_INSUFFICIENT_FUNDS');
+      expect(ordersRepository.setStatusIf).toHaveBeenCalledWith(
+        1,
+        ['escrow'],
+        'cancelado',
+      );
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        101,
+        ['reservado'],
+        'activo',
+      );
+      expect(escrow.refund).not.toHaveBeenCalled();
+      expect(ordersRepository.setEscrowTx).not.toHaveBeenCalled();
+    });
+
+    it("does not relabel a failure of ours as the buyer's balance", async () => {
+      const boom = new Error('db is down');
+      escrow.hold.mockRejectedValue(boom);
+
+      await expect(service.settleNewOrder(makeOrder())).rejects.toBe(boom);
+      // It still cleans up after itself.
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        101,
+        ['reservado'],
+        'activo',
+      );
     });
   });
 
@@ -312,7 +406,7 @@ describe('WigglypopCustodyService', () => {
     it('is a no-op when /transferred is replayed', async () => {
       await service.markTransferred(makeOrder({ status: 'transferido' }));
 
-      expect(ordersRepository.setStatus).not.toHaveBeenCalled();
+      expect(ordersRepository.setStatusIf).not.toHaveBeenCalled();
     });
   });
 
@@ -602,6 +696,7 @@ describe('WigglypopCustodyService', () => {
             useValue: listingsRepository,
           },
           { provide: OutboxRepository, useValue: outbox },
+          { provide: WigglypopNotifyService, useValue: notify },
         ],
       }).compile();
 
@@ -658,6 +753,376 @@ describe('WigglypopCustodyService', () => {
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('S12: divergence check failed'),
       );
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('cancel is closed once delivery is claimed (RF-20, defect a)', () => {
+    const lockedCode = async (p: Promise<unknown>) => {
+      const err: any = await p.catch((e) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      return err.getResponse().code;
+    };
+
+    it.each(['transferido', 'revision'])(
+      'refuses to cancel from %s with WP_ORDER_STATE_LOCKED and moves no money',
+      async (status) => {
+        const code = await lockedCode(
+          service.cancelOrder(makeOrder({ status, escrowTxId: 9001 }), 'buyer'),
+        );
+
+        expect(code).toBe('WP_ORDER_STATE_LOCKED');
+        expect(escrow.refund).not.toHaveBeenCalled();
+        expect(ordersRepository.setStatusIf).not.toHaveBeenCalled();
+        expect(listingsRepository.transition).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses the SELLER too: nobody walks away after the hand-off', async () => {
+      await lockedCode(
+        service.cancelOrder(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+          'seller',
+        ),
+      );
+      expect(escrow.refund).not.toHaveBeenCalled();
+    });
+
+    it('loses the race cleanly: a cancel that lands after the seller claimed delivery refunds nothing', async () => {
+      // The order read says `escrow`, but by the time the conditional write runs it is not.
+      ordersRepository.setStatusIf.mockResolvedValue(0);
+
+      await lockedCode(
+        service.cancelOrder(makeOrder({ status: 'escrow', escrowTxId: 9001 })),
+      );
+
+      expect(escrow.refund).not.toHaveBeenCalled();
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+
+    it('hands the claim back if the refund itself fails, so the cancel can be retried', async () => {
+      escrow.refund.mockRejectedValue(new Error('bank down'));
+
+      await expect(
+        service.cancelOrder(makeOrder({ status: 'escrow', escrowTxId: 9001 })),
+      ).rejects.toThrow('bank down');
+
+      expect(ordersRepository.setStatusIf).toHaveBeenLastCalledWith(
+        1,
+        ['cancelado'],
+        'escrow',
+      );
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+
+    it('lets the buyer confirm straight from escrow (D4) but never from revision', async () => {
+      await service.confirmOrder(
+        makeOrder({ status: 'escrow', escrowTxId: 9001 }),
+      );
+      expect(escrow.release).toHaveBeenCalledTimes(1);
+
+      escrow.release.mockClear();
+      await lockedCode(
+        service.confirmOrder(
+          makeOrder({ status: 'revision', escrowTxId: 9001 }),
+        ),
+      );
+      expect(escrow.release).not.toHaveBeenCalled();
+    });
+
+    it('does not pay a seller when the confirm lost the race to a cancel', async () => {
+      ordersRepository.setStatusIf.mockResolvedValue(0);
+
+      await lockedCode(
+        service.confirmOrder(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+        ),
+      );
+
+      expect(escrow.release).not.toHaveBeenCalled();
+    });
+
+    it('hands the claim back if a payout fails, so the retry finishes the job', async () => {
+      escrow.release.mockRejectedValue(new Error('bank down'));
+
+      await expect(
+        service.confirmOrder(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+        ),
+      ).rejects.toThrow('bank down');
+
+      expect(ordersRepository.setStatusIf).toHaveBeenLastCalledWith(
+        1,
+        ['completado'],
+        'transferido',
+      );
+      expect(listingsRepository.transition).not.toHaveBeenCalled();
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('Pokémon lock follows the listing status (RF-21, defects b / b2)', () => {
+    it('keeps the lock when a cancelled order puts the listing back to activo', async () => {
+      await service.cancelOrder(
+        makeOrder({ status: 'escrow', escrowTxId: 9001 }),
+      );
+
+      const targets = listingsRepository.transition.mock.calls.map((c) => c[2]);
+      expect(targets).toEqual(['activo']); // activo never frees the lock
+    });
+
+    it('sells the listing through the transition on completion, once per line', async () => {
+      await service.confirmOrder(
+        makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+      );
+
+      expect(listingsRepository.transition).toHaveBeenCalledTimes(1);
+      expect(listingsRepository.transition.mock.calls[0][2]).toBe('vendido');
+    });
+
+    it('does not resurrect a listing someone else has since sold', async () => {
+      // `reservado` is the only state a cancelled order may put back on the shelf.
+      await service.cancelOrder(
+        makeOrder({ status: 'escrow', escrowTxId: 9001 }),
+      );
+
+      expect(listingsRepository.transition.mock.calls[0][1]).toEqual([
+        'reservado',
+      ]);
+    });
+  });
+
+  // ───────────────────────────────────────────────────────────────────────────
+  describe('incidents (RF-23, RF-24)', () => {
+    const dto = {
+      reason: 'no_recibido',
+      text: 'No me ha llegado nada.',
+    } as any;
+
+    describe('openIncident', () => {
+      it('opens it from transferido for the buyer: revision, reason/text/opener recorded once', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+        );
+
+        await service.openIncident(1, BUYER, dto);
+
+        expect(ordersRepository.openIncident).toHaveBeenCalledWith(1, {
+          reason: 'no_recibido',
+          text: 'No me ha llegado nada.',
+          openedBy: BUYER,
+        });
+        // Money stays where it is.
+        expect(escrow.refund).not.toHaveBeenCalled();
+        expect(escrow.release).not.toHaveBeenCalled();
+      });
+
+      it('lets a seller on the order open it too', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+        );
+
+        await service.openIncident(1, SELLER, dto);
+
+        expect(ordersRepository.openIncident).toHaveBeenCalledWith(
+          1,
+          expect.objectContaining({ openedBy: SELLER }),
+        );
+      });
+
+      it('notifies the other party and every ROTOM_ADMIN', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          makeOrder({ status: 'transferido', escrowTxId: 9001 }),
+        );
+
+        await service.openIncident(1, BUYER, dto);
+
+        expect(notify.incidentOpened).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 1 }),
+          BUYER,
+          [BUYER, SELLER],
+          ['admin-uuid'],
+        );
+      });
+
+      it('refuses a stranger', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          makeOrder({ status: 'transferido' }),
+        );
+
+        await expect(service.openIncident(1, 'stranger', dto)).rejects.toThrow(
+          ForbiddenException,
+        );
+        expect(ordersRepository.openIncident).not.toHaveBeenCalled();
+      });
+
+      it.each(['escrow', 'completado', 'cancelado', 'revision'])(
+        'refuses from %s (only transferido, and revision already has its one)',
+        async (status) => {
+          ordersRepository.findById.mockResolvedValue(makeOrder({ status }));
+
+          const err: any = await service
+            .openIncident(1, BUYER, dto)
+            .catch((e) => e);
+
+          expect(err).toBeInstanceOf(ConflictException);
+          expect(err.getResponse().code).toBe('WP_ORDER_STATE_LOCKED');
+          expect(ordersRepository.openIncident).not.toHaveBeenCalled();
+        },
+      );
+
+      it('opens only once: a racing second incident moves 0 rows and is refused', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          makeOrder({ status: 'transferido' }),
+        );
+        ordersRepository.openIncident.mockResolvedValue(0);
+
+        const err: any = await service
+          .openIncident(1, SELLER, dto)
+          .catch((e) => e);
+
+        expect(err.getResponse().code).toBe('WP_ORDER_STATE_LOCKED');
+        expect(notify.incidentOpened).not.toHaveBeenCalled();
+      });
+
+      it('answers 404 for an order that does not exist', async () => {
+        ordersRepository.findById.mockResolvedValue(null);
+        await expect(service.openIncident(9, BUYER, dto)).rejects.toThrow(
+          NotFoundException,
+        );
+      });
+    });
+
+    describe('resolveIncident', () => {
+      const inRevision = (over: Record<string, any> = {}) =>
+        makeOrder({
+          status: 'revision',
+          escrowTxId: 9001,
+          incidentReason: 'no_recibido',
+          incidentText: 'No me ha llegado nada.',
+          incidentOpenedBy: BUYER,
+          incidentOpenedAt: new Date(),
+          ...over,
+        });
+
+      it('liberar pays the seller, completes the order, sells the listing and notifies', async () => {
+        ordersRepository.findById.mockResolvedValue(inRevision());
+
+        await service.resolveIncident(1, 'admin-uuid', 'liberar');
+
+        expect(ordersRepository.resolveIncident).toHaveBeenCalledWith(
+          1,
+          { resolution: 'liberar', resolvedBy: 'admin-uuid' },
+          'completado',
+        );
+        expect(escrow.release).toHaveBeenCalledWith(
+          SELLER,
+          10000,
+          expect.stringContaining('ORD-TEST'),
+        );
+        expect(escrow.refund).not.toHaveBeenCalled();
+        expect(listingsRepository.transition).toHaveBeenCalledWith(
+          101,
+          expect.any(Array),
+          'vendido',
+          undefined,
+          expect.any(Object),
+        );
+        expect(notify.incidentResolved).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 1 }),
+          'liberar',
+        );
+      });
+
+      it('devolver refunds the buyer, cancels the order and CANCELS the listing (not relisted)', async () => {
+        ordersRepository.findById.mockResolvedValue(inRevision());
+
+        await service.resolveIncident(1, 'admin-uuid', 'devolver');
+
+        expect(ordersRepository.resolveIncident).toHaveBeenCalledWith(
+          1,
+          { resolution: 'devolver', resolvedBy: 'admin-uuid' },
+          'cancelado',
+        );
+        expect(escrow.refund).toHaveBeenCalledWith(
+          BUYER,
+          10250,
+          expect.stringContaining('ORD-TEST'),
+        );
+        expect(escrow.release).not.toHaveBeenCalled();
+        // cancelado frees the lock; activo would have let a possibly-handed-over mon be sold again.
+        expect(listingsRepository.transition).toHaveBeenCalledWith(
+          101,
+          ['reservado', 'activo', 'pausado'],
+          'cancelado',
+        );
+        expect(notify.incidentResolved).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 1 }),
+          'devolver',
+        );
+      });
+
+      it('refuses a saga revision that has no incident (its goods may already have moved, D5)', async () => {
+        ordersRepository.findById.mockResolvedValue(
+          inRevision({ incidentOpenedAt: null, incidentReason: null }),
+        );
+
+        for (const resolution of ['liberar', 'devolver'] as const) {
+          const err: any = await service
+            .resolveIncident(1, 'admin-uuid', resolution)
+            .catch((e) => e);
+          expect(err).toBeInstanceOf(ConflictException);
+          expect(err.getResponse().code).toBe('WP_ORDER_STATE_LOCKED');
+        }
+        expect(escrow.release).not.toHaveBeenCalled();
+        expect(escrow.refund).not.toHaveBeenCalled();
+      });
+
+      it.each(['escrow', 'transferido', 'completado', 'cancelado'])(
+        'refuses to resolve an order in %s',
+        async (status) => {
+          ordersRepository.findById.mockResolvedValue(inRevision({ status }));
+
+          await expect(
+            service.resolveIncident(1, 'admin-uuid', 'liberar'),
+          ).rejects.toThrow(ConflictException);
+          expect(escrow.release).not.toHaveBeenCalled();
+        },
+      );
+
+      it('does not move money twice when two admins race: the loser claims 0 rows', async () => {
+        ordersRepository.findById.mockResolvedValue(inRevision());
+        ordersRepository.resolveIncident.mockResolvedValue(0);
+
+        await expect(
+          service.resolveIncident(1, 'admin-2', 'devolver'),
+        ).rejects.toThrow(ConflictException);
+
+        expect(escrow.refund).not.toHaveBeenCalled();
+        expect(notify.incidentResolved).not.toHaveBeenCalled();
+      });
+
+      it('clears the resolution again if the money move fails, so the admin can retry', async () => {
+        ordersRepository.findById.mockResolvedValue(inRevision());
+        escrow.refund.mockRejectedValue(new Error('bank down'));
+
+        await expect(
+          service.resolveIncident(1, 'admin-uuid', 'devolver'),
+        ).rejects.toThrow('bank down');
+
+        expect(ordersRepository.revertResolution).toHaveBeenCalledWith(
+          1,
+          'cancelado',
+        );
+        expect(notify.incidentResolved).not.toHaveBeenCalled();
+      });
+
+      it('answers 404 for an order that does not exist', async () => {
+        ordersRepository.findById.mockResolvedValue(null);
+        await expect(
+          service.resolveIncident(9, 'admin-uuid', 'liberar'),
+        ).rejects.toThrow(NotFoundException);
+      });
     });
   });
 });

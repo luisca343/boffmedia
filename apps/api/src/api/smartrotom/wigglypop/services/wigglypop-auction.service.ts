@@ -60,13 +60,26 @@ export class WigglypopAuctionService {
     return result;
   }
 
+  /**
+   * An auction that ends unsold is cancelado, and the transition is what releases the seller's
+   * Pokémon lock (without it the same mon stayed «already listed» forever). `reservado` is
+   * included for a winner whose order was refused after it had reserved the listing.
+   */
+  private async closeUnsold(listingId: number): Promise<void> {
+    await this.listingsRepository.transition(
+      listingId,
+      ['activo', 'reservado'],
+      'cancelado',
+    );
+  }
+
   /** Returns true when the auction produced a sale. */
   private async close(listing: WigglypopListing): Promise<boolean> {
     const top = await this.tradingRepository.findTopBid(listing.id);
 
     // Nobody bid. There is no winner to invent — the listing is simply cancelled.
     if (!top) {
-      await this.listingsRepository.setStatus(listing.id, 'cancelado');
+      await this.closeUnsold(listing.id);
       await this.notify.auctionNoBids(
         listing.sellerUuid,
         listing.id,
@@ -98,7 +111,7 @@ export class WigglypopAuctionService {
         `Wigglypop: auction ${listing.code} was won by ${top.bidderUuid} for ${top.amount} ` +
           `but the order failed (${error?.message}). Closing it unsold.`,
       );
-      await this.listingsRepository.setStatus(listing.id, 'cancelado');
+      await this.closeUnsold(listing.id);
       await this.notify.auctionNoBids(
         listing.sellerUuid,
         listing.id,

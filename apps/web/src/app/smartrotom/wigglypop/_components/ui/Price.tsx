@@ -25,10 +25,10 @@ export interface PriceProps {
 export function Price({ amount, size = 16, symbolClassName, className }: PriceProps) {
   return (
     <span
-      className={cn("wp-num inline-flex items-baseline font-wp text-wp-fg", className)}
+      className={cn("wp-num inline-flex items-baseline font-wp text-wp-ink", className)}
       style={{ fontSize: size }}
     >
-      <span className={cn("mr-px font-black text-wp-teal-ink", symbolClassName)}>₽</span>
+      <span className={cn("mr-px font-black text-wp-ok", symbolClassName)}>₽</span>
       {fmt(amount)}
     </span>
   )

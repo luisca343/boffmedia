@@ -99,6 +99,7 @@ export function usePcMons() {
       const legendary = LEGENDARY_DEX.has(p.dex)
       const pct = ivPct(ivs)
 
+      const types = typesOf(p, byDex)
       out.push({
         pokemonKey: pokemonKey(p),
         box: entry.box,
@@ -115,7 +116,9 @@ export function usePcMons() {
         heldItem: p.item ?? null,
         shiny,
         legendary,
-        types: typesOf(p, byDex),
+        types,
+        type1: types[0] ?? null,
+        type2: types[1] ?? null,
         ivs,
         evs,
         stats,

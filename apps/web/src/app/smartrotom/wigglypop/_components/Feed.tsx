@@ -1,173 +1,137 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useMemo } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { userMessageFrom } from "@/services/boffAPI"
-import { fmt } from "../_utils/format"
-import { PRICE_CAP, useFeedFilters, type WpSort } from "../_stores/filterStore"
-import { useListings, useToggleWatch, useWatchlist } from "../_hooks/queries"
+import type { WpListing } from "../_types/market.types"
+import { PAGE_SIZE, type MarketUrlState } from "../_hooks/useMarketUrl"
 import { ListingCard } from "./ListingCard"
-import { Button, EmptyState, Icon, Seg, Select, Skeleton, Tabs } from "./ui"
+import { Button, Icon } from "./ui"
 
-const FORMAT_TABS = [
-  { key: "all", labelKey: "feed.tabAll", icon: "grid" },
-  { key: "fixed", labelKey: "feed.tabFixed", icon: "cart" },
-  { key: "auction", labelKey: "feed.tabAuction", icon: "gavel" },
-  { key: "offer", labelKey: "feed.tabOffer", icon: "handshake" },
-  { key: "trade", labelKey: "feed.tabTrade", icon: "swap" },
-] as const
-
-const SORTS: Array<[WpSort, string]> = [
-  ["relevance", "feed.sortRelevance"],
-  ["price-asc", "feed.sortPriceAsc"],
-  ["price-desc", "feed.sortPriceDesc"],
-  ["iv", "feed.sortIv"],
-  ["recent", "feed.sortRecent"],
-  ["ending", "feed.sortEnding"],
-]
-
-/** The discovery grid. A thin orchestrator — the filters live in the store,
- *  the fetching in `_hooks/queries`, and every card is a `ListingCard`. */
-export function Feed() {
+/**
+ * The discovery grid and its four non-grid states. A thin renderer: the query lives in
+ * `MercadoView` (it also needs the total for the bar), the filters in the URL.
+ *
+ *   loading  -> skeleton cards (`role=status`)
+ *   error    -> alert with «Reintentar»; the offline banner is the shell's
+ *   empty    -> «Nada con estos filtros» with «Quitar filtros», or the empty market
+ *   grid     -> cards, then the pager
+ */
+export function Feed({
+  state,
+  listings,
+  total,
+  loading,
+  error,
+  filtered,
+  openId,
+  onOpen,
+  onRetry,
+  onClear,
+  onSell,
+  onPage,
+}: {
+  state: Pick<MarketUrlState, "page" | "vista">
+  listings: WpListing[]
+  total: number
+  loading: boolean
+  error: boolean
+  /** Any filter or search is active: decides which empty state to show. */
+  filtered: boolean
+  openId: number | null
+  onOpen: (id: number) => void
+  onRetry: () => void
+  onClear: () => void
+  onSell: () => void
+  onPage: (page: number) => void
+}) {
   const t = useTranslations("wigglypop")
-  const router = useRouter()
-  const f = useFeedFilters()
-  const toggleWatch = useToggleWatch()
-  const { data: watched } = useWatchlist()
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const watchedIds = useMemo(
-    () => new Set((watched ?? []).map((l) => l.id)),
-    [watched],
-  )
-
-  const query = useMemo(
-    () => ({
-      kind: "mon",
-      search: f.search || undefined,
-      format: f.format === "all" ? undefined : f.format,
-      rarities: f.rarities.length ? f.rarities : undefined,
-      // `types` is deliberately NOT sent. The server accepts the param but can never
-      // apply it — a listing's snapshot has no type data, because the Pixelmon `/pc`
-      // payload does not carry any. Types exist only here, derived from the Pokédex
-      // species store at the query boundary, so the filter has to run here too.
-      shinyOnly: f.shinyOnly || undefined,
-      legendaryOnly: f.legendaryOnly || undefined,
-      perfectOnly: f.perfectOnly || undefined,
-      // At the cap the slider means "no ceiling" — sending 60000 would hide every
-      // legendary shiny on the market, which is the opposite of what the user did.
-      priceMax: f.priceMax < PRICE_CAP ? f.priceMax : undefined,
-      sort: f.sort,
-      limit: 100,
-    }),
-    [f.search, f.format, f.rarities, f.shinyOnly, f.legendaryOnly, f.perfectOnly, f.priceMax, f.sort],
-  )
-
-  const { data, isLoading, error } = useListings(query)
-
-  // The one filter the server cannot do. See the note in `query` above.
-  const listings = useMemo(() => {
-    const all = data?.items ?? []
-    if (f.types.length === 0) return all
-    return all.filter((L) => L.mons[0]?.types.some((ty) => f.types.includes(ty)))
-  }, [data?.items, f.types])
-
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <div className="flex-none px-[1.625rem] pt-[1.125rem]">
-        <div className="flex flex-wrap items-center gap-3.5">
-          <Tabs
-            tabs={FORMAT_TABS.map((tb) => ({ ...tb, label: t(tb.labelKey) }))}
-            value={f.format}
-            onChange={(k) => f.setFormat(k as typeof f.format)}
-          />
-
-          <div className="ml-auto flex items-center gap-2.5">
-            <span className="font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">
-              {/* With a type filter on, the server's `total` counts rows we have since
-                  filtered out here — so the honest number is what is actually on screen. */}
-              <b className="wp-num text-wp-fg-muted">
-                {fmt(f.types.length ? listings.length : (data?.total ?? 0))}
-              </b>{" "}
-              {t("feed.resultsLabel")}
-            </span>
-
-            <div className="flex items-center gap-[0.4375rem]">
-              <Icon name="sort" size={15} className="text-wp-fg-subtle" />
-              <Select
-                value={f.sort}
-                onChange={(e) => f.setSort(e.target.value as WpSort)}
-                aria-label={t("feed.sortAriaLabel")}
-                className="pl-[0.6875rem]"
-              >
-                {SORTS.map(([k, labelKey]) => (
-                  <option key={k} value={k}>
-                    {t(labelKey)}
-                  </option>
-                ))}
-              </Select>
+  if (loading && listings.length === 0) {
+    return (
+      <div className="wp-grid" role="status" aria-busy="true" aria-label={t("mercado.loadingAria")}>
+        {Array.from({ length: 10 }).map((_, i) => (
+          <div key={i} className="wp-card" style={{ animation: "none" }}>
+            <div className="wp-sk" style={{ aspectRatio: "10 / 8", borderRadius: 0 }} />
+            <div className="wp-cb">
+              <div className="wp-sk" style={{ height: 16, width: "70%" }} />
+              <div className="wp-sk" style={{ height: 12, width: "45%" }} />
+              <div className="wp-sk" style={{ height: 20, width: "55%", marginTop: 8 }} />
             </div>
-
-            <Seg
-              options={[
-                { key: "cozy", icon: "grid", title: t("feed.densityGrid") },
-                { key: "list", icon: "list", title: t("feed.densityList") },
-              ]}
-              value={f.density}
-              onChange={(d) => f.setDensity(d as typeof f.density)}
-            />
           </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (error && listings.length === 0) {
+    return (
+      <div className="wp-empty wp-bad" role="alert">
+        <span className="wp-ring">
+          <Icon name="alert" size={30} />
+        </span>
+        <h3>{t("mercado.errorTitle")}</h3>
+        <p>{t("mercado.errorBody")}</p>
+        <Button variant="accent" onClick={onRetry}>
+          {t("mercado.retry")}
+        </Button>
+      </div>
+    )
+  }
+
+  if (listings.length === 0) {
+    return (
+      <div className="wp-empty">
+        <span className="wp-ring">
+          <Icon name={filtered ? "search" : "store"} size={30} />
+        </span>
+        <h3>{filtered ? t("mercado.emptyFilteredTitle") : t("mercado.emptyAllTitle")}</h3>
+        <p>{filtered ? t("mercado.emptyFilteredBody") : t("mercado.emptyAllBody")}</p>
+        <div className="wp-row wp-wrap" style={{ justifyContent: "center" }}>
+          {filtered ? (
+            <Button variant="accent" onClick={onClear}>
+              {t("mercado.emptyFilteredCta")}
+            </Button>
+          ) : (
+            <Button variant="accent" onClick={onSell}>
+              {t("mercado.emptyAllCta")}
+            </Button>
+          )}
         </div>
       </div>
+    )
+  }
 
-      <div className="wp-scroll min-h-0 flex-1 overflow-y-auto">
-        {error ? (
-          <EmptyState
-            icon="alert"
-            title={t("feed.errorTitle")}
-            body={userMessageFrom(error, t("common.retryFallback"))}
-          />
-        ) : isLoading ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(14.75rem,1fr))] gap-[1.125rem] px-[1.625rem] pb-11 pt-5">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <Skeleton key={i} className="h-[20.625rem] rounded-wp" />
-            ))}
-          </div>
-        ) : listings.length === 0 ? (
-          <EmptyState
-            icon="filter"
-            title={t("feed.noResultsTitle")}
-            body={t("feed.noResultsBody")}
-          >
-            <Button variant="neutral" onClick={f.clear}>
-              <Icon name="refresh" size={14} />
-              {t("feed.resetButton")}
-            </Button>
-          </EmptyState>
-        ) : (
-          <div
-            className={cn(
-              "grid px-[1.625rem] pb-11 pt-5",
-              f.density === "list"
-                ? "grid-cols-1 gap-[0.6875rem]"
-                : "grid-cols-[repeat(auto-fill,minmax(14.75rem,1fr))] gap-[1.125rem]",
-            )}
-          >
-            {listings.map((L) => (
-              <ListingCard
-                key={L.id}
-                listing={L}
-                variant={f.density === "list" ? "list" : "cozy"}
-                watched={watchedIds.has(L.id)}
-                onWatch={() => toggleWatch.mutate(L.id)}
-                watchBusy={toggleWatch.isPending}
-                onOpen={() => router.push(`/smartrotom/wigglypop/anuncio/${L.id}`)}
-              />
-            ))}
-          </div>
-        )}
+  return (
+    <>
+      <div className={cn("wp-grid", state.vista === "list" && "wp-dense")} aria-busy={loading || undefined}>
+        {listings.map((L) => (
+          <ListingCard key={L.id} listing={L} open={openId === L.id} onOpen={() => onOpen(L.id)} />
+        ))}
       </div>
-    </div>
+      {pages > 1 && (
+        <nav className="wp-pager" aria-label={t("mercado.pagerAria")}>
+          <Button
+            variant="neutral"
+            size="sm"
+            disabled={state.page <= 1}
+            onClick={() => onPage(state.page - 1)}
+          >
+            <Icon name="chevL" size={14} />
+            {t("mercado.pagerPrev")}
+          </Button>
+          <span role="status">{t("mercado.pagerPage", { page: state.page, pages })}</span>
+          <Button
+            variant="neutral"
+            size="sm"
+            disabled={state.page >= pages}
+            onClick={() => onPage(state.page + 1)}
+          >
+            {t("mercado.pagerNext")}
+            <Icon name="chevR" size={14} />
+          </Button>
+        </nav>
+      )}
+    </>
   )
 }

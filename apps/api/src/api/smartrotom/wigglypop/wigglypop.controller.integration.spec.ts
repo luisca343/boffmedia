@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PassportModule } from '@nestjs/passport';
-import { Reflector } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { JwtService } from '@nestjs/jwt';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
@@ -48,6 +48,8 @@ const { WigglypopTradingService } =
   require('./services/wigglypop-trading.service') as typeof import('./services/wigglypop-trading.service');
 const { WigglypopCustodyService } =
   require('./services/wigglypop-custody.service') as typeof import('./services/wigglypop-custody.service');
+const { JwtAuthGuard } =
+  require('@api/auth/jwt-auth.guard') as typeof import('@api/auth/jwt-auth.guard');
 const { JwtStrategy } =
   require('@api/auth/jwt.strategy') as typeof import('@api/auth/jwt.strategy');
 const { BoffMediaUsersFacadeService } =
@@ -74,7 +76,12 @@ const OTHER_UUID = 'a1b2c3d4-1111-4222-8333-444455556666';
  * facade above them is real, so `assertActsAsSelfStrict` still runs first.
  */
 const listings = { create: jest.fn(), update: jest.fn(), remove: jest.fn() };
-const orders = { create: jest.fn() };
+const orders = {
+  create: jest.fn(),
+  getForViewer: jest.fn(),
+  openIncident: jest.fn(),
+  resolveIncident: jest.fn(),
+};
 const trading = { placeBid: jest.fn() };
 const custody = {};
 
@@ -144,6 +151,8 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
         // REAL — GameOrUserAuthGuard delegates to it for every Bearer that is
         // not the mod's opaque token.
         JwtStrategy,
+        // The production default: every route needs a session unless it is @Public().
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
         {
           provide: BoffMediaUsersFacadeService,
           useValue: {
@@ -344,7 +353,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
     expect(res.status).toBe(401);
   });
 
-  // ─── All 17 mutations, not just the one probed above ────────────────────────
+  // ─── All 19 mutations, not just the one probed above ────────────────────────
 
   // Every non-GET route on this controller. The count is asserted so a route
   // added without a guard fails here instead of shipping open.
@@ -372,6 +381,20 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
     ['post', '/smartrotom/wigglypop/orders/1/cancel', { actorUuid: OWN_UUID }],
     [
       'post',
+      '/smartrotom/wigglypop/orders/1/incident',
+      {
+        actorUuid: OWN_UUID,
+        reason: 'no_recibido',
+        text: 'No me ha llegado nada.',
+      },
+    ],
+    [
+      'post',
+      '/smartrotom/wigglypop/orders/1/resolve',
+      { resolution: 'liberar' },
+    ],
+    [
+      'post',
       '/smartrotom/wigglypop/bids',
       { listingId: 1, bidderUuid: OWN_UUID, amount: 10 },
     ],
@@ -397,7 +420,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
   ];
 
   it('covers every mutation on the controller', () => {
-    expect(MUTATIONS).toHaveLength(17);
+    expect(MUTATIONS).toHaveLength(19);
   });
 
   it.each(MUTATIONS)(
@@ -411,4 +434,150 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       expect(res.status).toBe(401);
     },
   );
+
+  // ─── Slice 1: config, order detail, incidents ───────────────────────────────
+
+  const ORDERS_URL = '/smartrotom/wigglypop/orders';
+  const adminBearer = (mcUuid: string) =>
+    `Bearer ${jwt.sign({
+      sub: 2,
+      username: 'admin',
+      email: 'admin@example.com',
+      roles: ['USER', 'ROTOM_ADMIN'],
+      mcUuid,
+    })}`;
+
+  it('GET config is public and returns the four numbers the UI shows', async () => {
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/wigglypop/config',
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      feeRate: 0.025,
+      goodPricePct: 5,
+      incidentTextMin: 10,
+      incidentTextMax: 500,
+    });
+  });
+
+  it('GET orders/:id needs a session', async () => {
+    const res = await request(app.getHttpServer()).get(`${ORDERS_URL}/1`);
+
+    expect(res.status).toBe(401);
+    expect(orders.getForViewer).not.toHaveBeenCalled();
+  });
+
+  it('GET orders/:id asks the service as the session uuid, with its roles', async () => {
+    orders.getForViewer.mockResolvedValue({ id: 1 });
+
+    const res = await request(app.getHttpServer())
+      .get(`${ORDERS_URL}/1`)
+      .set('Authorization', sessionBearer(OWN_UUID));
+
+    expect(res.status).toBe(200);
+    expect(orders.getForViewer).toHaveBeenCalledWith(1, {
+      uuid: OWN_UUID,
+      isAdmin: false,
+    });
+  });
+
+  it("incident: a session cannot open one in someone else's name", async () => {
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/incident`)
+      .set('Authorization', sessionBearer(OWN_UUID))
+      .send({
+        server: mockEnv.MC_WORLD,
+        actorUuid: OTHER_UUID,
+        reason: 'no_recibido',
+        text: 'No me ha llegado nada.',
+      });
+
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('ACTOR_NOT_SELF');
+    expect(orders.openIncident).not.toHaveBeenCalled();
+  });
+
+  it('incident: its own uuid reaches the service', async () => {
+    orders.openIncident.mockResolvedValue({ id: 1 });
+
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/incident`)
+      .set('Authorization', sessionBearer(OWN_UUID))
+      .send({
+        server: mockEnv.MC_WORLD,
+        actorUuid: OWN_UUID,
+        reason: 'distinto',
+        text: 'No es el que anunciaba.',
+      });
+
+    expect(res.status).toBe(201);
+    expect(orders.openIncident).toHaveBeenCalledWith(
+      1,
+      OWN_UUID,
+      expect.objectContaining({ reason: 'distinto' }),
+    );
+  });
+
+  it.each([
+    [
+      'a reason outside the list',
+      { reason: 'robo', text: 'Texto suficiente.' },
+    ],
+    ['a text under the minimum', { reason: 'otro', text: 'corto' }],
+    ['a text over the maximum', { reason: 'otro', text: 'x'.repeat(501) }],
+  ])('incident: 400s %s', async (_name, fields) => {
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/incident`)
+      .set('Authorization', sessionBearer(OWN_UUID))
+      .send({ server: mockEnv.MC_WORLD, actorUuid: OWN_UUID, ...fields });
+
+    expect(res.status).toBe(400);
+    expect(orders.openIncident).not.toHaveBeenCalled();
+  });
+
+  it('resolve: a plain player is 403 and nothing is resolved', async () => {
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/resolve`)
+      .set('Authorization', sessionBearer(OWN_UUID))
+      .send({ server: mockEnv.MC_WORLD, resolution: 'liberar' });
+
+    expect(res.status).toBe(403);
+    expect(orders.resolveIncident).not.toHaveBeenCalled();
+  });
+
+  it("resolve: the mod's server token is not an admin either (401)", async () => {
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/resolve`)
+      .set('Authorization', `Bearer ${mockEnv.TERAS_API_TOKEN}`)
+      .send({ server: mockEnv.MC_WORLD, resolution: 'liberar' });
+
+    expect(res.status).toBe(401);
+    expect(orders.resolveIncident).not.toHaveBeenCalled();
+  });
+
+  it('resolve: a ROTOM_ADMIN session reaches the service as itself', async () => {
+    orders.resolveIncident.mockResolvedValue({ id: 1 });
+
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/resolve`)
+      .set('Authorization', adminBearer(OWN_UUID))
+      .send({ server: mockEnv.MC_WORLD, resolution: 'devolver' });
+
+    expect(res.status).toBe(201);
+    expect(orders.resolveIncident).toHaveBeenCalledWith(1, OWN_UUID, {
+      server: mockEnv.MC_WORLD,
+      resolution: 'devolver',
+    });
+  });
+
+  it('resolve: an unknown resolution is a 400', async () => {
+    const res = await request(app.getHttpServer())
+      .post(`${ORDERS_URL}/1/resolve`)
+      .set('Authorization', adminBearer(OWN_UUID))
+      .send({ server: mockEnv.MC_WORLD, resolution: 'regalar' });
+
+    expect(res.status).toBe(400);
+    expect(orders.resolveIncident).not.toHaveBeenCalled();
+  });
 });

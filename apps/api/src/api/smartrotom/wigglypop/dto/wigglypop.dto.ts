@@ -12,12 +12,18 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Length,
   Max,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { BadRequestException } from '@nestjs/common';
 import { BaseDto } from '@api/_utils/dto/base.dto';
+import {
+  WIGGLYPOP_INCIDENT_REASONS,
+  WIGGLYPOP_INCIDENT_RESOLUTIONS,
+} from '@/_db/schema/SmartRotomWigglypop';
+import { WIGGLYPOP_CONFIG } from '../_shared/wigglypop.config';
 
 // Every @Body DTO here extends BaseDto. Two reasons, both load-bearing: ValidationPipe runs
 // with forbidNonWhitelisted, so without the inherited `server` field it 400s with "property
@@ -44,6 +50,27 @@ export const LISTING_STATUSES = [
   'pausado',
 ] as const;
 export const RARITIES = ['comun', 'raro', 'epico', 'legendario'] as const;
+// The 18 type keys, lowercase English like the datapack and the web's chips ('dragon', 'fire').
+export const POKEMON_TYPES = [
+  'normal',
+  'fire',
+  'water',
+  'electric',
+  'grass',
+  'ice',
+  'fighting',
+  'poison',
+  'ground',
+  'flying',
+  'psychic',
+  'bug',
+  'rock',
+  'ghost',
+  'dragon',
+  'dark',
+  'steel',
+  'fairy',
+] as const;
 // The feed's sort dropdown sends the hyphenated names. `price_asc`/`price_desc` are retained
 // as accepted aliases so any existing caller keeps working.
 export const LISTING_SORTS = [
@@ -98,6 +125,27 @@ export class ListListingsQueryDto {
   @IsIn(LISTING_STATUSES as unknown as string[])
   status?: string;
 
+  @ApiPropertyOptional({
+    enum: LISTING_STATUSES,
+    isArray: true,
+    description:
+      'Several statuses at once. The public board only ever serves activo and vendido: any ' +
+      'other value is dropped. Absent means activo. A seller reads their own listings of any ' +
+      'status through GET puesto, not here.',
+  })
+  @IsOptional()
+  @asStringArray()
+  @IsArray()
+  @IsIn(LISTING_STATUSES as unknown as string[], { each: true })
+  statuses?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Only the listings of this seller (their active shop window).',
+  })
+  @IsOptional()
+  @IsUUID()
+  sellerUuid?: string;
+
   @ApiPropertyOptional({ enum: RARITIES, isArray: true })
   @IsOptional()
   @asStringArray()
@@ -105,15 +153,16 @@ export class ListListingsQueryDto {
   rarities?: string[];
 
   @ApiPropertyOptional({
+    enum: POKEMON_TYPES,
     isArray: true,
-    type: String,
     description:
-      'Pokémon types. Accepted and validated, but NOT applied: the Pixelmon /pc payload ' +
-      'carries no type data, so there is nothing server-side to filter on. Deferred.',
+      'Pokémon types. A mon matches when its type1 OR type2 is in the list; items never match. ' +
+      'Listed mons that predate the species-types backfill have no type and never match.',
   })
   @IsOptional()
   @asStringArray()
   @IsArray()
+  @IsIn(POKEMON_TYPES as unknown as string[], { each: true })
   types?: string[];
 
   @ApiPropertyOptional({ type: Boolean })
@@ -143,6 +192,16 @@ export class ListListingsQueryDto {
   @IsInt()
   @Min(0)
   priceMax?: number;
+
+  @ApiPropertyOptional({
+    type: Number,
+    description: 'Lower price bound. Must not exceed priceMax (400 otherwise).',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  priceMin?: number;
 
   @ApiPropertyOptional({ enum: LISTING_SORTS, default: 'recent' })
   @IsOptional()
@@ -581,6 +640,42 @@ export class OrderActorDto extends BaseDto {
   @IsOptional()
   @IsUUID()
   actorUuid?: string;
+}
+
+export class OpenIncidentDto extends BaseDto {
+  @ApiProperty({ enum: WIGGLYPOP_INCIDENT_REASONS })
+  @IsIn(WIGGLYPOP_INCIDENT_REASONS as unknown as string[])
+  reason: (typeof WIGGLYPOP_INCIDENT_REASONS)[number];
+
+  @ApiProperty({
+    minLength: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MIN,
+    maxLength: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MAX,
+    description: 'What happened, in the opener’s own words.',
+  })
+  @IsString()
+  @Length(
+    WIGGLYPOP_CONFIG.INCIDENT_TEXT_MIN,
+    WIGGLYPOP_CONFIG.INCIDENT_TEXT_MAX,
+  )
+  text: string;
+
+  @ApiProperty({
+    description: 'Who is acting. Must be the buyer or a seller on the order.',
+  })
+  @IsUUID()
+  actorUuid: string;
+}
+
+// Admin only. The acting admin is read from the session, never from the body. Extends BaseDto
+// like every body here (see the note at the top of this file).
+export class ResolveIncidentDto extends BaseDto {
+  @ApiProperty({
+    enum: WIGGLYPOP_INCIDENT_RESOLUTIONS,
+    description:
+      'liberar pays the seller(s); devolver refunds the buyer and cancels the listings.',
+  })
+  @IsIn(WIGGLYPOP_INCIDENT_RESOLUTIONS as unknown as string[])
+  resolution: (typeof WIGGLYPOP_INCIDENT_RESOLUTIONS)[number];
 }
 
 // ─── Bids / offers / trades ───────────────────────────────────────────────────

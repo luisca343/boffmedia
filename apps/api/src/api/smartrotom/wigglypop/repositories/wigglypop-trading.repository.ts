@@ -14,6 +14,7 @@ import {
   WigglypopReview,
   WigglypopTradeOffer,
 } from '@/_db/schema/SmartRotomWigglypop';
+import { transitionListingStatus } from './wigglypop-listings.repository';
 
 @Injectable()
 export class WigglypopTradingRepository {
@@ -228,18 +229,18 @@ export class WigglypopTradingRepository {
         );
       }
 
-      // Atomically claim the listing from 'activo' to 'vendido'.
-      const listingResult = await tx
-        .update(wigglypopListings)
-        .set({ status: 'vendido' })
-        .where(
-          and(
-            eq(wigglypopListings.id, listingId),
-            eq(wigglypopListings.status, 'activo'),
-          ),
-        );
+      // Atomically claim the listing from 'activo' to 'vendido'. The shared transition also
+      // deletes the seller's custody lock in this same transaction (defect b: acceptTrade
+      // marked the listing sold and left the Pokémon locked forever).
+      const claimed = await transitionListingStatus(
+        this.db,
+        tx,
+        listingId,
+        ['activo'],
+        'vendido',
+      );
 
-      if (listingResult[0].affectedRows === 0) {
+      if (claimed === 0) {
         throw new BadRequestException(
           'This listing is no longer available (already accepted or sold)',
         );

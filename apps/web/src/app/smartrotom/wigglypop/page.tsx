@@ -1,14 +1,13 @@
 "use client"
 
-import { Feed } from "./_components/Feed"
-import { FilterRail } from "./_components/FilterRail"
+import { Suspense } from "react"
+import { MercadoView } from "./_components/mercado/MercadoView"
 
-/** The market. A thin orchestrator: the rail filters, the feed renders. */
+/** The market. `useSearchParams` needs a Suspense ancestor; the shell's own is above the top bar only. */
 export default function WigglypopPage() {
   return (
-    <>
-      <FilterRail />
-      <Feed />
-    </>
+    <Suspense fallback={null}>
+      <MercadoView />
+    </Suspense>
   )
 }

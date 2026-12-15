@@ -1,90 +1,41 @@
 "use client"
 
 import { create } from "zustand"
-import type { WpFormat, WpRarity } from "../_types/market.types"
 
 /**
- * The feed's filters.
+ * The filter rail's DRAFT, and nothing else.
  *
- * These live in a store rather than in the page's `useState` for one reason: the
- * search box is in the TOP NAV, which is not a child of the feed. Threading a
- * setter up through the layout would mean the nav has to know what a feed is.
+ * Every applied filter (search, formats, rarities, types, flags, price, sort, page, view)
+ * lives in the URL — see `_hooks/useMarketUrl.ts` — so a market view is shareable and
+ * Back closes the panel. What stays here is only what the rail holds while it is open on
+ * a narrow screen (the drawer at `wpq-md`): the type chips and the price slider are
+ * edited freely and committed to the URL together on «Aplicar», so dragging a slider
+ * does not fire a request per tick.
  *
- * Not persisted, deliberately — a filter set is a mood, not a preference, and
- * coming back tomorrow to a search you forgot you typed is a bug that looks like an
- * empty marketplace.
+ * Not persisted, deliberately: a draft is a mood, not a preference.
  */
 
-export type WpSort = "relevance" | "price-asc" | "price-desc" | "iv" | "recent" | "ending"
-export type FeedDensity = "cozy" | "list"
-
-interface FilterState {
-  search: string
-  format: WpFormat | "all"
-  types: string[]
-  rarities: WpRarity[]
-  shinyOnly: boolean
-  legendaryOnly: boolean
-  perfectOnly: boolean
-  priceMax: number
-  sort: WpSort
-  density: FeedDensity
-
-  setSearch: (q: string) => void
-  setFormat: (f: WpFormat | "all") => void
-  toggleType: (t: string) => void
-  toggleRarity: (r: WpRarity) => void
-  setShinyOnly: (v: boolean) => void
-  setLegendaryOnly: (v: boolean) => void
-  setPerfectOnly: (v: boolean) => void
-  setPriceMax: (n: number) => void
-  setSort: (s: WpSort) => void
-  setDensity: (d: FeedDensity) => void
-  clear: () => void
-}
-
-/** The top of the slider. Anything at the cap means "no ceiling", not "≤ 60 000". */
+/** The top of the slider. Anything at the cap means "no ceiling", not "<= 60 000". */
 export const PRICE_CAP = 60_000
 
-export const useFeedFilters = create<FilterState>((set) => ({
-  search: "",
-  format: "all",
+interface RailDraft {
+  /** Lowercase English type keys currently toggled in the rail. */
+  types: string[]
+  /** The slider position while it is being dragged; `PRICE_CAP` = no ceiling. */
+  priceMax: number
+  toggleType: (type: string) => void
+  setPriceMax: (n: number) => void
+  /** Load the draft from the applied URL state (rail opens, or the URL changed under it). */
+  reset: (next?: { types?: string[]; priceMax?: number }) => void
+}
+
+export const useRailDraft = create<RailDraft>((set) => ({
   types: [],
-  rarities: [],
-  shinyOnly: false,
-  legendaryOnly: false,
-  perfectOnly: false,
   priceMax: PRICE_CAP,
-  sort: "relevance",
-  density: "cozy",
-
-  setSearch: (search) => set({ search }),
-  setFormat: (format) => set({ format }),
-  toggleType: (t) =>
+  toggleType: (type) =>
     set((s) => ({
-      types: s.types.includes(t) ? s.types.filter((x) => x !== t) : [...s.types, t],
+      types: s.types.includes(type) ? s.types.filter((x) => x !== type) : [...s.types, type],
     })),
-  toggleRarity: (r) =>
-    set((s) => ({
-      rarities: s.rarities.includes(r) ? s.rarities.filter((x) => x !== r) : [...s.rarities, r],
-    })),
-  setShinyOnly: (shinyOnly) => set({ shinyOnly }),
-  setLegendaryOnly: (legendaryOnly) => set({ legendaryOnly }),
-  setPerfectOnly: (perfectOnly) => set({ perfectOnly }),
   setPriceMax: (priceMax) => set({ priceMax }),
-  setSort: (sort) => set({ sort }),
-  setDensity: (density) => set({ density }),
-
-  // Density and sort are view preferences, not filters — "Limpiar filtros" must
-  // not throw the user back to a grid when they chose a list.
-  clear: () =>
-    set({
-      search: "",
-      types: [],
-      rarities: [],
-      shinyOnly: false,
-      legendaryOnly: false,
-      perfectOnly: false,
-      priceMax: PRICE_CAP,
-    }),
+  reset: (next) => set({ types: next?.types ?? [], priceMax: next?.priceMax ?? PRICE_CAP }),
 }))

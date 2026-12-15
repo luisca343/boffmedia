@@ -55,11 +55,63 @@ const IV_SUM_SQL = sql`(
   COALESCE(JSON_EXTRACT(${wigglypopListingMons.ivs}, '$[5]'), 0)
 )`;
 
+type Db = MySql2Database<Record<string, never>>;
+/** The transaction handle drizzle passes to `db.transaction(async (tx) => ...)`. */
+export type DbTx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Extra columns a transition may write together with the status (a sale records its price). */
+export type ListingTransitionFields = Partial<
+  Pick<WigglypopListing, 'soldAt' | 'soldFor' | 'soldOrderId'>
+>;
+
+/**
+ * THE way a listing changes status, and the only place that may release a Pokémon's custody
+ * lock (D12, defects b/b2).
+ *
+ * One conditional UPDATE: it only moves a listing that is currently in one of `from`, so two
+ * racing callers cannot both win and a stale caller cannot resurrect a listing someone else
+ * has since sold. When `to` is cancelado or vendido the listing's lock rows are deleted in the
+ * same transaction, because from there the Pokémon is either gone or free; going back to
+ * `activo` NEVER touches the lock, because the listing still holds the Pokémon and relisting
+ * it elsewhere must stay blocked. Returns the rows moved (0 = refused, nothing deleted).
+ *
+ * Pass the caller's `tx` to join its transaction; without one the update and the delete get
+ * their own.
+ */
+export async function transitionListingStatus(
+  db: Db,
+  tx: DbTx | undefined,
+  listingId: number,
+  from: readonly string[],
+  to: string,
+  fields: ListingTransitionFields = {},
+): Promise<number> {
+  const releasesLock = to === 'cancelado' || to === 'vendido';
+  const run = async (exec: DbTx): Promise<number> => {
+    const [result] = await exec
+      .update(wigglypopListings)
+      .set({ status: to, ...fields })
+      .where(
+        and(
+          eq(wigglypopListings.id, listingId),
+          inArray(wigglypopListings.status, [...from]),
+        ),
+      );
+    const moved = result.affectedRows;
+    if (moved > 0 && releasesLock) {
+      await exec
+        .delete(wigglypopMonCustody)
+        .where(eq(wigglypopMonCustody.listingId, listingId));
+    }
+    return moved;
+  };
+  if (tx) return run(tx);
+  return db.transaction(run);
+}
+
 @Injectable()
 export class WigglypopListingsRepository {
-  constructor(
-    @Inject(DRIZZLE) private readonly db: MySql2Database<Record<string, never>>,
-  ) {}
+  constructor(@Inject(DRIZZLE) private readonly db: Db) {}
 
   /**
    * Hydrates a set of listings with their mons, items, watcher count and pending-offer count —
@@ -151,6 +203,14 @@ export class WigglypopListingsRepository {
         : undefined,
       // "Perfect" means a flawless 6IV.
       query.perfectOnly ? sql`${IV_SUM_SQL} = ${IV_TOTAL_MAX}` : undefined,
+      // A mon matches a type filter when EITHER of its types is in the list. Rows listed before
+      // the backfill have NULL types and never match; items have no mon row and never match.
+      query.types?.length
+        ? or(
+            inArray(wigglypopListingMons.type1, query.types),
+            inArray(wigglypopListingMons.type2, query.types),
+          )
+        : undefined,
     ].filter((c) => c !== undefined);
 
     const monExists =
@@ -169,10 +229,22 @@ export class WigglypopListingsRepository {
         )
       : undefined;
 
+    // `statuses` (already clamped by the service on the public route) wins over the single
+    // legacy `status`; with neither, the board shows what is for sale.
+    const statusWhere = query.statuses?.length
+      ? inArray(wigglypopListings.status, query.statuses)
+      : eq(wigglypopListings.status, query.status ?? 'activo');
+
     const conditions = [
-      eq(wigglypopListings.status, query.status ?? 'activo'),
+      statusWhere,
+      query.sellerUuid
+        ? eq(wigglypopListings.sellerUuid, query.sellerUuid)
+        : undefined,
       query.kind ? eq(wigglypopListings.kind, query.kind) : undefined,
       query.format ? eq(wigglypopListings.format, query.format) : undefined,
+      query.priceMin !== undefined
+        ? gte(wigglypopListings.price, query.priceMin)
+        : undefined,
       query.priceMax !== undefined
         ? lte(wigglypopListings.price, query.priceMax)
         : undefined,
@@ -235,7 +307,8 @@ export class WigglypopListingsRepository {
         .select()
         .from(wigglypopListings)
         .where(where)
-        .orderBy(orderBy)
+        // Every sort ends on id DESC so equal keys (same price, same second) page stably.
+        .orderBy(orderBy, desc(wigglypopListings.id))
         .limit(limit)
         .offset((page - 1) * limit),
       this.db
@@ -354,23 +427,18 @@ export class WigglypopListingsRepository {
     return result[0].affectedRows > 0;
   }
 
-  async markSold(id: number, orderId: number, soldFor: number): Promise<void> {
-    await this.db
-      .update(wigglypopListings)
-      .set({
-        status: 'vendido',
-        soldAt: new Date(),
-        soldFor,
-        soldOrderId: orderId,
-      })
-      .where(eq(wigglypopListings.id, id));
-  }
-
-  async setStatus(id: number, status: string): Promise<void> {
-    await this.db
-      .update(wigglypopListings)
-      .set({ status })
-      .where(eq(wigglypopListings.id, id));
+  /**
+   * The one conditional status change (see transitionListingStatus). Prefer it to any direct
+   * status write: it is what keeps the custody lock in step with the status.
+   */
+  async transition(
+    listingId: number,
+    from: readonly string[],
+    to: string,
+    tx?: DbTx,
+    fields?: ListingTransitionFields,
+  ): Promise<number> {
+    return transitionListingStatus(this.db, tx, listingId, from, to, fields);
   }
 
   /** Auctions that are live, have an end time, and are past it. Drives the closer cron. */

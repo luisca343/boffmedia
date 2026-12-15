@@ -8,6 +8,8 @@ import { WigglypopListingsService } from './services/wigglypop-listings.service'
 import { WigglypopOrdersService } from './services/wigglypop-orders.service';
 import { WigglypopTradingService } from './services/wigglypop-trading.service';
 import { WigglypopCustodyService } from './services/wigglypop-custody.service';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { WIGGLYPOP_CONFIG } from './_shared/wigglypop.config';
 import {
   CreateBidDto,
   CreateListingDto,
@@ -16,12 +18,15 @@ import {
   CreateReviewDto,
   CreateTradeDto,
   ListListingsQueryDto,
+  OpenIncidentDto,
+  ResolveIncidentDto,
   UpdateListingDto,
   ValuateDto,
   WatchlistDto,
 } from './dto/wigglypop.dto';
 import {
   WigglypopBidEntity,
+  WigglypopConfigEntity,
   WigglypopItemCatalogEntity,
   WigglypopListingEntity,
   WigglypopListingListEntity,
@@ -45,6 +50,18 @@ export class WigglypopFacadeService {
     private readonly trading: WigglypopTradingService,
     private readonly custody: WigglypopCustodyService,
   ) {}
+
+  // ─── Config ─────────────────────────────────────────────────────────────────
+
+  /** The public numbers the web shows (fee, «Buen precio», incident text bounds). */
+  getConfig(): WigglypopConfigEntity {
+    return {
+      feeRate: WIGGLYPOP_CONFIG.FEE_RATE,
+      goodPricePct: WIGGLYPOP_CONFIG.GOOD_PRICE_PCT,
+      incidentTextMin: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MIN,
+      incidentTextMax: WIGGLYPOP_CONFIG.INCIDENT_TEXT_MAX,
+    };
+  }
 
   // ─── Listings ───────────────────────────────────────────────────────────────
 
@@ -154,6 +171,35 @@ export class WigglypopFacadeService {
     actor?: ActorContext,
   ): Promise<WigglypopOrderEntity> {
     return this.orders.cancel(id, actingUuidStrict(actorUuid, actor));
+  }
+
+  /** One order for its buyer, a seller on it, or a ROTOM_ADMIN; anyone else gets a 404. */
+  getOrderForViewer(
+    id: number,
+    uuid: string,
+    roles: string[] = [],
+  ): Promise<WigglypopOrderEntity> {
+    return this.orders.getForViewer(id, {
+      uuid,
+      isAdmin: roles.includes(USER_ROLES.ROTOM_ADMIN),
+    });
+  }
+
+  openIncident(
+    id: number,
+    dto: OpenIncidentDto,
+    actor?: ActorContext,
+  ): Promise<WigglypopOrderEntity> {
+    assertActsAsSelfStrict(dto.actorUuid, actor);
+    return this.orders.openIncident(id, dto.actorUuid, dto);
+  }
+
+  resolveIncident(
+    id: number,
+    adminUuid: string,
+    dto: ResolveIncidentDto,
+  ): Promise<WigglypopOrderEntity> {
+    return this.orders.resolveIncident(id, adminUuid, dto);
   }
 
   createReview(

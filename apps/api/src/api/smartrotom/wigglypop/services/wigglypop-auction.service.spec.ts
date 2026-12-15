@@ -37,7 +37,8 @@ describe('WigglypopAuctionService', () => {
   const listingsRepository = {
     findExpiredAuctions: jest.fn(),
     update: jest.fn(),
-    setStatus: jest.fn(),
+    // The only thing that may take a listing off the board AND free the seller's Pokémon lock.
+    transition: jest.fn(),
   };
   const tradingRepository = {
     findTopBid: jest.fn(),
@@ -55,6 +56,7 @@ describe('WigglypopAuctionService', () => {
     listingsRepository.findExpiredAuctions.mockResolvedValue([]);
     tradingRepository.findLosingBidders.mockResolvedValue([]);
     ordersService.create.mockResolvedValue({ id: 77 });
+    listingsRepository.transition.mockResolvedValue(1);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -141,8 +143,9 @@ describe('WigglypopAuctionService', () => {
     it('does not mark the listing sold itself', async () => {
       await service.sweep();
 
-      expect(listingsRepository.setStatus).not.toHaveBeenCalledWith(
+      expect(listingsRepository.transition).not.toHaveBeenCalledWith(
         101,
+        expect.anything(),
         'vendido',
       );
     });
@@ -152,12 +155,16 @@ describe('WigglypopAuctionService', () => {
 
       const result = await service.sweep();
 
-      expect(listingsRepository.setStatus).toHaveBeenCalledWith(
+      // cancelado through the transition: it frees the lock, so the mon is not «already
+      // listed» forever. `reservado` is covered for a winner refused after reserving.
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
         101,
+        ['activo', 'reservado'],
         'cancelado',
       );
-      expect(listingsRepository.setStatus).not.toHaveBeenCalledWith(
+      expect(listingsRepository.transition).not.toHaveBeenCalledWith(
         101,
+        expect.anything(),
         'vendido',
       );
       expect(notify.auctionWon).not.toHaveBeenCalled();
@@ -174,8 +181,10 @@ describe('WigglypopAuctionService', () => {
     it('cancels it — there is no winner to invent', async () => {
       const result = await service.sweep();
 
-      expect(listingsRepository.setStatus).toHaveBeenCalledWith(
+      // The transition is what releases the seller's Pokémon lock (defect b).
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
         101,
+        ['activo', 'reservado'],
         'cancelado',
       );
       expect(ordersService.create).not.toHaveBeenCalled();

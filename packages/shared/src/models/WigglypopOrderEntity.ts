@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { WigglypopOrderIncidentEntity } from './WigglypopOrderIncidentEntity';
 import type { WigglypopOrderLineEntity } from './WigglypopOrderLineEntity';
 import type { WigglypopPersonRef } from './WigglypopPersonRef';
 export type WigglypopOrderEntity = {
@@ -23,6 +24,10 @@ export type WigglypopOrderEntity = {
      */
     escrowTxId?: number | null;
     lines: Array<WigglypopOrderLineEntity>;
+    /**
+     * The incident opened on this order, or null when there is none. Only an order that has one can be resolved by an admin.
+     */
+    incident?: WigglypopOrderIncidentEntity | null;
     createdAt: string;
     updatedAt: string;
 };

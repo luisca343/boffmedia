@@ -15,9 +15,9 @@ export { toast }
 
 const DOT: Record<ToastKind, string> = {
   info: "bg-wp-accent shadow-[0_0_8px_rgb(var(--wp-accent))]",
-  success: "bg-wp-green shadow-[0_0_8px_rgb(var(--wp-green))]",
-  warn: "bg-wp-rose shadow-[0_0_8px_rgb(var(--wp-rose))]",
-  error: "bg-wp-rose shadow-[0_0_8px_rgb(var(--wp-rose))]",
+  success: "bg-wp-ok shadow-[0_0_8px_rgb(var(--wp-green))]",
+  warn: "bg-wp-bad shadow-[0_0_8px_rgb(var(--wp-rose))]",
+  error: "bg-wp-bad shadow-[0_0_8px_rgb(var(--wp-rose))]",
 }
 
 export function ToastHost() {
@@ -39,12 +39,12 @@ export function ToastHost() {
           <div
             key={t.id}
             className={cn(
-              "wp-glass flex items-center gap-2.5 rounded-wp-pill border-wp-line/46 py-2.5 pl-3.5 pr-4 shadow-wp",
+              "wp-glass flex items-center gap-2.5 rounded-full border border-wp-line py-2.5 pl-3.5 pr-4 shadow-wp",
               "animate-wp-pop motion-reduce:animate-none",
             )}
           >
-            <span className={cn("h-2 w-2 flex-none rounded-wp-pill", DOT[t.kind])} />
-            <span className="font-wp text-[0.84375rem] font-semibold text-wp-fg">{t.msg}</span>
+            <span className={cn("h-2 w-2 flex-none rounded-full", DOT[t.kind])} />
+            <span className="font-wp text-[0.84375rem] font-semibold text-wp-ink">{t.msg}</span>
           </div>
         ))}
       </div>

@@ -20,12 +20,11 @@ export function WpBasesChapter() {
         <Sample title="Superficies" code="bg-wp-*" app="wp" canvas={false}>
           <Swatches
             tokens={[
-              ["bg-wp-bg", "Página (rosa crema)"],
-              ["bg-wp-bg-soft", "Página, arriba"],
-              ["bg-wp-panel", "Tarjeta (blanco)"],
-              ["bg-wp-panel-2", "Hundido"],
-              ["bg-wp-cream", "Monedero"],
-              ["bg-wp-cream-deep", "Borde monedero"],
+              ["bg-wp-page", "Página"],
+              ["bg-wp-surface", "Superficie (tarjeta, cromo)"],
+              ["bg-wp-sunken", "Hundido"],
+              ["bg-wp-line", "Línea"],
+              ["bg-wp-line-2", "Línea de control"],
             ]}
           />
         </Sample>
@@ -40,8 +39,8 @@ export function WpBasesChapter() {
           <Swatches
             tokens={[
               ["bg-wp-accent", "Acento"],
-              ["bg-wp-accent-strong", "Acento fuerte"],
-              ["bg-wp-accent-light", "Acento claro"],
+              ["bg-wp-accent-soft", "Acento suave"],
+              ["bg-wp-accent-ink", "Acento como texto"],
             ]}
           />
         </Sample>
@@ -55,9 +54,9 @@ export function WpBasesChapter() {
         >
           <Swatches
             tokens={[
-              ["bg-wp-teal", "Precio"],
-              ["bg-wp-teal-ink", "Texto sobre claro"],
-              ["bg-wp-green", "Liberado / correcto"],
+              ["bg-wp-money", "Dinero"],
+              ["bg-wp-money-soft", "Dinero, relleno suave"],
+              ["bg-wp-info", "Información"],
             ]}
           />
         </Sample>
@@ -71,10 +70,10 @@ export function WpBasesChapter() {
         >
           <Swatches
             tokens={[
-              ["bg-wp-rarity-comun", "Común"],
-              ["bg-wp-rarity-raro", "Raro"],
-              ["bg-wp-rarity-epico", "Épico"],
-              ["bg-wp-rarity-legendario", "Legendario"],
+              ["bg-wp-comun", "Común"],
+              ["bg-wp-raro", "Raro"],
+              ["bg-wp-epico", "Épico"],
+              ["bg-wp-legend", "Legendario"],
             ]}
           />
         </Sample>
@@ -82,13 +81,13 @@ export function WpBasesChapter() {
         <Sample title="Roles y tinta" code="wp-fg · wp-violet · wp-amber · wp-rose" app="wp" canvas={false}>
           <Swatches
             tokens={[
-              ["bg-wp-fg", "Tinta (ciruela)"],
-              ["bg-wp-fg-muted", "Tinta apagada"],
-              ["bg-wp-fg-subtle", "Tinta sutil (también ≥ 4,5)"],
-              ["bg-wp-violet", "Ofertas"],
-              ["bg-wp-amber", "Atención"],
-              ["bg-wp-gold", "Seguimiento"],
-              ["bg-wp-rose", "Error / urgente"],
+              ["bg-wp-ink", "Tinta"],
+              ["bg-wp-ink-2", "Tinta secundaria"],
+              ["bg-wp-ink-3", "Tinta terciaria"],
+              ["bg-wp-warn", "Atención"],
+              ["bg-wp-bad", "Error / urgente"],
+              ["bg-wp-gold", "Oro"],
+              ["bg-wp-scrim", "Telón de diálogos"],
             ]}
           />
         </Sample>

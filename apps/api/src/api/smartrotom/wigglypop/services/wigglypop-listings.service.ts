@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
+import { PokemonFacadeService } from '../../pokemon/pokemon.facade.service';
 import {
   ListingWithContents,
   WigglypopListingsRepository,
@@ -15,6 +17,8 @@ import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repo
 import { WigglypopValuationService } from './wigglypop-valuation.service';
 import { pokemonKey } from '../_shared/pokemon-key.util';
 import { generateWpCode } from '../_shared/code.util';
+import { typesFor } from '../_shared/species-types.util';
+import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import {
   CreateListingDto,
   ListListingsQueryDto,
@@ -33,6 +37,9 @@ import {
   WigglypopValuationEntity,
   WigglypopWatchlistEntity,
 } from '../entities/wigglypop.entity';
+
+// What the public listings route may serve through the `statuses` filter.
+const PUBLIC_STATUSES: string[] = ['activo', 'vendido'];
 
 // The shape the Pixelmon /pc endpoint hands back. Mirrors apps/web's PCData — the API stores
 // no PC of its own, it re-reads the live one every time it needs to prove something.
@@ -67,6 +74,7 @@ export class WigglypopListingsService {
     private readonly ordersRepository: WigglypopOrdersRepository,
     private readonly valuation: WigglypopValuationService,
     private readonly wingull: WingullFacadeService,
+    private readonly pokemon: PokemonFacadeService,
   ) {}
 
   // ─── PC verification ────────────────────────────────────────────────────────
@@ -124,6 +132,68 @@ export class WigglypopListingsService {
     return { raw: slot.pokemon, input, box: boxNo, index };
   }
 
+  /**
+   * The check a BUYER triggers (RF-15): is each listed Pokémon still in its seller's PC?
+   *
+   * One live PC read per seller, however many of their listings are in the order, and the
+   * whole PC is searched by key, not just the original slot: a Pokémon moved to another box
+   * is still the seller's to hand over. Two outcomes only:
+   *  - the read succeeded and a key is absent: the listing is cancelled (which releases its
+   *    lock) and the buy is refused WP_MON_GONE, so nobody pays for a Pokémon that is gone;
+   *  - the read threw: warn and carry on, because the market must not stop whenever the game
+   *    server is down. The seller's hand-delivery and the buyer's confirmation still guard it.
+   */
+  async verifyStillInPc(listings: ListingWithContents[]): Promise<void> {
+    const bySeller = new Map<string, ListingWithContents[]>();
+    for (const l of listings) {
+      if (l.mons.length === 0) continue;
+      bySeller.set(l.sellerUuid, [...(bySeller.get(l.sellerUuid) ?? []), l]);
+    }
+
+    for (const [sellerUuid, theirs] of bySeller) {
+      let held: Set<string>;
+      try {
+        const pc = (await this.wingull.getPC(sellerUuid)) as PcData;
+        held = new Set<string>();
+        for (const box of pc?.boxes ?? []) {
+          for (const slot of box?.pokemon ?? []) {
+            if (!slot?.pokemon) continue;
+            held.add(
+              pokemonKey({
+                dex: Number(slot.pokemon.dex),
+                palette: slot.pokemon.palette,
+                nature: slot.pokemon.nature,
+                ability: slot.pokemon.ability,
+                ivs: slot.pokemon.ivs,
+              }),
+            );
+          }
+        }
+      } catch (error: any) {
+        this.logger.warn(
+          `Wigglypop: could not re-read the PC of ${sellerUuid} to confirm a sale ` +
+            `(${error?.message}); letting the purchase continue`,
+        );
+        continue;
+      }
+
+      for (const listing of theirs) {
+        if (listing.mons.every((m) => held.has(m.pokemonKey))) continue;
+        await this.listingsRepository.transition(
+          listing.id,
+          ['activo', 'pausado'],
+          'cancelado',
+        );
+        throw new ConflictException(
+          userError(
+            ApiErrorCode.WP_MON_GONE,
+            `A Pokémon in listing ${listing.code} is no longer in the seller's PC`,
+          ),
+        );
+      }
+    }
+  }
+
   /** Turns a verified live mon into the frozen listing snapshot, valued deterministically. */
   private snapshotMon(v: VerifiedMon) {
     const p = v.raw;
@@ -144,6 +214,13 @@ export class WigglypopListingsService {
       // PokemonW calls the held item `item`, not `heldItem` — the column is `held_item`.
       heldItem: p.item ?? p.heldItem ?? null,
     });
+
+    // Species types from the datapack (the same JSON the web's typesOf reads), frozen onto the
+    // snapshot so the type filter is a plain indexed read. Unknown dex -> NULL, never a throw.
+    const { type1, type2 } = typesFor(
+      this.pokemon.getPokemonByDex(Number(p.dex)),
+      p.form ?? null,
+    );
 
     return {
       pokemonKey: v.input.pokemonKey,
@@ -170,6 +247,8 @@ export class WigglypopListingsService {
       legendary,
       shiny,
       value,
+      type1,
+      type2,
     };
   }
 
@@ -279,7 +358,26 @@ export class WigglypopListingsService {
   // ─── Queries ────────────────────────────────────────────────────────────────
 
   async list(query: ListListingsQueryDto): Promise<WigglypopListingListEntity> {
-    const { items, total } = await this.listingsRepository.search(query);
+    if (
+      query.priceMin !== undefined &&
+      query.priceMax !== undefined &&
+      query.priceMin > query.priceMax
+    ) {
+      throw new BadRequestException('priceMin must not exceed priceMax');
+    }
+    // This route is public: through `statuses` it only ever serves what is for sale or sold.
+    // A seller reads their own paused/cancelled listings through GET puesto, never here.
+    const statuses = query.statuses
+      ? query.statuses.filter((s) => PUBLIC_STATUSES.includes(s))
+      : undefined;
+    const { items, total } = await this.listingsRepository.search({
+      ...query,
+      statuses: statuses?.length
+        ? statuses
+        : query.statuses
+          ? ['activo']
+          : undefined,
+    });
     return {
       items: await this.toEntities(items),
       total,
@@ -475,8 +573,18 @@ export class WigglypopListingsService {
       );
     }
 
-    // CUSTODY LOCK: Release locks on all mons in this listing when it is cancelled.
-    await this.listingsRepository.releaseCustodyByListing(id);
+    // CUSTODY LOCK: the transition to cancelado is what releases the Pokémon (same transaction),
+    // and it is conditional: an order that reserved the listing since we read it refuses it.
+    const released = await this.listingsRepository.transition(
+      id,
+      ['activo', 'pausado', 'cancelado'],
+      'cancelado',
+    );
+    if (released === 0) {
+      throw new BadRequestException(
+        'This listing has a pending order against it and cannot be deleted',
+      );
+    }
 
     await this.listingsRepository.delete(id);
     return { success: true };

@@ -25,7 +25,15 @@ import { Request } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import {
+  AuthPrincipal,
+  CurrentMcUuid,
+  CurrentUser,
+} from '@api/_utils/decorators/current-user.decorator';
+import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
+import { RolesGuard } from '@api/_utils/guards/roles.guard';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { resolveActor } from '@api/_utils/auth/actor';
 import { WigglypopFacadeService } from './wigglypop.facade.service';
 import {
@@ -37,7 +45,9 @@ import {
   CreateTradeDto,
   DeleteListingDto,
   ListListingsQueryDto,
+  OpenIncidentDto,
   OrderActorDto,
+  ResolveIncidentDto,
   RespondOfferDto,
   RespondTradeDto,
   UpdateListingDto,
@@ -46,6 +56,7 @@ import {
 } from './dto/wigglypop.dto';
 import {
   WigglypopBidEntity,
+  WigglypopConfigEntity,
   WigglypopItemCatalogEntity,
   WigglypopListingEntity,
   WigglypopListingListEntity,
@@ -73,6 +84,23 @@ import {
 export class WigglypopController {
   constructor(private readonly wigglypop: WigglypopFacadeService) {}
 
+  // ==================== CONFIG ====================
+
+  // ownership-ok: public by design - fee rate, «Buen precio» threshold and incident text bounds;
+  // nothing in it belongs to anyone.
+  @Public()
+  @Get('config')
+  @ApiOperation({
+    summary: 'The numbers the web shows and the server enforces',
+    description:
+      'Served from one server file (WIGGLYPOP_CONFIG) so the web holds no second copy: the ' +
+      'protection fee rate, the «Buen precio» percentage and the incident text bounds.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopConfigEntity })
+  getConfig(): WigglypopConfigEntity {
+    return this.wigglypop.getConfig();
+  }
+
   // ==================== LISTINGS ====================
 
   // ownership-ok: public by design - the marketplace listing board.
@@ -81,8 +109,10 @@ export class WigglypopController {
   @ApiOperation({
     summary: 'Browse the market',
     description:
-      'Paginated. `sort` accepts relevance | price-asc | price-desc | iv | recent | ending. ' +
-      '`types` is accepted but not applied — the game server exposes no Pokémon type data.',
+      'Paginated. `sort` accepts relevance | price-asc | price-desc | iv | recent | ending; ' +
+      'every sort ends on id DESC. Filters: `types` (type1 or type2 of a listed mon), ' +
+      '`sellerUuid`, `statuses` (public: only activo and vendido are served), `priceMin` ' +
+      '(must not exceed `priceMax`), rarities and the flag filters.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: WigglypopListingListEntity })
   async listListings(
@@ -334,6 +364,30 @@ export class WigglypopController {
     return this.wigglypop.getUserOrders(uuid);
   }
 
+  // ownership-ok: the service checks the caller is the buyer, a seller on the order or a
+  // ROTOM_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
+  @RequireSession()
+  @Get('orders/:id')
+  @ApiOperation({
+    summary: 'One order, for a party to it or a ROTOM_ADMIN',
+    description:
+      'Backs the deal detail and a notification deep link. The buyer, any seller on one of ' +
+      'its lines and a ROTOM_ADMIN may read it; for anyone else it does not exist (404).',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopOrderEntity })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'No such order, or the caller is not a party to it.',
+  })
+  async getOrder(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<WigglypopOrderEntity> {
+    return this.wigglypop.getOrderForViewer(id, uuid, principal.roles);
+  }
+
   // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
   // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
   // The global JwtAuthGuard runs before route guards and would reject the mod
@@ -398,6 +452,69 @@ export class WigglypopController {
     @Req() req: Request,
   ): Promise<WigglypopOrderEntity> {
     return this.wigglypop.cancelOrder(id, dto.actorUuid, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('orders/:id/incident')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Open the order’s one incident (buyer or seller)',
+    description:
+      'Only from `transferido`, once per order, by the buyer or a seller on it. Moves the ' +
+      'order to `revision`; the money stays in escrow until a ROTOM_ADMIN resolves it. ' +
+      'Refused with WP_ORDER_STATE_LOCKED in any other state.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: OpenIncidentDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOrderEntity })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description:
+      'WP_ORDER_STATE_LOCKED: not transferido, or already has an incident.',
+  })
+  async openIncident(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: OpenIncidentDto,
+    @Req() req: Request,
+  ): Promise<WigglypopOrderEntity> {
+    return this.wigglypop.openIncident(id, dto, resolveActor(req));
+  }
+
+  // ROTOM_ADMIN only, same guard stack as arcade's lootbox/give. The admin is read from the
+  // session (@CurrentMcUuid), never from the body.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @RequireSession()
+  @Post('orders/:id/resolve')
+  @ApiOperation({
+    summary: 'Resolve an order’s incident (ROTOM_ADMIN)',
+    description:
+      '`liberar` pays the seller(s) and completes the order; `devolver` refunds the buyer ' +
+      'and cancels the order and its listings. Refused with WP_ORDER_STATE_LOCKED unless the ' +
+      'order is in `revision` AND has an incident (an atomic-custody revision has none).',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ResolveIncidentDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOrderEntity })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Not a ROTOM_ADMIN.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'WP_ORDER_STATE_LOCKED: no open incident to resolve.',
+  })
+  async resolveIncident(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ResolveIncidentDto,
+    @CurrentMcUuid() adminUuid: string,
+  ): Promise<WigglypopOrderEntity> {
+    return this.wigglypop.resolveIncident(id, adminUuid, dto);
   }
 
   // ==================== BIDS ====================

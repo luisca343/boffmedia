@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { useSpriteManifestStore } from "@/stores/spriteManifestStore"
 import { getSpriteUrl } from "@/utils/spriteUtils"
 import type { WpMon } from "../../_types/market.types"
-import { wallClassFor } from "../../_utils/spriteTheme"
+import { typeTcClass } from "../../_utils/typeColors"
 import { Icon } from "./Icon"
 
 /**
@@ -40,7 +40,7 @@ export function Sprite({
   if (!src || failed) {
     return (
       <span className={cn("flex items-center justify-center", className)}>
-        <Icon name="package" size={hero ? 64 : 24} className="text-wp-fg-subtle/60" />
+        <Icon name="package" size={hero ? 64 : 24} className="text-wp-ink-3/60" />
       </span>
     )
   }
@@ -58,34 +58,34 @@ export function Sprite({
 }
 
 /**
- * The pastel stage a sprite stands on: the type-derived wash, the dot screen, and
- * the shiny/legendary bloom — composed once, here, because every surface in the app
- * that shows a Pokémon (card, row, slot, thumb, cart line, order line) needs the
- * exact same stack, and hand-rolling it at each call site is how they drift apart.
- *
- * Shiny beats legendary for the bloom: a shiny legendary gets the teal burst, since
- * shiny is the rarer and more valuable fact about it.
+ * The wall a sprite stands on («Chicle»): a flat wash of the Pokémon's first type
+ * (`wp-twall` reads `--wp-tc`, set by the `wp-t-<type>` class), with a gold inset ring
+ * when shiny. Composed once, here, because every surface that shows a Pokémon (card,
+ * row, slot, thumb, cart line, order line) needs the exact same stack. The old dot
+ * screen and rarity bursts are gone with the redesign: the card's own tags carry
+ * shiny/legendary, and a wall that glows on every second card stops meaning anything.
  */
 export function SpriteStage({
   mon,
   className,
-  dots = true,
   children,
 }: {
   mon: Pick<WpMon, "dex" | "form" | "palette" | "name" | "shiny" | "legendary" | "types">
   className?: string
+  /** Kept so existing call sites compile; the dot screen no longer exists. */
   dots?: boolean
   /** Badges, fav button, level pill — anything that sits over the sprite. */
   children?: React.ReactNode
 }) {
   return (
-    <div className={cn("wp-wall relative flex items-center justify-center", wallClassFor(mon), className)}>
-      {dots && <div className="absolute inset-0 wp-dots" />}
-      {mon.shiny ? (
-        <div className="absolute inset-0 wp-burst-shiny" />
-      ) : mon.legendary ? (
-        <div className="absolute inset-0 wp-burst-legend" />
-      ) : null}
+    <div
+      className={cn(
+        "wp-twall relative flex items-center justify-center",
+        typeTcClass(mon.types[0]),
+        mon.shiny && "wp-shiny",
+        className,
+      )}
+    >
       {children}
     </div>
   )

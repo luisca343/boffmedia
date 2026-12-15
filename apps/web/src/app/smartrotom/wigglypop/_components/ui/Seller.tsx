@@ -25,7 +25,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "flex flex-none items-center justify-center rounded-[15px] font-wp-display font-semibold text-white",
+        "flex flex-none items-center justify-center rounded-[15px] font-wp font-extrabold text-white",
         "shadow-[0_6px_14px_-6px_rgba(120,70,100,.5)]",
         className,
       )}
@@ -92,12 +92,12 @@ export function TrustBadges({
         <span
           key={b.label}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-wp-pill border-wp px-[0.6875rem] py-[0.4375rem] font-wp text-[0.75rem] font-extrabold",
+            "inline-flex items-center gap-1.5 rounded-full border px-[0.6875rem] py-[0.4375rem] font-wp text-[0.75rem] font-extrabold",
             b.amber
-              ? "border-wp-amber/30 bg-wp-amber/[.10] text-wp-amber-ink"
+              ? "border-wp-warn/30 bg-wp-warn/[.10] text-wp-warn"
               : b.pink
                 ? "border-wp-accent/30 bg-wp-accent/[.13] text-wp-accent-ink"
-                : "border-wp-teal/30 bg-wp-teal/[.12] text-wp-teal-ink",
+                : "border-wp-ok/30 bg-wp-ok/[.12] text-wp-ok",
           )}
         >
           <Icon name={b.icon} size={14} />

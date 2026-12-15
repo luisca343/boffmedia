@@ -6,6 +6,7 @@ import {
   index,
   int,
   json,
+  mysqlEnum,
   mysqlTable,
   text,
   timestamp,
@@ -116,10 +117,17 @@ export const wigglypopListingMons = mysqlTable(
     legendary: boolean('legendary').notNull().default(false),
     shiny: boolean('shiny').notNull().default(false),
     value: bigint('value', { mode: 'number' }).notNull().default(0),
+    // Species types, lowercase English keys ('dragon', 'fire'), copied from the datapack at
+    // listing time so the type filter is a plain indexed read. NULL on rows listed before the
+    // backfill (they simply never match a type filter). type2 is NULL for single-typed species.
+    type1: varchar('type1', { length: 16 }),
+    type2: varchar('type2', { length: 16 }),
   },
   (t) => ({
     listingIdx: index('wp_lmons_listing_idx').on(t.listingId),
     dexIdx: index('wp_lmons_dex_idx').on(t.dex),
+    type1Idx: index('wp_lmons_type1_idx').on(t.type1),
+    type2Idx: index('wp_lmons_type2_idx').on(t.type2),
     listingFk: foreignKey({
       name: 'wp_lmons_listing_fk',
       columns: [t.listingId],
@@ -176,6 +184,14 @@ export type WigglypopCatalogItem = typeof wigglypopCatalogItems.$inferSelect;
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
 
+// Closed sets for the incident columns on an order (closed-set rule: mysqlEnum).
+export const WIGGLYPOP_INCIDENT_REASONS = [
+  'no_recibido',
+  'distinto',
+  'otro',
+] as const;
+export const WIGGLYPOP_INCIDENT_RESOLUTIONS = ['liberar', 'devolver'] as const;
+
 // The buy. `escrow_tx_id` is the real StarBank transfer that moved the buyer's money into the
 // market's escrow account — not a bookkeeping row. The order cannot progress without it.
 export const wigglypopOrders = mysqlTable(
@@ -209,6 +225,20 @@ export const wigglypopOrders = mysqlTable(
      * because NULL never equals NULL in MySQL.
      */
     idempotencyKey: varchar('idempotency_key', { length: 255 }),
+
+    // Incident (one per order): opened by the buyer or a line seller while the order is
+    // `transferido`, which moves it to `revision`; closed by a ROTOM_ADMIN with `liberar`
+    // (pay the seller) or `devolver` (refund the buyer). All NULL until opened.
+    incidentReason: mysqlEnum('incident_reason', WIGGLYPOP_INCIDENT_REASONS),
+    incidentText: text('incident_text'),
+    incidentOpenedBy: playerUuid('incident_opened_by'),
+    incidentOpenedAt: timestamp('incident_opened_at'),
+    incidentResolution: mysqlEnum(
+      'incident_resolution',
+      WIGGLYPOP_INCIDENT_RESOLUTIONS,
+    ),
+    incidentResolvedBy: playerUuid('incident_resolved_by'),
+    incidentResolvedAt: timestamp('incident_resolved_at'),
   },
   (t) => ({
     buyerIdx: index('wp_orders_buyer_idx').on(t.buyerUuid),

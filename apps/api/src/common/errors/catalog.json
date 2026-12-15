@@ -572,6 +572,26 @@
     "TOURNAMENT_TEAMSHEET_REQUIRED": {
       "es": "Envía tu lista de equipo antes de hacer check-in.",
       "where": "boffmedia/tournaments/services/registration.service.ts"
+    },
+    "WP_INSUFFICIENT_FUNDS": {
+      "es": "No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
+    },
+    "WP_LISTING_UNAVAILABLE": {
+      "es": "Este anuncio ya no está disponible.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
+    },
+    "WP_MON_GONE": {
+      "es": "El Pokémon de este anuncio ya no está en el PC del vendedor.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
+    },
+    "WP_ORDER_STATE_LOCKED": {
+      "es": "Este trato ya no admite ese cambio en su estado actual.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-custody.service.ts"
+    },
+    "WP_OWN_LISTING": {
+      "es": "No puedes comprar tu propio anuncio.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"
     }
   }
 }

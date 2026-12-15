@@ -28,29 +28,30 @@ export const LISTING_STATUS_STYLE: Record<
   WpListingStatus,
   { key: string; text: string; bg: string }
 > = {
-  activo: { key: "status.listing.activo", text: "text-wp-green-ink", bg: "bg-wp-green/15" },
-  pausado: { key: "status.listing.pausado", text: "text-wp-amber-ink", bg: "bg-wp-amber/15" },
-  vendido: { key: "status.listing.vendido", text: "text-wp-accent-ink", bg: "bg-wp-accent/[.13]" },
-  cancelado: { key: "status.listing.cancelado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
+  activo: { key: "status.listing.activo", text: "text-wp-ok", bg: "bg-wp-money-soft" },
+  pausado: { key: "status.listing.pausado", text: "text-wp-warn", bg: "bg-wp-warn-soft" },
+  vendido: { key: "status.listing.vendido", text: "text-wp-accent-ink", bg: "bg-wp-accent-soft" },
+  cancelado: { key: "status.listing.cancelado", text: "text-wp-bad", bg: "bg-wp-bad-soft" },
 }
 
 /**
- * Buyer-side order state. These four map onto the escrow tracker's three steps:
+ * Buyer-side order state. These map onto the escrow tracker's three steps:
  * `escrow` = paid & held, `transferido` = the seller says they handed it over,
- * `completado` = the buyer confirmed and the money was released. `reembolsado`
- * is the off-ramp. The label on `transferido` is an imperative on purpose — at
- * that step the ball is in the *buyer's* court, and the card is asking for a click.
- * `key` resolves the label via `t()`.
+ * `completado` = the buyer confirmed and the money was released. `reembolsado` and
+ * `cancelado` are the off-ramp; `revision` is an open incident (money frozen until an
+ * admin rules). The label on `transferido` is an imperative on purpose: at that step the
+ * ball is in the *buyer's* court. `key` resolves the label via `t()`.
  */
 export const ORDER_STATUS_STYLE: Record<
   WpOrderStatus,
   { key: string; text: string; bg: string }
 > = {
-  escrow: { key: "status.order.escrow", text: "text-wp-teal-ink", bg: "bg-wp-teal/14" },
-  transferido: { key: "status.order.transferido", text: "text-wp-gold-ink", bg: "bg-wp-gold/[.16]" },
-  completado: { key: "status.order.completado", text: "text-wp-green-ink", bg: "bg-wp-green/14" },
-  cancelado: { key: "status.order.cancelado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
-  reembolsado: { key: "status.order.reembolsado", text: "text-wp-rose-ink", bg: "bg-wp-rose/12" },
+  escrow: { key: "status.order.escrow", text: "text-wp-info", bg: "bg-wp-info-soft" },
+  transferido: { key: "status.order.transferido", text: "text-wp-accent-ink", bg: "bg-wp-accent-soft" },
+  completado: { key: "status.order.completado", text: "text-wp-ok", bg: "bg-wp-money-soft" },
+  cancelado: { key: "status.order.cancelado", text: "text-wp-ink-2", bg: "bg-wp-sunken" },
+  reembolsado: { key: "status.order.reembolsado", text: "text-wp-ink-2", bg: "bg-wp-sunken" },
+  revision: { key: "status.order.revision", text: "text-wp-bad", bg: "bg-wp-bad-soft" },
 }
 
 export const ESCROW_STEP_KEYS = [
@@ -63,7 +64,7 @@ export const ESCROW_STEP_KEYS = [
 export function escrowStep(status: WpOrderStatus): number {
   if (status === "cancelado" || status === "reembolsado") return -1
   if (status === "completado") return 2
-  if (status === "transferido") return 1
+  if (status === "transferido" || status === "revision") return 1
   return 0
 }
 

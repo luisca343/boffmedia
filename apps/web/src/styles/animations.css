@@ -232,3 +232,11 @@
 @media (prefers-reduced-motion: reduce) {
   .bk-app *, .bk-app *::before, .bk-app *::after { animation: none !important; }
 }
+
+/* Wigglypop (SmartRotom) — «Chicle». Used by the wp-* component classes in tailwind.config.ts. */
+@keyframes wpq-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes wpq-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes wpq-sheet-in { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wpq-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes wpq-heart { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes wpq-spin { to { transform: rotate(360deg); } }

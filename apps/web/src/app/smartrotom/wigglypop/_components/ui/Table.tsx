@@ -10,8 +10,8 @@ export function TH({ className, children, ...props }: ThHTMLAttributes<HTMLTable
   return (
     <th
       className={cn(
-        "border-b-wp border-wp-line/24 px-3 py-2.5 text-left",
-        "font-wp text-[0.6875rem] font-black uppercase tracking-[.07em] text-wp-fg-subtle",
+        "border-b-wp border-wp-line px-3 py-2.5 text-left",
+        "font-wp text-[0.6875rem] font-black uppercase tracking-[.07em] text-wp-ink-3",
         className,
       )}
       {...props}
@@ -51,7 +51,7 @@ export function TR({
           : undefined
       }
       className={cn(
-        "[&>td]:border-b [&>td]:border-wp-line/24 hover:[&>td]:bg-wp-panel-2",
+        "[&>td]:border-b [&>td]:border-wp-line hover:[&>td]:bg-wp-sunken",
         onClick && "cursor-pointer",
         className,
       )}
@@ -64,7 +64,7 @@ export function TR({
 export function TD({ className, children, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={cn("px-3 py-3 font-wp text-[0.84375rem] font-bold text-wp-fg", className)}
+      className={cn("px-3 py-3 font-wp text-[0.84375rem] font-bold text-wp-ink", className)}
       {...props}
     >
       {children}

@@ -11,14 +11,13 @@
       "searchAriaLabel": "Search the market",
       "cartAriaLabel": "Cart, {count} items",
       "walletLabel": "Wallet",
-      "sellButton": "Sell"
+      "sellButton": "Sell",
+      "deals": "Deals",
+      "myStall": "My stall",
+      "sectionsAria": "Sections",
+      "walletAria": "Wallet: open StarBank"
     },
     "feed": {
-      "tabAll": "All",
-      "tabFixed": "Buy it now",
-      "tabAuction": "Auctions",
-      "tabOffer": "Offers",
-      "tabTrade": "Trades",
       "sortRelevance": "Relevance",
       "sortPriceAsc": "Price: lowest",
       "sortPriceDesc": "Price: highest",
@@ -26,13 +25,8 @@
       "sortRecent": "Most recent",
       "sortEnding": "Ending soon",
       "sortAriaLabel": "Sort by",
-      "resultsLabel": "results",
       "densityGrid": "Grid",
-      "densityList": "List",
-      "errorTitle": "The market isn't responding",
-      "noResultsTitle": "No results",
-      "noResultsBody": "Try adjusting the filters or the price range.",
-      "resetButton": "Reset"
+      "densityList": "List"
     },
     "filters": {
       "sectionRarity": "Rarity",
@@ -41,34 +35,58 @@
       "sectionType": "Type",
       "shinyOnly": "Shiny only",
       "legendaryOnly": "Legendary",
-      "perfectIv": "6 perfect IVs",
-      "upTo": "Up to",
-      "clearButton": "Clear filters"
+      "perfectIv": "6 perfect IVs"
     },
     "card": {
       "ivPercent": "IV {pct}%",
-      "offerPriceLabel": "Price / offer",
-      "offersCountLabel": "{count} offers",
-      "seeksLabel": "Wants",
-      "tradePlusExtra": "+ extra"
+      "goodPrice": "Good price",
+      "perUnit": "per unit",
+      "acceptsOffers": "Takes offers",
+      "openToAny": "Open to any proposal",
+      "itemFallback": "Item"
     },
     "slot": {
       "level": "Lv{level}"
     },
     "detail": {
       "backToMarket": "Back to market",
-      "notFoundTitle": "Listing not found",
-      "noMonTitle": "This listing has no Pokémon",
       "breadcrumbMarket": "Market",
       "valuationTitle": "SmartRotom valuation",
-      "aboveValuation": "+{delta}% above valuation",
-      "belowValuation": "{delta}% below valuation",
       "fairPrice": "fair price",
-      "valuationExplain": "Estimate calculated from IVs, level, rarity{shinyPart} and legendary status. It's a reference, not a price: the seller sets the price.",
-      "valuationShinyPart": ", shiny status",
       "realSalesOf": "real sales of {species}",
-      "newSellerNoRatings": "New seller · no ratings yet",
-      "salesSuffix": "sales"
+      "paneAria": "Listing",
+      "closePanel": "Close listing",
+      "copyLink": "Copy listing link",
+      "linkCopied": "Link copied",
+      "goneTitle": "This listing no longer exists",
+      "goneBody": "It was withdrawn or sold. See what is on the market now.",
+      "soldTitle": "Sold",
+      "soldBody": "This listing already has a buyer.",
+      "pausedTitle": "Paused by the seller",
+      "pausedBody": "It cannot be bought right now.",
+      "endedTitle": "Auction ended",
+      "endedWithBids": "It was won with a bid of ₽{amount}.",
+      "endedNoBids": "It ended without bids.",
+      "ownTitle": "This is your listing.",
+      "ownDefault": "This is how buyers see it.",
+      "ownPaused": "It is paused: nobody sees it on the market.",
+      "ownSold": "It has a buyer: open the deal to hand it over.",
+      "ownHasBids": "It already has bids, so the price cannot be changed.",
+      "editPrice": "Edit price",
+      "goMyStall": "Go to My stall",
+      "itemsAvailable": "{qty} available",
+      "quantity": "Quantity",
+      "unitPrice": "Price per unit",
+      "itemsTotal": "Total",
+      "itemNote": "Declared by the seller: the server cannot read a bag yet. Your payment stays in escrow until you confirm you have it.",
+      "lastBids": "Latest bids",
+      "you": "You",
+      "noSalesNote": "No recent sales: value computed from IVs, level and rarity",
+      "sellerNote": "Seller's note",
+      "newSeller": "New",
+      "salesCount": "{count, plural, one {# sale} other {# sales}}",
+      "viewStall": "View stall",
+      "meta": "{views} views · listed {ago}"
     },
     "specs": {
       "ability": "Ability",
@@ -77,8 +95,6 @@
       "totalIvsValue": "{pct}% · {sum}/186",
       "item": "Item",
       "none": "None",
-      "statsHeading": "Stats & IVs",
-      "statsSubheading": "IV / EV per stat",
       "ivValue": "IV {value}",
       "evValue": "EV {value}",
       "movesHeading": "Moves",
@@ -86,21 +102,34 @@
       "caughtInPrefix": "Caught in {place}",
       "levelChip": "Level {level}",
       "male": "Male",
-      "female": "Female"
+      "female": "Female",
+      "ball": "Ball",
+      "sheetHeading": "Sheet",
+      "statsTitle": "Stats"
     },
     "purchase": {
-      "cannotBuyOwn": "You can't buy your own listing",
       "currentBidLabel": "Current bid",
-      "endsIn": "Ends in",
       "bidButton": "Bid ₽{amount}",
       "buyNowButton": "Buy it now · ₽{amount}",
       "minIncrementNote": "Minimum increment ₽{step} · payment protected in escrow",
       "tradeSeeksLabel": "Trade · this seller wants",
-      "tradePlusCompensation": "+ compensation ₽",
       "belowValuationPct": "{pct}% below valuation",
       "buyNowCta": "Buy now",
-      "offerButton": "Make offer",
-      "escrowNote": "Payment held in escrow until you confirm receipt."
+      "acceptsOffers": "Takes offers",
+      "offersBest": "{count, plural, one {# offer} other {# offers}} · best ₽{best}",
+      "noOffers": "No offers yet",
+      "offerCta": "Make an offer",
+      "buyItem": "Buy",
+      "buyFor": "Buy · ₽{amount}",
+      "aboveValuationPct": "{pct}% above the valuation",
+      "protectionLine": "Buyer protection is added when you pay: ₽{fee} ({pct}%).",
+      "refPrice": "Reference price ₽{amount} per unit",
+      "noBids": "No bids yet",
+      "youLead": "You are winning this auction",
+      "openToAny": "Open to any proposal",
+      "acceptsMoney": "Accepts ₽ on top",
+      "escrowShort": "StarBank escrow payment",
+      "deliveryInGame": "Delivery in the game"
     },
     "modal": {
       "common": {
@@ -115,16 +144,6 @@
         "minIncrementNote": "Minimum increment ₽{step} · you're only charged if you win",
         "submitting": "Bidding…",
         "confirmButton": "Confirm bid ₽{amount}"
-      },
-      "buy": {
-        "doneTitle": "Purchase complete!",
-        "title": "Complete purchase",
-        "sub": "Payment protected in escrow until delivery is confirmed",
-        "itemPriceLabel": "Item price",
-        "payButton": "Pay ₽{total}",
-        "paid": "paid",
-        "atomicDelivered": "The Pokémon is already in your PC.",
-        "manualDelivery": "{seller} will transfer it to you in-game; the payment is released once you confirm you've received it."
       },
       "offer": {
         "title": "Make an offer",
@@ -161,6 +180,9 @@
         "escrowReleased": "Payment released",
         "escrowNotified": "Seller notified",
         "escrowWaiting": "Waiting for the transfer"
+      },
+      "buy": {
+        "paid": "paid"
       }
     },
     "sell": {
@@ -314,10 +336,22 @@
     },
     "status": {
       "format": {
-        "fixed": { "label": "Buy it now", "hint": "Fixed price, immediate sale" },
-        "auction": { "label": "Auction", "hint": "Buyers bid" },
-        "offer": { "label": "Best offer", "hint": "Accept offers and negotiate" },
-        "trade": { "label": "Trade", "hint": "Swap for other Pokémon" }
+        "fixed": {
+          "label": "Buy it now",
+          "hint": "Fixed price, immediate sale"
+        },
+        "auction": {
+          "label": "Auction",
+          "hint": "Buyers bid"
+        },
+        "offer": {
+          "label": "Best offer",
+          "hint": "Accept offers and negotiate"
+        },
+        "trade": {
+          "label": "Trade",
+          "hint": "Swap for other Pokémon"
+        }
       },
       "listing": {
         "activo": "Active",
@@ -330,7 +364,8 @@
         "transferido": "Confirm receipt",
         "completado": "Completed",
         "cancelado": "Cancelled",
-        "reembolsado": "Refunded"
+        "reembolsado": "Refunded",
+        "revision": "Under review"
       },
       "escrowStep": {
         "held": "Payment held",
@@ -392,7 +427,9 @@
       "listingResumed": "Listing resumed",
       "offerRespondError": "Couldn't respond to the offer",
       "offerAccepted": "Offer accepted · order created",
-      "offerRejected": "Offer rejected"
+      "offerRejected": "Offer rejected",
+      "incidentOpened": "Incident opened · an admin will review it",
+      "incidentResolved": "Incident resolved"
     },
     "common": {
       "back": "Back",
@@ -443,7 +480,263 @@
       "accept": "Accept",
       "nature": "Nature",
       "level": "Level",
-      "rarity": "Rarity"
+      "rarity": "Rarity",
+      "cancel": "Cancel"
+    },
+    "login": {
+      "title": "Sign in",
+      "body": "You need a SmartRotom account to buy, sell and follow your deals. You can browse the market without one.",
+      "notNow": "Not now",
+      "signIn": "Sign in"
+    },
+    "banners": {
+      "offline": "You are offline. What you see may be out of date.",
+      "signedOut": "You are browsing as a guest."
+    },
+    "errors": {
+      "insufficientFunds": "You do not have enough balance for this purchase.",
+      "listingUnavailable": "This listing is no longer available.",
+      "monGone": "The Pokémon is no longer in the seller's PC.",
+      "ownListing": "You cannot buy your own listing.",
+      "orderLocked": "This deal has already changed state. Refresh and try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "buy": {
+      "title": "Confirm purchase",
+      "paidAria": "Purchase paid",
+      "pay": "Pay ₽{total}",
+      "protection": "Buyer protection",
+      "protectionPct": "Buyer protection ({pct}%)",
+      "wallet": "Wallet {amount}",
+      "remaining": "You will have ₽{amount} left",
+      "missing": "You are ₽{amount} short",
+      "shortTitle": "Your balance falls short.",
+      "shortBody": "Top up in StarBank and pay again.",
+      "goStarbank": "Go to StarBank",
+      "escrowNote": "Your payment is held in StarBank escrow. The seller is not paid until you confirm you have it.",
+      "handNote": "Delivery is hand to hand, in the game.",
+      "qtyOf": "of {max} available",
+      "qtyLess": "One less",
+      "qtyMore": "One more",
+      "goneTitle": "No longer available.",
+      "goneBody": "Someone beat you to it or the seller withdrew it. You have not been charged.",
+      "seeSimilar": "See similar",
+      "ownTitle": "This is your listing.",
+      "doneTitle": "Paid. Now, the handover",
+      "doneBody": "₽{total} is held in escrow. {seller} will hand it over in the game; once you have it, confirm in Deals and the payment is released.",
+      "doneAutoTitle": "It is yours!",
+      "doneAutoBody": "The server moved it to your PC and paid {seller}.",
+      "viewInDeals": "View in Deals"
+    },
+    "mercado": {
+      "kindAria": "What is for sale",
+      "kindAll": "All",
+      "kindMon": "Pokémon",
+      "kindItem": "Items",
+      "filters": "Filters",
+      "resultCount": "{count, plural, one {# listing} other {# listings}}",
+      "viewAria": "View",
+      "removeFilter": "Remove filter {label}",
+      "clearAll": "Clear all",
+      "chipType": "Type {type}",
+      "chipFrom": "From ₽{amount}",
+      "loadingAria": "Loading listings",
+      "errorTitle": "We could not load the market",
+      "errorBody": "The server is not responding. Your deals and your money in escrow are safe.",
+      "retry": "Retry",
+      "emptyFilteredTitle": "Nothing with these filters",
+      "emptyFilteredBody": "Nobody is selling that right now. Try fewer filters.",
+      "emptyFilteredCta": "Clear filters",
+      "emptyAllTitle": "Nothing for sale yet",
+      "emptyAllBody": "Be the first: list a Pokémon or an item.",
+      "emptyAllCta": "Sell",
+      "pagerAria": "Pages",
+      "pagerPrev": "Previous",
+      "pagerNext": "Next",
+      "pagerPage": "Page {page} of {pages}",
+      "shelfTitle": "Ending soon",
+      "shelfAll": "See all auctions"
+    },
+    "rail": {
+      "title": "Filters",
+      "close": "Close filters",
+      "format": "Format",
+      "noLimit": "No limit",
+      "upTo": "Up to ₽{amount}",
+      "see": "{count, plural, one {See # listing} other {See # listings}}"
+    },
+    "deals": {
+      "title": "Deals",
+      "filterAria": "Filter deals",
+      "filter": {
+        "todo": "All",
+        "compras": "Purchases",
+        "ventas": "Sales"
+      },
+      "group": {
+        "te-toca": "Your turn",
+        "en-espera": "Waiting",
+        "terminados": "Finished"
+      },
+      "kind": {
+        "compra": "Purchase",
+        "venta": "Sale"
+      },
+      "chip": {
+        "toca": "Your turn",
+        "espera": "Waiting",
+        "completado": "Completed",
+        "cancelado": "Cancelled",
+        "incidencia": "Incident"
+      },
+      "next": {
+        "revision": "Incident open · escrow frozen",
+        "admin": "{state}",
+        "buyerEscrow": "Waiting for {who} to hand it over",
+        "buyerTransferred": "Confirm you received it",
+        "buyerDone": "Completed",
+        "buyerCancelled": "Cancelled · ₽{amount} refunded",
+        "sellerEscrow": "Hand it over to {who}",
+        "sellerTransferred": "Waiting for {who} to confirm",
+        "sellerDone": "Collected ₽{amount}",
+        "sellerCancelled": "Sale cancelled"
+      },
+      "noneTitle": "You have no deals yet",
+      "noneBody": "When you buy or sell, everything in progress shows up here, with what is on you at the top.",
+      "goMarket": "Go to the market",
+      "noneFilterTitle": "Nothing in this filter",
+      "noneFilterBody": "Try «All».",
+      "signInTitle": "Sign in to see your deals",
+      "signInBody": "You can browse the market without an account. For the rest, sign in with your SmartRotom account, the same as in the game.",
+      "errorTitle": "We could not load your deals",
+      "errorBody": "The server is not responding. Your money in escrow is safe.",
+      "loadingAria": "Loading deals",
+      "goneTitle": "This deal does not exist",
+      "goneBody": "We could not find it, or you do not have access to it.",
+      "pickTitle": "Pick a deal",
+      "pickBody": "The ones on your side are at the top. Inside each you will see what to do and how much money is in escrow.",
+      "waitingOnYou": "{count, plural, =0 {Nothing waiting on you} one {# waiting on you} other {# waiting on you}}",
+      "updated": "updated {ago}",
+      "viewListing": "View listing",
+      "act": {
+        "markDelivered": "I have handed it over",
+        "confirmReceipt": "Confirm receipt",
+        "cancelOrder": "Cancel and get ₽{total} back",
+        "cancelSale": "Cancel sale",
+        "cancelConfirm": "Cancel order",
+        "notReceived": "I did not receive it",
+        "openIncident": "Open an incident",
+        "resolveRelease": "Release to the seller",
+        "resolveRefund": "Refund the buyer"
+      },
+      "cancelTitle": "Cancel the order?",
+      "cancelBody": "You get ₽{total} back in your wallet and the listing returns to the market.",
+      "cancelSaleTitle": "Cancel the sale?",
+      "cancelSaleBody": "The escrow goes back to {who} and your listing is active again.",
+      "keepDeal": "Keep the deal",
+      "todo": {
+        "buyerEscrow": {
+          "title": "Waiting for the handover",
+          "body": "{who} has to give it to you in the game. Your money is in escrow: they are not paid until you confirm you have it."
+        },
+        "buyerTransferred": {
+          "title": "Do you have it yet?",
+          "body": "{who} says they handed it over. Check your PC and confirm to release the payment."
+        },
+        "buyerDone": {
+          "title": "Deal completed",
+          "body": "The payment was released to {who}."
+        },
+        "buyerCancelled": {
+          "title": "Order cancelled",
+          "body": "We returned ₽{total} to your wallet."
+        },
+        "buyerReview": {
+          "title": "The team is reviewing it",
+          "body": "The escrow stays frozen until it is resolved. We will tell you here and in the game."
+        },
+        "sellerEscrow": {
+          "title": "Your turn to hand it over",
+          "body": "{who} has paid: ₽{amount} is waiting in escrow. Meet in the game, make the trade and mark it here."
+        },
+        "sellerTransferred": {
+          "title": "Waiting for confirmation",
+          "body": "You marked the handover. If {who} does not confirm, open an incident and we will review it."
+        },
+        "sellerDone": {
+          "title": "Collected",
+          "body": "₽{amount} is already in your wallet."
+        },
+        "sellerCancelled": {
+          "title": "Sale cancelled",
+          "body": "We returned the escrow to {who} and your listing is active again."
+        },
+        "sellerReview": {
+          "title": "The team is reviewing it",
+          "body": "The ₽{amount} escrow stays frozen until it is resolved. We will tell you here and in the game."
+        },
+        "adminResolve": {
+          "title": "Incident to resolve",
+          "body": "{buyer} and {seller} need your decision. ₽{total} is frozen in escrow."
+        },
+        "adminNone": {
+          "title": "Nothing for you to do",
+          "body": "This deal has no open incident."
+        }
+      },
+      "step": {
+        "paid": "Paid",
+        "delivery": "Handover",
+        "received": "Received",
+        "deliver": "You hand over",
+        "collect": "You collect"
+      },
+      "stepSub": {
+        "paid": "₽{amount} in escrow",
+        "deliveryBuyer": "{who} gives it to you in the game",
+        "deliverySeller": "In the game, with /trade",
+        "receivedBuyer": "You confirm and the payment is released",
+        "receivedSeller": "{who} confirms"
+      },
+      "money": {
+        "title": "Money",
+        "protection": "Buyer protection",
+        "totalPaid": "Total paid",
+        "sellerFee": "Fee for you",
+        "youCollect": "You collect"
+      },
+      "role": {
+        "seller": "Seller",
+        "buyer": "Buyer"
+      },
+      "how": {
+        "buyer": "Hand-to-hand delivery: meet in the game and use /trade. The money stays in escrow until you confirm.",
+        "seller": "Hand-to-hand delivery: meet in the game and use /trade. You are paid when the buyer confirms."
+      },
+      "resolved": {
+        "liberar": "Resolved: released to the seller.",
+        "devolver": "Resolved: refunded to the buyer."
+      }
+    },
+    "incident": {
+      "title": "Open an incident",
+      "intro": "Tell us what happened. The escrow is frozen and nobody is paid or refunded until the team reviews it.",
+      "reasonAria": "Reason",
+      "reason": {
+        "no_recibido": "I did not receive it",
+        "distinto": "Different item",
+        "otro": "Other"
+      },
+      "details": "What happened",
+      "placeholder": "When you met, what happened…",
+      "counter": "{count} of {max} characters (minimum {min})",
+      "submit": "Open incident"
+    },
+    "resolve": {
+      "releaseTitle": "Release to the seller",
+      "refundTitle": "Refund the buyer",
+      "releaseBody": "₽{amount} will be paid to {seller} and the deal will close. This cannot be undone.",
+      "refundBody": "₽{amount} will be refunded to {buyer} and the deal will close. This cannot be undone."
     }
   }
 }

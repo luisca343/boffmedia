@@ -1,58 +1,54 @@
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import { Suspense, useEffect, useMemo, type ReactNode } from "react"
 import { usePokemonStore } from "@/stores/pokemonStore"
-import {
-  useBalance,
-  useOrders,
-  useSeller,
-  useWatchlist,
-  useWpUuid,
-} from "../_hooks/queries"
-import { useFeedFilters } from "../_stores/filterStore"
+import { useBalance, useOrders, useWpUuid } from "../_hooks/queries"
+import { dealFromOrder } from "../_utils/deals"
 import { TopNav } from "./TopNav"
+import { Banners } from "./shell/Banners"
+import { BottomTabs } from "./shell/BottomTabs"
+import { LoginPromptHost } from "./modals/LoginPromptModal"
 
 /**
- * The frame every Wigglypop route sits in: the top nav, and the two datasets the
- * nav's badges need. Kept out of `layout.tsx` because it is a client component that
- * reads the query cache — the layout's job is only to mount the scope root.
+ * The frame every Wigglypop route sits in: top bar, banners, the page, the bottom tabs
+ * (narrow widths only, by CSS), and the dialogs host. Kept out of `layout.tsx` because it
+ * is a client component that reads the query cache — the layout only mounts the scope root.
+ *
+ * `Suspense` wraps the parts that read the URL (`useSearchParams`): without it a static
+ * route de-opts the whole page to client rendering at build time.
  */
 export function WigglypopShell({ children }: { children: ReactNode }) {
   const uuid = useWpUuid()
-  const search = useFeedFilters((s) => s.search)
-  const setSearch = useFeedFilters((s) => s.setSearch)
+  const signedIn = uuid !== null
 
   const allPokemon = usePokemonStore((s) => s.allPokemon)
   const fetchAllPokemon = usePokemonStore((s) => s.fetchAllPokemon)
 
-  // The species list backs type derivation on every card (`typesOf` in queries.ts).
-  // Fetched once, here, rather than by each of the sixty cards in the feed.
+  // The species list backs the type fallback on listings with no stored type
+  // (`typesOf` in queries.ts). Fetched once, here, not by each card in the grid.
   useEffect(() => {
     if (allPokemon.length === 0) void fetchAllPokemon()
   }, [allPokemon.length, fetchAllPokemon])
 
   const { data: balance } = useBalance()
-  const { data: watchlist } = useWatchlist()
   const { data: orders } = useOrders()
-  const { data: me } = useSeller(uuid)
 
-  // "Active" = the ball is in someone's court. A completed or refunded order is
-  // history and must not keep a badge lit forever.
-  const activeOrders = (orders ?? []).filter(
-    (o) => o.status === "escrow" || o.status === "transferido",
-  ).length
+  // «Tratos» badge: deals whose turn is the viewer's.
+  const dealsMine = useMemo(
+    () =>
+      (orders ?? []).filter((o) => dealFromOrder(o, uuid)?.turn === "me").length,
+    [orders, uuid],
+  )
 
   return (
     <>
-      <TopNav
-        balance={balance ?? null}
-        search={search}
-        onSearch={setSearch}
-        watchCount={watchlist?.length ?? 0}
-        activeOrders={activeOrders}
-        activeListings={me?.activeListings ?? 0}
-      />
+      <Suspense fallback={null}>
+        <TopNav balance={balance ?? null} signedIn={signedIn} dealsMine={dealsMine} />
+      </Suspense>
+      <Banners signedIn={signedIn} />
       <div className="flex min-h-0 flex-1">{children}</div>
+      <BottomTabs signedIn={signedIn} dealsMine={dealsMine} />
+      <LoginPromptHost />
     </>
   )
 }

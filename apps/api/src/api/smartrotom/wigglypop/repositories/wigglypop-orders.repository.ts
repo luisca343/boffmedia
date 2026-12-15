@@ -1,6 +1,15 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   wigglypopListings,
@@ -8,7 +17,17 @@ import {
   wigglypopOrders,
   WigglypopOrder,
   WigglypopOrderLine,
+  WIGGLYPOP_INCIDENT_REASONS,
+  WIGGLYPOP_INCIDENT_RESOLUTIONS,
 } from '@/_db/schema/SmartRotomWigglypop';
+import {
+  boffMediaRoles,
+  boffMediaUserRoles,
+  boffMediaUsers,
+} from '@/_db/schema/BoffMedia';
+import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+
+import type { DbTx } from './wigglypop-listings.repository';
 
 export interface OrderWithLines extends WigglypopOrder {
   lines: WigglypopOrderLine[];
@@ -193,6 +212,160 @@ export class WigglypopOrdersRepository {
       .update(wigglypopOrders)
       .set({ status })
       .where(eq(wigglypopOrders.id, id));
+  }
+
+  /**
+   * Move an order ONLY if it is still in one of `from`; returns the rows moved (0 = somebody
+   * else got there first, or the order was never in that state). The state machine's write
+   * primitive: two racing calls cannot both win, so a cancel cannot slip in between a
+   * seller's «Ya lo he entregado» and its read.
+   */
+  async setStatusIf(
+    id: number,
+    from: readonly string[],
+    to: string,
+    tx?: DbTx,
+  ): Promise<number> {
+    const [result] = await (tx ?? this.db)
+      .update(wigglypopOrders)
+      .set({ status: to })
+      .where(
+        and(
+          eq(wigglypopOrders.id, id),
+          inArray(wigglypopOrders.status, [...from]),
+        ),
+      );
+    return result.affectedRows;
+  }
+
+  /** The order a buyer already created with this Idempotency-Key, or null. */
+  async findByIdempotency(
+    buyerUuid: string,
+    key: string,
+  ): Promise<OrderWithLines | null> {
+    const [row] = await this.db
+      .select({ id: wigglypopOrders.id })
+      .from(wigglypopOrders)
+      .where(
+        and(
+          eq(wigglypopOrders.buyerUuid, buyerUuid),
+          eq(wigglypopOrders.idempotencyKey, key),
+        ),
+      )
+      .limit(1);
+    return row ? this.findById(row.id) : null;
+  }
+
+  /**
+   * Opens the order's one incident: transferido -> revision, recording who, why and when. The
+   * `incident_opened_at IS NULL` guard is what makes it one per order, and the status guard is
+   * what keeps it out of an order that already settled. Returns the rows moved.
+   */
+  async openIncident(
+    id: number,
+    data: {
+      reason: (typeof WIGGLYPOP_INCIDENT_REASONS)[number];
+      text: string;
+      openedBy: string;
+    },
+  ): Promise<number> {
+    const [result] = await this.db
+      .update(wigglypopOrders)
+      .set({
+        status: 'revision',
+        incidentReason: data.reason,
+        incidentText: data.text,
+        incidentOpenedBy: data.openedBy,
+        incidentOpenedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(wigglypopOrders.id, id),
+          eq(wigglypopOrders.status, 'transferido'),
+          isNull(wigglypopOrders.incidentOpenedAt),
+        ),
+      );
+    return result.affectedRows;
+  }
+
+  /**
+   * Records an admin's resolution on an order in revision that HAS an incident. A revision
+   * without one is the atomic saga's «a human must look» marker: its goods may already have
+   * moved, so it is never resolvable here. The money moves before this write (the caller
+   * claims the order with setStatusIf first); this only stamps the outcome. Returns rows moved.
+   */
+  async resolveIncident(
+    id: number,
+    data: {
+      resolution: (typeof WIGGLYPOP_INCIDENT_RESOLUTIONS)[number];
+      resolvedBy: string;
+    },
+    to: 'completado' | 'cancelado',
+  ): Promise<number> {
+    const [result] = await this.db
+      .update(wigglypopOrders)
+      .set({
+        status: to,
+        incidentResolution: data.resolution,
+        incidentResolvedBy: data.resolvedBy,
+        incidentResolvedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(wigglypopOrders.id, id),
+          eq(wigglypopOrders.status, 'revision'),
+          isNotNull(wigglypopOrders.incidentOpenedAt),
+        ),
+      );
+    return result.affectedRows;
+  }
+
+  /**
+   * Undoes resolveIncident when the money move that followed it failed: back to revision with
+   * the resolution cleared, so the admin can try again. Returns rows moved.
+   */
+  async revertResolution(
+    id: number,
+    from: 'completado' | 'cancelado',
+  ): Promise<number> {
+    const [result] = await this.db
+      .update(wigglypopOrders)
+      .set({
+        status: 'revision',
+        incidentResolution: null,
+        incidentResolvedBy: null,
+        incidentResolvedAt: null,
+      })
+      .where(
+        and(
+          eq(wigglypopOrders.id, id),
+          eq(wigglypopOrders.status, from),
+          isNotNull(wigglypopOrders.incidentResolvedAt),
+        ),
+      );
+    return result.affectedRows;
+  }
+
+  /** Game uuids of every ROTOM_ADMIN, for incident notifications. Accounts with no game identity are skipped. */
+  async findRotomAdminUuids(): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ uuid: boffMediaUsers.uuid })
+      .from(boffMediaUserRoles)
+      .innerJoin(
+        boffMediaRoles,
+        eq(boffMediaUserRoles.roleId, boffMediaRoles.id),
+      )
+      .innerJoin(
+        boffMediaUsers,
+        eq(boffMediaUserRoles.userId, boffMediaUsers.id),
+      )
+      .where(
+        and(
+          eq(boffMediaRoles.name, USER_ROLES.ROTOM_ADMIN),
+          isNotNull(boffMediaUsers.uuid),
+        ),
+      );
+    return rows.map((r) => r.uuid).filter((u): u is string => !!u);
   }
 
   async setLineDelivery(

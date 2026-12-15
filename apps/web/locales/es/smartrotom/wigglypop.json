@@ -11,14 +11,13 @@
       "searchAriaLabel": "Buscar en el mercado",
       "cartAriaLabel": "Carrito, {count} artículos",
       "walletLabel": "Monedero",
-      "sellButton": "Vender"
+      "sellButton": "Vender",
+      "deals": "Tratos",
+      "myStall": "Mi puesto",
+      "sectionsAria": "Secciones",
+      "walletAria": "Monedero: abrir StarBank"
     },
     "feed": {
-      "tabAll": "Todo",
-      "tabFixed": "Cómpralo ya",
-      "tabAuction": "Subastas",
-      "tabOffer": "Ofertas",
-      "tabTrade": "Intercambios",
       "sortRelevance": "Relevancia",
       "sortPriceAsc": "Precio: menor",
       "sortPriceDesc": "Precio: mayor",
@@ -26,13 +25,8 @@
       "sortRecent": "Más recientes",
       "sortEnding": "Termina pronto",
       "sortAriaLabel": "Ordenar por",
-      "resultsLabel": "resultados",
       "densityGrid": "Cuadrícula",
-      "densityList": "Lista",
-      "errorTitle": "El mercado no responde",
-      "noResultsTitle": "Sin resultados",
-      "noResultsBody": "Prueba a ajustar los filtros o el rango de precio.",
-      "resetButton": "Restablecer"
+      "densityList": "Lista"
     },
     "filters": {
       "sectionRarity": "Rareza",
@@ -41,34 +35,58 @@
       "sectionType": "Tipo",
       "shinyOnly": "Solo Shiny",
       "legendaryOnly": "Legendarios",
-      "perfectIv": "6 IV perfectos",
-      "upTo": "Hasta",
-      "clearButton": "Limpiar filtros"
+      "perfectIv": "6 IV perfectos"
     },
     "card": {
       "ivPercent": "IV {pct}%",
-      "offerPriceLabel": "Precio / oferta",
-      "offersCountLabel": "{count} ofertas",
-      "seeksLabel": "Busca",
-      "tradePlusExtra": "+ extra"
+      "goodPrice": "Buen precio",
+      "perUnit": "por unidad",
+      "acceptsOffers": "Acepta ofertas",
+      "openToAny": "Acepta cualquier propuesta",
+      "itemFallback": "Objeto"
     },
     "slot": {
       "level": "Lv{level}"
     },
     "detail": {
       "backToMarket": "Volver al mercado",
-      "notFoundTitle": "Anuncio no encontrado",
-      "noMonTitle": "Este anuncio no tiene un Pokémon",
       "breadcrumbMarket": "Mercado",
       "valuationTitle": "Valoración SmartRotom",
-      "aboveValuation": "+{delta}% sobre la valoración",
-      "belowValuation": "{delta}% bajo la valoración",
       "fairPrice": "precio justo",
-      "valuationExplain": "Estimación calculada a partir de IVs, nivel, rareza{shinyPart} y legendariedad. Es una referencia, no un precio: quien fija el precio es el vendedor.",
-      "valuationShinyPart": ", condición shiny",
       "realSalesOf": "ventas reales de {species}",
-      "newSellerNoRatings": "Vendedor nuevo · sin valoraciones",
-      "salesSuffix": "ventas"
+      "paneAria": "Anuncio",
+      "closePanel": "Cerrar anuncio",
+      "copyLink": "Copiar enlace del anuncio",
+      "linkCopied": "Enlace copiado",
+      "goneTitle": "Este anuncio ya no existe",
+      "goneBody": "Lo han retirado o se ha vendido. Mira lo que hay ahora en el mercado.",
+      "soldTitle": "Vendido",
+      "soldBody": "Este anuncio ya tiene comprador.",
+      "pausedTitle": "Pausado por el vendedor",
+      "pausedBody": "No se puede comprar ahora mismo.",
+      "endedTitle": "Subasta finalizada",
+      "endedWithBids": "Ganó la puja de ₽{amount}.",
+      "endedNoBids": "Terminó sin pujas.",
+      "ownTitle": "Es tu anuncio.",
+      "ownDefault": "Así lo ven los compradores.",
+      "ownPaused": "Está pausado: nadie lo ve en el mercado.",
+      "ownSold": "Tiene comprador: mira el trato para entregarlo.",
+      "ownHasBids": "Ya tiene pujas, así que el precio no se puede cambiar.",
+      "editPrice": "Editar precio",
+      "goMyStall": "Ir a Mi puesto",
+      "itemsAvailable": "{qty} disponibles",
+      "quantity": "Cantidad",
+      "unitPrice": "Precio por unidad",
+      "itemsTotal": "Total",
+      "itemNote": "Declarado por el vendedor: el servidor todavía no puede leer una mochila. Tu pago sigue en depósito hasta que confirmes que lo tienes.",
+      "lastBids": "Últimas pujas",
+      "you": "Tú",
+      "noSalesNote": "Sin ventas recientes: valor calculado por IVs, nivel y rareza",
+      "sellerNote": "Nota del vendedor",
+      "newSeller": "Nuevo",
+      "salesCount": "{count, plural, one {# venta} other {# ventas}}",
+      "viewStall": "Ver puesto",
+      "meta": "{views} visitas · publicado {ago}"
     },
     "specs": {
       "ability": "Habilidad",
@@ -77,8 +95,6 @@
       "totalIvsValue": "{pct}% · {sum}/186",
       "item": "Objeto",
       "none": "Ninguno",
-      "statsHeading": "Estadísticas e IVs",
-      "statsSubheading": "IV / EV por estadística",
       "ivValue": "IV {value}",
       "evValue": "EV {value}",
       "movesHeading": "Movimientos",
@@ -86,21 +102,34 @@
       "caughtInPrefix": "Capturado en {place}",
       "levelChip": "Nivel {level}",
       "male": "Macho",
-      "female": "Hembra"
+      "female": "Hembra",
+      "ball": "Ball",
+      "sheetHeading": "Ficha",
+      "statsTitle": "Estadísticas"
     },
     "purchase": {
-      "cannotBuyOwn": "No puedes comprarte a ti mismo",
       "currentBidLabel": "Puja actual",
-      "endsIn": "Termina en",
       "bidButton": "Pujar ₽{amount}",
       "buyNowButton": "Cómpralo ya · ₽{amount}",
       "minIncrementNote": "Incremento mínimo ₽{step} · pago protegido en depósito",
       "tradeSeeksLabel": "Intercambio · este vendedor busca",
-      "tradePlusCompensation": "+ compensación ₽",
       "belowValuationPct": "{pct}% bajo valoración",
       "buyNowCta": "Comprar ahora",
-      "offerButton": "Ofertar",
-      "escrowNote": "Pago retenido en depósito hasta que confirmes la recepción."
+      "acceptsOffers": "Acepta ofertas",
+      "offersBest": "{count, plural, one {# oferta} other {# ofertas}} · la mejor ₽{best}",
+      "noOffers": "Aún sin ofertas",
+      "offerCta": "Hacer una oferta",
+      "buyItem": "Comprar",
+      "buyFor": "Comprar · ₽{amount}",
+      "aboveValuationPct": "{pct}% sobre la valoración",
+      "protectionLine": "Al pagar se suma la protección del comprador: ₽{fee} ({pct}%).",
+      "refPrice": "Precio de referencia ₽{amount} por unidad",
+      "noBids": "Sin pujas todavía",
+      "youLead": "Vas ganando esta subasta",
+      "openToAny": "Acepta cualquier propuesta",
+      "acceptsMoney": "Acepta ₽ encima",
+      "escrowShort": "Pago en depósito StarBank",
+      "deliveryInGame": "Entrega en el juego"
     },
     "modal": {
       "common": {
@@ -115,16 +144,6 @@
         "minIncrementNote": "Incremento mínimo ₽{step} · sólo se te cobra si ganas",
         "submitting": "Pujando…",
         "confirmButton": "Confirmar puja ₽{amount}"
-      },
-      "buy": {
-        "doneTitle": "¡Compra realizada!",
-        "title": "Finalizar compra",
-        "sub": "Pago protegido en depósito hasta confirmar la entrega",
-        "itemPriceLabel": "Precio del artículo",
-        "payButton": "Pagar ₽{total}",
-        "paid": "pagados",
-        "atomicDelivered": "El Pokémon ya está en tu PC.",
-        "manualDelivery": "{seller} te lo transferirá en el juego; el pago se libera cuando confirmes que lo has recibido."
       },
       "offer": {
         "title": "Hacer una oferta",
@@ -161,6 +180,9 @@
         "escrowReleased": "Pago liberado",
         "escrowNotified": "Vendedor notificado",
         "escrowWaiting": "Esperando la transferencia"
+      },
+      "buy": {
+        "paid": "pagados"
       }
     },
     "sell": {
@@ -314,10 +336,22 @@
     },
     "status": {
       "format": {
-        "fixed": { "label": "Cómpralo ya", "hint": "Precio fijo, venta inmediata" },
-        "auction": { "label": "Subasta", "hint": "Los compradores pujan" },
-        "offer": { "label": "Mejor oferta", "hint": "Acepta ofertas y negocia" },
-        "trade": { "label": "Intercambio", "hint": "Cambia por otros Pokémon" }
+        "fixed": {
+          "label": "Cómpralo ya",
+          "hint": "Precio fijo, venta inmediata"
+        },
+        "auction": {
+          "label": "Subasta",
+          "hint": "Los compradores pujan"
+        },
+        "offer": {
+          "label": "Mejor oferta",
+          "hint": "Acepta ofertas y negocia"
+        },
+        "trade": {
+          "label": "Intercambio",
+          "hint": "Cambia por otros Pokémon"
+        }
       },
       "listing": {
         "activo": "Activo",
@@ -330,7 +364,8 @@
         "transferido": "Confirma recepción",
         "completado": "Completado",
         "cancelado": "Cancelado",
-        "reembolsado": "Reembolsado"
+        "reembolsado": "Reembolsado",
+        "revision": "En revisión"
       },
       "escrowStep": {
         "held": "Pago retenido",
@@ -392,7 +427,9 @@
       "listingResumed": "Anuncio reactivado",
       "offerRespondError": "No se pudo responder a la oferta",
       "offerAccepted": "Oferta aceptada · pedido creado",
-      "offerRejected": "Oferta rechazada"
+      "offerRejected": "Oferta rechazada",
+      "incidentOpened": "Incidencia abierta · un administrador la revisará",
+      "incidentResolved": "Incidencia resuelta"
     },
     "common": {
       "back": "Volver",
@@ -443,7 +480,263 @@
       "accept": "Aceptar",
       "nature": "Naturaleza",
       "level": "Nivel",
-      "rarity": "Rareza"
+      "rarity": "Rareza",
+      "cancel": "Cancelar"
+    },
+    "login": {
+      "title": "Inicia sesión",
+      "body": "Necesitas una cuenta de SmartRotom para comprar, vender y ver tus tratos. El mercado se puede mirar sin ella.",
+      "notNow": "Ahora no",
+      "signIn": "Iniciar sesión"
+    },
+    "banners": {
+      "offline": "Sin conexión. Lo que ves puede estar desactualizado.",
+      "signedOut": "Estás mirando como invitado."
+    },
+    "errors": {
+      "insufficientFunds": "No tienes saldo suficiente para esta compra.",
+      "listingUnavailable": "Este anuncio ya no está disponible.",
+      "monGone": "El Pokémon ya no está en el PC del vendedor.",
+      "ownListing": "No puedes comprar tu propio anuncio.",
+      "orderLocked": "Este trato ya cambió de estado. Actualiza e inténtalo de nuevo.",
+      "generic": "Algo ha fallado. Inténtalo de nuevo."
+    },
+    "buy": {
+      "title": "Confirmar compra",
+      "paidAria": "Compra pagada",
+      "pay": "Pagar ₽{total}",
+      "protection": "Protección del comprador",
+      "protectionPct": "Protección del comprador ({pct}%)",
+      "wallet": "Monedero {amount}",
+      "remaining": "Te quedarán ₽{amount}",
+      "missing": "Te faltan ₽{amount}",
+      "shortTitle": "No te llega el saldo.",
+      "shortBody": "Ingresa en StarBank y vuelve a pagar.",
+      "goStarbank": "Ir a StarBank",
+      "escrowNote": "Tu pago queda en depósito de StarBank. El vendedor no cobra hasta que confirmes que lo tienes.",
+      "handNote": "La entrega es en mano, en el juego.",
+      "qtyOf": "de {max} disponibles",
+      "qtyLess": "Una unidad menos",
+      "qtyMore": "Una unidad más",
+      "goneTitle": "Ya no está disponible.",
+      "goneBody": "Alguien se te ha adelantado o el vendedor lo ha retirado. No se te ha cobrado nada.",
+      "seeSimilar": "Ver parecidos",
+      "ownTitle": "Es tu anuncio.",
+      "doneTitle": "Pagado. Ahora, la entrega",
+      "doneBody": "₽{total} quedan en depósito. {seller} te lo entregará en el juego; cuando lo tengas, confirma en Tratos y se libera el pago.",
+      "doneAutoTitle": "¡Ya es tuyo!",
+      "doneAutoBody": "El servidor lo ha movido a tu PC y ha pagado a {seller}.",
+      "viewInDeals": "Ver en Tratos"
+    },
+    "mercado": {
+      "kindAria": "Qué se vende",
+      "kindAll": "Todo",
+      "kindMon": "Pokémon",
+      "kindItem": "Objetos",
+      "filters": "Filtros",
+      "resultCount": "{count, plural, one {# anuncio} other {# anuncios}}",
+      "viewAria": "Vista",
+      "removeFilter": "Quitar filtro {label}",
+      "clearAll": "Quitar todos",
+      "chipType": "Tipo {type}",
+      "chipFrom": "Desde ₽{amount}",
+      "loadingAria": "Cargando anuncios",
+      "errorTitle": "No hemos podido cargar el mercado",
+      "errorBody": "El servidor no responde. Tus tratos y tu dinero en depósito están a salvo.",
+      "retry": "Reintentar",
+      "emptyFilteredTitle": "Nada con estos filtros",
+      "emptyFilteredBody": "Nadie vende eso ahora mismo. Prueba con menos filtros.",
+      "emptyFilteredCta": "Quitar filtros",
+      "emptyAllTitle": "Todavía no hay nada a la venta",
+      "emptyAllBody": "Sé el primero: publica un Pokémon o un objeto.",
+      "emptyAllCta": "Vender",
+      "pagerAria": "Páginas",
+      "pagerPrev": "Anterior",
+      "pagerNext": "Siguiente",
+      "pagerPage": "Página {page} de {pages}",
+      "shelfTitle": "Termina pronto",
+      "shelfAll": "Ver todas las subastas"
+    },
+    "rail": {
+      "title": "Filtros",
+      "close": "Cerrar filtros",
+      "format": "Formato",
+      "noLimit": "Sin límite",
+      "upTo": "Hasta ₽{amount}",
+      "see": "{count, plural, one {Ver # anuncio} other {Ver # anuncios}}"
+    },
+    "deals": {
+      "title": "Tratos",
+      "filterAria": "Filtrar tratos",
+      "filter": {
+        "todo": "Todo",
+        "compras": "Compras",
+        "ventas": "Ventas"
+      },
+      "group": {
+        "te-toca": "Te toca",
+        "en-espera": "En espera",
+        "terminados": "Terminados"
+      },
+      "kind": {
+        "compra": "Compra",
+        "venta": "Venta"
+      },
+      "chip": {
+        "toca": "Te toca",
+        "espera": "En espera",
+        "completado": "Completado",
+        "cancelado": "Cancelado",
+        "incidencia": "Incidencia"
+      },
+      "next": {
+        "revision": "Incidencia abierta · depósito congelado",
+        "admin": "{state}",
+        "buyerEscrow": "Esperando a que {who} te lo entregue",
+        "buyerTransferred": "Confirma que lo has recibido",
+        "buyerDone": "Completado",
+        "buyerCancelled": "Cancelado · ₽{amount} devueltos",
+        "sellerEscrow": "Entrégaselo a {who}",
+        "sellerTransferred": "Esperando a que {who} confirme",
+        "sellerDone": "Cobrado ₽{amount}",
+        "sellerCancelled": "Venta cancelada"
+      },
+      "noneTitle": "Todavía no tienes tratos",
+      "noneBody": "Cuando compres o vendas, todo lo que esté en marcha aparecerá aquí, con lo que te toca hacer arriba.",
+      "goMarket": "Ir al mercado",
+      "noneFilterTitle": "Nada en este filtro",
+      "noneFilterBody": "Prueba con «Todo».",
+      "signInTitle": "Inicia sesión para ver tus tratos",
+      "signInBody": "Puedes mirar el mercado sin cuenta. Para lo demás, entra con tu cuenta de SmartRotom, la misma del juego.",
+      "errorTitle": "No hemos podido cargar tus tratos",
+      "errorBody": "El servidor no responde. Tu dinero en depósito está a salvo.",
+      "loadingAria": "Cargando tratos",
+      "goneTitle": "Este trato no existe",
+      "goneBody": "No lo encontramos, o no tienes acceso a él.",
+      "pickTitle": "Elige un trato",
+      "pickBody": "Arriba están los que te tocan a ti. Dentro de cada uno verás qué hacer y cuánto dinero hay en depósito.",
+      "waitingOnYou": "{count, plural, =0 {Nada te espera} one {# te espera} other {# te esperan}}",
+      "updated": "actualizado {ago}",
+      "viewListing": "Ver anuncio",
+      "act": {
+        "markDelivered": "Ya lo he entregado",
+        "confirmReceipt": "Confirmar recepción",
+        "cancelOrder": "Cancelar y recuperar ₽{total}",
+        "cancelSale": "Cancelar venta",
+        "cancelConfirm": "Cancelar pedido",
+        "notReceived": "No lo he recibido",
+        "openIncident": "Abrir incidencia",
+        "resolveRelease": "Liberar al vendedor",
+        "resolveRefund": "Devolver al comprador"
+      },
+      "cancelTitle": "¿Cancelar el pedido?",
+      "cancelBody": "Recuperas ₽{total} en tu monedero y el anuncio vuelve al mercado.",
+      "cancelSaleTitle": "¿Cancelar la venta?",
+      "cancelSaleBody": "Se devuelve el depósito a {who} y tu anuncio vuelve a estar activo.",
+      "keepDeal": "Mantener el trato",
+      "todo": {
+        "buyerEscrow": {
+          "title": "Esperando la entrega",
+          "body": "{who} tiene que dártelo en el juego. Tu dinero está en depósito: no lo cobra hasta que confirmes que lo tienes."
+        },
+        "buyerTransferred": {
+          "title": "¿Lo tienes ya?",
+          "body": "{who} dice que te lo ha entregado. Compruébalo en tu PC y confirma para liberar el pago."
+        },
+        "buyerDone": {
+          "title": "Trato completado",
+          "body": "El pago ya se ha liberado a {who}."
+        },
+        "buyerCancelled": {
+          "title": "Pedido cancelado",
+          "body": "Devolvimos ₽{total} a tu monedero."
+        },
+        "buyerReview": {
+          "title": "El equipo lo está revisando",
+          "body": "El depósito queda congelado hasta que se resuelva. Te avisaremos aquí y en el juego."
+        },
+        "sellerEscrow": {
+          "title": "Te toca entregar",
+          "body": "{who} ya ha pagado: ₽{amount} te esperan en depósito. Quedad en el juego, haz el intercambio y márcalo aquí."
+        },
+        "sellerTransferred": {
+          "title": "Esperando la confirmación",
+          "body": "Marcaste la entrega. Si {who} no confirma, abre una incidencia y lo revisamos."
+        },
+        "sellerDone": {
+          "title": "Cobrado",
+          "body": "₽{amount} ya están en tu monedero."
+        },
+        "sellerCancelled": {
+          "title": "Venta cancelada",
+          "body": "Devolvimos el depósito a {who} y tu anuncio vuelve a estar activo."
+        },
+        "sellerReview": {
+          "title": "El equipo lo está revisando",
+          "body": "El depósito de ₽{amount} queda congelado hasta que se resuelva. Te avisaremos aquí y en el juego."
+        },
+        "adminResolve": {
+          "title": "Incidencia por resolver",
+          "body": "{buyer} y {seller} necesitan tu decisión. Hay ₽{total} congelados en depósito."
+        },
+        "adminNone": {
+          "title": "Sin acciones para ti",
+          "body": "Este trato no tiene ninguna incidencia abierta."
+        }
+      },
+      "step": {
+        "paid": "Pagado",
+        "delivery": "Entrega",
+        "received": "Recibido",
+        "deliver": "Entregas",
+        "collect": "Cobras"
+      },
+      "stepSub": {
+        "paid": "₽{amount} en depósito",
+        "deliveryBuyer": "{who} te lo da en el juego",
+        "deliverySeller": "En el juego, con /trade",
+        "receivedBuyer": "Confirmas y se libera el pago",
+        "receivedSeller": "{who} confirma"
+      },
+      "money": {
+        "title": "Dinero",
+        "protection": "Protección del comprador",
+        "totalPaid": "Total pagado",
+        "sellerFee": "Comisión para ti",
+        "youCollect": "Cobrarás"
+      },
+      "role": {
+        "seller": "Vendedor",
+        "buyer": "Comprador"
+      },
+      "how": {
+        "buyer": "Entrega en mano: quedad en el juego y usad /trade. El dinero sigue en depósito hasta que tú confirmes.",
+        "seller": "Entrega en mano: quedad en el juego y usad /trade. Cobras cuando el comprador confirma."
+      },
+      "resolved": {
+        "liberar": "Resuelta: liberado al vendedor.",
+        "devolver": "Resuelta: devuelto al comprador."
+      }
+    },
+    "incident": {
+      "title": "Abrir incidencia",
+      "intro": "Cuéntanos qué ha pasado. El depósito se congela y nadie cobra ni recupera nada hasta que el equipo lo revise.",
+      "reasonAria": "Motivo",
+      "reason": {
+        "no_recibido": "No lo he recibido",
+        "distinto": "Objeto distinto",
+        "otro": "Otro"
+      },
+      "details": "Qué ha pasado",
+      "placeholder": "Cuándo quedasteis, qué ocurrió…",
+      "counter": "{count} de {max} caracteres (mínimo {min})",
+      "submit": "Abrir incidencia"
+    },
+    "resolve": {
+      "releaseTitle": "Liberar al vendedor",
+      "refundTitle": "Devolver al comprador",
+      "releaseBody": "Se pagarán ₽{amount} a {seller} y el trato se cerrará. No se puede deshacer.",
+      "refundBody": "Se devolverán ₽{amount} a {buyer} y el trato se cerrará. No se puede deshacer."
     }
   }
 }

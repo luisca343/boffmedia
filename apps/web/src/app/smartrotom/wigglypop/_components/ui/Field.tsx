@@ -10,30 +10,23 @@ import { cn } from "@/lib/utils"
 import { Icon } from "./Icon"
 
 /**
- * The shared control chrome: white fill, 1.5px plum border. The border turns accent
- * on focus, and the app-wide focus outline (the scope rule) draws on top of it, so
- * no control suppresses its own. Heights are 32 / 40 / 48 — the same as Button — and
- * every control below shares the chrome, so they must never diverge.
+ * The shared control chrome (the `wp-inp` / `wp-sel` / `wp-money-inp` classes): surface
+ * fill, 1px control border, the app-wide accent focus outline. Heights are 32 / 40 / 48,
+ * the same as Button, and every control below shares the chrome, so they must never
+ * diverge.
  */
 export type ControlSize = "sm" | "md" | "lg"
 
-const CONTROL =
-  "w-full rounded-wp-sm border-wp border-wp-line/24 bg-white font-wp font-bold text-wp-fg " +
-  "shadow-[inset_0_1px_2px_rgba(223,63,137,.05)] transition-[border-color,box-shadow,background-color] duration-150 " +
-  "placeholder:font-bold placeholder:text-wp-fg-subtle " +
-  "enabled:hover:border-wp-line/46 focus:border-wp-accent " +
-  "disabled:pointer-events-none disabled:opacity-50"
-
 const CONTROL_SIZE: Record<ControlSize, string> = {
-  sm: "h-8 px-2.5 text-[0.78125rem]",
-  md: "h-10 px-[0.8125rem] text-[0.84375rem]",
-  lg: "h-12 px-4 text-[0.9375rem]",
+  sm: "!h-8 !px-2.5 text-[0.8125rem]",
+  md: "",
+  lg: "!h-12 !px-4 text-[0.9375rem]",
 }
 
 const TEXTAREA_SIZE: Record<ControlSize, string> = {
-  sm: "min-h-14 px-2.5 py-1.5 text-[0.78125rem]",
-  md: "min-h-16 px-[0.8125rem] py-2.5 text-[0.84375rem]",
-  lg: "min-h-20 px-4 py-3 text-[0.9375rem]",
+  sm: "!min-h-14 !px-2.5 !py-1.5 text-[0.8125rem]",
+  md: "",
+  lg: "!min-h-20 !px-4 !py-3 text-[0.9375rem]",
 }
 
 type SizeProp = { size?: ControlSize }
@@ -43,27 +36,22 @@ export function Input({
   size = "md",
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & SizeProp) {
-  return <input className={cn(CONTROL, CONTROL_SIZE[size], className)} {...props} />
+  return <input className={cn("wp-inp", CONTROL_SIZE[size], className)} {...props} />
 }
 
-/** A ₽ amount input. The teal-free pink ₽ prefix marks it as *you setting a price*,
- *  as opposed to `<Price>`, which is a price being quoted *to* you. */
+/** A ₽ amount input. The ₽ prefix (money's colour) marks it as *you setting a price*. */
 export function PriceInput({
   className,
   size = "md",
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & SizeProp) {
   return (
-    <div className="relative flex-1">
-      <span className="pointer-events-none absolute left-[0.8125rem] top-1/2 -translate-y-1/2 font-wp font-extrabold text-wp-accent-ink">
+    <label className={cn("wp-money-inp flex-1", size === "sm" && "!h-9", size === "lg" && "!h-12")}>
+      <span aria-hidden="true" className="wp-rub">
         ₽
       </span>
-      <input
-        type="number"
-        className={cn(CONTROL, CONTROL_SIZE[size], "wp-num pl-7", className)}
-        {...props}
-      />
-    </div>
+      <input type="number" inputMode="numeric" className={className} {...props} />
+    </label>
   )
 }
 
@@ -72,7 +60,7 @@ export function Textarea({
   size = "md",
   ...props
 }: TextareaHTMLAttributes<HTMLTextAreaElement> & SizeProp) {
-  return <textarea className={cn(CONTROL, TEXTAREA_SIZE[size], "resize-y leading-relaxed", className)} {...props} />
+  return <textarea className={cn("wp-inp", TEXTAREA_SIZE[size], className)} {...props} />
 }
 
 export function Select({
@@ -84,7 +72,11 @@ export function Select({
   return (
     <div className="relative">
       <select
-        className={cn(CONTROL, CONTROL_SIZE[size], "cursor-pointer appearance-none pr-9", className)}
+        className={cn(
+          "wp-inp cursor-pointer appearance-none pr-9 font-bold",
+          CONTROL_SIZE[size],
+          className,
+        )}
         {...props}
       >
         {children}
@@ -93,15 +85,15 @@ export function Select({
         name="chevD"
         size={14}
         stroke={2.4}
-        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-wp-fg-subtle"
+        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-wp-ink-3"
       />
     </div>
   )
 }
 
 /**
- * The pill toggle. The knob slides on the bouncy ease, so it lands with a tiny
- * overshoot — the same motion signature as the buttons.
+ * The switch. A 38x22 track with a sliding knob; `label` is required because an
+ * unlabelled switch is unusable to a screen reader.
  */
 export function Toggle({
   on,
@@ -126,24 +118,23 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={cn(
-        "relative h-[1.4375rem] w-10 flex-none rounded-wp-pill transition-colors duration-200",
-        "disabled:pointer-events-none disabled:opacity-50",
-        on ? "bg-wp-accent" : "bg-wp-line/[.4]",
+        "relative h-[22px] w-[38px] flex-none rounded-[11px] transition-colors duration-150",
+        on ? "bg-wp-accent" : "bg-wp-line-2",
         className,
       )}
     >
       <i
         className={cn(
-          "absolute top-[2.5px] h-[1.125rem] w-[1.125rem] rounded-wp-pill bg-white shadow-[0_2px_4px_rgba(0,0,0,.2)]",
-          "transition-[left] duration-200 ease-wp motion-reduce:transition-none",
-          on ? "left-[1.1875rem]" : "left-[2.5px]",
+          "absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full bg-wp-surface shadow-[0_1px_2px_rgba(0,0,0,.25)]",
+          "transition-transform duration-150 motion-reduce:transition-none",
+          on && "translate-x-4",
         )}
       />
     </button>
   )
 }
 
-/** The square checkbox in the filter rail. */
+/** The checkbox row of the filter rail: box, label, optional count (`wp-n`) set by the caller. */
 export function Checkbox({
   on,
   onChange,
@@ -164,20 +155,10 @@ export function Checkbox({
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={cn(
-        "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left font-wp text-[0.84375rem] font-bold",
-        "transition-colors duration-100 enabled:hover:bg-wp-panel-2 disabled:pointer-events-none disabled:opacity-50",
-        on ? "text-wp-fg" : "text-wp-fg-muted",
-        className,
-      )}
+      className={cn("wp-chk", on && "wp-on", className)}
     >
-      <span
-        className={cn(
-          "flex h-[1.1875rem] w-[1.1875rem] flex-none items-center justify-center rounded-[7px] border-2 text-wp-on-accent transition-colors duration-100",
-          on ? "border-wp-accent bg-wp-accent" : "border-wp-line/46",
-        )}
-      >
-        {on && <Icon name="check" size={12} stroke={3} />}
+      <span className="wp-box">
+        <Icon name="check" size={14} stroke={3} />
       </span>
       {children}
     </button>
@@ -196,26 +177,37 @@ export function Range({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   return (
     <>
-      <input type="range" className={cn("wp-range h-1.5 w-full", className)} {...props} />
+      <input type="range" className={cn("wp-range h-6 w-full", className)} {...props} />
       <style jsx global>{`
         .wp-range {
           -webkit-appearance: none;
           appearance: none;
-          border-radius: 999px;
-          background: rgb(var(--wp-line) / 0.25);
+          background: transparent;
+          margin: 0;
         }
         .wp-range:disabled {
           opacity: 0.5;
           pointer-events: none;
         }
+        .wp-range::-webkit-slider-runnable-track {
+          height: 6px;
+          border-radius: 999px;
+          background: rgb(var(--wp-line-2));
+        }
+        .wp-range::-moz-range-track {
+          height: 6px;
+          border-radius: 999px;
+          background: rgb(var(--wp-line-2));
+        }
         .wp-range::-webkit-slider-thumb {
           -webkit-appearance: none;
+          margin-top: -6px;
           width: 18px;
           height: 18px;
           border-radius: 999px;
           background: rgb(var(--wp-accent));
-          border: 3px solid #fff;
-          box-shadow: 0 3px 8px rgba(223, 63, 137, 0.5);
+          border: 3px solid rgb(var(--wp-surface));
+          box-shadow: 0 1px 4px rgba(42, 21, 38, 0.35);
           cursor: pointer;
         }
         .wp-range::-moz-range-thumb {
@@ -224,8 +216,8 @@ export function Range({
           box-sizing: border-box;
           border-radius: 999px;
           background: rgb(var(--wp-accent));
-          border: 3px solid #fff;
-          box-shadow: 0 3px 8px rgba(223, 63, 137, 0.5);
+          border: 3px solid rgb(var(--wp-surface));
+          box-shadow: 0 1px 4px rgba(42, 21, 38, 0.35);
           cursor: pointer;
         }
       `}</style>

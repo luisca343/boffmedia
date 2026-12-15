@@ -1,148 +1,170 @@
 "use client"
 
+import { useEffect } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpRarity } from "../_types/market.types"
+import type { WpFormat, WpRarity } from "../_types/market.types"
+import type { MarketFilters } from "../_hooks/useMarketUrl"
 import { fmt } from "../_utils/format"
-import { RARITY_LABEL_KEY, RARITY_TEXT } from "../_utils/rarity"
-import { ALL_TYPES, typeColor } from "../_utils/typeColors"
-import { useFeedFilters } from "../_stores/filterStore"
-import { Button, Checkbox, Icon, Range, Toggle } from "./ui"
+import { ALL_TYPES, typeTcClass } from "../_utils/typeColors"
+import { PRICE_CAP, useRailDraft } from "../_stores/filterStore"
+import { Button, Checkbox, Icon } from "./ui"
 
+const FORMATS: WpFormat[] = ["fixed", "auction", "offer", "trade"]
 const RARITIES: WpRarity[] = ["comun", "raro", "epico", "legendario"]
+const SPECIALS = [
+  { key: "shiny", labelKey: "filters.shinyOnly" },
+  { key: "legendary", labelKey: "filters.legendaryOnly" },
+  { key: "perfect", labelKey: "filters.perfectIv" },
+] as const
 
-/** The discovery rail. Only ever mounted on the feed — the other views have no grid. */
-export function FilterRail() {
+const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
+
+/**
+ * The discovery rail. Every filter is written to the URL as it is changed (the feed
+ * refetches with the previous page kept on screen); the price slider holds a draft while
+ * it is dragged and commits on release, so a drag is one request, not one per tick.
+ *
+ * At `wpq-md` and below the rail turns into a drawer behind «Filtros» (`wp-fopen` on the
+ * parent): the head, the foot with «Ver N anuncios» and the scrim only exist in that mode.
+ */
+export function FilterRail({
+  state,
+  setFilters,
+  clearFilters,
+  total,
+  onClose,
+}: {
+  state: MarketFilters
+  setFilters: (patch: Partial<MarketFilters>) => void
+  clearFilters: () => void
+  /** Results for the current filters, for the drawer's «Ver N anuncios». */
+  total: number
+  onClose: () => void
+}) {
   const t = useTranslations("wigglypop")
-  const f = useFeedFilters()
-  const dirty =
-    f.types.length > 0 ||
-    f.rarities.length > 0 ||
-    f.shinyOnly ||
-    f.legendaryOnly ||
-    f.perfectOnly
+  const draftMax = useRailDraft((s) => s.priceMax)
+  const setDraftMax = useRailDraft((s) => s.setPriceMax)
+  const resetDraft = useRailDraft((s) => s.reset)
+
+  // The draft follows the URL (Back, «Quitar todos», a chip removed).
+  useEffect(() => {
+    resetDraft({ priceMax: state.max ?? PRICE_CAP })
+  }, [state.max, resetDraft])
+
+  const commitPrice = () => setFilters({ max: draftMax >= PRICE_CAP ? null : draftMax })
 
   return (
-    <aside className="wp-noscroll w-[min(16.875rem,32vw)] min-w-[12.5rem] flex-none overflow-y-auto border-r border-wp-line/24 bg-white/50 px-4 py-[1.125rem]">
-      <Section title={t("filters.sectionRarity")}>
-        {RARITIES.map((r) => (
-          <Checkbox
-            key={r}
-            on={f.rarities.includes(r)}
-            onChange={() => f.toggleRarity(r)}
-          >
-            <span className={cn("text-[0.78125rem] font-black uppercase tracking-[.04em]", RARITY_TEXT[r])}>
-              {t(RARITY_LABEL_KEY[r])}
-            </span>
-          </Checkbox>
-        ))}
-      </Section>
-
-      <Section title={t("filters.sectionSpecial")}>
-        <SwitchRow
-          label={t("filters.shinyOnly")}
-          on={f.shinyOnly}
-          onChange={f.setShinyOnly}
-          icon={<Icon name="sparkles" size={15} className="text-wp-teal" />}
-        />
-        <SwitchRow
-          label={t("filters.legendaryOnly")}
-          on={f.legendaryOnly}
-          onChange={f.setLegendaryOnly}
-          icon={<Icon name="crown" size={15} filled className="text-wp-gold" />}
-        />
-        <SwitchRow
-          label={t("filters.perfectIv")}
-          on={f.perfectOnly}
-          onChange={f.setPerfectOnly}
-          icon={<Icon name="badgeCheck" size={15} className="text-wp-green" />}
-        />
-      </Section>
-
-      <Section title={t("filters.sectionMaxPrice")}>
-        <div className="mb-2 flex items-center justify-between">
-          <span className="font-wp text-[0.8125rem] font-semibold text-wp-fg-muted">{t("filters.upTo")}</span>
-          <span className="wp-num font-wp text-[0.84375rem] text-wp-accent-ink">₽{fmt(f.priceMax)}</span>
+    <>
+      <aside className="wp-rail" aria-label={t("rail.title")}>
+        <div className="wp-rail-head">
+          <h2 className="wp-hd wp-grow" style={{ fontSize: 19 }}>
+            {t("rail.title")}
+          </h2>
+          <button type="button" className="wp-ibtn wp-sm" aria-label={t("rail.close")} onClick={onClose}>
+            <Icon name="x" size={18} />
+          </button>
         </div>
-        <Range
-          min={500}
-          max={60000}
-          step={500}
-          value={f.priceMax}
-          aria-label={t("filters.sectionMaxPrice")}
-          onChange={(e) => f.setPriceMax(Number(e.target.value))}
-        />
-      </Section>
 
-      <Section title={t("filters.sectionType")}>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-[0.3125rem]">
-          {ALL_TYPES.map((t) => {
-            const on = f.types.includes(t)
-            const { c } = typeColor(t)
+        <div className="wp-grp">
+          <h3>{t("rail.format")}</h3>
+          {FORMATS.map((f) => (
+            <Checkbox
+              key={f}
+              on={state.formats.includes(f)}
+              onChange={() => setFilters({ formats: toggle(state.formats, f) })}
+            >
+              {t(`status.format.${f}.label`)}
+            </Checkbox>
+          ))}
+        </div>
+
+        <div className="wp-grp">
+          <h3>{t("filters.sectionMaxPrice")}</h3>
+          <input
+            type="range"
+            min={500}
+            max={PRICE_CAP}
+            step={500}
+            aria-label={t("filters.sectionMaxPrice")}
+            value={draftMax}
+            onChange={(e) => setDraftMax(Number(e.target.value))}
+            onPointerUp={commitPrice}
+            onKeyUp={commitPrice}
+            onBlur={commitPrice}
+            className="w-full accent-[rgb(var(--wp-accent))]"
+          />
+          <span className="wp-muted" style={{ fontWeight: 600, fontSize: 13 }}>
+            {draftMax >= PRICE_CAP ? t("rail.noLimit") : t("rail.upTo", { amount: fmt(draftMax) })}
+          </span>
+        </div>
+
+        <div className="wp-grp">
+          <h3>{t("filters.sectionRarity")}</h3>
+          {RARITIES.map((r) => (
+            <Checkbox
+              key={r}
+              on={state.rarities.includes(r)}
+              onChange={() => setFilters({ rarities: toggle(state.rarities, r) })}
+            >
+              <span className={cn("wp-rar", `wp-${r}`)} style={{ fontSize: 14 }}>
+                {t(`status.rarity.${r}`)}
+              </span>
+            </Checkbox>
+          ))}
+        </div>
+
+        <div className="wp-grp">
+          <h3>{t("filters.sectionSpecial")}</h3>
+          {SPECIALS.map((sp) => {
+            const on = state[sp.key]
             return (
               <button
-                key={t}
+                key={sp.key}
                 type="button"
-                onClick={() => f.toggleType(t)}
-                aria-pressed={on}
-                className={cn(
-                  "rounded-wp-pill border-wp border-transparent py-1.5 text-center",
-                  "font-wp text-[0.6875rem] font-extrabold capitalize transition-[opacity,box-shadow,background-color] duration-100",
-                  on ? "opacity-100 shadow-[inset_0_0_0_1.5px_currentColor]" : "opacity-60 hover:opacity-90",
-                )}
-                // Data-driven, so inline style — `bg-${type}` never compiles.
-                style={{ color: c, background: on ? `${c}22` : "transparent" }}
+                role="switch"
+                aria-checked={on}
+                className={cn("wp-sw", on && "wp-on")}
+                onClick={() => setFilters({ [sp.key]: !on })}
               >
-                {t}
+                {t(sp.labelKey)}
+                <span className="wp-track" />
               </button>
             )
           })}
         </div>
-      </Section>
 
-      {dirty && (
-        <Button
-          variant="ghost"
-          className="mt-[1.125rem] w-full text-wp-rose-ink hover:bg-wp-rose/10 hover:text-wp-rose-ink"
-          onClick={f.clear}
-        >
-          <Icon name="filterX" size={14} />
-          {t("filters.clearButton")}
-        </Button>
-      )}
-    </aside>
-  )
-}
+        <div className="wp-grp">
+          <h3>{t("filters.sectionType")}</h3>
+          <div className="wp-types">
+            {ALL_TYPES.map((ty) => {
+              const on = state.types.includes(ty)
+              return (
+                <button
+                  key={ty}
+                  type="button"
+                  aria-pressed={on}
+                  className={cn(typeTcClass(ty), on && "wp-on", "capitalize")}
+                  onClick={() => setFilters({ types: toggle(state.types, ty) })}
+                >
+                  <i className="wp-tdot" />
+                  {ty}
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mt-[1.375rem] border-t border-wp-line/24 pt-5 first:mt-0 first:border-t-0 first:pt-0">
-      <h4 className="mb-2.5 font-wp text-[0.6875rem] font-black uppercase tracking-[.1em] text-wp-fg-subtle">
-        {title}
-      </h4>
-      {children}
-    </div>
-  )
-}
-
-function SwitchRow({
-  label,
-  on,
-  onChange,
-  icon,
-}: {
-  label: string
-  on: boolean
-  onChange: (next: boolean) => void
-  icon: React.ReactNode
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-xl px-2.5 py-2 transition-colors hover:bg-wp-panel-2">
-      <span className="flex items-center gap-[0.4375rem] font-wp text-[0.84375rem] font-bold text-wp-fg-muted">
-        {icon}
-        {label}
-      </span>
-      <Toggle on={on} onChange={onChange} label={label} />
-    </div>
+        <div className="wp-rail-foot">
+          <Button variant="ghost" onClick={clearFilters}>
+            {t("mercado.clearAll")}
+          </Button>
+          <Button variant="accent" className="wp-grow" onClick={onClose}>
+            {t("rail.see", { count: total })}
+          </Button>
+        </div>
+      </aside>
+      <button type="button" className="wp-rail-scrim" aria-label={t("rail.close")} onClick={onClose} />
+    </>
   )
 }

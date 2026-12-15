@@ -40,6 +40,37 @@ export const typeColor = (type: string) =>
 /** The eighteen, in the canonical dex order the filter rail lists them in. */
 export const ALL_TYPES = Object.keys(TYPE_COLORS)
 
+/**
+ * The «Chicle» type colour: a class that sets `--wp-tc` (see the `.wp-t-*` rules in
+ * the .wp-app plugin), read by `wp-tdot` and the type-tinted `wp-twall`. Literal map, as
+ * every data-driven class here: `wp-t-${type}` would never compile.
+ */
+export const TYPE_TC_CLASS: Record<string, string> = {
+  normal: "wp-t-normal",
+  fire: "wp-t-fire",
+  water: "wp-t-water",
+  electric: "wp-t-electric",
+  grass: "wp-t-grass",
+  ice: "wp-t-ice",
+  fighting: "wp-t-fighting",
+  poison: "wp-t-poison",
+  ground: "wp-t-ground",
+  flying: "wp-t-flying",
+  psychic: "wp-t-psychic",
+  bug: "wp-t-bug",
+  rock: "wp-t-rock",
+  ghost: "wp-t-ghost",
+  dragon: "wp-t-dragon",
+  dark: "wp-t-dark",
+  steel: "wp-t-steel",
+  fairy: "wp-t-fairy",
+  /** Not a type: the neutral tint an item listing's tile takes. */
+  item: "wp-t-item",
+}
+
+export const typeTcClass = (type: string | undefined): string =>
+  (type && TYPE_TC_CLASS[type.toLowerCase()]) || ""
+
 /** Per-stat hues, shared by the IV meter and the detail page's stat bars. */
 export const STAT_COLORS: Record<string, string> = {
   hp: "#ff5d5d",

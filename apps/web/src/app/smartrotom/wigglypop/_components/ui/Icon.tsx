@@ -43,12 +43,24 @@ import {
   Info,
   TriangleAlert,
   VolumeX,
+  Store,
+  Inbox,
+  User,
+  WifiOff,
+  Flag,
+  Send,
+  Heart,
+  ShoppingBag,
+  MessageCircle,
+  ArrowUpRight,
+  LogIn,
+  Wallet,
   type IconGlyph,
 } from "@boffmedia/ui"
 import { Mars, Venus } from "@boffmedia/ui"
 
 /**
- * Wigglypop's icon set â€” shared registry glyphs standing in for the hand-drawn
+ * Wigglypop's icon set — shared registry glyphs standing in for the hand-drawn
  * glyphs this replaced. `mars`/`venus` come from the shared hand-drawn gender
  * glyphs (lucide ships none); see the migration ledger for fidelity notes.
  */
@@ -89,7 +101,7 @@ const MAP = {
   clock: ClockIcon,
 
   sparkles: Sparkles,
-  /** Drawn to be FILLED â€” pass `filled`. */
+  /** Drawn to be FILLED — pass `filled`. */
   crown: Crown,
   star: Star,
   wand: Wand2,
@@ -102,6 +114,20 @@ const MAP = {
   info: Info,
   alert: TriangleAlert,
   mute: VolumeX,
+
+  // «Chicle» shell and Tratos glyphs
+  store: Store,
+  inbox: Inbox,
+  user: User,
+  wifiOff: WifiOff,
+  flag: Flag,
+  send: Send,
+  heart: Heart,
+  basket: ShoppingBag,
+  chat: MessageCircle,
+  arrowUR: ArrowUpRight,
+  login: LogIn,
+  wallet: Wallet,
 } as const satisfies Record<string, IconGlyph>
 
 export type IconName = keyof typeof MAP

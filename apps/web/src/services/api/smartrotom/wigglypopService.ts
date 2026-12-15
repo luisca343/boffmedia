@@ -35,10 +35,16 @@ export interface ListingQuery {
   kind?: string
   format?: string
   rarities?: string[]
+  /** Lowercase English type keys; a listing matches when any of its Pokémon has one of them. */
   types?: string[]
+  /** One seller's listings (the vendedor profile). */
+  sellerUuid?: string
+  /** Public reads accept `activo` and `vendido` only; the server clamps anything else. */
+  statuses?: string[]
   shinyOnly?: boolean
   legendaryOnly?: boolean
   perfectOnly?: boolean
+  priceMin?: number
   priceMax?: number
   sort?: string
   page?: number
@@ -104,11 +110,22 @@ export class WigglypopService {
   }
 
   // ── orders (the escrow flow) ───────────────────────────────────────────────
-  static createOrder<T>(body: {
-    buyerUuid: string
-    lines: Array<{ listingId: number; qty: number }>
-  }): Promise<T> {
-    return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders`, body)
+  /**
+   * `idempotencyKey` is a `crypto.randomUUID()` minted once per buy-dialog open: a retried
+   * POST returns the first order instead of charging twice (UNIQUE buyer + key on the server).
+   */
+  static createOrder<T>(
+    body: {
+      buyerUuid: string
+      lines: Array<{ listingId: number; qty: number }>
+    },
+    idempotencyKey: string,
+  ): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders`, body, { "Idempotency-Key": idempotencyKey })
+  }
+  /** One order, for its buyer, a line seller or a ROTOM_ADMIN (404 for anyone else). */
+  static getOrder<T>(id: number): Promise<T> {
+    return rotomGETOrThrow<T>(`${BASE}/orders/${id}`)
   }
   static getOrders<T>(uuid: string): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/orders/user/${uuid}`)
@@ -123,6 +140,23 @@ export class WigglypopService {
   }
   static cancelOrder<T>(id: number, actorUuid: string): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders/${id}/cancel`, { actorUuid })
+  }
+  /** A party of a `transferido` order opens the one incident it may have; the order goes to `revision`. */
+  static openIncident<T>(
+    id: number,
+    body: { actorUuid: string; reason: string; text: string },
+  ): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders/${id}/incident`, body)
+  }
+  /** ROTOM_ADMIN only: `liberar` pays the seller, `devolver` refunds the buyer. */
+  static resolveIncident<T>(id: number, body: { resolution: string }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders/${id}/resolve`, body)
+  }
+
+  // ── config ─────────────────────────────────────────────────────────────────
+  /** Public. The server's own constants (fee rate, good-price band, incident text limits). */
+  static getConfig<T>(): Promise<T> {
+    return rotomGETOrThrow<T>(`${BASE}/config`)
   }
 
   // ── auctions ───────────────────────────────────────────────────────────────

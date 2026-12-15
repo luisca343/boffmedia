@@ -1,0 +1,142 @@
+"use client"
+
+import { useTranslations } from "next-intl"
+import { cn } from "@/lib/utils"
+import type { WpDeal, WpDealFilter, WpDealGroup } from "../../_types/market.types"
+import { DEAL_GROUPS, type WpDealGroups } from "../../_utils/deals"
+import { fmt, timeAgo } from "../../_utils/format"
+import { ListingWall } from "../ListingCard"
+import type { WpListing } from "../../_types/market.types"
+
+const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas"]
+
+type T = ReturnType<typeof useTranslations>
+
+/** The first line of an order as a pseudo-listing, so the deal reuses the listing wall and name. */
+export function dealArt(deal: WpDeal): WpListing {
+  const line = deal.order.lines[0]
+  return {
+    id: line?.listingId ?? 0,
+    code: deal.order.code,
+    kind: line?.kind ?? "mon",
+    format: "fixed",
+    status: "activo",
+    title: line?.title ?? "",
+    price: line?.unitPrice ?? 0,
+    value: 0,
+    rarity: "comun",
+    seller: line?.seller ?? deal.order.buyer,
+    escrow: true,
+    views: 0,
+    watchers: 0,
+    createdAt: deal.createdAt,
+    mons: line?.mons ?? [],
+    items: line?.items ?? [],
+  }
+}
+
+/** «Nombre», «Nombre ×3» for items, «Nombre +2» when the order has several lines. */
+export function dealTitle(deal: WpDeal): string {
+  const lines = deal.order.lines
+  const first = lines[0]
+  if (!first) return deal.order.code
+  const base = first.mons[0]?.name ?? first.items[0]?.name ?? first.title
+  const qty = first.kind === "item" && first.qty > 1 ? ` ×${first.qty}` : ""
+  const more = lines.length > 1 ? ` +${lines.length - 1}` : ""
+  return `${base}${qty}${more}`
+}
+
+/** The one line under a deal's title: what happens next, from the viewer's side. */
+export function dealNext(t: T, d: WpDeal): string {
+  const who = d.counterpart.name
+  const amount = fmt(d.amount)
+  if (d.state === "revision") return t("deals.next.revision")
+  if (d.side === "admin") return t("deals.next.admin", { state: t(`deals.chip.${d.chipKey}`) })
+  if (d.side === "buyer") {
+    if (d.state === "escrow") return t("deals.next.buyerEscrow", { who })
+    if (d.state === "transferido") return t("deals.next.buyerTransferred")
+    return d.state === "completado" ? t("deals.next.buyerDone") : t("deals.next.buyerCancelled", { amount })
+  }
+  if (d.state === "escrow") return t("deals.next.sellerEscrow", { who })
+  if (d.state === "transferido") return t("deals.next.sellerTransferred", { who })
+  return d.state === "completado" ? t("deals.next.sellerDone", { amount }) : t("deals.next.sellerCancelled")
+}
+
+/** The list pane: filter chips, then Te toca / En espera / Terminados with their counts. */
+export function DealList({
+  grouped,
+  filter,
+  onFilter,
+  openRef,
+  onPick,
+}: {
+  grouped: WpDealGroups
+  filter: WpDealFilter
+  onFilter: (f: WpDealFilter) => void
+  openRef: string | null
+  onPick: (ref: string) => void
+}) {
+  const t = useTranslations("wigglypop")
+  const visible = grouped.groups.some((g) => g.deals.length > 0)
+  return (
+    <div className="wp-tr-list">
+      <div className="wp-tr-head">
+        <h1>{t("deals.title")}</h1>
+        <div className="wp-hscroll" role="group" aria-label={t("deals.filterAria")}>
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={cn("wp-fchip", filter === f && "wp-on")}
+              aria-pressed={filter === f}
+              onClick={() => onFilter(f)}
+            >
+              {t(`deals.filter.${f}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="wp-tr-scroll">
+        {DEAL_GROUPS.map((id: WpDealGroup) => {
+          const g = grouped.groups.find((x) => x.id === id)
+          if (!g || g.deals.length === 0) return null
+          return (
+            <div key={id}>
+              <div className={cn("wp-tr-grp", id === "te-toca" && "wp-me")}>
+                <span>{t(`deals.group.${id}`)}</span>
+                <span className={id === "te-toca" ? "wp-nbadge" : "wp-faint"}>{g.deals.length}</span>
+              </div>
+              {g.deals.map((d) => (
+                <button
+                  key={d.ref}
+                  type="button"
+                  className={cn("wp-trow", d.turn === "me" && "wp-me", openRef === d.ref && "wp-on")}
+                  aria-current={openRef === d.ref ? "true" : undefined}
+                  onClick={() => onPick(d.ref)}
+                >
+                  <ListingWall listing={dealArt(d)} className="wp-thumb" />
+                  <span className="wp-col wp-grow" style={{ gap: 1 }}>
+                    <span className="wp-t1 wp-trunc">
+                      {t(`deals.kind.${d.kind}`)} · {dealTitle(d)}
+                    </span>
+                    <span className="wp-t2 wp-trunc">{dealNext(t, d)}</span>
+                  </span>
+                  <span className="wp-side">
+                    <b className="wp-num">₽{fmt(d.amount)}</b>
+                    {timeAgo(d.createdAt)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )
+        })}
+        {!visible && (
+          <div className="wp-empty" style={{ minHeight: 200 }}>
+            <h3>{t("deals.noneFilterTitle")}</h3>
+            <p>{t("deals.noneFilterBody")}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

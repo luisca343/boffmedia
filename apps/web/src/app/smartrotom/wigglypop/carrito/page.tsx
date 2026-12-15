@@ -53,7 +53,10 @@ export default function CartPage() {
 
   function pay() {
     createOrder.mutate(
-      lines.map((l) => ({ listingId: l.listing.id, qty: l.qty })),
+      {
+        lines: lines.map((l) => ({ listingId: l.listing.id, qty: l.qty })),
+        idempotencyKey: crypto.randomUUID(),
+      },
       {
         onSuccess: (raw: any) => {
           clear()

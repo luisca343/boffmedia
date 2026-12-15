@@ -1,292 +1,205 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { useFormat } from "@boffmedia/ui/useFormat"
 import type { WpListing } from "../_types/market.types"
-import { FORMAT_ICON, FORMAT_LABEL_KEY, fmt } from "../_utils/format"
-import { RARITY_HOVER, RARITY_STRIP } from "../_utils/rarity"
-import {
-  Button,
-  Chip,
-  CornerBadge,
-  Countdown,
-  Icon,
-  IVMeter,
-  Price,
-  RarityBadge,
-  Sprite,
-  SpriteStage,
-  TypeBadge,
-} from "./ui"
+import { FORMAT_ICON, FORMAT_LABEL_KEY, countdown, fmt } from "../_utils/format"
+import { goodPrice } from "../_utils/pricing"
+import { typeTcClass } from "../_utils/typeColors"
+import { useConfig } from "../_hooks/queries"
+import { Icon, Sprite, SpriteStage } from "./ui"
 
 /**
- * The listing card — the atom of the whole marketplace, and the thing a buyer scans
- * sixty of at a time. Three variants: `cozy` (default), `compact` (denser grid, used
- * by "similares" and the seller profile) and `list` (a row).
+ * The listing card: the atom of the market. One `.wp-card` markup, two layouts (the
+ * `wp-dense` modifier on the grid turns the same card into a row). The title is the one
+ * real button; its `::after` stretches over the card so the whole card opens the panel.
  *
- * The card is built around one idea: **the four things worth scanning are readable
- * without stopping.** Rarity is the strip along the top edge and the word in the
- * body; shiny/legendary are the badges on the art; the price is teal-marked; the
- * format is a badge only when it is NOT "cómpralo ya" (the default needs no label,
- * and badging all four would badge every card into noise).
+ * What a buyer scans for is on the card without opening it: the sprite on its type wall,
+ * shiny/legendary tags, the rarity word, IV bars, the price in ₽, «Buen precio» when the
+ * ask is under the server's valuation band, the format when it is not «Cómpralo ya», the
+ * seller and, for auctions, the clock.
  */
 
-/** Stretched primary: the title is the one real button and its ::after covers the card. */
-const STRETCH = "after:absolute after:inset-0 after:z-[6] after:content-['']"
+/** Price shown for a listing: an auction's current bid, an item's unit price, else the ask. */
+export function listingPrice(L: WpListing): number {
+  if (L.kind === "item") return L.items[0]?.unitPrice ?? L.price
+  if (L.format === "auction") return L.currentBid ?? L.price
+  return L.price
+}
 
-function FormatLine({ L }: { L: WpListing }) {
-  const t = useTranslations("wigglypop")
-  if (L.format === "auction") {
+/** The wall a listing's art stands on: the first type for a Pokémon, the neutral item tint otherwise. */
+export function ListingWall({
+  listing: L,
+  hero = false,
+  className,
+}: {
+  listing: WpListing
+  hero?: boolean
+  className?: string
+}) {
+  const mon = L.mons[0]
+  if (mon) {
     return (
-      <div className="flex items-center justify-between gap-1.5">
-        <div>
-          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-            {t("common.bidsCount", { count: L.bids ?? 0 })}
-          </div>
-          <Price amount={L.currentBid ?? L.price} size={16} />
-        </div>
-        {L.endsAt && <Countdown endsAt={L.endsAt} />}
-      </div>
+      <SpriteStage mon={mon} className={className}>
+        <Sprite mon={mon} hero={hero} className={cn("wp-spr", hero && "wp-hero")} />
+      </SpriteStage>
     )
   }
-
-  if (L.format === "offer") {
-    return (
-      <div className="flex items-center justify-between gap-1.5">
-        <div>
-          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-            {t("card.offerPriceLabel")}
-          </div>
-          <Price amount={L.price} size={16} />
-        </div>
-        <Chip className="border-wp-violet/35 text-wp-violet-ink">
-          <Icon name="handshake" size={12} />
-          {t("card.offersCountLabel", { count: L.offers ?? 0 })}
-        </Chip>
-      </div>
-    )
-  }
-
-  if (L.format === "trade") {
-    return (
-      <div>
-        <div className="mb-0.5 font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-          {t("card.seeksLabel")}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 font-wp text-[0.78125rem] font-semibold text-wp-fg">
-          <Icon name="swap" size={13} className="text-wp-teal-ink" />
-          {(L.wants ?? []).join(" · ")}
-          {L.tradePlus && <span className="text-wp-fg-subtle">{t("card.tradePlusExtra")}</span>}
-        </div>
-      </div>
-    )
-  }
-
-  // fixed
-  const under = L.price < L.value
   return (
-    <div className="flex items-baseline gap-2">
-      <Price amount={L.price} size={18} />
-      {under && (
-        <span className="font-wp text-[0.6875rem] font-bold text-wp-green-ink">
-          −{Math.round((1 - L.price / L.value) * 100)}%
-        </span>
-      )}
+    <div className={cn("wp-twall", typeTcClass("item"), className)}>
+      <Icon name="package" size={hero ? 72 : 44} className="relative z-[1] text-wp-ink-3" />
     </div>
+  )
+}
+
+/** A ticking clock: amber under a day, red under an hour, grey once over. */
+export function WpTimer({ endsAt, className }: { endsAt: string; className?: string }) {
+  const t = useTranslations("wigglypop")
+  const over = t("status.auctionEnded")
+  const [now, setNow] = useState(() => countdown(endsAt, over))
+  useEffect(() => {
+    setNow(countdown(endsAt, over))
+    const id = setInterval(() => setNow(countdown(endsAt, over)), 1000)
+    return () => clearInterval(id)
+  }, [endsAt, over])
+  return (
+    <span className={cn("wp-timer wp-num", now.urgent && "wp-hot", now.over && "wp-done", className)}>
+      <Icon name="clock" size={13} />
+      {now.text}
+    </span>
+  )
+}
+
+export function IvBars({ ivs, label }: { ivs: number[]; label: string }) {
+  return (
+    <span className="wp-ivm" role="img" aria-label={label}>
+      {ivs.map((v, i) => (
+        <span
+          key={i}
+          className={cn(v === 31 && "wp-max", v < 16 && "wp-low")}
+          style={{ height: `${Math.max(3, Math.round((v / 31) * 14))}px` }}
+        />
+      ))}
+    </span>
+  )
+}
+
+export function TypeChips({ types }: { types: string[] }) {
+  return (
+    <>
+      {types.map((ty) => (
+        <span key={ty} className={cn("wp-tchip capitalize", typeTcClass(ty))}>
+          <i className="wp-tdot" />
+          {ty}
+        </span>
+      ))}
+    </>
   )
 }
 
 export interface ListingCardProps {
   listing: WpListing
-  variant?: "cozy" | "compact" | "list"
-  watched: boolean
-  onWatch: () => void
-  watchBusy?: boolean
   onOpen: () => void
+  /** The listing open in the side panel: ringed so the grid shows where you are. */
+  open?: boolean
 }
 
-export function ListingCard({
-  listing: L,
-  variant = "cozy",
-  watched,
-  onWatch,
-  watchBusy = false,
-  onOpen,
-}: ListingCardProps) {
+export function ListingCard({ listing: L, onOpen, open = false }: ListingCardProps) {
   const t = useTranslations("wigglypop")
-  const { number } = useFormat()
+  const { data: config } = useConfig()
   const mon = L.mons[0]
-  const compact = variant === "compact"
-
-  // A bundle or an item listing has no single hero Pokémon; those get their own
-  // cards (BundleCard / ItemCard). Guarding rather than crashing.
-  if (!mon) return null
-
-  const WatchButton = (
-    <Button
-      variant={watched ? "accent" : "neutral"}
-      size="sm"
-      iconOnly
-      onClick={() => onWatch()}
-      disabled={watchBusy}
-      aria-label={watched ? t("common.unwatch") : t("common.watch")}
-      aria-pressed={watched}
-      className="absolute right-2.5 top-2.5 z-[7] rounded-wp-pill"
-    >
-      <Icon name="bookmark" size={15} filled={watched} />
-    </Button>
-  )
-
-  if (variant === "list") {
-    return (
-      <div
-        className={cn(
-          "wp-glass relative cursor-pointer overflow-hidden rounded-wp border-wp border-wp-line/24",
-          "transition-[transform,border-color,box-shadow] duration-200 ease-wp motion-reduce:transform-none",
-          "hover:-translate-y-[5px]",
-          RARITY_HOVER[L.rarity],
-        )}
-      >
-        <div className={cn("absolute inset-x-0 top-0 z-[3] h-1", RARITY_STRIP[L.rarity])} />
-        <div className="grid grid-cols-[5.625rem_minmax(0,1fr)_auto] items-center gap-4 px-[0.9375rem] py-3">
-          <SpriteStage mon={mon} dots={false} className="h-[5.625rem] w-[5.625rem] rounded-[14px]">
-            <Sprite mon={mon} className="relative z-[2] h-[76%] w-[76%]" />
-          </SpriteStage>
-
-          <div className="min-w-0">
-            <div className="mb-1 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onOpen}
-                className={cn("text-left font-wp text-[0.9375rem] font-bold text-wp-fg", STRETCH)}
-              >
-                {mon.shiny && <span className="text-wp-teal-ink">✦ </span>}
-                {mon.name}
-              </button>
-              <span className="wp-num font-wp text-[0.75rem] text-wp-fg-subtle">{t("common.levelDot", { level: mon.level })}</span>
-              <RarityBadge rarity={L.rarity} />
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {mon.types.map((ty) => (
-                <TypeBadge key={ty} type={ty} size="sm" />
-              ))}
-              <Chip className="text-[0.6875rem]">{mon.nature}</Chip>
-              <span className="wp-num font-wp text-[0.71875rem] text-wp-fg-muted">{t("card.ivPercent", { pct: mon.ivPct })}</span>
-              <IVMeter ivs={mon.ivs} />
-            </div>
-            <div className="mt-1.5 flex items-center gap-2 font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-              <span>{L.seller.username}</span>
-              <span>· {number(L.views)} {t("common.viewsSuffix")}</span>
-            </div>
-          </div>
-
-          <div className="min-w-[7rem] text-right">
-            <Chip className="mb-1.5 text-[0.6875rem]">
-              <Icon name={FORMAT_ICON[L.format]} size={12} />
-              {t(FORMAT_LABEL_KEY[L.format])}
-            </Chip>
-            <div className="flex flex-col items-end gap-0.5">
-              <Price amount={L.format === "auction" ? (L.currentBid ?? L.price) : L.price} size={18} />
-              {L.format === "auction" && L.endsAt && <Countdown endsAt={L.endsAt} />}
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const isItem = L.kind === "item"
+  const price = listingPrice(L)
+  const good = !isItem && L.format === "fixed" && config ? goodPrice(price, L.value, config.goodPricePct) : null
+  const item = L.items[0]
+  const title = mon ? mon.name : (item?.name ?? L.title)
+  const unavailable = L.status !== "activo"
 
   return (
-    <div
-      className={cn(
-        "group relative flex cursor-pointer flex-col overflow-hidden rounded-wp border-wp border-wp-line/24 bg-white shadow-wp-soft",
-        "transition-[transform,border-color,box-shadow] duration-200 ease-wp motion-reduce:transform-none",
-        "hover:-translate-y-[5px]",
-        RARITY_HOVER[L.rarity],
-        mon.shiny && "border-wp-teal/45",
-      )}
-    >
-      <div className={cn("absolute inset-x-0 top-0 z-[3] h-1", RARITY_STRIP[L.rarity])} />
-
-      <div className="absolute left-2.5 top-2.5 z-[4] flex flex-col items-start gap-1.5">
-        {mon.shiny && (
-          <CornerBadge variant="shiny">
+    <article data-wp-card={L.id} className={cn("wp-card", open && "wp-open")}>
+      <ListingWall listing={L} />
+      <div className="wp-tags">
+        {mon?.shiny && (
+          <span className="wp-tag wp-shiny">
             <Icon name="sparkles" size={11} />
             {t("common.shinyBadge")}
-          </CornerBadge>
+          </span>
         )}
-        {mon.legendary && (
-          <CornerBadge variant="legend">
-            <Icon name="crown" size={11} filled />
-            {t("common.legendaryBadge")}
-          </CornerBadge>
-        )}
-        {/* "Cómpralo ya" is the default and gets no badge — badging all four
-            formats would badge every card, which is the same as badging none. */}
-        {L.format !== "fixed" && (
-          <CornerBadge variant="neutral">
-            <Icon name={FORMAT_ICON[L.format]} size={11} />
-            {t(FORMAT_LABEL_KEY[L.format])}
-          </CornerBadge>
-        )}
+        {mon?.legendary && <span className="wp-tag wp-legend">{t("common.legendaryBadge")}</span>}
+        {unavailable && <span className="wp-tag wp-gone">{t(`status.listing.${L.status}`)}</span>}
       </div>
+      {L.format !== "fixed" && !isItem && (
+        <span className="wp-tag wp-fmtline">
+          <Icon name={FORMAT_ICON[L.format]} size={11} />
+          {t(FORMAT_LABEL_KEY[L.format])}
+        </span>
+      )}
 
-      {WatchButton}
-
-      <SpriteStage mon={mon} className="aspect-[1.16] w-full">
-        <Sprite
-          mon={mon}
-          className={cn(
-            "relative z-[2] h-[72%] w-[72%]",
-            "transition-transform duration-300 ease-wp motion-reduce:transform-none",
-            "group-hover:scale-[1.09]",
-          )}
-        />
-      </SpriteStage>
-
-      <div className="flex flex-1 flex-col gap-2 px-3.5 pb-3.5 pt-3">
-        <div className="flex items-start justify-between gap-1.5">
-          <button
-            type="button"
-            onClick={onOpen}
-            className={cn("text-left font-wp-display text-base font-semibold leading-tight text-wp-fg", STRETCH)}
-          >
-            {mon.name}
+      <div className="wp-cb">
+        <div className="wp-row" style={{ gap: 6 }}>
+          <button type="button" className="wp-hit wp-grow" onClick={onOpen}>
+            {title}
           </button>
-          <span className="wp-num mt-0.5 whitespace-nowrap font-wp text-[0.71875rem] text-wp-fg-subtle">
-            {t("common.levelDot", { level: mon.level })}
+          <span className="wp-lv wp-num">
+            {mon ? t("common.levelDot", { level: mon.level }) : item ? `×${fmt(item.qty)}` : ""}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {mon.types.map((ty) => (
-            <TypeBadge key={ty} type={ty} size="sm" />
-          ))}
-          {!compact && <RarityBadge rarity={L.rarity} />}
-        </div>
-
-        {!compact && (
-          <div className="flex items-center gap-2 font-wp text-[0.71875rem] font-semibold text-wp-fg-muted">
-            <span className="wp-num">{t("card.ivPercent", { pct: mon.ivPct })}</span>
-            <IVMeter ivs={mon.ivs} />
-            <span className="ml-auto text-wp-fg-subtle">{mon.nature}</span>
-          </div>
+        {mon ? (
+          <>
+            <div className="wp-row wp-wrap" style={{ gap: "4px 10px" }}>
+              <TypeChips types={mon.types} />
+            </div>
+            <div className="wp-row" style={{ gap: 8 }}>
+              <IvBars ivs={mon.ivs} label={t("card.ivPercent", { pct: mon.ivPct })} />
+              <span className="wp-nowrap" style={{ fontWeight: 700, fontSize: 12.5 }}>
+                {t("card.ivPercent", { pct: mon.ivPct })}
+              </span>
+              <span className={cn("wp-rar", `wp-${L.rarity}`)} style={{ marginLeft: "auto" }}>
+                {t(`status.rarity.${L.rarity}`)}
+              </span>
+            </div>
+          </>
+        ) : (
+          <span className="wp-muted" style={{ fontSize: 12.5 }}>
+            {item?.category ?? t("card.itemFallback")}
+          </span>
         )}
 
-        <div className="mt-0.5">
-          <FormatLine L={L} />
+        <div className="wp-row wp-wrap" style={{ gap: "4px 8px", minHeight: 26 }}>
+          {L.format === "trade" ? (
+            <span className="wp-trunc" style={{ fontWeight: 700, color: "rgb(var(--wp-accent-ink))" }}>
+              {(L.wants ?? []).length > 0 ? (L.wants ?? []).join(" · ") : t("card.openToAny")}
+            </span>
+          ) : (
+            <>
+              <span className="wp-price wp-num">
+                <span className="wp-rub">₽</span>
+                {fmt(price)}
+              </span>
+              {isItem && <span className="wp-faint" style={{ fontSize: 12.5, fontWeight: 600 }}>{t("card.perUnit")}</span>}
+              {L.format === "auction" && (
+                <span className="wp-faint" style={{ fontSize: 12.5, fontWeight: 600 }}>
+                  {t("common.bidsCount", { count: L.bids ?? 0 })}
+                </span>
+              )}
+              {L.format === "offer" && (
+                <span className="wp-faint" style={{ fontSize: 12.5, fontWeight: 600 }}>
+                  {t("card.acceptsOffers")}
+                </span>
+              )}
+              {good?.good && <span className="wp-chip wp-ok">{t("card.goodPrice")}</span>}
+            </>
+          )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-wp-line/24 pt-2.5">
-          <span className="min-w-0 truncate font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-            {L.seller.username}
-          </span>
-          <span className="flex items-center gap-1 font-wp text-[0.6875rem] font-semibold text-wp-fg-subtle">
-            <Icon name="bookmark" size={11} />
-            <span className="wp-num">{fmt(L.watchers)}</span>
-          </span>
+        <div className="wp-foot">
+          <span className="wp-dot" />
+          <span className="wp-trunc wp-grow">{L.seller.username}</span>
+          {L.format === "auction" && L.endsAt && <WpTimer endsAt={L.endsAt} />}
         </div>
       </div>
-    </div>
+    </article>
   )
 }

@@ -1,4 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { env } from '@/config/env';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
@@ -11,7 +18,10 @@ import {
   ListingWithContents,
   WigglypopListingsRepository,
 } from '../repositories/wigglypop-listings.repository';
-import { isItemsKind } from '../dto/wigglypop.dto';
+import { isItemsKind, OpenIncidentDto } from '../dto/wigglypop.dto';
+import { OrderActor, canTransition } from '../_shared/order-transitions';
+import { WigglypopNotifyService } from './wigglypop-notify.service';
+import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import { DELIVERY } from '../_shared/custody-state';
 import { OutboxRepository } from '@api/outbox/repositories/outbox.repository';
 import type { WigglypopOrderLine } from '@/_db/schema/SmartRotomWigglypop';
@@ -61,6 +71,7 @@ export class WigglypopCustodyService {
     private readonly ordersRepository: WigglypopOrdersRepository,
     private readonly listingsRepository: WigglypopListingsRepository,
     private readonly outbox: OutboxRepository,
+    private readonly notify: WigglypopNotifyService,
   ) {}
 
   isAtomic(): boolean {
@@ -97,7 +108,31 @@ export class WigglypopCustodyService {
    * prevent.
    */
   private async settleManual(order: OrderWithLines): Promise<OrderWithLines> {
-    await this.holdEscrow(order);
+    try {
+      await this.holdEscrow(order);
+    } catch (error) {
+      // The charge was refused, so no money moved. The order was created and its listings
+      // reserved BEFORE the charge; without this they stayed reserved against an order that
+      // could never be paid. Cancel it (no refund: there is no escrowTxId) and put the
+      // listings back with their lock kept, so the buyer can fix the balance and try again.
+      await this.ordersRepository.setStatusIf(
+        order.id,
+        ['escrow'],
+        'cancelado',
+      );
+      await this.ordersRepository.setAllLinesDelivery(order.id, 'cancelado');
+      await this.releaseListings(order);
+      // A refusal (4xx) is the buyer's balance; anything else is ours and is not relabelled.
+      if (error instanceof HttpException && error.getStatus() < 500) {
+        throw new BadRequestException(
+          userError(
+            ApiErrorCode.WP_INSUFFICIENT_FUNDS,
+            `Order ${order.code}: the buyer's payment was refused (${(error as Error).message})`,
+          ),
+        );
+      }
+      throw error;
+    }
     return (await this.ordersRepository.findById(order.id)) as OrderWithLines;
   }
 
@@ -119,6 +154,16 @@ export class WigglypopCustodyService {
     return txId;
   }
 
+  /** The state machine refused this move: nothing was written and no money moved. */
+  private locked(order: { code: string; status: string }, what: string) {
+    return new ConflictException(
+      userError(
+        ApiErrorCode.WP_ORDER_STATE_LOCKED,
+        `Order ${order.code} is ${order.status}: ${what} is not possible now`,
+      ),
+    );
+  }
+
   /**
    * The seller says they handed the goods over in-game. Money does NOT move here — this is a
    * claim, not a settlement. Only the buyer's /confirm releases the escrow.
@@ -130,57 +175,228 @@ export class WigglypopCustodyService {
       );
     }
     if (order.status === 'transferido') return; // idempotent
+    if (!canTransition(order.status, 'transferido', 'seller')) {
+      throw this.locked(order, 'marking it delivered');
+    }
 
+    // The conditional write is the real guard: a cancel that landed since `order` was read
+    // moves 0 rows and this call stops before touching the lines.
+    const moved = await this.ordersRepository.setStatusIf(
+      order.id,
+      [order.status],
+      'transferido',
+    );
+    if (moved === 0) throw this.locked(order, 'marking it delivered');
     await this.ordersRepository.setAllLinesDelivery(order.id, 'transferido');
-    await this.ordersRepository.setStatus(order.id, 'transferido');
   }
 
   /**
-   * The buyer confirms receipt: escrow → seller, per line. Idempotent per line — a line that
-   * already carries a settleTxId is skipped, so a double /confirm cannot pay a seller twice.
+   * The buyer confirms receipt: escrow → seller, per line. Allowed from `escrow` too (D4):
+   * releasing your own money is the safe direction. A `revision` is only ever closed by an
+   * admin through resolveIncident.
    */
   async confirmOrder(order: OrderWithLines): Promise<void> {
     if (order.status === 'cancelado') {
       throw new BadRequestException(`Order ${order.code} was cancelled`);
     }
     if (order.status === 'completado') return; // idempotent
+    if (!canTransition(order.status, 'completado', 'buyer')) {
+      throw this.locked(order, 'confirming it');
+    }
     if (!order.escrowTxId) {
       throw new BadRequestException(
         `Order ${order.code} never took the buyer's money — nothing to release`,
       );
     }
-
-    for (const line of order.lines) {
-      if (line.settleTxId) continue; // already paid out
-      await this.payOutLine(order, line.id, line.sellerUuid, line.lineTotal);
-    }
-
-    await this.ordersRepository.setStatus(order.id, 'completado');
-    await this.markListingsSold(order);
+    await this.payOutAndComplete(order, order.status);
   }
 
-  /** Escrow → buyer. The refund. Idempotent: a cancelled order is not refunded twice. */
-  async cancelOrder(order: OrderWithLines): Promise<void> {
+  /**
+   * Escrow → buyer. The refund. Only from `escrow` (RF-20): once the seller says they
+   * delivered, the buyer's money is not theirs to take back, so a cancel from `transferido` or
+   * `revision` is refused with no refund call. The way out of those is the buyer's
+   * confirmation or an admin's resolution.
+   */
+  async cancelOrder(
+    order: OrderWithLines,
+    actor: OrderActor = 'buyer',
+  ): Promise<void> {
     if (order.status === 'cancelado') return; // idempotent
     if (order.status === 'completado') {
       throw new BadRequestException(
         `Order ${order.code} is already completed — it cannot be cancelled`,
       );
     }
+    if (!canTransition(order.status, 'cancelado', actor)) {
+      throw this.locked(order, 'cancelling it');
+    }
+    await this.refundAndCancel(order, order.status, 'activo');
+  }
+
+  /**
+   * Pays every line to its seller and closes the order as completado. The status is claimed
+   * FIRST with a conditional write, so a cancel racing a confirm cannot also move money: the
+   * loser moves 0 rows and stops. Per-line payouts stay idempotent on `settleTxId`, so if one
+   * fails the claim is handed back and a retry finishes the rest.
+   *
+   * `resolution` is set when an admin is closing an incident: the same write stamps who, how
+   * and when.
+   */
+  private async payOutAndComplete(
+    order: OrderWithLines,
+    from: string,
+    resolution?: { resolvedBy: string },
+  ): Promise<void> {
+    const claimed = resolution
+      ? await this.ordersRepository.resolveIncident(
+          order.id,
+          { resolution: 'liberar', resolvedBy: resolution.resolvedBy },
+          'completado',
+        )
+      : await this.ordersRepository.setStatusIf(order.id, [from], 'completado');
+    if (claimed === 0) throw this.locked(order, 'completing it');
+
+    try {
+      for (const line of order.lines) {
+        if (line.settleTxId) continue; // already paid out
+        await this.payOutLine(order, line.id, line.sellerUuid, line.lineTotal);
+      }
+    } catch (error) {
+      if (resolution) {
+        await this.ordersRepository.revertResolution(order.id, 'completado');
+      } else {
+        await this.ordersRepository.setStatusIf(order.id, ['completado'], from);
+      }
+      throw error;
+    }
+
+    await this.markListingsSold(order);
+  }
+
+  /**
+   * Refunds the buyer and closes the order as cancelado. Same claim-first shape as the payout.
+   * `listingTo` says what happens to the listings: `activo` puts them back on the shelf with
+   * their lock kept (a cancel before delivery); `cancelado` retires them and frees the lock (an
+   * admin's «Devolver», after which nobody knows where the Pokémon is, D6).
+   */
+  private async refundAndCancel(
+    order: OrderWithLines,
+    from: string,
+    listingTo: 'activo' | 'cancelado',
+    resolution?: { resolvedBy: string },
+  ): Promise<void> {
+    const claimed = resolution
+      ? await this.ordersRepository.resolveIncident(
+          order.id,
+          { resolution: 'devolver', resolvedBy: resolution.resolvedBy },
+          'cancelado',
+        )
+      : await this.ordersRepository.setStatusIf(order.id, [from], 'cancelado');
+    if (claimed === 0) throw this.locked(order, 'cancelling it');
 
     // Only refund what was actually taken. An order that never managed to hold escrow has
     // nothing to give back, and refunding it would MINT money into the buyer's account.
-    if (order.escrowTxId) {
-      await this.escrow.refund(
-        order.buyerUuid,
-        order.total,
-        `Wigglypop ${order.code} — reembolso`,
-      );
+    try {
+      if (order.escrowTxId) {
+        await this.escrow.refund(
+          order.buyerUuid,
+          order.total,
+          `Wigglypop ${order.code} — reembolso`,
+        );
+      }
+    } catch (error) {
+      if (resolution) {
+        await this.ordersRepository.revertResolution(order.id, 'cancelado');
+      } else {
+        await this.ordersRepository.setStatusIf(order.id, ['cancelado'], from);
+      }
+      throw error;
     }
 
     await this.ordersRepository.setAllLinesDelivery(order.id, 'cancelado');
-    await this.ordersRepository.setStatus(order.id, 'cancelado');
-    await this.releaseListings(order);
+    await this.releaseListings(order, listingTo);
+  }
+
+  // ─── INCIDENTS ──────────────────────────────────────────────────────────────
+
+  /**
+   * A party says the hand-off did not happen as it should. transferido -> revision: the money
+   * stays in escrow and the order waits for an admin. One incident per order, and only a party
+   * to it (the buyer or a seller on a line) may open it.
+   */
+  async openIncident(
+    orderId: number,
+    actorUuid: string,
+    dto: Pick<OpenIncidentDto, 'reason' | 'text'>,
+  ): Promise<void> {
+    const order = await this.ordersRepository.findById(orderId);
+    if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+
+    const isBuyer = actorUuid === order.buyerUuid;
+    const isSeller = order.lines.some((l) => l.sellerUuid === actorUuid);
+    if (!isBuyer && !isSeller) {
+      throw new ForbiddenException(
+        'Only the buyer or a seller on this order can open an incident',
+      );
+    }
+    if (
+      !canTransition(order.status, 'revision', isBuyer ? 'buyer' : 'seller')
+    ) {
+      throw this.locked(order, 'opening an incident');
+    }
+
+    // Guarded on status AND on there being no incident yet, so it is one per order and a
+    // racing confirm/cancel that got there first leaves this with 0 rows.
+    const opened = await this.ordersRepository.openIncident(orderId, {
+      reason: dto.reason,
+      text: dto.text,
+      openedBy: actorUuid,
+    });
+    if (opened === 0) throw this.locked(order, 'opening an incident');
+
+    const parties = [order.buyerUuid, ...order.lines.map((l) => l.sellerUuid)];
+    const admins = await this.ordersRepository.findRotomAdminUuids();
+    await this.notify.incidentOpened(order, actorUuid, parties, admins);
+  }
+
+  /**
+   * An admin closes an incident: `liberar` pays the sellers (the confirm path), `devolver`
+   * refunds the buyer and retires the listings (D6). Refused unless the order is in revision
+   * AND has an incident: a revision with none is the atomic saga's «a human must look» marker,
+   * whose goods may already have moved, so it is not resolvable here (D5).
+   */
+  async resolveIncident(
+    orderId: number,
+    adminUuid: string,
+    resolution: 'liberar' | 'devolver',
+  ): Promise<void> {
+    const order = await this.ordersRepository.findById(orderId);
+    if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+
+    const to = resolution === 'liberar' ? 'completado' : 'cancelado';
+    if (
+      order.status !== 'revision' ||
+      !order.incidentOpenedAt ||
+      !canTransition(order.status, to, 'admin')
+    ) {
+      throw this.locked(order, 'resolving it');
+    }
+    if (resolution === 'liberar' && !order.escrowTxId) {
+      throw new BadRequestException(
+        `Order ${order.code} never took the buyer's money — nothing to release`,
+      );
+    }
+
+    if (resolution === 'liberar') {
+      await this.payOutAndComplete(order, 'revision', {
+        resolvedBy: adminUuid,
+      });
+    } else {
+      await this.refundAndCancel(order, 'revision', 'cancelado', {
+        resolvedBy: adminUuid,
+      });
+    }
+    await this.notify.incidentResolved(order, resolution);
   }
 
   // ─── ATOMIC ─────────────────────────────────────────────────────────────────
@@ -656,28 +872,47 @@ export class WigglypopCustodyService {
     return (await this.ordersRepository.findById(orderId)) as OrderWithLines;
   }
 
+  /**
+   * The order is paid out: each line's listing goes to vendido. The transition is what deletes
+   * the Pokémon's custody lock (same transaction), and it is conditional, so a replay of a
+   * settled order is a no-op.
+   */
   private async markListingsSold(order: OrderWithLines): Promise<void> {
     for (const line of order.lines) {
-      await this.listingsRepository.markSold(
+      await this.listingsRepository.transition(
         line.listingId,
-        order.id,
-        line.lineTotal,
+        ['reservado', 'activo', 'pausado'],
+        'vendido',
+        undefined,
+        {
+          soldAt: new Date(),
+          soldFor: line.lineTotal,
+          soldOrderId: order.id,
+        },
       );
-      // CUSTODY LOCK: Release locks on all mons when the listing is completed.
-      await this.listingsRepository.releaseCustodyByListing(line.listingId);
     }
   }
 
-  /** A cancelled order puts its listings back on the shelf. */
-  private async releaseListings(order: OrderWithLines): Promise<void> {
+  /**
+   * A cancelled order puts its listings back on the shelf. The Pokémon is still held by the
+   * listing, so the custody lock STAYS (defect b2: releasing it here let the same Pokémon be
+   * listed a second time while the first listing was live again). It is only released when the
+   * listing itself reaches cancelado or vendido.
+   */
+  private async releaseListings(
+    order: OrderWithLines,
+    listingTo: 'activo' | 'cancelado' = 'activo',
+  ): Promise<void> {
     for (const line of order.lines) {
-      const listing = await this.listingsRepository.findById(line.listingId);
-      // Do not resurrect a listing that some other order has since legitimately sold.
-      if (listing && listing.status === 'reservado') {
-        await this.listingsRepository.setStatus(line.listingId, 'activo');
-      }
-      // CUSTODY LOCK: Release locks on all mons when the order is cancelled.
-      await this.listingsRepository.releaseCustodyByListing(line.listingId);
+      // Conditional on `reservado`: never resurrect a listing that some other order has since
+      // legitimately sold, or that the seller took down.
+      await this.listingsRepository.transition(
+        line.listingId,
+        listingTo === 'activo'
+          ? ['reservado']
+          : ['reservado', 'activo', 'pausado'],
+        listingTo,
+      );
     }
   }
 

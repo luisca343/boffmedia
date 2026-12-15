@@ -1,168 +1,232 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { cn } from "@/lib/utils"
 import type { WpListing } from "../../_types/market.types"
 import { fmt } from "../../_utils/format"
-import { useCartStore } from "../../_stores/cartStore"
-import { useWpUuid } from "../../_hooks/queries"
-import { Button, Chip, Countdown, Icon, Price, toast } from "../ui"
+import { goodPrice, protection } from "../../_utils/pricing"
+import { Button, Icon } from "../ui"
+import { WpTimer } from "../ListingCard"
 
-/**
- * The one panel that differs per sale format — and the reason the detail page is not
- * four pages. Each format asks for a fundamentally different commitment:
- *
- * · fixed  → pay now (or basket it)
- * · offer  → pay now, OR name your price
- * · auction→ bid, with a buy-now escape hatch if the seller set one
- * · trade  → no money at all; you offer a Pokémon back
- */
-export function PurchasePanel({
-  listing: L,
-  onBuy,
-  onOffer,
-  onBid,
-  onTrade,
-}: {
-  listing: WpListing
+export interface PurchaseActions {
   onBuy: () => void
   onOffer: () => void
   onBid: () => void
   onTrade: () => void
+}
+
+/** The amount the primary button commits to: an auction's next bid, else the unit/ask price. */
+function primaryLabelKey(L: WpListing): "bid" | "trade" | "buy" {
+  return L.format === "auction" ? "bid" : L.format === "trade" ? "trade" : "buy"
+}
+
+/**
+ * The buybox. The one panel that changes with the sale format, because each asks for a
+ * different commitment: pay now (fixed, with offers on «Mejor oferta»), bid, or propose a
+ * Pokémon back. It states what is charged (the server's protection rate) before the
+ * click, and offers no button the listing cannot take (`canAct` false: own, paused, sold,
+ * ended or offline).
+ *
+ * Auction, offer and trade keep their existing dialogs (BidModal, OfferModal, TradeModal):
+ * only «Comprar» goes through the new pay dialog in this slice.
+ */
+export function PurchasePanel({
+  listing: L,
+  feeRate,
+  goodPct,
+  canAct,
+  youTop,
+  actions,
+}: {
+  listing: WpListing
+  feeRate: number | null
+  goodPct: number | null
+  canAct: boolean
+  youTop: boolean
+  actions: PurchaseActions
 }) {
   const t = useTranslations("wigglypop")
-  const uuid = useWpUuid()
-  const addToCart = useCartStore((s) => s.add)
-  const valDelta = L.value > 0 ? Math.round(((L.price - L.value) / L.value) * 100) : 0
-
-  // `POST /orders` rejects buying your own listing ("You cannot buy your own
-  // listing"), so don't offer the button and then fail — say so, and point the
-  // seller at the one thing they CAN do here, which is reprice it.
-  if (uuid && L.seller.uuid === uuid) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex-1">
-          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-            {t("common.yourListing")}
-          </div>
-          <Price amount={L.format === "auction" ? (L.currentBid ?? L.price) : L.price} size={30} />
-        </div>
-        <Chip>
-          <Icon name="tag" size={12} />
-          {t("purchase.cannotBuyOwn")}
-        </Chip>
-      </div>
+  const locale = useLocale()
+  const isItem = L.kind === "item"
+  const unit = isItem ? (L.items[0]?.unitPrice ?? L.price) : L.price
+  const verdict = !isItem && goodPct !== null ? goodPrice(L.price, L.value, goodPct) : null
+  const nextBid = (L.currentBid ?? L.price) + (L.bids ? (L.minIncrement ?? 50) : 0)
+  const feePct = feeRate === null ? null : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(feeRate * 100)
+  const protectionLine =
+    feeRate === null || feePct === null ? null : (
+      <span className="wp-faint" style={{ fontSize: 12.5 }}>
+        {t("purchase.protectionLine", { fee: fmt(protection(unit, feeRate)), pct: feePct })}
+      </span>
     )
-  }
 
-  if (L.format === "auction") {
-    const bid = L.currentBid ?? L.price
-    const next = bid + (L.minIncrement ?? 50)
-    return (
-      <div>
-        <div className="mb-3.5 flex items-start justify-between">
-          <div>
-            <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-              {t("purchase.currentBidLabel")} · {t("common.bidsCount", { count: L.bids ?? 0 })}
-            </div>
-            <Price amount={bid} size={30} />
-          </div>
-          {L.endsAt && (
-            <div className="text-right">
-              <div className="mb-1 font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-                {t("purchase.endsIn")}
-              </div>
-              <Countdown endsAt={L.endsAt} />
-            </div>
-          )}
-        </div>
-        <div className="flex gap-2.5">
-          <Button variant="accent" size="lg" className="flex-1" onClick={onBid}>
-            <Icon name="gavel" size={17} />
-            {t("purchase.bidButton", { amount: fmt(next) })}
-          </Button>
-          {L.buyNow && (
-            <Button variant="neutral" size="lg" onClick={onBuy}>
-              {t("purchase.buyNowButton", { amount: fmt(L.buyNow) })}
-            </Button>
-          )}
-        </div>
-        <div className="mt-2.5 font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-          {t("purchase.minIncrementNote", { step: fmt(L.minIncrement ?? 50) })}
-        </div>
-      </div>
-    )
-  }
-
-  if (L.format === "trade") {
-    return (
-      <div>
-        <div className="mb-2 font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-          {t("purchase.tradeSeeksLabel")}
-        </div>
-        <div className="mb-3.5 flex flex-wrap gap-2">
-          {(L.wants ?? []).map((w) => (
-            <Chip key={w} className="border-wp-teal/30 px-3 py-[0.4375rem] text-[0.8125rem] text-wp-teal-ink">
-              <Icon name="swap" size={13} />
-              {w}
-            </Chip>
-          ))}
-          {L.tradePlus && <Chip className="px-3 py-[0.4375rem] text-[0.8125rem]">{t("purchase.tradePlusCompensation")}</Chip>}
-        </div>
-        <Button variant="accent" size="lg" className="w-full" onClick={onTrade}>
-          <Icon name="swap" size={17} />
-          {t("common.proposeTrade")}
-        </Button>
-      </div>
-    )
-  }
-
-  // fixed | offer
   return (
-    <div>
-      <div className="mb-1 flex items-end gap-3">
-        <div>
-          <div className="font-wp text-[0.6875rem] font-bold uppercase tracking-[.06em] text-wp-fg-subtle">
-            {t("common.price")}
+    <div className="wp-buybox">
+      {L.format === "auction" ? (
+        <>
+          <div className="wp-row wp-between wp-wrap" style={{ gap: 8 }}>
+            <div className="wp-col" style={{ gap: 0 }}>
+              <span className="wp-kick">{L.bids ? t("purchase.currentBidLabel") : t("common.initialBid")}</span>
+              <span className="wp-price wp-lg wp-num">
+                <span className="wp-rub">₽</span>
+                {fmt(L.currentBid ?? L.price)}
+              </span>
+            </div>
+            <div className="wp-col" style={{ gap: 2, alignItems: "flex-end" }}>
+              {L.endsAt && <WpTimer endsAt={L.endsAt} />}
+              <span className="wp-faint" style={{ fontSize: 12.5, fontWeight: 600 }}>
+                {L.bids ? t("common.bidsCount", { count: L.bids }) : t("purchase.noBids")}
+              </span>
+            </div>
           </div>
-          <Price amount={L.price} size={32} />
-        </div>
-        {valDelta < 0 && (
-          <span className="mb-1.5 font-wp text-[0.8125rem] font-bold text-wp-green-ink">
-            {t("purchase.belowValuationPct", { pct: Math.abs(valDelta) })}
+          {youTop && (
+            <div className="wp-verdict wp-ok">
+              <Icon name="check" size={14} />
+              {t("purchase.youLead")}
+            </div>
+          )}
+          {canAct && (
+            <>
+              <div className="wp-acts">
+                <Button variant="accent" size="lg" onClick={actions.onBid}>
+                  <Icon name="gavel" size={17} />
+                  {t("purchase.bidButton", { amount: fmt(nextBid) })}
+                </Button>
+                {L.buyNow ? (
+                  <Button variant="neutral" size="lg" onClick={actions.onBuy}>
+                    {t("purchase.buyNowButton", { amount: fmt(L.buyNow) })}
+                  </Button>
+                ) : null}
+              </div>
+              <span className="wp-faint" style={{ fontSize: 12.5 }}>
+                {t("purchase.minIncrementNote", { step: fmt(L.minIncrement ?? 50) })}
+              </span>
+            </>
+          )}
+        </>
+      ) : L.format === "trade" ? (
+        <>
+          <span className="wp-kick">{t("purchase.tradeSeeksLabel")}</span>
+          {(L.wants ?? []).length === 0 && <b>{t("purchase.openToAny")}</b>}
+          <div className="wp-wantrow">
+            {(L.wants ?? []).map((w) => (
+              <span key={w} className="wp-chip wp-line">
+                {w}
+              </span>
+            ))}
+            {L.tradePlus && <span className="wp-chip wp-line">{t("purchase.acceptsMoney")}</span>}
+          </div>
+          {canAct && (
+            <div className="wp-acts">
+              <Button variant="accent" size="lg" onClick={actions.onTrade}>
+                <Icon name="swap" size={17} />
+                {t("common.proposeTrade")}
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="wp-row wp-wrap" style={{ gap: "6px 12px", alignItems: "baseline" }}>
+            <span className="wp-price wp-lg wp-num">
+              <span className="wp-rub">₽</span>
+              {fmt(unit)}
+            </span>
+            {isItem && (
+              <span className="wp-muted" style={{ fontWeight: 600 }}>
+                {t("card.perUnit")}
+              </span>
+            )}
+            {verdict &&
+              (verdict.pct <= -3 ? (
+                <span className="wp-chip wp-ok">{t("purchase.belowValuationPct", { pct: Math.abs(verdict.pct) })}</span>
+              ) : verdict.pct >= 3 ? (
+                <span className="wp-chip wp-warn">{t("purchase.aboveValuationPct", { pct: verdict.pct })}</span>
+              ) : (
+                <span className="wp-chip">{t("detail.fairPrice")}</span>
+              ))}
+          </div>
+          {L.format === "offer" && (
+            <span className="wp-muted" style={{ fontWeight: 600 }}>
+              {t("purchase.acceptsOffers")} ·{" "}
+              {L.offers ? t("purchase.offersBest", { count: L.offers, best: fmt(L.bestOffer ?? 0) }) : t("purchase.noOffers")}
+            </span>
+          )}
+          {isItem && L.value > 0 && (
+            <span className="wp-muted" style={{ fontSize: 13 }}>
+              {t("purchase.refPrice", { amount: fmt(L.value) })}
+            </span>
+          )}
+          {canAct && (
+            <>
+              <div className="wp-acts">
+                <Button variant="accent" size="lg" onClick={actions.onBuy}>
+                  {isItem ? t("purchase.buyItem") : t("purchase.buyNowCta")}
+                </Button>
+                {L.format === "offer" && (
+                  <Button variant="neutral" size="lg" onClick={actions.onOffer}>
+                    {t("purchase.offerCta")}
+                  </Button>
+                )}
+              </div>
+              {protectionLine}
+            </>
+          )}
+        </>
+      )}
+
+      <div className="wp-trust">
+        {isItem ? (
+          <span className="wp-warn">
+            <Icon name="info" size={14} className="wp-i" />
+            {t("trust.itemDeclared")}
+          </span>
+        ) : (
+          <span>
+            <Icon name="shieldCheck" size={14} className="wp-i" />
+            {t("trust.ownerVerified")}
           </span>
         )}
+        <span>
+          <Icon name="lock" size={14} className="wp-i" />
+          {t("purchase.escrowShort")}
+        </span>
+        <span>
+          <Icon name="handshake" size={14} className="wp-i" />
+          {t("purchase.deliveryInGame")}
+        </span>
       </div>
+    </div>
+  )
+}
 
-      <div className="mt-3.5 flex gap-2.5">
-        <Button variant="accent" size="lg" className="flex-1" onClick={onBuy}>
-          <Icon name="cart" size={17} />
-          {t("purchase.buyNowCta")}
-        </Button>
-        <Button variant="neutral"
-          size="lg"
-          aria-label={t("common.addToCartAria")}
-          onClick={() => {
-            addToCart(L)
-            toast(t("toast.addedToCart"), "success")
-          }}
-        >
-          <Icon name="cart" size={16} />
-          <Icon name="plus" size={13} className="-ml-1" />
-        </Button>
-        {L.format === "offer" && (
-          <Button variant="neutral" size="lg" onClick={onOffer}>
-            <Icon name="handshake" size={16} />
-            {t("purchase.offerButton")}
-          </Button>
-        )}
-      </div>
-
-      {/* The escrow promise, stated plainly at the point of payment. It is not
-          marketing — it is literally what `POST /orders` does with the money. */}
-      <div className="mt-3 flex items-center gap-2 font-wp text-[0.75rem] font-semibold text-wp-fg-muted">
-        <Icon name="lock" size={14} className="text-wp-green" />
-        {t("purchase.escrowNote")}
-      </div>
+/** The phone's sticky buy bar (`wp-pane-cta`, shown by the stylesheet at `wpq-xs` only). */
+export function PaneCta({
+  listing: L,
+  actions,
+  className,
+}: {
+  listing: WpListing
+  actions: PurchaseActions
+  className?: string
+}) {
+  const t = useTranslations("wigglypop")
+  const kind = primaryLabelKey(L)
+  const isItem = L.kind === "item"
+  const nextBid = (L.currentBid ?? L.price) + (L.bids ? (L.minIncrement ?? 50) : 0)
+  const unit = isItem ? (L.items[0]?.unitPrice ?? L.price) : L.price
+  return (
+    <div className={cn("wp-pane-cta", className)}>
+      <Button
+        variant="accent"
+        size="lg"
+        onClick={kind === "bid" ? actions.onBid : kind === "trade" ? actions.onTrade : actions.onBuy}
+      >
+        {kind === "bid"
+          ? t("purchase.bidButton", { amount: fmt(nextBid) })
+          : kind === "trade"
+            ? t("common.proposeTrade")
+            : t("purchase.buyFor", { amount: fmt(unit) })}
+      </Button>
     </div>
   )
 }

@@ -1,267 +1,384 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import Link from "next/link"
+import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpListing } from "../../_types/market.types"
-import { FORMAT_LABEL_KEY, fmt } from "../../_utils/format"
-import { RARITY_STRIP } from "../../_utils/rarity"
-import {
-  useListing,
-  usePriceHistory,
-  useToggleWatch,
-  useWatchlist,
-} from "../../_hooks/queries"
+import { MARKET_PATH } from "../../_hooks/useMarketUrl"
+import { FORMAT_ICON, FORMAT_LABEL_KEY, fmt, timeAgo } from "../../_utils/format"
+import { useBids, useConfig, useListing, usePriceHistory, useWpUuid } from "../../_hooks/queries"
+import { useOnline } from "../shell/Banners"
 import { BuyModal } from "../modals/BuyModal"
 import { BidModal } from "../modals/BidModal"
 import { OfferModal } from "../modals/OfferModal"
 import { TradeModal } from "../modals/TradeModal"
-import {
-  Avatar,
-  Button,
-  Chip,
-  CornerBadge,
-  EmptyState,
-  Icon,
-  Panel,
-  Price,
-  PriceChart,
-  RarityBadge,
-  Skeleton,
-  Sprite,
-  SpriteStage,
-  Stars,
-  TrustBadges,
-  ValueBox,
-} from "../ui"
-import { GenderIcon, MonSpecs, TypeRow } from "./MonSpecs"
-import { PurchasePanel } from "./PurchasePanel"
+import { useLoginPrompt } from "../modals/LoginPromptModal"
+import { EditPriceModal } from "../EditPriceModal"
+import { ListingWall, TypeChips } from "../ListingCard"
+import { Button, Icon, PriceChart, toast, type IconName } from "../ui"
+import { buttonClasses } from "../ui/Button"
+import { MonSpecs, genderSymbol } from "./MonSpecs"
+import { PaneCta, PurchasePanel, type PurchaseActions } from "./PurchasePanel"
 
-type Sheet = null | "buy" | "bid" | "offer" | "trade"
+type Sheet = null | "buy" | "bid" | "offer" | "trade" | "edit"
 
-export function ListingDetail({ id }: { id: number }) {
+function avatarHue(uuid: string): number {
+  let h = 0
+  for (let i = 0; i < uuid.length; i++) h = (h * 31 + uuid.charCodeAt(i)) % 360
+  return h
+}
+
+/** A player's tile: initials on a hue derived from the uuid (there is no avatar column). */
+export function SellerAva({
+  seller,
+  size,
+}: {
+  seller: { uuid: string; username: string }
+  size?: "sm" | "lg"
+}) {
+  const initials = seller.username.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase()
+  return (
+    <span
+      className={cn("wp-ava", size === "lg" && "wp-lg", size === "sm" && "wp-sm")}
+      style={{ background: `hsl(${avatarHue(seller.uuid)} 42% 42%)` }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  )
+}
+
+/** `true` unless the browser reports offline. */
+function useIsOffline(): boolean {
+  return !useOnline()
+}
+
+/**
+ * The listing panel: the market's second column (a full overlay at `wpq-md`, a full
+ * page at `wpq-sm`). It is the whole detail of one listing, so the buyer never leaves the
+ * grid: art, state, the buybox, last bids, the valuation with real sales, the sheet,
+ * the seller. Focus moves to the heading on open and returns to the card on close; Esc
+ * closes it. Opening it is what counts the view (one GET per open).
+ */
+export function ListingDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const t = useTranslations("wigglypop")
-  const router = useRouter()
+  const uuid = useWpUuid()
+  const ask = useLoginPrompt((s) => s.ask)
+  const offline = useIsOffline()
   const [sheet, setSheet] = useState<Sheet>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
 
-  const { data: L, isLoading, error } = useListing(id)
-  const { data: watched } = useWatchlist()
-  const toggleWatch = useToggleWatch()
-
+  const { data: L, isLoading, isError } = useListing(id)
+  const { data: config } = useConfig()
   const mon = L?.mons[0]
+  const isAuction = L?.format === "auction"
+  const { data: bids } = useBids(isAuction ? id : null)
   const { data: history } = usePriceHistory(mon?.dex ?? null)
 
-  const isWatched = useMemo(
-    () => (watched ?? []).some((w) => w.id === id),
-    [watched, id],
+  // Focus the heading once the listing is there; give focus back to the card on close.
+  useEffect(() => {
+    if (L) heading.current?.focus()
+  }, [L?.id])
+  useEffect(
+    () => () => {
+      document.querySelector<HTMLElement>(`[data-wp-card="${id}"] .wp-hit`)?.focus()
+    },
+    [id],
+  )
+  useEffect(() => {
+    if (sheet !== null) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [sheet, onClose])
+
+  const copyLink = () => {
+    void navigator.clipboard
+      ?.writeText(`${window.location.origin}${MARKET_PATH}?anuncio=${id}`)
+      .then(() => toast(t("detail.linkCopied"), "success"))
+  }
+
+  const bar = (crumb: string, icon: IconName, code?: string) => (
+    <div className="wp-pane-bar">
+      <button type="button" className="wp-ibtn wp-sm" aria-label={t("detail.closePanel")} onClick={onClose}>
+        <Icon name="arrowL" size={18} />
+      </button>
+      <span className="wp-chip">
+        <Icon name={icon} size={13} />
+        {crumb}
+      </span>
+      <span className="wp-faint wp-grow wp-trunc" style={{ fontSize: 12 }}>
+        {code}
+      </span>
+      {L && (
+        <button type="button" className="wp-ibtn wp-sm" aria-label={t("detail.copyLink")} onClick={copyLink}>
+          <Icon name="arrowUR" size={17} />
+        </button>
+      )}
+    </div>
   )
 
-  if (isLoading) return <DetailSkeleton />
-  if (error || !L) {
+  if (isLoading) {
     return (
-      <EmptyState icon="alert" title={t("detail.notFoundTitle")}>
-        <Button variant="neutral" onClick={() => router.push("/smartrotom/wigglypop")}>{t("detail.backToMarket")}</Button>
-      </EmptyState>
+      <aside className="wp-pane" aria-label={t("detail.paneAria")} aria-busy="true">
+        {bar("…", "tag")}
+        <div className="wp-pane-scroll" role="status">
+          <div className="wp-sk" style={{ height: 250, borderRadius: 20 }} />
+          <div className="wp-sk" style={{ height: 30, width: "60%" }} />
+          <div className="wp-sk" style={{ height: 120 }} />
+        </div>
+      </aside>
     )
   }
-  if (!mon) {
-    return <EmptyState icon="package" title={t("detail.noMonTitle")} />
+
+  if (isError || !L) {
+    return (
+      <aside className="wp-pane" aria-label={t("detail.paneAria")}>
+        {bar(t("detail.breadcrumbMarket"), "store")}
+        <div className="wp-pane-scroll">
+          <div className="wp-empty">
+            <span className="wp-ring">
+              <Icon name="search" size={30} />
+            </span>
+            <h3 ref={heading} tabIndex={-1}>
+              {t("detail.goneTitle")}
+            </h3>
+            <p>{t("detail.goneBody")}</p>
+            <Button variant="accent" onClick={onClose}>
+              {t("detail.backToMarket")}
+            </Button>
+          </div>
+        </div>
+      </aside>
+    )
   }
 
-  const valDelta = L.value > 0 ? Math.round(((L.price - L.value) / L.value) * 100) : 0
+  const own = !!uuid && L.seller.uuid === uuid
+  const isItem = L.kind === "item"
+  const item = L.items[0]
+  const ended = L.format === "auction" && !!L.endsAt && new Date(L.endsAt).getTime() <= Date.now()
+  const active = L.status === "activo" && !ended
+  const canAct = active && !own && !offline
+  const youTop = !!uuid && !ended && !!bids?.[0] && bids[0].bidderUuid === uuid
+
+  const gated = (fn: () => void) => () => (uuid ? fn() : ask())
+  const actions: PurchaseActions = {
+    onBuy: gated(() => setSheet("buy")),
+    onOffer: gated(() => setSheet("offer")),
+    onBid: gated(() => setSheet("bid")),
+    onTrade: gated(() => setSheet("trade")),
+  }
+
+  let state: { icon: "info" | "clock"; title: string; body: string } | null = null
+  if (!own) {
+    if (L.status === "vendido") state = { icon: "info", title: t("detail.soldTitle"), body: t("detail.soldBody") }
+    else if (L.status === "pausado") state = { icon: "info", title: t("detail.pausedTitle"), body: t("detail.pausedBody") }
+    else if (L.status === "cancelado") state = { icon: "info", title: t("detail.goneTitle"), body: t("detail.goneBody") }
+    else if (ended)
+      state = {
+        icon: "clock",
+        title: t("detail.endedTitle"),
+        body: L.bids ? t("detail.endedWithBids", { amount: fmt(L.currentBid ?? L.price) }) : t("detail.endedNoBids"),
+      }
+  }
+  const canEditPrice = own && active && L.format !== "trade" && !(L.format === "auction" && (L.bids ?? 0) > 0)
+  const ownText =
+    L.status === "pausado"
+      ? t("detail.ownPaused")
+      : L.status === "vendido"
+        ? t("detail.ownSold")
+        : L.format === "auction" && L.bids
+          ? t("detail.ownHasBids")
+          : t("detail.ownDefault")
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex flex-none items-center gap-3 px-[1.625rem] pt-3">
-        <Button variant="ghost" onClick={() => router.back()}>
-          <Icon name="arrowL" size={16} />
-          {t("common.back")}
-        </Button>
-        <span className="font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">
-          {t("detail.breadcrumbMarket")} / {t(FORMAT_LABEL_KEY[L.format])} / <span className="text-wp-fg-muted">{mon.name}</span>
+    <aside className="wp-pane" aria-label={t("detail.paneAria")}>
+      {bar(t(FORMAT_LABEL_KEY[L.format]), FORMAT_ICON[L.format], L.code)}
+
+      <div className="wp-pane-scroll">
+        <ListingWall listing={L} hero className="wp-hero" />
+
+        <div className="wp-col" style={{ gap: 8 }}>
+          <h1 className="wp-ld-title" ref={heading} tabIndex={-1}>
+            {mon ? mon.name : (item?.name ?? L.title)}
+            {mon && genderSymbol(mon.gender) && (
+              <span className="wp-faint" style={{ fontSize: 20 }} aria-label={t(mon.gender === "male" ? "specs.male" : "specs.female")}>
+                {genderSymbol(mon.gender)}
+              </span>
+            )}
+            {mon?.shiny && (
+              <span className="wp-chip wp-gold">
+                <Icon name="sparkles" size={12} />
+                {t("common.shinyBadge")}
+              </span>
+            )}
+            {mon?.legendary && <span className="wp-chip wp-ink">{t("common.legendaryBadge")}</span>}
+          </h1>
+          <div className="wp-row wp-wrap" style={{ gap: "4px 12px" }}>
+            {mon ? (
+              <>
+                <b>{t("specs.levelChip", { level: mon.level })}</b>
+                <TypeChips types={mon.types} />
+                <span className={cn("wp-rar", `wp-${L.rarity}`)}>{t(`status.rarity.${L.rarity}`)}</span>
+              </>
+            ) : (
+              <span className="wp-muted">{item ? t("detail.itemsAvailable", { qty: fmt(item.qty) }) : null}</span>
+            )}
+          </div>
+        </div>
+
+        {state && (
+          <div className="wp-note">
+            <Icon name={state.icon} size={18} className="wp-i" />
+            <span>
+              <b>{state.title}.</b> {state.body}
+            </span>
+          </div>
+        )}
+        {own && (
+          <div className="wp-note wp-info">
+            <Icon name="eye" size={18} className="wp-i" />
+            <div className="wp-col" style={{ gap: 8 }}>
+              <span>
+                <b>{t("detail.ownTitle")}</b> {ownText}
+              </span>
+              <div className="wp-row wp-wrap">
+                {canEditPrice && (
+                  <Button variant="neutral" size="sm" onClick={() => setSheet("edit")}>
+                    {t("detail.editPrice")}
+                  </Button>
+                )}
+                <Link href="/smartrotom/wigglypop/anuncios" className={buttonClasses({ variant: "neutral", size: "sm" })}>
+                  {t("detail.goMyStall")}
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <PurchasePanel
+          listing={L}
+          feeRate={config?.feeRate ?? null}
+          goodPct={config?.goodPricePct ?? null}
+          canAct={canAct}
+          youTop={youTop}
+          actions={actions}
+        />
+
+        {isItem && item && (
+          <section className="wp-sec">
+            <div className="wp-kv">
+              <div>
+                <small>{t("detail.quantity")}</small>
+                <b>{fmt(item.qty)}</b>
+              </div>
+              <div>
+                <small>{t("detail.unitPrice")}</small>
+                <b>₽{fmt(item.unitPrice)}</b>
+              </div>
+              <div>
+                <small>{t("detail.itemsTotal")}</small>
+                <b>₽{fmt(item.unitPrice * item.qty)}</b>
+              </div>
+            </div>
+            <div className="wp-note">
+              <Icon name="info" size={18} className="wp-i" />
+              <span>{t("detail.itemNote")}</span>
+            </div>
+          </section>
+        )}
+
+        {isAuction && bids && bids.length > 0 && (
+          <section className="wp-sec">
+            <h2>{t("detail.lastBids")}</h2>
+            <div className="wp-col" style={{ gap: 0 }}>
+              {bids.slice(0, 4).map((b, i, arr) => (
+                <div key={b.id} className={cn("wp-bidrow", i === arr.length - 1 && "wp-last")}>
+                  <b className="wp-grow wp-trunc">{b.bidderUuid === uuid ? t("detail.you") : b.bidderName}</b>
+                  <span className="wp-faint">{timeAgo(b.createdAt)}</span>
+                  <span className="wp-price wp-num" style={{ fontSize: 14 }}>
+                    <span className="wp-rub">₽</span>
+                    {fmt(b.amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {mon && (
+          <div className="wp-valbox">
+            <div className="wp-col wp-grow" style={{ gap: 1 }}>
+              <span className="wp-kick" style={{ color: "rgb(var(--wp-money))" }}>
+                {t("detail.valuationTitle")}
+              </span>
+              <span className="wp-price wp-md wp-num">
+                <span className="wp-rub">₽</span>
+                {fmt(L.value)}
+              </span>
+              <span className="wp-muted" style={{ fontSize: 12.5 }}>
+                {history && history.length >= 2
+                  ? t("detail.realSalesOf", { species: mon.species })
+                  : t("detail.noSalesNote")}
+              </span>
+            </div>
+            {history && history.length >= 2 && (
+              <div style={{ width: 150 }}>
+                <PriceChart data={history} height={44} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {mon && <MonSpecs mon={mon} />}
+
+        {L.note && (
+          <section className="wp-sec">
+            <h2>{t("detail.sellerNote")}</h2>
+            <p className="wp-muted">{L.note}</p>
+          </section>
+        )}
+
+        {!own && (
+          <div className="wp-seller">
+            <SellerAva seller={L.seller} />
+            <div className="wp-col wp-grow" style={{ gap: 1 }}>
+              <b className="wp-trunc">{L.seller.username}</b>
+              <span className="wp-row" style={{ fontSize: 12.5, gap: 8 }}>
+                {L.seller.rating !== null ? (
+                  <span className="wp-stars">
+                    <Icon name="star" size={13} filled className="wp-i" />
+                    {L.seller.rating.toFixed(1)}
+                  </span>
+                ) : (
+                  <span className="wp-chip">{t("detail.newSeller")}</span>
+                )}
+                <span className="wp-muted">{t("detail.salesCount", { count: L.seller.sales })}</span>
+              </span>
+            </div>
+            <Link
+              href={`/smartrotom/wigglypop/vendedor/${L.seller.uuid}`}
+              className={buttonClasses({ variant: "ghost", size: "sm" })}
+            >
+              {t("detail.viewStall")}
+            </Link>
+          </div>
+        )}
+
+        <span className="wp-faint" style={{ fontSize: 12.5 }}>
+          {t("detail.meta", { views: fmt(L.views), ago: timeAgo(L.createdAt) })}
         </span>
       </div>
 
-      <div className="wp-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="grid h-full grid-cols-1 lg:grid-cols-[1.05fr_.95fr]">
-          {/* ── hero ─────────────────────────────────────────────────────── */}
-          <SpriteStage
-            mon={mon}
-            className="relative min-h-[20rem] flex-col border-b border-wp-line/24 p-8 lg:border-b-0 lg:border-r"
-          >
-            <div className={cn("absolute inset-x-0 top-0 z-[3] h-1", RARITY_STRIP[L.rarity])} />
-
-            <div className="absolute left-[1.125rem] top-4 z-[3] flex flex-col gap-2">
-              {mon.shiny && (
-                <CornerBadge variant="shiny" className="text-[0.75rem]">
-                  <Icon name="sparkles" size={13} />
-                  {t("common.shinyBadge")}
-                </CornerBadge>
-              )}
-              {mon.legendary && (
-                <CornerBadge variant="legend" className="text-[0.75rem]">
-                  <Icon name="crown" size={13} filled />
-                  {t("common.legendaryBadge")}
-                </CornerBadge>
-              )}
-              <CornerBadge variant="neutral" className="bg-white/85">
-                <RarityBadge rarity={L.rarity} />
-              </CornerBadge>
-            </div>
-
-            <Button
-              variant={isWatched ? "accent" : "neutral"}
-              iconOnly
-              onClick={() => toggleWatch.mutate(L.id)}
-              disabled={toggleWatch.isPending}
-              aria-label={isWatched ? t("common.unwatch") : t("common.watch")}
-              aria-pressed={isWatched}
-              className="absolute right-[1.125rem] top-4 z-[3] rounded-wp-pill"
-            >
-              <Icon name="bookmark" size={18} filled={isWatched} />
-            </Button>
-
-            <Sprite
-              mon={mon}
-              hero
-              className="relative z-[2] w-[min(20rem,70%)] animate-wp-floaty motion-reduce:animate-none"
-            />
-
-            <div className="absolute bottom-5 z-[3] flex gap-2">
-              <Chip className="bg-white/85">#{String(mon.dex).padStart(3, "0")}</Chip>
-              <Chip className="bg-white/85">
-                <span className="wp-num">{fmt(L.views)}</span> {t("common.viewsSuffix")}
-              </Chip>
-            </div>
-          </SpriteStage>
-
-          {/* ── specs ────────────────────────────────────────────────────── */}
-          <div className="wp-noscroll overflow-y-auto bg-white/40 px-[1.875rem] pb-10 pt-[1.625rem]">
-            <h1 className="flex items-center gap-2.5 font-wp-display text-[1.75rem] font-semibold text-wp-fg">
-              {mon.shiny && <span className="text-wp-teal-ink">✦</span>}
-              {mon.name}
-              <GenderIcon gender={mon.gender} />
-            </h1>
-            <TypeRow mon={mon} />
-            <MonSpecs mon={mon} />
-          </div>
-        </div>
-
-        {/* ── purchase + valuation + history + seller ───────────────────── */}
-        <div className="grid gap-[1.125rem] px-[1.625rem] pb-9 pt-1.5 lg:grid-cols-[1.3fr_1fr]">
-          <Panel className="border-wp border-wp-line/46 bg-white p-[1.125rem] shadow-wp">
-            <PurchasePanel
-              listing={L}
-              onBuy={() => setSheet("buy")}
-              onOffer={() => setSheet("offer")}
-              onBid={() => setSheet("bid")}
-              onTrade={() => setSheet("trade")}
-            />
-          </Panel>
-
-          <div className="flex flex-col gap-4">
-            <ValueBox>
-              <div className="mb-2 flex items-center gap-2">
-                <Icon name="wand" size={16} className="text-wp-teal-ink" />
-                <span className="font-wp text-[0.8125rem] font-bold text-wp-fg">
-                  {t("detail.valuationTitle")}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2.5">
-                <Price amount={L.value} size={22} symbolClassName="text-wp-teal-deep" />
-                <span
-                  className={cn(
-                    "font-wp text-[0.78125rem] font-bold",
-                    valDelta > 0 ? "text-wp-rose-ink" : valDelta < 0 ? "text-wp-green-ink" : "text-wp-fg-muted",
-                  )}
-                >
-                  {valDelta > 0
-                    ? t("detail.aboveValuation", { delta: valDelta })
-                    : valDelta < 0
-                      ? t("detail.belowValuation", { delta: valDelta })
-                      : t("detail.fairPrice")}
-                </span>
-              </div>
-              {/* Not "IA" — it is a published, deterministic formula over IVs, level,
-                  rarity and shininess. Calling a rules engine AI would be a lie the
-                  seller then has to live with. */}
-              <p className="mt-2 font-wp text-[0.71875rem] font-semibold leading-relaxed text-wp-fg-muted">
-                {t("detail.valuationExplain", {
-                  shinyPart: mon.shiny ? t("detail.valuationShinyPart") : "",
-                })}
-              </p>
-            </ValueBox>
-
-            <Panel className="p-3.5">
-              <div className="mb-1.5 flex items-center gap-[0.4375rem]">
-                <Icon name="history" size={15} className="text-wp-fg-muted" />
-                <span className="font-wp text-[0.8125rem] font-bold text-wp-fg">
-                  {t("trust.priceHistory")}
-                </span>
-                <span className="ml-auto font-wp text-[0.6875rem] font-semibold text-wp-fg-subtle">
-                  {t("detail.realSalesOf", { species: mon.species })}
-                </span>
-              </div>
-              <PriceChart data={history ?? []} />
-            </Panel>
-
-            <Panel
-              className="cursor-pointer p-3.5"
-              onClick={() => router.push(`/smartrotom/wigglypop/vendedor/${L.seller.uuid}`)}
-            >
-              <div className="flex items-center gap-3">
-                <Avatar seller={L.seller} />
-                <div className="min-w-0 flex-1">
-                  <div className="font-wp text-[0.9375rem] font-bold text-wp-fg">
-                    {L.seller.username}
-                  </div>
-                  <div className="mt-0.5 flex items-center gap-[0.4375rem]">
-                    <Stars value={L.seller.rating} size={12} />
-                    {L.seller.rating === null ? (
-                      <span className="font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-                        {t("detail.newSellerNoRatings")}
-                      </span>
-                    ) : (
-                      <>
-                        <span className="wp-num font-wp text-[0.75rem] text-wp-fg-muted">
-                          {L.seller.rating.toFixed(2)}
-                        </span>
-                        <span className="font-wp text-[0.71875rem] font-semibold text-wp-fg-subtle">
-                          · <span className="wp-num">{fmt(L.seller.sales)}</span> {t("detail.salesSuffix")}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <Icon name="arrowR" size={16} className="text-wp-fg-subtle" />
-              </div>
-            </Panel>
-
-            <TrustBadges listing={L} />
-          </div>
-        </div>
-      </div>
+      {canAct && <PaneCta listing={L} actions={actions} />}
 
       {sheet === "buy" && <BuyModal listing={L} onClose={() => setSheet(null)} />}
       {sheet === "bid" && <BidModal listing={L} onClose={() => setSheet(null)} />}
       {sheet === "offer" && <OfferModal listing={L} onClose={() => setSheet(null)} />}
       {sheet === "trade" && <TradeModal listing={L} onClose={() => setSheet(null)} />}
-    </div>
-  )
-}
-
-function DetailSkeleton() {
-  return (
-    <div className="flex-1 p-[1.625rem]">
-      <div className="grid gap-4 lg:grid-cols-[1.05fr_.95fr]">
-        <Skeleton className="h-[26.25rem] rounded-wp" />
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-10 w-2/3 rounded-wp-sm" />
-          <Skeleton className="h-24 rounded-wp" />
-          <Skeleton className="h-56 rounded-wp" />
-        </div>
-      </div>
-    </div>
+      {sheet === "edit" && <EditPriceModal listing={L} onClose={() => setSheet(null)} />}
+    </aside>
   )
 }

@@ -1,0 +1,161 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { USER_ROLES } from "@boffmedia/shared/roles"
+import { useBoffSession } from "@/services/useBoffSession"
+import { cn } from "@/lib/utils"
+import type { WpDealFilter } from "../../_types/market.types"
+import { dealFromOrder, groupDeals, parseDealRef } from "../../_utils/deals"
+import { useOrder, useOrders, useWpUuid } from "../../_hooks/queries"
+import { MARKET_PATH } from "../../_hooks/useMarketUrl"
+import { useLoginPrompt } from "../modals/LoginPromptModal"
+import { Button, Icon } from "../ui"
+import { DealDetail } from "./DealDetail"
+import { DealList } from "./DealList"
+
+const TRATOS_PATH = `${MARKET_PATH}/tratos`
+
+/**
+ * Tratos: the list on the left (Te toca first, then En espera and Terminados), the deal on
+ * the right. At `wpq-sm` the two swap: the list until a deal is open, then the deal with a
+ * back button. The open deal is `?trato=<ref>`, so a notification can link to it; a deal
+ * that is not in the player's own list (an admin opening someone else's incident) is
+ * fetched by id.
+ */
+export function TratosView() {
+  const t = useTranslations("wigglypop")
+  const router = useRouter()
+  const params = useSearchParams()
+  const uuid = useWpUuid()
+  const ask = useLoginPrompt((s) => s.ask)
+  const { hasRole } = useBoffSession()
+  const isAdmin = hasRole([USER_ROLES.ROTOM_ADMIN])
+  const [filter, setFilter] = useState<WpDealFilter>("todo")
+
+  const { data: orders, isLoading, isError, refetch } = useOrders()
+  const deals = useMemo(
+    () => (orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin })).filter((d) => d !== null),
+    [orders, uuid, isAdmin],
+  )
+  const grouped = useMemo(() => groupDeals(deals, filter), [deals, filter])
+
+  const openRef = params.get("trato")
+  const parsed = parseDealRef(openRef)
+  const inList = deals.find((d) => d.ref === openRef) ?? null
+  const orderId = parsed?.type === "order" && !inList ? parsed.id : null
+  const fetched = useOrder(orderId)
+  const fetchedDeal = useMemo(
+    () => (fetched.data ? dealFromOrder(fetched.data, uuid, { admin: isAdmin }) : null),
+    [fetched.data, uuid, isAdmin],
+  )
+  const open = inList ?? fetchedDeal
+
+  const pick = (ref: string) => router.push(`${TRATOS_PATH}?trato=${ref}`, { scroll: false })
+  const back = () => router.push(TRATOS_PATH, { scroll: false })
+
+  if (!uuid) {
+    return (
+      <div className="wp-scr">
+        <div className="wp-empty">
+          <span className="wp-ring">
+            <Icon name="lock" size={30} />
+          </span>
+          <h3>{t("deals.signInTitle")}</h3>
+          <p>{t("deals.signInBody")}</p>
+          <div className="wp-row wp-wrap" style={{ justifyContent: "center" }}>
+            <Button variant="accent" onClick={ask}>
+              {t("login.signIn")}
+            </Button>
+            <Button variant="neutral" onClick={() => router.push(MARKET_PATH)}>
+              {t("detail.backToMarket")}
+            </Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isError && !orders) {
+    return (
+      <div className="wp-scr">
+        <div className="wp-empty wp-bad" role="alert">
+          <span className="wp-ring">
+            <Icon name="alert" size={30} />
+          </span>
+          <h3>{t("deals.errorTitle")}</h3>
+          <p>{t("deals.errorBody")}</p>
+          <Button variant="accent" onClick={() => void refetch()}>
+            {t("mercado.retry")}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="wp-scr" role="status" aria-busy="true" aria-label={t("deals.loadingAria")}>
+        <div className="wp-col" style={{ gap: 10, maxWidth: 560 }}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="wp-sk" style={{ height: 64 }} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (deals.length === 0 && !openRef) {
+    return (
+      <div className="wp-scr">
+        <div className="wp-empty">
+          <span className="wp-ring">
+            <Icon name="inbox" size={30} />
+          </span>
+          <h3>{t("deals.noneTitle")}</h3>
+          <p>{t("deals.noneBody")}</p>
+          <Button variant="accent" onClick={() => router.push(MARKET_PATH)}>
+            {t("deals.goMarket")}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cn("wp-tr", openRef && "wp-has-open")}>
+      <DealList grouped={grouped} filter={filter} onFilter={setFilter} openRef={open?.ref ?? openRef} onPick={pick} />
+      <div className="wp-tr-detail">
+        {open ? (
+          <DealDetail key={open.ref} deal={open} onBack={back} />
+        ) : openRef && orderId !== null && fetched.isLoading ? (
+          <div className="wp-tr-in" role="status" aria-busy="true">
+            <div className="wp-sk" style={{ height: 80 }} />
+            <div className="wp-sk" style={{ height: 160 }} />
+          </div>
+        ) : openRef ? (
+          <div className="wp-empty">
+            <span className="wp-ring">
+              <Icon name="search" size={30} />
+            </span>
+            <h3>{t("deals.goneTitle")}</h3>
+            <p>{t("deals.goneBody")}</p>
+            <Button variant="neutral" onClick={back}>
+              {t("deals.title")}
+            </Button>
+          </div>
+        ) : (
+          <div className="wp-empty">
+            <span className="wp-ring">
+              <Icon name="inbox" size={30} />
+            </span>
+            <h3>{t("deals.pickTitle")}</h3>
+            <p>{t("deals.pickBody")}</p>
+            <span className="wp-chip wp-acc">{t("deals.waitingOnYou", { count: grouped.mine })}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

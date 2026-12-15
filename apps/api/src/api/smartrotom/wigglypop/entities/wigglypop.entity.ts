@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  WIGGLYPOP_INCIDENT_REASONS,
+  WIGGLYPOP_INCIDENT_RESOLUTIONS,
+} from '@/_db/schema/SmartRotomWigglypop';
 
 // Entities are declared locally, never imported from @boffmedia/shared — importing the shared
 // package from apps/api breaks `nest start`.
@@ -67,6 +71,16 @@ export class WigglypopListingMonEntity {
   @ApiProperty() shiny: boolean;
   @ApiProperty({ description: 'Deterministic valuation at listing time' })
   value: number;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'dragon',
+    description:
+      'Species type keys (lowercase English). null on mons listed before the backfill; ' +
+      'the web then falls back to its own species table.',
+  })
+  type1: string | null;
+  @ApiPropertyOptional({ nullable: true, example: 'flying' })
+  type2: string | null;
 }
 
 export class WigglypopListingItemEntity {
@@ -198,6 +212,23 @@ export class WigglypopOrderLineEntity {
   listing?: WigglypopListingEntity;
 }
 
+export class WigglypopOrderIncidentEntity {
+  @ApiProperty({ enum: WIGGLYPOP_INCIDENT_REASONS })
+  reason: (typeof WIGGLYPOP_INCIDENT_REASONS)[number];
+  @ApiProperty() text: string;
+  @ApiProperty({ description: 'Player uuid of whoever opened it' })
+  openedBy: string;
+  @ApiProperty() openedAt: Date;
+  @ApiPropertyOptional({
+    enum: WIGGLYPOP_INCIDENT_RESOLUTIONS,
+    nullable: true,
+    description: 'null while the incident is still open',
+  })
+  resolution: (typeof WIGGLYPOP_INCIDENT_RESOLUTIONS)[number] | null;
+  @ApiPropertyOptional({ nullable: true }) resolvedBy: string | null;
+  @ApiPropertyOptional({ nullable: true }) resolvedAt: Date | null;
+}
+
 export class WigglypopOrderEntity {
   @ApiProperty() id: number;
   @ApiProperty({ example: 'ORD-4B7C09EE' }) code: string;
@@ -222,6 +253,15 @@ export class WigglypopOrderEntity {
 
   @ApiProperty({ type: WigglypopOrderLineEntity, isArray: true })
   lines: WigglypopOrderLineEntity[];
+
+  @ApiPropertyOptional({
+    type: WigglypopOrderIncidentEntity,
+    nullable: true,
+    description:
+      'The incident opened on this order, or null when there is none. Only an order that ' +
+      'has one can be resolved by an admin.',
+  })
+  incident: WigglypopOrderIncidentEntity | null;
 
   @ApiProperty() createdAt: Date;
   @ApiProperty() updatedAt: Date;
@@ -320,4 +360,23 @@ export class WigglypopWatchResultEntity {
 
 export class WigglypopSuccessEntity {
   @ApiProperty() success: boolean;
+}
+
+// What GET config serves: the numbers the web shows and the server enforces, from one file
+// (WIGGLYPOP_CONFIG). The web holds no second copy.
+export class WigglypopConfigEntity {
+  @ApiProperty({
+    example: 0.025,
+    description:
+      'Protection fee as a fraction of the subtotal; charged to the buyer.',
+  })
+  feeRate: number;
+  @ApiProperty({
+    example: 5,
+    description:
+      'A price at least this many percent under the valuation reads «Buen precio».',
+  })
+  goodPricePct: number;
+  @ApiProperty({ example: 10 }) incidentTextMin: number;
+  @ApiProperty({ example: 500 }) incidentTextMax: number;
 }

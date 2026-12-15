@@ -36,8 +36,8 @@ export function Overlay({ onClose, children, className, label }: OverlayProps) {
       label={label ?? t("modal.common.defaultLabel")}
       scope={WP_SCOPE}
       scrimClassName={cn(
-        "z-[80] flex items-center justify-center p-5",
-        "bg-wp-fg/[.34] backdrop-blur-[5px]",
+        "z-[80] flex items-center justify-center p-5 max-[699px]:items-end max-[699px]:p-0",
+        "bg-wp-scrim/40 backdrop-blur-[5px]",
         "animate-wp-fade motion-reduce:animate-none",
         className,
       )}
@@ -47,7 +47,12 @@ export function Overlay({ onClose, children, className, label }: OverlayProps) {
   )
 }
 
-/** The modal card. Pops in with the overshoot — same signature as the buttons. */
+/**
+ * The dialog. Portaled to `document.body`, so it sits OUTSIDE the `.wp-app` size
+ * container: the `wpq-*` container variants do not apply here, and the bottom-sheet
+ * behaviour at <= 699px uses plain media variants instead (in the game webview the
+ * viewport width IS the app width). Centered card above, full-width sheet below.
+ */
 export function Modal({
   onClose,
   children,
@@ -65,11 +70,12 @@ export function Modal({
       onClose={onClose}
       label={label ?? t("modal.common.defaultLabel")}
       scope={WP_SCOPE}
-      scrimClassName="z-[80] flex items-center justify-center p-5 bg-wp-fg/[.34] backdrop-blur-[5px] animate-wp-fade motion-reduce:animate-none"
+      scrimClassName="z-[80] flex items-center justify-center p-5 max-[699px]:items-end max-[699px]:p-0 bg-wp-scrim/40 backdrop-blur-[5px] animate-wp-fade motion-reduce:animate-none"
       className={cn(
         "wp-noscroll max-h-[88vh] w-[min(32.5rem,94vw)] overflow-y-auto",
-        "rounded-wp-lg border-wp border-wp-line/46 bg-white shadow-wp-modal",
-        "animate-wp-pop motion-reduce:animate-none",
+        "rounded-[22px] border border-wp-line bg-wp-surface text-wp-ink shadow-wp-modal",
+        "max-[699px]:max-h-[92vh] max-[699px]:w-full max-[699px]:rounded-b-none",
+        "animate-wp-pop max-[699px]:[animation:wpq-sheet-in_.22s_ease-out] motion-reduce:animate-none",
         className,
       )}
     >
@@ -89,10 +95,10 @@ export function ModalHead({
 }) {
   const t = useTranslations("wigglypop")
   return (
-    <div className="flex items-start gap-3 border-b border-wp-line/24 px-5 pb-3.5 pt-[1.125rem]">
+    <div className="flex items-start gap-3 border-b border-wp-line px-5 pb-3.5 pt-[1.125rem]">
       <div className="flex-1">
-        <h2 className="font-wp-display text-[1.1875rem] font-semibold text-wp-fg">{title}</h2>
-        {sub && <p className="mt-1 font-wp text-[0.78125rem] font-semibold text-wp-fg-subtle">{sub}</p>}
+        <h2 className="font-wp text-[1.1875rem] font-extrabold text-wp-ink">{title}</h2>
+        {sub && <p className="mt-1 font-wp text-[0.78125rem] font-semibold text-wp-ink-3">{sub}</p>}
       </div>
       <Button variant="ghost" iconOnly onClick={onClose} aria-label={t("common.close")}>
         <Icon name="x" size={18} />
@@ -113,11 +119,11 @@ export function ModalDone({
 }) {
   return (
     <div className="px-6 py-8 text-center">
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-wp-pill border border-wp-green/40 bg-wp-green/[.16]">
-        <Icon name="check" size={32} stroke={2.5} className="text-wp-green" />
+      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-wp-ok/40 bg-wp-ok/[.16]">
+        <Icon name="check" size={32} stroke={2.5} className="text-wp-ok" />
       </div>
-      <h2 className="font-wp-display text-[1.375rem] font-semibold text-wp-fg">{title}</h2>
-      <p className="mt-2 font-wp text-[0.84375rem] font-semibold leading-relaxed text-wp-fg-muted">
+      <h2 className="font-wp text-[1.375rem] font-extrabold text-wp-ink">{title}</h2>
+      <p className="mt-2 font-wp text-[0.84375rem] font-semibold leading-relaxed text-wp-ink-2">
         {children}
       </p>
       <div className="mt-6 flex justify-center gap-2.5">{actions}</div>
