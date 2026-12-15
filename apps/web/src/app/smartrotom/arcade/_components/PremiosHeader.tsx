@@ -5,22 +5,21 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
-import { collectionItems, ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
+import { objetosStacks, ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
 import { Icon, type IconName } from "./ui"
 
 interface PremiosTab {
-  id: "cajas" | "objetos" | "entregas"
+  id: "cajas" | "objetos"
   href: string
   icon: IconName
 }
 
 const ROOT = "/smartrotom/arcade"
 
-/** The tabs of Premios. Entregas goes when its list moves into the Objetos tray. */
+/** The tabs of Premios. Deliveries live in the Objetos tray (Historial), not on a page of their own. */
 const TABS: readonly PremiosTab[] = [
   { id: "cajas", href: `${ROOT}/loot`, icon: "Box" },
   { id: "objetos", href: `${ROOT}/coleccion`, icon: "Grid" },
-  { id: "entregas", href: `${ROOT}/entregas`, icon: "Sparkle" },
 ]
 
 /**
@@ -40,7 +39,7 @@ export function PremiosHeader() {
     signedIn && inventory.isSuccess && config.isSuccess
       ? {
           cajas: totalBoxesOwned(ownedBoxes(inventory.data, boxes)),
-          objetos: collectionItems(inventory.data, boxes).length,
+          objetos: objetosStacks(inventory.data, boxes).length,
         }
       : {}
 

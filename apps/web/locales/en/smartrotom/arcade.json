@@ -153,26 +153,8 @@
       "ariaLabel": "Rewards sections",
       "tabs": {
         "cajas": "Boxes",
-        "objetos": "Items",
-        "entregas": "Deliveries"
+        "objetos": "Items"
       }
-    },
-    "entregas": {
-      "title": "Deliveries",
-      "intro": "What you have already sent to the game, newest first.",
-      "beforeToday": "before today",
-      "loginRequired": "Sign in with your SmartRotom account to see your deliveries.",
-      "empty": {
-        "title": "You have not sent anything to the game yet",
-        "body": "Mark items in Items and send them from Minecraft: they will show up here."
-      },
-      "error": "Your deliveries could not be loaded. Try again in a moment.",
-      "offline": "You are offline. Deliveries will load when you are back online.",
-      "prev": "Previous",
-      "next": "Next",
-      "page": "Page {current} of {total}",
-      "total": "{count, plural, one {# delivery} other {# deliveries}}",
-      "listLabel": "Deliveries sent to the game"
     },
     "cajas": {
       "skip": "Skip",
@@ -239,20 +221,39 @@
       "missing": "You have not won this one yet."
     },
     "tray": {
-      "ariaLabel": "Items to deliver",
-      "marked": "{count, plural, one {# marked} other {# marked}}",
-      "empty": "Mark items from your collection to deliver them to the game.",
-      "viewList": "show list",
-      "hideList": "hide list",
+      "ariaLabel": "Delivery to the game",
+      "pending": "To deliver",
+      "historyTab": "History",
+      "tabsLabel": "Delivery",
+      "empty": "Mark items in Items to deliver them to the game.",
       "send": "Send to game",
       "sending": "Sending…",
       "onlyMinecraft": "Minecraft only",
+      "offline": "Offline",
       "onlyMinecraftHint": "Delivery only completes inside the Minecraft client with your session connected. Your marked items stay here.",
+      "offlineHint": "You are offline. You can send the marked items when the network is back; they stay here.",
       "remove": "Remove from the list: {name}",
-      "markItem": "Mark for delivery: {name}",
-      "slots": "They take <b>{slots}</b> {slots, plural, one {slot} other {slots}} in <c>{chests}</c> {chests, plural, one {chest} other {chests}}",
-      "pokemon": "{count, plural, one {# Pokémon goes straight to your PC} other {# Pokémon go straight to your PC}}",
-      "error": "The delivery could not be completed. Your items are still marked; try again."
+      "slots": "They take {slots, plural, one {# slot} other {# slots}} in {chests, plural, one {# chest} other {# chests}}.",
+      "pokemon": "{count, plural, one {# Pokémon goes straight to your PC.} other {# Pokémon go straight to your PC.}}",
+      "error": "The delivery could not be completed. Your items are still marked; try again.",
+      "history": {
+        "emptyTitle": "You have not sent anything to the game yet",
+        "emptyBody": "Mark items and send them from Minecraft: they will show up here.",
+        "error": "Your deliveries could not be loaded. Try again in a moment.",
+        "offline": "You are offline. Deliveries will load when you are back online.",
+        "listLabel": "Deliveries sent to the game",
+        "total": "{count, plural, one {# delivery} other {# deliveries}}",
+        "prev": "Previous",
+        "next": "Next",
+        "page": "Page {current} of {total}"
+      }
+    },
+    "objetos": {
+      "allDelivered": "All delivered",
+      "toDeliver": "{count} to deliver",
+      "markAria": "Mark for delivery: {name}",
+      "mark": "Mark",
+      "marked": "Marked"
     },
     "loot": {
       "boxOpenError": "Could not open the box. Try again.",
@@ -262,31 +263,29 @@
       "boxArtAria": "Box with no artwork"
     },
     "coleccion": {
-      "stats": {
-        "uniqueItems": "Unique items",
-        "totalItems": "Total items",
-        "byRarity": "By rarity",
-        "entries": "collection entries",
-        "unclaimed": "unclaimed units"
+      "summary": "{distinct, plural, one {# distinct item} other {# distinct items}} · {units, plural, one {# unit to deliver} other {# units to deliver}}",
+      "gate": {
+        "title": "You need to sign in"
       },
       "toolbar": {
-        "all": "All",
-        "pokemon": "Pokémon",
-        "typeItems": "Items",
-        "typeMine": "Mine",
-        "typeBoxes": "Boxes",
-        "searchPlaceholder": "Search my collection…",
-        "searchAriaLabel": "Search my collection",
+        "searchPlaceholder": "Search my items",
+        "searchAriaLabel": "Search my items",
         "typeLabel": "Item type",
         "allRarities": "All",
-        "rarityLabel": "Filter by rarity"
+        "rarityLabel": "Filter by rarity",
+        "type": {
+          "all": "All",
+          "item": "Items",
+          "pokemon": "Pokémon"
+        }
       },
       "grid": {
         "emptyTitle": "No items yet",
-        "emptyBody": "Open loot boxes to start your collection.",
+        "emptyBody": "Open boxes to start your collection.",
         "goToBoxes": "Go to boxes",
         "noMatchTitle": "No results",
         "noMatchBody": "No items match the search or filter.",
+        "clear": "Clear filters",
         "prev": "Previous",
         "next": "Next",
         "page": "Page {current} of {total}"

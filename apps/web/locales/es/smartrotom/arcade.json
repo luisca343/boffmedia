@@ -153,26 +153,8 @@
       "ariaLabel": "Secciones de Premios",
       "tabs": {
         "cajas": "Cajas",
-        "objetos": "Objetos",
-        "entregas": "Entregas"
+        "objetos": "Objetos"
       }
-    },
-    "entregas": {
-      "title": "Entregas",
-      "intro": "Lo que ya has enviado al juego, de lo más reciente a lo más antiguo.",
-      "beforeToday": "antes de hoy",
-      "loginRequired": "Inicia sesión con tu cuenta de SmartRotom para ver tus entregas.",
-      "empty": {
-        "title": "Aún no has enviado nada al juego",
-        "body": "Marca objetos en Objetos y envíalos desde Minecraft: aparecerán aquí."
-      },
-      "error": "No se pudieron cargar tus entregas. Vuelve a intentarlo en un momento.",
-      "offline": "Sin conexión. Las entregas se cargarán cuando vuelvas a estar en línea.",
-      "prev": "Anterior",
-      "next": "Siguiente",
-      "page": "Página {current} de {total}",
-      "total": "{count, plural, one {# entrega} other {# entregas}}",
-      "listLabel": "Entregas enviadas al juego"
     },
     "cajas": {
       "skip": "Saltar",
@@ -239,20 +221,39 @@
       "missing": "Todavía no te ha salido."
     },
     "tray": {
-      "ariaLabel": "Objetos por entregar",
-      "marked": "{count, plural, one {# marcado} other {# marcados}}",
-      "empty": "Marca objetos de tu colección para entregarlos al juego.",
-      "viewList": "ver lista",
-      "hideList": "ocultar lista",
+      "ariaLabel": "Entrega al juego",
+      "pending": "Por entregar",
+      "historyTab": "Historial",
+      "tabsLabel": "Entrega",
+      "empty": "Marca objetos en Objetos para entregarlos al juego.",
       "send": "Enviar al juego",
       "sending": "Enviando…",
       "onlyMinecraft": "Solo en Minecraft",
+      "offline": "Sin conexión",
       "onlyMinecraftHint": "La entrega solo se completa dentro del cliente de Minecraft, con la sesión conectada. Tus objetos marcados se quedan aquí.",
+      "offlineHint": "Sin conexión. Podrás enviar los objetos marcados cuando vuelva la red; se quedan aquí.",
       "remove": "Quitar de la lista: {name}",
-      "markItem": "Marcar para entregar: {name}",
-      "slots": "Ocupan <b>{slots}</b> {slots, plural, one {hueco} other {huecos}} en <c>{chests}</c> {chests, plural, one {cofre} other {cofres}}",
-      "pokemon": "{count, plural, one {# Pokémon va directo a tu PC} other {# Pokémon van directos a tu PC}}",
-      "error": "No se pudo completar la entrega. Tus objetos siguen marcados; inténtalo de nuevo."
+      "slots": "Ocupan {slots, plural, one {# hueco} other {# huecos}} en {chests, plural, one {# cofre} other {# cofres}}.",
+      "pokemon": "{count, plural, one {# Pokémon va directo a tu PC.} other {# Pokémon van directos a tu PC.}}",
+      "error": "No se pudo completar la entrega. Tus objetos siguen marcados; inténtalo de nuevo.",
+      "history": {
+        "emptyTitle": "Aún no has enviado nada al juego",
+        "emptyBody": "Marca objetos y envíalos desde Minecraft: aparecerán aquí.",
+        "error": "No se pudieron cargar tus entregas. Vuelve a intentarlo en un momento.",
+        "offline": "Sin conexión. Las entregas se cargarán cuando vuelvas a estar en línea.",
+        "listLabel": "Entregas enviadas al juego",
+        "total": "{count, plural, one {# entrega} other {# entregas}}",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "page": "Página {current} de {total}"
+      }
+    },
+    "objetos": {
+      "allDelivered": "Todo entregado",
+      "toDeliver": "{count} por entregar",
+      "markAria": "Marcar para entregar: {name}",
+      "mark": "Marcar",
+      "marked": "Marcado"
     },
     "loot": {
       "boxOpenError": "No se pudo abrir la caja. Inténtalo de nuevo.",
@@ -262,31 +263,29 @@
       "boxArtAria": "Caja sin ilustración"
     },
     "coleccion": {
-      "stats": {
-        "uniqueItems": "Objetos únicos",
-        "totalItems": "Objetos totales",
-        "byRarity": "Por rareza",
-        "entries": "entradas en la colección",
-        "unclaimed": "unidades sin reclamar"
+      "summary": "{distinct, plural, one {# objeto distinto} other {# objetos distintos}} · {units, plural, one {# unidad por entregar} other {# unidades por entregar}}",
+      "gate": {
+        "title": "Necesitas sesión"
       },
       "toolbar": {
-        "all": "Todo",
-        "pokemon": "Pokémon",
-        "typeItems": "Objetos",
-        "typeMine": "Mina",
-        "typeBoxes": "Cajas",
-        "searchPlaceholder": "Buscar en mi colección…",
-        "searchAriaLabel": "Buscar en mi colección",
+        "searchPlaceholder": "Buscar en mis objetos",
+        "searchAriaLabel": "Buscar en mis objetos",
         "typeLabel": "Tipo de objeto",
         "allRarities": "Todas",
-        "rarityLabel": "Filtrar por rareza"
+        "rarityLabel": "Filtrar por rareza",
+        "type": {
+          "all": "Todo",
+          "item": "Objetos",
+          "pokemon": "Pokémon"
+        }
       },
       "grid": {
         "emptyTitle": "Aún no tienes objetos",
-        "emptyBody": "Abre cajas de botín para empezar tu colección.",
+        "emptyBody": "Abre cajas para empezar tu colección.",
         "goToBoxes": "Ir a las cajas",
         "noMatchTitle": "Sin resultados",
         "noMatchBody": "Ningún objeto coincide con la búsqueda o el filtro.",
+        "clear": "Limpiar filtros",
         "prev": "Anterior",
         "next": "Siguiente",
         "page": "Página {current} de {total}"

@@ -1,7 +1,6 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { ArcadeInventoryItem } from "@boffmedia/shared"
 import { ArcadeService } from "@/services/api/smartrotom/arcadeService"
 import { orThrow } from "@/services/http/core"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
@@ -113,8 +112,9 @@ export function useClaimItems() {
   return useMutation({
     // Delivery goes through MCEF: darCaja routes the ids to the mod, which asks the
     // backend what they are and gives them. Page never names a reward; in-game only.
-    mutationFn: async (items: ArcadeInventoryItem[]) => {
-      const res = await darCaja("arcade", items.map((i) => i.id))
+    // `ids` is every inventory row of every marked stack (see objetosStacks), in one call.
+    mutationFn: async (ids: number[]) => {
+      const res = await darCaja("arcade", ids)
       if (res.error || res.data?.status === "error") {
         throw new Error(res.error ?? "delivery failed")
       }

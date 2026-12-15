@@ -1,94 +1,99 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { RARITY_ORDER, raritySkin, type ItemRarity } from "../../_utils/rarity"
-import { Icon, Input, Panel, Segmented, type SegmentedOption } from "../../_components/ui"
-import type { RarityFilter } from "../_hooks/useCollectionFilter"
+import { cn } from "@/lib/utils"
+import { levelOf } from "../../_utils/album"
+import { RARITY_ORDER, type ItemRarity } from "../../_utils/rarity"
+import { Icon, Input } from "../../_components/ui"
+import type { RarityFilter, TypeFilter } from "../_hooks/useCollectionFilter"
 
-/** The API's five real tiers — `mythic` exists only as a showcase skin. */
-const RARITIES: ItemRarity[] = RARITY_ORDER.filter((r) => r !== "mythic") as ItemRarity[]
-
-/** The ladder's hues as token classes (literal, so Tailwind compiles them). */
-const RARITY_ACTIVE: Record<ItemRarity, string> = {
-  common: "border-white/30 bg-white/[.10] text-ar-ink",
-  uncommon: "border-ar-lime/50 bg-ar-lime/[.14] text-ar-lime",
-  rare: "border-ar-cyan/50 bg-ar-cyan/[.14] text-ar-cyan",
-  epic: "border-ar-violet/50 bg-ar-violet/[.18] text-ar-violet-2",
-  legendary: "border-ar-amber/55 bg-ar-amber/[.16] text-ar-amber",
-}
+/** The API's five real tiers: `mythic` exists only as a showcase skin. */
+const RARITIES = RARITY_ORDER.filter((r) => r !== "mythic") as ItemRarity[]
+const TYPES: TypeFilter[] = ["all", "item", "pokemon"]
 
 export interface CollectionToolbarProps {
   search: string
   onSearch: (value: string) => void
+  type: TypeFilter
+  onType: (value: TypeFilter) => void
   rarity: RarityFilter
   onRarity: (value: RarityFilter) => void
-  type: string
-  onType: (value: string) => void
-  /** The item types actually present in the inventory — never a fixed list. */
-  types: string[]
 }
 
-export function CollectionToolbar({
-  search,
-  onSearch,
-  rarity,
-  onRarity,
-  type,
-  onType,
-  types,
-}: CollectionToolbarProps) {
+const CHIP = "min-h-9 rounded-full border-2 px-3 font-ar text-[14px] font-semibold arq-699:min-h-11"
+
+/** Search, Todo / Objetos / Pokémon and the rarity chips: all client-side over the stacks. */
+export function CollectionToolbar({ search, onSearch, type, onType, rarity, onRarity }: CollectionToolbarProps) {
   const t = useTranslations("arcade")
 
-  const typeLabel: Record<string, string> = {
-    item: t("coleccion.toolbar.typeItems"),
-    pokemon: t("coleccion.toolbar.pokemon"),
-    mina: t("coleccion.toolbar.typeMine"),
-    box: t("coleccion.toolbar.typeBoxes"),
-  }
-
-  const typeOptions: SegmentedOption<string>[] = [
-    { value: "all", label: t("coleccion.toolbar.all") },
-    ...types.map((value) => ({ value, label: typeLabel[value] ?? value })),
-  ]
-
-  const rarityOptions: SegmentedOption<string>[] = [
-    { value: "all", label: t("coleccion.toolbar.allRarities") },
-    ...RARITIES.map((r) => ({
-      value: r,
-      label: t(raritySkin(r).nameKey),
-      activeClassName: RARITY_ACTIVE[r],
-    })),
-  ]
-
   return (
-    <Panel tone="void" tight className="mb-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[12.5rem] flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ar-ink-muted">
-            <Icon.Search s={14} />
-          </span>
-          <Input
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder={t("coleccion.toolbar.searchPlaceholder")}
-            aria-label={t("coleccion.toolbar.searchAriaLabel")}
-            className="pl-9"
-          />
-        </div>
-
-        {types.length > 1 && (
-          <Segmented options={typeOptions} value={type} onChange={onType} label={t("coleccion.toolbar.typeLabel")} />
-        )}
-      </div>
-
-      <div className="mt-2.5">
-        <Segmented
-          options={rarityOptions}
-          value={rarity}
-          onChange={(value) => onRarity(value as RarityFilter)}
-          label={t("coleccion.toolbar.rarityLabel")}
+    <div className="mb-4 flex flex-wrap items-center gap-2.5">
+      <div className="relative min-w-[13.75rem] flex-1">
+        <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ar-dim">
+          <Icon.Search s={16} />
+        </span>
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder={t("coleccion.toolbar.searchPlaceholder")}
+          aria-label={t("coleccion.toolbar.searchAriaLabel")}
+          className="pl-10"
         />
       </div>
-    </Panel>
+
+      <div role="group" aria-label={t("coleccion.toolbar.typeLabel")} className="flex flex-wrap gap-1.5">
+        {TYPES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={type === value}
+            onClick={() => onType(value)}
+            className={cn(
+              CHIP,
+              type === value
+                ? "border-ar-ink bg-ar-ink text-ar-bg"
+                : "border-ar-line bg-ar-bg-2 text-ar-ink hover:bg-ar-hover",
+            )}
+          >
+            {t(`coleccion.toolbar.type.${value}`)}
+          </button>
+        ))}
+      </div>
+
+      <div role="group" aria-label={t("coleccion.toolbar.rarityLabel")} className="flex w-full flex-wrap gap-1.5">
+        <button
+          type="button"
+          aria-pressed={rarity === "all"}
+          onClick={() => onRarity("all")}
+          className={cn(
+            CHIP,
+            rarity === "all"
+              ? "border-ar-ink bg-ar-ink text-ar-bg"
+              : "border-ar-line bg-ar-bg-2 text-ar-ink hover:bg-ar-hover",
+          )}
+        >
+          {t("coleccion.toolbar.allRarities")}
+        </button>
+        {RARITIES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={rarity === value}
+            onClick={() => onRarity(value)}
+            data-r={levelOf(value)}
+            className={cn(
+              "ar-rar",
+              CHIP,
+              rarity === value
+                ? "border-[color:rgb(var(--ar-rc))] bg-[color:var(--ar-rcd)] text-white"
+                : "border-[color:rgb(var(--ar-rc))] bg-ar-bg-2 text-[color:rgb(var(--ar-rc))] hover:bg-ar-hover",
+            )}
+          >
+            {t(`rarity.${value}`)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

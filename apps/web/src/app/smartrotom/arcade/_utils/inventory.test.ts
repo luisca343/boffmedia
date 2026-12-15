@@ -6,7 +6,10 @@ import {
   type LootboxBoxConfig,
   type LootboxConfigEntity,
 } from "@boffmedia/shared"
-import { boxAccent, collectionItems, ownedBoxes, remaining, resolveBoxes, totalBoxesOwned } from "./inventory"
+import { boxAccent, deliveryIds, isDeliverable, objetosStacks, ownedBoxes, remaining, resolveBoxes, totalBoxesOwned } from "./inventory"
+
+/** What the API really sends for `originalIds`: numbers, though the generated model says strings. */
+const wireIds = (...ids: number[]) => ids as unknown as string[]
 
 let id = 0
 function invItem(over: Partial<ArcadeInventoryItem> = {}): ArcadeInventoryItem {
@@ -103,26 +106,89 @@ describe("totalBoxesOwned", () => {
   })
 })
 
-describe("collectionItems", () => {
+describe("objetosStacks", () => {
   const boxes = [boxConfig("battle_box")]
 
-  it("excludes unopened boxes — they belong on the Cajas screen", () => {
+  it("excludes unopened boxes: they belong on the Cajas screen", () => {
     const inv = inventory([invItem({ itemId: "battle_box", amount: 1 }), invItem({ itemId: "potion", amount: 1 })])
-    expect(collectionItems(inv, boxes).map((i) => i.itemId)).toEqual(["potion"])
+    expect(objetosStacks(inv, boxes).map((s) => s.itemId)).toEqual(["potion"])
   })
 
-  it("excludes fully spent items", () => {
+  it("keeps a fully delivered item listed with nothing left to deliver", () => {
     const inv = inventory([invItem({ itemId: "potion", amount: 2, used: 2 })])
-    expect(collectionItems(inv, boxes)).toEqual([])
+    const [stack] = objetosStacks(inv, boxes)
+    expect(stack).toMatchObject({ itemId: "potion", total: 2, remaining: 0, deliverIds: [] })
   })
 
-  it("keeps a partially spent item", () => {
-    const inv = inventory([invItem({ itemId: "potion", amount: 2, used: 1 })])
-    expect(collectionItems(inv, boxes)).toHaveLength(1)
+  it("keeps a partially delivered item and its remaining units", () => {
+    const inv = inventory([invItem({ itemId: "potion", amount: 5, used: 2 })])
+    expect(objetosStacks(inv, boxes)[0]).toMatchObject({ total: 5, remaining: 3 })
+  })
+
+  it("delivers EVERY row of a merged stack, not just the first (originalIds)", () => {
+    const merged = invItem({ id: 40, itemId: "potion", amount: 3, originalIds: wireIds(40, 41, 42) })
+    const inv = inventory([merged])
+    expect(objetosStacks(inv, boxes)[0].deliverIds).toEqual([40, 41, 42])
+  })
+
+  it("sends every row id of every marked merged stack in one list", () => {
+    const inv = inventory([
+      invItem({ id: 10, itemId: "potion", amount: 3, originalIds: wireIds(10, 11, 12) }),
+      invItem({ id: 20, itemId: "ball", amount: 2, originalIds: wireIds(20, 21) }),
+      invItem({ id: 30, itemId: "unmarked", amount: 1, originalIds: wireIds(30) }),
+    ])
+    const marked = objetosStacks(inv, boxes).filter((s) => s.itemId !== "unmarked")
+    expect(deliveryIds(marked).sort((a, b) => a - b)).toEqual([10, 11, 12, 20, 21])
+  })
+
+  it("accepts originalIds as the generated model types them (strings)", () => {
+    const inv = inventory([invItem({ id: 5, itemId: "potion", originalIds: ["5", "6"] })])
+    expect(objetosStacks(inv, boxes)[0].deliverIds).toEqual([5, 6])
+  })
+
+  it("falls back to the row id when the API sends no originalIds", () => {
+    const inv = inventory([invItem({ id: 77, itemId: "potion", amount: 1 })])
+    expect(objetosStacks(inv, boxes)[0].deliverIds).toEqual([77])
+  })
+
+  it("sums rows of the same item into one stack and joins their ids once", () => {
+    const inv = inventory([
+      invItem({ id: 1, itemId: "potion", amount: 2, originalIds: wireIds(1, 2) }),
+      invItem({ id: 3, itemId: "potion", amount: 1, used: 1, originalIds: wireIds(3) }),
+      invItem({ id: 4, itemId: "potion", amount: 4, originalIds: wireIds(2, 4) }),
+    ])
+    const stacks = objetosStacks(inv, boxes)
+    expect(stacks).toHaveLength(1)
+    expect(stacks[0]).toMatchObject({ total: 7, remaining: 6 })
+    expect(stacks[0].deliverIds).toEqual([1, 2, 4])
+  })
+
+  it("splits Pokémon by item data", () => {
+    const inv = inventory([
+      invItem({ itemId: "Vulpix", itemType: "pokemon", itemData: "form:alolan" }),
+      invItem({ itemId: "Vulpix", itemType: "pokemon", itemData: "" }),
+    ])
+    expect(objetosStacks(inv, boxes)).toHaveLength(2)
+  })
+
+  it("lists chests but never as deliverable", () => {
+    const inv = inventory([invItem({ itemId: "minecraft:chest" }), invItem({ itemId: "potion" })])
+    const byId = Object.fromEntries(objetosStacks(inv, boxes).map((s) => [s.itemId, s.deliverable]))
+    expect(byId).toEqual({ "minecraft:chest": false, potion: true })
+    expect(isDeliverable({ itemId: "Chest_big" })).toBe(false)
+  })
+
+  it("sorts the rarest first, then by name", () => {
+    const inv = inventory([
+      invItem({ itemId: "b", rarity: ArcadeInventoryItem.rarity.COMMON }),
+      invItem({ itemId: "z", rarity: ArcadeInventoryItem.rarity.LEGENDARY }),
+      invItem({ itemId: "a", rarity: ArcadeInventoryItem.rarity.COMMON }),
+    ])
+    expect(objetosStacks(inv, boxes).map((s) => s.itemId)).toEqual(["z", "a", "b"])
   })
 
   it("is empty rather than throwing on a missing inventory", () => {
-    expect(collectionItems(undefined, boxes)).toEqual([])
+    expect(objetosStacks(undefined, boxes)).toEqual([])
   })
 })
 

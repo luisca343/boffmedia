@@ -3,8 +3,7 @@
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
-import { collectionItems, ownedBoxes, remaining, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
-import { isDeliverable } from "../coleccion/_components/DeliveryTray"
+import { objetosStacks, ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
 import { Icon, Led } from "./ui"
 
 interface Counter {
@@ -29,9 +28,9 @@ export function PrizeCounters() {
   const boxes = resolveBoxes(config.data)
   const loaded = signedIn && inventory.isSuccess
   const cajas = totalBoxesOwned(ownedBoxes(inventory.data, boxes))
-  const entregar = collectionItems(inventory.data, boxes)
-    .filter(isDeliverable)
-    .reduce((sum, item) => sum + Math.max(0, remaining(item)), 0)
+  const entregar = objetosStacks(inventory.data, boxes)
+    .filter((stack) => stack.deliverable)
+    .reduce((sum, stack) => sum + stack.remaining, 0)
 
   const counters: Counter[] = [
     {

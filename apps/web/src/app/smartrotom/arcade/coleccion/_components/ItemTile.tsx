@@ -1,81 +1,75 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import type { ArcadeInventoryItem } from "@boffmedia/shared"
-import { ItemImage } from "@/lib/ItemImage"
 import { cn } from "@/lib/utils"
-import { remaining } from "../../_utils/inventory"
-import { raritySkin } from "../../_utils/rarity"
-import { Icon } from "../../_components/ui"
+import type { ObjetoStack } from "../../_utils/inventory"
+import { levelOf } from "../../_utils/album"
+import { artKindOf, ItemArt } from "../../_components/ItemArt"
 
 export interface ItemTileProps {
-  item: ArcadeInventoryItem
+  stack: ObjetoStack
   name: string
   onClick: () => void
-  /** Marked for delivery. Only meaningful when `onToggleMark` is given. */
+  /** The whole stack is marked for delivery. */
   marked?: boolean
-  /** Omit for an item that cannot be sent to the game (no mark control is drawn). */
+  /** Omit for a stack that cannot go to the game (a chest, or nothing left to deliver). */
   onToggleMark?: () => void
 }
 
-/** One item in the collection grid, skinned by its rarity (data-driven → inline). */
-export function ItemTile({ item, name, onClick, marked = false, onToggleMark }: ItemTileProps) {
+/**
+ * One stack in Objetos: the art in the dark window, the name, its rarity and how many the
+ * player ever got, and what is left to deliver. A delivered-out stack stays listed but dim.
+ * The mark button under it is a whole-stack toggle: delivery works on rows, not units.
+ */
+export function ItemTile({ stack, name, onClick, marked = false, onToggleMark }: ItemTileProps) {
   const t = useTranslations("arcade")
-  const skin = raritySkin(item.rarity)
-  const count = remaining(item)
+  const spent = stack.remaining === 0
 
   return (
-    <div className="relative">
+    <div
+      className={cn(
+        "ar-rar flex h-full min-w-0 flex-col overflow-hidden rounded-xl border-2 bg-ar-bg-2",
+        marked ? "border-ar-acc" : "border-ar-line",
+      )}
+      data-r={levelOf(stack.rarity)}
+    >
       <button
         type="button"
         onClick={onClick}
-        className={cn("ar-lift relative block h-full w-full rounded-[10px] border p-3 text-left", marked && "ring-2 ring-ar-amber")}
-        style={{
-          background: `linear-gradient(180deg, ${skin.bg}, rgba(0,0,0,0.55))`,
-          borderColor: marked ? "rgb(var(--ar-amber))" : skin.bd,
-        }}
+        className="flex min-h-11 flex-1 flex-col items-center gap-1 p-2.5 text-center hover:bg-ar-hover"
       >
-        <div
-          className="mb-2 grid aspect-square w-full place-items-center overflow-hidden rounded-lg border"
-          style={{
-            background: `radial-gradient(60% 60% at 50% 40%, ${skin.fg}33, transparent 70%)`,
-            borderColor: skin.bd,
-          }}
+        <span
+          aria-hidden
+          className={cn(
+            "grid h-[84px] w-full place-items-center rounded-lg border-2 border-[color:rgb(var(--ar-rc))] bg-ar-screen",
+            spent && "opacity-45",
+          )}
         >
-          <ItemImage type={item.itemType} itemId={item.itemData || item.itemId} size={56} />
-        </div>
-
-        <div
-          className="mb-1 font-ar-display text-[0.6875rem] uppercase tracking-[0.12em]"
-          style={{ color: skin.fg }}
-        >
-          {t(skin.nameKey)}
-        </div>
-        <div className="line-clamp-2 min-h-[1.75rem] font-ar-mono text-[0.6875rem] font-semibold leading-tight text-ar-ink">
-          {name}
-        </div>
-
-        {count > 1 && (
-          <span className="absolute right-1.5 top-1.5 rounded border border-white/10 bg-black/70 px-1.5 py-0.5 font-ar-display text-[0.6875rem] text-ar-amber">
-            ×{count}
-          </span>
-        )}
+          <ItemArt kind={artKindOf(stack.itemType)} itemId={stack.itemData || stack.itemId} size={52} />
+        </span>
+        <b className="line-clamp-2 min-h-[2.4em] font-ar text-[14px] leading-tight text-ar-ink">{name}</b>
+        <small className="font-ar-mono text-[11.5px] text-[color:rgb(var(--ar-rc))]">
+          {t(`rarity.${stack.rarity}`)} · ×{stack.total}
+        </small>
+        <em className={cn("font-ar text-[12.5px] not-italic", spent ? "text-ar-dim" : "text-ar-ink")}>
+          {spent ? t("objetos.allDelivered") : t("objetos.toDeliver", { count: stack.remaining })}
+        </em>
       </button>
 
       {onToggleMark && (
         <button
           type="button"
           aria-pressed={marked}
-          aria-label={t("tray.markItem", { name })}
+          aria-label={t("objetos.markAria", { name })}
           onClick={onToggleMark}
           className={cn(
-            "ar-lift absolute left-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-md border",
+            "min-h-11 border-t-2 font-ar text-[14px] font-bold",
             marked
-              ? "border-ar-amber bg-ar-amber text-ar-on-accent"
-              : "border-white/25 bg-black/70 text-transparent hover:border-ar-amber/70",
+              ? "border-ar-acc bg-ar-acc text-ar-acc-ink"
+              : "border-ar-line bg-ar-bg-3 text-ar-ink hover:bg-ar-hover",
           )}
         >
-          <Icon.Check s={14} />
+          {marked ? t("objetos.marked") : t("objetos.mark")}
         </button>
       )}
     </div>

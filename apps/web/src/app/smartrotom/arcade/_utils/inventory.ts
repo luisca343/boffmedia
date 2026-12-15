@@ -32,17 +32,93 @@ export function ownedBoxes(
 export const totalBoxesOwned = (owned: Record<string, number>): number =>
   Object.values(owned).reduce((sum, n) => sum + n, 0)
 
+/** Chests are physical containers: they cannot be posted back into the game. */
+export const isDeliverable = (item: { itemId: string }): boolean => !item.itemId.toLowerCase().includes("chest")
+
 /**
- * The collection: everything unspent that is not itself an unopened box. A box
- * is inventory too, but it belongs on the Cajas screen, not in the item grid.
+ * One line of Objetos: every inventory row of the same item summed. The API merges rows
+ * too, but only by item + used + source, so one item can still arrive as several rows;
+ * delivery spends rows, so a stack keeps the id of every row that still has something left.
  */
-export function collectionItems(
+export interface ObjetoStack {
+  /** Stable key: the item id, plus the Pokémon data for a Pokémon (two forms are two stacks). */
+  key: string
+  itemId: string
+  itemType: string
+  itemData: string
+  rarity: string
+  /** Everything ever got, delivered or not. */
+  total: number
+  /** Units still to deliver. */
+  remaining: number
+  /** The id of every underlying row with something left: what `darCaja` needs. */
+  deliverIds: number[]
+  /** False for chests; those can be listed but never marked. */
+  deliverable: boolean
+}
+
+/**
+ * Every inventory row an aggregated entry stands for. The API sends numbers, but the
+ * generated model types `originalIds` as strings, so each is coerced; an entry without
+ * the field stands for itself.
+ */
+const rowIdsOf = (entry: ArcadeInventoryItem): number[] => {
+  const ids = (entry.originalIds ?? []).map(Number).filter(Number.isFinite)
+  return ids.length ? ids : [entry.id]
+}
+
+const RARITY_RANK: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 }
+
+/**
+ * The Objetos list: owned items, boxes left out (they live on Cajas), rows summed by item
+ * (Pokémon by item and data), the rarest first, then by name. A fully delivered stack stays
+ * listed with `remaining: 0`. `deliverIds` reads the API's `originalIds` and falls back to
+ * the row's own id, so a merged row delivers every row it stands for, not just the first.
+ */
+export function objetosStacks(
   inventory: ArcadeInventoryResponse | undefined,
   boxes: LootboxBoxConfig[],
-): ArcadeInventoryItem[] {
+  nameOf: (stack: Pick<ObjetoStack, "itemId" | "itemType">) => string = (s) => s.itemId,
+): ObjetoStack[] {
   const boxIds = new Set(boxes.map((b) => b.id))
-  return (inventory?.items ?? []).filter((i) => !boxIds.has(i.itemId) && remaining(i) > 0)
+  const stacks = new Map<string, ObjetoStack>()
+  for (const entry of inventory?.items ?? []) {
+    if (boxIds.has(entry.itemId)) continue
+    const itemData = entry.itemData ?? ""
+    const key = entry.itemType === "pokemon" ? `${entry.itemId}\u0000${itemData}` : entry.itemId
+    let stack = stacks.get(key)
+    if (!stack) {
+      stack = {
+        key,
+        itemId: entry.itemId,
+        itemType: entry.itemType,
+        itemData,
+        rarity: entry.rarity,
+        total: 0,
+        remaining: 0,
+        deliverIds: [],
+        deliverable: isDeliverable(entry),
+      }
+      stacks.set(key, stack)
+    }
+    stack.total += Math.max(0, entry.amount)
+    const left = Math.max(0, remaining(entry))
+    if (left > 0) {
+      stack.remaining += left
+      for (const id of rowIdsOf(entry)) {
+        if (!stack.deliverIds.includes(id)) stack.deliverIds.push(id)
+      }
+    }
+  }
+  return [...stacks.values()].sort(
+    (a, b) => (RARITY_RANK[b.rarity] ?? 0) - (RARITY_RANK[a.rarity] ?? 0) || nameOf(a).localeCompare(nameOf(b)),
+  )
 }
+
+/** Every row id of every marked stack, once each: the single list `darCaja` receives. */
+export const deliveryIds = (stacks: Pick<ObjetoStack, "deliverIds">[]): number[] => [
+  ...new Set(stacks.flatMap((stack) => stack.deliverIds)),
+]
 
 /**
  * The drop table with each item's rarity and real odds resolved. The API sends

@@ -2,17 +2,15 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
-import type { ArcadeInventoryItem } from "@boffmedia/shared"
 import { getItemName } from "@/lib/intlUtils"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
-import { collectionItems, resolveBoxes } from "../_utils/inventory"
+import { objetosStacks, resolveBoxes, type ObjetoStack } from "../_utils/inventory"
 import { Button, Icon, Panel, Skeleton } from "../_components/ui"
 import { ItemDialog } from "../_components/ItemDialog"
 import { PremiosHeader } from "../_components/PremiosHeader"
 import { CollectionGrid } from "./_components/CollectionGrid"
-import { CollectionStats } from "./_components/CollectionStats"
 import { CollectionToolbar } from "./_components/CollectionToolbar"
-import { DeliveryTray, isDeliverable } from "./_components/DeliveryTray"
+import { DeliveryTray } from "./_components/DeliveryTray"
 import { useCollectionFilter } from "./_hooks/useCollectionFilter"
 
 export default function ColeccionPage() {
@@ -22,61 +20,71 @@ export default function ColeccionPage() {
   const inventory = useArcadeInventory()
   const config = useLootboxConfig()
 
-  const [detail, setDetail] = useState<ArcadeInventoryItem | null>(null)
-  const [markedIds, setMarkedIds] = useState<number[]>([])
+  const [detail, setDetail] = useState<ObjetoStack | null>(null)
+  const [markedKeys, setMarkedKeys] = useState<string[]>([])
 
-  const items = collectionItems(inventory.data, resolveBoxes(config.data))
   const nameOf = useCallback(
-    (item: ArcadeInventoryItem) => getItemName(tRoot, item.itemId, item.itemType),
+    (stack: Pick<ObjetoStack, "itemId" | "itemType">) => getItemName(tRoot, stack.itemId, stack.itemType),
     [tRoot],
   )
-  const filter = useCollectionFilter(items, nameOf)
+  const stacks = useMemo(
+    () => objetosStacks(inventory.data, resolveBoxes(config.data), nameOf),
+    [inventory.data, config.data, nameOf],
+  )
+  const filter = useCollectionFilter(stacks, nameOf)
 
-  // Marks are ids, so a row that disappears after a delivery drops out on its own.
+  // Marks are stack keys, so a stack that disappears after a delivery drops out on its own.
   const marked = useMemo(() => {
-    const byId = new Map(items.map((i) => [i.id, i]))
-    return markedIds.flatMap((id) => {
-      const item = byId.get(id)
-      return item && isDeliverable(item) ? [item] : []
+    const byKey = new Map(stacks.map((s) => [s.key, s]))
+    return markedKeys.flatMap((key) => {
+      const stack = byKey.get(key)
+      return stack && stack.deliverable && stack.remaining > 0 ? [stack] : []
     })
-  }, [items, markedIds])
-  const markedSet = useMemo(() => new Set(marked.map((i) => i.id)), [marked])
+  }, [stacks, markedKeys])
+  const markedSet = useMemo(() => new Set(marked.map((s) => s.key)), [marked])
 
-  const toggleMark = (item: ArcadeInventoryItem) =>
-    setMarkedIds((prev) => (prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]))
+  const toggleMark = (stack: ObjetoStack) =>
+    setMarkedKeys((prev) => (prev.includes(stack.key) ? prev.filter((k) => k !== stack.key) : [...prev, stack.key]))
+
+  const toDeliver = stacks.reduce((sum, s) => sum + (s.deliverable ? s.remaining : 0), 0)
 
   let body: ReactNode
 
   if (inventory.isLoading || config.isLoading) {
     body = (
-      <div className="space-y-4">
-        <Skeleton className="h-[7.5rem] rounded-2xl" />
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-          {Array.from({ length: 12 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[3/4] rounded-[10px]" />
+      <div role="status" aria-busy="true" className="grid items-start gap-4 arw-1100:grid-cols-[minmax(0,1fr)_21rem]">
+        <span className="sr-only">{t("common.loading")}</span>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3.5 arq-699:grid-cols-2">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-[15rem] rounded-xl" />
           ))}
         </div>
+        <Skeleton className="h-48 rounded-xl arq-1099:hidden" />
       </div>
     )
   } else if (!uuid) {
     body = (
       <Panel tone="deep">
-        <p role="alert" className="font-ar text-[0.8125rem] text-ar-amber">
+        <h2 className="font-ar-display text-[18px] font-normal text-ar-ink">{t("coleccion.gate.title")}</h2>
+        <p role="status" className="mt-2 font-ar text-[15px] text-ar-dim">
           {t("common.loginRequired")}
         </p>
+        <Button variant="accent" size="md" href="/entrar" className="mt-4">
+          {t("claim.signIn")}
+        </Button>
       </Panel>
     )
   } else if (inventory.isError) {
     body = (
       <Panel tone="deep">
-        <p role="alert" className="font-ar text-[0.8125rem] text-ar-danger">
+        <p role="alert" className="font-ar text-[15px] text-ar-bad">
           {t("common.errorLoading")}
         </p>
         <Button
-          variant="ghost"
-          size="sm"
+          variant="neutral"
+          size="md"
           className="mt-3"
-          icon={<Icon.Reset s={12} />}
+          icon={<Icon.Reset s={14} />}
           onClick={() => void inventory.refetch()}
         >
           {t("common.retry")}
@@ -86,40 +94,43 @@ export default function ColeccionPage() {
   } else {
     body = (
       <>
-        <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_18.75rem]">
+        <div className="grid items-start gap-4 arw-1100:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0">
-            <CollectionStats items={items} />
+            {stacks.length > 0 && (
+              <p className="mb-3 font-ar text-[14px] text-ar-dim">
+                {t("coleccion.summary", { distinct: stacks.length, units: toDeliver })}
+              </p>
+            )}
 
             <CollectionToolbar
               search={filter.search}
               onSearch={filter.onSearch}
-              rarity={filter.rarity}
-              onRarity={filter.onRarity}
               type={filter.type}
               onType={filter.onType}
-              types={filter.types}
+              rarity={filter.rarity}
+              onRarity={filter.onRarity}
             />
 
             <CollectionGrid
-              items={filter.paginated}
+              stacks={filter.paginated}
               matches={filter.filtered.length}
-              owned={items.length}
+              owned={stacks.length}
               nameOf={nameOf}
               onSelect={setDetail}
+              onClear={filter.clear}
               page={filter.page}
               pageCount={filter.pageCount}
               onPrevious={filter.onPrevious}
               onNext={filter.onNext}
               marked={markedSet}
               onToggleMark={toggleMark}
-              isMarkable={isDeliverable}
             />
           </div>
 
           <DeliveryTray
-            items={marked}
-            onRemove={(id) => setMarkedIds((prev) => prev.filter((x) => x !== id))}
-            onSent={() => setMarkedIds([])}
+            stacks={marked}
+            onRemove={(key) => setMarkedKeys((prev) => prev.filter((k) => k !== key))}
+            onSent={() => setMarkedKeys([])}
           />
         </div>
 

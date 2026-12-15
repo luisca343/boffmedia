@@ -1,49 +1,41 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import type { ArcadeInventoryItem } from "@boffmedia/shared"
-import { RARITY_ORDER, type ArRarity, type ItemRarity } from "../../_utils/rarity"
+import type { ObjetoStack } from "../../_utils/inventory"
+import type { ItemRarity } from "../../_utils/rarity"
 
-export const ITEMS_PER_PAGE = 18
+export const ITEMS_PER_PAGE = 20
 
 export type RarityFilter = ItemRarity | "all"
-export type TypeFilter = string
+/** Todo · Objetos (everything that is not a Pokémon) · Pokémon. */
+export type TypeFilter = "all" | "item" | "pokemon"
+
+/** Lower-case, accents gone: "poke" finds "Pokémon", "pocion" finds "Poción". */
+export const fold = (text: string): string =>
+  text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
 
 /**
- * Search + rarity + type + pagination over the collection. The search matches
- * the item NAME, not just the raw `itemId` — matching the id alone means
- * searching "Poké Ball" finds nothing.
+ * Search + type + rarity + pagination over the stacks. The search matches the item NAME as
+ * the player reads it, not only the raw id, and ignores accents.
  */
-export function useCollectionFilter(
-  items: ArcadeInventoryItem[],
-  nameOf: (item: ArcadeInventoryItem) => string,
-) {
+export function useCollectionFilter(stacks: ObjetoStack[], nameOf: (stack: ObjetoStack) => string) {
   const [search, setSearch] = useState("")
   const [rarity, setRarity] = useState<RarityFilter>("all")
   const [type, setType] = useState<TypeFilter>("all")
   const [page, setPage] = useState(0)
 
-  const types = useMemo(
-    () => [...new Set(items.map((i) => i.itemType).filter(Boolean))].sort(),
-    [items],
-  )
-
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return items
-      .filter(
-        (item) =>
-          (rarity === "all" || item.rarity === rarity) &&
-          (type === "all" || item.itemType === type) &&
-          (q === "" ||
-            item.itemId.toLowerCase().includes(q) ||
-            nameOf(item).toLowerCase().includes(q)),
-      )
-      .sort(
-        (a, b) =>
-          RARITY_ORDER.indexOf(b.rarity as ArRarity) - RARITY_ORDER.indexOf(a.rarity as ArRarity),
-      )
-  }, [items, rarity, type, search, nameOf])
+    const q = fold(search.trim())
+    return stacks.filter(
+      (stack) =>
+        (rarity === "all" || stack.rarity === rarity) &&
+        (type === "all" || (type === "pokemon") === (stack.itemType === "pokemon")) &&
+        (q === "" || fold(stack.itemId).includes(q) || fold(nameOf(stack)).includes(q)),
+    )
+  }, [stacks, rarity, type, search, nameOf])
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE))
   const current = Math.min(page, pageCount - 1)
@@ -56,11 +48,12 @@ export function useCollectionFilter(
     search,
     rarity,
     type,
-    types,
     page: current,
     pageCount,
     filtered,
     paginated,
+    /** Anything narrowing the list: the "Limpiar" button only shows then. */
+    active: search.trim() !== "" || rarity !== "all" || type !== "all",
     onSearch: (value: string) => {
       setSearch(value)
       setPage(0)
@@ -71,6 +64,12 @@ export function useCollectionFilter(
     },
     onType: (value: TypeFilter) => {
       setType(value)
+      setPage(0)
+    },
+    clear: () => {
+      setSearch("")
+      setRarity("all")
+      setType("all")
       setPage(0)
     },
     onPrevious: () => setPage((p) => Math.max(0, p - 1)),
