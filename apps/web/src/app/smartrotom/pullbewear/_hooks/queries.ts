@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react"
 import { useSession } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { rotomAuthedDELETEOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomAuthedPUTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
+import { apiErrorCodeFrom, rotomAuthedDELETEOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomAuthedPUTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
 import { darCaja, getMcUserData } from "@/services/mcef/mcefApi"
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
@@ -176,6 +176,9 @@ export function useQuote(lines: string[], gifts: GiftLine[], enabled: boolean) {
   })
 }
 
+/** Checkout refusals that mean the quote no longer matches the server. */
+const STALE_QUOTE_CODES = new Set(["PB_ALREADY_OWNED", "PB_QUOTE_CHANGED", "PB_GIFT_INVALID", "BANK_INSUFFICIENT_FUNDS_PURCHASE"])
+
 export interface CheckoutInput {
   lines: string[]
   gifts: GiftLine[]
@@ -185,9 +188,10 @@ export interface CheckoutInput {
 
 /**
  * Pays the basket in one call. The key and the lines come from the basket, so a retry after a
- * lost response or a failed charge sends exactly the same pair and gets the same ticket. A 409
- * (`PB_ALREADY_OWNED`, `PB_QUOTE_CHANGED`) means the quote is stale: it refetches and the sheet
- * shows what changed. The mutation never retries on its own.
+ * lost response or a failed charge sends exactly the same pair and gets the same ticket. Only an
+ * answer that says the quote is stale refetches it, so the sheet shows what changed. A lost response
+ * carries no code: the quote is kept, and Reintentar replays the key and gets the stored ticket
+ * instead of a basket emptied by its own purchase. The mutation never retries on its own.
  */
 export function useCheckout() {
   const { uuid } = useAccount()
@@ -210,8 +214,9 @@ export function useCheckout() {
       void qc.invalidateQueries({ queryKey: pbKeys.wardrobe(uuid) })
       void qc.invalidateQueries({ queryKey: pbKeys.quote })
     },
-    onError: () => {
-      void qc.invalidateQueries({ queryKey: pbKeys.quote })
+    onError: (error) => {
+      const code = apiErrorCodeFrom(error)
+      if (code && STALE_QUOTE_CODES.has(code)) void qc.invalidateQueries({ queryKey: pbKeys.quote })
     },
   })
 }
