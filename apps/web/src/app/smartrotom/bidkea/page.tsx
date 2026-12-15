@@ -16,7 +16,7 @@ import { MudanzaNote } from "./_components/MudanzaNote"
 import { PieceCard } from "./_components/PieceCard"
 import { useSearchQuery } from "./_components/TopBar"
 import type { BidkeaPiece } from "./_hooks/apiTypes"
-import { useCatalogue, useGuardados } from "./_hooks/queries"
+import { useCatalogue, useEditionMap, useGuardados } from "./_hooks/queries"
 import { useCesta } from "./_hooks/useCesta"
 import { usePieceParam } from "./_hooks/usePieceParam"
 import { DEFAULT_SORT, ROOM_ALL, filterByRoom, roomChips, sortPieces, type RoomFilter, type SortId } from "./_utils/rooms"
@@ -33,6 +33,7 @@ export default function CatalogoPage() {
   const catalogue = useCatalogue()
   const cesta = useCesta()
   const guardados = useGuardados()
+  const editions = useEditionMap()
   const [query, setQuery] = useSearchQuery()
   const { slug: openSlug, open } = usePieceParam(catalogue.data)
   const [room, setRoom] = useState<RoomFilter>(ROOM_ALL)
@@ -75,6 +76,7 @@ export default function CatalogoPage() {
               <PieceCard
                 key={piece.slug}
                 piece={piece}
+                edition={editions.get(piece.slug)}
                 inCesta={qtyBySlug.get(piece.slug) ?? 0}
                 selected={piece.slug === openSlug}
                 onOpen={open}

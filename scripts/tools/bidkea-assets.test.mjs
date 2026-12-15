@@ -12,6 +12,7 @@ import {
   buildPiece,
   buildScene,
   checkBudgets,
+  checkCatalogueFolders,
   checkSceneBudgets,
   parseMtl,
   parseObj,
@@ -37,6 +38,30 @@ test('parseObj triangulates quads and flips winding that disagrees with the norm
   assert.equal(counts.triangles, 2)
   assert.equal(counts.flipped, 2)
   assert.equal(groups[0].position.length, 18)
+})
+
+test('checkCatalogueFolders builds one entry per slug and names every mismatch before any build', () => {
+  const pieces = [
+    { slug: 'piano', exportDir: 'piano' },
+    { slug: 'piano-edicion', exportDir: 'piano' },
+    { slug: 'sofa', exportDir: 'sofa' },
+  ]
+  assert.deepEqual(checkCatalogueFolders(pieces, ['piano', 'sofa']), {
+    problems: [],
+    build: [
+      { slug: 'piano', exportDir: 'piano' },
+      { slug: 'piano-edicion', exportDir: 'piano' },
+      { slug: 'sofa', exportDir: 'sofa' },
+    ],
+  })
+  const { problems, build } = checkCatalogueFolders(pieces, ['piano', 'lamp'], ['sofa', 'mesa'])
+  assert.deepEqual(problems, [
+    'piece sofa: no export folder bidkea-src/sofa',
+    'folder bidkea-src/lamp: no catalogue piece uses it',
+    'mesa: not a catalogue slug',
+  ])
+  assert.deepEqual(build, [])
+  assert.deepEqual(checkCatalogueFolders([{ slug: 'x' }], []).problems, ['piece x: no exportDir in the catalogue'])
 })
 
 test('parseMtl reads the texture name', () => {

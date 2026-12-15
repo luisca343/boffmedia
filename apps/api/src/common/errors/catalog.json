@@ -470,7 +470,15 @@
       "where": "smartrotom/bidkea/services/checkout.service.ts"
     },
     "BIDKEA_FAILED": {
-      "es": "No hemos podido completar la compra. Vuelve a intentarlo.",
+      "es": "Esta compra se rechazó. No se ha cobrado nada.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_PENDING": {
+      "es": "No hemos podido confirmar el pago. Vuelve a pulsar Pagar: no se cobra dos veces.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_PRICE_CHANGED": {
+      "es": "Los precios han cambiado. No se ha cobrado nada.",
       "where": "smartrotom/bidkea/services/checkout.service.ts"
     },
     "BIDKEA_NO_ACCOUNT": {

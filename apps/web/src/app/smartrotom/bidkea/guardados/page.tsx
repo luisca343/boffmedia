@@ -9,7 +9,7 @@ import { BTN_PRI, GRID, H1, HEAD, HEAD_P } from "../_components/classes"
 import { PieceCard } from "../_components/PieceCard"
 import { BIDKEA_BASE, useSearchQuery } from "../_components/TopBar"
 import type { BidkeaPiece } from "../_hooks/apiTypes"
-import { useBidkeaAccount, useCatalogue, useGuardados } from "../_hooks/queries"
+import { useBidkeaAccount, useCatalogue, useEditionMap, useGuardados } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { usePieceParam } from "../_hooks/usePieceParam"
 import { searchPieces } from "../_utils/search"
@@ -24,6 +24,7 @@ export default function GuardadosPage() {
   const tPieza = useTranslations("bidkea.pieza")
   const account = useBidkeaAccount()
   const guardados = useGuardados()
+  const editions = useEditionMap()
   const catalogue = useCatalogue()
   const cesta = useCesta()
   const [query, setQuery] = useSearchQuery()
@@ -69,6 +70,7 @@ export default function GuardadosPage() {
           <PieceCard
             key={piece.slug}
             piece={piece}
+            edition={editions.get(piece.slug)}
             inCesta={qtyBySlug.get(piece.slug) ?? 0}
             selected={piece.slug === openSlug}
             onOpen={open}

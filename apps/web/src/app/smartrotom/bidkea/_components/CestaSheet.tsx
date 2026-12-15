@@ -7,6 +7,7 @@ import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { useBalance, useBuyReason, useCatalogue } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { useCheckout } from "../_hooks/useCheckout"
+import { lineSignature } from "../_utils/attempt"
 import { cestaCount, cestaTotal, indexBySlug } from "../_utils/cesta"
 import { BkIcon } from "./BkIcon"
 import { BkEmpty } from "./CatalogueStates"
@@ -43,8 +44,18 @@ export function CestaSheet() {
     catalogue.data ?? [],
   )
   const withdrawnName = rows.find((row) => cesta.withdrawn.has(row.line.slug))?.piece.name ?? null
-  // A withdrawn line removed: the refusal no longer applies.
-  const refusal = checkout.refusal?.kind === "unavailable" && cesta.withdrawn.size === 0 ? null : checkout.refusal
+  const payable = cesta.lines.filter((line) => !cesta.withdrawn.has(line.slug))
+  const sig = lineSignature(payable)
+  // The refusal no longer applies once its withdrawn lines are removed, or, when it named no line
+  // (W7: shown with the generic copy and Pagar disabled), once the cesta changed.
+  const stale =
+    checkout.refusal?.kind === "unavailable" &&
+    (checkout.refusal.slugs.length > 0 ? cesta.withdrawn.size === 0 : checkout.refusal.sig !== sig)
+  const refusal = stale ? null : checkout.refusal
+  // A payment of unknown outcome is settled before anything else is paid (RF-27, review W3).
+  const unconfirmed = checkout.unconfirmed
+    ? { total: checkout.unconfirmed.body.expectedTotal, sameBasket: checkout.unconfirmed.sig === sig }
+    : null
 
   const close = () => {
     if (checkout.paying) return
@@ -116,8 +127,9 @@ export function CestaSheet() {
             reason={reason}
             paying={checkout.paying}
             refusal={refusal}
+            unconfirmed={unconfirmed}
             withdrawnName={withdrawnName}
-            onPay={() => void checkout.pay(cesta.lines.filter((line) => !cesta.withdrawn.has(line.slug)))}
+            onPay={() => void checkout.pay(payable, total)}
           />
         </>
       )}

@@ -48,4 +48,11 @@ export const GRID =
 export const HEAD = "mb-4 flex flex-wrap items-end gap-x-4 gap-y-1 bkq-short:mb-2.5"
 export const H1 = "font-bk text-[26px] font-extrabold leading-[1.1] tracking-[-.02em] bkq-short:text-xl"
 export const HEAD_P = "max-w-[60ch] text-bk-dim bkq-short:hidden"
+/**
+ * The heading row of a page whose title is the highlighted tab (Recogida, Ambientes, Ediciones): at
+ * in-game height the intro is hidden and the title would only repeat the tab, so it stays for screen
+ * readers only and the row takes no room (the Catálogo does the same). Full title on bigger windows.
+ */
+export const HEAD_TAB = "mb-4 flex flex-wrap items-end gap-x-4 gap-y-1 bkq-short:mb-0"
+export const H1_TAB = `${H1} bkq-short:bk-vh`
 

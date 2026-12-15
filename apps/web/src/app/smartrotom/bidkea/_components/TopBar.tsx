@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -95,6 +96,7 @@ export function TopBar() {
   const guardados = useGuardados()
   const sections = useSections()
   const [query, setQuery] = useSearchQuery()
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const showBalance = account.state === "ready" && balance.data !== null
   const balanceText = balance.isSuccess && typeof balance.data === "number" ? fmtMoney(balance.data) : t("balance.loading")
@@ -130,12 +132,27 @@ export function TopBar() {
         <BkIcon name="search" />
         <span className="bk-vh">{t("search.label")}</span>
         <input
+          ref={searchRef}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("search.placeholder")}
-          className="h-full min-w-0 flex-1 border-0 bg-transparent text-bk-ink outline-none placeholder:text-bk-dim placeholder:opacity-100"
+          className="h-full min-w-0 flex-1 border-0 bg-transparent text-bk-ink outline-none placeholder:text-bk-dim placeholder:opacity-100 [&::-webkit-search-cancel-button]:appearance-none"
         />
+        {/* The browser's own clear cross is off-palette: this one is drawn in ink, inside the field. */}
+        {query ? (
+          <button
+            type="button"
+            className={`${IB} -mr-2 !h-7 !w-7`}
+            onClick={() => {
+              setQuery("")
+              searchRef.current?.focus()
+            }}
+            aria-label={t("search.clear")}
+          >
+            <BkIcon name="close" className="!h-4 !w-4" />
+          </button>
+        ) : null}
       </label>
 
       {guardados.enabled ? (

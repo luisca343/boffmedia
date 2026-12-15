@@ -37,6 +37,15 @@ export function useEditionTexts() {
       const left = timeLeftText(edition.endsAt, now)
       return left ? t(`endsIn.${left.key}`, left.values) : ""
     },
+    /** «14 de 50 · 2 d 6 h»: the panel's one-line stock at in-game height. */
+    leftShort: (edition: BidkeaEdition, now: number) => {
+      const stock = t("leftShort", { left: editionLeft(edition), tirada: edition.tirada })
+      const left = timeLeftText(edition.endsAt, now)
+      return left ? `${stock} · ${t(`endsInShort.${left.key}`, left.values)}` : stock
+    },
+    /** «Sale el 19 dic»: a card's short opening date. */
+    opensShort: (edition: BidkeaEdition) =>
+      t("opensShort", { date: format.dateTime(new Date(edition.startsAt), { day: "numeric", month: "short" }) }),
     startsOn: (edition: BidkeaEdition) => {
       const opens = new Date(edition.startsAt)
       // Weekday and date apart: one combined format puts a comma between them («sábado, 19»).

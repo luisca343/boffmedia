@@ -113,7 +113,9 @@ describeIntegration('Bidkea editions (MySQL)', () => {
       await db
         .insert(rotomUsers)
         .values({ uuid, username: `ed-spec-${uuid.slice(-2)}` })
-        .onDuplicateKeyUpdate({ set: { username: `ed-spec-${uuid.slice(-2)}` } });
+        .onDuplicateKeyUpdate({
+          set: { username: `ed-spec-${uuid.slice(-2)}` },
+        });
     }
     const now = Date.now();
     await run('ed-spec-last', 1, new Date(now - DAY), new Date(now + DAY));
@@ -221,7 +223,11 @@ describeIntegration('Bidkea editions (MySQL)', () => {
   });
 
   it('names the delivered unit and shows its number in Recogida and Ediciones', async () => {
-    const { order: pending } = await order(BUYERS[0], 'ed-spec-three', 'paid-1');
+    const { order: pending } = await order(
+      BUYERS[0],
+      'ed-spec-three',
+      'paid-1',
+    );
     const paid = await orders.markPaidWithRows(pending.id, 501, [
       {
         lineId: pending.lines[0].id,
@@ -233,7 +239,10 @@ describeIntegration('Bidkea editions (MySQL)', () => {
     ]);
     const inventoryId = paid.lines[0].inventoryId!;
 
-    const names = await orders.editionNames([inventoryId, inventoryId + 100000]);
+    const names = await orders.editionNames([
+      inventoryId,
+      inventoryId + 100000,
+    ]);
     expect([...names.entries()]).toEqual([
       [inventoryId, 'ED-SPEC-THREE · Edición de prueba n.º 01 de 3'],
     ]);

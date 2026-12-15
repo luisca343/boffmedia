@@ -8455,7 +8455,8 @@ const config: Config = {
     plugin(
       ({ addBase, addComponents, addVariant }) => {
         addVariant("bkq-mid", "@container bk (max-width: 1100px)")
-        addVariant("bkq-narrow", "@container bk (max-width: 760px)")
+        // "Under 760" (spec): exactly 760 wide is not narrow, so the range is exclusive.
+        addVariant("bkq-narrow", "@container bk (width < 760px)")
         addVariant("bkq-phone", "@container bk (max-width: 520px)")
         addVariant("bkq-short", "@container bk (max-height: 520px)")
         addBase({

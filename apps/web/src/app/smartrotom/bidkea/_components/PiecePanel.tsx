@@ -26,7 +26,7 @@ export interface PiecePanelProps {
   onClose: () => void
 }
 
-const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-[150px]"
+const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-[120px]"
 
 /**
  * The open piece, beside the grid: a 400 px column (350 mid, 320 at in-game height) and full screen
@@ -108,7 +108,8 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
         </button>
         <span className={MONO}>{piece.code}</span>
         <span className="flex-1" />
-        <button type="button" className={`${IB} !h-8 !w-8`} onClick={onClose} aria-label={t("close")}>
+        {/* Full screen under 760 «Volver» already closes it: one control per action. */}
+        <button type="button" className={`${IB} !h-8 !w-8 bkq-narrow:!hidden`} onClick={onClose} aria-label={t("close")}>
           <BkIcon name="close" />
         </button>
       </div>
@@ -131,26 +132,40 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
         )}
 
         <div className="flex flex-col gap-3 pt-3.5 bkq-short:gap-2 bkq-short:pt-2">
-          <div>
-            <h2 className="font-bk text-2xl font-extrabold leading-[1.05] tracking-[.01em] bkq-short:text-xl">{piece.name}</h2>
-            <span className="text-bk-dim">{piece.description}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="whitespace-nowrap bg-bk-red px-3 py-1 text-[28px] font-extrabold tracking-[-.01em] text-white bkq-short:text-[22px]">
-              {fmtMoney(piece.price)}
-            </span>
-            {inCesta > 0 ? (
-              <span className="flex items-center gap-1 text-xs font-bold text-bk-ok">
-                <BkIcon name="check" className="!h-3.5 !w-3.5" />
-                {t("inCesta", { count: inCesta })}
+          {/* At in-game height the name and a smaller tag share one row, so the price is above the fold. */}
+          <div className="flex flex-wrap items-start gap-x-2.5 gap-y-3 bkq-short:flex-nowrap">
+            <div className="min-w-0 flex-[1_1_100%] bkq-short:flex-1">
+              <h2 className="font-bk text-2xl font-extrabold leading-[1.05] tracking-[.01em] bkq-short:truncate bkq-short:text-xl">{piece.name}</h2>
+              <span className="block text-bk-dim bkq-short:truncate">{piece.description}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 bkq-short:flex-none bkq-short:flex-col bkq-short:items-end bkq-short:gap-0.5">
+              <span className="whitespace-nowrap bg-bk-red px-3 py-1 text-[28px] font-extrabold tracking-[-.01em] text-white bkq-short:px-2 bkq-short:py-0.5 bkq-short:text-lg">
+                {fmtMoney(piece.price)}
               </span>
-            ) : null}
+              {inCesta > 0 ? (
+                <span className="flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-ok">
+                  <BkIcon name="check" className="!h-3.5 !w-3.5" />
+                  {t("inCesta", { count: inCesta })}
+                </span>
+              ) : null}
+            </div>
           </div>
           {edition ? (
-            <div className="flex flex-col gap-1.5 border-2 border-bk-ink px-2.5 py-2 text-[13px] bkq-short:gap-1 bkq-short:py-1.5">
-              <span>{t.rich("edition.line", { serie: edition.serie, b: (chunks) => <b className="font-extrabold">{chunks}</b> })}</span>
-              <EditionBar pct={editionState(edition, now) === "soldOut" ? 100 : editionPctGone(edition)} label={text.left(edition)} />
-              <span>{editionLine}</span>
+            <div className="flex flex-col gap-1.5 border-2 border-bk-ink px-2.5 py-2 text-[13px] bkq-short:flex-row bkq-short:items-center bkq-short:gap-2.5 bkq-short:py-1.5">
+              <span className="bkq-short:bk-vh">
+                {t.rich("edition.line", { serie: edition.serie, b: (chunks) => <b className="font-extrabold">{chunks}</b> })}
+              </span>
+              <div className="bkq-short:w-20 bkq-short:flex-none">
+                <EditionBar pct={editionState(edition, now) === "soldOut" ? 100 : editionPctGone(edition)} label={text.left(edition)} />
+              </div>
+              {editionState(edition, now) === "onSale" ? (
+                <>
+                  <span className="bkq-short:hidden">{editionLine}</span>
+                  <b className="hidden font-extrabold bkq-short:inline">{text.leftShort(edition, now)}</b>
+                </>
+              ) : (
+                <span>{editionLine}</span>
+              )}
             </div>
           ) : null}
           <Medidas w={piece.size.w} h={piece.size.h} d={piece.size.d} />
@@ -222,7 +237,8 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
           piece={piece}
           controller={controller}
           onClose={() => setBig(false)}
-          onAdd={() => add(1)}
+          onAdd={() => add(edition ? 1 : qty)}
+          addLabel={t("add", { price })}
           addDisabled={Boolean(block)}
         />
       ) : null}

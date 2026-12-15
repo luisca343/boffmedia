@@ -1,30 +1,31 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ApiError, rotomAuthedPOSTOrThrow } from "@/services/boffAPI"
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
+import { isDefinitiveRefusal, lineSignature, parseAttempt, subtractPaid, type Attempt } from "../_utils/attempt"
 import type { CestaLine } from "../_utils/cesta"
-import type { BidkeaCheckoutResult, CheckoutBody } from "./apiTypes"
+import type { BidkeaCheckoutResult } from "./apiTypes"
 import { bkKeys, useBidkeaAccount } from "./queries"
 import { useCesta, type WithdrawnWhy } from "./useCesta"
 
-/** Why the server refused, one kind per message the footer shows (RF-26). */
+export type { Attempt } from "../_utils/attempt"
+
+/** Why the payment did not land, one kind per message the footer shows (RF-26). */
 export type PayRefusal =
   | { kind: "short" }
-  | { kind: "unavailable"; slugs: string[]; why: WithdrawnWhy }
+  /** `sig`: the basket it was refused for; a refusal that names no line clears once the basket changes. */
+  | { kind: "unavailable"; slugs: string[]; why: WithdrawnWhy; sig: string }
+  | { kind: "priceChanged" }
   | { kind: "noAccount" }
   | { kind: "noSession" }
+  /** Refused for good, nothing charged (a cancelled key, a conflict, an invalid body). */
   | { kind: "failed" }
-
-/** The attempt in flight or of unknown outcome: its key survives a reload until an answer is known. */
-export interface Attempt {
-  key: string
-  /** The lines the key was minted for: a key never travels with a different basket. */
-  sig: string
-  /** BIDKEA_FAILED answers seen for this key (the second one drops it). */
-  failures: number
-}
+  /** No definitive answer: the charge may have happened. The key is kept for the retry. */
+  | { kind: "unknown" }
+  /** The earlier unconfirmed payment turned out refused: nothing was charged, the cesta can be paid. */
+  | { kind: "previousRefused" }
 
 /**
  * Where an attempt's key lives. The cesta and a gift keep separate slots, so opening the gift dialog
@@ -32,19 +33,10 @@ export interface Attempt {
  */
 export type AttemptKind = "checkout" | "gift"
 const attemptKey = (uuid: string, kind: AttemptKind) => `bidkea.${kind}.${uuid}`
-const signature = (lines: readonly CestaLine[]) =>
-  [...lines]
-    .map((line) => `${line.slug}:${line.qty}`)
-    .sort()
-    .join(",")
 
 export function readAttempt(uuid: string, kind: AttemptKind = "checkout"): Attempt | null {
   try {
-    const raw = window.localStorage.getItem(attemptKey(uuid, kind))
-    const parsed = raw ? (JSON.parse(raw) as Partial<Attempt>) : null
-    return parsed && typeof parsed.key === "string" && typeof parsed.sig === "string"
-      ? { key: parsed.key, sig: parsed.sig, failures: Number(parsed.failures) || 0 }
-      : null
+    return parseAttempt(window.localStorage.getItem(attemptKey(uuid, kind)))
   } catch {
     return null
   }
@@ -76,11 +68,16 @@ function unavailableSlugs(error: ApiError, lines: readonly CestaLine[]): string[
 }
 
 /**
- * Pays the cesta in one call. Each attempt carries ONE client key, stored until the outcome is
- * known, so a lost answer, a timeout or a reload during «Pagando» retries with the same key and the
- * server answers with the same order (never a second charge). A full refusal drops the key, so the
- * next press is a new attempt. While the call runs the lines are frozen and a second press does
- * nothing (useGuardedSubmit).
+ * Pays the cesta in one call. Each attempt carries ONE client key and its exact body, stored until
+ * the outcome is known (RF-24, RF-27):
+ * - no answer, a 5xx, BIDKEA_PENDING, 401, 403 or any other unknown answer keeps it, and the next
+ *   press resends the same body: the server answers with the same order, never a second charge;
+ * - only a definitive refusal (isDefinitiveRefusal) drops it, so the next press is a new attempt.
+ * An unconfirmed attempt is resolved before any other basket is paid (review W3): while one is
+ * stored for a different basket, Pagar resends THAT attempt («Confirmar el pago de …»). Paid, its
+ * lines come off the cesta and the receipt shows; refused, the player is told nothing was charged
+ * and the next press pays the cesta. While the call runs the lines are frozen and a second press
+ * does nothing (useGuardedSubmit).
  */
 export function useCheckout() {
   const qc = useQueryClient()
@@ -88,21 +85,42 @@ export function useCheckout() {
   const cesta = useCesta()
   const [result, setResult] = useState<BidkeaCheckoutResult | null>(null)
   const [refusal, setRefusal] = useState<PayRefusal | null>(null)
+  /** The stored attempt of unknown outcome, if any (mirrors localStorage for rendering). */
+  const [unconfirmed, setUnconfirmed] = useState<Attempt | null>(null)
+
+  useEffect(() => {
+    setUnconfirmed(uuid ? readAttempt(uuid) : null)
+  }, [uuid])
 
   const run = useCallback(
-    async (lines: CestaLine[]) => {
+    async (lines: CestaLine[], expectedTotal: number) => {
       if (!uuid || lines.length === 0) return
+      const save = (attempt: Attempt | null) => {
+        writeAttempt(uuid, attempt)
+        setUnconfirmed(attempt)
+      }
       setRefusal(null)
-      const sig = signature(lines)
-      const stored = readAttempt(uuid)
-      const attempt: Attempt = stored && stored.sig === sig ? stored : { key: crypto.randomUUID(), sig, failures: 0 }
-      writeAttempt(uuid, attempt)
+      const sig = lineSignature(lines)
+      // Read again on every press: another tab may have resolved or started one.
+      const kept = readAttempt(uuid)
+      const previous = kept !== null && kept.sig !== sig
+      const attempt: Attempt = kept ?? {
+        sig,
+        body: { key: crypto.randomUUID(), lines: lines.map(({ slug, qty }) => ({ slug, qty })), expectedTotal },
+      }
+      save(attempt)
 
-      const body: CheckoutBody = { key: attempt.key, lines: lines.map(({ slug, qty }) => ({ slug, qty })) }
       try {
-        const paid = await rotomAuthedPOSTOrThrow<BidkeaCheckoutResult>("/bidkea/checkout", body)
-        writeAttempt(uuid, null)
-        cesta.clear()
+        const paid = await rotomAuthedPOSTOrThrow<BidkeaCheckoutResult>("/bidkea/checkout", attempt.body)
+        save(null)
+        const left = subtractPaid(cesta.lines, paid.lines)
+        if (left.length === 0) cesta.clear()
+        else
+          for (const line of cesta.lines) {
+            const next = left.find((l) => l.slug === line.slug)
+            if (!next) cesta.remove(line.slug)
+            else if (next.qty !== line.qty) cesta.setQty(line.slug, next.qty)
+          }
         setResult(paid)
         qc.setQueryData(bkKeys.balance(uuid), paid.balanceAfter)
         void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
@@ -111,36 +129,41 @@ export function useCheckout() {
       } catch (error) {
         const code = error instanceof ApiError ? error.code : undefined
         const status = error instanceof ApiError ? error.statusCode : 0
-        // No answer, or a server error: the charge may have happened. Keep the key for the retry.
-        if (!(error instanceof ApiError) || status === 0 || status >= 500) {
-          setRefusal({ kind: "failed" })
+        if (!isDefinitiveRefusal(status, code)) {
+          // The charge may have happened: keep the key and the body for the retry.
+          setRefusal(status === 401 || status === 403 ? { kind: "noSession" } : { kind: "unknown" })
           return
         }
-        if (code === "BIDKEA_FAILED" && attempt.failures === 0) {
-          writeAttempt(uuid, { ...attempt, failures: 1 })
-          setRefusal({ kind: "failed" })
+        save(null)
+        void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
+        if (previous) {
+          // The earlier basket was refused (nothing charged); the cesta on screen is untouched.
+          setRefusal({ kind: "previousRefused" })
+          void qc.invalidateQueries({ queryKey: bkKeys.catalogue })
+          void qc.invalidateQueries({ queryKey: bkKeys.editions(uuid) })
           return
         }
-        writeAttempt(uuid, null)
         if (code === "BIDKEA_SHORT_BALANCE") {
           setRefusal({ kind: "short" })
-          void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
+        } else if (code === "BIDKEA_PRICE_CHANGED") {
+          // The cesta is priced from the live catalogue: once it is read again, the new total shows.
+          await qc.invalidateQueries({ queryKey: bkKeys.catalogue })
+          setRefusal({ kind: "priceChanged" })
         } else if (code === "BIDKEA_PIECE_UNAVAILABLE") {
           const slugs = unavailableSlugs(error as ApiError, lines)
           cesta.markWithdrawn(slugs, "gone")
-          setRefusal({ kind: "unavailable", slugs, why: "gone" })
+          setRefusal({ kind: "unavailable", slugs, why: "gone", sig })
+          // No line named: the catalogue read again drops the gone piece from the cesta (RF-21).
+          if (slugs.length === 0) void qc.invalidateQueries({ queryKey: bkKeys.catalogue })
         } else if (code && code in EDITION_REFUSALS) {
           // Nothing was charged; the other lines stay and the run's stock is read again.
           const why = EDITION_REFUSALS[code]
           const slugs = unavailableSlugs(error as ApiError, lines)
           cesta.markWithdrawn(slugs, why)
-          setRefusal({ kind: "unavailable", slugs, why })
+          setRefusal({ kind: "unavailable", slugs, why, sig })
           void qc.invalidateQueries({ queryKey: bkKeys.editions(uuid) })
         } else if (code === "BIDKEA_NO_ACCOUNT") {
           setRefusal({ kind: "noAccount" })
-          void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
-        } else if (status === 401 || status === 403) {
-          setRefusal({ kind: "noSession" })
         } else {
           setRefusal({ kind: "failed" })
         }
@@ -156,5 +179,5 @@ export function useCheckout() {
     setRefusal(null)
   }, [])
 
-  return { pay: submit, paying: isPending, result, refusal, reset }
+  return { pay: submit, paying: isPending, result, refusal, unconfirmed, reset }
 }

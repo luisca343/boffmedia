@@ -18,7 +18,10 @@ export class CajaService {
     private readonly cajaRepository: CajaRepository,
     // Only the label join: a numbered Bidkea piece is handed over with its «n.º 07 de 40» name.
     @Inject(BIDKEA_ORDERS_REPOSITORY_TOKEN)
-    private readonly bidkeaOrders: Pick<IBidkeaOrdersRepository, 'editionNames'>,
+    private readonly bidkeaOrders: Pick<
+      IBidkeaOrdersRepository,
+      'editionNames'
+    >,
   ) {}
 
   /**
@@ -85,11 +88,18 @@ export class CajaService {
    */
   private toObjeto(r: ClaimedRow, names: Map<number, string>): ObjetoMC {
     const objeto: ObjetoMC = { id: r.itemId, cantidad: r.granted };
-    if (r.itemType.startsWith(SKIN_PREFIX) && r.itemData) {
-      objeto.skin = {
-        id: r.itemData,
-        type: r.itemType.slice(SKIN_PREFIX.length),
-      };
+    if (r.itemType.startsWith(SKIN_PREFIX)) {
+      const id = r.itemData?.trim() ?? '';
+      const type = r.itemType.slice(SKIN_PREFIX.length).trim();
+      // Never hand over a blank carrier (review W5): a skin row without its id or type fails the
+      // whole grant. Through reserve nothing is spent and the reservation just expires; the
+      // one-shot claim spends first, which is why skinned sources deliver through reserve.
+      if (!id || !type) {
+        throw new Error(
+          `Caja row ${r.id} is a skin with no ${id ? 'type' : 'id'}; refusing a blank delivery`,
+        );
+      }
+      objeto.skin = { id, type };
       const name = names.get(r.id);
       if (name) objeto.name = name;
     }

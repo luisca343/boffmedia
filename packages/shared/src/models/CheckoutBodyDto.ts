@@ -18,6 +18,10 @@ export type CheckoutBodyDto = {
      */
     lines: Array<CheckoutLineDto>;
     /**
+     * The total the player was shown. The server still prices every line itself, and refuses a new purchase with BIDKEA_PRICE_CHANGED when its total differs (a retry of an existing key is never refused for it).
+     */
+    expectedTotal: number;
+    /**
      * Makes the purchase a gift: exactly one regular piece, qty 1, paid by the caller and delivered to the recipient.
      */
     gift?: CheckoutGiftDto;

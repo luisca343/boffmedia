@@ -13,7 +13,8 @@
       },
       "search": {
         "label": "Search pieces",
-        "placeholder": "Search pieces"
+        "placeholder": "Search pieces",
+        "clear": "Clear the search"
       },
       "balance": {
         "label": "Your balance",
@@ -92,7 +93,12 @@
         "save": "Save {name}",
         "unsave": "Remove {name} from saved",
         "unavailable": "No longer on sale",
-        "edition": "Edition"
+        "edition": "Edition",
+        "state": {
+          "soldOut": "Sold out",
+          "closed": "Closed",
+          "mine": "Yours, no. {number}"
+        }
       }
     },
     "pieza": {
@@ -153,8 +159,7 @@
     },
     "grande": {
       "label": "Large view",
-      "close": "Close the large view",
-      "add": "Add to basket"
+      "close": "Close the large view"
     },
     "cesta": {
       "title": "Basket",
@@ -177,6 +182,8 @@
       "balance": "Your StarBank balance",
       "remaining": "You will have left",
       "pay": "Pay {total}",
+      "confirmPrevious": "Confirm the payment of {total}",
+      "previous": "An earlier payment of {total} is not confirmed yet. Confirm it before paying this basket: it is never charged twice.",
       "paying": "Paying",
       "short": "You are {amount} short. Remove a piece or add funds.",
       "openBank": "Open StarBank",
@@ -187,7 +194,10 @@
     "pagado": {
       "stamp": "Paid",
       "order": "Order {code}",
+      "lines": "Pieces in the order",
+      "more": "and {count} more",
       "body": "{count, plural, one {Your piece is waiting} other {Your # pieces are waiting}} in Pickup. Collect {count, plural, one {it} other {them}} in game whenever you like.",
+      "charged": "Charged {amount}",
       "balance": "You have {amount} left.",
       "goRecogida": "Go to Pickup",
       "keepLooking": "Keep browsing"
@@ -199,6 +209,8 @@
       "noAccount": "You need a StarBank account.",
       "noSession": "Sign in to buy.",
       "failed": "The payment could not be completed. Nothing was charged.",
+      "unknown": "We could not confirm the payment. Press Pay again: if it was already charged, it is not charged twice.",
+      "previousRefused": "Your earlier payment was not charged. You can pay this basket now.",
       "oldJar": "Your game cannot deliver Bidkea pieces yet. Update the Teras mod.",
       "inGameOnly": "You are in the browser. Enter the game and open Bidkea in your SmartRotom to collect. Your pieces are waiting.",
       "deliveryFailed": "Delivery failed. Your pieces are still waiting.",
@@ -213,13 +225,12 @@
       "title": "Pickup",
       "intro": "What you pay for waits here until you collect it in game. It does not expire.",
       "waiting": "{count, plural, one {# piece is waiting for you} other {# pieces are waiting for you}}",
-      "package": "If they do not fit in your inventory, they arrive in a «Package» at your feet.",
+      "packages": "{count, plural, one {They fit in one «Package»} other {They fit in # «Packages»}}. If your inventory is full, they drop at your feet.",
       "collect": "Collect all",
       "delivering": "Delivering",
       "retry": "Try again",
       "done": "Delivered. Check your inventory.",
       "order": "Order {code}",
-      "pending": "Waiting",
       "qty": "× {count}",
       "empty": {
         "title": "Nothing is waiting",
@@ -228,7 +239,6 @@
       },
       "delivered": {
         "title": "Delivered",
-        "state": "Delivered",
         "on": "Delivered on {date}",
         "none": "You have not collected anything yet."
       },
@@ -288,7 +298,7 @@
       },
       "featured": {
         "label": "Featured showroom",
-        "summary": "{description} {count, plural, one {# piece} other {# pieces}}, {total}.",
+        "summary": "{count, plural, one {# piece} other {# pieces}}, {total}.",
         "open": "See the showroom"
       },
       "detail": {
@@ -330,12 +340,19 @@
       "open": "Open {name}, {description}",
       "serie": "{serie} · run of {tirada}",
       "left": "{left} of {tirada} left",
+      "leftShort": "{left} of {tirada}",
       "endsIn": {
         "days": "Ends in {days} d {hours} h",
         "hours": "Ends in {hours} h {minutes} min",
         "minutes": "Ends in {minutes} min"
       },
+      "endsInShort": {
+        "days": "{days} d {hours} h",
+        "hours": "{hours} h {minutes} min",
+        "minutes": "{minutes} min"
+      },
       "startsOn": "On sale {date} at {time}",
+      "opensShort": "On sale {date}",
       "numbered": "{tirada} numbered pieces",
       "soldOut": "Sold out",
       "soldOutOn": "Sold out on {date}",
@@ -358,15 +375,19 @@
       "players": "Players found",
       "note": "Note (optional, {max} characters)",
       "noteCount": "{count}/{max}",
-      "notePlaceholder": "For your new home!",
+      "notePlaceholder": "A few words for them",
       "pick": "Choose who it is for",
-      "for": "For {name}",
       "send": "Give to {name} · {price}",
       "sendShort": "Give · {price}",
       "sending": "Sending the gift",
       "cancel": "Cancel",
       "footnote": "You pay now. It reaches their Recogida with your note and never expires.",
       "sent": "Gift sent to {name}",
+      "unknown": "We could not confirm the gift. Press Give again: if it was already charged, it is not charged twice.",
+      "previous": "Your gift of {piece} to {name} is not confirmed yet. Confirm it before sending another: it is never charged twice.",
+      "confirmPrevious": "Confirm that gift",
+      "previousRefused": "Your earlier gift was not charged. You can send this one now.",
+      "priceChanged": "The price has changed: it now costs {price}. Nothing was charged.",
       "reasons": {
         "noRecipient": "Choose who it is for.",
         "self": "You cannot give a piece to yourself.",

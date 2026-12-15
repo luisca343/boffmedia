@@ -13,7 +13,8 @@
       },
       "search": {
         "label": "Buscar piezas",
-        "placeholder": "Buscar piezas"
+        "placeholder": "Buscar piezas",
+        "clear": "Borrar la búsqueda"
       },
       "balance": {
         "label": "Tu saldo",
@@ -92,7 +93,12 @@
         "save": "Guardar {name}",
         "unsave": "Quitar {name} de guardados",
         "unavailable": "Ya no está a la venta",
-        "edition": "Edición"
+        "edition": "Edición",
+        "state": {
+          "soldOut": "Agotada",
+          "closed": "Cerrada",
+          "mine": "Tuya, n.º {number}"
+        }
       }
     },
     "pieza": {
@@ -153,8 +159,7 @@
     },
     "grande": {
       "label": "Vista en grande",
-      "close": "Cerrar la vista en grande",
-      "add": "Añadir a la cesta"
+      "close": "Cerrar la vista en grande"
     },
     "cesta": {
       "title": "Cesta",
@@ -177,6 +182,8 @@
       "balance": "Tu saldo en StarBank",
       "remaining": "Te quedará",
       "pay": "Pagar {total}",
+      "confirmPrevious": "Confirmar el pago de {total}",
+      "previous": "Hay un pago anterior de {total} sin confirmar. Confírmalo antes de pagar esta cesta: no se cobra dos veces.",
       "paying": "Pagando",
       "short": "Te faltan {amount}. Quita alguna pieza o ingresa saldo.",
       "openBank": "Abrir StarBank",
@@ -187,7 +194,10 @@
     "pagado": {
       "stamp": "Pagado",
       "order": "Pedido {code}",
+      "lines": "Piezas del pedido",
+      "more": "y {count} más",
       "body": "{count, plural, one {Tu pieza te espera} other {Tus # piezas te esperan}} en Recogida. Recógelas dentro del juego cuando quieras.",
+      "charged": "Cobrado {amount}",
       "balance": "Te queda un saldo de {amount}.",
       "goRecogida": "Ir a Recogida",
       "keepLooking": "Seguir mirando"
@@ -199,6 +209,8 @@
       "noAccount": "Necesitas una cuenta de StarBank.",
       "noSession": "Inicia sesión para comprar.",
       "failed": "No se pudo completar el pago. No se ha cobrado nada.",
+      "unknown": "No sabemos si el pago se ha completado. Pulsa Pagar otra vez: si ya se cobró, no se cobra dos veces.",
+      "previousRefused": "Tu pago anterior no se llegó a cobrar. Ya puedes pagar esta cesta.",
       "oldJar": "Tu juego aún no puede entregar piezas de Bidkea. Actualiza el mod de Teras.",
       "inGameOnly": "Estás en el navegador. Entra al juego y abre Bidkea en tu SmartRotom para recoger. Tus piezas te esperan.",
       "deliveryFailed": "No se pudo entregar. Tus piezas siguen esperando.",
@@ -213,13 +225,12 @@
       "title": "Recogida",
       "intro": "Lo que pagas espera aquí hasta que lo recoges dentro del juego. No caduca.",
       "waiting": "{count, plural, one {Te espera # pieza} other {Te esperan # piezas}}",
-      "package": "Si no te caben en el inventario, llegan en un «Paquete» a tus pies.",
+      "packages": "{count, plural, one {Entran en un «Paquete»} other {Entran en # «Paquetes»}}. Si no te caben en el inventario, caen a tus pies.",
       "collect": "Recoger todo",
       "delivering": "Entregando",
       "retry": "Volver a intentar",
       "done": "Entregado. Mira tu inventario.",
       "order": "Pedido {code}",
-      "pending": "En espera",
       "qty": "× {count}",
       "empty": {
         "title": "No hay nada esperando",
@@ -228,7 +239,6 @@
       },
       "delivered": {
         "title": "Entregadas",
-        "state": "Entregada",
         "on": "Entregada el {date}",
         "none": "Todavía no has recogido nada."
       },
@@ -288,7 +298,7 @@
       },
       "featured": {
         "label": "Ambiente destacado",
-        "summary": "{description} {count, plural, one {# pieza} other {# piezas}}, {total}.",
+        "summary": "{count, plural, one {# pieza} other {# piezas}}, {total}.",
         "open": "Ver el ambiente"
       },
       "detail": {
@@ -330,12 +340,19 @@
       "open": "Abrir {name}, {description}",
       "serie": "{serie} · tirada de {tirada}",
       "left": "Quedan {left} de {tirada}",
+      "leftShort": "{left} de {tirada}",
       "endsIn": {
         "days": "Termina en {days} d {hours} h",
         "hours": "Termina en {hours} h {minutes} min",
         "minutes": "Termina en {minutes} min"
       },
+      "endsInShort": {
+        "days": "{days} d {hours} h",
+        "hours": "{hours} h {minutes} min",
+        "minutes": "{minutes} min"
+      },
       "startsOn": "Sale el {date} a las {time}",
+      "opensShort": "Sale el {date}",
       "numbered": "{tirada} piezas numeradas",
       "soldOut": "Agotada",
       "soldOutOn": "Se agotó el {date}",
@@ -358,15 +375,19 @@
       "players": "Jugadores encontrados",
       "note": "Nota (opcional, {max} caracteres)",
       "noteCount": "{count}/{max}",
-      "notePlaceholder": "¡Para tu casa nueva!",
+      "notePlaceholder": "Unas palabras para quien lo recibe",
       "pick": "Elige a quién se lo regalas",
-      "for": "Para {name}",
       "send": "Regalar a {name} · {price}",
       "sendShort": "Regalar · {price}",
       "sending": "Enviando el regalo",
       "cancel": "Cancelar",
       "footnote": "Pagas ahora. Llega a su Recogida con tu nota y no caduca.",
       "sent": "Regalo enviado a {name}",
+      "unknown": "No sabemos si el regalo se ha enviado. Pulsa Regalar otra vez: si ya se cobró, no se cobra dos veces.",
+      "previous": "Tu regalo de {piece} a {name} sigue sin confirmar. Confírmalo antes de enviar otro: no se cobra dos veces.",
+      "confirmPrevious": "Confirmar ese regalo",
+      "previousRefused": "Tu regalo anterior no se llegó a cobrar. Ya puedes enviar este.",
+      "priceChanged": "El precio ha cambiado: ahora cuesta {price}. No se ha cobrado nada.",
       "reasons": {
         "noRecipient": "Elige a quién se lo regalas.",
         "self": "No puedes regalarte una pieza a ti.",

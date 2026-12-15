@@ -18,6 +18,11 @@ export interface PayFooterProps {
   reason: BuyReason | null
   paying: boolean
   refusal: PayRefusal | null
+  /**
+   * A payment whose outcome is still unknown: its total, and whether it is this very basket. For
+   * another basket, Pagar confirms that one first («Confirmar el pago de …»).
+   */
+  unconfirmed: { total: number; sameBasket: boolean } | null
   /** Name of a line the server withdrew, for «NAME ya no está a la venta». */
   withdrawnName: string | null
   onPay: () => void
@@ -35,17 +40,20 @@ function Why({ children, alert = false }: { children: ReactNode; alert?: boolean
 /**
  * The cesta footer: Total, «Tu saldo en StarBank», then either «Te quedará» and «Pagar total», or,
  * short of balance, «Te faltan …» and «Abrir StarBank» (nothing is sent). A blocked reason or a
- * server refusal says why in one line; «Un solo cobro» closes it (RF-22, RF-23, RF-26).
+ * server refusal says why in one line; «Un solo cobro» closes it (RF-22, RF-23, RF-26). While a
+ * payment's outcome is unknown the short-balance gate is off (that payment may already have taken
+ * the money) and the copy never claims nothing was charged (RF-27).
  */
-export function PayFooter({ total, balance, reason, paying, refusal, withdrawnName, onPay }: PayFooterProps) {
+export function PayFooter({ total, balance, reason, paying, refusal, unconfirmed, withdrawnName, onPay }: PayFooterProps) {
   const t = useTranslations("bidkea.cesta")
   const tErr = useTranslations("bidkea.errors")
   const tReasons = useTranslations("bidkea.buy.reasons")
 
   const known = typeof balance === "number"
   const missing = shortBy(total, balance)
-  const short = !reason && known && (missing ?? 0) > 0
-  const left = remainingAfter(total, balance)
+  const short = !unconfirmed && !reason && known && (missing ?? 0) > 0
+  const left = unconfirmed ? null : remainingAfter(total, balance)
+  const previous = unconfirmed && !unconfirmed.sameBasket ? unconfirmed : null
 
   let refusalText: string | null = null
   if (refusal?.kind === "unavailable")
@@ -53,8 +61,15 @@ export function PayFooter({ total, balance, reason, paying, refusal, withdrawnNa
   else if (refusal?.kind === "noAccount") refusalText = tErr("noAccount")
   else if (refusal?.kind === "noSession") refusalText = tErr("noSession")
   else if (refusal?.kind === "failed") refusalText = tErr("failed")
+  else if (refusal?.kind === "priceChanged") refusalText = tErr("priceChanged", { total: fmtMoney(total) })
+  else if (refusal?.kind === "previousRefused") refusalText = tErr("previousRefused")
+  else if (refusal?.kind === "unknown") refusalText = tErr("unknown")
   // A short-balance refusal is the «Te faltan» line below once the balance has refetched.
   else if (refusal?.kind === "short" && !short) refusalText = tErr("failed")
+  // Nothing new to say: a stored payment of unknown outcome still says so, after a reload too.
+  let pendingText: string | null = null
+  if (!refusalText && previous) pendingText = t("previous", { total: fmtMoney(previous.total) })
+  else if (!refusalText && unconfirmed) pendingText = tErr("unknown")
 
   return (
     <div className="flex flex-none flex-col gap-1.5 border-t-2 border-bk-ink px-4 py-3 [@media(max-height:520px)]:gap-[3px] [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-2">
@@ -88,7 +103,7 @@ export function PayFooter({ total, balance, reason, paying, refusal, withdrawnNa
             type="button"
             className={`${BTN_PRI} ${LG} w-full [@media(max-height:520px)]:!h-10`}
             onClick={onPay}
-            disabled={paying || reason !== null || !known || refusal?.kind === "unavailable"}
+            disabled={paying || reason !== null || !known || (!previous && refusal?.kind === "unavailable")}
             aria-busy={paying || undefined}
           >
             {paying ? (
@@ -96,6 +111,8 @@ export function PayFooter({ total, balance, reason, paying, refusal, withdrawnNa
                 <span aria-hidden="true" className="h-4 w-4 animate-bk-rot rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
                 {t("paying")}
               </>
+            ) : previous ? (
+              t("confirmPrevious", { total: fmtMoney(previous.total) })
             ) : (
               t("pay", { total: fmtMoney(total) })
             )}
@@ -105,6 +122,7 @@ export function PayFooter({ total, balance, reason, paying, refusal, withdrawnNa
 
       {reason ? <Why>{tReasons(reason)}</Why> : null}
       {refusalText ? <Why alert>{refusalText}</Why> : null}
+      {pendingText ? <Why>{pendingText}</Why> : null}
       <span className="text-xs text-bk-dim">{t("note")}</span>
     </div>
   )

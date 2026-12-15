@@ -1,6 +1,6 @@
 import * as dotenv from 'dotenv';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { drizzle } from 'drizzle-orm/mysql2';
 import * as mysql from 'mysql2/promise';
 import pino from 'pino';
@@ -132,7 +132,9 @@ export function validateCatalogue(
       fail('order must be an integer');
     if (!isText(p.exportDir, 64)) fail('exportDir is required');
     if (!options.hasExport(p.exportDir))
-      fail(`no OBJ export found under bidkea-src/${p.exportDir}`);
+      fail(
+        `incomplete export under bidkea-src/${p.exportDir}: it needs the .obj, the .mtl it names and the .png that .mtl names`,
+      );
     if (p.edition !== undefined) {
       const e = p.edition;
       if (!isText(e?.serie, 40)) fail('edition serie is required (max 40)');
@@ -328,11 +330,26 @@ export async function loadCatalogue(
 /** The repo-root `public/` folder (a junction to apps/web/public). */
 const PUBLIC_ROOT = resolve(__dirname, '../../../../../public');
 
+/**
+ * True when `dir` holds what scripts/tools/build-bidkea-assets.mjs reads (RF-41): one .obj, the .mtl
+ * it names (`mtllib`, else the .obj's own name), and the .png that .mtl names (`map_Kd`).
+ */
+export function exportComplete(dir: string): boolean {
+  if (!existsSync(dir)) return false;
+  const obj = readdirSync(dir).find((f) => f.toLowerCase().endsWith('.obj'));
+  if (!obj) return false;
+  const mtlName =
+    /^\s*mtllib\s+(.+?)\s*$/m.exec(readFileSync(join(dir, obj), 'utf8'))?.[1] ??
+    obj.replace(/\.obj$/i, '.mtl');
+  const mtl = join(dir, mtlName);
+  if (!existsSync(mtl)) return false;
+  const png = /^\s*map_Kd\s+(.+?)\s*$/m.exec(readFileSync(mtl, 'utf8'))?.[1];
+  return !!png && existsSync(join(dir, png));
+}
+
 function exportPresent(exportDir: string): boolean {
-  const dir = resolve(PUBLIC_ROOT, 'smartrotom/bidkea-src', exportDir);
-  return (
-    existsSync(dir) &&
-    readdirSync(dir).some((f) => f.toLowerCase().endsWith('.obj'))
+  return exportComplete(
+    resolve(PUBLIC_ROOT, 'smartrotom/bidkea-src', exportDir),
   );
 }
 

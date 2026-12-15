@@ -134,6 +134,14 @@ class FakeOrders implements IBidkeaOrdersRepository {
     const order = this.orders.find((o) => o.id === orderId)!;
     if (order.status === 'pending') order.status = 'cancelled';
   }
+  ledger: (key: string) => number | undefined = () => undefined;
+  findChargedPending = async (buyer: string) =>
+    this.orders
+      .filter((o) => o.buyerUuid === buyer && o.status === 'pending')
+      .flatMap((order) => {
+        const txId = this.ledger(`bidkea:${order.code}`);
+        return txId === undefined ? [] : [{ order, txId }];
+      });
   editionNames = async () => new Map<number, string>();
   listPendingByBuyer = async () => [];
   listDeliveredLast20 = async () => [];
@@ -152,7 +160,7 @@ class FakeOrders implements IBidkeaOrdersRepository {
 class FakeBank {
   balance = 1000;
   charges: { uuid: string; amount: number; key: string }[] = [];
-  private byKey = new Map<string, number>();
+  readonly byKey = new Map<string, number>();
 
   credit = jest.fn(
     async (
@@ -187,6 +195,7 @@ describe('BidkeaCheckoutService gifts', () => {
   const gift = (to: string, note?: string) => ({
     key: KEY,
     lines: [{ slug: 'wooloo', qty: 1 }],
+    expectedTotal: 150,
     gift: { to, ...(note !== undefined ? { note } : {}) },
   });
 
@@ -203,6 +212,7 @@ describe('BidkeaCheckoutService gifts', () => {
   beforeEach(() => {
     orders = new FakeOrders();
     bank = new FakeBank();
+    orders.ledger = (key) => bank.byKey.get(key);
     notices = { createNotification: jest.fn(async () => ({})) };
     service = new BidkeaCheckoutService(
       logger,
@@ -271,13 +281,29 @@ describe('BidkeaCheckoutService gifts', () => {
   it('a retry after the rows failed finishes the gift without a second charge, and notifies then', async () => {
     orders.failRowsOnce = true;
     expect(await refusal(service.checkout(BUYER, gift('Nerea_22')))).toBe(
-      ApiErrorCode.BIDKEA_FAILED,
+      ApiErrorCode.BIDKEA_PENDING,
     );
     expect(notices.createNotification).not.toHaveBeenCalled();
 
     await service.checkout(BUYER, gift('Nerea_22'));
     expect(bank.charges).toHaveLength(1);
     expect(orders.inventory.map((r) => r.uuid)).toEqual([NEREA]);
+    expect(notices.createNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it("a charged gift completed by the buyer's Recogida load notifies once, and the late retry does not again", async () => {
+    orders.failRowsOnce = true;
+    expect(await refusal(service.checkout(BUYER, gift('Nerea_22')))).toBe(
+      ApiErrorCode.BIDKEA_PENDING,
+    );
+
+    await service.listOrders(BUYER);
+    expect(orders.inventory.map((r) => r.uuid)).toEqual([NEREA]);
+    expect(notices.createNotification).toHaveBeenCalledTimes(1);
+
+    const again = await service.checkout(BUYER, gift('Nerea_22'));
+    expect(again.replayed).toBe(true);
+    expect(bank.charges).toHaveLength(1);
     expect(notices.createNotification).toHaveBeenCalledTimes(1);
   });
 

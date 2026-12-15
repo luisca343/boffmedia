@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { ambienteStillUrl } from "../_components/AmbienteScene"
 import { BkEmpty, CatalogueError, CatalogueSkeleton } from "../_components/CatalogueStates"
-import { BTN_PRI, FOCUS, H1, HEAD, HEAD_P, PRICE } from "../_components/classes"
+import { BTN_PRI, FOCUS, H1_TAB, HEAD_P, HEAD_TAB, PRICE } from "../_components/classes"
 import { BIDKEA_BASE } from "../_components/TopBar"
 import { useAmbientes, useCatalogue } from "../_hooks/queries"
 import { priceAmbiente } from "../_utils/ambientes"
@@ -83,8 +83,8 @@ export default function AmbientesPage() {
 
   return (
     <>
-      <div className={HEAD}>
-        <h1 className={H1}>{t("title")}</h1>
+      <div className={HEAD_TAB}>
+        <h1 className={H1_TAB}>{t("title")}</h1>
         <p className={HEAD_P}>{t("intro")}</p>
       </div>
       {body}

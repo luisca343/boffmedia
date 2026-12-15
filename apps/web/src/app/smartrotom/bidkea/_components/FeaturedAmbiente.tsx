@@ -12,7 +12,7 @@ import { BIDKEA_BASE } from "./TopBar"
 /**
  * «Ambiente destacado» above the Catálogo grid: the featured ambiente (or the first) as its still,
  * name, «N piezas, <sum>.» and «Ver el ambiente». Only on the full grid: hidden while searching or
- * filtering by a room (`hidden`), at in-game height and under 760 wide, and when there is none
+ * filtering by a room (`hidden`), at in-game height and under 760 wide (760 itself shows it), and when there is none
  * (RF-54). A still only: the scene loads on the ambiente's own page.
  */
 export function FeaturedAmbiente({ hidden }: { hidden: boolean }) {
@@ -34,7 +34,7 @@ export function FeaturedAmbiente({ hidden }: { hidden: boolean }) {
         <h2 id="bk-featured" className="font-bk text-2xl font-extrabold leading-[1.1] tracking-[-.02em]">
           {ambiente.name}
         </h2>
-        <p className="text-bk-dim">{t("summary", { description: ambiente.description, count, total: fmtMoney(total) })}</p>
+        <p className="text-bk-dim">{t("summary", { count, total: fmtMoney(total) })}</p>
         <div className="mt-1">
           <Link href={href} className={BTN}>
             {t("open")}

@@ -71,6 +71,8 @@ function isDuplicateKey(error: unknown): boolean {
 export interface CheckoutInput {
   key: string;
   lines: { slug: string; qty: number }[];
+  /** The total the player was shown; a new purchase at another total is refused (RF-26). */
+  expectedTotal: number;
   /** A gift: the recipient by player name (never a uuid) and an optional note. */
   gift?: { to: string; note?: string };
 }
@@ -170,6 +172,14 @@ export class BidkeaCheckoutService {
       };
     });
     const total = priced.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
+    // A price moved between the player's screen and Pagar: refuse before any order exists, so the
+    // player never pays a total they did not see (RF-26). Nothing is written or charged.
+    if (total !== input.expectedTotal) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_PRICE_CHANGED,
+        `Prices changed: ${total}`,
+      );
+    }
 
     let pending: { order: OrderRow; created: boolean };
     try {
@@ -286,6 +296,7 @@ export class BidkeaCheckoutService {
    * collected, and the last 20 gifts they sent with whether each was collected (RF-74).
    */
   async listOrders(buyerUuid: string): Promise<BidkeaOrders> {
+    await this.completeCharged(buyerUuid);
     const [pending, delivered, sent] = await Promise.all([
       this.orders.listPendingByBuyer(buyerUuid),
       this.orders.listDeliveredLast20(buyerUuid),
@@ -344,6 +355,7 @@ export class BidkeaCheckoutService {
         'The key belongs to a different purchase',
       );
     }
+    // A definitive refusal: nothing was charged, and the client starts again with a new key.
     if (order.status === 'cancelled') {
       throw new ConflictError(
         ApiErrorCode.BIDKEA_FAILED,
@@ -359,13 +371,7 @@ export class BidkeaCheckoutService {
     replayed: boolean,
     knownPieces?: Map<number, PieceRow>,
   ): Promise<CheckoutResult> {
-    const byId =
-      knownPieces ??
-      new Map(
-        (await this.pieces.findByIds(order.lines.map((l) => l.pieceId))).map(
-          (p) => [p.id, p],
-        ),
-      );
+    const byId = knownPieces ?? (await this.piecesOf(order));
 
     let txId: number;
     try {
@@ -382,40 +388,97 @@ export class BidkeaCheckoutService {
       throw error; // unreachable: refuse() always throws
     }
 
+    let paid: OrderRow;
     try {
-      const paid = await this.orders.markPaidWithRows(
-        order.id,
-        txId,
-        order.lines.map((l) => {
-          const piece = byId.get(l.pieceId)!;
-          return {
-            lineId: l.id,
-            itemId: BIDKEA_CARRIER_ITEM,
-            itemType: `skin:${piece.skinType}`,
-            itemData: piece.skinId,
-            amount: l.qty,
-          };
-        }),
-      );
-      // Once per order: only the call that moved it to paid tells the recipient.
-      if (paid.paidNow && paid.recipientUuid) await this.notifyGift(paid, byId);
-      return this.result(paid, byId, replayed);
+      paid = await this.finish(order, txId, byId);
     } catch (error: any) {
       // The money moved but the rows did not land. The order stays pending; retrying with the
-      // same key replays the (idempotent) charge and writes the rows.
+      // same key replays the (idempotent) charge and writes the rows, and so does the buyer's next
+      // Recogida load (completeCharged).
       this.logger.error(
         `Bidkea ${order.code}: charged (tx ${txId}) but the delivery rows failed: ${error?.message}`,
       );
       throw new ConflictError(
-        ApiErrorCode.BIDKEA_FAILED,
-        'The purchase could not be completed; retry with the same key',
+        ApiErrorCode.BIDKEA_PENDING,
+        'Charged, not yet completed; retry with the same key',
       );
+    }
+    return this.result(paid, byId, replayed);
+  }
+
+  private async piecesOf(order: OrderRow): Promise<Map<number, PieceRow>> {
+    return new Map(
+      (await this.pieces.findByIds(order.lines.map((l) => l.pieceId))).map(
+        (p) => [p.id, p],
+      ),
+    );
+  }
+
+  /**
+   * pending -> paid with its delivery rows, in the repository's one transaction. Only the call that
+   * moved it (paidNow, under the order's row lock) tells a gift's recipient, so the notice goes out
+   * at most once per order whichever path finishes it (RF-75).
+   */
+  private async finish(
+    order: OrderRow,
+    txId: number,
+    byId: Map<number, PieceRow>,
+  ): Promise<OrderRow> {
+    const paid = await this.orders.markPaidWithRows(
+      order.id,
+      txId,
+      order.lines.map((l) => {
+        const piece = byId.get(l.pieceId)!;
+        return {
+          lineId: l.id,
+          itemId: BIDKEA_CARRIER_ITEM,
+          itemType: `skin:${piece.skinType}`,
+          itemData: piece.skinId,
+          amount: l.qty,
+        };
+      }),
+    );
+    if (paid.paidNow && paid.recipientUuid) await this.notifyGift(paid, byId);
+    return paid;
+  }
+
+  /**
+   * The buyer's pending orders whose StarBank charge (`bidkea:<code>`) is already in the ledger:
+   * the reply was lost and no same-key retry came. Finishes them with that ledger row's id, so they
+   * show in Recogida (spec R4, review W2). Never charges or credits anything: an order with no
+   * ledger row stays pending. A failure only logs; the listing still answers.
+   */
+  private async completeCharged(buyerUuid: string): Promise<void> {
+    let charged: { order: OrderRow; txId: number }[];
+    try {
+      charged = await this.orders.findChargedPending(buyerUuid);
+    } catch (error: any) {
+      this.logger.error(
+        `Bidkea: could not look for charged pending orders: ${error?.message}`,
+      );
+      return;
+    }
+    for (const { order, txId } of charged) {
+      try {
+        await this.finish(order, txId, await this.piecesOf(order));
+        this.logger.warn(
+          `Bidkea ${order.code}: completed from its ledger row (tx ${txId})`,
+        );
+      } catch (error: any) {
+        this.logger.error(
+          `Bidkea ${order.code}: charged (tx ${txId}) and still not completed: ${error?.message}`,
+        );
+      }
     }
   }
 
   /**
-   * «<jugador> te ha regalado <pieza>» to the recipient (RF-75). Best effort, like Pull&Bewear's: a
-   * failure only logs and never fails a gift that is already paid and waiting in Recogida.
+   * «<jugador> te ha regalado <pieza>» to the recipient (RF-75). At most once per order: the caller
+   * sends it only when its markPaidWithRows moved the order to paid (paidNow, decided under the
+   * order's row lock), so no retry, replay or Recogida completion can send a second one. The
+   * SmartRotom notifications table has no dedupe key, and the gift itself never depends on the
+   * notice: it is already in the recipient's Recogida. So it stays best effort, like Pull&Bewear's:
+   * a failure only logs and never fails a paid gift.
    */
   private async notifyGift(
     order: OrderRow,
@@ -442,9 +505,11 @@ export class BidkeaCheckoutService {
   }
 
   /**
-   * A failed charge. A StarBank refusal (400) or a missing account cancels the order, so nothing
-   * is left pending and no rows exist. Any other failure leaves it pending: the money may or may
-   * not have moved, and only a retry with the same key can tell.
+   * A failed charge. Only StarBank's two definitive refusals (not enough balance, no main account)
+   * cancel the order: nothing moved and no rows exist. Every other failure (a deadlock, a lost
+   * COMMIT reply, «Transaction failed») leaves it pending and answers BIDKEA_PENDING: the money may
+   * or may not have moved, and only a retry with the same key (or the ledger, completeCharged) can
+   * tell (review W1).
    */
   private async refuse(order: OrderRow, error: any): Promise<never> {
     const message: string = error?.message ?? '';
@@ -462,16 +527,12 @@ export class BidkeaCheckoutService {
         'The buyer has no StarBank account',
       );
     }
-    if (error?.status === 400) {
-      await this.orders.cancel(order.id);
-    } else {
-      this.logger.error(
-        `Bidkea ${order.code}: the charge failed and was left pending: ${message}`,
-      );
-    }
+    this.logger.error(
+      `Bidkea ${order.code}: the charge failed and was left pending: ${message}`,
+    );
     throw new ConflictError(
-      ApiErrorCode.BIDKEA_FAILED,
-      'The purchase could not be completed',
+      ApiErrorCode.BIDKEA_PENDING,
+      'The charge outcome is unknown; retry with the same key',
     );
   }
 

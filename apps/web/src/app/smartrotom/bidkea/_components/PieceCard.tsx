@@ -1,17 +1,18 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import type { BidkeaPiece } from "../_hooks/apiTypes"
-import { useEditionMap } from "../_hooks/queries"
-import { editionAddBlock } from "../_utils/edition"
+import type { BidkeaEdition, BidkeaPiece } from "../_hooks/apiTypes"
+import { editionAddBlock, padEditionNumber, type EditionBlock } from "../_utils/edition"
 import { fmtMoney } from "../_utils/money"
 import { BkIcon } from "./BkIcon"
 import { FOCUS, MONO, PRICE } from "./classes"
-import { EDITION_FLAG } from "./EditionCard"
+import { EDITION_FLAG, useEditionTexts } from "./EditionCard"
 import { pieceStillUrl } from "./Stage3D"
 
 export interface PieceCardProps {
   piece: BidkeaPiece
+  /** Its numbered run, if any: read once by the page (useEditionMap), not per card. */
+  edition?: BidkeaEdition
   /** How many of it are in the cesta (0 = no tag). */
   inCesta: number
   /** The piece is open in the panel: the card is outlined. */
@@ -33,14 +34,40 @@ const HEART =
  * One catalogue card: the pre-rendered still (never a live 3D canvas), the size in blocks, name,
  * one-line description, the red price and «+». The whole card is one «Abrir NAME, description»
  * hit target under the «+» and the heart, which act without opening (RF-03, RF-47). A numbered
- * piece carries the EDICIÓN flag, and its «+» is off when the run cannot take it (RF-59, RF-61).
+ * piece carries the EDICIÓN flag; when the run cannot take it, the «+» gives way to the run's state
+ * in a word («Agotada», «Sale el 19 dic», «Tuya, n.º 07», «Cerrada»), or to nothing while it is
+ * already in the cesta, which the line under the price says (RF-59, RF-61).
  */
-export function PieceCard({ piece, inCesta, selected, onOpen, onAdd, saved = false, onToggleSave, unavailable = false }: PieceCardProps) {
+export function PieceCard({
+  piece,
+  edition,
+  inCesta,
+  selected,
+  onOpen,
+  onAdd,
+  saved = false,
+  onToggleSave,
+  unavailable = false,
+}: PieceCardProps) {
   const t = useTranslations("bidkea.catalogo.card")
+  const text = useEditionTexts()
   const { w, h, d } = piece.size
-  const edition = useEditionMap().get(piece.slug)
-  // The panel and Ediciones say why; here the «+» is just off. Judged at render, which is enough.
-  const addBlocked = edition ? editionAddBlock(edition, Date.now(), inCesta > 0) !== null : false
+  // Judged at render, which is enough: the panel re-judges on its own clock.
+  const block = edition ? editionAddBlock(edition, Date.now(), inCesta > 0) : null
+  const stateWord = (b: EditionBlock, run: BidkeaEdition): string | null => {
+    switch (b) {
+      case "soldOut":
+        return t("state.soldOut")
+      case "closed":
+        return t("state.closed")
+      case "upcoming":
+        return text.opensShort(run)
+      case "owned":
+        return run.mine ? t("state.mine", { number: padEditionNumber(run.mine.number, run.tirada) }) : t("state.soldOut")
+      case "inCesta":
+        return null
+    }
+  }
   return (
     <article
       className={`relative flex min-w-0 flex-col border bg-bk-paper ${unavailable ? "" : "hover:border-bk-ink hover:shadow-[4px_4px_0_var(--bk-line)]"} ${
@@ -82,15 +109,18 @@ export function PieceCard({ piece, inCesta, selected, onOpen, onAdd, saved = fal
             <>
               <span className={PRICE}>{fmtMoney(piece.price)}</span>
               <span className="flex-1" />
-              <button
-                type="button"
-                className={`relative z-[2] inline-flex h-8 w-8 flex-none items-center justify-center rounded-[3px] border-2 border-bk-ink hover:bg-bk-ink hover:text-bk-paper disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-bk-ink bkq-phone:h-10 bkq-phone:w-10 ${FOCUS}`}
-                onClick={() => onAdd(piece)}
-                disabled={addBlocked}
-                aria-label={t("add", { name: piece.name })}
-              >
-                <BkIcon name="plus" />
-              </button>
+              {block && edition ? (
+                <span className="min-w-0 text-right text-xs font-bold leading-tight text-bk-dim [text-wrap:balance]">{stateWord(block, edition)}</span>
+              ) : (
+                <button
+                  type="button"
+                  className={`relative z-[2] inline-flex h-8 w-8 flex-none items-center justify-center rounded-[3px] border-2 border-bk-ink hover:bg-bk-ink hover:text-bk-paper bkq-phone:h-10 bkq-phone:w-10 ${FOCUS}`}
+                  onClick={() => onAdd(piece)}
+                  aria-label={t("add", { name: piece.name })}
+                >
+                  <BkIcon name="plus" />
+                </button>
+              )}
             </>
           )}
         </div>

@@ -77,7 +77,7 @@ export class BidkeaController {
     summary: 'Pay for a basket, or for one piece as a gift',
     description:
       'The server prices every line from its catalogue. Charges StarBank once and records the pieces to collect in game. ' +
-      'Retrying with the same key charges nothing again; use a new key after any refusal.',
+      'Retrying with the same key charges nothing again; use a new key only after a definitive refusal (never after BIDKEA_PENDING, an error status or no answer).',
   })
   @ApiResponse({ status: HttpStatus.CREATED, type: BidkeaCheckoutResult })
   @ApiResponse({
@@ -91,7 +91,8 @@ export class BidkeaController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED or BANK_IDEMPOTENCY_CONFLICT; ' +
+      'BIDKEA_PENDING: charged or of unknown outcome, retry with the SAME key (never a new one). ' +
+      'Definitive refusals, nothing charged, use a new key: BIDKEA_PRICE_CHANGED (the total differs from expectedTotal), BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED (the key was refused before) or BANK_IDEMPOTENCY_CONFLICT; ' +
       'for a gift also BIDKEA_GIFT_INVALID (not one regular piece once, or to yourself), BIDKEA_GIFT_UNKNOWN_PLAYER or BIDKEA_GIFT_NO_ACCOUNT. ' +
       'An edition refusal names the piece by slug and nothing is charged.',
   })

@@ -4,7 +4,8 @@
 //   node scripts/tools/build-bidkea-assets.mjs [slug ...] [--src <dir>] [--out <dir>] [--catalogue <file>]
 //                                               [--no-stills] [--no-scenes]
 //
-// Input : public/smartrotom/bidkea-src/<slug>/  (one .obj, the .mtl it names, the .png the .mtl names)
+// Input : public/smartrotom/bidkea-src/<exportDir>/  (one .obj, the .mtl it names, the .png the .mtl names);
+//         every catalogue piece needs its folder and every folder a piece, checked before any build
 //         apps/api/src/seed/bidkea/catalogue.json (ambientes: room size and where each piece stands)
 // Output: public/smartrotom/bidkea/models/<slug>.glb and, via bidkea-stills/render.mjs, stills/<slug>.webp;
 //         per ambiente scenes/<ambiente>.glb + scenes/<ambiente>.webp, and the manifest ambientes.json
@@ -21,6 +22,7 @@
 // prune(keepAttributes), resample, weld, meshopt. keepAttributes stays true: see that file.
 
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -137,6 +139,36 @@ export function checkSceneBudgets(scenes, bytes = SCENE_BUDGET_BYTES, triangles 
     if (scene.triangles > triangles) lines.push(`ambiente ${scene.slug}: scene has ${scene.triangles} triangles, over the ${triangles} triangle budget`)
   }
   return lines
+}
+
+/**
+ * The catalogue's pieces against the export folders, checked before anything is built (RF-42): a
+ * piece whose exportDir has no folder, a folder no piece uses and a requested slug the catalogue does
+ * not list are each named. `build` is one entry per catalogue slug to build (several slugs may share
+ * one export folder: each gets its own GLB and still, named by slug as the web asks for them).
+ */
+export function checkCatalogueFolders(pieces, folders, requested = []) {
+  const problems = []
+  const present = new Set(folders)
+  const used = new Set()
+  for (const piece of pieces) {
+    if (typeof piece?.exportDir !== 'string' || !piece.exportDir) {
+      problems.push(`piece ${piece?.slug ?? '?'}: no exportDir in the catalogue`)
+      continue
+    }
+    used.add(piece.exportDir)
+    if (!present.has(piece.exportDir)) problems.push(`piece ${piece.slug}: no export folder bidkea-src/${piece.exportDir}`)
+  }
+  for (const folder of folders) {
+    if (!used.has(folder)) problems.push(`folder bidkea-src/${folder}: no catalogue piece uses it`)
+  }
+  const bySlug = new Map(pieces.map((piece) => [piece.slug, piece]))
+  for (const slug of requested) if (!bySlug.has(slug)) problems.push(`${slug}: not a catalogue slug`)
+  const chosen = requested.length ? requested.filter((slug) => bySlug.has(slug)).map((slug) => bySlug.get(slug)) : pieces
+  const build = chosen
+    .filter((piece) => present.has(piece?.exportDir))
+    .map((piece) => ({ slug: piece.slug, exportDir: piece.exportDir }))
+  return { problems, build }
 }
 
 const whole = (n) => Number.isInteger(n) && n >= 0
@@ -483,17 +515,45 @@ function parseArgs(argv) {
   return args
 }
 
+/** Removes the staging folder, prints the failures and exits: nothing reached `--out`. */
+function stop(lines, why, staging) {
+  for (const line of lines) console.error(`FAIL ${line}`)
+  console.error(why)
+  if (staging) fs.rmSync(staging, { recursive: true, force: true })
+  process.exit(1)
+}
+
+/** Copies every file of `from` into `to` (created): the staged GLBs and stills, once all passed. */
+function publish(from, to) {
+  if (!fs.existsSync(from)) return 0
+  fs.mkdirSync(to, { recursive: true })
+  const files = fs.readdirSync(from)
+  for (const file of files) fs.copyFileSync(path.join(from, file), path.join(to, file))
+  return files.length
+}
+
+/** Renders the stills of `--out`-shaped `dir` (models/ or scenes/); false when one failed its budget or is blank. */
+function renderStills(dir, extra) {
+  const render = path.join(root, 'scripts/tools/bidkea-stills/render.mjs')
+  const child = spawnSync(process.execPath, [render, '--out', dir, ...extra], { stdio: 'inherit' })
+  return child.status === 0
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (!fs.existsSync(args.src)) throw new Error(`no export folder ${args.src}`)
-  const slugs = args.slugs.length
-    ? args.slugs
-    : fs.readdirSync(args.src, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
-  if (!slugs.length) throw new Error(`no piece folders under ${args.src}`)
+  // Catalogue first: every piece needs its folder and every folder a piece, before any build (RF-42).
+  const catalogue = JSON.parse(fs.readFileSync(args.catalogue, 'utf8'))
+  const folders = fs.readdirSync(args.src, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+  const { problems, build } = checkCatalogueFolders(catalogue.pieces ?? [], folders, args.slugs)
+  if (problems.length) stop(problems, 'Nothing built. Make the catalogue file and the export folders agree.')
+  if (!build.length) throw new Error(`no catalogue piece to build under ${args.src}`)
 
   const built = []
-  for (const slug of slugs) {
-    const { glb, counts } = await buildPiece(path.join(args.src, slug))
+  const byFolder = new Map()
+  for (const { slug, exportDir } of build) {
+    if (!byFolder.has(exportDir)) byFolder.set(exportDir, await buildPiece(path.join(args.src, exportDir)))
+    const { glb, counts } = byFolder.get(exportDir)
     built.push({ slug, glb, bytes: glb.length, counts })
   }
   const failures = checkBudgets(built)
@@ -503,34 +563,34 @@ async function main() {
   }
   console.log(`total: ${(built.reduce((s, p) => s + p.bytes, 0) / 1024).toFixed(1)} KB for ${built.length} piece(s)`)
   if (failures.length) {
-    for (const line of failures) console.error(`FAIL ${line}`)
-    console.error('Nothing written. Budgets are not raised and pieces are not decimated: send the owner a lighter export.')
-    process.exit(1)
+    stop(failures, 'Nothing written. Budgets are not raised and pieces are not decimated: send the owner a lighter export.')
   }
-  const modelsDir = path.join(args.out, 'models')
+
+  // GLBs and stills are staged first and copied to --out only once every still fits its budget, so
+  // a failed still never leaves new GLBs beside old stills (RF-42).
+  const staging = args.stills ? fs.mkdtempSync(path.join(os.tmpdir(), 'bidkea-assets-')) : null
+  const modelsDir = path.join(staging ?? args.out, 'models')
   fs.mkdirSync(modelsDir, { recursive: true })
   for (const piece of built) fs.writeFileSync(path.join(modelsDir, `${piece.slug}.glb`), piece.glb)
-  console.log(`wrote ${built.length} GLB(s) to ${modelsDir}`)
-
-  if (args.stills) {
+  if (staging) {
     // The still renderer runs in its own process: sharp (webp) and gltf-transform's bundled sharp cannot share one.
-    const render = path.join(root, 'scripts/tools/bidkea-stills/render.mjs')
-    const child = spawnSync(process.execPath, [render, '--out', args.out, ...slugs], { stdio: 'inherit' })
-    if (child.status !== 0) process.exit(child.status ?? 1)
+    if (!renderStills(staging, built.map((piece) => piece.slug))) {
+      stop([], 'Nothing written: a still failed (see above).', staging)
+    }
+    publish(modelsDir, path.join(args.out, 'models'))
+    publish(path.join(staging, 'stills'), path.join(args.out, 'stills'))
+    fs.rmSync(staging, { recursive: true, force: true })
   }
-  if (args.scenes) await buildScenes(args)
+  console.log(`wrote ${built.length} GLB(s)${args.stills ? ' and their stills' : ''} to ${args.out}`)
+
+  if (args.scenes) await buildScenes(args, catalogue)
 }
 
 /** Every ambiente of the catalogue: validate, bake, check budgets, then write scenes, stills and the manifest. */
-async function buildScenes(args) {
-  const catalogue = JSON.parse(fs.readFileSync(args.catalogue, 'utf8'))
+async function buildScenes(args, catalogue) {
   const ambientes = catalogue.ambientes ?? []
   const problems = validateAmbientes(catalogue)
-  if (problems.length) {
-    for (const line of problems) console.error(`FAIL ${line}`)
-    console.error('No scene written. Fix the ambientes in the catalogue file.')
-    process.exit(1)
-  }
+  if (problems.length) stop(problems, 'No scene written. Fix the ambientes in the catalogue file.')
   const scenes = []
   for (const ambiente of ambientes) scenes.push(await buildScene(ambiente, catalogue, args.src))
   for (const scene of scenes) {
@@ -538,11 +598,11 @@ async function buildScenes(args) {
   }
   const failures = checkSceneBudgets(scenes)
   if (failures.length) {
-    for (const line of failures) console.error(`FAIL ${line}`)
-    console.error('No scene written. Budgets are not raised: take pieces out of the ambiente or send lighter exports.')
-    process.exit(1)
+    stop(failures, 'No scene written. Budgets are not raised: take pieces out of the ambiente or send lighter exports.')
   }
-  const scenesDir = path.join(args.out, 'scenes')
+  // Staged like the pieces: scenes and their stills reach --out only once every still passed.
+  const staging = args.stills && scenes.length ? fs.mkdtempSync(path.join(os.tmpdir(), 'bidkea-scenes-')) : null
+  const scenesDir = path.join(staging ?? args.out, 'scenes')
   fs.mkdirSync(scenesDir, { recursive: true })
   const manifest = []
   const renders = []
@@ -552,10 +612,12 @@ async function buildScenes(args) {
     manifest.push(manifestEntry(ambientes[i], catalogue, scene, camera))
     renders.push({ slug: scene.slug, camera })
   }
-  if (args.stills && renders.length) {
-    const render = path.join(root, 'scripts/tools/bidkea-stills/render.mjs')
-    const child = spawnSync(process.execPath, [render, '--out', args.out, '--scenes', JSON.stringify(renders)], { stdio: 'inherit' })
-    if (child.status !== 0) process.exit(child.status ?? 1)
+  if (staging) {
+    if (!renderStills(staging, ['--scenes', JSON.stringify(renders)])) {
+      stop([], 'No scene written: a scene still failed (see above).', staging)
+    }
+    publish(scenesDir, path.join(args.out, 'scenes'))
+    fs.rmSync(staging, { recursive: true, force: true })
   }
   // Written last: the web only learns about an ambiente once its scene and still exist.
   const file = path.join(args.out, 'ambientes.json')

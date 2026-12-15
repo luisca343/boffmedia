@@ -110,6 +110,14 @@ export interface IBidkeaOrdersRepository {
     txId: number,
     rows: DeliveryRowInput[],
   ): Promise<OrderRow>;
+  /**
+   * The buyer's pending orders whose charge is already in the StarBank ledger: a row keyed
+   * `bidkea:<code>` from one of the buyer's accounts, for the order's total. Read only; returns the
+   * ledger row id to finish each one with (markPaidWithRows).
+   */
+  findChargedPending(
+    buyerUuid: string,
+  ): Promise<{ order: OrderRow; txId: number }[]>;
   /** pending -> cancelled, giving back the edition numbers it held. Never touches a paid order. */
   cancel(orderId: number): Promise<void>;
   /**

@@ -25,6 +25,20 @@ export interface RecogidaBoxesProps {
 }
 
 const BOX = "border border-bk-line bg-bk-paper"
+
+/** The mod's «Paquete» is a chest of 27 slots (ChestCreationHelper.CHEST_SLOTS). */
+const PACKAGE_SLOTS = 27
+/**
+ * Slots one unit takes. The skin carrier's max stack size is unverified (review: AW carrier), so
+ * count as the spec assumes, one stack of 1 per unit: the count can only run high, never short.
+ */
+const UNITS_PER_SLOT = 1
+
+/** How many «Paquete» chests the waiting pieces arrive in (RF-37). */
+function packagesFor(lines: readonly BidkeaPickupLine[]): number {
+  const slots = lines.reduce((sum, line) => sum + Math.ceil(line.qty / UNITS_PER_SLOT), 0)
+  return Math.max(1, Math.ceil(slots / PACKAGE_SLOTS))
+}
 const BOX_H = "flex flex-wrap items-center gap-2 border-b-2 border-bk-ink py-2 pl-3 pr-2.5"
 
 interface OrderBox {
@@ -56,8 +70,9 @@ function groupByOrder(lines: readonly BidkeaPickupLine[]): OrderBox[] {
 /**
  * Recogida: the headline with the pieces waiting and «Recoger todo», one box per paid order (newest
  * first), and «Entregadas» beside it, the last 20 with their date. A full inventory is no state:
- * the pieces arrive in a «Paquete» at the player's feet (owner Q1), which the headline says
- * (RF-30, RF-31, RF-32, RF-37). A numbered piece shows «n.º 07 de 40» instead of its quantity (RF-63).
+ * the pieces arrive in «Paquete» chests, at the player's feet when full (owner Q1); the headline says
+ * how many (RF-30, RF-31, RF-32, RF-37). The box and list headings already say «waiting» and
+ * «delivered», so the rows do not repeat it. A numbered piece shows «n.º 07 de 40» instead of its quantity (RF-63).
  * A gift waits in its own box, «Regalo de NAME» with the note in quotes, and is collected with the
  * rest (RF-73); «Regalos que has enviado» says whether each gift sent was collected (RF-74).
  */
@@ -67,6 +82,7 @@ export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messag
   const boxes = useMemo(() => groupByOrder(pending), [pending])
   const describe = useMemo(() => new Map((pieces ?? []).map((piece) => [piece.slug, piece.description])), [pieces])
   const waiting = pending.reduce((sum, line) => sum + line.qty, 0)
+  const packages = useMemo(() => packagesFor(pending), [pending])
   const numberOf = (line: BidkeaPickupLine) =>
     line.editionNumber && line.tirada ? t("number", { number: padEditionNumber(line.editionNumber, line.tirada), tirada: line.tirada }) : null
   const when = (iso: string | null) =>
@@ -81,7 +97,7 @@ export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messag
             <div className="flex flex-wrap items-center gap-3.5 border-2 border-bk-ink bg-bk-paper p-3.5 bkq-short:p-2.5">
               <div className="flex flex-[1_1_220px] flex-col gap-0.5">
                 <b className="text-lg font-extrabold">{t("waiting", { count: waiting })}</b>
-                <span className="text-bk-dim">{t("package")}</span>
+                <span className="text-bk-dim">{t("packages", { count: packages })}</span>
               </div>
               {action}
             </div>
@@ -93,11 +109,6 @@ export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messag
                     {box.fromName ? <BkIcon name="gift" className="!h-[18px] !w-[18px]" /> : null}
                     <b className="font-extrabold">{title}</b>
                     <span className={MONO}>{when(box.paidAt)}</span>
-                    <span className="flex-1" />
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-warn">
-                      <BkIcon name="clock" className="!h-3.5 !w-3.5" />
-                      {t("pending")}
-                    </span>
                   </div>
                   {box.note ? (
                     <p className="border-b border-bk-line px-3 py-2 text-[13px]">«{box.note}»</p>
@@ -155,10 +166,6 @@ export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messag
                       </span>
                     ) : null}
                   </div>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-ok">
-                    <BkIcon name="check" className="!h-3.5 !w-3.5" />
-                    {t("delivered.state")}
-                  </span>
                 </li>
               ))}
             </ul>

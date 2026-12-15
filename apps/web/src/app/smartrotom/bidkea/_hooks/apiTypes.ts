@@ -15,10 +15,15 @@ export type {
 /** A player from the directory (`GET /documents/players?q=`): the gift picker's results. */
 export type { NotePlayer as BidkeaPlayer } from "@boffmedia/shared"
 
-/** POST /bidkea/checkout body. A gift names its recipient by player name, never by uuid. */
+/**
+ * POST /bidkea/checkout body (CheckoutBodyDto). A gift names its recipient by player name, never by
+ * uuid. `expectedTotal` is the total the player was shown: a new purchase at another total is
+ * refused with BIDKEA_PRICE_CHANGED (RF-26).
+ */
 export interface CheckoutBody {
   key: string
   lines: { slug: string; qty: number }[]
+  expectedTotal: number
   gift?: { to: string; note?: string }
 }
 

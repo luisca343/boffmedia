@@ -25,8 +25,10 @@ export interface VerEnGrandeProps {
   /** The panel's stage controller: the view (turn, Escala, auto-turn) carries over unchanged. */
   controller: StageController
   onClose: () => void
-  /** Adds one to the cesta (the quantity stepper lives in the panel). */
+  /** Adds the panel's quantity to the cesta (the stepper lives in the panel). */
   onAdd: () => void
+  /** The panel's own add label, «Añadir a la cesta · total», so the quantity and price show here too. */
+  addLabel: string
   addDisabled?: boolean
 }
 
@@ -35,7 +37,7 @@ export interface VerEnGrandeProps {
  * is open (the caller renders one or the other), so the single WebGL context moves here and back.
  * Esc, × and the scrim return to the panel.
  */
-export function VerEnGrande({ piece, controller, onClose, onAdd, addDisabled = false }: VerEnGrandeProps) {
+export function VerEnGrande({ piece, controller, onClose, onAdd, addLabel, addDisabled = false }: VerEnGrandeProps) {
   const t = useTranslations("bidkea.grande")
   const tStage = useTranslations("bidkea.stage")
   const tCard = useTranslations("bidkea.catalogo.card")
@@ -65,7 +67,7 @@ export function VerEnGrande({ piece, controller, onClose, onAdd, addDisabled = f
           disabled={addDisabled}
           className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[3px] border-2 border-bk-red bg-bk-red px-4 font-bold text-white hover:shadow-[inset_0_0_0_99px_rgba(0,0,0,.12)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-bk-ink"
         >
-          {t("add")}
+          {addLabel}
         </button>
         <button
           type="button"

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { signIn } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { BkEmpty } from "../_components/CatalogueStates"
-import { BTN_PRI } from "../_components/classes"
+import { BTN_PRI, H1_TAB, HEAD_P, HEAD_TAB } from "../_components/classes"
 import { RecogerButton, RecogidaMessages } from "../_components/RecogidaActions"
 import { RecogidaBoxes } from "../_components/RecogidaBoxes"
 import { useBidkeaAccount, useCatalogue, useOrders } from "../_hooks/queries"
@@ -78,9 +78,9 @@ export default function RecogidaPage() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end gap-4 bkq-short:mb-2.5">
-        <h1 className="font-bk text-[26px] font-extrabold leading-[1.1] tracking-[-.02em] bkq-short:text-xl">{t("recogida.title")}</h1>
-        <p className="max-w-[60ch] text-bk-dim bkq-short:hidden">{t("recogida.intro")}</p>
+      <div className={HEAD_TAB}>
+        <h1 className={H1_TAB}>{t("recogida.title")}</h1>
+        <p className={HEAD_P}>{t("recogida.intro")}</p>
       </div>
       {body}
     </>

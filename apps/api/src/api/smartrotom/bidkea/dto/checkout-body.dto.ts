@@ -84,6 +84,16 @@ export class CheckoutBodyDto extends BaseDto {
   lines: CheckoutLineDto[];
 
   @ApiProperty({
+    example: 380,
+    minimum: 1,
+    description:
+      'The total the player was shown. The server still prices every line itself, and refuses a new purchase with BIDKEA_PRICE_CHANGED when its total differs (a retry of an existing key is never refused for it).',
+  })
+  @IsInt()
+  @Min(1)
+  expectedTotal: number;
+
+  @ApiProperty({
     type: CheckoutGiftDto,
     required: false,
     description:

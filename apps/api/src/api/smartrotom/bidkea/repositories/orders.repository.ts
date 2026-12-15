@@ -7,6 +7,10 @@ import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { rotomInventory, rotomUsers } from '@/_db/schema/SmartRotom';
 import {
+  starBankTransactions,
+  starBankUserAccounts,
+} from '@/_db/schema/SmartRotomStarBank';
+import {
   rotomBidkeaEditionUnits,
   rotomBidkeaEditions,
   rotomBidkeaOrderLines,
@@ -189,6 +193,46 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
         return { ...(await this.load(tx, orderId))!, paidNow: true };
       }),
     );
+  }
+
+  async findChargedPending(
+    buyerUuid: string,
+  ): Promise<{ order: OrderRow; txId: number }[]> {
+    // A read of the ledger, never a write: the charge's key is `bidkea:<code>`, scoped to the
+    // paying account (UNIQUE from_account_id + idempotency_key), so the join walks that index.
+    const rows = await this.db
+      .select({ id: rotomBidkeaOrders.id, txId: starBankTransactions.id })
+      .from(rotomBidkeaOrders)
+      .innerJoin(
+        starBankUserAccounts,
+        eq(starBankUserAccounts.uuid, rotomBidkeaOrders.buyerUuid),
+      )
+      .innerJoin(
+        starBankTransactions,
+        and(
+          eq(
+            starBankTransactions.fromAccountId,
+            starBankUserAccounts.accountId,
+          ),
+          eq(
+            starBankTransactions.idempotencyKey,
+            sql`CONCAT('bidkea:', ${rotomBidkeaOrders.code})`,
+          ),
+          eq(starBankTransactions.amount, rotomBidkeaOrders.total),
+        ),
+      )
+      .where(
+        and(
+          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+          eq(rotomBidkeaOrders.status, 'pending'),
+        ),
+      );
+    const found: { order: OrderRow; txId: number }[] = [];
+    for (const row of rows) {
+      const order = await this.load(this.db, row.id);
+      if (order) found.push({ order, txId: row.txId });
+    }
+    return found;
   }
 
   async cancel(orderId: number): Promise<void> {

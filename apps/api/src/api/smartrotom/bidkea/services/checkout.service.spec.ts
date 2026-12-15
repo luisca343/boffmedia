@@ -1,4 +1,3 @@
-import { ConflictError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { BidkeaCheckoutService, newOrderCode } from './checkout.service';
 import type {
@@ -132,6 +131,15 @@ class FakeOrders implements IBidkeaOrdersRepository {
     const order = this.orders.find((o) => o.id === orderId)!;
     if (order.status === 'pending') order.status = 'cancelled';
   }
+  /** The ledger as the real repository reads it: the tx id keyed `bidkea:<code>`, if any. */
+  ledger: (key: string) => number | undefined = () => undefined;
+  findChargedPending = async (buyer: string) =>
+    this.orders
+      .filter((o) => o.buyerUuid === buyer && o.status === 'pending')
+      .flatMap((order) => {
+        const txId = this.ledger(`bidkea:${order.code}`);
+        return txId === undefined ? [] : [{ order, txId }];
+      });
   editionNames = async () => new Map<number, string>();
   listPendingByBuyer = async () => [];
   listDeliveredLast20 = async () => [];
@@ -144,7 +152,7 @@ class FakeOrders implements IBidkeaOrdersRepository {
 class FakeBank {
   balance = 1000;
   charges: { amount: number; key: string }[] = [];
-  private byKey = new Map<string, number>();
+  readonly byKey = new Map<string, number>();
   failWith: any = null;
 
   credit = jest.fn(
@@ -198,6 +206,7 @@ describe('BidkeaCheckoutService', () => {
       },
     ]);
     bank = new FakeBank();
+    orders.ledger = (key) => bank.byKey.get(key);
     service = new BidkeaCheckoutService(
       logger,
       pieces,
@@ -215,7 +224,11 @@ describe('BidkeaCheckoutService', () => {
   ];
 
   it('prices from the catalogue and writes one delivery row per line', async () => {
-    const result = await service.checkout(BUYER, { key: 'k1', lines });
+    const result = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
 
     expect(result.total).toBe(380);
     expect(result.replayed).toBe(false);
@@ -236,8 +249,16 @@ describe('BidkeaCheckoutService', () => {
   });
 
   it('the same key twice gives one debit and one order', async () => {
-    const first = await service.checkout(BUYER, { key: 'k1', lines });
-    const second = await service.checkout(BUYER, { key: 'k1', lines });
+    const first = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    const second = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
 
     expect(second.orderCode).toBe(first.orderCode);
     expect(second.replayed).toBe(true);
@@ -247,9 +268,13 @@ describe('BidkeaCheckoutService', () => {
   });
 
   it('the same key with another basket is a conflict and charges nothing more', async () => {
-    await service.checkout(BUYER, { key: 'k1', lines });
+    await service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 });
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines: [{ slug: 'lamp', qty: 1 }] }),
+      service.checkout(BUYER, {
+        key: 'k1',
+        lines: [{ slug: 'lamp', qty: 1 }],
+        expectedTotal: 40,
+      }),
     ).rejects.toMatchObject({ code: ApiErrorCode.BANK_IDEMPOTENCY_CONFLICT });
     expect(bank.charges).toHaveLength(1);
   });
@@ -258,7 +283,7 @@ describe('BidkeaCheckoutService', () => {
     bank.balance = 10;
 
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines }),
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
     ).rejects.toMatchObject({
       code: ApiErrorCode.BIDKEA_SHORT_BALANCE,
     });
@@ -268,7 +293,7 @@ describe('BidkeaCheckoutService', () => {
     expect(orders.inventory).toHaveLength(0);
     // A cancelled key stays refused: a new attempt needs a new key.
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines }),
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
     ).rejects.toMatchObject({
       code: ApiErrorCode.BIDKEA_FAILED,
     });
@@ -280,6 +305,7 @@ describe('BidkeaCheckoutService', () => {
         service.checkout(BUYER, {
           key: `k-${slug}`,
           lines: [{ slug, qty: 1 }],
+          expectedTotal: 10,
         }),
       ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PIECE_UNAVAILABLE });
     }
@@ -295,7 +321,7 @@ describe('BidkeaCheckoutService', () => {
       },
     );
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines }),
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
     ).rejects.toMatchObject({
       code: ApiErrorCode.BIDKEA_NO_ACCOUNT,
     });
@@ -305,12 +331,16 @@ describe('BidkeaCheckoutService', () => {
   it('an unknown charge failure leaves the order pending for a same-key retry', async () => {
     bank.failWith = new Error('connection reset');
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines }),
-    ).rejects.toBeInstanceOf(ConflictError);
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
     expect(orders.orders[0].status).toBe('pending');
 
     bank.failWith = null;
-    const retry = await service.checkout(BUYER, { key: 'k1', lines });
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
     expect(retry.replayed).toBe(true);
     expect(bank.charges).toHaveLength(1);
     expect(orders.orders[0].status).toBe('paid');
@@ -319,15 +349,19 @@ describe('BidkeaCheckoutService', () => {
   it('a crash between the charge and the rows is repaired by the retry without a second debit', async () => {
     orders.failRowsOnce = true;
     await expect(
-      service.checkout(BUYER, { key: 'k1', lines }),
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
     ).rejects.toMatchObject({
-      code: ApiErrorCode.BIDKEA_FAILED,
+      code: ApiErrorCode.BIDKEA_PENDING,
     });
     expect(bank.charges).toHaveLength(1);
     expect(orders.orders[0].status).toBe('pending');
     expect(orders.inventory).toHaveLength(0);
 
-    const retry = await service.checkout(BUYER, { key: 'k1', lines });
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
 
     expect(retry.total).toBe(380);
     expect(bank.charges).toHaveLength(1);
@@ -342,6 +376,7 @@ describe('BidkeaCheckoutService', () => {
         { slug: 'lapras', qty: 3 },
         { slug: 'lamp', qty: 2 },
       ],
+      expectedTotal: 280,
     });
 
     expect(result.total).toBe(200 + 80);
@@ -360,6 +395,7 @@ describe('BidkeaCheckoutService', () => {
         { slug: 'lapras', qty: 3 },
         { slug: 'lamp', qty: 2 },
       ],
+      expectedTotal: 280,
     });
     expect(again.replayed).toBe(true);
     expect(bank.charges).toHaveLength(1);
@@ -380,6 +416,7 @@ describe('BidkeaCheckoutService', () => {
           { slug: 'lamp', qty: 2 },
           { slug: 'lapras', qty: 1 },
         ],
+        expectedTotal: 280,
       });
 
       await expect(refused).rejects.toMatchObject({ code });
@@ -389,6 +426,80 @@ describe('BidkeaCheckoutService', () => {
       expect(orders.inventory).toHaveLength(0);
     },
   );
+
+  it('a changed price is refused before any order or money (RF-26)', async () => {
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 370 }),
+    ).rejects.toMatchObject({
+      code: ApiErrorCode.BIDKEA_PRICE_CHANGED,
+      message: 'Prices changed: 380',
+    });
+    expect(orders.orders).toHaveLength(0);
+    expect(bank.credit).not.toHaveBeenCalled();
+  });
+
+  it('a retry of an existing key is never refused for a price change', async () => {
+    bank.failWith = new Error('connection reset');
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+
+    bank.failWith = null;
+    pieces.rows[0] = piece(1, 'piano', 350);
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 430,
+    });
+    expect(retry.total).toBe(380);
+    expect(bank.charges).toEqual([{ amount: 380, key: expect.any(String) }]);
+  });
+
+  it('a StarBank failure that is not a definitive refusal leaves the order pending (W1)', async () => {
+    bank.failWith = Object.assign(new Error('Transaction failed'), {
+      status: 400,
+    });
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    expect(orders.orders[0].status).toBe('pending');
+  });
+
+  it('loading the orders completes a charged pending order from its ledger row, without charging again (W2)', async () => {
+    orders.failRowsOnce = true;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+
+    await service.listOrders(BUYER);
+
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+    expect(bank.charges).toHaveLength(1);
+    expect(orders.orders[0]).toMatchObject({ status: 'paid', txId: 100 });
+    expect(orders.inventory).toHaveLength(2);
+    // The client's late same-key retry replays the paid order.
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry.replayed).toBe(true);
+    expect(bank.charges).toHaveLength(1);
+  });
+
+  it('loading the orders leaves an uncharged pending order alone', async () => {
+    bank.failWith = new Error('connection reset');
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+
+    await service.listOrders(BUYER);
+
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+    expect(orders.orders[0].status).toBe('pending');
+    expect(orders.inventory).toHaveLength(0);
+  });
 
   it('order codes are random, 11 characters, never ambiguous', () => {
     const codes = new Set(Array.from({ length: 200 }, newOrderCode));

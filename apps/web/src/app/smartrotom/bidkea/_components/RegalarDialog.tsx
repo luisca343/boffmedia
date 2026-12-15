@@ -7,9 +7,10 @@ import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
 import { ApiError, rotomAuthedPOSTOrThrow } from "@/services/boffAPI"
-import type { BidkeaCheckoutResult, BidkeaPiece, BidkeaPlayer, CheckoutBody } from "../_hooks/apiTypes"
+import type { BidkeaCheckoutResult, BidkeaPiece, BidkeaPlayer } from "../_hooks/apiTypes"
 import { PLAYER_SEARCH_MIN, bkKeys, useBalance, useBidkeaAccount, usePlayerSearch } from "../_hooks/queries"
-import { readAttempt, writeAttempt, type Attempt } from "../_hooks/useCheckout"
+import { readAttempt, writeAttempt } from "../_hooks/useCheckout"
+import { giftSignature, isDefinitiveRefusal, type Attempt } from "../_utils/attempt"
 import { giftBlockedReason, type GiftRefusal } from "../_utils/buyReasons"
 import { nameColour, nameInitial } from "../_utils/initial"
 import { fmtMoney } from "../_utils/money"
@@ -21,8 +22,12 @@ import { BK_SCOPE } from "./VerEnGrande"
 export const GIFT_NOTE_MAX = 80
 const SEARCH_DELAY_MS = 250
 
-/** A failure that is not about the recipient or the piece: one generic line. */
-type GiftFailure = "failed" | "noSession" | "ownAccount"
+/**
+ * A failure that is not about the recipient: «failed» is a definitive refusal (nothing charged),
+ * «unknown» an answer that may hide a charge (the key is kept), «previousRefused» the earlier
+ * unconfirmed gift turned out refused.
+ */
+type GiftFailure = "failed" | "noSession" | "ownAccount" | "unknown" | "priceChanged" | "previousRefused"
 
 const INPUT =
   "h-10 w-full rounded-[3px] border-2 border-bk-line bg-bk-bg px-2.5 text-[14px] font-medium text-bk-ink outline-none placeholder:text-bk-dim placeholder:opacity-100 focus:border-bk-ink"
@@ -35,9 +40,11 @@ export interface RegalarDialogProps {
 /**
  * «Regalar NAME»: pick a player from the existing directory, write an optional note and pay ONE
  * piece for them straight away, without the cesta (D18). The key lifecycle is the cesta's
- * (useCheckout): one key per attempt, kept in its own slot until the outcome is known, so a lost
- * answer retries the same order and never charges twice. Sent: the dialog closes with «Regalo enviado
- * a …» and the balance refetches (RF-68..RF-72). Portaled: viewport media queries, not `bkq-*`.
+ * (useCheckout): one key and its exact body per attempt, kept in its own slot until a definitive
+ * answer, so a lost answer retries the same order and never charges twice (RF-71). A gift of unknown
+ * outcome for another piece, player or note is confirmed first («Confirmar ese regalo»), never
+ * replaced by a new key (review W3). Sent: the dialog closes with «Regalo enviado a …» and the
+ * balance refetches (RF-68..RF-72). Portaled: viewport media queries, not `bkq-*`.
  */
 export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const t = useTranslations("bidkea.regalar")
@@ -54,6 +61,11 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const [note, setNote] = useState("")
   const [refused, setRefused] = useState<GiftRefusal | null>(null)
   const [failure, setFailure] = useState<GiftFailure | null>(null)
+  /** The stored gift of unknown outcome, if any (mirrors localStorage for rendering). */
+  const [unconfirmed, setUnconfirmed] = useState<Attempt | null>(null)
+  useEffect(() => {
+    setUnconfirmed(account.uuid ? readAttempt(account.uuid, "gift") : null)
+  }, [account.uuid])
 
   // The directory is asked once the typing settles.
   useEffect(() => {
@@ -63,11 +75,15 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const search = usePlayerSearch(searched)
   const searching = searched.length >= PLAYER_SEARCH_MIN
 
+  const sig = picked ? giftSignature(piece.slug, picked.name, note.trim()) : null
+  const previous = unconfirmed && unconfirmed.sig !== sig ? unconfirmed : null
+  const sameUnconfirmed = unconfirmed !== null && unconfirmed.sig === sig
   const reason = giftBlockedReason({
     recipientUuid: picked?.uuid ?? null,
     selfUuid: account.uuid,
     price: piece.price,
-    balance: balance.data,
+    // This very gift may already have taken the money: its retry is never blocked as short.
+    balance: sameUnconfirmed ? undefined : balance.data,
     refused,
   })
   const price = fmtMoney(piece.price)
@@ -81,45 +97,60 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
 
   const run = useCallback(async () => {
     const uuid = account.uuid
-    if (!uuid || !picked) return
+    if (!uuid) return
+    const save = (attempt: Attempt | null) => {
+      writeAttempt(uuid, attempt, "gift")
+      setUnconfirmed(attempt)
+    }
     setFailure(null)
     const cleanNote = note.trim()
-    const sig = `${piece.slug}|${picked.name}|${cleanNote}`
-    const stored = readAttempt(uuid, "gift")
-    const attempt: Attempt = stored && stored.sig === sig ? stored : { key: crypto.randomUUID(), sig, failures: 0 }
-    writeAttempt(uuid, attempt, "gift")
-
-    const body: CheckoutBody = {
-      key: attempt.key,
-      lines: [{ slug: piece.slug, qty: 1 }],
-      gift: { to: picked.name, ...(cleanNote ? { note: cleanNote } : {}) },
+    const current = picked ? giftSignature(piece.slug, picked.name, cleanNote) : null
+    // Read again on every press: another tab may have resolved or started one.
+    const kept = readAttempt(uuid, "gift")
+    const confirmingPrevious = kept !== null && kept.sig !== current
+    if (!kept && (!picked || !current)) return
+    const attempt: Attempt = kept ?? {
+      sig: current!,
+      label: piece.name,
+      body: {
+        key: crypto.randomUUID(),
+        lines: [{ slug: piece.slug, qty: 1 }],
+        expectedTotal: piece.price,
+        gift: { to: picked!.name, ...(cleanNote ? { note: cleanNote } : {}) },
+      },
     }
+    save(attempt)
+
     try {
-      const paid = await rotomAuthedPOSTOrThrow<BidkeaCheckoutResult>("/bidkea/checkout", body)
-      writeAttempt(uuid, null, "gift")
+      const paid = await rotomAuthedPOSTOrThrow<BidkeaCheckoutResult>("/bidkea/checkout", attempt.body)
+      save(null)
       qc.setQueryData(bkKeys.balance(uuid), paid.balanceAfter)
       void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
       void qc.invalidateQueries({ queryKey: bkKeys.orders(uuid) })
-      toast(t("sent", { name: picked.name }), "success")
-      onClose()
+      toast(t("sent", { name: attempt.body.gift?.to ?? "" }), "success")
+      // The earlier gift is settled; the one on screen can now be sent.
+      if (!confirmingPrevious) onClose()
     } catch (error) {
       const code = error instanceof ApiError ? error.code : undefined
       const status = error instanceof ApiError ? error.statusCode : 0
-      // No answer, or a server error: the charge may have happened. Keep the key for the retry.
-      if (!(error instanceof ApiError) || status === 0 || status >= 500) {
-        setFailure("failed")
+      if (!isDefinitiveRefusal(status, code)) {
+        // The charge may have happened: keep the key and the body for the retry.
+        setFailure(status === 401 || status === 403 ? "noSession" : "unknown")
         return
       }
-      if (code === "BIDKEA_FAILED" && attempt.failures === 0) {
-        writeAttempt(uuid, { ...attempt, failures: 1 }, "gift")
-        setFailure("failed")
+      save(null)
+      void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
+      if (confirmingPrevious) {
+        setFailure("previousRefused")
+        void qc.invalidateQueries({ queryKey: bkKeys.catalogue })
         return
       }
-      writeAttempt(uuid, null, "gift")
       if (code === "BIDKEA_SHORT_BALANCE") {
         // «Te faltan» shows once the balance has refetched; until then, the generic line.
-        void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
         setFailure("failed")
+      } else if (code === "BIDKEA_PRICE_CHANGED") {
+        await qc.invalidateQueries({ queryKey: bkKeys.catalogue })
+        setFailure("priceChanged")
       } else if (code === "BIDKEA_PIECE_UNAVAILABLE") {
         setRefused("gone")
         void qc.invalidateQueries({ queryKey: bkKeys.catalogue })
@@ -127,32 +158,38 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
         setRefused("unknown")
       } else if (code === "BIDKEA_GIFT_NO_ACCOUNT") {
         setRefused("noAccount")
-      } else if (code === "BIDKEA_GIFT_INVALID" && picked.uuid === uuid) {
+      } else if (code === "BIDKEA_GIFT_INVALID" && picked?.uuid === uuid) {
         setRefused("self")
       } else if (code === "BIDKEA_NO_ACCOUNT") {
         setFailure("ownAccount")
-        void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
-      } else if (status === 401 || status === 403) {
-        setFailure("noSession")
       } else {
         setFailure("failed")
       }
     }
-  }, [account.uuid, picked, note, piece.slug, qc, t, onClose])
+  }, [account.uuid, picked, note, piece.slug, piece.name, piece.price, qc, t, onClose])
 
   const { submit, isPending: sending } = useGuardedSubmit(run)
   const close = () => {
     if (!sending) onClose()
   }
 
+  let failureText: string | null = null
+  if (failure === "ownAccount") failureText = tBuy("noAccount")
+  else if (failure === "priceChanged") failureText = t("priceChanged", { price })
+  else if (failure === "previousRefused") failureText = t("previousRefused")
+  else if (failure === "unknown") failureText = t("unknown")
+  else if (failure) failureText = tErr(failure)
+
   let why: string | null = null
-  if (reason && reason !== "noRecipient") {
+  if (previous) {
+    why = failureText ?? t("previous", { piece: previous.label ?? "", name: previous.body.gift?.to ?? "" })
+  } else if (reason && reason !== "noRecipient") {
     why = t(`reasons.${reason}`, {
       name: reason === "gone" ? piece.name : (picked?.name ?? ""),
       amount: fmtMoney(Math.max(0, piece.price - (balance.data ?? 0))),
     })
-  } else if (failure === "ownAccount") why = tBuy("noAccount")
-  else if (failure) why = tErr(failure)
+  } else if (failureText) why = failureText
+  else if (sameUnconfirmed) why = t("unknown")
 
   const players = search.data ?? []
 
@@ -178,7 +215,7 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
           {t("who")}
           <input
             type="search"
-            className={INPUT}
+            className={`${INPUT} [&::-webkit-search-cancel-button]:appearance-none`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("searchPlaceholder")}
@@ -254,10 +291,8 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
           />
         </label>
 
-        <div className="flex items-baseline justify-between gap-2">
-          <span className={picked ? undefined : "text-bk-dim"}>{picked ? t("for", { name: picked.name }) : t("pick")}</span>
-          <b className="text-lg font-extrabold">{price}</b>
-        </div>
+        {/* Once someone is picked, the ticked row and the button carry the name and the price. */}
+        {picked ? null : <span className="text-bk-dim">{t("pick")}</span>}
       </div>
 
       <div className="flex flex-none flex-col gap-1.5 border-t-2 border-bk-ink px-4 py-3 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-2">
@@ -275,7 +310,11 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
             type="button"
             className={`${BTN_PRI} min-w-0 flex-1 !px-2.5`}
             onClick={() => void submit()}
-            disabled={sending || reason !== null || failure === "ownAccount" || failure === "noSession"}
+            disabled={
+              sending ||
+              failure === "noSession" ||
+              (!previous && (reason !== null || failure === "ownAccount"))
+            }
             aria-busy={sending || undefined}
           >
             {sending ? (
@@ -283,6 +322,8 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
                 <span aria-hidden="true" className="h-4 w-4 animate-bk-rot rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />
                 {t("sending")}
               </>
+            ) : previous ? (
+              <span className="truncate">{t("confirmPrevious")}</span>
             ) : (
               <span className="truncate">{picked ? t("send", { name: picked.name, price }) : t("sendShort", { price })}</span>
             )}

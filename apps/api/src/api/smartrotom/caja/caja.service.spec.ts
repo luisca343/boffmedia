@@ -90,6 +90,32 @@ describe('CajaService', () => {
     expect(Object.keys(res.objetos[1])).toEqual(['id', 'cantidad']);
   });
 
+  it.each([
+    ['an empty skin id', 'skin:block', ''],
+    ['no skin id', 'skin:block', null],
+    ['an empty skin type', 'skin:', 'ws:/bidkea/sofa'],
+  ])(
+    'refuses the grant for a skin row with %s instead of a blank carrier',
+    async (_case, itemType, itemData) => {
+      reserve.mockResolvedValue({
+        reservationId: 'r',
+        rows: [
+          {
+            id: 9,
+            itemId: 'armourers_workshop:skin',
+            itemType,
+            itemData,
+            granted: 1,
+          },
+        ],
+      });
+
+      await expect(service.reserve('u', 'bidkea')).rejects.toThrow(
+        /Caja row 9 is a skin with no/,
+      );
+    },
+  );
+
   it('names a numbered edition piece from the label join, and only that one', async () => {
     const rows = [
       {

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { toast } from "@/components/smartrotom/behavior/toast"
 import { BkEmpty } from "../_components/CatalogueStates"
-import { BTN, BTN_PRI, H1, HEAD, HEAD_P } from "../_components/classes"
+import { BTN, BTN_PRI, H1_TAB, HEAD_P, HEAD_TAB } from "../_components/classes"
 import { EditionCard } from "../_components/EditionCard"
 import { BIDKEA_BASE } from "../_components/TopBar"
 import type { BidkeaPiece } from "../_hooks/apiTypes"
@@ -14,7 +14,9 @@ import { useCesta } from "../_hooks/useCesta"
 import { usePieceParam } from "../_hooks/usePieceParam"
 import { useCoarseNow } from "../_utils/edition"
 
-const EDS_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(440px,100%),1fr))] gap-3.5 bkq-short:gap-2.5 bkq-phone:grid-cols-1"
+// 440 px runs; 380 at in-game height, so 854 wide gets two columns instead of one and a half.
+const EDS_GRID =
+  "grid grid-cols-[repeat(auto-fill,minmax(min(440px,100%),1fr))] gap-3.5 bkq-short:grid-cols-[repeat(auto-fill,minmax(min(380px,100%),1fr))] bkq-short:gap-2.5 bkq-phone:grid-cols-1"
 const SKELETON = [0, 1, 2, 3]
 
 /** Four placeholder run cards while the runs or the catalogue load (RF-66). */
@@ -117,8 +119,8 @@ export default function EdicionesPage() {
 
   return (
     <>
-      <div className={HEAD}>
-        <h1 className={H1}>{t("title")}</h1>
+      <div className={HEAD_TAB}>
+        <h1 className={H1_TAB}>{t("title")}</h1>
         <p className={HEAD_P}>{t("intro")}</p>
       </div>
       {body}

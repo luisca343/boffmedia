@@ -17,14 +17,21 @@ import { priceAmbiente, type AmbienteLine } from "../../_utils/ambientes"
 import { fmtMoney } from "../../_utils/money"
 
 const AMBIENTES = `${BIDKEA_BASE}/ambientes`
+/**
+ * The scene and the list at in-game height: what is left of the 336 px scroll area under the back
+ * link and the title, so both end above the fold.
+ */
+const SHORT_H = "bkq-short:h-[248px]"
+const SHORT_MAX_H = "bkq-short:max-h-[248px]"
 
 /**
  * One ambiente: the room (baked scene, numbered tags) beside the numbered list of its pieces with
  * today's prices, the sum and «Añadir todo a la cesta». A tag or a row opens that piece's panel while
  * the ambiente stays; the open piece's row and tags are highlighted, and the scene steps back to its
  * still so the panel's stage holds the one WebGL context. A piece taken off sale since the build is
- * dimmed, keeps its place in the scene and is left out of the sum and of «Añadir todo» (RF-51,
- * RF-52, RF-56).
+ * dimmed, keeps its place in the scene and is left out of the sum; «Añadir todo» skips it and the
+ * cesta names it (RF-51, RF-52, RF-56). At in-game height the list is as tall as the scene, scrolls
+ * on its own and keeps the sum and «Añadir todo» pinned under it, so the page's action is on screen.
  */
 export default function AmbientePage() {
   const t = useTranslations("bidkea.ambientes.detail")
@@ -71,8 +78,9 @@ function Ambiente({ ambiente, catalogue }: { ambiente: BidkeaAmbiente; catalogue
     [priced],
   )
 
+  // Every row goes in: addMany skips a piece no longer on sale and names it in its note (RF-52).
   const addLines = (lines: AmbienteLine<BidkeaPiece>[]) =>
-    cesta.addMany(lines.filter((line) => line.piece).map((line) => ({ slug: line.row.slug, qty: line.row.qty, name: line.piece!.name })))
+    cesta.addMany(lines.map((line) => ({ slug: line.row.slug, qty: line.row.qty, name: line.piece?.name ?? line.row.name })))
 
   return (
     <>
@@ -87,15 +95,18 @@ function Ambiente({ ambiente, catalogue }: { ambiente: BidkeaAmbiente; catalogue
           live={!openSlug}
           selected={openSlug}
           onPick={open}
-          className="aspect-[4/3] max-h-[460px] min-w-0 flex-[3_1_380px] bkq-short:max-h-[300px] bkq-phone:flex-[1_1_100%]"
+          className={`aspect-[4/3] max-h-[460px] min-w-0 flex-[3_1_380px] bkq-phone:flex-[1_1_100%] ${SHORT_MAX_H}`}
         />
-        <section aria-label={t("detail.rows")} className="min-w-0 flex-[2_1_300px] border border-bk-line bg-bk-paper">
-          <ul>
+        <section
+          aria-label={t("detail.rows")}
+          className={`min-w-0 flex-[2_1_300px] border border-bk-line bg-bk-paper bkq-short:flex bkq-short:flex-col ${SHORT_H}`}
+        >
+          <ul className="bkq-short:min-h-0 bkq-short:flex-1 bkq-short:overflow-y-auto">
             {priced.lines.map((line) => (
               <Row key={line.row.slug} line={line} selected={line.row.slug === openSlug} onOpen={open} onAdd={() => addLines([line])} />
             ))}
           </ul>
-          <div className="flex flex-col gap-2 p-3">
+          <div className="flex flex-col gap-2 p-3 bkq-short:flex-none bkq-short:gap-1.5 bkq-short:border-t-2 bkq-short:border-bk-ink bkq-short:p-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <span>{t("count", { count: priced.count })}</span>
               <b className="text-lg font-extrabold">{fmtMoney(priced.total)}</b>
@@ -108,7 +119,7 @@ function Ambiente({ ambiente, catalogue }: { ambiente: BidkeaAmbiente; catalogue
             >
               {t("detail.addAll")}
             </button>
-            <span className="text-xs text-bk-dim">{t("detail.note")}</span>
+            <span className="text-xs text-bk-dim bkq-short:hidden">{t("detail.note")}</span>
           </div>
         </section>
       </div>

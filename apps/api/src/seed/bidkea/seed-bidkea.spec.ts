@@ -4,6 +4,7 @@ import {
   CatalogueError,
   CatalogueFile,
   LoadOptions,
+  exportComplete,
   loadCatalogue,
 } from './seed-bidkea';
 import type {
@@ -16,7 +17,8 @@ import type {
   EditionUpsert,
   IBidkeaEditionsRepository,
 } from '../../api/smartrotom/bidkea/repositories/interfaces/editions.repository.interface';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 class FakePieces implements IBidkeaPiecesRepository {
@@ -63,7 +65,10 @@ class FakeEditions implements IBidkeaEditionsRepository {
   findAll = async () => [...this.rows.values()];
   async upsertByPiece(e: EditionUpsert) {
     this.writes += 1;
-    this.rows.set(e.pieceId, { ...e, id: this.rows.get(e.pieceId)?.id ?? e.pieceId });
+    this.rows.set(e.pieceId, {
+      ...e,
+      id: this.rows.get(e.pieceId)?.id ?? e.pieceId,
+    });
   }
 }
 
@@ -195,7 +200,7 @@ describe('loadCatalogue', () => {
         ...options,
         hasExport: () => false,
       }),
-    ).rejects.toThrow(/no OBJ export/);
+    ).rejects.toThrow(/incomplete export under bidkea-src\/a/);
   });
 
   it('refuses a placeholder skin id in production only', async () => {
@@ -272,7 +277,12 @@ describe('edition blocks in the catalogue file', () => {
   it('lets a run grow and refuses one that shrinks, writing nothing', async () => {
     const pieces = new FakePieces();
     const editions = new FakeEditions();
-    await loadCatalogue(pieces, file(entry('lapras', { edition: run })), options, editions);
+    await loadCatalogue(
+      pieces,
+      file(entry('lapras', { edition: run })),
+      options,
+      editions,
+    );
 
     const grown = await loadCatalogue(
       pieces,
@@ -301,7 +311,13 @@ describe('edition blocks in the catalogue file', () => {
     [{ tirada: 2.5 }, /tirada/],
     [{ startsAt: '2026-12-19T18:00:00' }, /offset/],
     [{ endsAt: 'mañana' }, /offset/],
-    [{ startsAt: '2027-01-06T23:59:00+01:00', endsAt: '2026-12-19T18:00:00+01:00' }, /before/],
+    [
+      {
+        startsAt: '2027-01-06T23:59:00+01:00',
+        endsAt: '2026-12-19T18:00:00+01:00',
+      },
+      /before/,
+    ],
   ])('refuses a bad edition block %o naming the piece', async (bad, why) => {
     await expect(
       loadCatalogue(
@@ -315,7 +331,11 @@ describe('edition blocks in the catalogue file', () => {
 
   it('needs the editions repository when the file has a run', async () => {
     await expect(
-      loadCatalogue(new FakePieces(), file(entry('lapras', { edition: run })), options),
+      loadCatalogue(
+        new FakePieces(),
+        file(entry('lapras', { edition: run })),
+        options,
+      ),
     ).rejects.toThrow(/editions repository/);
   });
 });
@@ -414,5 +434,56 @@ describe('ambientes in the catalogue file', () => {
         ambiente({ slug: 'otra', featured: true }),
       ),
     ).rejects.toThrow(/Ambiente #2 "otra": only one ambiente can be featured/);
+  });
+});
+
+describe('exportComplete (RF-41: what the asset build reads)', () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'bidkea-export-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const write = (name: string, text: string) =>
+    writeFileSync(join(dir, name), text);
+
+  it('accepts the .obj, the .mtl it names and the .png that .mtl names', () => {
+    write('piano.obj', 'mtllib skin.mtl\nv 0 0 0\n');
+    write('skin.mtl', 'newmtl basetexture\nmap_Kd palette.png\n');
+    write('palette.png', 'png');
+    expect(exportComplete(dir)).toBe(true);
+  });
+
+  it('falls back to the .obj name for the .mtl', () => {
+    write('piano.obj', 'v 0 0 0\n');
+    write('piano.mtl', 'map_Kd piano.png\n');
+    write('piano.png', 'png');
+    expect(exportComplete(dir)).toBe(true);
+  });
+
+  it.each([
+    ['no .obj', () => write('piano.mtl', 'map_Kd piano.png\n')],
+    ['no .mtl', () => write('piano.obj', 'mtllib piano.mtl\n')],
+    [
+      'no .png',
+      () => {
+        write('piano.obj', 'mtllib piano.mtl\n');
+        write('piano.mtl', 'map_Kd piano.png\n');
+      },
+    ],
+    [
+      'an .mtl naming no texture',
+      () => {
+        write('piano.obj', 'mtllib piano.mtl\n');
+        write('piano.mtl', 'newmtl a\n');
+      },
+    ],
+  ])('refuses an export with %s', (_case, setup) => {
+    setup();
+    expect(exportComplete(dir)).toBe(false);
+  });
+
+  it('refuses a folder that does not exist', () => {
+    expect(exportComplete(join(dir, 'missing'))).toBe(false);
   });
 });

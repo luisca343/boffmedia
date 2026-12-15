@@ -17,7 +17,7 @@ export class ObjetoMC {
   @ApiProperty({
     required: false,
     description:
-      'Present only for skinned items: `id` is then just the carrier item and the mod stamps this Armourer\'s Workshop skin on it. Absent for every other source.',
+      "Present only for skinned items: `id` is then just the carrier item and the mod stamps this Armourer's Workshop skin on it. Absent for every other source.",
     example: { id: 'ws:/bidkea/sofa', type: 'block_multi' },
   })
   skin?: { id: string; type: string };

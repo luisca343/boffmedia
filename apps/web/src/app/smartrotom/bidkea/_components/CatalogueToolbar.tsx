@@ -19,15 +19,27 @@ const CHIP =
   `inline-flex h-8 items-center whitespace-nowrap rounded-2xl border-2 border-bk-line px-3 text-[13px] font-semibold hover:border-bk-ink ` +
   `aria-pressed:border-bk-ink aria-pressed:bg-bk-ink aria-pressed:text-bk-paper bkq-short:px-[9px] bkq-short:text-xs bkq-phone:h-10 ${FOCUS}`
 
-/** Estancia chips (a role=group of toggle buttons), the live count and the sort select (RF-04). */
+/**
+ * The in-game chip row: one line that scrolls sideways under a thin scrollbar. The 5 px padding,
+ * taken back by the negative margin, keeps the 3 px focus ring inside the scroll box.
+ */
+const ROW_SCROLL =
+  "bkq-short:min-w-0 bkq-short:flex-nowrap bkq-short:overflow-x-auto bkq-short:-m-[5px] bkq-short:p-[5px] " +
+  "bkq-short:[scrollbar-width:thin] bkq-short:[scrollbar-color:var(--bk-line)_transparent]"
+
+/**
+ * Estancia chips (a role=group of toggle buttons), the live count and the sort select (RF-04). At
+ * in-game height and on a phone the chips are one row that scrolls sideways, so opening a piece never
+ * wraps them over the grid; at in-game height the count is for screen readers only.
+ */
 export function CatalogueToolbar({ rooms, room, onRoom, sort, onSort, count }: CatalogueToolbarProps) {
   const t = useTranslations("bidkea.catalogo")
   return (
-    <div className="mb-3.5 flex flex-wrap items-center gap-2 bkq-short:mb-2.5">
+    <div className="mb-3.5 flex flex-wrap items-center gap-2 bkq-short:mb-2 bkq-short:flex-nowrap">
       <div
         role="group"
         aria-label={t("rooms.label")}
-        className="flex flex-1 flex-wrap gap-1.5 bkq-phone:flex-[1_1_100%] bkq-phone:flex-nowrap bkq-phone:overflow-x-auto bkq-phone:pb-1"
+        className={`flex flex-1 flex-wrap gap-1.5 bkq-phone:flex-[1_1_100%] bkq-phone:flex-nowrap bkq-phone:overflow-x-auto bkq-phone:pb-1 ${ROW_SCROLL}`}
       >
         {rooms.map((id) => (
           <button key={id} type="button" className={CHIP} aria-pressed={room === id} onClick={() => onRoom(id)}>
@@ -35,7 +47,7 @@ export function CatalogueToolbar({ rooms, room, onRoom, sort, onSort, count }: C
           </button>
         ))}
       </div>
-      <span className={`${MONO} bkq-short:hidden bkq-phone:flex-1`} aria-live="polite">
+      <span className={`${MONO} bkq-short:bk-vh bkq-phone:flex-1`} aria-live="polite">
         {t("count", { count })}
       </span>
       <label>
