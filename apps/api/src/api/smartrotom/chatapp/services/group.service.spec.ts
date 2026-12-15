@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { GroupService } from './group.service';
 import {
   CHAT_REPOSITORY_TOKEN,
@@ -269,16 +270,22 @@ describe('GroupService', () => {
       expect(mockMemberRepo.removeChatMember).toHaveBeenCalledWith(1, UUID);
     });
 
-    it('throws when target is not a member', async () => {
+    it('throws when the requester is no longer a member of the group', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
-      // requester check passes (first call), member check (second call) returns null
-      mockMemberRepo.findUserInChat
-        .mockResolvedValueOnce(makeMember(UUID)) // requester ok
-        .mockResolvedValueOnce(null); // target not a member
+      mockMemberRepo.findUserInChat.mockResolvedValueOnce(null);
 
       await expect(
-        service.removeMemberFromGroup(1, 'nonmember', UUID),
+        service.removeMemberFromGroup(1, UUID, UUID),
       ).rejects.toThrow('not a member');
+    });
+
+    it('refuses to remove another member from a group (403, nothing removed)', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+
+      await expect(
+        service.removeMemberFromGroup(1, 'other-uuid', UUID),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockMemberRepo.removeChatMember).not.toHaveBeenCalled();
     });
 
     it('throws when removing another user from public chat (type=0)', async () => {

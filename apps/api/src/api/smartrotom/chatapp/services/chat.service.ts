@@ -1,4 +1,9 @@
-import { Injectable, Inject } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MEMBER_REPOSITORY_TOKEN,
@@ -7,6 +12,7 @@ import { IChatRepository } from '../repositories/interfaces/chat.repository.inte
 import { IMemberRepository } from '../repositories/interfaces/chat-member.repository.interface';
 import { ChatDetails } from '../repositories/chatapp.repository';
 import { Logger } from 'nestjs-pino';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 
 export interface CreateChatRequest {
   player: string;
@@ -106,5 +112,55 @@ export class ChatService {
       uuid,
     );
     return !!membership;
+  }
+
+  /**
+   * Read gate. 404 when the chat does not exist; type 0 (public room, no
+   * member rows) is readable by anyone; every other type needs membership.
+   */
+  async assertCanRead(chatId: number, uuid: string) {
+    const chat = await this.findChatOr404(chatId);
+    if (chat.type === 0) return chat;
+    await this.assertMember(chatId, uuid);
+    return chat;
+  }
+
+  /**
+   * Write gate. Same 404; type 0 refuses every client write (403), the rest
+   * need membership.
+   */
+  async assertCanWrite(chatId: number, uuid: string) {
+    const chat = await this.findChatOr404(chatId);
+    if (chat.type === 0) {
+      throw new ForbiddenException({
+        message: `Chat ${chatId} is read-only for clients`,
+        code: ApiErrorCode.CHAT_NOT_MEMBER,
+        userMessage: 'No formas parte de este chat.',
+      });
+    }
+    await this.assertMember(chatId, uuid);
+    return chat;
+  }
+
+  private async findChatOr404(chatId: number) {
+    const chat = await this.chatRepository.findChatById(chatId);
+    if (!chat) {
+      throw new NotFoundException({
+        message: `Chat ${chatId} not found`,
+        code: ApiErrorCode.CHAT_NOT_FOUND,
+        userMessage: 'Este chat no existe.',
+      });
+    }
+    return chat;
+  }
+
+  private async assertMember(chatId: number, uuid: string): Promise<void> {
+    if (!(await this.validateUserInChat(chatId, uuid))) {
+      throw new ForbiddenException({
+        message: 'User is not a member of this chat',
+        code: ApiErrorCode.CHAT_NOT_MEMBER,
+        userMessage: 'No formas parte de este chat.',
+      });
+    }
   }
 }

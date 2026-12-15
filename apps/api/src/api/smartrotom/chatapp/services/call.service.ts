@@ -123,6 +123,7 @@ export class CallService {
 
   async endCall(
     chatId: number,
+    actor: string,
     startTime: number,
   ): Promise<{ messageId: number; duration: number }> {
     const endTime = new Date().getTime();
@@ -132,7 +133,7 @@ export class CallService {
     const result = await this.chatMessageRepository.createMessage({
       chatId,
       content: callDuration.toString(),
-      senderUUID: 'system',
+      senderUUID: actor,
       type: 'call',
     });
 

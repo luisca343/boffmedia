@@ -108,7 +108,7 @@ describe('CallService', () => {
       const startTime = Date.now() - 30_000; // 30 seconds ago
       mockMessageRepo.createMessage.mockResolvedValue({ insertId: 99 });
 
-      const result = await service.endCall(1, startTime);
+      const result = await service.endCall(1, 'ender-uuid', startTime);
 
       expect(result.messageId).toBe(99);
       expect(result.duration).toBeGreaterThanOrEqual(29);
@@ -116,7 +116,7 @@ describe('CallService', () => {
         expect.objectContaining({
           chatId: 1,
           type: 'call',
-          senderUUID: 'system',
+          senderUUID: 'ender-uuid',
         }),
       );
     });

@@ -22,6 +22,20 @@ export enum MessageType {
   CHAT = 'chat',
 }
 
+/**
+ * Kinds a client may post. call, system and chat are written by the server
+ * only; later slices append meet/poke here.
+ */
+export const CLIENT_MESSAGE_TYPES = [
+  'text',
+  'emoji',
+  'sticker',
+  'image',
+  'waypoint',
+  'document',
+  'video',
+] as const;
+
 export class CreateMessageDto extends BaseDto {
   @ApiProperty({
     description: 'Sender UUID',

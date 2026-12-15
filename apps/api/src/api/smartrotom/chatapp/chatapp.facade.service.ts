@@ -1,4 +1,11 @@
-import { Injectable, Inject, forwardRef, HttpException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  forwardRef,
+  HttpException,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ChatService, CreateChatRequest } from './services/chat.service';
 import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
@@ -8,6 +15,14 @@ import { RotomMessage } from './entities/message.entity';
 import { Group } from './entities/group.entity';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { Logger } from 'nestjs-pino';
+import {
+  CHAT_MEMBER_REPOSITORY_TOKEN,
+  CHAT_MESSAGE_REPOSITORY_TOKEN,
+} from '@api/_utils/repositories/interfaces/chatapp.repository.token';
+import { IMemberRepository } from './repositories/interfaces/chat-member.repository.interface';
+import { IMessageRepository } from './repositories/interfaces/chat-message.repository.interface';
+import { CLIENT_MESSAGE_TYPES } from './dto/message.dto';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 
 export interface CreateChatMessageRequest {
   uuid: string;
@@ -27,6 +42,10 @@ export class ChatappFacadeService {
     @Inject(forwardRef(() => SocketsGateway))
     private readonly socketGateway: SocketsGateway,
     private readonly wingullFacadeService: WingullFacadeService,
+    @Inject(CHAT_MESSAGE_REPOSITORY_TOKEN)
+    private readonly chatMessageRepository: IMessageRepository,
+    @Inject(CHAT_MEMBER_REPOSITORY_TOKEN)
+    private readonly chatMemberRepository: IMemberRepository,
   ) {}
 
   // ==================== CHAT MANAGEMENT ====================
@@ -74,10 +93,12 @@ export class ChatappFacadeService {
 
   async getMessages(
     chatId: number,
+    actor: string,
     limit?: number,
     before?: number,
   ): Promise<RotomMessage[]> {
     try {
+      await this.chatService.assertCanRead(chatId, actor);
       return await this.messageService.getMessages(chatId, limit, before);
     } catch (error: any) {
       this.logger.error(`Error getting messages for chat ${chatId}:`, error);
@@ -93,6 +114,19 @@ export class ChatappFacadeService {
     createMessageRequest: CreateChatMessageRequest,
   ): Promise<RotomMessage> {
     try {
+      // call, system and chat rows are written by the server only; refuse
+      // before any read or write so a forged kind leaves no trace.
+      // An absent type keeps today's behaviour (the column defaults to text).
+      if (
+        createMessageRequest.type !== undefined &&
+        !(CLIENT_MESSAGE_TYPES as readonly string[]).includes(
+          createMessageRequest.type,
+        )
+      ) {
+        throw new BadRequestException('Invalid message type');
+      }
+      await this.chatService.assertCanWrite(chatId, createMessageRequest.uuid);
+
       const { messageId, message } = await this.messageService.createMessage(
         chatId,
         createMessageRequest,
@@ -199,8 +233,14 @@ export class ChatappFacadeService {
     uuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
+      const chatId = await this.resolveMessageChatId(messageId);
+      await this.chatService.assertCanWrite(chatId, uuid);
       await this.messageService.markMessageAsRead(messageId, uuid);
-      this.socketGateway.server.emit('chat:read', { messageId, uuid });
+      await this.emitToChatMembers(chatId, 'chat:read', {
+        chatId,
+        messageId,
+        uuid,
+      });
       return {
         success: true,
         message: 'Message marked as read',
@@ -219,9 +259,10 @@ export class ChatappFacadeService {
     uuid: string,
   ): Promise<{ success: boolean; message: string; marked: number }> {
     try {
+      await this.chatService.assertCanWrite(chatId, uuid);
       const messageIds = await this.messageService.markChatAsRead(chatId, uuid);
       if (messageIds.length > 0) {
-        this.socketGateway.server.emit('chat:read:bulk', {
+        await this.emitToChatMembers(chatId, 'chat:read:bulk', {
           chatId,
           messageIds,
           uuid,
@@ -248,12 +289,14 @@ export class ChatappFacadeService {
     emoji: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
+      const messageChatId = await this.resolveMessageChatId(messageId);
+      await this.chatService.assertCanWrite(messageChatId, uuid);
       const { chatId, reactions } = await this.messageService.toggleReaction(
         messageId,
         uuid,
         emoji,
       );
-      this.socketGateway.server.emit('chat:reaction', {
+      await this.emitToChatMembers(messageChatId, 'chat:reaction', {
         chatId,
         messageId,
         reactions,
@@ -359,10 +402,16 @@ export class ChatappFacadeService {
     }
   }
 
-  async endCall(chatId: number, startTime: number): Promise<RotomMessage> {
+  async endCall(
+    chatId: number,
+    actor: string,
+    startTime: number,
+  ): Promise<RotomMessage> {
     try {
+      await this.chatService.assertCanWrite(chatId, actor);
       const { messageId, duration } = await this.callService.endCall(
         chatId,
+        actor,
         startTime,
       );
 
@@ -370,7 +419,7 @@ export class ChatappFacadeService {
         id: messageId,
         text: duration.toString(),
         date: new Date(),
-        uuid: 'system',
+        uuid: actor,
       };
     } catch (error: any) {
       this.logger.error(`Error ending call in chat ${chatId}:`, error);
@@ -382,6 +431,36 @@ export class ChatappFacadeService {
   }
 
   // ==================== PRIVATE HELPER METHODS ====================
+
+  private async resolveMessageChatId(messageId: number): Promise<number> {
+    const chatId =
+      await this.chatMessageRepository.findMessageChatId(messageId);
+    if (chatId === null || chatId === undefined) {
+      throw new NotFoundException({
+        message: `Message ${messageId} not found`,
+        code: ApiErrorCode.CHAT_NOT_FOUND,
+        userMessage: 'Este chat no existe.',
+      });
+    }
+    return chatId;
+  }
+
+  /** Deliver to every socket of every chat member, and to nobody else. */
+  private async emitToChatMembers(
+    chatId: number,
+    event: string,
+    payload: unknown,
+  ): Promise<void> {
+    try {
+      const members = await this.chatMemberRepository.findChatMembers(chatId);
+      for (const member of members) {
+        this.socketGateway.emitToUuid(member.uuid, event, payload);
+      }
+    } catch (error: any) {
+      this.logger.error(`Error emitting ${event} to chat ${chatId}:`, error);
+      // Already persisted; a failed fan-out must not fail the request.
+    }
+  }
 
   private async emitMessageToChat(
     chatId: number,

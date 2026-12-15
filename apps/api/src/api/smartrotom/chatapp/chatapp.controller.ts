@@ -149,6 +149,7 @@ export class ChatappController {
   })
   async getMessages(
     @Param('chatId') chatId: string,
+    @CurrentMcUuid() uuid: string,
     @Query('limit') limitStr?: string,
     @Query('before') beforeStr?: string,
   ): Promise<RotomMessage[]> {
@@ -160,6 +161,7 @@ export class ChatappController {
     const before = beforeStr ? parseInt(beforeStr, 10) : undefined;
     return await this.chatappFacadeService.getMessages(
       chatIdNum,
+      uuid,
       limit,
       before,
     );
@@ -404,7 +406,7 @@ export class ChatappController {
     );
   }
 
-  // ownership-ok: group.service.ts:139-141 requires the requester be a member.
+  // ownership-ok: self only until admins; group.service.ts refuses removing another uuid (403).
   @Delete('group/:groupId/member/:uuid')
   @ApiOperation({ summary: 'Remove a member from a group' })
   @ApiResponse({
@@ -471,6 +473,7 @@ export class ChatappController {
   async endCall(
     @Param('chatId') chatId: string,
     @Body() endCallDto: EndCallDto,
+    @CurrentMcUuid() uuid: string,
   ): Promise<RotomMessage> {
     const chatIdNum = parseInt(chatId, 10);
     if (isNaN(chatIdNum)) {
@@ -478,6 +481,7 @@ export class ChatappController {
     }
     return await this.chatappFacadeService.endCall(
       chatIdNum,
+      uuid,
       endCallDto.startTime,
     );
   }

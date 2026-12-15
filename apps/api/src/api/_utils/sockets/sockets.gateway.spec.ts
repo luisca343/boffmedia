@@ -148,7 +148,7 @@ describe('SocketsGateway — call membership', () => {
         socket(ACTOR),
         payload(5, [{ uuid: ACTOR, status: 'IN_CALL' }]) as never,
       );
-      expect(chat.endCall).toHaveBeenCalledWith(5, 1_700_000_000);
+      expect(chat.endCall).toHaveBeenCalledWith(5, ACTOR, 1_700_000_000);
     });
 
     it('leaves the call open while another participant is still in it', async () => {

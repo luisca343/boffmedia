@@ -136,8 +136,13 @@ export class GroupService {
     // Both leaving and removing someone else are membership changes, so the
     // same rule covers them: only a group has a roster to change at all.
     this.assertMembershipIsMutable(chat);
+    // Self only until group admins exist (SL4): nobody removes someone else.
     if (uuid !== requestingUserUuid) {
-      await this.assertRequesterIsMember(groupId, requestingUserUuid);
+      throw new ForbiddenException({
+        message: 'Only the member themself can leave a group',
+        code: ApiErrorCode.CHAT_GROUP_NO_ACCESS,
+        userMessage: 'No tienes acceso a este grupo.',
+      });
     }
 
     const existingMember = await this.chatMemberRepository.findUserInChat(

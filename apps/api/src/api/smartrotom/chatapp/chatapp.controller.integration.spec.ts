@@ -183,6 +183,7 @@ describe('ChatappController — integration (ValidationPipe + GlobalExceptionFil
       // unspecified in this request, so they arrive undefined.
       expect(mockFacade.getMessages).toHaveBeenCalledWith(
         5,
+        MOCK_UUID,
         undefined,
         undefined,
       );
@@ -413,7 +414,11 @@ describe('ChatappController — integration (ValidationPipe + GlobalExceptionFil
         .send({ chatId: 5, startTime: 1640995200000 });
 
       expect(res.status).toBe(201);
-      expect(mockFacade.endCall).toHaveBeenCalledWith(5, 1640995200000);
+      expect(mockFacade.endCall).toHaveBeenCalledWith(
+        5,
+        MOCK_UUID,
+        1640995200000,
+      );
     });
 
     it('returns 400 when startTime is missing', async () => {

@@ -223,7 +223,7 @@ export class SocketsGateway
       (user) => user.uuid !== actor && user.status === 'IN_CALL',
     );
     if (remaining.length === 0) {
-      this.chatAppService.endCall(chatId, data.startTime);
+      this.chatAppService.endCall(chatId, actor, data.startTime);
     }
   }
   @SubscribeMessage('chat:joincall')
