@@ -14,15 +14,16 @@ import { ArcadeNav } from "./ArcadeNav"
 import { OfflineBanner } from "./OfflineBanner"
 
 /**
- * The `.ar-app` scope root: every `ar-*` token resolves from the CSS vars this
- * class declares, so nothing arcade-flavoured renders outside it. It also
- * carries the two preference switches the token layer reads — `data-scanlines`
- * and `data-motion`.
+ * The `.ar-app` scope root and the dark room around it. Every `ar-*` token resolves from
+ * the CSS vars `.ar-app` declares, so nothing arcade-flavoured renders outside it. It also
+ * carries the two preference switches the token layer reads: `data-lights` (Luces) and
+ * `data-motion` (Movimiento). `.ar-app` is the size container the `arq-*` / `arw-*`
+ * variants read; `.ar-frame` inside it is the grid (and the 1920px zoom).
  *
- * DOM order is the reading and tab order: skip link, HUD, offline banner, main,
- * nav. CSS grid puts the nav back on the left (rail) or the bottom (tab bar).
- * The HUD and the nav both need the streak and the inventory, so they are
- * fetched once here; TanStack dedupes the same keys used by the screens below.
+ * DOM order is the reading and tab order: skip link, brand, nav, HUD, offline banner, main.
+ * The nav is plates in the marquee bar, and a bottom bar under 700px.
+ * The HUD and the nav both need the streak and the inventory, so they are fetched once
+ * here; TanStack dedupes the same keys used by the screens below.
  */
 export function ArcadeShell({ children }: { children: ReactNode }) {
   const t = useTranslations("arcade")
@@ -46,43 +47,46 @@ export function ArcadeShell({ children }: { children: ReactNode }) {
   const signedIn = Boolean(uuid)
 
   return (
-    <div
-      className="ar-app ar-canvas grid h-full min-h-0 grid-cols-1 grid-rows-[auto_auto_minmax(0,1fr)_auto] font-ar text-ar-ink sm:grid-cols-[4.75rem_minmax(0,1fr)] sm:grid-rows-[auto_auto_minmax(0,1fr)] min-[1100px]:grid-cols-[14.5rem_minmax(0,1fr)]"
-      data-scanlines={scanlines}
-      data-motion={motion ? "on" : "off"}
-    >
-      <ToastProvider>
-        <a
-          href="#arcade-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:border focus:border-ar-cyan focus:bg-ar-void focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ar-cyan"
-        >
-          {t("shell.skipToContent")}
-        </a>
+    <div className="ar-room h-full min-h-0 overflow-hidden">
+      <div
+        className="ar-app h-full min-h-0 font-ar text-ar-ink"
+        data-lights={scanlines}
+        data-motion={motion ? "on" : "off"}
+      >
+        <div className="ar-frame">
+          <ToastProvider>
+            <a
+              href="#arcade-main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:border-2 focus:border-ar-acc focus:bg-ar-bg focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-ar-acc"
+            >
+              {t("shell.skipToContent")}
+            </a>
 
-        <ArcadeHud
-          streak={streak.data}
-          signedIn={signedIn}
-          loading={signedIn && streak.isLoading}
-          online={online}
-          syncing={inFlight > 0}
-          failed={streak.isError || inventory.isError || lootConfig.isError}
-        />
+            <ArcadeNav boxesOwned={owned} rewardReady={signedIn && Boolean(streak.data && !streak.data.claimedToday)} />
 
-        <div className="sm:col-start-2 sm:row-start-2">
-          {!online && <OfflineBanner onRetry={() => void qc.refetchQueries({ queryKey: ["arcade"] })} />}
+            <ArcadeHud
+              streak={streak.data}
+              signedIn={signedIn}
+              online={online}
+              syncing={inFlight > 0}
+              failed={streak.isError || inventory.isError || lootConfig.isError}
+            />
+
+            <div className="relative z-[1] [grid-area:ban]">
+              {!online && <OfflineBanner onRetry={() => void qc.refetchQueries({ queryKey: ["arcade"] })} />}
+            </div>
+
+            <main
+              id="arcade-main"
+              ref={mainRef}
+              tabIndex={-1}
+              className="relative z-[1] min-h-0 min-w-0 overflow-y-auto overscroll-y-contain px-3 pb-6 pt-4 outline-none [grid-area:main] arw-1100:px-8 arw-1100:pt-6"
+            >
+              {children}
+            </main>
+          </ToastProvider>
         </div>
-
-        <main
-          id="arcade-main"
-          ref={mainRef}
-          tabIndex={-1}
-          className="min-h-0 min-w-0 overflow-y-auto overscroll-y-contain px-3 pb-4 pt-3.5 sm:col-start-2 sm:row-start-3 sm:px-4 sm:pb-6 min-[1100px]:px-7 min-[1100px]:pt-6"
-        >
-          {children}
-        </main>
-
-        <ArcadeNav boxesOwned={owned} rewardReady={signedIn && Boolean(streak.data && !streak.data.claimedToday)} />
-      </ToastProvider>
+      </div>
     </div>
   )
 }

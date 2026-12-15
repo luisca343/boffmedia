@@ -47,96 +47,29 @@
     "nav": {
       "label": "Navegación del arcade",
       "hoy": "Hoy",
-      "racha": "Racha",
       "premios": "Premios",
       "ajustes": "Ajustes",
-      "badgePending": "{count, plural, one {# pendiente} other {# pendientes}}"
+      "badgeHoy": "premio por recoger",
+      "badgePremios": "{count, plural, one {# caja por abrir} other {# cajas por abrir}}"
     },
     "shell": {
       "skipToContent": "Saltar al contenido"
     },
     "offline": {
-      "message": "Sin conexión con el servidor. Reclamar, abrir y entregar no funcionarán hasta que vuelva.",
+      "message": "Sin conexión con el servidor. Recoger, abrir y entregar no funcionarán hasta que vuelva.",
       "retry": "Reintentar"
-    },
-    "marquee": {
-      "ariaLabel": "Racha de hoy",
-      "kicker": "TU ESTACIÓN RETRO ARCADE",
-      "day": "DÍA {day}",
-      "dayUnknown": "DÍA ?",
-      "of": "de {total}",
-      "today": "Hoy: {name}",
-      "signedOutChip": "Un premio al día durante 7 días",
-      "claim": "Reclamar día {day}",
-      "claiming": "Reclamando…",
-      "offlineButton": "Sin conexión",
-      "claimed": "DÍA {day} RECLAMADO",
-      "tomorrow": "Mañana: {name}.",
-      "viewStreak": "Ver racha",
-      "signIn": "Iniciar sesión",
-      "signInHint": "Inicia sesión para reclamar tu racha.",
-      "claimError": "No se pudo reclamar. Tu día sigue pendiente; inténtalo de nuevo.",
-      "loading": "Cargando tu racha…"
-    },
-    "tracker": {
-      "ariaLabel": "Tu día en el Arcade",
-      "claim": {
-        "title": "Reclama",
-        "signedOut": "Necesitas sesión",
-        "pending": "Pendiente · {name}",
-        "done": "Hecho · mañana {name}",
-        "ctaSignIn": "Entrar",
-        "cta": "Racha",
-        "ariaSignIn": "Iniciar sesión",
-        "aria": "Ver racha diaria"
-      },
-      "play": {
-        "title": "Juega",
-        "hint": "Prueba una máquina",
-        "cta": "Jugar",
-        "aria": "Ir a las máquinas"
-      },
-      "open": {
-        "title": "Abre",
-        "signedOut": "Cajas en tu cuenta",
-        "count": "{count, plural, one {# caja sin abrir} other {# cajas sin abrir}}",
-        "none": "Nada por abrir",
-        "cta": "Abrir",
-        "ctaNone": "Cajas",
-        "aria": "Abrir cajas",
-        "ariaNone": "Ver cajas"
-      },
-      "deliver": {
-        "title": "Entrega",
-        "signedOut": "Al juego, con sesión",
-        "count": "{count, plural, one {# unidad por entregar} other {# unidades por entregar}}",
-        "none": "Nada pendiente",
-        "cta": "Objetos",
-        "aria": "Ver objetos para entregar"
-      }
     },
     "hall": {
       "title": "Máquinas",
+      "subtitle": "Sin compras ni premios: se juega por la marca.",
       "ariaLabel": "Las máquinas del arcade",
       "play": "Jugar a {game}. {tagline}",
-      "moreAria": "Más para jugar",
-      "moreTitle": "Más para jugar",
-      "moreDescription": "Es otra app de SmartRotom y se abre aparte."
-    },
-    "week": {
-      "ariaLabel": "Semana de recompensas",
-      "claimed": "reclamado",
-      "today": "hoy",
-      "pending": "pendiente",
-      "todayBadge": "HOY"
+      "opensApart": "Se abre aparte"
     },
     "states": {
-      "errorTitle": "NO SE PUDO CARGAR",
-      "errorBody": "No pudimos cargar tus datos del Arcade. Los juegos siguen disponibles; tu racha y tus premios volverán en cuanto responda el servidor.",
+      "errorTitle": "No se pudo cargar",
+      "errorBody": "No pudimos cargar tus datos del Arcade. Los juegos siguen disponibles; tu premio del día y tus cajas volverán en cuanto responda el servidor.",
       "retry": "Reintentar"
-    },
-    "racha": {
-      "signedOut": "Un premio al día durante 7 días. Inicia sesión para reclamar tu racha."
     },
     "sidebar": {
       "arcade": "Arcade"
@@ -187,18 +120,16 @@
       "squirdle": {
         "title": "Squirdle",
         "tagline": "Adivina la criatura oculta a partir de sus pistas.",
-        "category": "Palabras",
-        "badge": "Nuevo"
+        "category": "Palabras"
       },
       "voltorb": {
         "title": "Gira Voltorb",
         "tagline": "Voltea números y no toques una bomba.",
-        "category": "Riesgo",
-        "badge": "Hot"
+        "category": "Riesgo"
       },
       "mina": {
         "title": "Minería",
-        "tagline": "Excava profundo y encuentra tesoros ocultos.",
+        "tagline": "Es otra app de SmartRotom y se abre aparte.",
         "category": "Aventura"
       },
       "typedoku": {
@@ -218,30 +149,6 @@
       "riesgo": "Riesgo",
       "aventura": "Aventura",
       "logica": "Lógica"
-    },
-    "streak": {
-      "rewardReady": "Recompensa de hoy",
-      "openReward": "Reclamar recompensa",
-      "weeklyStreak": "Racha semanal · Día {current}/{total}",
-      "dayClaimed": "Día {day} reclamado",
-      "claiming": "Reclamando…",
-      "claimDay": "Reclamar día {day}",
-      "resetsIn": "Reinicia en {time}",
-      "claimError": "No se pudo reclamar la recompensa. Inténtalo de nuevo.",
-      "progression": "Progresión · {days} días",
-      "currentWeek": "Semana actual",
-      "totalStreak": "Racha total",
-      "totalStreakSub": "días reclamados seguidos",
-      "totalClaims": "Reclamos totales",
-      "totalClaimsSub": "desde que empezaste",
-      "unopenedBoxes": "Cajas sin abrir",
-      "unopenedBoxesSub": "en tu inventario",
-      "nextReset": "Próximo reinicio",
-      "nextResetSub": "a las 06:00",
-      "dayHeading": "DÍA {current} <muted>de {total}</muted>",
-      "claimDescription": "Reclama la recompensa de cada día para avanzar por el banner. La racha se reinicia a las 06:00; si reclamas hoy, mañana te espera el día siguiente.",
-      "kicker": "▸ Racha semanal · {banner}",
-      "resetsInStrong": "REINICIA EN <b>{time}</b>"
     },
     "toast": {
       "boxOpened": "¡Caja abierta!",
@@ -317,7 +224,7 @@
       "openBox": "Abrir caja",
       "viewFullOdds": "Ver probabilidades completas",
       "inInventory": "En inventario",
-      "noBoxOwned": "No tienes esta caja. Se consiguen en la <streak>racha diaria</streak> y jugando en el servidor.",
+      "noBoxOwned": "No tienes esta caja. Se consiguen con el premio del día en <hoy>Hoy</hoy> y jugando en el servidor.",
       "noBoxItems": "Esta caja no tiene objetos configurados.",
       "probabilities": "Probabilidades",
       "boxOpenError": "No se pudo abrir la caja. Inténtalo de nuevo.",
@@ -325,7 +232,7 @@
       "lootBoxProbabilities": "{name} · probabilidades",
       "lootBoxes": "Cajas de botín",
       "steps": {
-        "getBoxes": "Consigue cajas con la racha diaria o jugando en el servidor; aparecen en tu inventario.",
+        "getBoxes": "Consigue cajas con el premio del día o jugando en el servidor; aparecen en tu inventario.",
         "chooseBox": "Elige una caja en el carrusel. Solo puedes abrir las que ya tienes.",
         "openBox": "Al abrirla, el servidor decide el premio y la ruleta te lo enseña.",
         "itemCollection": "El objeto entra en tu colección. Desde ahí puedes reclamarlo al juego."
@@ -394,30 +301,34 @@
       "title": "Ajustes",
       "cabina": {
         "visual": "Pantalla",
-        "crt": "Filtro CRT",
-        "crtHint": "La capa de líneas de barrido que cubre paneles, cartas y cabinas. «Off» la retira por completo.",
-        "crtOptions": {
-          "off": "Off",
-          "subtle": "Sutil",
-          "strong": "Intenso"
-        },
         "motion": "Movimiento",
-        "motionHint": "Parpadeos, brillos, flotados y partículas de toda la cabina. Apagado, el carrete de las cajas se resuelve sin animación. Si tu sistema ya pide menos movimiento, lo respetamos igualmente.",
+        "motionHint": "Parpadeos y giros. Apagado, el rodillo y la vitrina se resuelven sin animación. Si tu sistema ya pide menos movimiento, lo respetamos igualmente.",
         "audio": "Sonido",
-        "sound": "Efectos de sonido",
-        "soundHint": "El carrete de las cajas hace clic mientras gira y suena al parar. Es el único audio que emite el arcade.",
-        "localNotice": "Estas preferencias se guardan en este navegador, no en tu cuenta: en otro dispositivo empiezas con los valores por defecto."
+        "sound": "Efectos del rodillo",
+        "soundHint": "El rodillo hace clic mientras gira y suena al parar. Es el único audio que emite el arcade.",
+        "localNotice": "Estas preferencias se guardan en este navegador, no en tu cuenta: en otro dispositivo empiezas con los valores por defecto.",
+        "lights": "Luces",
+        "lightsHint": "La iluminación del arcade: bombillas, letreros y marcadores. «Apagadas» la retira por completo.",
+        "lightsOptions": {
+          "off": "Apagadas",
+          "subtle": "Suaves",
+          "strong": "Intensas"
+        }
       },
       "cuenta": {
         "title": "Cuenta",
         "connected": "Conectado",
-        "resetsIn": "Reinicia en {time}",
         "uuid": "UUID de SmartRotom",
         "copied": "Copiado",
         "copy": "Copiar",
         "bannerActive": "Banner activo",
         "session": "Sesión",
-        "signOut": "Cerrar sesión"
+        "signOut": "Cerrar sesión",
+        "signedOut": "Inicia sesión para ver tu cuenta.",
+        "connectedReset": "Conectado · reinicia en {time}",
+        "delivery": "Entrega",
+        "inGame": "Dentro de Minecraft: puedes enviar objetos al juego.",
+        "outGame": "Fuera de Minecraft: la entrega se completa dentro del juego."
       }
     },
     "squirdle": {
@@ -625,16 +536,65 @@
     },
     "hud": {
       "trainerFallback": "Entrenador",
-      "streakDay": "Día de la racha",
-      "streakAria": "Racha diaria, día {current} de {total}. Ver racha",
-      "streakAriaSignedOut": "Racha diaria. Inicia sesión para seguirla",
-      "rewardReady": "Recompensa lista",
-      "resetsIn": "REINICIA EN {resetIn}",
+      "prize": "Premio",
+      "prizeAria": "Premio del día: {current} de {total}, {state}. Ir a Hoy",
+      "prizeCollected": "recogido",
+      "prizePending": "por recoger",
+      "prizeAriaSignedOut": "Premio del día. Inicia sesión para recogerlo",
+      "resetsIn": "Cambia en {resetIn}",
       "syncing": "Sincronizando…",
       "synced": "Sincronizado",
       "failed": "Sin sincronizar",
+      "offline": "Sin conexión"
+    },
+    "hoy": {
+      "title": "Premio del día",
+      "loading": "Cargando tu premio del día…",
+      "caseAria": "Los siete premios de la vitrina",
+      "loop": "Tras el 7, vuelta al 1",
+      "ledPrize": "Premio",
+      "ledChange": "Cambia en",
+      "ledDay": "{current} DE {total}",
+      "ledAria": "Premio del día: {current} de {total}. Cambia en {time}",
+      "ledAriaSignedOut": "Premio del día. Inicia sesión para ver cuál toca.",
+      "signedOutLine": "Siete premios, uno por día que entras.",
+      "todayIs": "Hoy toca: {name}",
+      "todayWas": "Hoy te llevaste: {name}",
+      "tomorrow": "Mañana te espera: {name}.",
+      "rules": "Un premio por cada día que entras. Si faltas un día no pierdes nada: el siguiente te espera. Después del 7 vuelve a empezar por el 1.",
+      "win": {
+        "collected": "Recogido",
+        "today": "Hoy",
+        "tomorrow": "Mañana",
+        "day": "Día {day}",
+        "aria": "Día {day}: {name}. {status}"
+      }
+    },
+    "claim": {
+      "collect": "Recoger premio",
+      "collecting": "Recogiendo…",
       "offline": "Sin conexión",
-      "dayOf": "DÍA {current}/{total}"
+      "signIn": "Iniciar sesión",
+      "done": "Premio {day} recogido",
+      "collected": "Premio {day} recogido: {name}",
+      "error": "No se pudo recoger. Tu premio sigue esperando; inténtalo de nuevo."
+    },
+    "hatch": {
+      "empty": "Tu premio cae aquí.",
+      "emptySignedOut": "Inicia sesión y tu premio cae aquí.",
+      "dropping": "Cayendo…",
+      "cajas": "Ya está en tus cajas.",
+      "objetos": "Ya está en Objetos.",
+      "starbank": "Van a tu Starbank.",
+      "openBox": "Abrirla",
+      "viewItems": "Ver"
+    },
+    "counters": {
+      "label": "Tus premios",
+      "cajas": "Cajas por abrir",
+      "cajasSub": "En la máquina de cajas",
+      "entregar": "Por entregar",
+      "entregarSub": "Se envían desde Minecraft"
     }
   }
 }

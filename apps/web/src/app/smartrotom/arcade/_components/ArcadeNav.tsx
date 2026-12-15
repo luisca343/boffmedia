@@ -8,91 +8,72 @@ import { activeNavId, NAV_ITEMS, type NavId } from "../_utils/nav"
 import { Icon } from "./ui"
 
 export interface ArcadeNavProps {
-  /** Unopened boxes — the badge on Premios. */
+  /** Unopened boxes: the badge on Premios. */
   boxesOwned: number
-  /** Today's streak reward is still unclaimed — the badge on Racha. */
+  /** Today's prize is still uncollected: the badge on Hoy. */
   rewardReady: boolean
 }
 
 /**
- * The arcade's one nav. Three skins of the same markup: a labelled rail from
- * 1100px, an icon rail with a short label from 640px, a bottom tab bar below.
- * The glyph and the label are always both in the DOM, so every width has an
- * accessible name without an aria-label that could drift from the text.
+ * The arcade's one nav: three plates (Hoy, Premios, Ajustes) in the marquee bar, and the
+ * same three as a bottom bar under 700px. Glyph and label are always both in the DOM, so
+ * every width has an accessible name without an aria-label that could drift from the text.
+ * The brand lamp and the word sit in the same grid cell, before the plates.
  */
 export function ArcadeNav({ boxesOwned, rewardReady }: ArcadeNavProps) {
   const t = useTranslations("arcade")
   const active = activeNavId(usePathname())
 
-  const badges: Partial<Record<NavId, number>> = {
-    racha: rewardReady ? 1 : 0,
-    premios: boxesOwned,
+  const badges: Partial<Record<NavId, { count: number; sr: string }>> = {
+    hoy: { count: rewardReady ? 1 : 0, sr: t("nav.badgeHoy") },
+    premios: { count: boxesOwned, sr: t("nav.badgePremios", { count: boxesOwned }) },
   }
 
   return (
-    <nav
-      aria-label={t("nav.label")}
-      className={cn(
-        "ar-rail-bg z-40 border-t",
-        "pb-[env(safe-area-inset-bottom)]",
-        "sm:col-start-1 sm:row-span-3 sm:row-start-1 sm:min-h-0 sm:overflow-y-auto sm:overscroll-y-contain sm:border-r sm:border-t-0 sm:pb-0",
-        "bg-[#0b0526] sm:bg-transparent",
-      )}
-    >
-      <div className="flex flex-row gap-0.5 px-1.5 py-1 sm:flex-col sm:gap-1.5 sm:px-2 sm:py-[1.125rem] min-[1100px]:px-3.5">
-        <div className="hidden items-center justify-center gap-2.5 px-2 pb-4 text-ar-cyan sm:flex min-[1100px]:justify-start">
-          <Icon.Joystick s={26} />
-          <span className="hidden font-ar-display text-[0.9375rem] text-ar-ink min-[1100px]:inline">ARCADE</span>
-        </div>
+    <>
+      <div className="relative z-[1] flex items-center gap-3 px-5 py-3 [grid-area:brand] arq-699:px-3">
+        <i aria-hidden className="ar-lamp-brand h-[18px] w-[18px]" />
+        <b className="font-ar-display text-[22px] font-normal leading-none text-ar-acc">{t("sidebar.arcade")}</b>
+      </div>
 
+      <nav
+        aria-label={t("nav.label")}
+        className={cn(
+          "relative z-[1] flex items-center justify-center gap-2 px-2 [grid-area:nav]",
+          "arq-699:z-40 arq-699:justify-stretch arq-699:gap-1 arq-699:border-t-2 arq-699:border-ar-line arq-699:bg-ar-bg arq-699:px-1.5 arq-699:pb-[env(safe-area-inset-bottom)] arq-699:pt-1.5",
+        )}
+      >
         {NAV_ITEMS.map((item) => {
           const Glyph = Icon[item.icon]
           const on = active === item.id
-          const badge = badges[item.id] ?? 0
+          const badge = badges[item.id]
           return (
             <Link
               key={item.id}
               href={item.href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "ar-lift relative flex min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-[10px] border px-1 text-[0.6875rem] font-semibold sm:min-h-[3.5rem] sm:flex-none",
-                "min-[1100px]:min-h-[2.875rem] min-[1100px]:flex-none min-[1100px]:flex-row min-[1100px]:justify-start min-[1100px]:gap-3 min-[1100px]:px-3 min-[1100px]:text-[0.9375rem]",
-                on
-                  ? "border-ar-cyan/35 bg-ar-cyan/[.08] text-ar-cyan shadow-[0_0_18px_rgb(var(--ar-cyan)/.18),inset_0_-3px_0_rgb(var(--ar-cyan))] sm:shadow-[0_0_18px_rgb(var(--ar-cyan)/.18),inset_3px_0_0_rgb(var(--ar-cyan))]"
-                  : "border-transparent text-ar-ink-muted hover:bg-ar-violet/[.12] hover:text-ar-ink",
+                "ar-plate relative inline-flex h-11 items-center gap-2 rounded-lg px-4 font-ar text-[15px] font-bold no-underline",
+                "arq-699:h-14 arq-699:flex-1 arq-699:flex-col arq-699:justify-center arq-699:gap-0.5 arq-699:px-1 arq-699:text-[12px]",
               )}
             >
-              <span className="relative inline-flex shrink-0">
-                <Glyph s={22} />
-                {badge > 0 && (
-                  <span
-                    aria-hidden
-                    className="absolute -right-2 -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-ar-magenta px-1 font-ar-mono text-[0.6875rem] font-bold leading-none text-ar-on-accent min-[1100px]:hidden"
-                  >
-                    {badge}
-                  </span>
-                )}
-              </span>
+              <Glyph s={22} />
               <span>{t(item.labelKey)}</span>
-              {badge > 0 && (
+              {badge && badge.count > 0 && (
                 <>
                   <span
                     aria-hidden
-                    className="ml-auto hidden h-5 min-w-5 place-items-center rounded-full bg-ar-magenta px-1.5 font-ar-mono text-[0.75rem] font-bold leading-none text-ar-on-accent min-[1100px]:grid"
+                    className="grid h-5 min-w-5 place-items-center rounded-full bg-ar-pri px-1 font-ar-mono text-[12px] font-bold leading-none text-white arq-699:absolute arq-699:right-3 arq-699:top-1"
                   >
-                    {badge}
+                    {badge.count}
                   </span>
-                  <span className="sr-only">{t("nav.badgePending", { count: badge })}</span>
+                  <span className="sr-only">{badge.sr}</span>
                 </>
               )}
             </Link>
           )
         })}
-
-        <div className="mt-5 hidden border-t border-ar-violet/20 px-2 pt-3.5 font-ar text-[0.8125rem] leading-relaxed text-ar-ink-muted min-[1100px]:block">
-          {t("common.freeToPlayDesc")}
-        </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   )
 }

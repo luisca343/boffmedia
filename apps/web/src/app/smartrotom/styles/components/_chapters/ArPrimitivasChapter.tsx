@@ -9,7 +9,6 @@ import {
   Modal,
   Panel,
   ProgressBar,
-  Ring,
   SectionTitle,
   Segmented,
   Skeleton,
@@ -405,13 +404,11 @@ export function ArPrimitivasChapter() {
         </Sample>
 
         <Sample
-          title="Anillo y tarjetas"
-          code="<Ring /> · <StatCard />"
+          title="Tarjetas"
+          code="<StatCard />"
           app="ar"
-          note="El anillo del HUD marca el día de la racha, no un nivel: el arcade no tiene XP ni niveles (ver «Diferido»)."
+          note="Cifra con título y subtítulo: el arcade no tiene XP ni niveles (ver «Diferido»)."
         >
-          <Ring label={4} value={4} max={7} title="Día de la racha" />
-          <Ring label={7} value={7} max={7} tone="amber" title="Semana completa" />
           <div className="grid flex-1 gap-3 sm:grid-cols-2">
             <StatCard
               kicker="Racha total"

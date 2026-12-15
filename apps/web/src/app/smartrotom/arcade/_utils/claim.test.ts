@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { ApiErrorCode } from "@boffmedia/shared/error-codes"
 import { ApiError } from "@/services/http/core"
-import { claimButtonState, isAlreadyClaimed } from "./claim"
+import { claimButtonState, isAlreadyClaimed, prizeLanding } from "./claim"
 
 const err = (code?: string) => new ApiError({ statusCode: 409, success: false, code })
 
@@ -32,5 +32,21 @@ describe("claimButtonState", () => {
   })
   it("shows pending while the request is in flight", () => {
     expect(claimButtonState({ ...ok, pending: true })).toBe("pending")
+  })
+})
+
+describe("prizeLanding", () => {
+  it("sends money to the Starbank", () => {
+    expect(prizeLanding("money")).toBe("starbank")
+    expect(prizeLanding("currency")).toBe("starbank")
+  })
+  it("keeps a box unopened in Cajas", () => {
+    expect(prizeLanding("box")).toBe("cajas")
+    expect(prizeLanding("crate")).toBe("cajas")
+  })
+  it("leaves items and Pokémon in Objetos, whatever the case", () => {
+    expect(prizeLanding("item")).toBe("objetos")
+    expect(prizeLanding("Pokemon")).toBe("objetos")
+    expect(prizeLanding("something-new")).toBe("objetos")
   })
 })

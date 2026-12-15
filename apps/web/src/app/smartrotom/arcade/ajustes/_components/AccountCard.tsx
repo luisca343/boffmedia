@@ -5,13 +5,11 @@ export interface AccountCardProps {
   children: ReactNode
 }
 
-/** One of the three inset slates inside the CUENTA panel. */
+/** One of the inset slates inside the Cuenta panel. */
 export function AccountCard({ kicker, children }: AccountCardProps) {
   return (
-    <div className="rounded-[10px] border border-white/[.06] bg-black/40 p-3.5">
-      <div className="mb-1.5 font-ar-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ar-ink-muted">
-        {kicker}
-      </div>
+    <div className="rounded-[10px] border-2 border-ar-line bg-ar-bg p-3.5">
+      <div className="mb-1.5 font-ar text-[13px] font-bold text-ar-dim">{kicker}</div>
       {children}
     </div>
   )

@@ -6,13 +6,19 @@ import { CabinetCard } from "@/app/smartrotom/arcade/_components/CabinetCard"
 import {
   Button,
   ClaimCelebration,
-  CoinCounter,
   Icon,
   Panel,
   PixelArt,
   Tag,
 } from "@/app/smartrotom/arcade/_components/ui"
 import { GAMES } from "@/app/smartrotom/arcade/_data/games"
+import {
+  MINA_SPRITE,
+  PUZLE_SPRITE,
+  SQUIRDLE_SPRITE,
+  TYPEDOKU_SPRITE,
+  VOLTORB_SPRITE,
+} from "@/app/smartrotom/arcade/_data/sprites"
 import { RARITY, RARITY_ORDER } from "@/app/smartrotom/arcade/_utils/rarity"
 import { Sample, Section } from "../showcase-shared"
 
@@ -116,8 +122,8 @@ export function ArCabinaChapter() {
             </>
           }
         >
-          {GAMES.map((game) => (
-            <PixelArt key={game.id} sprite={game.art} scale={4} />
+          {[SQUIRDLE_SPRITE, VOLTORB_SPRITE, TYPEDOKU_SPRITE, PUZLE_SPRITE, MINA_SPRITE].map((sprite, i) => (
+            <PixelArt key={i} sprite={sprite} scale={4} />
           ))}
         </Sample>
       </Section>
@@ -165,20 +171,6 @@ export function ArCabinaChapter() {
         title="Diferido"
         lead="Lo que el diseño dibuja y la API no puede sostener. Está construido y vive aquí, pero ninguna pantalla lo monta: pintar estos números sería inventárselos."
       >
-        <Sample
-          title="Contador de monedas"
-          code="<CoinCounter value />"
-          app="ar"
-          note={
-            <>
-              El arcade no tiene saldo. El inventario guarda objetos, y las recompensas diarias de tipo monedas o dinero no se persisten nunca — ningún endpoint sabe responder «cuántas estrellas tengo». Espera un endpoint de saldo.
-            </>
-          }
-        >
-          <CoinCounter value={1284} />
-          <Tag variant="neutral">Sin endpoint de saldo</Tag>
-        </Sample>
-
         <Sample
           title="Sin nivel, sin XP, sin misiones, sin temporada"
           code="—"

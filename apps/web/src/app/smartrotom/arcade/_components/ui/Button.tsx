@@ -3,9 +3,11 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 
 /**
- * The arcade's button. `accent` is the magenta primary, `neutral` the quiet
- * glass fill, `soft` a tinted fill, `ghost` a transparent cyan outline, `bad`
- * the destructive neon. `cyan` (system) and `amber` (reward) are named extras.
+ * The arcade's button, in Cabina. `accent` is the red pulsador with a chrome ring (the one
+ * main action of a screen), `amber` the amber pulsador (a second action), `neutral` the
+ * plain lacquer, `soft` a tinted fill, `ghost` an amber outline, `bad` the destructive
+ * one and `cyan` a flat amber fill. The names are the neon-era ones on purpose, so the
+ * screens that have not been redesigned yet keep compiling and read in Cabina colours.
  */
 export type ArButtonVariant = "accent" | "neutral" | "soft" | "ghost" | "bad" | "cyan" | "amber"
 export type ArButtonSize = "sm" | "md" | "lg"
@@ -14,7 +16,7 @@ export interface ArButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEleme
   children?: ReactNode
   /** Always pass one: the default is `accent`, the loudest voice. */
   variant?: ArButtonVariant
-  /** Fixed heights 32 / 40 / 48. */
+  /** Targets 36 / 44 / 56 px (the pulsadores go to 62 at `lg`). */
   size?: ArButtonSize
   icon?: ReactNode
   iconRight?: ReactNode
@@ -28,43 +30,42 @@ export interface ArButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEleme
   target?: "_blank" | "_self"
 }
 
-// Each filled variant is a lit plastic cabinet button: a light gradient top to
-// bottom, a white inner bevel on the top edge, a dark one on the bottom, and a
-// wide coloured bloom underneath. The off-token gradient stops (the light ends
-// of each ramp) are the sanctioned multi-layer-gradient exception. The dark
-// label ink passes 4.5:1 at every stop, bottom included.
-const VARIANT: Record<ArButtonVariant, string> = {
-  accent:
-    "text-ar-on-accent border-white/[.18] " +
-    "bg-[linear-gradient(180deg,#ff5fbf_0%,rgb(var(--ar-magenta))_55%,rgb(var(--ar-magenta-3))_100%)] " +
-    "shadow-[inset_0_1px_0_rgb(255_255_255/.35),inset_0_-2px_0_rgb(0_0_0/.35),0_8px_26px_-8px_rgb(var(--ar-magenta)/.6)]",
-  cyan:
-    "text-[#001016] border-white/25 " +
-    "bg-[linear-gradient(180deg,rgb(var(--ar-cyan-2))_0%,rgb(var(--ar-cyan))_55%,#008faa_100%)] " +
-    "shadow-[inset_0_1px_0_rgb(255_255_255/.55),inset_0_-2px_0_rgb(0_0_0/.25),0_8px_26px_-8px_rgb(var(--ar-cyan)/.65)]",
-  amber:
-    "text-[#1c0e00] border-white/25 " +
-    "bg-[linear-gradient(180deg,#ffd685_0%,rgb(var(--ar-amber))_55%,#b07000_100%)] " +
-    "shadow-[inset_0_1px_0_rgb(255_255_255/.55),inset_0_-2px_0_rgb(0_0_0/.3),0_8px_26px_-8px_rgb(var(--ar-amber)/.6)]",
-  neutral: "bg-white/[.04] text-ar-ink border-white/10 normal-case tracking-normal",
-  soft: "bg-ar-magenta/[.12] text-ar-magenta-2 border-ar-magenta/30",
-  ghost:
-    "bg-transparent text-ar-cyan border-ar-cyan/45 shadow-[inset_0_0_20px_rgb(var(--ar-cyan)/.08)]",
-  bad:
-    "text-ar-on-accent border-white/[.22] " +
-    "bg-[linear-gradient(180deg,#ff8794_0%,rgb(var(--ar-danger))_55%,rgb(var(--ar-danger-3))_100%)]",
+const PULSADOR: Record<"accent" | "amber", string> = {
+  accent: "ar-pulsa ar-pulsa-red",
+  amber: "ar-pulsa ar-pulsa-amber",
 }
 
-const SIZE: Record<ArButtonSize, string> = {
-  sm: "h-8 px-3 text-[0.6875rem]",
-  md: "h-10 px-4 text-[0.75rem]",
-  lg: "h-12 px-[1.375rem] text-[0.875rem]",
+const FLAT: Record<Exclude<ArButtonVariant, "accent" | "amber">, string> = {
+  neutral:
+    "rounded-lg border-2 border-ar-line bg-ar-bg-3 text-ar-ink hover:bg-ar-hover shadow-[inset_0_-3px_0_rgb(0_0_0/.35)]",
+  soft: "rounded-lg border-2 border-ar-pri/60 bg-ar-pri/20 text-ar-bad hover:bg-ar-pri/30",
+  ghost: "rounded-lg border-2 border-ar-acc/60 bg-transparent text-ar-acc hover:bg-ar-acc/10",
+  bad: "rounded-lg border-2 border-white/20 bg-ar-bad text-ar-acc-ink hover:brightness-110 shadow-[inset_0_-3px_0_rgb(0_0_0/.25)]",
+  cyan: "rounded-lg border-2 border-ar-acc bg-ar-acc text-ar-acc-ink hover:brightness-110 shadow-[inset_0_-3px_0_rgb(0_0_0/.25)]",
 }
 
-const SQUARE: Record<ArButtonSize, string> = {
-  sm: "h-8 w-8 px-0 text-[0.6875rem]",
-  md: "h-10 w-10 px-0 text-[0.75rem]",
-  lg: "h-12 w-12 px-0 text-[0.875rem]",
+const FLAT_SIZE: Record<ArButtonSize, string> = {
+  sm: "h-9 px-3 text-[14px]",
+  md: "h-11 px-4 text-[15px]",
+  lg: "h-14 px-7 text-[18px]",
+}
+
+const FLAT_SQUARE: Record<ArButtonSize, string> = {
+  sm: "h-9 w-9 px-0 text-[14px]",
+  md: "h-11 w-11 px-0 text-[15px]",
+  lg: "h-14 w-14 px-0 text-[18px]",
+}
+
+const PULSADOR_SIZE: Record<ArButtonSize, string> = {
+  sm: "h-9 px-4 text-[13px]",
+  md: "h-11 px-5 text-[15px]",
+  lg: "min-h-[62px] px-[34px] text-[19px]",
+}
+
+const PULSADOR_SQUARE: Record<ArButtonSize, string> = {
+  sm: "h-9 w-9 px-0 text-[13px]",
+  md: "h-11 w-11 px-0 text-[15px]",
+  lg: "h-[62px] w-[62px] px-0 text-[19px]",
 }
 
 function Spinner() {
@@ -104,11 +105,18 @@ export function Button({
       {iconRight}
     </>
   )
+  const pulsador = variant === "accent" || variant === "amber"
   const base = cn(
-    "ar-lift relative inline-flex select-none items-center justify-center gap-2 rounded-lg border",
-    "font-ar font-semibold uppercase tracking-[0.08em] leading-none",
-    iconOnly ? SQUARE[size] : SIZE[size],
-    VARIANT[variant],
+    "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap",
+    pulsador ? "font-ar-display font-normal leading-none" : "font-ar font-bold leading-none no-underline",
+    pulsador
+      ? iconOnly
+        ? PULSADOR_SQUARE[size]
+        : PULSADOR_SIZE[size]
+      : iconOnly
+        ? FLAT_SQUARE[size]
+        : FLAT_SIZE[size],
+    pulsador ? PULSADOR[variant] : FLAT[variant as keyof typeof FLAT],
     full && "w-full",
     className,
   )
@@ -146,15 +154,10 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "ar-lift relative inline-flex select-none items-center justify-center gap-2 rounded-lg border",
-        "font-ar font-semibold uppercase tracking-[0.08em] leading-none",
-        // Disabled: half opacity, no hover, no pointer events. Loading keeps full colour.
-        "disabled:pointer-events-none",
+        base,
+        // Disabled: half opacity and no hover. Loading keeps full colour.
+        "disabled:cursor-not-allowed",
         disabled && !loading && "opacity-50",
-        iconOnly ? SQUARE[size] : SIZE[size],
-        VARIANT[variant],
-        full && "w-full",
-        className,
       )}
     >
       {loading ? (

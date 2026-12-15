@@ -82,9 +82,9 @@ export function BoxOddsPanel({ box, owned, opening, onOpen, onShowInfo }: BoxOdd
         {owned === 0 && (
           <p className="mt-2 font-ar text-xs leading-relaxed text-ar-ink-dim">
             {t.rich("loot.noBoxOwned", {
-              streak: (chunks) => (
+              hoy: (chunks) => (
                 <Link
-                  href="/smartrotom/arcade/racha"
+                  href="/smartrotom/arcade"
                   className="font-semibold text-ar-cyan underline-offset-2 hover:underline"
                 >
                   {chunks}

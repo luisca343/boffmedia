@@ -88,13 +88,13 @@ const config: Config = {
         "nt-display": ["Bricolage Grotesque", "Instrument Sans", "sans-serif"],
         "nt-mono": ["JetBrains Mono", "ui-monospace", "Consolas", "monospace"],
         "nt-read": ["Georgia", "Cambria", "Times New Roman", "serif"],
-        // Arcade (SmartRotom) — synthwave triple type system (self-hosted).
-        // Press Start 2P is the pixel display face: it ships a single 400 weight
-        // and each glyph is a full em square, so it is only ever used at small
-        // sizes for kickers, titles and score readouts — never for body copy.
-        ar: ["Space Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
-        "ar-display": ["Press Start 2P", "ui-monospace", "monospace"],
-        "ar-mono": ["JetBrains Mono", "ui-monospace", "monospace"],
+        // Arcade (SmartRotom) «Cabina» — sign-painter type system (self-hosted).
+        // Bungee is the display face: a single 400 weight, for marquee signs, plates and
+        // buttons, never body copy. Archivo is the UI (500-800, declared for Bidkea),
+        // Chivo Mono the LED figures and kickers. Each carries the canvas fallback stack.
+        ar: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
+        "ar-display": ["Bungee", "Arial Black", "sans-serif"],
+        "ar-mono": ["Chivo Mono", "Courier New", "monospace"],
         // PC (SmartRotom) — the storage console, triple type system (self-hosted).
         // Chakra Petch is the squared-off HUD face: it carries the wordmark, box
         // names and panel titles and nothing else. Every figure — dex numbers,
@@ -917,32 +917,62 @@ const config: Config = {
         },
 
         // ════════════════════════════════════════════════════════════════════
-        // Arcade (SmartRotom) — `ar-*`. Synthwave, dark-only: a deep violet void
-        // lit by four neons. There is no light mode; the app ignores the theme
-        // picker's mode entirely (a single-mode app).
-        // CSS-var backed (declared on `.ar-app`) rather than baked hex, because
-        // the effect layer below — horizon, marquee, chrom, glows — has to read
-        // the palette from inside plugin CSS. Alpha works: `bg-ar-cyan/12`.
-        // The five neons are semantic *accents*, not a ramp: cyan = system/UI,
-        // magenta = live/hot, violet = rare, amber = reward, lime = confirmed.
+        // Arcade (SmartRotom) «Cabina» — `ar-*`. A dark room lit by warm bulbs: wood,
+        // chrome, red lacquer, cream tiles. Dark-only; the app ignores the theme
+        // picker's mode entirely. CSS-var backed (declared on `.ar-app`) because the
+        // materials in the plugin read the palette back out of the vars. Alpha works:
+        // `bg-ar-acc/40`. Roles: pri = the red pulsador, acc = amber (lit / selected),
+        // ok = confirmed, bad = error; c0-c5 = rarity (Premio del día..Legendario);
+        // bx1-bx3 = box colours. The neon names (cyan, magenta, violet, lime, amber,
+        // danger, void, on-accent, ink-dim, ink-muted, panel) stay as ALIASES remapped
+        // onto these roles until the last screen converts; they are deleted then.
         // ════════════════════════════════════════════════════════════════════
         ar: {
           bg:       "rgb(var(--ar-bg) / <alpha-value>)",
-          void:     "rgb(var(--ar-void) / <alpha-value>)",
-          "void-2": "rgb(var(--ar-void-2) / <alpha-value>)",
-          "void-3": "rgb(var(--ar-void-3) / <alpha-value>)",
+          "bg-2":   "rgb(var(--ar-bg-2) / <alpha-value>)",
+          "bg-3":   "rgb(var(--ar-bg-3) / <alpha-value>)",
+          hover:    "rgb(var(--ar-hover) / <alpha-value>)",
+          dim:      "rgb(var(--ar-dim) / <alpha-value>)",
+          pri: {
+            DEFAULT: "rgb(var(--ar-pri) / <alpha-value>)",
+            h:       "rgb(var(--ar-pri-h) / <alpha-value>)",
+            line:    "rgb(var(--ar-pri-line) / <alpha-value>)",
+          },
+          acc: {
+            DEFAULT: "rgb(var(--ar-acc) / <alpha-value>)",
+            ink:     "rgb(var(--ar-acc-ink) / <alpha-value>)",
+          },
+          ok:          "rgb(var(--ar-ok) / <alpha-value>)",
+          bad:         "rgb(var(--ar-bad) / <alpha-value>)",
+          tile:        "rgb(var(--ar-tile) / <alpha-value>)",
+          "tile-line": "rgb(var(--ar-tile-line) / <alpha-value>)",
+          "tile-sub":  "rgb(var(--ar-tile-sub) / <alpha-value>)",
+          screen:      "rgb(var(--ar-screen) / <alpha-value>)",
+          c0: "rgb(var(--ar-c0) / <alpha-value>)",
+          c1: "rgb(var(--ar-c1) / <alpha-value>)",
+          c2: "rgb(var(--ar-c2) / <alpha-value>)",
+          c3: "rgb(var(--ar-c3) / <alpha-value>)",
+          c4: "rgb(var(--ar-c4) / <alpha-value>)",
+          c5: "rgb(var(--ar-c5) / <alpha-value>)",
+          bx1: "rgb(var(--ar-bx1) / <alpha-value>)",
+          bx2: "rgb(var(--ar-bx2) / <alpha-value>)",
+          bx3: "rgb(var(--ar-bx3) / <alpha-value>)",
           ink: {
             DEFAULT: "rgb(var(--ar-ink) / <alpha-value>)",
             dim:     "rgb(var(--ar-ink-dim) / <alpha-value>)",
             muted:   "rgb(var(--ar-ink-muted) / <alpha-value>)",
           },
+          line:          "var(--ar-line)",
+          "line-strong": "var(--ar-line-strong)",
+          // Neon aliases (remapped onto the roles above; see the header).
+          void:     "rgb(var(--ar-void) / <alpha-value>)",
+          "void-2": "rgb(var(--ar-void-2) / <alpha-value>)",
+          "void-3": "rgb(var(--ar-void-3) / <alpha-value>)",
           magenta: {
             DEFAULT: "rgb(var(--ar-magenta) / <alpha-value>)",
             2:       "rgb(var(--ar-magenta-2) / <alpha-value>)",
-            // Bottom gradient stop of the accent button fill (dark ink >= 4.5 here).
             3:       "rgb(var(--ar-magenta-3) / <alpha-value>)",
           },
-          // Dark ink used on every accent/bad fill (dark ink >= 4.5 at every stop).
           "on-accent": "rgb(var(--ar-on-accent) / <alpha-value>)",
           cyan: {
             DEFAULT: "rgb(var(--ar-cyan) / <alpha-value>)",
@@ -958,8 +988,6 @@ const config: Config = {
             DEFAULT: "rgb(var(--ar-danger) / <alpha-value>)",
             3:       "rgb(var(--ar-danger-3) / <alpha-value>)",
           },
-          line:          "var(--ar-line)",
-          "line-strong": "var(--ar-line-strong)",
           panel:         "var(--ar-panel)",
           "panel-2":     "var(--ar-panel-2)",
         },
@@ -1702,10 +1730,6 @@ const config: Config = {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
-        // Marquee bulbs: the row shifts half a bulb, two steps, so they chase.
-        "ar-chase": {
-          "50%": { backgroundPosition: "11px 50%" },
-        },
         // ── PC (SmartRotom) ─────────────────────────────────────────────────
         "pc-fade": { from: { opacity: "0" }, to: { opacity: "1" } },
         "pc-pop": {
@@ -1938,7 +1962,6 @@ const config: Config = {
         "ar-celeb-ring": "ar-celeb-ring 1.3s ease-out infinite",
         "ar-particle": "ar-particle 1s ease-out forwards",
         "ar-skeleton": "ar-skeleton 1.4s ease-in-out infinite",
-        "ar-chase": "ar-chase 1s steps(2) infinite",
         // ── PC (SmartRotom) ─────────────────────────────────────────────────
         "pc-fade": "pc-fade .3s cubic-bezier(.22,.61,.36,1) both",
         "pc-pop": "pc-pop .22s cubic-bezier(.22,.61,.36,1) both",
@@ -4894,79 +4917,680 @@ const config: Config = {
         },
       })
     }),
-    // Dark-only synthwave, scoped to `.ar-app`. Two things live here that cannot
-    // be utilities: the palette (the effect classes below read it back out of the
-    // vars) and the CRT layer — scanlines, vignette and the horizon grid are all
-    // pseudo-elements with masks, which Tailwind cannot express.
+    // ══════════════════════════════════════════════════════════════════════════
+    // ARCADE (SmartRotom) «Cabina» — `.ar-app` root. A dark room, warm bulbs, chrome and
+    // painted lacquer. Three things live here that cannot be utilities: the role tokens
+    // (the material classes below read them back out of the vars), the materials
+    // themselves (chrome rim, lit marquee sign, LED dot matrix, lacquer, the bandeja)
+    // and the container variants.
     //
-    // `data-scanlines` and `data-motion` on the `.ar-app` root are the two knobs
-    // the in-app Ajustes screen writes; both degrade to the design's defaults
-    // when absent. OS-level `prefers-reduced-motion` is handled separately, per
-    // element, with `motion-reduce:animate-none`.
-    plugin(({ addBase, addComponents }) => {
+    // `data-lights` (off | subtle | strong) and `data-motion` (on | off) on the
+    // `.ar-app` root are the two knobs the Ajustes screen writes. `.ar-frame` is the
+    // zoomed grid: from a 1800px container (the in-game browser is 1920x1080) it
+    // is laid out at 1440 and zoomed 1.3333, so the same design reads from a phone to
+    // Minecraft. Variants are container queries on the named container `ar`, never
+    // `theme.screens` (a raw screens entry kills every min-[]/max-[] variant app-wide).
+    // ══════════════════════════════════════════════════════════════════════════
+    plugin(({ addBase, addComponents, addVariant }) => {
+      addVariant("arq-1099", "@container ar (max-width: 1099px)")
+      addVariant("arq-699", "@container ar (max-width: 699px)")
+      addVariant("arq-mid", "@container ar (min-width: 700px) and (max-width: 1099px)")
+      addVariant("arw-1100", "@container ar (min-width: 1100px)")
+      addVariant("arw-1800", "@container ar (min-width: 1800px)")
       addBase({
         ".ar-app": {
-          "--ar-bg": "5 2 17",
-          "--ar-void": "6 3 26",
-          "--ar-void-2": "12 7 40",
-          "--ar-void-3": "26 14 61",
-          "--ar-ink": "238 240 255",
-          "--ar-ink-dim": "188 185 220",
-          "--ar-ink-muted": "139 133 173",
-          "--ar-magenta": "255 46 147",
-          "--ar-magenta-2": "255 109 191",
-          "--ar-cyan": "0 229 255",
-          "--ar-cyan-2": "121 242 255",
-          "--ar-violet": "168 85 255",
-          "--ar-violet-2": "199 155 255",
-          "--ar-amber": "255 184 69",
-          "--ar-lime": "122 248 202",
-          "--ar-danger": "255 85 99",
-          // Bottom stops of the filled-button gradients, lifted until the dark
-          // ink (--ar-on-accent) reaches 4.5:1. Used by Button accent / bad.
-          "--ar-magenta-3": "206 57 144",
-          "--ar-danger-3": "195 80 90",
-          "--ar-on-accent": "5 2 17",
-          "--ar-line": "rgb(255 255 255 / .07)",
-          "--ar-line-strong": "rgb(255 255 255 / .16)",
-          "--ar-panel": "rgb(16 9 42 / .72)",
-          "--ar-panel-2": "rgb(8 4 24 / .85)",
-          // Scanline opacity — retuned by `data-scanlines`.
+          containerType: "inline-size",
+          containerName: "ar",
+          // Role tokens (space-separated rgb triplets, so `bg-ar-acc/40` works).
+          "--ar-bg": "20 10 8",
+          "--ar-bg-2": "36 18 14",
+          "--ar-bg-3": "50 26 20",
+          "--ar-hover": "65 35 27",
+          "--ar-ink": "248 234 208",
+          "--ar-dim": "211 187 157",
+          "--ar-pri": "207 38 27",
+          "--ar-pri-h": "179 30 21",
+          "--ar-pri-line": "241 217 168",
+          "--ar-acc": "255 194 74",
+          "--ar-acc-ink": "42 20 3",
+          "--ar-ok": "134 220 155",
+          "--ar-bad": "255 154 134",
+          "--ar-tile": "246 231 200",
+          "--ar-tile-line": "201 180 138",
+          "--ar-tile-sub": "107 74 53",
+          "--ar-screen": "12 5 4",
+          "--ar-c0": "248 234 208",
+          "--ar-c1": "217 201 176",
+          "--ar-c2": "134 220 155",
+          "--ar-c3": "120 200 255",
+          "--ar-c4": "217 166 255",
+          "--ar-c5": "255 194 74",
+          "--ar-bx1": "207 38 27",
+          "--ar-bx2": "47 143 91",
+          "--ar-bx3": "44 95 184",
+          "--ar-line": "#5e3526",
+          "--ar-line-strong": "#8a5a3a",
+          "--ar-panel": "rgb(36 18 14 / .92)",
+          "--ar-panel-2": "rgb(20 10 8 / .92)",
+          // The neon names the screens not yet redesigned still read, remapped onto
+          // the Cabina palette until the last one converts (then they are deleted).
+          "--ar-void": "20 10 8",
+          "--ar-void-2": "36 18 14",
+          "--ar-void-3": "50 26 20",
+          "--ar-ink-dim": "211 187 157",
+          "--ar-ink-muted": "185 144 108",
+          "--ar-magenta": "207 38 27",
+          "--ar-magenta-2": "255 154 134",
+          "--ar-magenta-3": "138 22 15",
+          "--ar-cyan": "255 194 74",
+          "--ar-cyan-2": "255 226 161",
+          "--ar-violet": "217 166 255",
+          "--ar-violet-2": "232 205 255",
+          "--ar-amber": "255 194 74",
+          "--ar-lime": "134 220 155",
+          "--ar-danger": "255 154 134",
+          "--ar-danger-3": "195 80 70",
+          "--ar-on-accent": "42 20 3",
+          // Light strength (Ajustes > Luces) and the bulb sprite.
+          "--ar-glow": ".55",
+          "--ar-bulb": "radial-gradient(circle,#fff3c4 0 2.5px,#ffc24a 3px 4.5px,transparent 5.5px)",
           "--ar-scan": ".045",
+          "--ar-zoom": "1",
+          "--ar-tabbar-h": "0px",
           colorScheme: "dark",
         },
-        '.ar-app[data-scanlines="off"]': { "--ar-scan": "0" },
-        '.ar-app[data-scanlines="strong"]': { "--ar-scan": ".1" },
-        // The in-app "reducir motion" switch. Kills animation only — transitions
-        // still run, so the loot reel still travels, it just does not shimmer.
-        '.ar-app[data-motion="off"] *, .ar-app[data-motion="off"] *::before, .ar-app[data-motion="off"] *::after':
-          { animation: "none !important" },
-        ".ar-app ::selection": { background: "rgb(var(--ar-magenta) / .35)" },
-        // Square focus ring: no border-radius, so rounded kit controls keep their shape.
+        '.ar-app[data-lights="off"]': {
+          "--ar-glow": "0",
+          "--ar-bulb": "radial-gradient(circle,#6b4a2a 0 4.5px,transparent 5.5px)",
+          "--ar-scan": "0",
+        },
+        '.ar-app[data-lights="strong"]': { "--ar-glow": "1", "--ar-scan": ".1" },
+        '.ar-app[data-lights="off"] .ar-bulbs': { filter: "none" },
+        '.ar-app[data-lights="off"] .ar-bulbs::before, .ar-app[data-lights="off"] .ar-bulbs::after': {
+          animation: "none",
+        },
+        // The Movimiento switch: no animation and no transition at all, pseudo-elements included.
+        '.ar-app[data-motion="off"] *, .ar-app[data-motion="off"] *::before, .ar-app[data-motion="off"] *::after': {
+          animation: "none !important",
+          transition: "none !important",
+        },
+        ".ar-app ::selection": { background: "rgb(var(--ar-acc) / .35)" },
         ".ar-app :focus-visible": {
-          outline: "2px solid rgb(var(--ar-cyan))",
+          outline: "3px solid #fff6d6",
           outlineOffset: "2px",
         },
       })
       addComponents({
-        // The workspace canvas: two neon bloom pools over a violet gradient.
+        // ── Room and frame ────────────────────────────────────────────────────
+        // The dark room: a warm pool of light on top over vertical wood panelling.
+        ".ar-room": {
+          fontSize: "15px",
+          lineHeight: "1.45",
+          background:
+            "radial-gradient(ellipse 70% 46% at 50% -6%, rgb(255 194 74 / calc(.16 * var(--ar-glow))), transparent 72%)," +
+            "repeating-linear-gradient(90deg,#140a08 0 62px,#190d0a 62px 64px)",
+        },
+        // The zoomed grid: brand · nav · hud on a chrome-rimmed bar, then the offline
+        // banner, then main. Under 700px the nav drops to a bottom bar.
+        ".ar-frame": {
+          position: "relative",
+          display: "grid",
+          gridTemplate:
+            '"brand nav hud" auto "ban ban ban" auto "main main main" minmax(0,1fr) / auto minmax(0,1fr) auto',
+          height: "calc((100dvh - var(--sr-nav-h, 3rem)) / var(--ar-zoom, 1))",
+          minHeight: "0",
+        },
+        ".ar-frame::before": {
+          content: '""',
+          gridRow: "1",
+          gridColumn: "1 / -1",
+          background: "#0c0504",
+          borderBottom: "5px solid",
+          borderImage: "linear-gradient(180deg,#fbfbf8,#8d9399 45%,#eceff1 55%,#5b6168) 1",
+        },
+        // Premio del día: sign across the top, the vitrina on the left, the control deck
+        // on the right; one column under 1100px, a tighter one under 700px.
+        ".ar-vit": {
+          display: "grid",
+          gridTemplate: '"mq mq" auto "case ctl" auto "rules ctl" auto / minmax(0,1fr) 300px',
+          gap: "14px 20px",
+          padding: "18px 22px 20px",
+        },
+        ".ar-vit-ctl": { display: "flex", flexDirection: "column" },
+        "@container ar (max-width: 1099px)": {
+          ".ar-vit": {
+            gridTemplate: '"mq" auto "case" auto "ctl" auto "rules" auto / minmax(0,1fr)',
+            padding: "16px 16px 18px",
+          },
+          ".ar-vit-ctl": {
+            display: "grid",
+            gridTemplate: '"led hoy" auto "led act" auto "hatch hatch" auto / 286px minmax(0,1fr)',
+            alignItems: "center",
+            gap: "10px 16px",
+          },
+        },
+        "@container ar (max-width: 699px)": {
+          ".ar-frame": {
+            gridTemplate:
+              '"brand hud" auto "ban ban" auto "main main" minmax(0,1fr) "nav nav" auto / auto minmax(0,1fr)',
+            "--ar-tabbar-h": "3.5rem",
+          },
+          ".ar-vit": { padding: "14px 12px 16px", gap: "12px" },
+          ".ar-vit-ctl": { display: "flex", flexDirection: "column", alignItems: "stretch" },
+        },
+        "@container ar (min-width: 1800px)": {
+          ".ar-frame": { "--ar-zoom": "1.3333", zoom: "var(--ar-zoom)" },
+        },
+
+        // ── Materials ─────────────────────────────────────────────────────────
+        // Chrome: a bright-dark-bright-dark gradient, the rim of every machine.
+        ".ar-chrome": {
+          background: "linear-gradient(180deg,#fbfbf8,#8d9399 42%,#eceff1 58%,#5b6168)",
+        },
+        // Two alternating rows of bulbs that take turns. `.ar-fiesta` on an ancestor
+        // speeds them up (a prize just dropped).
+        ".ar-bulbs": {
+          display: "block",
+          position: "relative",
+          height: "14px",
+          "--ar-bs": "28px",
+          filter: "drop-shadow(0 0 calc(6px * var(--ar-glow)) #ffc24a)",
+        },
+        ".ar-bulbs::before, .ar-bulbs::after": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          background: "var(--ar-bulb) 0 50% / var(--ar-bs) 14px repeat-x",
+          animation: "ar-bulb-a 1.1s steps(1) infinite",
+        },
+        ".ar-bulbs::after": {
+          backgroundPosition: "calc(var(--ar-bs) / 2) 50%",
+          animationName: "ar-bulb-b",
+        },
+        ".ar-fiesta .ar-bulbs::before, .ar-fiesta .ar-bulbs::after": { animationDuration: ".22s" },
+        // Small row on a cabinet's marquee: fixed dark-ringed bulbs, no filter.
+        ".ar-bulbs-sm": {
+          height: "8px",
+          "--ar-bs": "18px",
+          "--ar-bulb": "radial-gradient(circle,#fffbe8 0 2px,rgb(28 13 10 / .55) 2.5px 3.4px,transparent 4px)",
+          filter: "none",
+        },
+        "@keyframes ar-bulb-a": { "0%": { opacity: "1" }, "50%": { opacity: ".26" } },
+        "@keyframes ar-bulb-b": { "0%": { opacity: ".26" }, "50%": { opacity: "1" } },
+        // The LED box and its dot-matrix figures: a 3px dot mask over amber text.
+        ".ar-ledbox": {
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "36px",
+          padding: "4px 9px",
+          borderRadius: "6px",
+          border: "2px solid #7c838a",
+          background: "radial-gradient(circle,#2e1509 0 1px,transparent 1.3px) 0 0/3px 3px #0a0403",
+          boxShadow: "inset 0 0 10px #000",
+        },
+        ".ar-led-n": {
+          display: "block",
+          fontWeight: "700",
+          lineHeight: "1.1",
+          fontStyle: "normal",
+          color: "#ffc24a",
+          whiteSpace: "nowrap",
+          textShadow: "0 0 calc(9px * var(--ar-glow)) #ff9d1a",
+          WebkitMask: "radial-gradient(circle,#000 0 1.2px,rgb(0 0 0 / .42) 1.55px) 0 0/3px 3px",
+          mask: "radial-gradient(circle,#000 0 1.2px,rgb(0 0 0 / .42) 1.55px) 0 0/3px 3px",
+        },
+        '.ar-app[data-lights="off"] .ar-led-n': { color: "#d9a04a" },
+        // A panel of LED readouts (the control deck's day and countdown).
+        ".ar-lcd": {
+          display: "grid",
+          gridTemplateColumns: "auto minmax(0,1fr)",
+          gap: "10px",
+          padding: "10px 12px",
+          borderRadius: "8px",
+          border: "2px solid #7c838a",
+          background: "radial-gradient(circle,#2e1509 0 1px,transparent 1.3px) 0 0/3px 3px #0a0403",
+          boxShadow: "inset 0 0 12px #000",
+        },
+        ".ar-lcd > span": { display: "flex", flexDirection: "column", gap: "3px", minWidth: "0" },
+        ".ar-lcd > span + span": { paddingLeft: "12px", borderLeft: "2px solid #3a2110" },
+        // The red lacquer machine body with a cream inner line and a drop shadow.
+        ".ar-mach": {
+          position: "relative",
+          borderRadius: "18px",
+          background: "linear-gradient(180deg,#96201a,#6c1511)",
+          border: "3px solid #0c0504",
+          boxShadow: "inset 0 0 0 3px #6c1511, inset 0 0 0 5px #e9c98c, 0 8px 0 -3px rgb(0 0 0 / .5)",
+          color: "#f8ead0",
+          "--ar-dim": "243 213 174",
+        },
+        // The lit marquee sign: warm amber panel, black rim, light cast around it.
+        ".ar-mq-s": {
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "center",
+          flexWrap: "wrap",
+          gap: "2px 18px",
+          padding: "9px 22px 8px",
+          borderRadius: "10px",
+          background: "linear-gradient(#fff3c8,#ffc859 55%,#f0a22a)",
+          border: "3px solid #0c0504",
+          boxShadow: "inset 0 0 0 2px #fff6d6, 0 0 calc(34px * var(--ar-glow)) rgb(255 194 74 / .6)",
+          textAlign: "center",
+        },
+        '.ar-app[data-lights="off"] .ar-mq-s': {
+          background: "linear-gradient(#d9b676,#b98a3a)",
+          boxShadow: "inset 0 0 0 2px #e6c98f",
+        },
+        ".ar-mq-t": { color: "#5b120e", textShadow: "0 2px 0 #ffe9ae" },
+        ".ar-mq-b": { color: "#6b3410" },
+        // Pulsadores: round buttons with a chrome ring, pressed by sinking 3px.
+        ".ar-pulsa": {
+          borderRadius: "99px",
+          border: "3px solid #eceff1",
+          transition: "transform .08s, box-shadow .08s",
+        },
+        ".ar-pulsa-red": {
+          background: "rgb(var(--ar-pri))",
+          color: "#fff",
+          boxShadow: "inset 0 -5px 0 #8a160f, inset 0 3px 0 #ff7d6b, 0 4px 0 #0c0504",
+        },
+        ".ar-pulsa-red:hover:not(:disabled)": { background: "rgb(var(--ar-pri-h))" },
+        ".ar-pulsa-amber": {
+          background: "linear-gradient(#ffd77a,#ffb52e)",
+          color: "#2a1403",
+          boxShadow: "inset 0 -5px 0 #b97a12, inset 0 3px 0 #fff0bf, 0 4px 0 #0c0504",
+        },
+        ".ar-pulsa-amber:hover:not(:disabled)": { background: "linear-gradient(#ffe29a,#ffc04a)" },
+        ".ar-pulsa:active:not(:disabled)": { transform: "translateY(3px)" },
+        ".ar-pulsa-red:active:not(:disabled)": {
+          boxShadow: "inset 0 -2px 0 #8a160f, inset 0 3px 0 #ff7d6b, 0 1px 0 #0c0504",
+        },
+        ".ar-pulsa-amber:active:not(:disabled)": {
+          boxShadow: "inset 0 -2px 0 #b97a12, inset 0 3px 0 #fff0bf, 0 1px 0 #0c0504",
+        },
+        // The control deck under the vitrina.
+        ".ar-ctl": {
+          display: "flex",
+          flexDirection: "column",
+          gap: "11px",
+          padding: "13px",
+          borderRadius: "14px",
+          border: "2px solid #2a0907",
+          background: "#3f0f0b",
+          boxShadow: "inset 0 2px 0 rgb(255 255 255 / .08)",
+        },
+        // The vitrina: a chrome case holding seven lit windows.
+        ".ar-case": {
+          display: "grid",
+          gridTemplateColumns: "repeat(7,minmax(0,1fr))",
+          gap: "8px",
+          padding: "12px",
+          borderRadius: "14px",
+          background: "linear-gradient(180deg,#fbfbf8,#8d9399 42%,#eceff1 58%,#5b6168)",
+          boxShadow: "0 5px 0 rgb(0 0 0 / .35)",
+        },
+        ".ar-vw": {
+          position: "relative",
+          minWidth: "0",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "5px",
+          padding: "7px 6px 9px",
+          borderRadius: "9px",
+          border: "2px solid #0c0504",
+          background: "#170b08",
+          color: "#f8ead0",
+          textAlign: "center",
+        },
+        ".ar-vw-g": {
+          position: "relative",
+          flex: "1 1 auto",
+          width: "100%",
+          aspectRatio: "1.12",
+          display: "grid",
+          placeItems: "center",
+          overflow: "hidden",
+          borderRadius: "6px",
+          background: "radial-gradient(ellipse at 50% 105%,#6a3120,#1f0e08 72%)",
+          boxShadow: "inset 0 -7px 0 #3a1d12, inset 0 12px 16px -8px #000",
+        },
+        ".ar-vw-g::after": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          pointerEvents: "none",
+          background:
+            "linear-gradient(115deg,transparent 0 28%,rgb(255 255 255 / .12) 28% 37%,transparent 37% 45%,rgb(255 255 255 / .07) 45% 49%,transparent 49%)",
+        },
+        ".ar-vw-n": {
+          position: "absolute",
+          left: "11px",
+          top: "11px",
+          zIndex: "1",
+          width: "26px",
+          height: "26px",
+          display: "grid",
+          placeItems: "center",
+          borderRadius: "50%",
+          border: "2px solid #0c0504",
+          background: "linear-gradient(#f6e7c8,#c9b48a)",
+          color: "#2a1403",
+          lineHeight: "1",
+        },
+        '.ar-vw[data-state="ok"] .ar-vw-art': { opacity: ".28", filter: "grayscale(1)" },
+        '.ar-vw[data-state="ok"] .ar-vw-name': { color: "#d3bb9d" },
+        '.ar-vw[data-state="ok"] .ar-vw-s': { color: "#86dc9b" },
+        '.ar-vw[data-state="hoy"]': {
+          background: "linear-gradient(#ffd77a,#ffb52e)",
+          borderColor: "#fff3c4",
+          color: "#2a1403",
+          boxShadow: "0 0 0 2px #0c0504, 0 0 calc(28px * var(--ar-glow)) rgb(255 194 74 / .85)",
+        },
+        '.ar-vw[data-state="hoy"] .ar-vw-g': {
+          background: "radial-gradient(ellipse at 50% 62%,#fffbe8,#ffd98a 58%,#e59a1c)",
+          boxShadow: "inset 0 -7px 0 #b97a12, inset 0 0 0 2px #fff6d6",
+          animation: "ar-vw-lit 1.5s ease-in-out infinite",
+        },
+        '.ar-vw[data-state="hoy"] .ar-vw-art': { animation: "ar-vw-bob 1.5s ease-in-out infinite" },
+        '.ar-vw[data-state="hoy"] .ar-vw-s': { color: "#2a1403", fontWeight: "700" },
+        '.ar-vw[data-drop] .ar-vw-art': { animation: "ar-vw-drop .92s cubic-bezier(.5,0,.9,.55) forwards !important" },
+        "@keyframes ar-vw-lit": { "50%": { filter: "brightness(1.12)" } },
+        "@keyframes ar-vw-bob": { "50%": { transform: "translateY(-4px)" } },
+        "@keyframes ar-vw-drop": {
+          "0%": { transform: "none" },
+          "22%": { transform: "translateY(-9px) rotate(-6deg)" },
+          "100%": { transform: "translateY(150%) rotate(14deg)", opacity: "0" },
+        },
+        // The bandeja: a dark chute with a chrome lip; what drops lands here.
+        ".ar-hatch": {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "10px",
+          minHeight: "72px",
+          padding: "10px 12px",
+          borderRadius: "10px",
+          border: "3px solid #8d9399",
+          background: "#0c0504",
+          boxShadow: "inset 0 14px 16px -8px #000, inset 0 0 0 2px #1c0d0a",
+          color: "#c9a57a",
+          fontSize: "14px",
+        },
+        '.ar-hatch[data-full="true"]': { color: "#f8ead0" },
+        '.ar-hatch[data-full="true"] .ar-hatch-in': { animation: "ar-hatch-in .55s cubic-bezier(.3,1.5,.5,1) backwards" },
+        "@keyframes ar-hatch-in": { "0%": { transform: "translateY(-34px)", opacity: "0" } },
+        // A counter plate in "Tus premios": icon, two lines, a LED.
+        ".ar-sc": {
+          display: "grid",
+          gridTemplateColumns: "auto minmax(0,1fr) auto",
+          alignItems: "center",
+          gap: "12px",
+          minHeight: "64px",
+          padding: "8px 12px 8px 14px",
+          textAlign: "left",
+          border: "2px solid #5e3526",
+          borderRadius: "12px",
+          background: "linear-gradient(#2a1510,#1c0d0a)",
+          boxShadow: "inset 0 -3px 0 rgb(0 0 0 / .35)",
+        },
+        ".ar-sc:hover": { background: "#3a1d16", borderColor: "#8a5a3a" },
+        // Nav plates in the marquee bar (a bottom bar under 700px).
+        ".ar-plate": {
+          border: "2px solid #4a2a1f",
+          background: "linear-gradient(#2a1510,#1c0d0a)",
+          color: "rgb(var(--ar-dim))",
+        },
+        ".ar-plate:hover": { background: "#3a1d16", color: "rgb(var(--ar-ink))" },
+        '.ar-plate[aria-current="page"]': {
+          borderColor: "#ffe2a1",
+          background: "linear-gradient(#ffd77a,#ffb52e)",
+          color: "#2a1403",
+          boxShadow: "0 0 calc(22px * var(--ar-glow)) rgb(255 194 74 / .75)",
+        },
+        // The brand lamp.
+        ".ar-lamp-brand": {
+          borderRadius: "50%",
+          background: "radial-gradient(circle at 35% 30%,#fff3c4 0 18%,#ffc24a 40%,#c98a12)",
+          boxShadow: "0 0 calc(16px * var(--ar-glow)) #ffc24a",
+        },
+        // ── Cabinets ─────────────────────────────────────────────────────────
+        // One painted cabinet per game. Five literal modifier classes set the colours
+        // (the game id is data, so a class built from it would never compile).
+        ".ar-cab": {
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          padding: "0",
+          textAlign: "center",
+          border: "3px solid #0c0504",
+          borderRadius: "16px 16px 8px 8px",
+          background: "var(--ar-cabc)",
+          boxShadow: "inset 0 0 0 3px rgb(255 255 255 / .1), 0 6px 0 -2px rgb(0 0 0 / .5)",
+          overflow: "hidden",
+          transition: "transform .15s",
+        },
+        ".ar-cab:hover, .ar-cab:focus-visible": { transform: "translateY(-4px)" },
+        ".ar-cab::before": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          background: "var(--ar-cabp)",
+          opacity: ".16",
+          pointerEvents: "none",
+        },
+        ".ar-cab > *": { position: "relative" },
+        ".ar-cab-top": {
+          display: "grid",
+          gap: "5px",
+          padding: "7px 10px 9px",
+          background: "linear-gradient(var(--ar-m1),var(--ar-m2))",
+          color: "#1c0d0a",
+          borderBottom: "3px solid #0c0504",
+          boxShadow: "0 0 calc(18px * var(--ar-glow)) var(--ar-m2)",
+        },
+        ".ar-cab-scr": {
+          position: "relative",
+          minHeight: "126px",
+          margin: "10px 12px 0",
+          padding: "10px",
+          display: "grid",
+          placeItems: "center",
+          border: "6px solid #1c0d0a",
+          borderRadius: "14px 14px 20px 20px / 12px 12px 16px 16px",
+          background: "radial-gradient(ellipse at 50% 38%,#20302a,#090d0b 78%)",
+          boxShadow: "inset 0 0 24px #000, 0 2px 0 rgb(255 255 255 / .14)",
+        },
+        ".ar-cab-scr::after": {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          borderRadius: "inherit",
+          background: "linear-gradient(118deg,rgb(255 255 255 / .13) 0 16%,transparent 16% 100%)",
+          pointerEvents: "none",
+        },
+        ".ar-cab:hover .ar-scr-g": { filter: "brightness(1.22)" },
+        ".ar-cab-ctl": {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+          height: "34px",
+          margin: "0 6px",
+          border: "3px solid #0c0504",
+          borderTop: "0",
+          borderRadius: "0 0 10px 10px",
+          background: "linear-gradient(#34201a,#170b08)",
+        },
+        ".ar-cab-info": {
+          display: "grid",
+          gap: "7px",
+          justifyItems: "center",
+          padding: "10px 10px 12px",
+          "--ar-dim": "246 227 200",
+        },
+        ".ar-cab-squirdle": {
+          "--ar-cabc": "#a3211c",
+          "--ar-m1": "#ffe7a8",
+          "--ar-m2": "#ffb52e",
+          "--ar-cabp": "repeating-linear-gradient(135deg,#fff 0 12px,transparent 12px 30px)",
+        },
+        ".ar-cab-voltorb": {
+          "--ar-cabc": "#17655f",
+          "--ar-m1": "#c8fff2",
+          "--ar-m2": "#5fd9c4",
+          "--ar-cabp": "radial-gradient(circle,#fff 0 5px,transparent 6px) 0 0/26px 26px",
+        },
+        ".ar-cab-typedoku": {
+          "--ar-cabc": "#2a3c8a",
+          "--ar-m1": "#dbe7ff",
+          "--ar-m2": "#8fb4ff",
+          "--ar-cabp":
+            "linear-gradient(#fff 2px,transparent 2px) 0 0/22px 22px,linear-gradient(90deg,#fff 2px,transparent 2px) 0 0/22px 22px",
+        },
+        ".ar-cab-puzle": {
+          "--ar-cabc": "#8a4a10",
+          "--ar-m1": "#ffe1b8",
+          "--ar-m2": "#ff9d4a",
+          "--ar-cabp": "conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0) 0 0/36px 36px",
+        },
+        ".ar-cab-mina": {
+          "--ar-cabc": "#4c3063",
+          "--ar-m1": "#f0dcff",
+          "--ar-m2": "#c08cff",
+          "--ar-cabp":
+            "repeating-linear-gradient(60deg,#fff 0 3px,transparent 3px 22px),repeating-linear-gradient(-60deg,#fff 0 3px,transparent 3px 22px)",
+        },
+        // Cabinet screen: a grid of coloured cells.
+        ".ar-scr-g": { display: "grid", gap: "3px" },
+        ".ar-scr-g > i": {
+          display: "grid",
+          placeItems: "center",
+          borderRadius: "3px",
+          fontSize: "10.5px",
+          fontStyle: "normal",
+          fontWeight: "700",
+          lineHeight: "1",
+          color: "#1c0d05",
+        },
+        ".ar-g53": { gridTemplateColumns: "repeat(5,21px)", gridAutoRows: "21px" },
+        ".ar-g44": { gridTemplateColumns: "repeat(4,23px)", gridAutoRows: "23px" },
+        ".ar-g33": { gridTemplateColumns: "repeat(3,30px)", gridAutoRows: "30px" },
+        ".ar-g43": { gridTemplateColumns: "repeat(4,26px)", gridAutoRows: "26px", gap: "2px" },
+        ".ar-q0": { background: "#26352f", boxShadow: "inset 0 0 0 1.5px #3c5148", color: "#f8ead0 !important" },
+        ".ar-q1": { background: "#ffc24a" },
+        ".ar-q3": { background: "#5fd08a" },
+        ".ar-q4": { background: "#7a5c3a" },
+        ".ar-q5": { background: "#5f4630" },
+        ".ar-qg": { background: "#5f4630", color: "#7fe6ff !important", fontSize: "14px !important" },
+        ".ar-qc": {
+          background: "repeating-linear-gradient(45deg,#cf261b 0 4px,#8a160f 4px 8px)",
+          boxShadow: "inset 0 0 0 1.5px #f1d9a8",
+        },
+        ".ar-qf": { background: "#f6e7c8" },
+        ".ar-qx": { background: "#f6e7c8", color: "#cf261b !important", fontSize: "15px !important" },
+        ".ar-q9": { background: "transparent", boxShadow: "inset 0 0 0 1.5px #3c5148" },
+        ".ar-ty0": { background: "#c2410c", color: "#fff !important" },
+        ".ar-ty1": { background: "#1d5fc4", color: "#fff !important" },
+        ".ar-ty2": { background: "#1f7a3a", color: "#fff !important" },
+        ".ar-pzs": { gap: "2px", padding: "2px", borderRadius: "5px", background: "#f1d9a8" },
+        ".ar-pzm": {
+          backgroundImage:
+            "radial-gradient(circle at 50% 62%,#f8ead0 0 13%,transparent 14%),repeating-conic-gradient(from 0deg at 50% 62%,#cf261b 0 15deg,#ffc24a 15deg 30deg)",
+          backgroundSize: "300% 300%",
+        },
+        ".ar-pz1": { backgroundPosition: "0 0" },
+        ".ar-pz2": { backgroundPosition: "50% 0" },
+        ".ar-pz3": { backgroundPosition: "100% 0" },
+        ".ar-pz4": { backgroundPosition: "0 50%" },
+        ".ar-pz5": { backgroundPosition: "50% 50%" },
+        ".ar-pz6": { backgroundPosition: "100% 50%" },
+        ".ar-pz7": { backgroundPosition: "0 100%" },
+        ".ar-pz8": { backgroundPosition: "50% 100%" },
+        // Cabinet control deck: joystick, buttons, keys, d-pad.
+        ".ar-stick": {
+          position: "relative",
+          width: "8px",
+          height: "18px",
+          margin: "8px 8px 0",
+          borderRadius: "3px",
+          background: "linear-gradient(90deg,#eceff1,#7c838a)",
+        },
+        ".ar-stick::before": {
+          content: '""',
+          position: "absolute",
+          left: "-6px",
+          top: "-10px",
+          width: "20px",
+          height: "20px",
+          borderRadius: "50%",
+          border: "2px solid #0c0504",
+          background: "radial-gradient(circle at 35% 30%,#ffa093,#cf261b 58%,#7a110b)",
+        },
+        ".ar-bt": {
+          width: "17px",
+          height: "17px",
+          borderRadius: "50%",
+          border: "2px solid #0c0504",
+          background: "radial-gradient(circle at 35% 30%,#fff,var(--ar-b) 58%)",
+          boxShadow: "0 2px 0 #0c0504",
+        },
+        ".ar-bt-r": { "--ar-b": "#e23a2e" },
+        ".ar-bt-y": { "--ar-b": "#ffc24a" },
+        ".ar-bt-g": { "--ar-b": "#5fd08a" },
+        ".ar-bt-b": { "--ar-b": "#5fa8ff" },
+        ".ar-bt-p": { "--ar-b": "#c08cff" },
+        ".ar-ky": {
+          width: "15px",
+          height: "13px",
+          borderRadius: "3px",
+          border: "2px solid #0c0504",
+          background: "#f6e7c8",
+          boxShadow: "0 2px 0 #0c0504",
+        },
+        ".ar-dp": {
+          width: "24px",
+          height: "24px",
+          background: "#eceff1",
+          clipPath:
+            "polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)",
+        },
+        // The cabinet's state lamp.
+        ".ar-lamp": {
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "26px",
+          padding: "0 12px",
+          borderRadius: "99px",
+          border: "2px solid #0c0504",
+          background: "#ffc24a",
+          color: "#2a1403",
+          fontWeight: "700",
+          fontSize: "13px",
+          boxShadow: "0 0 calc(12px * var(--ar-glow)) rgb(255 194 74 / .7)",
+        },
+        ".ar-lamp[data-tone=\"ok\"]": {
+          background: "#86dc9b",
+          boxShadow: "0 0 calc(12px * var(--ar-glow)) rgb(134 220 155 / .7)",
+        },
+        ".ar-lamp[data-tone=\"out\"]": { background: "#2c1c33", color: "#f6e3c8", boxShadow: "none" },
+
+        // ── Neon-era effect classes ───────────────────────────────────────────
+        // Kept only while a screen not yet redesigned still reads them (they recolour
+        // through the alias tokens above); each dies with its last consumer.
         ".ar-canvas": {
           background:
-            "radial-gradient(1200px 600px at 80% -10%, rgb(var(--ar-violet) / .18), transparent 60%)," +
-            "radial-gradient(900px 500px at -10% 110%, rgb(var(--ar-magenta) / .16), transparent 60%)," +
-            "linear-gradient(180deg, rgb(var(--ar-bg)) 0%, rgb(12 5 36) 100%)",
+            "radial-gradient(1200px 600px at 80% -10%, rgb(var(--ar-violet) / .1), transparent 60%)," +
+            "radial-gradient(900px 500px at -10% 110%, rgb(var(--ar-magenta) / .1), transparent 60%)," +
+            "linear-gradient(180deg, rgb(var(--ar-bg)) 0%, rgb(var(--ar-bg-2)) 100%)",
         },
-        // CRT scanline overlay. The host must be positioned; every panel in the
-        // system already is.
         ".ar-scanlines": { position: "relative" },
         ".ar-scanlines::before": {
           content: '""',
           position: "absolute",
           inset: "0",
-          // Follows the host's corners on its own, so the host does not need
-          // `overflow-hidden` just to keep the overlay off its rounded edges —
-          // which is what lets a panel opt out of clipping and let a dropdown
-          // escape it (see `Panel`'s `clip` prop).
           borderRadius: "inherit",
           backgroundImage:
             "repeating-linear-gradient(to bottom, rgb(255 255 255 / var(--ar-scan)) 0 1px, transparent 1px 3px)",
@@ -4982,10 +5606,6 @@ const config: Config = {
           background: "radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / .55) 100%)",
           zIndex: "6",
         },
-        // The synthwave road: a magenta→cyan sheet raked back in perspective and
-        // masked into a grid. `mask-composite` intersects the three masks — the
-        // fade, the horizontal rules and the vertical rules — so only the lines
-        // that survive all three are painted.
         ".ar-horizon": {
           position: "absolute",
           inset: "0",
@@ -5015,7 +5635,6 @@ const config: Config = {
           transform: "translate(-50%, 0) perspective(600px) rotateX(62deg)",
           opacity: ".35",
         },
-        // The horizon line itself.
         ".ar-horizon::after": {
           content: '""',
           position: "absolute",
@@ -5027,7 +5646,6 @@ const config: Config = {
           opacity: ".55",
           boxShadow: "0 0 20px rgb(var(--ar-cyan)), 0 0 60px rgb(var(--ar-cyan) / .4)",
         },
-        // Chromatic aberration — a badly-converged CRT gun.
         ".ar-chrom": {
           textShadow: "1px 0 0 rgb(var(--ar-magenta) / .55), -1px 0 0 rgb(var(--ar-cyan) / .55)",
         },
@@ -5040,7 +5658,6 @@ const config: Config = {
         ".ar-glow-amber": {
           textShadow: "0 0 6px rgb(var(--ar-amber) / .7), 0 0 18px rgb(var(--ar-amber) / .3)",
         },
-        // Marquee wordmark: the gradient is clipped to the glyphs and swept.
         ".ar-marquee-text": {
           background:
             "linear-gradient(90deg, rgb(var(--ar-cyan)) 0%, rgb(var(--ar-magenta)) 25%, rgb(var(--ar-amber)) 50%, rgb(var(--ar-magenta)) 75%, rgb(var(--ar-cyan)) 100%)",
@@ -5050,35 +5667,22 @@ const config: Config = {
           color: "transparent",
           animation: "ar-marquee 6s linear infinite",
         },
-        // The one OS-level reduced-motion rule for the arcade: every animation off,
-        // every transition instant, pseudo-elements included.
+        // The OS-level reduced-motion rule: every animation off, every transition instant.
         "@media (prefers-reduced-motion: reduce)": {
           ".ar-app *, .ar-app *::before, .ar-app *::after, .ar-marquee-text": {
             animation: "none !important",
             transitionDuration: "0s !important",
           },
         },
-        // Cabinet-button press feel, shared by every control in the system.
         ".ar-lift": { transition: "transform .15s ease, box-shadow .2s ease, filter .2s ease" },
         ".ar-lift:hover": { transform: "translateY(-1px)" },
         ".ar-lift:active": { transform: "translateY(1px)" },
         ".ar-skeleton": {
-          background:
-            "linear-gradient(90deg, rgb(255 255 255 / .04) 25%, rgb(255 255 255 / .1) 37%, rgb(255 255 255 / .04) 63%)",
-          backgroundSize: "200% 100%",
-          animation: "ar-skeleton 1.4s ease-in-out infinite",
+          background: "#3c2018",
+          animation: "ar-sk 1.4s ease-in-out infinite",
           borderRadius: "8px",
         },
-        // Marquee bulbs: a row of amber lamps that chase (animation: ar-chase).
-        ".ar-bulbs": {
-          position: "relative",
-          height: "14px",
-          background: "radial-gradient(circle, rgb(var(--ar-amber)) 0 2.5px, transparent 3.5px) 0 50% / 22px 14px repeat-x",
-          filter: "drop-shadow(0 0 4px rgb(var(--ar-amber)))",
-          animation: "ar-chase 1s steps(2) infinite",
-        },
-        // CRT glass for a cabinet screen: tinted radial, dark bezel line, inner shadow
-        // and scanlines. The host sets --ar-c (rgb triplet) for its accent.
+        "@keyframes ar-sk": { "50%": { opacity: ".5" } },
         ".ar-crt": {
           position: "relative",
           overflow: "hidden",
@@ -5097,38 +5701,26 @@ const config: Config = {
           pointerEvents: "none",
           zIndex: "2",
         },
-        // The cabinet body around a screen.
         ".ar-bezel": {
-          border: "2px solid #3a2380",
-          background: "linear-gradient(180deg, #241353, #150a38)",
+          border: "2px solid #5e3526",
+          background: "linear-gradient(180deg,#321a14,#24120e)",
         },
-        // The control panel under a game's screen: the deck the player's buttons sit on.
         ".ar-cpanel": {
-          border: "2px solid #3a2380",
-          background: "linear-gradient(180deg, #2d1868, #1a0d44)",
+          border: "2px solid #5e3526",
+          background: "linear-gradient(180deg,#41231b,#2a1510)",
           boxShadow: "inset 0 1px 0 rgb(255 255 255 / .12), inset 0 -2px 0 rgb(0 0 0 / .35)",
-        },
-        // Nav rail and HUD backgrounds (opaque enough for text contrast).
-        ".ar-rail-bg": {
-          background: "linear-gradient(180deg, rgb(12 6 38 / .75), rgb(6 3 20 / .75))",
-          borderColor: "var(--ar-line)",
-        },
-        ".ar-hud-bg": {
-          background: "linear-gradient(180deg, rgb(20 10 52 / .94), rgb(8 4 24 / .94))",
-          borderBottom: "1px solid var(--ar-line)",
-          boxShadow: "0 6px 24px rgb(0 0 0 / .35)",
         },
         ".ar-scroll": {
           scrollbarWidth: "thin",
-          scrollbarColor: "rgb(var(--ar-violet) / .35) transparent",
+          scrollbarColor: "rgb(var(--ar-acc) / .35) transparent",
         },
         ".ar-scroll::-webkit-scrollbar": { width: "10px", height: "10px" },
         ".ar-scroll::-webkit-scrollbar-track": { background: "transparent" },
         ".ar-scroll::-webkit-scrollbar-thumb": {
-          background: "rgb(var(--ar-violet) / .25)",
+          background: "rgb(var(--ar-acc) / .25)",
           borderRadius: "8px",
         },
-        ".ar-scroll::-webkit-scrollbar-thumb:hover": { background: "rgb(var(--ar-violet) / .45)" },
+        ".ar-scroll::-webkit-scrollbar-thumb:hover": { background: "rgb(var(--ar-acc) / .45)" },
       })
     }),
     // ══════════════════════════════════════════════════════════════════════

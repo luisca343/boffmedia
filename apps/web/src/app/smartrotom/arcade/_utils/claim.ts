@@ -30,3 +30,18 @@ export function claimButtonState({
   if (!online) return "offline"
   return "ready"
 }
+
+/** Where a collected prize lands: Cajas, Objetos (to deliver in game) or the player's Starbank. */
+export type PrizeLanding = "cajas" | "objetos" | "starbank"
+
+/**
+ * The landing of a reward by its `type` (a free string server-side). Money goes to the
+ * Starbank main account; a box is stored unopened; anything else is an item or a Pokémon
+ * waiting to be delivered.
+ */
+export function prizeLanding(type: string): PrizeLanding {
+  const kind = String(type).toLowerCase()
+  if (kind === "money" || kind === "currency") return "starbank"
+  if (kind === "box" || kind === "crate") return "cajas"
+  return "objetos"
+}

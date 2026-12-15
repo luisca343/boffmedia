@@ -47,96 +47,29 @@
     "nav": {
       "label": "Arcade navigation",
       "hoy": "Today",
-      "racha": "Streak",
       "premios": "Prizes",
       "ajustes": "Settings",
-      "badgePending": "{count, plural, one {# pending} other {# pending}}"
+      "badgeHoy": "prize to collect",
+      "badgePremios": "{count, plural, one {# box to open} other {# boxes to open}}"
     },
     "shell": {
       "skipToContent": "Skip to content"
     },
     "offline": {
-      "message": "No connection to the server. Claiming, opening and delivering will not work until it is back.",
+      "message": "No connection to the server. Collecting, opening and delivering will not work until it is back.",
       "retry": "Retry"
-    },
-    "marquee": {
-      "ariaLabel": "Today's streak",
-      "kicker": "YOUR RETRO ARCADE STATION",
-      "day": "DAY {day}",
-      "dayUnknown": "DAY ?",
-      "of": "of {total}",
-      "today": "Today: {name}",
-      "signedOutChip": "One prize a day for 7 days",
-      "claim": "Claim day {day}",
-      "claiming": "Claiming…",
-      "offlineButton": "Offline",
-      "claimed": "DAY {day} CLAIMED",
-      "tomorrow": "Tomorrow: {name}.",
-      "viewStreak": "View streak",
-      "signIn": "Sign in",
-      "signInHint": "Sign in to claim your streak.",
-      "claimError": "Could not claim. Your day is still pending; try again.",
-      "loading": "Loading your streak…"
-    },
-    "tracker": {
-      "ariaLabel": "Your day in the Arcade",
-      "claim": {
-        "title": "Claim",
-        "signedOut": "Sign in needed",
-        "pending": "Pending · {name}",
-        "done": "Done · tomorrow {name}",
-        "ctaSignIn": "Sign in",
-        "cta": "Streak",
-        "ariaSignIn": "Sign in",
-        "aria": "View daily streak"
-      },
-      "play": {
-        "title": "Play",
-        "hint": "Try a machine",
-        "cta": "Play",
-        "aria": "Go to the machines"
-      },
-      "open": {
-        "title": "Open",
-        "signedOut": "Boxes in your account",
-        "count": "{count, plural, one {# unopened box} other {# unopened boxes}}",
-        "none": "Nothing to open",
-        "cta": "Open",
-        "ctaNone": "Boxes",
-        "aria": "Open boxes",
-        "ariaNone": "View boxes"
-      },
-      "deliver": {
-        "title": "Deliver",
-        "signedOut": "To the game, signed in",
-        "count": "{count, plural, one {# unit to deliver} other {# units to deliver}}",
-        "none": "Nothing pending",
-        "cta": "Items",
-        "aria": "View items to deliver"
-      }
     },
     "hall": {
       "title": "Machines",
+      "subtitle": "No purchases, no prizes: you play for the score.",
       "ariaLabel": "The arcade machines",
       "play": "Play {game}. {tagline}",
-      "moreAria": "More to play",
-      "moreTitle": "More to play",
-      "moreDescription": "It is another SmartRotom app and opens separately."
-    },
-    "week": {
-      "ariaLabel": "Reward week",
-      "claimed": "claimed",
-      "today": "today",
-      "pending": "pending",
-      "todayBadge": "TODAY"
+      "opensApart": "Opens apart"
     },
     "states": {
-      "errorTitle": "COULD NOT LOAD",
-      "errorBody": "We could not load your Arcade data. The games are still available; your streak and prizes will return as soon as the server responds.",
+      "errorTitle": "Could not load",
+      "errorBody": "We could not load your Arcade data. The games are still available; your daily prize and your boxes will come back as soon as the server answers.",
       "retry": "Retry"
-    },
-    "racha": {
-      "signedOut": "One prize a day for 7 days. Sign in to claim your streak."
     },
     "sidebar": {
       "arcade": "Arcade"
@@ -187,18 +120,16 @@
       "squirdle": {
         "title": "Squirdle",
         "tagline": "Guess the hidden creature from its clues.",
-        "category": "Words",
-        "badge": "New"
+        "category": "Words"
       },
       "voltorb": {
         "title": "Flip Voltorb",
         "tagline": "Flip numbers and don't hit a bomb.",
-        "category": "Risk",
-        "badge": "Hot"
+        "category": "Risk"
       },
       "mina": {
         "title": "Mining",
-        "tagline": "Dig deep and find hidden treasures.",
+        "tagline": "It is another SmartRotom app and opens apart.",
         "category": "Adventure"
       },
       "typedoku": {
@@ -218,30 +149,6 @@
       "riesgo": "Risk",
       "aventura": "Adventure",
       "logica": "Logic"
-    },
-    "streak": {
-      "rewardReady": "Today's reward",
-      "openReward": "Claim reward",
-      "weeklyStreak": "Weekly streak · Day {current}/{total}",
-      "dayClaimed": "Day {day} claimed",
-      "claiming": "Claiming…",
-      "claimDay": "Claim day {day}",
-      "resetsIn": "Resets in {time}",
-      "claimError": "Could not claim reward. Try again.",
-      "progression": "Progression · {days} days",
-      "currentWeek": "Current week",
-      "totalStreak": "Total streak",
-      "totalStreakSub": "consecutive days claimed",
-      "totalClaims": "Total claims",
-      "totalClaimsSub": "since you started",
-      "unopenedBoxes": "Unopened boxes",
-      "unopenedBoxesSub": "in your inventory",
-      "nextReset": "Next reset",
-      "nextResetSub": "at 06:00",
-      "dayHeading": "DAY {current} <muted>of {total}</muted>",
-      "claimDescription": "Claim each day's reward to progress through the banner. The streak resets at 06:00; if you claim today, tomorrow the next day awaits.",
-      "kicker": "▸ Weekly streak · {banner}",
-      "resetsInStrong": "RESETS IN <b>{time}</b>"
     },
     "toast": {
       "boxOpened": "Box opened!",
@@ -317,7 +224,7 @@
       "openBox": "Open box",
       "viewFullOdds": "View full odds",
       "inInventory": "In inventory",
-      "noBoxOwned": "You don't have this box. You get them from the <streak>daily streak</streak> and by playing on the server.",
+      "noBoxOwned": "You don't have this box. You get them from the daily prize on <hoy>Today</hoy> and by playing on the server.",
       "noBoxItems": "This box has no configured items.",
       "probabilities": "Probabilities",
       "boxOpenError": "Could not open the box. Try again.",
@@ -325,7 +232,7 @@
       "lootBoxProbabilities": "{name} · probabilities",
       "lootBoxes": "Loot boxes",
       "steps": {
-        "getBoxes": "Get boxes from the daily streak or by playing on the server; they appear in your inventory.",
+        "getBoxes": "Get boxes from the daily prize or by playing on the server; they appear in your inventory.",
         "chooseBox": "Choose a box in the carousel. You can only open the ones you already have.",
         "openBox": "When you open it, the server decides the prize and the reel shows it to you.",
         "itemCollection": "The item enters your collection. From there you can claim it in the game."
@@ -394,30 +301,34 @@
       "title": "Settings",
       "cabina": {
         "visual": "Screen",
-        "crt": "CRT filter",
-        "crtHint": "The scanline layer over panels, cards and cabinets. \"Off\" removes it entirely.",
-        "crtOptions": {
-          "off": "Off",
-          "subtle": "Subtle",
-          "strong": "Strong"
-        },
         "motion": "Motion",
-        "motionHint": "Blinks, glows, floating and particles across the whole cabinet. Off, the box reel resolves without animation. If your system already asks for less motion, we respect that too.",
+        "motionHint": "Blinking and spinning. Off, the reel and the case resolve without animation. If your system already asks for less motion, we respect that too.",
         "audio": "Sound",
-        "sound": "Sound effects",
-        "soundHint": "The box reel clicks while it spins and chimes when it stops. It is the only audio the arcade plays.",
-        "localNotice": "These preferences are saved in this browser, not in your account: on another device you start with the defaults."
+        "sound": "Reel effects",
+        "soundHint": "The reel clicks while it spins and sounds when it stops. It is the only audio the arcade makes.",
+        "localNotice": "These preferences are saved in this browser, not in your account: on another device you start with the defaults.",
+        "lights": "Lights",
+        "lightsHint": "The arcade's lighting: bulbs, signs and counters. \"Off\" removes it entirely.",
+        "lightsOptions": {
+          "off": "Off",
+          "subtle": "Soft",
+          "strong": "Bright"
+        }
       },
       "cuenta": {
         "title": "Account",
         "connected": "Connected",
-        "resetsIn": "Resets in {time}",
         "uuid": "SmartRotom UUID",
         "copied": "Copied",
         "copy": "Copy",
         "bannerActive": "Active banner",
         "session": "Session",
-        "signOut": "Sign out"
+        "signOut": "Sign out",
+        "signedOut": "Sign in to see your account.",
+        "connectedReset": "Connected · resets in {time}",
+        "delivery": "Delivery",
+        "inGame": "Inside Minecraft: you can send items to the game.",
+        "outGame": "Outside Minecraft: delivery is completed inside the game."
       }
     },
     "squirdle": {
@@ -625,16 +536,65 @@
     },
     "hud": {
       "trainerFallback": "Trainer",
-      "streakDay": "Streak day",
-      "streakAria": "Daily streak, day {current} of {total}. View streak",
-      "streakAriaSignedOut": "Daily streak. Sign in to follow it",
-      "rewardReady": "Reward ready",
-      "resetsIn": "RESETS IN {resetIn}",
+      "prize": "Prize",
+      "prizeAria": "Daily prize: {current} of {total}, {state}. Go to Today",
+      "prizeCollected": "collected",
+      "prizePending": "to collect",
+      "prizeAriaSignedOut": "Daily prize. Sign in to collect it",
+      "resetsIn": "Changes in {resetIn}",
       "syncing": "Syncing…",
       "synced": "Synced",
       "failed": "Not synced",
+      "offline": "Offline"
+    },
+    "hoy": {
+      "title": "Daily prize",
+      "loading": "Loading your daily prize…",
+      "caseAria": "The seven prizes in the case",
+      "loop": "After the 7th, back to the 1st",
+      "ledPrize": "Prize",
+      "ledChange": "Changes in",
+      "ledDay": "{current} OF {total}",
+      "ledAria": "Daily prize: {current} of {total}. Changes in {time}",
+      "ledAriaSignedOut": "Daily prize. Sign in to see which one is up.",
+      "signedOutLine": "Seven prizes, one for each day you come in.",
+      "todayIs": "Today: {name}",
+      "todayWas": "Today you took: {name}",
+      "tomorrow": "Tomorrow: {name}.",
+      "rules": "One prize for each day you come in. If you miss a day you lose nothing: the next one is waiting. After the 7th it starts again from the 1st.",
+      "win": {
+        "collected": "Collected",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "day": "Day {day}",
+        "aria": "Day {day}: {name}. {status}"
+      }
+    },
+    "claim": {
+      "collect": "Collect prize",
+      "collecting": "Collecting…",
       "offline": "Offline",
-      "dayOf": "DAY {current}/{total}"
+      "signIn": "Sign in",
+      "done": "Prize {day} collected",
+      "collected": "Prize {day} collected: {name}",
+      "error": "Could not collect. Your prize is still waiting; try again."
+    },
+    "hatch": {
+      "empty": "Your prize drops here.",
+      "emptySignedOut": "Sign in and your prize drops here.",
+      "dropping": "Dropping…",
+      "cajas": "It is in your boxes now.",
+      "objetos": "It is in Items now.",
+      "starbank": "It goes to your Starbank.",
+      "openBox": "Open it",
+      "viewItems": "View"
+    },
+    "counters": {
+      "label": "Your prizes",
+      "cajas": "Boxes to open",
+      "cajasSub": "At the box machine",
+      "entregar": "To deliver",
+      "entregarSub": "Sent from Minecraft"
     }
   }
 }

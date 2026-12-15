@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 export interface SegmentedOption<T extends string> {
   value: T
   label: string
-  /** Data-hue active skin (rarity colours). Replaces the default cyan active classes. */
+  /** Data-hue active skin (rarity colours). Replaces the default amber active classes. */
   activeClassName?: string
 }
 
@@ -15,7 +15,7 @@ export interface SegmentedProps<T extends string> {
   onChange: (value: T) => void
   label: string
   disabled?: boolean
-  /** Track heights 32 / 40. */
+  /** Item heights 32 / 40 (44 under 700px, where it spans the row). */
   size?: "sm" | "md"
 }
 
@@ -26,7 +26,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
       aria-label={label}
       aria-disabled={disabled || undefined}
       className={cn(
-        "inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-white/[.08] bg-black/40 p-0.5",
+        "inline-flex max-w-full gap-1 rounded-lg border-2 border-ar-line bg-ar-bg-2 p-1 arq-699:flex arq-699:w-full",
         disabled && "pointer-events-none opacity-50",
       )}
     >
@@ -41,11 +41,11 @@ export function Segmented<T extends string>({ options, value, onChange, label, d
             disabled={disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              size === "sm" ? "h-[1.625rem]" : "h-[2.125rem]",
-              "ar-lift rounded-md border px-3 font-ar text-[0.6875rem] font-semibold uppercase tracking-[0.08em]",
+              size === "sm" ? "min-h-8" : "min-h-10",
+              "inline-flex items-center justify-center gap-2 rounded-md px-3.5 font-ar text-[15px] font-bold arq-699:min-h-11 arq-699:flex-1 arq-699:px-1.5",
               active
-                ? (o.activeClassName ?? "border-ar-cyan/40 bg-ar-cyan/[.18] text-ar-cyan")
-                : "border-transparent text-ar-ink-dim hover:text-ar-ink",
+                ? (o.activeClassName ?? "bg-ar-acc text-ar-acc-ink shadow-[0_0_calc(16px*var(--ar-glow))_rgb(255_194_74/.6)]")
+                : "bg-transparent text-ar-ink hover:bg-ar-hover",
             )}
           >
             {o.label}

@@ -13,14 +13,11 @@ export interface ArProgressBarProps {
 }
 
 const FILL: Record<ArBarTone, string> = {
-  cyan: "bg-[linear-gradient(90deg,rgb(var(--ar-cyan)/.8),rgb(var(--ar-cyan)))] shadow-[0_0_12px_rgb(var(--ar-cyan)/.55)]",
-  magenta:
-    "bg-[linear-gradient(90deg,rgb(var(--ar-magenta-2)/.8),rgb(var(--ar-magenta-2)))] shadow-[0_0_12px_rgb(var(--ar-magenta-2)/.55)]",
-  amber:
-    "bg-[linear-gradient(90deg,rgb(var(--ar-amber)/.8),rgb(var(--ar-amber)))] shadow-[0_0_12px_rgb(var(--ar-amber)/.55)]",
-  violet:
-    "bg-[linear-gradient(90deg,rgb(var(--ar-violet-2)/.8),rgb(var(--ar-violet-2)))] shadow-[0_0_12px_rgb(var(--ar-violet-2)/.55)]",
-  lime: "bg-[linear-gradient(90deg,rgb(var(--ar-lime)/.8),rgb(var(--ar-lime)))] shadow-[0_0_12px_rgb(var(--ar-lime)/.55)]",
+  cyan: "bg-ar-acc",
+  magenta: "bg-ar-bad",
+  amber: "bg-ar-acc",
+  violet: "bg-ar-c4",
+  lime: "bg-ar-ok",
 }
 
 export function ProgressBar({
@@ -39,14 +36,14 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={max}
       aria-label={label}
-      className="overflow-hidden border border-white/[.07] bg-black/50"
+      className="overflow-hidden bg-[#3c2018]"
       style={{ height, borderRadius: height }}
     >
       <div
         className={cn(
           "h-full transition-[width] duration-[600ms] ease-[cubic-bezier(.2,.8,.2,1)]",
           FILL[tone],
-          !glow && "shadow-none",
+          glow && "shadow-[0_0_calc(8px*var(--ar-glow))_rgb(255_194_74/.5)]",
         )}
         style={{ width: `${pct}%`, borderRadius: height }}
       />

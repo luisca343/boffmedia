@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** `neutral` is the quiet default fill; the rest are identity hues. */
+/** `neutral` is the quiet default; the rest are role hues (cyan = lit, lime = confirmed). */
 export type TagVariant = "neutral" | "cyan" | "magenta" | "violet" | "amber" | "lime"
-/** Alias for the ripple maps that carry a Tag variant. */
+/** Alias for the maps that carry a Tag variant. */
 export type ArTone = TagVariant
 
 export interface ArTagProps {
@@ -14,26 +14,25 @@ export interface ArTagProps {
 }
 
 const VARIANT: Record<TagVariant, string> = {
-  cyan: "bg-ar-cyan/[.12] text-ar-cyan border-ar-cyan/45",
-  magenta: "bg-ar-magenta/[.14] text-ar-magenta-2 border-ar-magenta/50",
-  violet: "bg-ar-violet/[.16] text-ar-violet-2 border-ar-violet/50",
-  amber: "bg-ar-amber/[.16] text-ar-amber border-ar-amber/55",
-  lime: "bg-ar-lime/[.14] text-ar-lime border-ar-lime/50",
-  neutral: "bg-white/5 text-ar-ink-dim border-white/[.12]",
+  cyan: "border-ar-acc/70 text-ar-acc",
+  magenta: "border-ar-bad/70 text-ar-bad",
+  violet: "border-ar-c4/70 text-ar-c4",
+  amber: "border-ar-acc/70 text-ar-acc",
+  lime: "border-ar-ok/70 text-ar-ok",
+  neutral: "border-ar-line text-ar-ink-dim",
 }
 
 const SIZE = {
-  sm: "px-2 py-[3px] text-[0.6875rem]",
-  md: "px-[0.5625rem] py-1 text-[0.6875rem]",
-  lg: "px-[0.6875rem] py-[0.3125rem] text-[0.75rem]",
+  sm: "min-h-6 px-2 text-[12px]",
+  md: "min-h-6 px-2 text-[13px]",
+  lg: "min-h-7 px-3 text-[13px]",
 } as const
 
 export function Tag({ children, variant = "cyan", size = "sm", className }: ArTagProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[5px] border",
-        "font-ar-mono font-bold uppercase tracking-[0.08em]",
+        "inline-flex items-center gap-1.5 rounded-lg border-2 bg-transparent font-ar font-bold",
         SIZE[size],
         VARIANT[variant],
         className,

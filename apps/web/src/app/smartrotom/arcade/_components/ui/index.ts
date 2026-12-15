@@ -6,12 +6,12 @@ export { Icon, type IconName, type IconProps } from "./Icon"
 export { Button, type ArButtonProps, type ArButtonSize, type ArButtonVariant } from "./Button"
 export { Panel, type ArPanelProps, type ArPanelTone } from "./Panel"
 export { Tag, type ArTagProps, type ArTone, type TagVariant } from "./Tag"
+export { Led, type LedProps } from "./Led"
 export { Corners, type ArCornersProps, type ArCornerTone } from "./Corners"
 export { SectionTitle, type ArAccent, type ArSectionTitleProps } from "./SectionTitle"
 export { ProgressBar, type ArBarTone, type ArProgressBarProps } from "./ProgressBar"
 export { PixelArt, type PixelArtProps, type PixelArtSprite } from "./PixelArt"
 export { StatCard, type ArStatTone, type StatCardProps } from "./StatCard"
-export { Ring, type ArRingTone, type RingProps } from "./Ring"
 export { Modal, type ArModalProps } from "./Modal"
 export { Input, type ArInputProps, type ArInputSize } from "./Input"
 export { Switch, type ArSwitchProps } from "./Switch"
@@ -22,4 +22,3 @@ export { ClaimCelebration, type ArCelebrationReward, type ClaimCelebrationProps 
 
 // [deferred] — the arcade has no currency balance, so no screen mounts this; it
 // is demo-only in the showcase. See docs/smartrotom/deferred/arcade.md.
-export { CoinCounter, type CoinCounterProps } from "./CoinCounter"

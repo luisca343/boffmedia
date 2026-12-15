@@ -19,16 +19,14 @@ export function Switch({ on, onToggle, label, disabled }: ArSwitchProps) {
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        "ar-lift relative h-6 w-11 rounded-full border border-white/[.12] disabled:pointer-events-none disabled:opacity-50",
-        on
-          ? "bg-[linear-gradient(180deg,rgb(var(--ar-cyan)),#008faa)] shadow-[0_0_14px_rgb(var(--ar-cyan)/.45)]"
-          : "bg-white/[.08]",
+        "flex h-8 w-14 flex-none items-center rounded-full border-2 p-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        on ? "border-ar-acc bg-ar-acc" : "border-ar-line bg-[#3c2018]",
       )}
     >
       <span
         className={cn(
-          "absolute top-0.5 h-[1.125rem] w-[1.125rem] rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/.4)] transition-[left] duration-150",
-          on ? "left-[1.375rem]" : "left-0.5",
+          "h-[22px] w-[22px] rounded-full transition-transform duration-150",
+          on ? "translate-x-6 bg-ar-acc-ink" : "translate-x-0 bg-ar-dim",
         )}
       />
     </button>

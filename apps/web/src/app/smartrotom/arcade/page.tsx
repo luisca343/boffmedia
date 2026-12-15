@@ -2,16 +2,16 @@
 
 import { useTranslations } from "next-intl"
 import { CabinetHall } from "./_components/CabinetHall"
-import { Marquee } from "./_components/Marquee"
-import { StepTracker } from "./_components/StepTracker"
+import { PrizeCounters } from "./_components/PrizeCounters"
+import { PrizeDisplay } from "./_components/PrizeDisplay"
 import { Button, Panel } from "./_components/ui"
 import { useArcadeStreak, useRewardsBanner } from "./_hooks/queries"
 
 /**
- * Hoy: the marquee (day of seven, the one claim button, the week), the day in
- * four steps, then the hall of machines. If the streak or the banner cannot
- * load, one error with Reintentar takes the marquee's and the tracker's place
- * and the hall stays exactly where it was, usable.
+ * Hoy: the prize machine (the day's prize, the vitrina, the one claim button, the bandeja),
+ * the two counters of what is waiting, then the hall of cabinets. If the streak or the
+ * banner cannot load, one error with Reintentar takes the machine's place and the hall stays
+ * exactly where it was, usable.
  */
 export default function ArcadePage() {
   const t = useTranslations("arcade")
@@ -20,13 +20,13 @@ export default function ArcadePage() {
   const failed = streak.isError || banner.isError
 
   return (
-    <div className="flex flex-col gap-3 min-[1100px]:gap-6">
+    <div className="mx-auto flex max-w-[84rem] flex-col gap-5 arw-1100:gap-7">
       {failed ? (
-        <Panel tone="magenta" role="alert" tight>
+        <Panel tone="magenta" role="alert">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-ar-display text-sm text-ar-ink">{t("states.errorTitle")}</h1>
-              <p className="mt-1.5 max-w-[40rem] text-[0.8125rem] text-ar-ink-dim">{t("states.errorBody")}</p>
+              <h1 className="font-ar-display text-[20px] font-normal text-ar-ink">{t("states.errorTitle")}</h1>
+              <p className="mt-1.5 max-w-[40rem] font-ar text-[15px] text-ar-dim">{t("states.errorBody")}</p>
             </div>
             <Button
               variant="accent"
@@ -41,11 +41,9 @@ export default function ArcadePage() {
           </div>
         </Panel>
       ) : (
-        <>
-          <Marquee />
-          <StepTracker />
-        </>
+        <PrizeDisplay />
       )}
+      <PrizeCounters />
       <CabinetHall />
     </div>
   )

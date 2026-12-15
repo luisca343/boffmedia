@@ -12,10 +12,10 @@ export function OfflineBanner({ onRetry }: OfflineBannerProps) {
   const t = useTranslations("arcade")
   return (
     <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ar-amber/40 bg-ar-amber/[.1] px-4 py-2 font-ar text-[0.8125rem] text-ar-ink sm:px-7"
+      role="alert"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-ar-acc/50 bg-ar-acc/10 px-4 py-2 font-ar text-[14px] text-ar-ink arw-1100:px-8"
     >
-      <span aria-hidden className="inline-flex text-ar-amber">
+      <span aria-hidden className="inline-flex text-ar-acc">
         <Icon.WifiOff s={18} />
       </span>
       <span className="min-w-0 flex-1">{t("offline.message")}</span>

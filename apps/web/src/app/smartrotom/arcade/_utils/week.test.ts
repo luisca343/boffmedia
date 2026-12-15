@@ -1,36 +1,44 @@
 import { describe, expect, it } from "vitest"
-import { dayState, srKey, weekTileState } from "./week"
+import { weekWindows, windowState } from "./week"
 
-describe("dayState", () => {
-  it("marks past days claimed, the current day today until it is claimed, later days locked", () => {
-    expect([1, 2, 3, 4].map((d) => dayState(d, 3, false))).toEqual([
-      "claimed",
-      "claimed",
-      "today",
-      "locked",
-    ])
+describe("windowState", () => {
+  it("marks past days collected, the current day today until it is collected, later days pending", () => {
+    expect([1, 2, 3, 4].map((d) => windowState(d, 3, false, true))).toEqual(["ok", "ok", "hoy", "pend"])
   })
 
-  it("marks the current day claimed once claimed today", () => {
-    expect(dayState(3, 3, true)).toBe("claimed")
-    expect(dayState(4, 3, true)).toBe("locked")
+  it("marks the current day collected once collected today", () => {
+    expect(windowState(3, 3, true, true)).toBe("ok")
+    expect(windowState(4, 3, true, true)).toBe("pend")
   })
 
-  it("treats a signed-out visitor (currentDay 0) as everything locked", () => {
-    expect(dayState(1, 0, false)).toBe("locked")
+  it("treats a signed-out visitor as everything pending, whatever the streak says", () => {
+    expect([1, 2, 3].map((d) => windowState(d, 3, true, false))).toEqual(["pend", "pend", "pend"])
+    expect(windowState(1, 0, false, false)).toBe("pend")
   })
 })
 
-describe("weekTileState / srKey", () => {
-  it("renames locked to pending", () => {
-    expect(weekTileState(5, 3, false)).toBe("pending")
-    expect(weekTileState(3, 3, false)).toBe("today")
-    expect(weekTileState(2, 3, false)).toBe("claimed")
+describe("weekWindows", () => {
+  it("returns one window per day with only today lit", () => {
+    const w = weekWindows(7, 3, false, true)
+    expect(w).toHaveLength(7)
+    expect(w.map((x) => x.state)).toEqual(["ok", "ok", "hoy", "pend", "pend", "pend", "pend"])
+    expect(w.some((x) => x.next)).toBe(false)
   })
 
-  it("points at the hidden-state text keys", () => {
-    expect(srKey("claimed")).toBe("week.claimed")
-    expect(srKey("today")).toBe("week.today")
-    expect(srKey("pending")).toBe("week.pending")
+  it("marks tomorrow's window once today's prize is collected", () => {
+    const w = weekWindows(7, 3, true, true)
+    expect(w.map((x) => x.state)).toEqual(["ok", "ok", "ok", "pend", "pend", "pend", "pend"])
+    expect(w.filter((x) => x.next).map((x) => x.day)).toEqual([4])
+  })
+
+  it("does not mark a window after day 7: the cycle just restarts", () => {
+    const w = weekWindows(7, 7, true, true)
+    expect(w.every((x) => x.state === "ok")).toBe(true)
+    expect(w.some((x) => x.next)).toBe(false)
+  })
+
+  it("is all pending and unmarked when signed out", () => {
+    const w = weekWindows(7, 0, false, false)
+    expect(w.every((x) => x.state === "pend" && !x.next)).toBe(true)
   })
 })

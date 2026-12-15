@@ -1,14 +1,10 @@
-import type { PixelArtSprite } from "../_components/ui"
 import type { ArTone } from "../_components/ui"
-import {
-  MINA_SPRITE,
-  PUZLE_SPRITE,
-  SQUIRDLE_SPRITE,
-  TYPEDOKU_SPRITE,
-  VOLTORB_SPRITE,
-} from "./sprites"
 
+/** The hue a screen that has not been redesigned yet still reads (CabinetFrame, until SL5). */
 export type GameAccent = Extract<ArTone, "cyan" | "magenta" | "violet" | "amber" | "lime">
+
+/** One cell of a cabinet's painted screen: a full literal class (so Tailwind sees it) and its glyph. */
+export type ScreenCell = readonly [cls: string, text?: string]
 
 export interface ArcadeGame {
   id: string
@@ -16,16 +12,28 @@ export interface ArcadeGame {
   taglineKey: string
   categoryKey: string
   href: string
+  /** Another SmartRotom app: it opens apart and gets a "Se abre aparte" lamp instead of a score. */
+  external?: boolean
+  /** The literal paint classes: the cabinet body and its screen grid. */
+  cabinetClass: string
+  screenClass: string
+  /** The screen's cells, row by row. */
+  cells: readonly ScreenCell[]
+  /** The control deck under the screen, one literal class per control. */
+  controls: readonly string[]
+  /** Hue for the legacy CabinetFrame; goes away with it in SL5. */
   accent: GameAccent
-  art: PixelArtSprite
-  badge?: { labelKey: string; tone: ArTone }
+  /**
+   * What the cabinet's counter counts ("Racha de victorias", "Mejor ronda"). `undefined`
+   * until a game has a real record to show: no counter and no lamp are drawn without one.
+   */
+  retoUnit?: string
 }
 
 /**
- * The cabinet library. Editorial content the arcade owns (title, blurb, category,
- * cabinet art), not user data — there is no games endpoint. Per-cabinet play
- * counts ("8.4k ▶") have no source, so they are not rendered. See
- * docs/smartrotom/deferred/arcade.md.
+ * The cabinet library: editorial content the arcade owns (title, blurb, category, painted
+ * screen), not user data, since there is no games endpoint. Records and lamps appear only
+ * when a game has a real score to show (SL5 and SL6). See docs/smartrotom/deferred/arcade.md.
  */
 export const GAMES: ArcadeGame[] = [
   {
@@ -34,9 +42,15 @@ export const GAMES: ArcadeGame[] = [
     taglineKey: "games.squirdle.tagline",
     categoryKey: "categories.palabras",
     href: "/smartrotom/arcade/squirdle",
+    cabinetClass: "ar-cab-squirdle",
+    screenClass: "ar-scr-g ar-g53",
+    cells: [
+      ["ar-q0"], ["ar-q1"], ["ar-q0", "▲"], ["ar-q0"], ["ar-q0", "▼"],
+      ["ar-q3"], ["ar-q0", "▲"], ["ar-q3"], ["ar-q1"], ["ar-q0", "▼"],
+      ["ar-q3"], ["ar-q3"], ["ar-q3"], ["ar-q3"], ["ar-q3"],
+    ],
+    controls: ["ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky"],
     accent: "cyan",
-    art: SQUIRDLE_SPRITE,
-    badge: { labelKey: "games.squirdle.badge", tone: "cyan" },
   },
   {
     id: "voltorb",
@@ -44,18 +58,16 @@ export const GAMES: ArcadeGame[] = [
     taglineKey: "games.voltorb.tagline",
     categoryKey: "categories.riesgo",
     href: "/smartrotom/arcade/voltorb",
+    cabinetClass: "ar-cab-voltorb",
+    screenClass: "ar-scr-g ar-g44",
+    cells: [
+      ["ar-qc"], ["ar-qf", "2"], ["ar-qc"], ["ar-qc"],
+      ["ar-qc"], ["ar-qc"], ["ar-qf", "3"], ["ar-qc"],
+      ["ar-qf", "1"], ["ar-qc"], ["ar-qc"], ["ar-qx", "✹"],
+      ["ar-qc"], ["ar-qc"], ["ar-qf", "2"], ["ar-qc"],
+    ],
+    controls: ["ar-stick", "ar-bt ar-bt-r", "ar-bt ar-bt-y"],
     accent: "magenta",
-    art: VOLTORB_SPRITE,
-    badge: { labelKey: "games.voltorb.badge", tone: "magenta" },
-  },
-  {
-    id: "mina",
-    titleKey: "games.mina.title",
-    taglineKey: "games.mina.tagline",
-    categoryKey: "categories.aventura",
-    href: "/smartrotom/mina",
-    accent: "amber",
-    art: MINA_SPRITE,
   },
   {
     id: "typedoku",
@@ -63,8 +75,15 @@ export const GAMES: ArcadeGame[] = [
     taglineKey: "games.typedoku.tagline",
     categoryKey: "categories.logica",
     href: "/smartrotom/arcade/typedoku",
+    cabinetClass: "ar-cab-typedoku",
+    screenClass: "ar-scr-g ar-g33",
+    cells: [
+      ["ar-ty0", "FU"], ["ar-ty1", "AG"], ["ar-ty2", "PL"],
+      ["ar-ty1", "AG"], ["ar-q0"], ["ar-ty0", "FU"],
+      ["ar-ty2", "PL"], ["ar-ty0", "FU"], ["ar-q0"],
+    ],
+    controls: ["ar-bt ar-bt-r", "ar-bt ar-bt-b", "ar-bt ar-bt-g", "ar-bt ar-bt-y"],
     accent: "cyan",
-    art: TYPEDOKU_SPRITE,
   },
   {
     id: "puzle",
@@ -72,7 +91,31 @@ export const GAMES: ArcadeGame[] = [
     taglineKey: "games.puzle.tagline",
     categoryKey: "categories.logica",
     href: "/smartrotom/arcade/puzle",
+    cabinetClass: "ar-cab-puzle",
+    screenClass: "ar-scr-g ar-g33 ar-pzs",
+    cells: [
+      ["ar-pzm ar-pz1"], ["ar-pzm ar-pz2"], ["ar-pzm ar-pz3"],
+      ["ar-pzm ar-pz4"], ["ar-pzm ar-pz6"], ["ar-q9"],
+      ["ar-pzm ar-pz7"], ["ar-pzm ar-pz5"], ["ar-pzm ar-pz8"],
+    ],
+    controls: ["ar-dp", "ar-bt ar-bt-r"],
     accent: "lime",
-    art: PUZLE_SPRITE,
+  },
+  {
+    id: "mina",
+    titleKey: "games.mina.title",
+    taglineKey: "games.mina.tagline",
+    categoryKey: "categories.aventura",
+    href: "/smartrotom/mina",
+    external: true,
+    cabinetClass: "ar-cab-mina",
+    screenClass: "ar-scr-g ar-g43",
+    cells: [
+      ["ar-q4"], ["ar-q5"], ["ar-q4"], ["ar-q4"],
+      ["ar-q5"], ["ar-qg", "◆"], ["ar-q4"], ["ar-q5"],
+      ["ar-q4"], ["ar-q4"], ["ar-q5"], ["ar-qg", "◆"],
+    ],
+    controls: ["ar-stick", "ar-bt ar-bt-p"],
+    accent: "amber",
   },
 ]

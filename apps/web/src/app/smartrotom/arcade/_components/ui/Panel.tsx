@@ -1,31 +1,32 @@
 import type { HTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-export type ArPanelTone = "void" | "deep" | "cyan" | "magenta"
+export type ArPanelTone = "void" | "deep" | "cyan" | "magenta" | "cream"
 
 export interface ArPanelProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode
   tone?: ArPanelTone
-  /** Reward/hero panels sit on a violet bloom instead of a flat drop shadow. */
+  /** Hero panels get a warm light cast around them. */
   glow?: boolean
   tight?: boolean
   /**
    * Clip children to the panel's rounded box. On by default. Turn it OFF when
-   * something inside has to escape the panel — an autocomplete dropdown, a
-   * popover. The CRT overlay inherits the radius, so an unclipped panel still
-   * has clean corners.
+   * something inside has to escape the panel: an autocomplete dropdown, a popover.
    */
   clip?: boolean
-  /** Extra classes for the inner (padded) layer — the CRT overlay sits above it. */
+  /** Extra classes for the inner (padded) layer. */
   innerClassName?: string
 }
 
-// A panel is a pane of dark glass in a neon frame. The tone picks which neon.
+// A panel is a painted lacquer box. `void` is the everyday one, `deep` the darker
+// recess, `cyan` the lit (amber rim), `magenta` the red machine body and `cream` the
+// paper plaque used for tables and plaques.
 const TONE: Record<ArPanelTone, string> = {
-  void: "bg-[linear-gradient(180deg,rgb(20_10_52/.92),rgb(10_5_30/.92))] border-[rgb(120_90_200/.25)]",
-  deep: "bg-[linear-gradient(180deg,rgb(8_4_30/.96),rgb(4_2_14/.96))] border-[rgb(80_60_160/.25)]",
-  cyan: "bg-[linear-gradient(180deg,rgb(8_30_46/.95),rgb(4_8_22/.95))] border-ar-cyan/35",
-  magenta: "bg-[linear-gradient(180deg,rgb(48_8_40/.95),rgb(20_4_18/.95))] border-ar-magenta/35",
+  void: "bg-ar-bg-2 border-ar-line",
+  deep: "bg-[#1a0c09] border-ar-line",
+  cyan: "bg-ar-bg-2 border-ar-acc/60",
+  magenta: "bg-[#3f0f0b] border-[#2a0907]",
+  cream: "bg-ar-tile border-ar-tile-line text-[#2a1512]",
 }
 
 export function Panel({
@@ -41,12 +42,10 @@ export function Panel({
   return (
     <div
       className={cn(
-        "ar-scanlines rounded-2xl border",
+        "rounded-[14px] border-2",
         clip ? "overflow-hidden" : "overflow-visible",
         TONE[tone],
-        glow
-          ? "shadow-[0_10px_40px_-8px_rgb(var(--ar-violet)/.35),inset_0_0_0_1px_rgb(255_255_255/.04)]"
-          : "shadow-[0_8px_28px_-10px_rgb(0_0_0/.6),inset_0_0_0_1px_rgb(255_255_255/.03)]",
+        glow && "shadow-[0_0_calc(30px*var(--ar-glow))_rgb(255_194_74/.35)]",
         className,
       )}
       {...rest}

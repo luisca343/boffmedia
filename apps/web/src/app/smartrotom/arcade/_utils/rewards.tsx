@@ -1,16 +1,21 @@
 import type { useTranslations } from "next-intl"
 import type { DailyRewardItem } from "@boffmedia/shared"
-import { ItemImage } from "@/lib/ItemImage"
 import { getItemName } from "@/lib/intlUtils"
+import { ItemArt, artKindOf, type ArtKind } from "../_components/ItemArt"
 import type { ArTone } from "../_components/ui"
+import { prizeLanding, type PrizeLanding } from "./claim"
 
 export interface RewardView {
-  /** What the tile says. */
+  /** What the window says: the prize's name. */
   label: string
-  /** Which neon the tile wears. Keyed off the reward TYPE — the API has no
+  /** Which hue the prize wears. Keyed off the reward TYPE: the API has no
    *  per-day rarity, and inventing one would be fabricating data. */
   tone: ArTone
-  /** The plinth artwork: a real sprite where one exists, else a pixel glyph. */
+  /** Which of the four kinds of picture it is (box, Pokémon, item, money). */
+  kind: ArtKind
+  /** Where it lands once collected (Cajas, Objetos or the Starbank). */
+  landing: PrizeLanding
+  /** The artwork: the real sprite where one exists, the coin glyph for money. */
   art: React.ReactNode
 }
 
@@ -44,19 +49,25 @@ export function rewardView(
 ): RewardView {
   const type = kind(reward)
   const tone = rewardTone(reward)
+  const landing = prizeLanding(type)
 
   if (isNamedReward(reward) && reward.description) {
+    const artKind = artKindOf(type)
     return {
       label: getItemName(names, reward.description, type),
       tone,
-      art: <ItemImage type={type} itemId={reward.description} size={size} />,
+      kind: artKind,
+      landing,
+      art: <ItemArt kind={artKind} itemId={reward.description} size={size} />,
     }
   }
 
-  // A quantity reward: money has no sprite, so it gets the pixel star.
+  // A quantity reward: money has no sprite, so it gets the coin glyph.
   return {
     label: t("rewards.money", { amount: reward.amount ?? 0 }),
     tone,
-    art: <span className="font-ar-display">★</span>,
+    kind: "money",
+    landing,
+    art: <ItemArt kind="money" size={size} />,
   }
 }

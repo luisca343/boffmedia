@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { boxAccent, type ResolvedBox } from "../../_utils/inventory"
 import { Button, Icon, type ArTone } from "../../_components/ui"
-import { BoxArt } from "./BoxArt"
+import { BoxArt } from "../../_components/BoxArt"
 
 export interface BoxCarouselProps {
   boxes: ResolvedBox[]
