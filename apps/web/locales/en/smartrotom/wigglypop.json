@@ -502,6 +502,7 @@
       "monGone": "The Pokémon is no longer in the seller's PC.",
       "ownListing": "You cannot buy your own listing.",
       "orderLocked": "This deal has already changed state. Refresh and try again.",
+      "takeFailed": "We could not take the Pokémon from the seller, so you were not charged. Try another listing.",
       "generic": "Something went wrong. Try again.",
       "alreadyListed": "This Pokémon is already for sale in another listing.",
       "auctionBounds": "Check the auction: Buy now cannot be lower than the starting bid, the increment runs from 1 up to the starting bid and the duration from 1 to 7 days.",
@@ -702,6 +703,14 @@
       "cancelSaleBody": "The escrow goes back to {who} and your listing is active again.",
       "keepDeal": "Keep the deal",
       "todo": {
+        "autoBuyer": {
+          "title": "Delivering to your PC",
+          "body": "It usually takes a few seconds. Your money stays in escrow until it arrives; we will let you know."
+        },
+        "autoSeller": {
+          "title": "Automatic delivery under way",
+          "body": "The server delivers the item to {who} and pays you ₽{amount}. You have nothing to do."
+        },
         "buyerEscrow": {
           "title": "Waiting for the handover",
           "body": "{who} has to give it to you in the game. Your money is in escrow: they are not paid until you confirm you have it."
@@ -880,14 +889,17 @@
         "delivery": "Handover",
         "received": "Received",
         "deliver": "You hand over",
-        "collect": "You collect"
+        "collect": "You collect",
+        "auto": "Automatic delivery"
       },
       "stepSub": {
         "paid": "₽{amount} in escrow",
         "deliveryBuyer": "{who} gives it to you in the game",
         "deliverySeller": "In the game, with /trade",
         "receivedBuyer": "You confirm and the payment is released",
-        "receivedSeller": "{who} confirms"
+        "receivedSeller": "{who} confirms",
+        "autoBuyer": "The server moves it to your PC or bag",
+        "autoSeller": "The server takes it from your PC"
       },
       "money": {
         "title": "Money",
@@ -913,6 +925,8 @@
       "how": {
         "buyer": "Hand-to-hand delivery: meet in the game and use /trade. The money stays in escrow until you confirm.",
         "seller": "Hand-to-hand delivery: meet in the game and use /trade. You are paid when the buyer confirms.",
+        "autoBuyer": "Automatic delivery: the server moves the item to your PC or bag and releases the payment, nobody has to meet.",
+        "autoSeller": "Automatic delivery: the server takes it from your PC, delivers it and pays you. You have nothing to do.",
         "trade": "Trades move no money: you both use /trade in the game and each confirms it here."
       },
       "resolved": {

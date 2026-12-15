@@ -470,7 +470,7 @@ describe('WigglypopCustodyService', () => {
       wingull.takePokemon.mockRejectedValue(new Error('slot mismatch'));
 
       await expect(service.settleNewOrder(makeOrder())).rejects.toThrow(
-        BadRequestException,
+        ConflictException,
       );
 
       expect(ordersRepository.setLineDeliveryIf).toHaveBeenCalledWith(
@@ -514,7 +514,7 @@ describe('WigglypopCustodyService', () => {
         service.settleNewOrder(
           makeOrder({ lines: [{ ...makeOrder().lines[0], kind: 'bundle' }] }),
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ConflictException);
 
       expect(ordersRepository.setLineDeliveryIf).toHaveBeenCalledWith(
         11,
@@ -545,8 +545,15 @@ describe('WigglypopCustodyService', () => {
         new Error('takepokemon 404 — plugin route does not exist'),
       );
 
-      await expect(service.settleNewOrder(makeOrder())).rejects.toThrow(
-        BadRequestException,
+      const err: any = await service
+        .settleNewOrder(makeOrder())
+        .catch((e) => e);
+
+      // WP_CUSTODY_TAKE_FAILED, 409.
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getStatus()).toBe(409);
+      expect(JSON.stringify(err.getResponse())).toContain(
+        'WP_CUSTODY_TAKE_FAILED',
       );
 
       expect(escrow.hold).not.toHaveBeenCalled();
@@ -554,6 +561,17 @@ describe('WigglypopCustodyService', () => {
       expect(escrow.refund).not.toHaveBeenCalled();
       expect(wingull.givePokemon).not.toHaveBeenCalled();
       expect(ordersRepository.setStatus).toHaveBeenCalledWith(1, 'cancelado');
+      // The listing is cancelled (its custody lock is freed by that transition), not relisted.
+      expect(listingsRepository.transition).toHaveBeenCalledWith(
+        expect.any(Number),
+        ['reservado', 'activo', 'pausado'],
+        'cancelado',
+      );
+      expect(listingsRepository.transition).not.toHaveBeenCalledWith(
+        expect.any(Number),
+        expect.anything(),
+        'activo',
+      );
     });
 
     it('rolls back: a take that fails midway hands the already-taken mons back to their sellers', async () => {
@@ -586,7 +604,7 @@ describe('WigglypopCustodyService', () => {
         .mockRejectedValueOnce(new Error('slot no longer matches expectedKey'));
 
       await expect(service.settleNewOrder(twoLines)).rejects.toThrow(
-        BadRequestException,
+        ConflictException,
       );
 
       // seller-a's Pokémon is handed straight back to seller-a — NOT to the buyer.

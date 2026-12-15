@@ -456,9 +456,17 @@ export class WigglypopCustodyService {
       await this.restore(taken);
       await this.cancelUntouchedLines(order);
       await this.ordersRepository.setStatus(order.id, 'cancelado');
-      await this.releaseListings(order);
-      throw new BadRequestException(
-        `Wigglypop could not take the goods from the seller, so you were not charged: ${error?.message}`,
+      // The seller's Pokémon is not where the listing says it is (or the game server refused),
+      // so the listing is cancelled and its custody lock released rather than put back on sale.
+      await this.releaseListings(order, 'cancelado');
+      this.logger.warn(
+        `Wigglypop ${order.code}: take failed before any charge (${error?.message}); order cancelled, listings released`,
+      );
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_CUSTODY_TAKE_FAILED,
+          `Order ${order.code}: the goods could not be taken from the seller, nothing was charged (${error?.message})`,
+        ),
       );
     }
 

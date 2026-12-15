@@ -77,6 +77,7 @@ export class WigglypopFacadeService {
       savedSearchMax: WIGGLYPOP_CONFIG.SAVED_SEARCH_MAX,
       lotFormats: [...WIGGLYPOP_CONFIG.LOT_FORMATS],
       lotMax: WIGGLYPOP_CONFIG.LOT_MAX,
+      custody: this.isAtomicCustody() ? 'auto' : 'mano',
     };
   }
 

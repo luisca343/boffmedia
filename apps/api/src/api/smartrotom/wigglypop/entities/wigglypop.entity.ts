@@ -554,4 +554,11 @@ export class WigglypopConfigEntity {
   lotFormats: string[];
   @ApiProperty({ example: 6, description: 'Most Pokémon one Lote may hold.' })
   lotMax: number;
+  @ApiProperty({
+    example: 'mano',
+    enum: ['mano', 'auto'],
+    description:
+      "Which custody path is live: 'mano' = in-game hand-off by the players, 'auto' = the market takes and gives the goods itself (WIGGLYPOP_ATOMIC_CUSTODY).",
+  })
+  custody: 'mano' | 'auto';
 }

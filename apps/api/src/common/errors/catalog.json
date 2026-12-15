@@ -589,6 +589,10 @@
       "es": "Tu puja es demasiado baja: alguien ha pujado antes o no alcanza el mínimo.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-trading.service.ts"
     },
+    "WP_CUSTODY_TAKE_FAILED": {
+      "es": "No pudimos retirar el Pokémon del vendedor, así que no se te ha cobrado nada. Prueba con otro anuncio.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-custody.service.ts"
+    },
     "WP_INSUFFICIENT_FUNDS": {
       "es": "No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-orders.service.ts"

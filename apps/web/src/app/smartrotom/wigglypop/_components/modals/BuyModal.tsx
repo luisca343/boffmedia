@@ -62,7 +62,7 @@ export function BuyModal({ listing: L, onClose }: { listing: WpListing; onClose:
             code: raw?.code ?? "—",
             // The server says which custody path settled it: under atomic custody the order
             // comes back already `completado` and the copy must match what happened.
-            atomic: raw?.status === "completado",
+            atomic: raw?.status === "completado" || config?.custody === "auto",
             total: raw?.total ?? total,
           }),
       },

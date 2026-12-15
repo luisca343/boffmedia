@@ -70,6 +70,10 @@ function todoFor(t: ReturnType<typeof useTranslations>, d: WpDeal) {
     return base(d.turn === "done" ? "wp-done" : "wp-wait", "adminNone")
   }
   if (d.state === "revision") return base("wp-bad", d.side === "seller" ? "sellerReview" : "buyerReview", { amount })
+  // Automatic custody: the server delivers, so the in-flight states read the same for both sides.
+  if (d.auto && (d.state === "escrow" || d.state === "transferido")) {
+    return base("wp-wait", d.side === "buyer" ? "autoBuyer" : "autoSeller", { who, amount })
+  }
   if (d.side === "buyer") {
     if (d.state === "escrow") return base("wp-wait", "buyerEscrow", { who })
     if (d.state === "transferido") return base("", "buyerTransferred", { who })
@@ -130,8 +134,12 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
   const stepLabels = [
     { label: t("deals.step.paid"), sub: t("deals.stepSub.paid", { amount: fmt(buyer || d.side === "admin" ? o.total : d.amount) }) },
     {
-      label: buyer || d.side === "admin" ? t("deals.step.delivery") : t("deals.step.deliver"),
-      sub: buyer ? t("deals.stepSub.deliveryBuyer", { who: d.counterpart.name }) : t("deals.stepSub.deliverySeller"),
+      label: d.auto ? t("deals.step.auto") : buyer || d.side === "admin" ? t("deals.step.delivery") : t("deals.step.deliver"),
+      sub: d.auto
+        ? t(buyer || d.side === "admin" ? "deals.stepSub.autoBuyer" : "deals.stepSub.autoSeller")
+        : buyer
+          ? t("deals.stepSub.deliveryBuyer", { who: d.counterpart.name })
+          : t("deals.stepSub.deliverySeller"),
     },
     {
       label: buyer || d.side === "admin" ? t("deals.step.received") : t("deals.step.collect"),
@@ -301,7 +309,15 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
       {(d.state === "escrow" || d.state === "transferido") && (
         <div className="wp-note">
           <Icon name="handshake" size={18} className="wp-i" />
-          <span>{buyer ? t("deals.how.buyer") : t("deals.how.seller")}</span>
+          <span>
+            {d.auto
+              ? buyer || d.side === "admin"
+                ? t("deals.how.autoBuyer")
+                : t("deals.how.autoSeller")
+              : buyer
+                ? t("deals.how.buyer")
+                : t("deals.how.seller")}
+          </span>
         </div>
       )}
 

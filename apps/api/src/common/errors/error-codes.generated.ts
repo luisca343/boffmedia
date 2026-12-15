@@ -153,6 +153,7 @@ export const ApiErrorCode = {
   WP_AUCTION_BOUNDS: 'WP_AUCTION_BOUNDS',
   WP_AUCTION_ENDED: 'WP_AUCTION_ENDED',
   WP_BID_TOO_LOW: 'WP_BID_TOO_LOW',
+  WP_CUSTODY_TAKE_FAILED: 'WP_CUSTODY_TAKE_FAILED',
   WP_INSUFFICIENT_FUNDS: 'WP_INSUFFICIENT_FUNDS',
   WP_LISTING_UNAVAILABLE: 'WP_LISTING_UNAVAILABLE',
   WP_MON_GONE: 'WP_MON_GONE',
@@ -385,6 +386,8 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
   WP_AUCTION_ENDED: 'Esta subasta ya ha terminado.',
   WP_BID_TOO_LOW:
     'Tu puja es demasiado baja: alguien ha pujado antes o no alcanza el mínimo.',
+  WP_CUSTODY_TAKE_FAILED:
+    'No pudimos retirar el Pokémon del vendedor, así que no se te ha cobrado nada. Prueba con otro anuncio.',
   WP_INSUFFICIENT_FUNDS:
     'No tienes saldo suficiente en tu cuenta principal de Starbank para esta compra.',
   WP_LISTING_UNAVAILABLE: 'Este anuncio ya no está disponible.',

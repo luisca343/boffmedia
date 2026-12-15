@@ -15,6 +15,7 @@ const KEY_BY_CODE: Record<string, string> = {
   WP_MON_GONE: "errors.monGone",
   WP_OWN_LISTING: "errors.ownListing",
   WP_ORDER_STATE_LOCKED: "errors.orderLocked",
+  WP_CUSTODY_TAKE_FAILED: "errors.takeFailed",
   WP_ALREADY_LISTED: "errors.alreadyListed",
   WP_AUCTION_BOUNDS: "errors.auctionBounds",
   WP_STATUS_TRANSITION: "errors.statusTransition",

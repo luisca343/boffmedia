@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, type ReactNode } from "react"
 import { usePokemonStore } from "@/stores/pokemonStore"
-import { useBalance, useOrders, useUserBids, useUserOffers, useUserTrades, useWpUuid } from "../_hooks/queries"
+import { useBalance, useConfig, useOrders, useUserBids, useUserOffers, useUserTrades, useWpUuid } from "../_hooks/queries"
 import { dealFromBid, dealFromOffer, dealFromOrder, dealFromTrade } from "../_utils/deals"
 import { TopNav } from "./TopNav"
 import { Banners } from "./shell/Banners"
@@ -34,18 +34,19 @@ export function WigglypopShell({ children }: { children: ReactNode }) {
   const { data: orders } = useOrders()
   const { data: offers } = useUserOffers()
   const { data: bids } = useUserBids()
+  const custody = useConfig().data?.custody
   const { data: trades } = useUserTrades()
 
   // «Tratos» badge: deals whose turn is the viewer's (orders, offers, trades and auctions they were outbid in).
   const dealsMine = useMemo(() => {
     const now = Date.now()
     return (
-      (orders ?? []).filter((o) => dealFromOrder(o, uuid)?.turn === "me").length +
+      (orders ?? []).filter((o) => dealFromOrder(o, uuid, { custody })?.turn === "me").length +
       (offers ?? []).filter((o) => dealFromOffer(o, uuid, now)?.turn === "me").length +
       (bids ?? []).filter((b) => dealFromBid(b, now).turn === "me").length +
       (trades ?? []).filter((tr) => dealFromTrade(tr, uuid)?.turn === "me").length
     )
-  }, [orders, offers, bids, trades, uuid])
+  }, [orders, offers, bids, trades, uuid, custody])
 
   return (
     <>

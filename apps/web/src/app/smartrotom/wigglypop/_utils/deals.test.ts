@@ -182,6 +182,24 @@ describe("dealFromOrder: strangers and admins", () => {
   })
 })
 
+describe("dealFromOrder: automatic custody (trato-auto)", () => {
+  it("offers no delivery buttons and nobody's turn while the server delivers", () => {
+    const seller = dealFromOrder(order("escrow"), SELLER.uuid, { custody: "auto" })!
+    expect(seller.auto).toBe(true)
+    expect(seller.actions).toEqual(["cancelOrder"])
+    expect(seller.turn).toBe("wait")
+    const buyer = dealFromOrder(order("transferido"), BUYER.uuid, { custody: "auto" })!
+    expect(buyer.actions).toEqual(["openIncident"])
+    expect(buyer.turn).toBe("wait")
+  })
+
+  it("keeps the hand-over buttons when custody is mano or unknown", () => {
+    expect(dealFromOrder(order("escrow"), SELLER.uuid)!.actions).toContain("markDelivered")
+    expect(dealFromOrder(order("transferido"), BUYER.uuid, { custody: "mano" })!.actions).toContain("confirmReceipt")
+    expect(dealFromOrder(order("escrow"), SELLER.uuid)!.auto).toBe(false)
+  })
+})
+
 describe("groupDeals", () => {
   const deals = [
     dealFromOrder(order("transferido", { id: 1, createdAt: "2026-12-10T00:00:00Z" }), BUYER.uuid)!,

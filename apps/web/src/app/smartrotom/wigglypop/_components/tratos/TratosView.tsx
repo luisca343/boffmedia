@@ -8,7 +8,7 @@ import { useBoffSession } from "@/services/useBoffSession"
 import { cn } from "@/lib/utils"
 import type { WpAnyDeal, WpDealFilter } from "../../_types/market.types"
 import { dealFromBid, dealFromOffer, dealFromOrder, dealFromTrade, groupDeals, parseDealRef } from "../../_utils/deals"
-import { useOrder, useOrders, useTrade, useUserBids, useUserOffers, useUserTrades, useWpUuid } from "../../_hooks/queries"
+import { useConfig, useOrder, useOrders, useTrade, useUserBids, useUserOffers, useUserTrades, useWpUuid } from "../../_hooks/queries"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { Button, Icon } from "../ui"
@@ -35,6 +35,8 @@ export function TratosView() {
   const [filter, setFilter] = useState<WpDealFilter>("todo")
 
   const { data: orders, isLoading, isError, refetch } = useOrders()
+  // Automatic custody only when the server says so; until the config loads the deals read as `mano`.
+  const custody = useConfig().data?.custody
   // Offers and bids are read beside the orders; a failure there (or an API without them yet)
   // leaves the orders on screen rather than blocking the whole screen.
   const { data: offers } = useUserOffers()
@@ -43,12 +45,12 @@ export function TratosView() {
   const deals = useMemo<WpAnyDeal[]>(() => {
     const now = Date.now()
     return [
-      ...(orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin })),
+      ...(orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin, custody })),
       ...(offers ?? []).map((o) => dealFromOffer(o, uuid, now)),
       ...(bids ?? []).map((b) => dealFromBid(b, now)),
       ...(trades ?? []).map((tr) => dealFromTrade(tr, uuid, { admin: isAdmin })),
     ].filter((d) => d !== null)
-  }, [orders, offers, bids, trades, uuid, isAdmin])
+  }, [orders, offers, bids, trades, uuid, isAdmin, custody])
   const grouped = useMemo(() => groupDeals(deals, filter), [deals, filter])
 
   const openRef = params.get("trato")
@@ -57,8 +59,8 @@ export function TratosView() {
   const orderId = parsed?.type === "order" && !inList ? parsed.id : null
   const fetched = useOrder(orderId)
   const fetchedDeal = useMemo(
-    () => (fetched.data ? dealFromOrder(fetched.data, uuid, { admin: isAdmin }) : null),
-    [fetched.data, uuid, isAdmin],
+    () => (fetched.data ? dealFromOrder(fetched.data, uuid, { admin: isAdmin, custody }) : null),
+    [fetched.data, uuid, isAdmin, custody],
   )
   const tradeId = parsed?.type === "trade" && !inList ? parsed.id : null
   const fetchedTrade = useTrade(tradeId)

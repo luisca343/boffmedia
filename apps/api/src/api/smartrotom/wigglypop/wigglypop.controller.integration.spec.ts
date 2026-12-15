@@ -90,7 +90,7 @@ const orders = {
   resolveIncident: jest.fn(),
 };
 const trading = { placeBid: jest.fn() };
-const custody = {};
+const custody = { isAtomic: jest.fn().mockReturnValue(false) };
 
 const LISTINGS_URL = '/smartrotom/wigglypop/listings';
 
@@ -472,7 +472,16 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       savedSearchMax: 10,
       lotFormats: ['fixed', 'offer'],
       lotMax: 6,
+      custody: 'mano',
     });
+  });
+
+  it('GET config reports custody auto only when the atomic flag is on', async () => {
+    custody.isAtomic.mockReturnValueOnce(true);
+    const res = await request(app.getHttpServer()).get(
+      '/smartrotom/wigglypop/config',
+    );
+    expect(res.body.custody).toBe('auto');
   });
 
   it('GET puesto needs a session', async () => {

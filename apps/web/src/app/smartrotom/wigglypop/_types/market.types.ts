@@ -218,6 +218,8 @@ export interface WpConfig {
   lotFormats: WpFormat[]
   /** Most Pokémon one Lote may hold. 1 when the API does not send it: lots stay off. */
   lotMax: number
+  /** Which custody path the server runs: `mano` (players hand over in-game) or `auto` (the server takes and gives). `mano` when the API does not send it. */
+  custody: "mano" | "auto"
 }
 
 /** [web-only] One saved search of the signed-in player. `criteria` is converted by `_utils/criteria.ts`. */
@@ -435,6 +437,8 @@ export interface WpDeal {
   /** What the viewer pays (buyer) or collects (seller). */
   amount: number
   createdAt: string
+  /** The order runs on automatic custody: the server delivers, so there is no hand-over to mark or confirm. */
+  auto: boolean
 }
 
 /** Buttons of an offer deal. `declineCounter` is the buyer saying no to a counter (the server calls it withdraw). */

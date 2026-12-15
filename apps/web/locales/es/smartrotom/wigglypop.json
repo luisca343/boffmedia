@@ -502,6 +502,7 @@
       "monGone": "El Pokémon ya no está en el PC del vendedor.",
       "ownListing": "No puedes comprar tu propio anuncio.",
       "orderLocked": "Este trato ya cambió de estado. Actualiza e inténtalo de nuevo.",
+      "takeFailed": "No pudimos retirar el Pokémon del vendedor, así que no se te ha cobrado nada. Prueba con otro anuncio.",
       "generic": "Algo ha fallado. Inténtalo de nuevo.",
       "alreadyListed": "Este Pokémon ya está a la venta en otro anuncio.",
       "auctionBounds": "Revisa la subasta: «Cómpralo ya» no puede ser menor que la puja inicial, el incremento va de 1 a la puja inicial y la duración de 1 a 7 días.",
@@ -702,6 +703,14 @@
       "cancelSaleBody": "Se devuelve el depósito a {who} y tu anuncio vuelve a estar activo.",
       "keepDeal": "Mantener el trato",
       "todo": {
+        "autoBuyer": {
+          "title": "Entregando en tu PC",
+          "body": "Suele tardar unos segundos. Tu dinero sigue en depósito hasta que llegue; te avisaremos."
+        },
+        "autoSeller": {
+          "title": "Entrega automática en marcha",
+          "body": "El servidor entrega el artículo a {who} y te paga ₽{amount}. No tienes que hacer nada."
+        },
         "buyerEscrow": {
           "title": "Esperando la entrega",
           "body": "{who} tiene que dártelo en el juego. Tu dinero está en depósito: no lo cobra hasta que confirmes que lo tienes."
@@ -880,14 +889,17 @@
         "delivery": "Entrega",
         "received": "Recibido",
         "deliver": "Entregas",
-        "collect": "Cobras"
+        "collect": "Cobras",
+        "auto": "Entrega automática"
       },
       "stepSub": {
         "paid": "₽{amount} en depósito",
         "deliveryBuyer": "{who} te lo da en el juego",
         "deliverySeller": "En el juego, con /trade",
         "receivedBuyer": "Confirmas y se libera el pago",
-        "receivedSeller": "{who} confirma"
+        "receivedSeller": "{who} confirma",
+        "autoBuyer": "El servidor lo mueve a tu PC o mochila",
+        "autoSeller": "El servidor lo toma de tu PC"
       },
       "money": {
         "title": "Dinero",
@@ -913,6 +925,8 @@
       "how": {
         "buyer": "Entrega en mano: quedad en el juego y usad /trade. El dinero sigue en depósito hasta que tú confirmes.",
         "seller": "Entrega en mano: quedad en el juego y usad /trade. Cobras cuando el comprador confirma.",
+        "autoBuyer": "Entrega automática: el servidor mueve el artículo a tu PC o mochila y libera el pago sin que nadie tenga que quedar.",
+        "autoSeller": "Entrega automática: el servidor lo toma de tu PC, lo entrega y te paga. No tienes que hacer nada.",
         "trade": "Los intercambios no mueven dinero: los dos hacéis /trade en el juego y cada uno lo confirma aquí."
       },
       "resolved": {

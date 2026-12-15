@@ -82,10 +82,12 @@ function incidentOpen(order: WpOrder): boolean {
   return !!order.incident && !order.incident.resolution
 }
 
-function turnFor(side: WpDeal["side"], state: WpDealState, order: WpOrder): WpDealTurn {
+function turnFor(side: WpDeal["side"], state: WpDealState, order: WpOrder, auto: boolean): WpDealTurn {
   if (state === "completado" || state === "cancelado") return "done"
   if (side === "admin") return state === "revision" && incidentOpen(order) ? "me" : "wait"
   if (state === "revision") return "wait"
+  // Automatic custody: the server hands the goods over, so nobody has a turn until it finishes.
+  if (auto) return "wait"
   if (side === "buyer") return state === "transferido" ? "me" : "wait"
   return state === "escrow" ? "me" : "wait"
 }
@@ -94,16 +96,19 @@ function actionsFor(
   side: WpDeal["side"],
   state: WpDealState,
   order: WpOrder,
+  auto: boolean,
 ): WpDealAction[] {
   if (side === "admin") {
     return state === "revision" && incidentOpen(order) ? ["resolveRelease", "resolveRefund"] : []
   }
   if (side === "buyer") {
     if (state === "escrow") return ["cancelOrder"]
-    if (state === "transferido") return ["confirmReceipt", "openIncident"]
+    // Automatic custody: no «Confirmar recepción», the saga releases the payment itself.
+    if (state === "transferido") return auto ? ["openIncident"] : ["confirmReceipt", "openIncident"]
     return []
   }
-  if (state === "escrow") return ["markDelivered", "cancelOrder"]
+  // Automatic custody: no «Ya lo he entregado»; the server takes the goods from the seller.
+  if (state === "escrow") return auto ? ["cancelOrder"] : ["markDelivered", "cancelOrder"]
   if (state === "transferido") return ["openIncident"]
   return []
 }
@@ -124,7 +129,7 @@ function chipFor(turn: WpDealTurn, state: WpDealState): Pick<WpDeal, "chip" | "c
 export function dealFromOrder(
   order: WpOrder,
   me: string | null,
-  opts: { admin?: boolean } = {},
+  opts: { admin?: boolean; custody?: "mano" | "auto" } = {},
 ): WpDeal | null {
   const isBuyer = !!me && order.buyer.uuid === me
   const mySellerLines = order.lines.filter((l) => !!me && l.seller.uuid === me)
@@ -139,7 +144,8 @@ export function dealFromOrder(
 
   const state = stateOf(order.status)
   const at = stepAtFor(state)
-  const turn = turnFor(side, state, order)
+  const auto = opts.custody === "auto"
+  const turn = turnFor(side, state, order, auto)
   const counterpartSeller = order.lines[0]?.seller
   const counterpart =
     side === "seller"
@@ -157,11 +163,12 @@ export function dealFromOrder(
     steps: buildSteps(state, at),
     stepAt: at,
     ...chipFor(turn, state),
-    actions: actionsFor(side, state, order),
+    actions: actionsFor(side, state, order, auto),
     order,
     amount:
       side === "seller" ? mySellerLines.reduce((sum, l) => sum + l.lineTotal, 0) : order.total,
     createdAt: order.createdAt,
+    auto,
   }
 }
 

@@ -274,6 +274,7 @@ export function useConfig() {
       savedSearchMax: Number(raw.savedSearchMax) > 0 ? Number(raw.savedSearchMax) : 10,
       lotFormats: Array.isArray(raw.lotFormats) ? raw.lotFormats : [],
       lotMax: Number(raw.lotMax) > 0 ? Number(raw.lotMax) : 1,
+      custody: raw.custody === "auto" ? "auto" : "mano",
     }),
     staleTime: Infinity,
   })
