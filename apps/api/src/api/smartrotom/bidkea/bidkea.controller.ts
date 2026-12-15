@@ -74,7 +74,7 @@ export class BidkeaController {
   @RequireSession()
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Pay for a basket',
+    summary: 'Pay for a basket, or for one piece as a gift',
     description:
       'The server prices every line from its catalogue. Charges StarBank once and records the pieces to collect in game. ' +
       'Retrying with the same key charges nothing again; use a new key after any refusal.',
@@ -91,7 +91,8 @@ export class BidkeaController {
   @ApiResponse({
     status: HttpStatus.CONFLICT,
     description:
-      'BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED or BANK_IDEMPOTENCY_CONFLICT. ' +
+      'BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED or BANK_IDEMPOTENCY_CONFLICT; ' +
+      'for a gift also BIDKEA_GIFT_INVALID (not one regular piece once, or to yourself), BIDKEA_GIFT_UNKNOWN_PLAYER or BIDKEA_GIFT_NO_ACCOUNT. ' +
       'An edition refusal names the piece by slug and nothing is charged.',
   })
   checkout(
@@ -107,7 +108,8 @@ export class BidkeaController {
   @ApiOperation({
     summary: "The caller's paid pieces",
     description:
-      'Pending: paid and not yet collected in game. Delivered: the last 20 collected.',
+      'Pending: paid (by the caller, or a gift to the caller) and not yet collected in game. Delivered: the last 20 collected. ' +
+      'Sent: the last 20 gifts the caller paid for others, with whether each was collected.',
   })
   @ApiResponse({ status: HttpStatus.OK, type: BidkeaOrders })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session.' })

@@ -457,6 +457,18 @@
       "es": "Esa edición se ha agotado.",
       "where": "smartrotom/bidkea/services/checkout.service.ts"
     },
+    "BIDKEA_GIFT_INVALID": {
+      "es": "Esa pieza no se puede regalar así.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_GIFT_NO_ACCOUNT": {
+      "es": "Ese jugador no tiene cuenta de StarBank.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
+    "BIDKEA_GIFT_UNKNOWN_PLAYER": {
+      "es": "Ningún jugador con ese nombre.",
+      "where": "smartrotom/bidkea/services/checkout.service.ts"
+    },
     "BIDKEA_FAILED": {
       "es": "No hemos podido completar la compra. Vuelve a intentarlo.",
       "where": "smartrotom/bidkea/services/checkout.service.ts"

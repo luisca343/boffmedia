@@ -121,7 +121,8 @@
           "upcoming": "{starts}.",
           "inCesta": "It is already in your basket. One per player."
         }
-      }
+      },
+      "gift": "Give as a gift"
     },
     "stage": {
       "label": "Piece view",
@@ -222,7 +223,7 @@
       "qty": "× {count}",
       "empty": {
         "title": "Nothing is waiting",
-        "body": "When you pay for a basket, it will show up here.",
+        "body": "When you pay for a basket or someone gives you a gift, it will show up here.",
         "cta": "See the catalogue"
       },
       "delivered": {
@@ -236,7 +237,16 @@
         "title": "We couldn't open your orders",
         "body": "Your pieces are safe. Try again."
       },
-      "number": "no. {number} of {tirada}"
+      "number": "no. {number} of {tirada}",
+      "giftFrom": "Gift from {name}",
+      "sent": {
+        "title": "Gifts you have sent",
+        "to": "For {name}",
+        "toUnknown": "For a player who is no longer here",
+        "waiting": "Not collected yet",
+        "collected": "Collected",
+        "none": "You have not given anything yet."
+      }
     },
     "guardados": {
       "title": "Saved",
@@ -335,6 +345,36 @@
       "paying": "Payment in progress. One per player.",
       "add": "Add to basket",
       "inCesta": "In the basket"
+    },
+    "regalar": {
+      "title": "Give {name}",
+      "close": "Cancel the gift",
+      "who": "Who is it for?",
+      "searchPlaceholder": "Player name",
+      "searchHint": "Type at least 2 letters of their name.",
+      "searching": "Looking for players",
+      "searchFailed": "Search failed. Try again.",
+      "none": "No player with that name.",
+      "players": "Players found",
+      "note": "Note (optional, {max} characters)",
+      "noteCount": "{count}/{max}",
+      "notePlaceholder": "For your new home!",
+      "pick": "Choose who it is for",
+      "for": "For {name}",
+      "send": "Give to {name} · {price}",
+      "sendShort": "Give · {price}",
+      "sending": "Sending the gift",
+      "cancel": "Cancel",
+      "footnote": "You pay now. It reaches their Recogida with your note and never expires.",
+      "sent": "Gift sent to {name}",
+      "reasons": {
+        "noRecipient": "Choose who it is for.",
+        "self": "You cannot give a piece to yourself.",
+        "unknown": "No player with that name.",
+        "noAccount": "{name} has no StarBank account and cannot receive gifts.",
+        "short": "You are {amount} short.",
+        "gone": "{name} is no longer on sale. Nothing was charged."
+      }
     }
   }
 }

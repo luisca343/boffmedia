@@ -88,6 +88,10 @@ export const rotomBidkeaOrders = mysqlTable(
     txId: int('tx_id').default(sql`NULL`),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     paidAt: timestamp('paid_at').default(sql`NULL`),
+    // A gift (SL4): who receives the pieces (their `rotom_inventory` rows carry this uuid) and the
+    // sender's note. Both NULL on a purchase for the buyer.
+    recipientUuid: char('recipient_uuid', { length: 36 }).default(sql`NULL`),
+    note: varchar('note', { length: 80 }).default(sql`NULL`),
   },
   (t) => ({
     codeUq: unique('bk_orders_code_uq').on(t.code),

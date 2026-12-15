@@ -73,6 +73,39 @@ export class BidkeaPickupLine {
     description: 'The run size when the line is a numbered edition',
   })
   tirada: number | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'A gift to the caller: the name of the player who sent it',
+  })
+  fromName: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "A gift to the caller: the sender's note",
+  })
+  note: string | null;
+}
+
+/** A gift the caller paid for another player. */
+export class BidkeaSentGift {
+  @ApiProperty() orderCode: string;
+  @ApiProperty() slug: string;
+  @ApiProperty() name: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "The recipient's name (null if the player no longer exists)",
+  })
+  toName: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'ISO instant' })
+  paidAt: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'ISO instant the recipient collected it; null while waiting',
+  })
+  deliveredAt: string | null;
 }
 
 export class BidkeaOrders {
@@ -83,4 +116,9 @@ export class BidkeaOrders {
     description: 'The last 20 collected, newest first',
   })
   delivered: BidkeaPickupLine[];
+  @ApiProperty({
+    type: [BidkeaSentGift],
+    description: 'The last 20 gifts the caller sent, newest first',
+  })
+  sent: BidkeaSentGift[];
 }

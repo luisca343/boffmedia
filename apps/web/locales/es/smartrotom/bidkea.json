@@ -121,7 +121,8 @@
           "upcoming": "{starts}.",
           "inCesta": "Ya está en tu cesta. Una por jugador."
         }
-      }
+      },
+      "gift": "Regalar"
     },
     "stage": {
       "label": "Vista de la pieza",
@@ -222,7 +223,7 @@
       "qty": "× {count}",
       "empty": {
         "title": "No hay nada esperando",
-        "body": "Cuando pagues una cesta, aparecerá aquí.",
+        "body": "Cuando pagues una cesta o te hagan un regalo, aparecerá aquí.",
         "cta": "Ver el catálogo"
       },
       "delivered": {
@@ -236,7 +237,16 @@
         "title": "No hemos podido abrir tus pedidos",
         "body": "Tus piezas siguen a salvo. Vuelve a intentarlo."
       },
-      "number": "n.º {number} de {tirada}"
+      "number": "n.º {number} de {tirada}",
+      "giftFrom": "Regalo de {name}",
+      "sent": {
+        "title": "Regalos que has enviado",
+        "to": "Para {name}",
+        "toUnknown": "Para un jugador que ya no está",
+        "waiting": "Aún no lo ha recogido",
+        "collected": "Recogido",
+        "none": "Aún no has regalado nada."
+      }
     },
     "guardados": {
       "title": "Guardados",
@@ -335,6 +345,36 @@
       "paying": "Se está pagando. Una por jugador.",
       "add": "Añadir a la cesta",
       "inCesta": "En la cesta"
+    },
+    "regalar": {
+      "title": "Regalar {name}",
+      "close": "Cancelar el regalo",
+      "who": "¿Para quién?",
+      "searchPlaceholder": "Nombre de jugador",
+      "searchHint": "Escribe al menos 2 letras de su nombre.",
+      "searching": "Buscando jugadores",
+      "searchFailed": "No se pudo buscar. Vuelve a intentarlo.",
+      "none": "Ningún jugador con ese nombre.",
+      "players": "Jugadores encontrados",
+      "note": "Nota (opcional, {max} caracteres)",
+      "noteCount": "{count}/{max}",
+      "notePlaceholder": "¡Para tu casa nueva!",
+      "pick": "Elige a quién se lo regalas",
+      "for": "Para {name}",
+      "send": "Regalar a {name} · {price}",
+      "sendShort": "Regalar · {price}",
+      "sending": "Enviando el regalo",
+      "cancel": "Cancelar",
+      "footnote": "Pagas ahora. Llega a su Recogida con tu nota y no caduca.",
+      "sent": "Regalo enviado a {name}",
+      "reasons": {
+        "noRecipient": "Elige a quién se lo regalas.",
+        "self": "No puedes regalarte una pieza a ti.",
+        "unknown": "Ningún jugador con ese nombre.",
+        "noAccount": "{name} no tiene cuenta de StarBank y no puede recibir regalos.",
+        "short": "Te faltan {amount}.",
+        "gone": "{name} ya no está a la venta. No se ha cobrado nada."
+      }
     }
   }
 }

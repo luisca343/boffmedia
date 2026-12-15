@@ -60,6 +60,7 @@ export default function RecogidaPage() {
       <RecogidaBoxes
         pending={orders.data.pending}
         delivered={orders.data.delivered}
+        sent={orders.data.sent ?? []}
         pieces={catalogue.data}
         messages={<RecogidaMessages inGame={recoger.inGame} jar={recoger.jar} outcome={recoger.outcome} />}
         action={

@@ -281,6 +281,13 @@
       "when": 1797292620018,
       "tag": "0039_bidkea_editions",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "5",
+      "when": 1797295519341,
+      "tag": "0040_bidkea_gift_columns",
+      "breakpoints": true
     }
   ]
 }

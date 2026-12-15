@@ -61,6 +61,7 @@ export function useRecoger() {
       qc.setQueryData<BidkeaOrders>(bkKeys.orders(uuid), (orders) =>
         orders
           ? {
+              ...orders,
               pending: [],
               delivered: [...orders.pending.map((line) => ({ ...line, deliveredAt: now })), ...orders.delivered].slice(0, 20),
             }

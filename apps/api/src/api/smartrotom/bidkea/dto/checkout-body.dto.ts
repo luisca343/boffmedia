@@ -6,12 +6,14 @@ import {
   ArrayUnique,
   IsArray,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import { BaseDto } from '@api/_utils/dto/base.dto';
@@ -34,6 +36,32 @@ export class CheckoutLineDto {
   qty: number;
 }
 
+/** The longest note a gift may carry (RF-70). */
+export const BIDKEA_GIFT_NOTE_MAX = 80;
+
+/**
+ * Who a gift is for, by player name. Never a uuid: the server resolves the name through the player
+ * directory (rotom_users), so a client cannot route pieces to an account it only guessed.
+ */
+export class CheckoutGiftDto {
+  @ApiProperty({ example: 'Nerea_22', description: 'Recipient player name' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(32)
+  to: string;
+
+  @ApiProperty({
+    required: false,
+    example: '¡Para tu casa nueva!',
+    maxLength: BIDKEA_GIFT_NOTE_MAX,
+    description: 'Optional note shown to the recipient in Recogida',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(BIDKEA_GIFT_NOTE_MAX)
+  note?: string;
+}
+
 export class CheckoutBodyDto extends BaseDto {
   @ApiProperty({
     example: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
@@ -54,4 +82,15 @@ export class CheckoutBodyDto extends BaseDto {
   @ValidateNested({ each: true })
   @Type(() => CheckoutLineDto)
   lines: CheckoutLineDto[];
+
+  @ApiProperty({
+    type: CheckoutGiftDto,
+    required: false,
+    description:
+      'Makes the purchase a gift: exactly one regular piece, qty 1, paid by the caller and delivered to the recipient.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CheckoutGiftDto)
+  gift?: CheckoutGiftDto;
 }

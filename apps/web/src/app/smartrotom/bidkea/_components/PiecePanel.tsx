@@ -16,6 +16,7 @@ import { BTN_PRI, GHOST, IB, LG, LINK, MONO } from "./classes"
 import { EditionBar, useEditionTexts } from "./EditionCard"
 import { Medidas } from "./Medidas"
 import { QtyStepper } from "./QtyStepper"
+import { RegalarDialog } from "./RegalarDialog"
 import { Stage3D, pieceStillUrl, useStageController } from "./Stage3D"
 import { BIDKEA_BASE } from "./TopBar"
 import { VerEnGrande } from "./VerEnGrande"
@@ -35,7 +36,9 @@ const STAGE_H = "h-[250px] bkq-narrow:h-[300px] bkq-phone:h-[260px] bkq-short:h-
  * browser Back close it (RF-11). «Guardar» shows for a linked player only, «Está en el ambiente»
  * only when the piece stands in one and that ambiente is not the page behind (RF-47, RF-57).
  * A numbered piece shows its run (serie, «una por jugador», the bar and its state line) and has no
- * quantity; when it cannot be added the footer says why (RF-60).
+ * quantity; when it cannot be added the footer says why (RF-60). «Regalar» opens the gift dialog for a
+ * regular piece (editions are not giftable); while buying is blocked it is disabled and the footer's
+ * reason line already says why (RF-68).
  */
 export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   const t = useTranslations("bidkea.pieza")
@@ -51,6 +54,7 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   const controller = useStageController()
   const [qty, setQty] = useState(1)
   const [big, setBig] = useState(false)
+  const [gifting, setGifting] = useState(false)
   const inCesta = cesta.lines.find((line) => line.slug === piece.slug)?.qty ?? 0
   const block = edition ? editionAddBlock(edition, now, inCesta > 0) : null
   const editionLine = (() => {
@@ -72,7 +76,7 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
   })()
 
   // Esc closes the panel, unless a dialog above it (Ver en grande, the cesta) owns the key.
-  const dialogOpen = big || cesta.open
+  const dialogOpen = big || cesta.open || gifting
   useEffect(() => {
     if (dialogOpen) return
     const onKey = (event: KeyboardEvent) => {
@@ -183,20 +187,35 @@ export function PiecePanel({ piece, onClose }: PiecePanelProps) {
             <span className="hidden bkq-short:inline">{t("addShort", { price })}</span>
           </button>
         </div>
-        {guardados.enabled ? (
-          <div className="flex items-center">
-            <button
-              type="button"
-              className={`${GHOST} -ml-2.5 bkq-short:!h-7`}
-              aria-pressed={saved}
-              onClick={() => guardados.toggle(piece)}
-            >
-              <BkIcon name="heart" className={`!h-[18px] !w-[18px] ${saved ? "!fill-bk-red !stroke-bk-red" : ""}`} />
-              {saved ? t("saved") : t("save")}
-            </button>
+        {guardados.enabled || !edition ? (
+          <div className="flex items-center gap-1">
+            {guardados.enabled ? (
+              <button
+                type="button"
+                className={`${GHOST} -ml-2.5 bkq-short:!h-7`}
+                aria-pressed={saved}
+                onClick={() => guardados.toggle(piece)}
+              >
+                <BkIcon name="heart" className={`!h-[18px] !w-[18px] ${saved ? "!fill-bk-red !stroke-bk-red" : ""}`} />
+                {saved ? t("saved") : t("save")}
+              </button>
+            ) : null}
+            {edition ? null : (
+              <button
+                type="button"
+                className={`${GHOST} bkq-short:!h-7 ${guardados.enabled ? "" : "-ml-2.5"}`}
+                onClick={() => setGifting(true)}
+                disabled={reason !== null}
+              >
+                <BkIcon name="gift" className="!h-[18px] !w-[18px]" />
+                {t("gift")}
+              </button>
+            )}
           </div>
         ) : null}
       </div>
+
+      {gifting ? <RegalarDialog piece={piece} onClose={() => setGifting(false)} /> : null}
 
       {big ? (
         <VerEnGrande

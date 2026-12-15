@@ -18,7 +18,7 @@ export type PayRefusal =
   | { kind: "failed" }
 
 /** The attempt in flight or of unknown outcome: its key survives a reload until an answer is known. */
-interface Attempt {
+export interface Attempt {
   key: string
   /** The lines the key was minted for: a key never travels with a different basket. */
   sig: string
@@ -26,16 +26,21 @@ interface Attempt {
   failures: number
 }
 
-const attemptKey = (uuid: string) => `bidkea.checkout.${uuid}`
+/**
+ * Where an attempt's key lives. The cesta and a gift keep separate slots, so opening the gift dialog
+ * never replaces the key of a cesta payment whose outcome is still unknown (and the other way round).
+ */
+export type AttemptKind = "checkout" | "gift"
+const attemptKey = (uuid: string, kind: AttemptKind) => `bidkea.${kind}.${uuid}`
 const signature = (lines: readonly CestaLine[]) =>
   [...lines]
     .map((line) => `${line.slug}:${line.qty}`)
     .sort()
     .join(",")
 
-function readAttempt(uuid: string): Attempt | null {
+export function readAttempt(uuid: string, kind: AttemptKind = "checkout"): Attempt | null {
   try {
-    const raw = window.localStorage.getItem(attemptKey(uuid))
+    const raw = window.localStorage.getItem(attemptKey(uuid, kind))
     const parsed = raw ? (JSON.parse(raw) as Partial<Attempt>) : null
     return parsed && typeof parsed.key === "string" && typeof parsed.sig === "string"
       ? { key: parsed.key, sig: parsed.sig, failures: Number(parsed.failures) || 0 }
@@ -45,10 +50,10 @@ function readAttempt(uuid: string): Attempt | null {
   }
 }
 
-function writeAttempt(uuid: string, attempt: Attempt | null) {
+export function writeAttempt(uuid: string, attempt: Attempt | null, kind: AttemptKind = "checkout") {
   try {
-    if (attempt) window.localStorage.setItem(attemptKey(uuid), JSON.stringify(attempt))
-    else window.localStorage.removeItem(attemptKey(uuid))
+    if (attempt) window.localStorage.setItem(attemptKey(uuid, kind), JSON.stringify(attempt))
+    else window.localStorage.removeItem(attemptKey(uuid, kind))
   } catch {
     // Without storage the key still lives for this call; a reload then mints a new one.
   }

@@ -13,7 +13,15 @@ import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
 import { useSocketState } from "@/services/useSocketState"
 import useSocketStore from "@/stores/useSocketStore"
 import { buyBlockedReason, type BuyReason } from "../_utils/buyReasons"
-import type { BidkeaAmbiente, BidkeaAmbientesManifest, BidkeaEdition, BidkeaOrders, BidkeaPiece, BidkeaSavedPiece } from "./apiTypes"
+import type {
+  BidkeaAmbiente,
+  BidkeaAmbientesManifest,
+  BidkeaEdition,
+  BidkeaOrders,
+  BidkeaPiece,
+  BidkeaPlayer,
+  BidkeaSavedPiece,
+} from "./apiTypes"
 
 export const bkKeys = {
   catalogue: ["bidkea", "catalogue"] as const,
@@ -22,6 +30,7 @@ export const bkKeys = {
   saved: (uuid?: string | null) => ["bidkea", "saved", uuid ?? ""] as const,
   ambientes: ["bidkea", "ambientes"] as const,
   editions: (uuid?: string | null) => ["bidkea", "editions", uuid ?? ""] as const,
+  players: (q: string) => ["bidkea", "players", q] as const,
 }
 
 export type BkAccountState = "loading" | "signedOut" | "unlinked" | "ready"
@@ -114,6 +123,26 @@ export function useOrders() {
     queryKey: bkKeys.orders(uuid),
     queryFn: () => rotomAuthedGETOrThrow<BidkeaOrders>("/bidkea/orders"),
     enabled: Boolean(uuid),
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+/** The shortest name start the player directory answers (its own minimum). */
+export const PLAYER_SEARCH_MIN = 2
+
+/**
+ * Players whose name starts with `q`, off the existing player directory Notas shares with
+ * (`GET /documents/players`: session, 2..32 characters, at most 10, never the caller). Only for a
+ * linked player online.
+ */
+export function usePlayerSearch(q: string) {
+  const { uuid, offline } = useBidkeaAccount()
+  const query = q.trim()
+  return useQuery({
+    queryKey: bkKeys.players(query),
+    queryFn: () => rotomAuthedGETOrThrow<BidkeaPlayer[]>(`/documents/players?q=${encodeURIComponent(query)}`),
+    enabled: Boolean(uuid) && !offline && query.length >= PLAYER_SEARCH_MIN,
     staleTime: 30_000,
     retry: false,
   })

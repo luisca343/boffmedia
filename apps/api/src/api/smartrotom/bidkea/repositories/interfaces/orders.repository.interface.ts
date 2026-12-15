@@ -18,7 +18,15 @@ export interface OrderRow {
   txId: number | null;
   createdAt: Date;
   paidAt: Date | null;
+  /** A gift: who receives the pieces, and the sender's note. Null on a purchase for the buyer. */
+  recipientUuid: string | null;
+  note: string | null;
   lines: OrderLineRow[];
+  /**
+   * Set by `markPaidWithRows` only: true when THIS call moved the order from pending to paid, false
+   * when it found it already paid. What makes a one-off side effect (the gift notice) once per order.
+   */
+  paidNow?: boolean;
 }
 
 export interface PendingOrderInput {
@@ -26,6 +34,9 @@ export interface PendingOrderInput {
   buyerUuid: string;
   idempotencyKey: string;
   total: number;
+  /** A gift: the resolved recipient and the optional note. */
+  recipientUuid?: string;
+  note?: string;
   /** `editionId` marks a numbered line: its unit is claimed in the same transaction (qty 1). */
   lines: {
     pieceId: number;
@@ -55,6 +66,26 @@ export interface PickupRow {
   /** The unit's number and run size when the line is a numbered edition, else null. */
   editionNumber: number | null;
   tirada: number | null;
+  /** A gift waiting for (or collected by) its recipient: the sender's name and note. */
+  fromName: string | null;
+  note: string | null;
+}
+
+/** A gift the player sent, for «Regalos que has enviado». */
+export interface SentGiftRow {
+  orderCode: string;
+  slug: string;
+  name: string;
+  toName: string | null;
+  paidAt: Date | null;
+  /** Set once the recipient collected it in game. */
+  deliveredAt: Date | null;
+}
+
+/** A player found by exact name in the directory (rotom_users). */
+export interface DirectoryPlayer {
+  uuid: string;
+  name: string;
 }
 
 export interface IBidkeaOrdersRepository {
@@ -86,8 +117,20 @@ export interface IBidkeaOrdersRepository {
    * line -> edition unit. Rows that are not an edition unit are absent from the map.
    */
   editionNames(inventoryIds: number[]): Promise<Map<number, string>>;
-  /** Paid lines not yet delivered in game, newest first. */
+  /**
+   * Paid lines not yet delivered in game, newest first, whose delivery row belongs to the player:
+   * their own purchases and the gifts sent to them (never the gifts they sent).
+   */
   listPendingByBuyer(buyerUuid: string): Promise<PickupRow[]>;
-  /** The last 20 delivered lines, newest delivery first. */
+  /** The last 20 delivered lines (same ownership rule), newest delivery first. */
   listDeliveredLast20(buyerUuid: string): Promise<PickupRow[]>;
+  /** The last 20 gifts the player paid for someone else, newest first, with the recipient's name. */
+  listSentGifts(buyerUuid: string): Promise<SentGiftRow[]>;
+  /**
+   * The player with exactly this name (the directory's collation decides case), or null when no
+   * player or more than one carries it.
+   */
+  findPlayerByName(name: string): Promise<DirectoryPlayer | null>;
+  /** Player names by uuid; unknown uuids are absent. */
+  usernamesOf(uuids: string[]): Promise<Map<string, string>>;
 }

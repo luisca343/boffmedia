@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react"
 import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
-import type { BidkeaPickupLine, BidkeaPiece } from "../_hooks/apiTypes"
+import type { BidkeaPickupLine, BidkeaPiece, BidkeaSentGift } from "../_hooks/apiTypes"
 import { padEditionNumber } from "../_utils/edition"
 import { BkIcon } from "./BkIcon"
 import { BkEmpty } from "./CatalogueStates"
@@ -14,6 +14,8 @@ import { BIDKEA_BASE } from "./TopBar"
 export interface RecogidaBoxesProps {
   pending: BidkeaPickupLine[]
   delivered: BidkeaPickupLine[]
+  /** Gifts the player sent, with whether each was collected (RF-74). */
+  sent: BidkeaSentGift[]
   /** For each line's description; a piece no longer in the catalogue just shows its name. */
   pieces: readonly BidkeaPiece[] | undefined
   /** «Recoger todo» and its spinner (RecogidaActions). */
@@ -28,6 +30,9 @@ const BOX_H = "flex flex-wrap items-center gap-2 border-b-2 border-bk-ink py-2 p
 interface OrderBox {
   code: string
   paidAt: string | null
+  /** A gift to the player: who sent it and their note. */
+  fromName: string | null
+  note: string | null
   lines: BidkeaPickupLine[]
 }
 
@@ -35,7 +40,13 @@ interface OrderBox {
 function groupByOrder(lines: readonly BidkeaPickupLine[]): OrderBox[] {
   const boxes = new Map<string, OrderBox>()
   for (const line of lines) {
-    const box = boxes.get(line.orderCode) ?? { code: line.orderCode, paidAt: line.paidAt, lines: [] }
+    const box = boxes.get(line.orderCode) ?? {
+      code: line.orderCode,
+      paidAt: line.paidAt,
+      fromName: line.fromName,
+      note: line.note,
+      lines: [],
+    }
     box.lines.push(line)
     boxes.set(line.orderCode, box)
   }
@@ -47,8 +58,10 @@ function groupByOrder(lines: readonly BidkeaPickupLine[]): OrderBox[] {
  * first), and «Entregadas» beside it, the last 20 with their date. A full inventory is no state:
  * the pieces arrive in a «Paquete» at the player's feet (owner Q1), which the headline says
  * (RF-30, RF-31, RF-32, RF-37). A numbered piece shows «n.º 07 de 40» instead of its quantity (RF-63).
+ * A gift waits in its own box, «Regalo de NAME» with the note in quotes, and is collected with the
+ * rest (RF-73); «Regalos que has enviado» says whether each gift sent was collected (RF-74).
  */
-export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: RecogidaBoxesProps) {
+export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messages }: RecogidaBoxesProps) {
   const t = useTranslations("bidkea.recogida")
   const format = useFormatter()
   const boxes = useMemo(() => groupByOrder(pending), [pending])
@@ -72,33 +85,40 @@ export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: 
               </div>
               {action}
             </div>
-            {boxes.map((box) => (
-              <section key={box.code} className={BOX} aria-label={t("order", { code: box.code })}>
-                <div className={BOX_H}>
-                  <b className="font-extrabold">{t("order", { code: box.code })}</b>
-                  <span className={MONO}>{when(box.paidAt)}</span>
-                  <span className="flex-1" />
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-warn">
-                    <BkIcon name="clock" className="!h-3.5 !w-3.5" />
-                    {t("pending")}
-                  </span>
-                </div>
-                <ul>
-                  {box.lines.map((line) => (
-                    <li key={`${line.slug}-${line.qty}`} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
-                      <div className="h-14 w-14 flex-none overflow-hidden border border-bk-line bg-bk-bg">
-                        <img src={pieceStillUrl(line.slug)} alt="" draggable={false} className="h-full w-full object-contain" />
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <b className="font-extrabold">{line.name}</b>
-                        {describe.get(line.slug) ? <span className="text-[13px] text-bk-dim">{describe.get(line.slug)}</span> : null}
-                      </div>
-                      <span className={MONO}>{numberOf(line) ?? t("qty", { count: line.qty })}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {boxes.map((box) => {
+              const title = box.fromName ? t("giftFrom", { name: box.fromName }) : t("order", { code: box.code })
+              return (
+                <section key={box.code} className={BOX} aria-label={title}>
+                  <div className={BOX_H}>
+                    {box.fromName ? <BkIcon name="gift" className="!h-[18px] !w-[18px]" /> : null}
+                    <b className="font-extrabold">{title}</b>
+                    <span className={MONO}>{when(box.paidAt)}</span>
+                    <span className="flex-1" />
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-warn">
+                      <BkIcon name="clock" className="!h-3.5 !w-3.5" />
+                      {t("pending")}
+                    </span>
+                  </div>
+                  {box.note ? (
+                    <p className="border-b border-bk-line px-3 py-2 text-[13px]">«{box.note}»</p>
+                  ) : null}
+                  <ul>
+                    {box.lines.map((line) => (
+                      <li key={`${line.slug}-${line.qty}`} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
+                        <div className="h-14 w-14 flex-none overflow-hidden border border-bk-line bg-bk-bg">
+                          <img src={pieceStillUrl(line.slug)} alt="" draggable={false} className="h-full w-full object-contain" />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <b className="font-extrabold">{line.name}</b>
+                          {describe.get(line.slug) ? <span className="text-[13px] text-bk-dim">{describe.get(line.slug)}</span> : null}
+                        </div>
+                        <span className={MONO}>{numberOf(line) ?? t("qty", { count: line.qty })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
           </>
         ) : (
           <BkEmpty
@@ -113,36 +133,66 @@ export function RecogidaBoxes({ pending, delivered, pieces, action, messages }: 
         )}
       </div>
 
-      <section className={`${BOX} min-w-0 flex-[2_1_280px]`} aria-label={t("delivered.title")}>
-        <div className={BOX_H}>
-          <b className="font-extrabold">{t("delivered.title")}</b>
-        </div>
-        {delivered.length === 0 ? (
-          <p className="px-3 py-2.5 text-[13px] text-bk-dim">{t("delivered.none")}</p>
-        ) : (
-          <ul>
-            {delivered.map((line, index) => (
-              <li key={`${line.orderCode}-${line.slug}-${index}`} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <b className="font-extrabold">
-                    {line.name} {numberOf(line) ? null : <span className={MONO}>{t("qty", { count: line.qty })}</span>}
-                  </b>
-                  {line.deliveredAt ? (
-                    <span className="text-[13px] text-bk-dim">
-                      {t("delivered.on", { date: format.dateTime(new Date(line.deliveredAt), { day: "numeric", month: "long" }) })}
-                      {numberOf(line) ? ` · ${numberOf(line)}` : null}
+      <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-3 bkq-short:gap-2">
+        <section className={BOX} aria-label={t("delivered.title")}>
+          <div className={BOX_H}>
+            <b className="font-extrabold">{t("delivered.title")}</b>
+          </div>
+          {delivered.length === 0 ? (
+            <p className="px-3 py-2.5 text-[13px] text-bk-dim">{t("delivered.none")}</p>
+          ) : (
+            <ul>
+              {delivered.map((line, index) => (
+                <li key={`${line.orderCode}-${line.slug}-${index}`} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <b className="font-extrabold">
+                      {line.name} {numberOf(line) ? null : <span className={MONO}>{t("qty", { count: line.qty })}</span>}
+                    </b>
+                    {line.deliveredAt ? (
+                      <span className="text-[13px] text-bk-dim">
+                        {t("delivered.on", { date: format.dateTime(new Date(line.deliveredAt), { day: "numeric", month: "long" }) })}
+                        {numberOf(line) ? ` · ${numberOf(line)}` : null}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-ok">
+                    <BkIcon name="check" className="!h-3.5 !w-3.5" />
+                    {t("delivered.state")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={BOX} aria-label={t("sent.title")}>
+          <div className={BOX_H}>
+            <b className="font-extrabold">{t("sent.title")}</b>
+          </div>
+          {sent.length === 0 ? (
+            <p className="px-3 py-2.5 text-[13px] text-bk-dim">{t("sent.none")}</p>
+          ) : (
+            <ul>
+              {sent.map((gift) => (
+                <li key={gift.orderCode} className="flex items-center gap-2.5 border-b border-bk-line px-2.5 py-2 last:border-b-0">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <b className="font-extrabold">{gift.name}</b>
+                    <span className="text-[13px] text-bk-dim">{gift.toName ? t("sent.to", { name: gift.toName }) : t("sent.toUnknown")}</span>
+                  </div>
+                  {gift.deliveredAt ? (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-ok">
+                      <BkIcon name="check" className="!h-3.5 !w-3.5" />
+                      {t("sent.collected")}
                     </span>
-                  ) : null}
-                </div>
-                <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-bk-ok">
-                  <BkIcon name="check" className="!h-3.5 !w-3.5" />
-                  {t("delivered.state")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  ) : (
+                    <span className="whitespace-nowrap text-xs font-bold text-bk-warn">{t("sent.waiting")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

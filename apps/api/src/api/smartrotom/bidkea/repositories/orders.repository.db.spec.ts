@@ -17,6 +17,8 @@ import { BidkeaOrdersRepository } from './orders.repository';
 // Writes and runs against a real MySQL (Docker). Written, NOT run, before migration 0035 is
 // approved and applied: the harness replays the migration chain.
 const BUYER = '00000000-0000-4000-8000-0000000b1d01';
+// SL4 (migration 0040): the recipient of a gift.
+const FRIEND = '00000000-0000-4000-8000-0000000b1d02';
 
 describeIntegration('BidkeaOrdersRepository (MySQL)', () => {
   let db: ReturnType<typeof getIntegrationDatabase>;
@@ -29,7 +31,7 @@ describeIntegration('BidkeaOrdersRepository (MySQL)', () => {
       .where(eq(rotomBidkeaOrders.buyerUuid, BUYER));
     await db
       .delete(rotomInventory)
-      .where(inArray(rotomInventory.uuid, [BUYER]));
+      .where(inArray(rotomInventory.uuid, [BUYER, FRIEND]));
   };
 
   beforeAll(async () => {
@@ -41,6 +43,10 @@ describeIntegration('BidkeaOrdersRepository (MySQL)', () => {
       .insert(rotomUsers)
       .values({ uuid: BUYER, username: 'bidkea-db-spec' })
       .onDuplicateKeyUpdate({ set: { username: 'bidkea-db-spec' } });
+    await db
+      .insert(rotomUsers)
+      .values({ uuid: FRIEND, username: 'bidkea-db-friend' })
+      .onDuplicateKeyUpdate({ set: { username: 'bidkea-db-friend' } });
     await db
       .insert(rotomBidkeaPieces)
       .values({
@@ -69,7 +75,9 @@ describeIntegration('BidkeaOrdersRepository (MySQL)', () => {
   afterAll(async () => {
     await clean();
     await db.delete(rotomBidkeaPieces).where(eq(rotomBidkeaPieces.id, pieceId));
-    await db.delete(rotomUsers).where(eq(rotomUsers.uuid, BUYER));
+    await db
+      .delete(rotomUsers)
+      .where(inArray(rotomUsers.uuid, [BUYER, FRIEND]));
     await teardownIntegration();
   });
 
@@ -174,5 +182,70 @@ describeIntegration('BidkeaOrdersRepository (MySQL)', () => {
       .from(rotomBidkeaOrderLines)
       .where(eq(rotomBidkeaOrderLines.orderId, order.id));
     expect(lines[0].inventoryId).toBeNull();
+  });
+
+  it('writes a gift for its recipient: their Recogida lists it with sender and note, the sender sees it sent', async () => {
+    const { order } = await repository.createPending({
+      ...input('BK-GGGGGGGG', 'gift-1'),
+      total: 10,
+      lines: [{ pieceId, qty: 1, unitPrice: 10 }],
+      recipientUuid: FRIEND,
+      note: '¡Para tu casa nueva!',
+    });
+    expect(order).toMatchObject({
+      recipientUuid: FRIEND,
+      note: '¡Para tu casa nueva!',
+    });
+
+    const paid = await repository.markPaidWithRows(order.id, 79, [
+      {
+        lineId: order.lines[0].id,
+        itemId: 'armourers_workshop:skin',
+        itemType: 'skin:block',
+        itemData: 'ws:/db-spec',
+        amount: 1,
+      },
+    ]);
+    expect(paid.paidNow).toBe(true);
+    const [inv] = await db
+      .select()
+      .from(rotomInventory)
+      .where(eq(rotomInventory.id, paid.lines[0].inventoryId as number));
+    expect(inv.uuid).toBe(FRIEND);
+    expect((await repository.markPaidWithRows(order.id, 79, [])).paidNow).toBe(
+      false,
+    );
+
+    const theirs = await repository.listPendingByBuyer(FRIEND);
+    expect(theirs).toEqual([
+      expect.objectContaining({
+        orderCode: 'BK-GGGGGGGG',
+        fromName: 'bidkea-db-spec',
+        note: '¡Para tu casa nueva!',
+      }),
+    ]);
+    expect(await repository.listPendingByBuyer(BUYER)).toEqual([]);
+    expect(await repository.listSentGifts(BUYER)).toEqual([
+      expect.objectContaining({
+        orderCode: 'BK-GGGGGGGG',
+        toName: 'bidkea-db-friend',
+        deliveredAt: null,
+      }),
+    ]);
+
+    await db
+      .update(rotomInventory)
+      .set({ used: 1, deliveredAt: new Date() })
+      .where(eq(rotomInventory.id, inv.id));
+    const [sent] = await repository.listSentGifts(BUYER);
+    expect(sent.deliveredAt).not.toBeNull();
+  });
+
+  it('finds a player by exact name only', async () => {
+    expect(await repository.findPlayerByName('bidkea-db-friend')).toEqual({
+      uuid: FRIEND,
+      name: 'bidkea-db-friend',
+    });
+    expect(await repository.findPlayerByName('bidkea-db-fr')).toBeNull();
   });
 });

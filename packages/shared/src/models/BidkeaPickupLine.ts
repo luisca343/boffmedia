@@ -23,5 +23,13 @@ export type BidkeaPickupLine = {
      * The run size when the line is a numbered edition
      */
     tirada: number | null;
+    /**
+     * A gift to the caller: the name of the player who sent it
+     */
+    fromName: string | null;
+    /**
+     * A gift to the caller: the sender's note
+     */
+    note: string | null;
 };
 

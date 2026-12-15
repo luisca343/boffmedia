@@ -81,7 +81,8 @@ class FakeOrders implements IBidkeaOrdersRepository {
     if (dup) return { order: dup, created: false };
     for (const l of input.lines) {
       const reason = this.refuse.get(l.pieceId);
-      if (l.editionId && reason) throw new EditionRefusedError(l.pieceId, reason);
+      if (l.editionId && reason)
+        throw new EditionRefusedError(l.pieceId, reason);
     }
     this.pendingInputs.push(input);
     const order: OrderRow = {
@@ -94,6 +95,8 @@ class FakeOrders implements IBidkeaOrdersRepository {
       txId: null,
       createdAt: new Date(),
       paidAt: null,
+      recipientUuid: input.recipientUuid ?? null,
+      note: input.note ?? null,
       lines: input.lines.map((l, i) => ({
         id: i + 1,
         pieceId: l.pieceId,
@@ -132,6 +135,9 @@ class FakeOrders implements IBidkeaOrdersRepository {
   editionNames = async () => new Map<number, string>();
   listPendingByBuyer = async () => [];
   listDeliveredLast20 = async () => [];
+  listSentGifts = async () => [];
+  findPlayerByName = async () => null;
+  usernamesOf = async () => new Map<string, string>();
 }
 
 /** A StarBank that dedupes on the idempotency key, like the real ledger. */
@@ -198,6 +204,8 @@ describe('BidkeaCheckoutService', () => {
       orders,
       editions,
       bank as any,
+      { findUserMainAccount: async () => ({ id: 1, balance: 0 }) },
+      { createNotification: jest.fn() } as any,
     );
   });
 
@@ -341,7 +349,10 @@ describe('BidkeaCheckoutService', () => {
       { pieceId: 4, qty: 1, unitPrice: 200, editionId: 9 },
       { pieceId: 2, qty: 2, unitPrice: 40 },
     ]);
-    expect(orders.inventory[0]).toMatchObject({ itemData: 'ws:/lapras', amount: 1 });
+    expect(orders.inventory[0]).toMatchObject({
+      itemData: 'ws:/lapras',
+      amount: 1,
+    });
     // The client's retry with the qty it sent is still the same basket.
     const again = await service.checkout(BUYER, {
       key: 'k1',

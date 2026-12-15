@@ -1,10 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
-import { rotomInventory } from '@/_db/schema/SmartRotom';
+import { rotomInventory, rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   rotomBidkeaEditionUnits,
   rotomBidkeaEditions,
@@ -14,12 +15,17 @@ import {
 } from '@/_db/schema/SmartRotomBidkea';
 import {
   DeliveryRowInput,
+  DirectoryPlayer,
   IBidkeaOrdersRepository,
   OrderRow,
   PendingOrderInput,
   PickupRow,
+  SentGiftRow,
 } from './interfaces/orders.repository.interface';
 import { claimEditionUnits, releaseEditionUnits } from './editions.repository';
+
+/** The sender of a gift, joined by the buyer uuid (the recipient's own row is `rotomUsers`). */
+const sender = alias(rotomUsers, 'bk_sender');
 
 /** The `rotom_inventory.source_type` of everything Bidkea delivers (a Caja source). */
 const SOURCE_TYPE = 'bidkea';
@@ -74,6 +80,8 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
             idempotencyKey: input.idempotencyKey,
             status: 'pending',
             total: input.total,
+            recipientUuid: input.recipientUuid ?? null,
+            note: input.note ?? null,
           });
           await tx.insert(rotomBidkeaOrderLines).values(
             input.lines.map((l) => ({
@@ -143,6 +151,7 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           .select({
             status: rotomBidkeaOrders.status,
             buyerUuid: rotomBidkeaOrders.buyerUuid,
+            recipientUuid: rotomBidkeaOrders.recipientUuid,
           })
           .from(rotomBidkeaOrders)
           .where(eq(rotomBidkeaOrders.id, orderId))
@@ -152,11 +161,14 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           throw new Error(`Bidkea order ${orderId} is cancelled`);
         }
         // A retry that finds the order already paid writes nothing a second time.
-        if (locked.status === 'paid') return (await this.load(tx, orderId))!;
+        if (locked.status === 'paid') {
+          return { ...(await this.load(tx, orderId))!, paidNow: false };
+        }
 
         for (const row of rows) {
           const [res] = await tx.insert(rotomInventory).values({
-            uuid: locked.buyerUuid,
+            // A gift's rows belong to the recipient: their Caja hands them over, not the buyer's.
+            uuid: locked.recipientUuid ?? locked.buyerUuid,
             itemId: row.itemId,
             itemType: row.itemType,
             itemData: row.itemData,
@@ -174,7 +186,7 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           .update(rotomBidkeaOrders)
           .set({ status: 'paid', txId, paidAt: sql`CURRENT_TIMESTAMP` })
           .where(eq(rotomBidkeaOrders.id, orderId));
-        return (await this.load(tx, orderId))!;
+        return { ...(await this.load(tx, orderId))!, paidNow: true };
       }),
     );
   }
@@ -239,8 +251,68 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
     );
   }
 
-  private pickupRows(
-    buyerUuid: string,
+  async listSentGifts(buyerUuid: string): Promise<SentGiftRow[]> {
+    return this.db
+      .select({
+        orderCode: rotomBidkeaOrders.code,
+        slug: rotomBidkeaPieces.slug,
+        name: rotomBidkeaPieces.name,
+        toName: rotomUsers.username,
+        paidAt: rotomBidkeaOrders.paidAt,
+        deliveredAt: rotomInventory.deliveredAt,
+      })
+      .from(rotomBidkeaOrders)
+      .innerJoin(
+        rotomBidkeaOrderLines,
+        eq(rotomBidkeaOrderLines.orderId, rotomBidkeaOrders.id),
+      )
+      .innerJoin(
+        rotomBidkeaPieces,
+        eq(rotomBidkeaOrderLines.pieceId, rotomBidkeaPieces.id),
+      )
+      .innerJoin(
+        rotomInventory,
+        eq(rotomBidkeaOrderLines.inventoryId, rotomInventory.id),
+      )
+      .leftJoin(
+        rotomUsers,
+        eq(rotomBidkeaOrders.recipientUuid, rotomUsers.uuid),
+      )
+      .where(
+        and(
+          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+          eq(rotomBidkeaOrders.status, 'paid'),
+          isNotNull(rotomBidkeaOrders.recipientUuid),
+        ),
+      )
+      .orderBy(desc(rotomBidkeaOrders.paidAt), desc(rotomBidkeaOrderLines.id))
+      .limit(20);
+  }
+
+  async findPlayerByName(name: string): Promise<DirectoryPlayer | null> {
+    const rows = await this.db
+      .select({ uuid: rotomUsers.uuid, name: rotomUsers.username })
+      .from(rotomUsers)
+      .where(eq(rotomUsers.username, name))
+      .limit(2);
+    return rows.length === 1 ? rows[0] : null;
+  }
+
+  async usernamesOf(uuids: string[]): Promise<Map<string, string>> {
+    if (uuids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ uuid: rotomUsers.uuid, name: rotomUsers.username })
+      .from(rotomUsers)
+      .where(inArray(rotomUsers.uuid, uuids));
+    return new Map(rows.map((r) => [r.uuid, r.name]));
+  }
+
+  /**
+   * The player's lines: whose delivery row is theirs (`rotom_inventory.uuid`), so a gift shows in
+   * the recipient's Recogida with its sender and note, and never in the sender's.
+   */
+  private async pickupRows(
+    playerUuid: string,
     delivery: ReturnType<typeof isNull>,
     limit?: number,
   ): Promise<PickupRow[]> {
@@ -254,6 +326,9 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
         deliveredAt: rotomInventory.deliveredAt,
         editionNumber: rotomBidkeaEditionUnits.number,
         tirada: rotomBidkeaEditions.tirada,
+        recipientUuid: rotomBidkeaOrders.recipientUuid,
+        senderName: sender.username,
+        note: rotomBidkeaOrders.note,
       })
       .from(rotomBidkeaOrderLines)
       .innerJoin(
@@ -276,9 +351,10 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
         rotomBidkeaEditions,
         eq(rotomBidkeaEditionUnits.editionId, rotomBidkeaEditions.id),
       )
+      .leftJoin(sender, eq(rotomBidkeaOrders.buyerUuid, sender.uuid))
       .where(
         and(
-          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+          eq(rotomInventory.uuid, playerUuid),
           eq(rotomBidkeaOrders.status, 'paid'),
           delivery,
         ),
@@ -288,7 +364,12 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
         desc(rotomBidkeaOrders.paidAt),
         desc(rotomBidkeaOrderLines.id),
       );
-    return limit ? query.limit(limit) : query;
+    const rows = await (limit ? query.limit(limit) : query);
+    return rows.map(({ recipientUuid, senderName, note, ...row }) => ({
+      ...row,
+      fromName: recipientUuid ? (senderName ?? null) : null,
+      note: recipientUuid ? note : null,
+    }));
   }
 
   private async load(
@@ -321,6 +402,8 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
       txId: order.txId,
       createdAt: order.createdAt,
       paidAt: order.paidAt,
+      recipientUuid: order.recipientUuid,
+      note: order.note,
       lines,
     };
   }

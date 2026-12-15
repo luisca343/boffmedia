@@ -5,9 +5,12 @@ import {
   BIDKEA_EDITIONS_REPOSITORY_TOKEN,
   BIDKEA_ORDERS_REPOSITORY_TOKEN,
   BIDKEA_PIECES_REPOSITORY_TOKEN,
+  STARBANK_ACCOUNT_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
 import { ConflictError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { NotificationsService } from '../../notifications/notifications.service';
+import type { IStarbankAccountRepository } from '../../starbank/repositories/interfaces/starbank-account.repository';
 import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
 import { BIDKEA_ACCOUNT } from '../../starbank/house-accounts';
 import { TransactionType } from '../../starbank/enums/transaction-type.enum';
@@ -68,6 +71,17 @@ function isDuplicateKey(error: unknown): boolean {
 export interface CheckoutInput {
   key: string;
   lines: { slug: string; qty: number }[];
+  /** A gift: the recipient by player name (never a uuid) and an optional note. */
+  gift?: { to: string; note?: string };
+}
+
+/** The link the gift notice opens: the recipient's own Recogida. */
+export const BIDKEA_GIFT_LINK = '/smartrotom/bidkea/recogida';
+
+/** A note as stored: trimmed, and absent when nothing but spaces was written. */
+function cleanNote(note: string | undefined): string | null {
+  const trimmed = note?.trim() ?? '';
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export interface CheckoutResult {
@@ -95,6 +109,13 @@ export class BidkeaCheckoutService {
     @Inject(BIDKEA_EDITIONS_REPOSITORY_TOKEN)
     private readonly editions: IBidkeaEditionsRepository,
     private readonly houseAccounts: StarbankHouseAccountService,
+    // Only to ask whether a gift's recipient has a main account to hold the pieces' owner.
+    @Inject(STARBANK_ACCOUNT_REPOSITORY_TOKEN)
+    private readonly accounts: Pick<
+      IStarbankAccountRepository,
+      'findUserMainAccount'
+    >,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async checkout(
@@ -103,6 +124,14 @@ export class BidkeaCheckoutService {
   ): Promise<CheckoutResult> {
     const stored = await this.orders.findByKey(buyerUuid, input.key);
     if (stored) return this.resume(stored, input);
+
+    // A gift is one regular piece, once, for another player (RF-71, RF-72).
+    if (input.gift && (input.lines.length !== 1 || input.lines[0].qty !== 1)) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_GIFT_INVALID,
+        'A gift is one piece, once',
+      );
+    }
 
     // The server prices everything: the client sends slugs and quantities, never a price.
     const bySlug = new Map(
@@ -127,6 +156,9 @@ export class BidkeaCheckoutService {
         )
       ).map((e) => [e.pieceId, e.id]),
     );
+    const recipientUuid = input.gift
+      ? await this.giftRecipient(buyerUuid, input.gift.to, editionOf.size > 0)
+      : null;
     const priced = input.lines.map((l) => {
       const piece = bySlug.get(l.slug)!;
       const editionId = editionOf.get(piece.id);
@@ -141,7 +173,15 @@ export class BidkeaCheckoutService {
 
     let pending: { order: OrderRow; created: boolean };
     try {
-      pending = await this.createPending(buyerUuid, input.key, total, priced);
+      pending = await this.createPending(
+        buyerUuid,
+        input.key,
+        total,
+        priced,
+        recipientUuid
+          ? { recipientUuid, note: cleanNote(input.gift?.note) }
+          : null,
+      );
     } catch (error) {
       // Sold out, closed or already owned: nothing was written and nothing is charged.
       if (!(error instanceof EditionRefusedError)) throw error;
@@ -158,6 +198,55 @@ export class BidkeaCheckoutService {
     return created ? this.charge(order, false) : this.resume(order, input);
   }
 
+  /**
+   * The gift's recipient, resolved by name through the player directory. Refused (nothing written,
+   * nothing charged): an unknown name, the buyer themself, a numbered piece (editions are not
+   * giftable), a recipient without a StarBank account.
+   */
+  private async giftRecipient(
+    buyerUuid: string,
+    name: string,
+    numbered: boolean,
+  ): Promise<string> {
+    const player = await this.orders.findPlayerByName(name.trim());
+    if (!player) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_GIFT_UNKNOWN_PLAYER,
+        'No player with that name',
+      );
+    }
+    if (player.uuid === buyerUuid) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_GIFT_INVALID,
+        'A gift is for another player',
+      );
+    }
+    if (numbered) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_GIFT_INVALID,
+        'Numbered editions cannot be given',
+      );
+    }
+    if (!(await this.accounts.findUserMainAccount(player.uuid))) {
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_GIFT_NO_ACCOUNT,
+        'The recipient has no StarBank account',
+      );
+    }
+    return player.uuid;
+  }
+
+  /** The stored order is the same gift (or the same non-gift) the retry describes. */
+  private async sameGift(
+    order: OrderRow,
+    gift: CheckoutInput['gift'],
+  ): Promise<boolean> {
+    if (!gift || !order.recipientUuid) return !gift && !order.recipientUuid;
+    if ((order.note ?? null) !== cleanNote(gift.note)) return false;
+    const player = await this.orders.findPlayerByName(gift.to.trim());
+    return player?.uuid === order.recipientUuid;
+  }
+
   private async createPending(
     buyerUuid: string,
     key: string,
@@ -168,6 +257,7 @@ export class BidkeaCheckoutService {
       unitPrice: number;
       editionId?: number;
     }[],
+    gift: { recipientUuid: string; note: string | null } | null,
   ): Promise<{ order: OrderRow; created: boolean }> {
     for (let attempt = 1; ; attempt += 1) {
       try {
@@ -177,6 +267,12 @@ export class BidkeaCheckoutService {
           idempotencyKey: key,
           total,
           lines,
+          ...(gift
+            ? {
+                recipientUuid: gift.recipientUuid,
+                ...(gift.note ? { note: gift.note } : {}),
+              }
+            : {}),
         });
       } catch (error) {
         // A code collision (never seen in practice): draw another one.
@@ -185,11 +281,15 @@ export class BidkeaCheckoutService {
     }
   }
 
-  /** What the buyer paid for: to collect in game, and the last 20 already collected. */
+  /**
+   * What waits for the player in game (their purchases and the gifts sent to them), the last 20
+   * collected, and the last 20 gifts they sent with whether each was collected (RF-74).
+   */
   async listOrders(buyerUuid: string): Promise<BidkeaOrders> {
-    const [pending, delivered] = await Promise.all([
+    const [pending, delivered, sent] = await Promise.all([
       this.orders.listPendingByBuyer(buyerUuid),
       this.orders.listDeliveredLast20(buyerUuid),
+      this.orders.listSentGifts(buyerUuid),
     ]);
     const line = (r: PickupRow): BidkeaPickupLine => ({
       orderCode: r.orderCode,
@@ -200,8 +300,21 @@ export class BidkeaCheckoutService {
       deliveredAt: r.deliveredAt?.toISOString() ?? null,
       editionNumber: r.editionNumber,
       tirada: r.tirada,
+      fromName: r.fromName,
+      note: r.note,
     });
-    return { pending: pending.map(line), delivered: delivered.map(line) };
+    return {
+      pending: pending.map(line),
+      delivered: delivered.map(line),
+      sent: sent.map((g) => ({
+        orderCode: g.orderCode,
+        slug: g.slug,
+        name: g.name,
+        toName: g.toName,
+        paidAt: g.paidAt?.toISOString() ?? null,
+        deliveredAt: g.deliveredAt?.toISOString() ?? null,
+      })),
+    };
   }
 
   /** The key already has an order: finish it, answer with it, or refuse. */
@@ -225,7 +338,7 @@ export class BidkeaCheckoutService {
             i.slug === slug && (i.qty === l.qty || numbered.has(l.pieceId)),
         );
       });
-    if (!sameBasket) {
+    if (!sameBasket || !(await this.sameGift(order, input.gift))) {
       throw new ConflictError(
         ApiErrorCode.BANK_IDEMPOTENCY_CONFLICT,
         'The key belongs to a different purchase',
@@ -284,6 +397,8 @@ export class BidkeaCheckoutService {
           };
         }),
       );
+      // Once per order: only the call that moved it to paid tells the recipient.
+      if (paid.paidNow && paid.recipientUuid) await this.notifyGift(paid, byId);
       return this.result(paid, byId, replayed);
     } catch (error: any) {
       // The money moved but the rows did not land. The order stays pending; retrying with the
@@ -294,6 +409,34 @@ export class BidkeaCheckoutService {
       throw new ConflictError(
         ApiErrorCode.BIDKEA_FAILED,
         'The purchase could not be completed; retry with the same key',
+      );
+    }
+  }
+
+  /**
+   * «<jugador> te ha regalado <pieza>» to the recipient (RF-75). Best effort, like Pull&Bewear's: a
+   * failure only logs and never fails a gift that is already paid and waiting in Recogida.
+   */
+  private async notifyGift(
+    order: OrderRow,
+    byId: Map<number, PieceRow>,
+  ): Promise<void> {
+    try {
+      const names = await this.orders.usernamesOf([order.buyerUuid]);
+      const from = names.get(order.buyerUuid) ?? 'Alguien';
+      const piece = byId.get(order.lines[0]?.pieceId)?.name ?? 'una pieza';
+      await this.notifications.createNotification({
+        userUuid: order.recipientUuid!,
+        type: 'bidkea.gift',
+        title: `${from} te ha regalado ${piece}`,
+        body: order.note
+          ? `«${order.note}» Te espera en Recogida.`
+          : 'Te espera en Recogida.',
+        link: BIDKEA_GIFT_LINK,
+      });
+    } catch (error: any) {
+      this.logger.error(
+        `Bidkea ${order.code}: the gift notice failed: ${error?.message}`,
       );
     }
   }

@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { CheckoutGiftDto } from './CheckoutGiftDto';
 import type { CheckoutLineDto } from './CheckoutLineDto';
 export type CheckoutBodyDto = {
     /**
@@ -16,5 +17,9 @@ export type CheckoutBodyDto = {
      * 1 to 40 distinct pieces
      */
     lines: Array<CheckoutLineDto>;
+    /**
+     * Makes the purchase a gift: exactly one regular piece, qty 1, paid by the caller and delivered to the recipient.
+     */
+    gift?: CheckoutGiftDto;
 };
 

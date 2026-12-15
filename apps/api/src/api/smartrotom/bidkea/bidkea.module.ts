@@ -11,6 +11,7 @@ import {
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
 import { WingullModule } from '../wingull/wingull.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { StarbankAccountRepository } from '../starbank/repositories/starbank-account.repository';
 import { StarbankTransactionRepository } from '../starbank/repositories/starbank-transaction.repository';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
@@ -24,7 +25,14 @@ import { BidkeaCheckoutService } from './services/checkout.service';
 import { BidkeaSavedService } from './services/saved.service';
 
 @Module({
-  imports: [LoggerModule, ResponseModule, DrizzleModule, WingullModule],
+  imports: [
+    LoggerModule,
+    ResponseModule,
+    DrizzleModule,
+    WingullModule,
+    // The gift notice (SL4) goes through the existing notifications service.
+    NotificationsModule,
+  ],
   controllers: [BidkeaController],
   providers: [
     // Reused directly from StarBank (fresh instances, same DB), as the taxi and Pull&Bewear do:
