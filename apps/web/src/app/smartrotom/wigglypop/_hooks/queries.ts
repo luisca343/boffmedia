@@ -25,7 +25,9 @@ import type {
   WpPuestoTab,
   WpReview,
   WpSeller,
+  WpTrade,
   WpTradeOffer,
+  WpTradeResolution,
 } from "../_types/market.types"
 import { ivPct } from "../_utils/rarity"
 import { toast } from "../_components/ui"
@@ -48,6 +50,8 @@ export const wpKeys = {
   userOffers: (uuid: string) => ["wigglypop", "user-offers", uuid] as const,
   userBids: (uuid: string) => ["wigglypop", "user-bids", uuid] as const,
   trades: (uuid: string) => ["wigglypop", "trades", uuid] as const,
+  userTrades: (uuid: string) => ["wigglypop", "user-trades", uuid] as const,
+  trade: (id: number) => ["wigglypop", "trade", id] as const,
   seller: (uuid: string) => ["wigglypop", "seller", uuid] as const,
   balance: (uuid: string) => ["wigglypop", "balance", uuid] as const,
   puesto: (uuid: string, tab: WpPuestoTab, page: number) =>
@@ -469,6 +473,77 @@ export function useSellerTrades() {
         createdAt: t.createdAt,
       })),
     enabled: Boolean(uuid),
+  })
+}
+
+const TRADE_STATUSES: ReadonlyArray<WpTrade["status"]> = [
+  "pendiente",
+  "aceptada",
+  "rechazada",
+  "retirada",
+  "revision",
+  "completada",
+  "cancelada",
+]
+
+const stamp = (v: unknown): string | null => (v ? String(v) : null)
+
+/** A server trade row -> the view-model. Tolerant: the delivery stamps and incident came with SL5. */
+export function toTrade(raw: any, byDex: Record<number, Pokemon>): WpTrade {
+  const listing: WpListing | null = raw.listing && raw.listing.id ? toListing(raw.listing, byDex) : null
+  const owner = raw.owner ?? raw.listing?.seller ?? listing?.seller
+  const inc = raw.incident
+  return {
+    id: raw.id,
+    listingId: raw.listingId ?? raw.listing?.id,
+    listing,
+    listingTitle: raw.listing?.title ?? "Anuncio",
+    proposer: { uuid: raw.proposer?.uuid ?? "", username: raw.proposer?.username ?? "Entrenador" },
+    owner: { uuid: owner?.uuid ?? "", username: owner?.username ?? "Entrenador" },
+    offered: toMon(raw.offeredSnapshot ?? {}, byDex),
+    status: TRADE_STATUSES.includes(raw.status) ? raw.status : "cancelada",
+    createdAt: raw.createdAt,
+    respondedAt: stamp(raw.respondedAt),
+    proposerDeliveredAt: stamp(raw.proposerDeliveredAt),
+    ownerDeliveredAt: stamp(raw.ownerDeliveredAt),
+    proposerConfirmedAt: stamp(raw.proposerConfirmedAt),
+    ownerConfirmedAt: stamp(raw.ownerConfirmedAt),
+    completedAt: stamp(raw.completedAt),
+    incident: inc
+      ? {
+          reason: inc.reason,
+          text: inc.text ?? "",
+          openedBy: inc.openedBy,
+          openedAt: inc.openedAt,
+          resolution: inc.resolution ?? null,
+          resolvedBy: inc.resolvedBy ?? null,
+          resolvedAt: inc.resolvedAt ?? null,
+        }
+      : null,
+  }
+}
+
+/** The viewer's trades on both sides (proposer and listing owner): Tratos lists them as `cambio-out` / `cambio-in`. */
+export function useUserTrades() {
+  const uuid = useWpUuid()
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.userTrades(uuid ?? ""),
+    queryFn: () => WigglypopService.getUserTrades<any[]>(uuid!),
+    select: (rows): WpTrade[] => rows.map((t) => toTrade(t, byDex)),
+    enabled: Boolean(uuid),
+  })
+}
+
+/** One trade by id, for a deal opened from a link that is not in the player's own list (an admin ruling on an incident). */
+export function useTrade(id: number | null) {
+  const byDex = useSpeciesByDex()
+  return useQuery({
+    queryKey: wpKeys.trade(id ?? 0),
+    queryFn: () => WigglypopService.getTrade<any>(id!),
+    select: (raw): WpTrade => toTrade(raw, byDex),
+    enabled: id !== null,
+    retry: false,
   })
 }
 
@@ -933,6 +1008,109 @@ export function useCreateReview() {
       if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.orders(uuid) })
       void qc.invalidateQueries({ queryKey: ["wigglypop", "order"] })
       void qc.invalidateQueries({ queryKey: wpKeys.seller(v.sellerUuid) })
+    },
+  })
+}
+
+// ── trade writes ─────────────────────────────────────────────────────────────
+
+/** Everything a trade step touches: the trade lists, the listing (reservado/activo/vendido), the stall and the PC locks. */
+function useInvalidateAfterTrade() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "user-trades"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "trades"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "trade"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "listing"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "puesto"] })
+    void qc.invalidateQueries({ queryKey: ["wigglypop", "pc"] })
+  }
+}
+
+/** Propose a swap. No toast on error: the dialog shows `wpErrorKey(error)` and keeps the chosen Pokémon. */
+export function useCreateTrade() {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateAfterTrade()
+  return useMutation({
+    mutationFn: (v: { listingId: number; pokemonKey: string; box: number; index: number }) => {
+      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+      return WigglypopService.createTrade<unknown>({
+        listingId: v.listingId,
+        proposerUuid: uuid,
+        offered: { pokemonKey: v.pokemonKey, sourceBox: v.box, sourceIndex: v.index },
+      })
+    },
+    onSuccess: () => {
+      toast(t("toast.tradeSent"), "success")
+      invalidate()
+    },
+  })
+}
+
+export type WpTradeVerb = "accept" | "reject" | "delivered" | "confirm" | "cancel"
+
+/**
+ * One step of a trade for either side. The server owns who may do what; the buttons only show what
+ * `dealFromTrade` allows. No toast on error: the deal shows the mapped message next to the buttons
+ * (`WP_ORDER_STATE_LOCKED` when the other side moved first, `WP_ALREADY_LISTED` when accepting is refused).
+ */
+export function useTradeAction() {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateAfterTrade()
+  return useMutation({
+    mutationFn: ({ id, verb }: { id: number; verb: WpTradeVerb }) => {
+      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+      switch (verb) {
+        case "accept":
+          return WigglypopService.acceptTrade<unknown>(id, uuid)
+        case "reject":
+          return WigglypopService.rejectTrade<unknown>(id, uuid)
+        case "delivered":
+          return WigglypopService.markTradeDelivered<unknown>(id, uuid)
+        case "confirm":
+          return WigglypopService.confirmTrade<unknown>(id, uuid)
+        case "cancel":
+          return WigglypopService.cancelTrade<unknown>(id, uuid)
+      }
+    },
+    onSuccess: (_d, { verb }) => {
+      toast(t(`toast.trade.${verb}`), "success")
+    },
+    // Success or a refusal both mean the list may be out of date.
+    onSettled: () => invalidate(),
+  })
+}
+
+/** A party opens the trade's one incident. Errors stay on the mutation for the dialog. */
+export function useOpenTradeIncident() {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const invalidate = useInvalidateAfterTrade()
+  return useMutation({
+    mutationFn: ({ tradeId, reason, text }: { tradeId: number; reason: WpIncidentReason; text: string }) => {
+      if (!uuid) throw new Error(t("toast.sessionNotStarted"))
+      return WigglypopService.openTradeIncident(tradeId, { actorUuid: uuid, reason, text })
+    },
+    onSuccess: () => {
+      toast(t("toast.incidentOpened"), "success")
+      invalidate()
+    },
+  })
+}
+
+/** ROTOM_ADMIN: complete the trade on paper or call it off. Errors stay on the mutation. */
+export function useResolveTrade() {
+  const t = useTranslations("wigglypop")
+  const invalidate = useInvalidateAfterTrade()
+  return useMutation({
+    mutationFn: ({ tradeId, resolution }: { tradeId: number; resolution: WpTradeResolution }) =>
+      WigglypopService.resolveTrade(tradeId, { resolution }),
+    onSuccess: () => {
+      toast(t("toast.incidentResolved"), "success")
+      invalidate()
     },
   })
 }

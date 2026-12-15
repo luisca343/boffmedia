@@ -2,13 +2,13 @@
 
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import type { WpAnyDeal, WpDeal, WpDealFilter, WpDealGroup } from "../../_types/market.types"
-import { DEAL_GROUPS, hoursLeft, isOrderDeal, type WpDealGroups } from "../../_utils/deals"
+import type { WpAnyDeal, WpDeal, WpDealFilter, WpDealGroup, WpTradeDeal } from "../../_types/market.types"
+import { DEAL_GROUPS, hoursLeft, isOrderDeal, isTradeDeal, type WpDealGroups } from "../../_utils/deals"
 import { fmt, timeAgo } from "../../_utils/format"
 import { ListingWall } from "../ListingCard"
 import type { WpListing } from "../../_types/market.types"
 
-const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas", "ofertas", "pujas"]
+const FILTERS: WpDealFilter[] = ["todo", "compras", "ventas", "ofertas", "cambios", "pujas"]
 
 type T = ReturnType<typeof useTranslations>
 
@@ -40,12 +40,13 @@ export function dealArt(deal: WpAnyDeal): WpListing {
   if (isOrderDeal(deal)) return orderArt(deal)
   const l = deal.listing
   if (l) return l
-  const title = deal.kind === "puja" ? "" : deal.offer.listingTitle
+  const trade = isTradeDeal(deal)
+  const title = deal.kind === "puja" ? "" : trade ? deal.trade.listingTitle : deal.offer.listingTitle
   return {
-    id: deal.kind === "puja" ? deal.bid.listingId : deal.offer.listingId,
+    id: deal.kind === "puja" ? deal.bid.listingId : trade ? deal.trade.listingId : deal.offer.listingId,
     code: "",
     kind: "mon",
-    format: deal.kind === "puja" ? "auction" : "offer",
+    format: deal.kind === "puja" ? "auction" : trade ? "trade" : "offer",
     status: "activo",
     title,
     price: deal.amount,
@@ -63,6 +64,12 @@ export function dealArt(deal: WpAnyDeal): WpListing {
 
 /** «Nombre», «Nombre ×3» for items, «Nombre +2» when the order has several lines. */
 export function dealTitle(deal: WpAnyDeal): string {
+  if (isTradeDeal(deal)) {
+    const l = deal.listing
+    const listed = l?.mons[0]?.name ?? l?.title ?? deal.trade.listingTitle
+    // What I give, then what I get: the owner gives the listed Pokémon, the proposer the offered one.
+    return deal.kind === "cambio-in" ? `${listed} ⇄ ${deal.trade.offered.name}` : `${deal.trade.offered.name} ⇄ ${listed}`
+  }
   if (!isOrderDeal(deal)) {
     const l = deal.listing
     const base = l?.mons[0]?.name ?? l?.items[0]?.name ?? l?.title ?? (deal.kind === "puja" ? "" : deal.offer.listingTitle)
@@ -76,6 +83,27 @@ export function dealTitle(deal: WpAnyDeal): string {
   const qty = first.kind === "item" && first.qty > 1 ? ` ×${first.qty}` : ""
   const more = lines.length > 1 ? ` +${lines.length - 1}` : ""
   return `${base}${qty}${more}`
+}
+
+function tradeNext(t: T, d: WpTradeDeal): string {
+  const who = d.counterpart.name
+  const mon = d.trade.offered.name
+  switch (d.state) {
+    case "pendiente":
+      return d.kind === "cambio-in" ? t("deals.next.tradeInPending", { who, mon }) : t("deals.next.tradeOutPending", { who })
+    case "acordado":
+      if (!d.mine.delivered) return t("deals.next.tradeDeliver", { who })
+      if (d.theirs.delivered && !d.mine.confirmed) return t("deals.next.tradeConfirm", { who })
+      return t("deals.next.tradeWaiting", { who })
+    case "revision":
+      return t("deals.next.tradeRevision")
+    case "completado":
+      return t("deals.next.tradeDone")
+    case "rechazada":
+      return t("deals.next.tradeRejected")
+    default:
+      return t("deals.next.tradeCancelled")
+  }
 }
 
 /** The one line under a deal's title: what happens next, from the viewer's side. */
@@ -94,6 +122,7 @@ export function dealNext(t: T, d: WpAnyDeal): string {
         return t("deals.next.bidLost")
     }
   }
+  if ("trade" in d) return tradeNext(t, d)
   if ("offer" in d) {
     const inbound = d.kind === "oferta-in"
     const h = hoursLeft(d.offer.expiresAt)
@@ -185,7 +214,7 @@ export function DealList({
                     <span className="wp-t2 wp-trunc">{dealNext(t, d)}</span>
                   </span>
                   <span className="wp-side">
-                    <b className="wp-num">₽{fmt(d.amount)}</b>
+                    {isTradeDeal(d) ? <b className="wp-num">{t("deals.noMoney")}</b> : <b className="wp-num">₽{fmt(d.amount)}</b>}
                     {timeAgo(d.createdAt)}
                   </span>
                 </button>

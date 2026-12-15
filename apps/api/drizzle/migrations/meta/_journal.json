@@ -309,6 +309,13 @@
       "when": 1797364872920,
       "tag": "0043_wigglypop_offers_bids",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "5",
+      "when": 1797365644294,
+      "tag": "0044_wigglypop_trade_delivery",
+      "breakpoints": true
     }
   ]
 }

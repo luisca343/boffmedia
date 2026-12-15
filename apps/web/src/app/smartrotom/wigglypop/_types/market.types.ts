@@ -308,6 +308,45 @@ export interface WpTradeOffer {
   createdAt: string // [web-only] server `Date` serialised to string
 }
 
+/**
+ * A trade from the viewer's side (both proposer and listing owner read it through GET trades/user).
+ * [web-only] Mapped from a loose server row: the delivery stamps and the incident arrived with SL5.
+ */
+export type WpTradeStatus = "pendiente" | "aceptada" | "rechazada" | "retirada" | "revision" | "completada" | "cancelada"
+
+/** What an admin may rule on a trade incident (the orders' words): `liberar` completes the trade, `devolver` cancels it. */
+export type WpTradeResolution = WpIncidentResolution
+
+export interface WpTrade {
+  id: number
+  listingId: number
+  listing: WpListing | null
+  listingTitle: string
+  /** The player who offered a Pokémon. */
+  proposer: { uuid: string; username: string }
+  /** The listing's seller, who receives the proposal. */
+  owner: { uuid: string; username: string }
+  offered: WpMon
+  status: WpTradeStatus
+  createdAt: string
+  respondedAt: string | null
+  proposerDeliveredAt: string | null
+  ownerDeliveredAt: string | null
+  proposerConfirmedAt: string | null
+  ownerConfirmedAt: string | null
+  completedAt: string | null
+  /** Same shape as an order's incident; `liberar` = completed, `devolver` = cancelled. */
+  incident: {
+    reason: WpIncidentReason
+    text: string
+    openedBy: string
+    openedAt: string
+    resolution: WpTradeResolution | null
+    resolvedBy: string | null
+    resolvedAt: string | null
+  } | null
+}
+
 /** A line in the local cart. The cart is client-only until checkout POSTs it. */
 export interface WpCartLine {
   key: string
@@ -339,12 +378,12 @@ export type WpDealTurn = "me" | "wait" | "done"
 export type WpDealGroup = "te-toca" | "en-espera" | "terminados"
 
 /** The Todo / Compras / Ventas filter of Tratos. */
-export type WpDealFilter = "todo" | "compras" | "ventas" | "ofertas" | "pujas"
+export type WpDealFilter = "todo" | "compras" | "ventas" | "ofertas" | "cambios" | "pujas"
 
 /** One step of the three-step line (Pagado · Entrega · Recibido). */
 export interface WpDealStep {
   /** i18n key suffix under `tratos.step`; args are filled by the view. */
-  key: "paid" | "delivery" | "received"
+  key: "paid" | "delivery" | "received" | "proposal" | "agreed" | "swap"
   status: "done" | "now" | "todo" | "bad"
 }
 
@@ -427,8 +466,49 @@ export interface WpBidDeal {
   createdAt: string
 }
 
-/** Everything Tratos lists. Order deals carry `order`; offer and bid deals carry `offer` / `bid`. */
-export type WpAnyDeal = WpDeal | WpOfferDeal | WpBidDeal
+/** Where a trade stands, from the viewer's side: «acordado» is accepted and not yet completed. */
+export type WpTradeDealState = "pendiente" | "acordado" | "revision" | "completado" | "rechazada" | "retirada" | "cancelado"
+
+/** Buttons of a trade deal; the view maps each to its mutation and label. */
+export type WpTradeAction =
+  | "accept" // listing owner: «Aceptar intercambio»
+  | "reject" // listing owner: «Rechazar»
+  | "withdraw" // proposer, still pending: «Retirar propuesta»
+  | "markDelivered" // either side: «Yo he entregado»
+  | "confirmReceipt" // either side, once the other delivered: «Confirmar recepción»
+  | "cancelTrade" // either side, before anyone delivered
+  | "openIncident"
+  | "resolveComplete" // admin
+  | "resolveCancel" // admin
+
+/** A trade as the viewer's deal: `cambio-in` when they own the listing, `cambio-out` when they proposed. */
+export interface WpTradeDeal {
+  ref: string
+  kind: "cambio-in" | "cambio-out"
+  state: WpTradeDealState
+  turn: WpDealTurn
+  group: WpDealGroup
+  /** `owner` holds the listing, `proposer` offered a Pokémon, `admin` is a ROTOM_ADMIN who is neither. */
+  side: "owner" | "proposer" | "admin"
+  counterpart: { uuid: string; name: string }
+  /** Propuesta · Acordado · Intercambio, in the same three-step line as an order. */
+  steps: WpDealStep[]
+  stepAt: number
+  chip: "acc" | "ok" | "bad" | "plain"
+  chipKey: "toca" | "espera" | "completado" | "cancelado" | "incidencia" | "rechazada" | "retirada"
+  actions: WpTradeAction[]
+  /** The viewer's own handover / confirmation, and the other player's. */
+  mine: { delivered: boolean; confirmed: boolean }
+  theirs: { delivered: boolean; confirmed: boolean }
+  trade: WpTrade
+  listing: WpListing | null
+  /** Trades move no money. */
+  amount: 0
+  createdAt: string
+}
+
+/** Everything Tratos lists. Order deals carry `order`, offers `offer`, bids `bid`, trades `trade`. */
+export type WpAnyDeal = WpDeal | WpOfferDeal | WpBidDeal | WpTradeDeal
 
 // ── Mi puesto (the seller's own stall) ───────────────────────────────────────
 

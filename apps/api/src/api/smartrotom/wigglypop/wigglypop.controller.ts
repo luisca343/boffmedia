@@ -813,8 +813,9 @@ export class WigglypopController {
   @ApiOperation({
     summary: 'Accept a trade proposal',
     description:
-      'Marks the swap agreed and takes the listing off the shelf. The two players swap in-game ' +
-      'themselves — a two-sided swap cannot be executed until the plugin ships /takepokemon.',
+      'Agrees the swap: the listing becomes `reservado`, the proposer’s Pokémon is locked too and ' +
+      'the other pending proposals are rejected. The players then hand over in-game and each ' +
+      'confirms (trades/:id/delivered, trades/:id/confirm).',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: RespondTradeDto })
@@ -845,6 +846,184 @@ export class WigglypopController {
     @Req() req: Request,
   ): Promise<WigglypopTradeOfferEntity> {
     return this.wigglypop.rejectTrade(id, dto.actorUuid, resolveActor(req));
+  }
+
+  // ownership-ok: the path uuid is discarded; the service is called with
+  // @CurrentMcUuid(), so a player only ever reads their own trades, as proposer or as owner.
+  @RequireSession()
+  @Get('trades/user/:uuid')
+  @ApiOperation({
+    summary: 'The player’s trades, both as proposer and as listing owner',
+  })
+  @ApiParam({ name: 'uuid', type: String })
+  @ApiResponse({ status: HttpStatus.OK, type: [WigglypopTradeOfferEntity] })
+  async getUserTrades(
+    @Param('uuid') _pathUuid: string,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<WigglypopTradeOfferEntity[]> {
+    return this.wigglypop.getUserTrades(uuid);
+  }
+
+  // ownership-ok: the service checks the caller is the proposer, the listing owner or a
+  // ROTOM_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
+  @RequireSession()
+  @Get('trades/:id')
+  @ApiOperation({
+    summary: 'One trade, for a party to it or a ROTOM_ADMIN',
+    description:
+      'Backs the deal detail and a notification deep link (an admin reaches an incident this way).',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: HttpStatus.OK, type: WigglypopTradeOfferEntity })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'No such trade, or the caller is not a party to it.',
+  })
+  async getTrade(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentMcUuid() uuid: string,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.getTradeForViewer(id, uuid, principal.roles);
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('trades/:id/cancel')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Cancel a trade before anyone handed anything over',
+    description:
+      'The proposer (pending or accepted) or the listing owner (accepted). Puts the listing back ' +
+      'on the shelf and drops the proposer’s lock. WP_TRADE_STATE_LOCKED once a hand-over is marked.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: OrderActorDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
+  async cancelTrade(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: OrderActorDto,
+    @Req() req: Request,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.cancelTrade(id, dto.actorUuid, resolveActor(req));
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('trades/:id/delivered')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'This side says they handed their Pokémon over in-game',
+    description:
+      'A claim, not a settlement. Either side of an accepted trade, once each.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: OrderActorDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
+  async markTradeDelivered(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: OrderActorDto,
+    @Req() req: Request,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.markTradeDelivered(
+      id,
+      dto.actorUuid,
+      resolveActor(req),
+    );
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('trades/:id/confirm')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'This side confirms they received the other Pokémon',
+    description:
+      'Needs the other side to have marked delivered. When both sides have confirmed the trade ' +
+      'is completada and the listing sold.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: OrderActorDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
+  async confirmTradeReceived(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: OrderActorDto,
+    @Req() req: Request,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.confirmTradeReceived(
+      id,
+      dto.actorUuid,
+      resolveActor(req),
+    );
+  }
+
+  // @Public() is REQUIRED, and is not a loosening: GameOrUserAuthGuard below
+  // authenticates the Minecraft mod's OPAQUE server token, which is not a JWT.
+  // The global JwtAuthGuard runs before route guards and would reject the mod
+  // with 401 before this guard ever ran.
+  @Public()
+  @Post('trades/:id/incident')
+  @UseGuards(GameOrUserAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Open the trade’s one incident (either side)',
+    description:
+      'Only from an accepted trade after a hand-over was marked, once. Moves it to `revision` ' +
+      'until a ROTOM_ADMIN resolves it. WP_TRADE_STATE_LOCKED in any other state.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: OpenIncidentDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
+  async openTradeIncident(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: OpenIncidentDto,
+    @Req() req: Request,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.openTradeIncident(id, dto, resolveActor(req));
+  }
+
+  // ROTOM_ADMIN only, same guard stack as orders/:id/resolve. The admin is read from the
+  // session (@CurrentMcUuid), never from the body.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @RequireSession()
+  @Post('trades/:id/resolve')
+  @ApiOperation({
+    summary: 'Resolve a trade’s incident (ROTOM_ADMIN)',
+    description:
+      'A status outcome only: nothing is held by the server, so no Pokémon or money moves. ' +
+      '`liberar` completes the trade and sells the listing; `devolver` cancels the trade and ' +
+      'the listing and releases both custody locks.',
+  })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiBody({ type: ResolveIncidentDto })
+  @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Not a ROTOM_ADMIN.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'WP_TRADE_STATE_LOCKED: no open incident to resolve.',
+  })
+  async resolveTradeIncident(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ResolveIncidentDto,
+    @CurrentMcUuid() adminUuid: string,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.wigglypop.resolveTradeIncident(id, adminUuid, dto);
   }
 
   // ==================== REVIEWS ====================

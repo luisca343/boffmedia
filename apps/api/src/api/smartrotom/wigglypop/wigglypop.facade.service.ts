@@ -332,6 +332,70 @@ export class WigglypopFacadeService {
     return this.trading.rejectTrade(id, actingUuidStrict(actorUuid, actor));
   }
 
+  /** Trades on both sides: the ones the player proposed and the ones on their listings. */
+  getUserTrades(uuid: string): Promise<WigglypopTradeOfferEntity[]> {
+    return this.trading.listTradesForUser(uuid);
+  }
+
+  /** One trade for a party to it or a ROTOM_ADMIN; anyone else gets a 404. */
+  getTradeForViewer(
+    id: number,
+    uuid: string,
+    roles: string[] = [],
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.trading.getTradeForViewer(id, {
+      uuid,
+      isAdmin: roles.includes(USER_ROLES.ROTOM_ADMIN),
+    });
+  }
+
+  cancelTrade(
+    id: number,
+    actorUuid?: string,
+    actor?: ActorContext,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.trading.cancelTrade(id, actingUuidStrict(actorUuid, actor));
+  }
+
+  markTradeDelivered(
+    id: number,
+    actorUuid?: string,
+    actor?: ActorContext,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.trading.markTradeDelivered(
+      id,
+      actingUuidStrict(actorUuid, actor),
+    );
+  }
+
+  confirmTradeReceived(
+    id: number,
+    actorUuid?: string,
+    actor?: ActorContext,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.trading.confirmTradeReceived(
+      id,
+      actingUuidStrict(actorUuid, actor),
+    );
+  }
+
+  openTradeIncident(
+    id: number,
+    dto: OpenIncidentDto,
+    actor?: ActorContext,
+  ): Promise<WigglypopTradeOfferEntity> {
+    assertActsAsSelfStrict(dto.actorUuid, actor);
+    return this.trading.openTradeIncident(id, dto.actorUuid, dto);
+  }
+
+  resolveTradeIncident(
+    id: number,
+    adminUuid: string,
+    dto: ResolveIncidentDto,
+  ): Promise<WigglypopTradeOfferEntity> {
+    return this.trading.resolveTradeIncident(id, adminUuid, dto);
+  }
+
   /** Which custody path is live. The UI copy differs completely between the two. */
   isAtomicCustody(): boolean {
     return this.custody.isAtomic();

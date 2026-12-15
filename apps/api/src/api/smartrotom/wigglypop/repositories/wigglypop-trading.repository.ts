@@ -1,15 +1,34 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import {
   wigglypopBids,
   wigglypopListings,
+  wigglypopMonCustody,
   wigglypopOffers,
   wigglypopReviews,
   wigglypopTradeOffers,
   wigglypopWatchlist,
   WigglypopBid,
+  WIGGLYPOP_INCIDENT_REASONS,
   WigglypopOffer,
   WigglypopReview,
   WigglypopTradeOffer,
@@ -47,6 +66,17 @@ export function effectiveOfferExpiry(
     offer.expiresAt ??
     new Date(offer.createdAt.getTime() + ttlHours * 3_600_000)
   );
+}
+
+/** Which side of a trade a player is on. The proposer offers a Pokémon; the owner lists one. */
+export type TradeSide = 'proposer' | 'owner';
+
+/** MySQL duplicate-key, however deep drizzle wrapped it (the error may sit on `cause`). */
+function isDuplicateEntry(error: unknown): boolean {
+  for (let e: any = error, i = 0; e && i < 5; e = e.cause, i++) {
+    if (e.code === 'ER_DUP_ENTRY' || e.errno === 1062) return true;
+  }
+  return false;
 }
 
 @Injectable()
@@ -401,6 +431,25 @@ export class WigglypopTradingRepository {
     return rows.map((r) => r.trade);
   }
 
+  /** Both sides of the book: trades the player proposed and trades on listings they own. */
+  async listTradesForUser(uuid: string): Promise<WigglypopTradeOffer[]> {
+    const rows = await this.db
+      .select({ trade: wigglypopTradeOffers })
+      .from(wigglypopTradeOffers)
+      .innerJoin(
+        wigglypopListings,
+        eq(wigglypopTradeOffers.listingId, wigglypopListings.id),
+      )
+      .where(
+        or(
+          eq(wigglypopTradeOffers.proposerUuid, uuid),
+          eq(wigglypopListings.sellerUuid, uuid),
+        ),
+      )
+      .orderBy(desc(wigglypopTradeOffers.createdAt));
+    return rows.map((r) => r.trade);
+  }
+
   async setTradeStatus(
     id: number,
     status: string,
@@ -413,52 +462,334 @@ export class WigglypopTradingRepository {
   }
 
   /**
-   * Atomically accepts a trade and marks the listing sold in a single transaction.
-   * Two concurrent acceptTrade calls on different trades for the SAME listing will
-   * race; the first wins with an atomic claim of the listing from 'activo' → 'vendido',
-   * and the second fails with an affectedRows === 0 check, triggering a rollback and
-   * the "no longer available" error.
+   * Accepts a trade in ONE transaction (D31): the trade goes pendiente -> aceptada, the listing
+   * goes activo -> reservado (it is no longer sold: a cancel can still put it back), and the
+   * proposer's Pokémon gets the same custody lock row the seller's already has (same
+   * listing_id, so they are released together). A proposer Pokémon that is locked elsewhere
+   * trips the unique key and the whole accept rolls back as WP_ALREADY_LISTED. Every other
+   * pending proposal on the listing is rejected here and returned for notifying.
    */
   async acceptTradeAtomic(
     tradeId: number,
     listingId: number,
-  ): Promise<WigglypopTradeOffer> {
-    return this.db.transaction(async (tx) => {
-      // Atomically claim the trade offer from 'pendiente' to 'aceptada'.
-      const tradeResult = await tx
-        .update(wigglypopTradeOffers)
-        .set({ status: 'aceptada', respondedAt: new Date() })
-        .where(
-          and(
-            eq(wigglypopTradeOffers.id, tradeId),
-            eq(wigglypopTradeOffers.status, 'pendiente'),
+  ): Promise<{
+    trade: WigglypopTradeOffer;
+    rejected: WigglypopTradeOffer[];
+  }> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const tradeResult = await tx
+          .update(wigglypopTradeOffers)
+          .set({ status: 'aceptada', respondedAt: new Date() })
+          .where(
+            and(
+              eq(wigglypopTradeOffers.id, tradeId),
+              eq(wigglypopTradeOffers.status, 'pendiente'),
+            ),
+          );
+        if (tradeResult[0].affectedRows === 0) {
+          throw new BadRequestException(
+            'This trade is no longer available (already accepted or rejected)',
+          );
+        }
+
+        const claimed = await transitionListingStatus(
+          this.db,
+          tx,
+          listingId,
+          ['activo'],
+          'reservado',
+        );
+        if (claimed === 0) {
+          throw new BadRequestException(
+            'This listing is no longer available (already accepted or sold)',
+          );
+        }
+
+        const rows = await tx
+          .select()
+          .from(wigglypopTradeOffers)
+          .where(eq(wigglypopTradeOffers.id, tradeId));
+        const trade = rows[0];
+
+        await tx.insert(wigglypopMonCustody).values({
+          sellerUuid: trade.proposerUuid,
+          pokemonKey: trade.offeredPokemonKey,
+          listingId,
+        });
+
+        const others = await tx
+          .select()
+          .from(wigglypopTradeOffers)
+          .where(
+            and(
+              eq(wigglypopTradeOffers.listingId, listingId),
+              eq(wigglypopTradeOffers.status, 'pendiente'),
+              ne(wigglypopTradeOffers.id, tradeId),
+            ),
+          );
+        if (others.length > 0) {
+          await tx
+            .update(wigglypopTradeOffers)
+            .set({ status: 'rechazada', respondedAt: new Date() })
+            .where(
+              inArray(
+                wigglypopTradeOffers.id,
+                others.map((o) => o.id),
+              ),
+            );
+        }
+        return { trade, rejected: others };
+      });
+    } catch (error) {
+      if (isDuplicateEntry(error)) {
+        throw new ConflictException(
+          userError(
+            ApiErrorCode.WP_ALREADY_LISTED,
+            'The offered Pokémon is already locked by another listing or trade',
           ),
         );
-
-      if (tradeResult[0].affectedRows === 0) {
-        throw new BadRequestException(
-          'This trade is no longer available (already accepted or rejected)',
-        );
       }
+      throw error;
+    }
+  }
 
-      // Atomically claim the listing from 'activo' to 'vendido'. The shared transition also
-      // deletes the seller's custody lock in this same transaction (defect b: acceptTrade
-      // marked the listing sold and left the Pokémon locked forever).
-      const claimed = await transitionListingStatus(
-        this.db,
-        tx,
-        listingId,
-        ['activo'],
-        'vendido',
+  /**
+   * «I handed mine over»: stamps this side's delivered_at, only while the trade is aceptada and
+   * the side has not already marked. Returns rows moved (0 = refused, nothing written).
+   */
+  async markDeliveredIf(id: number, side: TradeSide): Promise<number> {
+    const col =
+      side === 'proposer'
+        ? wigglypopTradeOffers.proposerDeliveredAt
+        : wigglypopTradeOffers.ownerDeliveredAt;
+    const [result] = await this.db
+      .update(wigglypopTradeOffers)
+      .set(
+        side === 'proposer'
+          ? { proposerDeliveredAt: new Date() }
+          : { ownerDeliveredAt: new Date() },
+      )
+      .where(
+        and(
+          eq(wigglypopTradeOffers.id, id),
+          eq(wigglypopTradeOffers.status, 'aceptada'),
+          isNull(col),
+        ),
       );
+    return result.affectedRows;
+  }
 
-      if (claimed === 0) {
-        throw new BadRequestException(
-          'This listing is no longer available (already accepted or sold)',
+  /**
+   * «I received theirs»: stamps this side's confirmed_at, only while the trade is aceptada, the
+   * OTHER side already marked delivered, and this side has not confirmed yet. When that makes
+   * both confirmed, the same transaction completes the trade and moves the listing
+   * reservado -> vendido, which deletes both custody lock rows (a legacy accepted trade whose
+   * listing is already vendido moves 0 listing rows and nothing else changes). Returns null
+   * when refused.
+   */
+  async confirmReceivedAtomic(
+    id: number,
+    side: TradeSide,
+  ): Promise<{ trade: WigglypopTradeOffer; completed: boolean } | null> {
+    return this.db.transaction(async (tx) => {
+      const ownCol =
+        side === 'proposer'
+          ? wigglypopTradeOffers.proposerConfirmedAt
+          : wigglypopTradeOffers.ownerConfirmedAt;
+      const otherDelivered =
+        side === 'proposer'
+          ? wigglypopTradeOffers.ownerDeliveredAt
+          : wigglypopTradeOffers.proposerDeliveredAt;
+      const [stamped] = await tx
+        .update(wigglypopTradeOffers)
+        .set(
+          side === 'proposer'
+            ? { proposerConfirmedAt: new Date() }
+            : { ownerConfirmedAt: new Date() },
+        )
+        .where(
+          and(
+            eq(wigglypopTradeOffers.id, id),
+            eq(wigglypopTradeOffers.status, 'aceptada'),
+            isNotNull(otherDelivered),
+            isNull(ownCol),
+          ),
+        );
+      if (stamped.affectedRows === 0) return null;
+
+      const [done] = await tx
+        .update(wigglypopTradeOffers)
+        .set({ status: 'completada', completedAt: new Date() })
+        .where(
+          and(
+            eq(wigglypopTradeOffers.id, id),
+            eq(wigglypopTradeOffers.status, 'aceptada'),
+            isNotNull(wigglypopTradeOffers.proposerConfirmedAt),
+            isNotNull(wigglypopTradeOffers.ownerConfirmedAt),
+          ),
+        );
+      const rows = await tx
+        .select()
+        .from(wigglypopTradeOffers)
+        .where(eq(wigglypopTradeOffers.id, id));
+      const trade = rows[0];
+      if (done.affectedRows > 0) {
+        await transitionListingStatus(
+          this.db,
+          tx,
+          trade.listingId,
+          ['reservado'],
+          'vendido',
+          { soldAt: new Date() },
         );
       }
+      return { trade, completed: done.affectedRows > 0 };
+    });
+  }
 
-      return (await this.findTrade(tradeId)) as WigglypopTradeOffer;
+  /**
+   * Cancels a trade before any hand-over. From `pendiente` only the status moves; from
+   * `aceptada` the listing goes reservado -> activo and the proposer's lock row is deleted in
+   * the same transaction (the seller's lock stays: the listing still holds that Pokémon).
+   * Conditional on both delivered_at being NULL, so a delivery marked in between wins and this
+   * returns null.
+   */
+  async cancelTradeAtomic(
+    trade: WigglypopTradeOffer,
+  ): Promise<WigglypopTradeOffer | null> {
+    return this.db.transaction(async (tx) => {
+      const [result] = await tx
+        .update(wigglypopTradeOffers)
+        .set({ status: 'cancelada', respondedAt: new Date() })
+        .where(
+          and(
+            eq(wigglypopTradeOffers.id, trade.id),
+            eq(wigglypopTradeOffers.status, trade.status),
+            inArray(wigglypopTradeOffers.status, ['pendiente', 'aceptada']),
+            isNull(wigglypopTradeOffers.proposerDeliveredAt),
+            isNull(wigglypopTradeOffers.ownerDeliveredAt),
+          ),
+        );
+      if (result.affectedRows === 0) return null;
+
+      if (trade.status === 'aceptada') {
+        await transitionListingStatus(
+          this.db,
+          tx,
+          trade.listingId,
+          ['reservado'],
+          'activo',
+        );
+        await tx
+          .delete(wigglypopMonCustody)
+          .where(
+            and(
+              eq(wigglypopMonCustody.listingId, trade.listingId),
+              eq(wigglypopMonCustody.sellerUuid, trade.proposerUuid),
+              eq(wigglypopMonCustody.pokemonKey, trade.offeredPokemonKey),
+            ),
+          );
+      }
+      const rows = await tx
+        .select()
+        .from(wigglypopTradeOffers)
+        .where(eq(wigglypopTradeOffers.id, trade.id));
+      return rows[0];
+    });
+  }
+
+  /**
+   * Opens the trade's one incident: only from `aceptada`, only after a side marked delivered,
+   * once. Moves the trade to `revision`. Returns rows moved.
+   */
+  async openTradeIncident(
+    id: number,
+    data: {
+      reason: (typeof WIGGLYPOP_INCIDENT_REASONS)[number];
+      text: string;
+      openedBy: string;
+    },
+  ): Promise<number> {
+    const [result] = await this.db
+      .update(wigglypopTradeOffers)
+      .set({
+        status: 'revision',
+        incidentReason: data.reason,
+        incidentText: data.text,
+        incidentOpenedBy: data.openedBy,
+        incidentOpenedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(wigglypopTradeOffers.id, id),
+          eq(wigglypopTradeOffers.status, 'aceptada'),
+          isNull(wigglypopTradeOffers.incidentOpenedAt),
+          or(
+            isNotNull(wigglypopTradeOffers.proposerDeliveredAt),
+            isNotNull(wigglypopTradeOffers.ownerDeliveredAt),
+          ),
+        ),
+      );
+    return result.affectedRows;
+  }
+
+  /**
+   * An admin closes the incident. The server holds no Pokémon, so this decides the trade's
+   * final status and the listing's, nothing more: `liberar` completes the trade and sells the
+   * listing; `devolver` cancels the trade and the listing (a cancelled listing releases both
+   * custody locks, exactly as orders do). Only from `revision` WITH an incident, once.
+   * Returns null when refused.
+   */
+  async resolveTradeIncident(
+    trade: WigglypopTradeOffer,
+    adminUuid: string,
+    resolution: 'liberar' | 'devolver',
+  ): Promise<WigglypopTradeOffer | null> {
+    return this.db.transaction(async (tx) => {
+      const now = new Date();
+      const [result] = await tx
+        .update(wigglypopTradeOffers)
+        .set({
+          status: resolution === 'liberar' ? 'completada' : 'cancelada',
+          incidentResolution: resolution,
+          incidentResolvedBy: adminUuid,
+          incidentResolvedAt: now,
+          ...(resolution === 'liberar' ? { completedAt: now } : {}),
+        })
+        .where(
+          and(
+            eq(wigglypopTradeOffers.id, trade.id),
+            eq(wigglypopTradeOffers.status, 'revision'),
+            isNotNull(wigglypopTradeOffers.incidentOpenedAt),
+            isNull(wigglypopTradeOffers.incidentResolvedAt),
+          ),
+        );
+      if (result.affectedRows === 0) return null;
+
+      if (resolution === 'liberar') {
+        await transitionListingStatus(
+          this.db,
+          tx,
+          trade.listingId,
+          ['reservado'],
+          'vendido',
+          { soldAt: now },
+        );
+      } else {
+        await transitionListingStatus(
+          this.db,
+          tx,
+          trade.listingId,
+          ['reservado', 'activo', 'pausado'],
+          'cancelado',
+        );
+      }
+      const rows = await tx
+        .select()
+        .from(wigglypopTradeOffers)
+        .where(eq(wigglypopTradeOffers.id, trade.id));
+      return rows[0];
     });
   }
 

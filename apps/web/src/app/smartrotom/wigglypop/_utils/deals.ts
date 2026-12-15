@@ -15,6 +15,10 @@ import type {
   WpOfferDealState,
   WpOrder,
   WpSeller,
+  WpTrade,
+  WpTradeAction,
+  WpTradeDeal,
+  WpTradeDealState,
 } from "../_types/market.types"
 
 /**
@@ -198,6 +202,7 @@ const FILTER_MATCH: Record<WpDealFilter, (d: WpAnyDeal) => boolean> = {
   compras: (d) => d.kind === "compra",
   ventas: (d) => d.kind === "venta",
   ofertas: (d) => d.kind === "oferta-in" || d.kind === "oferta-out",
+  cambios: (d) => d.kind === "cambio-in" || d.kind === "cambio-out",
   pujas: (d) => d.kind === "puja",
 }
 
@@ -208,6 +213,7 @@ export function groupDeals(deals: WpAnyDeal[], filter: WpDealFilter = "todo"): W
     compras: deals.filter(FILTER_MATCH.compras).length,
     ventas: deals.filter(FILTER_MATCH.ventas).length,
     ofertas: deals.filter(FILTER_MATCH.ofertas).length,
+    cambios: deals.filter(FILTER_MATCH.cambios).length,
     pujas: deals.filter(FILTER_MATCH.pujas).length,
   }
   const shown = deals.filter(FILTER_MATCH[filter])
@@ -224,6 +230,11 @@ export function groupDeals(deals: WpAnyDeal[], filter: WpDealFilter = "todo"): W
 /** Narrow a listed deal to one backed by an order (the three-step escrow line). */
 export function isOrderDeal(d: WpAnyDeal): d is WpDeal {
   return "order" in d
+}
+
+/** Narrow a listed deal to a trade (a Pokémon-for-Pokémon swap, no money). */
+export function isTradeDeal(d: WpAnyDeal): d is WpTradeDeal {
+  return "trade" in d
 }
 
 // ── offers and bids ──────────────────────────────────────────────────────────
@@ -364,6 +375,126 @@ export function dealFromBid(bid: WpMyBid, now: number = Date.now()): WpBidDeal {
     listing: bid.listing,
     amount: bid.amount,
     createdAt: bid.createdAt,
+  }
+}
+
+// ── trades ───────────────────────────────────────────────────────────────────
+
+const TRADE_STATE: Record<WpTrade["status"], WpTradeDealState> = {
+  pendiente: "pendiente",
+  aceptada: "acordado",
+  revision: "revision",
+  completada: "completado",
+  rechazada: "rechazada",
+  retirada: "retirada",
+  cancelada: "cancelado",
+}
+
+const TRADE_STEP_KEYS: WpDealStep["key"][] = ["proposal", "agreed", "swap"]
+
+function tradeSteps(state: WpTradeDealState): { steps: WpDealStep[]; at: number } {
+  const at =
+    state === "pendiente" ? 1 : state === "acordado" || state === "revision" ? 2 : state === "completado" ? 3 : -1
+  const steps = TRADE_STEP_KEYS.map((key, i): WpDealStep => {
+    let status: WpDealStep["status"] = "todo"
+    if (at === -1) status = i === 0 ? "done" : "todo"
+    else if (i < at) status = "done"
+    else if (i === at) status = state === "revision" ? "bad" : "now"
+    return { key, status }
+  })
+  return { steps, at }
+}
+
+/**
+ * A trade as the viewer's deal. Mirrors the server's rules (D31):
+ *
+ *   pendiente  owner: Aceptar · Rechazar          proposer: Retirar (the cancel route)
+ *   acordado   each side: «Yo he entregado» (once), then «Confirmar recepción» once the OTHER side
+ *              has delivered; «Abrir incidencia» as soon as anything was delivered; «Cancelar» only
+ *              while nobody has delivered. Both confirmed -> completada (the server decides).
+ *   revision   waits for a ROTOM_ADMIN: complete the trade on paper or cancel it
+ *
+ * The viewer's turn is: owner on a pending proposal; on an agreed trade, whoever still owes a handover
+ * or a confirmation. `null` when the viewer is neither party nor an admin.
+ */
+export function dealFromTrade(
+  trade: WpTrade,
+  me: string | null,
+  opts: { admin?: boolean } = {},
+): WpTradeDeal | null {
+  const isProposer = !!me && trade.proposer.uuid === me
+  const isOwner = !isProposer && !!me && !!trade.owner.uuid && trade.owner.uuid === me
+  const side: WpTradeDeal["side"] | null = isProposer ? "proposer" : isOwner ? "owner" : opts.admin ? "admin" : null
+  if (!side) return null
+
+  const state = TRADE_STATE[trade.status] ?? "cancelado"
+  const proposerView = side !== "owner"
+  const mine = {
+    delivered: !!(proposerView ? trade.proposerDeliveredAt : trade.ownerDeliveredAt),
+    confirmed: !!(proposerView ? trade.proposerConfirmedAt : trade.ownerConfirmedAt),
+  }
+  const theirs = {
+    delivered: !!(proposerView ? trade.ownerDeliveredAt : trade.proposerDeliveredAt),
+    confirmed: !!(proposerView ? trade.ownerConfirmedAt : trade.proposerConfirmedAt),
+  }
+  const incidentOpen = !!trade.incident && !trade.incident.resolution
+
+  let turn: WpDealTurn = "wait"
+  let actions: WpTradeAction[] = []
+  if (state === "completado" || state === "cancelado" || state === "rechazada" || state === "retirada") {
+    turn = "done"
+  } else if (side === "admin") {
+    if (state === "revision" && incidentOpen) {
+      turn = "me"
+      actions = ["resolveComplete", "resolveCancel"]
+    }
+  } else if (state === "pendiente") {
+    if (side === "owner") {
+      turn = "me"
+      actions = ["accept", "reject"]
+    } else actions = ["withdraw"]
+  } else if (state === "acordado") {
+    const canConfirm = theirs.delivered && !mine.confirmed
+    if (!mine.delivered) actions.push("markDelivered")
+    if (canConfirm) actions.push("confirmReceipt")
+    if (mine.delivered || theirs.delivered) actions.push("openIncident")
+    else actions.push("cancelTrade")
+    turn = !mine.delivered || canConfirm ? "me" : "wait"
+  }
+
+  const chip: Pick<WpTradeDeal, "chip" | "chipKey"> =
+    state === "revision"
+      ? { chip: "bad", chipKey: "incidencia" }
+      : state === "completado"
+        ? { chip: "ok", chipKey: "completado" }
+        : state === "cancelado"
+          ? { chip: "plain", chipKey: "cancelado" }
+          : state === "rechazada" || state === "retirada"
+            ? { chip: "plain", chipKey: state }
+            : turn === "me"
+              ? { chip: "acc", chipKey: "toca" }
+              : { chip: "plain", chipKey: "espera" }
+
+  const { steps, at } = tradeSteps(state)
+  const other = side === "owner" ? trade.proposer : trade.owner
+  return {
+    ref: dealRef({ type: "trade", id: trade.id }),
+    kind: side === "owner" ? "cambio-in" : "cambio-out",
+    state,
+    turn,
+    group: GROUP_BY_TURN[turn],
+    side,
+    counterpart: { uuid: other.uuid, name: other.username },
+    steps,
+    stepAt: at,
+    ...chip,
+    actions,
+    mine,
+    theirs,
+    trade,
+    listing: trade.listing,
+    amount: 0,
+    createdAt: trade.createdAt,
   }
 }
 

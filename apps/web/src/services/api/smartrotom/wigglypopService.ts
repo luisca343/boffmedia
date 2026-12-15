@@ -222,22 +222,56 @@ export class WigglypopService {
   }
 
   // ── trades ─────────────────────────────────────────────────────────────────
+  /**
+   * `offered` names a Pokémon of the proposer's own PC; the server re-reads the live PC and
+   * snapshots it, so only the content hash and the slot travel. Throws with the server's `WP_*` code.
+   */
   static createTrade<T>(body: {
     listingId: number
     proposerUuid: string
-    offeredPokemonKey: string
-    offeredSnapshot: unknown
-  }): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/trades`, body)
+    offered: { pokemonKey: string; sourceBox: number; sourceIndex: number }
+  }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades`, body)
   }
   static getSellerTrades<T>(uuid: string): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/trades/seller/${uuid}`)
   }
-  static acceptTrade<T>(id: number, actorUuid: string): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/trades/${id}/accept`, { actorUuid })
+  /** The viewer's trades on BOTH sides (proposer and listing owner). The path uuid is discarded server-side. */
+  static getUserTrades<T>(uuid: string): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/trades/user/${uuid}`)
   }
-  static rejectTrade<T>(id: number, actorUuid: string): Promise<ApiResponse<T>> {
-    return rotomAuthedPOST<T>(`${BASE}/trades/${id}/reject`, { actorUuid })
+  /** One trade, for a party or a ROTOM_ADMIN (an admin opening an incident from a notification). */
+  static getTrade<T>(id: number): Promise<T> {
+    return rotomAuthedGETOrThrow<T>(`${BASE}/trades/${id}`)
+  }
+  static acceptTrade<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/accept`, { actorUuid })
+  }
+  static rejectTrade<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/reject`, { actorUuid })
+  }
+  /** Either side: «Yo he entregado» (in the game, with /trade). */
+  static markTradeDelivered<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/delivered`, { actorUuid })
+  }
+  /** Either side: «Confirmar recepción». Both confirmed completes the trade. */
+  static confirmTrade<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/confirm`, { actorUuid })
+  }
+  /** Either side, only while nobody has marked a delivery (also how a proposer withdraws). */
+  static cancelTrade<T>(id: number, actorUuid: string): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/cancel`, { actorUuid })
+  }
+  /** A party opens the one incident the trade may have; it goes to `revision`. */
+  static openTradeIncident<T>(
+    id: number,
+    body: { actorUuid: string; reason: string; text: string },
+  ): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/incident`, body)
+  }
+  /** ROTOM_ADMIN only: `liberar` completes the trade (listing sold), `devolver` cancels it. No money or Pokémon moves. */
+  static resolveTrade<T>(id: number, body: { resolution: string }): Promise<T> {
+    return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/resolve`, body)
   }
 
   // ── sellers ────────────────────────────────────────────────────────────────

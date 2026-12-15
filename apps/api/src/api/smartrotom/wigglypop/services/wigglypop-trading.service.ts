@@ -9,9 +9,14 @@ import { Logger } from 'nestjs-pino';
 import {
   effectiveOfferExpiry,
   OPEN_OFFER_STATUSES,
+  TradeSide,
   WigglypopTradingRepository,
 } from '../repositories/wigglypop-trading.repository';
-import { WigglypopOffer } from '@/_db/schema/SmartRotomWigglypop';
+import { WigglypopOrdersRepository } from '../repositories/wigglypop-orders.repository';
+import {
+  WigglypopOffer,
+  WigglypopTradeOffer,
+} from '@/_db/schema/SmartRotomWigglypop';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import { StarbankHouseAccountService } from '../../starbank/services/starbank-house-account.service';
 import { WIGGLYPOP_CONFIG } from '../_shared/wigglypop.config';
@@ -26,6 +31,8 @@ import {
   CreateBidDto,
   CreateOfferDto,
   CreateTradeDto,
+  OpenIncidentDto,
+  ResolveIncidentDto,
 } from '../dto/wigglypop.dto';
 import {
   WigglypopBidEntity,
@@ -41,6 +48,7 @@ export class WigglypopTradingService {
     private readonly logger: Logger,
     private readonly tradingRepository: WigglypopTradingRepository,
     private readonly listingsRepository: WigglypopListingsRepository,
+    private readonly ordersRepository: WigglypopOrdersRepository,
     private readonly listingsService: WigglypopListingsService,
     private readonly ordersService: WigglypopOrdersService,
     private readonly notify: WigglypopNotifyService,
@@ -544,7 +552,9 @@ export class WigglypopTradingService {
 
   /**
    * A trade proposal. The offered Pokémon is verified against the PROPOSER's live PC exactly
-   * like a listed one — otherwise anyone could offer a mon they do not own.
+   * like a listed one — otherwise anyone could offer a mon they do not own — and must not be
+   * locked by another listing or trade (the lock is only taken on accept, so this is the early,
+   * friendly refusal; accept re-checks it atomically).
    */
   async createTrade(dto: CreateTradeDto): Promise<WigglypopTradeOfferEntity> {
     const listing = await this.loadListing(dto.listingId);
@@ -566,6 +576,19 @@ export class WigglypopTradingService {
       dto.offered,
     );
 
+    const lockedBy = await this.listingsRepository.findCustodyLock(
+      dto.proposerUuid,
+      dto.offered.pokemonKey,
+    );
+    if (lockedBy !== null) {
+      throw new ConflictException(
+        userError(
+          ApiErrorCode.WP_ALREADY_LISTED,
+          `Pokémon ${dto.offered.pokemonKey} is already locked by listing ${lockedBy}`,
+        ),
+      );
+    }
+
     const trade = await this.tradingRepository.createTrade({
       listingId: dto.listingId,
       proposerUuid: dto.proposerUuid,
@@ -581,7 +604,7 @@ export class WigglypopTradingService {
 
     await this.notify.tradeReceived(
       listing.sellerUuid,
-      listing.id,
+      trade.id,
       listing.title,
     );
 
@@ -592,24 +615,75 @@ export class WigglypopTradingService {
     uuid: string,
   ): Promise<WigglypopTradeOfferEntity[]> {
     const trades = await this.tradingRepository.findTradesForSeller(uuid);
+    return this.toTradeEntities(trades);
+  }
+
+  /** Trades on both sides: the ones the player proposed and the ones on their listings. */
+  async listTradesForUser(uuid: string): Promise<WigglypopTradeOfferEntity[]> {
+    const trades = await this.tradingRepository.listTradesForUser(uuid);
+    return this.toTradeEntities(trades);
+  }
+
+  private async toTradeEntities(
+    trades: WigglypopTradeOffer[],
+  ): Promise<WigglypopTradeOfferEntity[]> {
     const listings = await this.listingsRepository.findManyByIds(
       trades.map((t) => t.listingId),
     );
     const byId = new Map(listings.map((l) => [l.id, l]));
-
     return Promise.all(
       trades.map((t) => this.toTradeEntity(t, byId.get(t.listingId))),
     );
   }
 
+  private tradeLocked(trade: { id: number; status: string }, what: string) {
+    return new ConflictException(
+      userError(
+        ApiErrorCode.WP_TRADE_STATE_LOCKED,
+        `Trade ${trade.id} is ${trade.status}: ${what} is not possible now`,
+      ),
+    );
+  }
+
+  /** Loads a trade with its listing and says which side `actorUuid` is, or refuses. */
+  private async loadTradeAs(
+    id: number,
+    actorUuid: string | undefined,
+  ): Promise<{
+    trade: WigglypopTradeOffer;
+    listing: ListingWithContents;
+    side: TradeSide;
+  }> {
+    if (!actorUuid) {
+      throw new ForbiddenException('Say which player is acting on this trade');
+    }
+    const trade = await this.tradingRepository.findTrade(id);
+    if (!trade) throw new NotFoundException(`Trade offer ${id} not found`);
+    const listing = await this.loadListing(trade.listingId);
+    if (actorUuid === trade.proposerUuid) {
+      return { trade, listing, side: 'proposer' };
+    }
+    if (actorUuid === listing.sellerUuid) {
+      return { trade, listing, side: 'owner' };
+    }
+    throw new ForbiddenException(
+      'Only the two players in this trade can do that',
+    );
+  }
+
+  private otherOf(
+    trade: WigglypopTradeOffer,
+    listing: ListingWithContents,
+    side: TradeSide,
+  ): string {
+    return side === 'proposer' ? listing.sellerUuid : trade.proposerUuid;
+  }
+
   /**
-   * Accepting a trade marks it agreed and takes the listing off the shelf.
-   *
-   * DEFERRED, HONESTLY: a two-sided swap needs BOTH mons taken and BOTH given, so it cannot be
-   * executed automatically until /takepokemon exists — and unlike a sale there is no money leg
-   * to escrow in the meantime, so there is nothing partial to do. The two players swap in-game
-   * themselves, exactly as they do today. Nothing here calls givePokemon: doing so with no
-   * matching take would hand the seller's mon to the proposer while the seller kept it.
+   * Accepting a trade agrees the swap and holds both Pokémon (D31): the listing becomes
+   * `reservado`, the proposer's Pokémon takes the same custody lock the seller's has, and the
+   * other pending proposals are rejected. Nothing moves yet: the two players hand over in-game
+   * and each confirms what they received (markTradeDelivered / confirmTradeReceived).
    *
    * Two concurrent acceptTrade calls on different trade offers on the SAME listing will race —
    * the atomic transaction ensures only one succeeds. The loser sees "no longer available".
@@ -634,17 +708,16 @@ export class WigglypopTradingService {
       );
     }
 
-    // Atomic claim: accept the trade AND mark the listing sold in one transaction.
-    // If the listing was already claimed by another concurrent trade acceptance, this throws.
-    const updated = await this.tradingRepository.acceptTradeAtomic(
-      id,
-      listing.id,
-    );
-    await this.notify.tradeAccepted(
-      trade.proposerUuid,
-      listing.id,
-      listing.title,
-    );
+    const { trade: updated, rejected } =
+      await this.tradingRepository.acceptTradeAtomic(id, listing.id);
+    await this.notify.tradeAccepted(trade.proposerUuid, id, listing.title);
+    for (const other of rejected) {
+      await this.notify.tradeRejected(
+        other.proposerUuid,
+        other.id,
+        listing.title,
+      );
+    }
     return this.toTradeEntity(updated, listing);
   }
 
@@ -667,25 +740,164 @@ export class WigglypopTradingService {
       id,
       'rechazada',
     );
-    await this.notify.tradeRejected(
-      trade.proposerUuid,
-      listing.id,
+    await this.notify.tradeRejected(trade.proposerUuid, id, listing.title);
+    return this.toTradeEntity(updated, listing);
+  }
+
+  /**
+   * Cancel before anyone handed anything over. The proposer may cancel a pending proposal or an
+   * accepted trade; the seller may cancel an accepted one (a pending one is theirs to reject).
+   * From `aceptada` the listing goes back on the shelf and the proposer's lock is dropped. A
+   * legacy accepted trade (listing already sold, no proposer lock) cannot be undone here.
+   */
+  async cancelTrade(
+    id: number,
+    actorUuid: string | undefined,
+  ): Promise<WigglypopTradeOfferEntity> {
+    const { trade, listing, side } = await this.loadTradeAs(id, actorUuid);
+    const open =
+      (trade.status === 'pendiente' && side === 'proposer') ||
+      (trade.status === 'aceptada' && listing.status === 'reservado');
+    if (!open || trade.proposerDeliveredAt || trade.ownerDeliveredAt) {
+      throw this.tradeLocked(trade, 'cancelling it');
+    }
+    const updated = await this.tradingRepository.cancelTradeAtomic(trade);
+    if (!updated) throw this.tradeLocked(trade, 'cancelling it');
+    await this.notify.tradeCancelled(
+      this.otherOf(trade, listing, side),
+      id,
       listing.title,
     );
     return this.toTradeEntity(updated, listing);
   }
 
+  /** «Yo he entregado»: this side says their Pokémon is with the other player. A claim only. */
+  async markTradeDelivered(
+    id: number,
+    actorUuid: string | undefined,
+  ): Promise<WigglypopTradeOfferEntity> {
+    const { trade, listing, side } = await this.loadTradeAs(id, actorUuid);
+    if (trade.status !== 'aceptada') {
+      throw this.tradeLocked(trade, 'marking it delivered');
+    }
+    const moved = await this.tradingRepository.markDeliveredIf(id, side);
+    if (moved === 0) throw this.tradeLocked(trade, 'marking it delivered');
+    await this.notify.tradeDelivered(
+      this.otherOf(trade, listing, side),
+      id,
+      listing.title,
+    );
+    return this.toTradeEntity(
+      (await this.tradingRepository.findTrade(id)) as WigglypopTradeOffer,
+      listing,
+    );
+  }
+
+  /**
+   * «Confirmar recepción»: this side got the other's Pokémon. Needs the other side to have
+   * marked delivered. When both have confirmed the trade is completada and both locks go.
+   */
+  async confirmTradeReceived(
+    id: number,
+    actorUuid: string | undefined,
+  ): Promise<WigglypopTradeOfferEntity> {
+    const { trade, listing, side } = await this.loadTradeAs(id, actorUuid);
+    if (trade.status !== 'aceptada') {
+      throw this.tradeLocked(trade, 'confirming receipt');
+    }
+    const result = await this.tradingRepository.confirmReceivedAtomic(id, side);
+    if (!result) throw this.tradeLocked(trade, 'confirming receipt');
+    if (result.completed) {
+      await this.notify.tradeCompleted(
+        this.otherOf(trade, listing, side),
+        id,
+        listing.title,
+      );
+    }
+    return this.toTradeEntity(result.trade, listing);
+  }
+
+  /** Either side opens the trade's one incident once a hand-over was marked. */
+  async openTradeIncident(
+    id: number,
+    actorUuid: string,
+    dto: OpenIncidentDto,
+  ): Promise<WigglypopTradeOfferEntity> {
+    const { trade, listing, side } = await this.loadTradeAs(id, actorUuid);
+    if (trade.status !== 'aceptada') {
+      throw this.tradeLocked(trade, 'opening an incident');
+    }
+    const opened = await this.tradingRepository.openTradeIncident(id, {
+      reason: dto.reason,
+      text: dto.text,
+      openedBy: actorUuid,
+    });
+    if (opened === 0) throw this.tradeLocked(trade, 'opening an incident');
+
+    const admins = await this.ordersRepository.findRotomAdminUuids();
+    await this.notify.tradeIncidentOpened(
+      id,
+      listing.title,
+      actorUuid,
+      this.otherOf(trade, listing, side),
+      admins,
+    );
+    return this.toTradeEntity(
+      (await this.tradingRepository.findTrade(id)) as WigglypopTradeOffer,
+      listing,
+    );
+  }
+
+  /**
+   * An admin closes a trade incident. Hand delivery means the server holds nothing, so this is
+   * a STATUS outcome only: `liberar` completes the trade and sells the listing; `devolver`
+   * cancels the trade and the listing (releasing both custody locks). No Pokémon, item or
+   * money moves. Refused unless the trade is in `revision` with an incident.
+   */
+  async resolveTradeIncident(
+    id: number,
+    adminUuid: string,
+    dto: ResolveIncidentDto,
+  ): Promise<WigglypopTradeOfferEntity> {
+    const trade = await this.tradingRepository.findTrade(id);
+    if (!trade) throw new NotFoundException(`Trade offer ${id} not found`);
+    const listing = await this.loadListing(trade.listingId);
+    if (trade.status !== 'revision' || !trade.incidentOpenedAt) {
+      throw this.tradeLocked(trade, 'resolving it');
+    }
+    const updated = await this.tradingRepository.resolveTradeIncident(
+      trade,
+      adminUuid,
+      dto.resolution,
+    );
+    if (!updated) throw this.tradeLocked(trade, 'resolving it');
+    await this.notify.tradeIncidentResolved(
+      id,
+      listing.title,
+      [trade.proposerUuid, listing.sellerUuid],
+      dto.resolution,
+    );
+    return this.toTradeEntity(updated, listing);
+  }
+
+  /** One trade for a party to it or a ROTOM_ADMIN; anyone else gets a 404. */
+  async getTradeForViewer(
+    id: number,
+    viewer: { uuid: string; isAdmin: boolean },
+  ): Promise<WigglypopTradeOfferEntity> {
+    const trade = await this.tradingRepository.findTrade(id);
+    if (!trade) throw new NotFoundException(`Trade offer ${id} not found`);
+    const listing = await this.loadListing(trade.listingId);
+    const allowed =
+      viewer.isAdmin ||
+      viewer.uuid === trade.proposerUuid ||
+      viewer.uuid === listing.sellerUuid;
+    if (!allowed) throw new NotFoundException(`Trade offer ${id} not found`);
+    return this.toTradeEntity(trade, listing);
+  }
+
   private async toTradeEntity(
-    trade: {
-      id: number;
-      listingId: number;
-      proposerUuid: string;
-      offeredPokemonKey: string;
-      offeredSnapshot: unknown;
-      status: string;
-      createdAt: Date;
-      respondedAt: Date | null;
-    },
+    trade: WigglypopTradeOffer,
     listing?: ListingWithContents,
   ): Promise<WigglypopTradeOfferEntity> {
     return {
@@ -695,11 +907,34 @@ export class WigglypopTradingService {
         uuid: trade.proposerUuid,
         username: await this.name(trade.proposerUuid),
       },
+      owner: listing
+        ? {
+            uuid: listing.sellerUuid,
+            username: await this.name(listing.sellerUuid),
+          }
+        : undefined,
       offeredPokemonKey: trade.offeredPokemonKey,
       offeredSnapshot: trade.offeredSnapshot,
       status: trade.status,
       createdAt: trade.createdAt,
       respondedAt: trade.respondedAt,
+      proposerDeliveredAt: trade.proposerDeliveredAt ?? null,
+      ownerDeliveredAt: trade.ownerDeliveredAt ?? null,
+      proposerConfirmedAt: trade.proposerConfirmedAt ?? null,
+      ownerConfirmedAt: trade.ownerConfirmedAt ?? null,
+      completedAt: trade.completedAt ?? null,
+      incident:
+        trade.incidentOpenedAt && trade.incidentReason && trade.incidentOpenedBy
+          ? {
+              reason: trade.incidentReason,
+              text: trade.incidentText ?? '',
+              openedBy: trade.incidentOpenedBy,
+              openedAt: trade.incidentOpenedAt,
+              resolution: trade.incidentResolution ?? null,
+              resolvedBy: trade.incidentResolvedBy ?? null,
+              resolvedAt: trade.incidentResolvedAt ?? null,
+            }
+          : null,
       listing: listing
         ? (await this.listingsService.toEntities([listing]))[0]
         : undefined,

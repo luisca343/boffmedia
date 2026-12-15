@@ -7,8 +7,8 @@ import { USER_ROLES } from "@boffmedia/shared/roles"
 import { useBoffSession } from "@/services/useBoffSession"
 import { cn } from "@/lib/utils"
 import type { WpAnyDeal, WpDealFilter } from "../../_types/market.types"
-import { dealFromBid, dealFromOffer, dealFromOrder, groupDeals, parseDealRef } from "../../_utils/deals"
-import { useOrder, useOrders, useUserBids, useUserOffers, useWpUuid } from "../../_hooks/queries"
+import { dealFromBid, dealFromOffer, dealFromOrder, dealFromTrade, groupDeals, parseDealRef } from "../../_utils/deals"
+import { useOrder, useOrders, useTrade, useUserBids, useUserOffers, useUserTrades, useWpUuid } from "../../_hooks/queries"
 import { MARKET_PATH } from "../../_hooks/useMarketUrl"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { Button, Icon } from "../ui"
@@ -39,14 +39,16 @@ export function TratosView() {
   // leaves the orders on screen rather than blocking the whole screen.
   const { data: offers } = useUserOffers()
   const { data: bids } = useUserBids()
+  const { data: trades } = useUserTrades()
   const deals = useMemo<WpAnyDeal[]>(() => {
     const now = Date.now()
     return [
       ...(orders ?? []).map((o) => dealFromOrder(o, uuid, { admin: isAdmin })),
       ...(offers ?? []).map((o) => dealFromOffer(o, uuid, now)),
       ...(bids ?? []).map((b) => dealFromBid(b, now)),
+      ...(trades ?? []).map((tr) => dealFromTrade(tr, uuid, { admin: isAdmin })),
     ].filter((d) => d !== null)
-  }, [orders, offers, bids, uuid, isAdmin])
+  }, [orders, offers, bids, trades, uuid, isAdmin])
   const grouped = useMemo(() => groupDeals(deals, filter), [deals, filter])
 
   const openRef = params.get("trato")
@@ -58,7 +60,15 @@ export function TratosView() {
     () => (fetched.data ? dealFromOrder(fetched.data, uuid, { admin: isAdmin }) : null),
     [fetched.data, uuid, isAdmin],
   )
-  const open = inList ?? fetchedDeal
+  const tradeId = parsed?.type === "trade" && !inList ? parsed.id : null
+  const fetchedTrade = useTrade(tradeId)
+  const fetchedTradeDeal = useMemo(
+    () => (fetchedTrade.data ? dealFromTrade(fetchedTrade.data, uuid, { admin: isAdmin }) : null),
+    [fetchedTrade.data, uuid, isAdmin],
+  )
+  const open = inList ?? fetchedDeal ?? fetchedTradeDeal
+  const loadingOpen =
+    (orderId !== null && fetched.isLoading) || (tradeId !== null && fetchedTrade.isLoading)
 
   const pick = (ref: string) => router.push(`${TRATOS_PATH}?trato=${ref}`, { scroll: false })
   const back = () => router.push(TRATOS_PATH, { scroll: false })
@@ -137,7 +147,7 @@ export function TratosView() {
       <div className="wp-tr-detail">
         {open ? (
           <DealDetail key={open.ref} deal={open} onBack={back} />
-        ) : openRef && orderId !== null && fetched.isLoading ? (
+        ) : openRef && loadingOpen ? (
           <div className="wp-tr-in" role="status" aria-busy="true">
             <div className="wp-sk" style={{ height: 80 }} />
             <div className="wp-sk" style={{ height: 160 }} />

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
-import type { WpIncident, WpMyBid, WpOffer, WpOrder, WpOrderStatus, WpSeller } from "../_types/market.types"
+import type { WpIncident, WpMon, WpMyBid, WpOffer, WpOrder, WpOrderStatus, WpSeller, WpTrade } from "../_types/market.types"
 import {
   dealFromBid,
   dealFromOffer,
   dealFromOrder,
+  dealFromTrade,
   dealRef,
   groupDeals,
   hoursLeft,
@@ -192,7 +193,7 @@ describe("groupDeals", () => {
     expect(g.groups.map((x) => x.id)).toEqual(["te-toca", "en-espera", "terminados"])
     expect(g.groups[0].deals.map((d) => d.ref)).toEqual(["2", "3", "1"])
     expect(g.groups[2].deals.map((d) => d.ref)).toEqual(["4"])
-    expect(g.counts).toEqual({ todo: 4, compras: 3, ventas: 1, ofertas: 0, pujas: 0 })
+    expect(g.counts).toEqual({ todo: 4, compras: 3, ventas: 1, ofertas: 0, cambios: 0, pujas: 0 })
     expect(g.mine).toBe(3)
   })
 
@@ -399,7 +400,7 @@ describe("offers and bids in Tratos", () => {
 
   it("counts every filter and badges only the deals waiting on the viewer", () => {
     const g = groupDeals(deals)
-    expect(g.counts).toEqual({ todo: 4, compras: 1, ventas: 0, ofertas: 2, pujas: 1 })
+    expect(g.counts).toEqual({ todo: 4, compras: 1, ventas: 0, ofertas: 2, cambios: 0, pujas: 1 })
     expect(g.mine).toBe(3)
     expect(g.groups[0].deals.map((d) => d.ref).sort()).toEqual(["1", "b4", "of2"])
     expect(g.groups[1].deals.map((d) => d.ref)).toEqual(["of3"])
@@ -422,5 +423,129 @@ describe("hoursLeft", () => {
     expect(hoursLeft(iso(60_000), NOW)).toBe(1)
     expect(hoursLeft(iso(-1), NOW)).toBeNull()
     expect(hoursLeft(null, NOW)).toBeNull()
+  })
+})
+
+// ── trades ──────────────────────────────────────────────────────────────────
+
+const OWNER_UUID = "owner-uuid"
+const PROPOSER_UUID = "proposer-uuid"
+const STAMP = "2026-12-15T10:00:00Z"
+
+function trade(over: Partial<WpTrade> = {}): WpTrade {
+  return {
+    id: 9,
+    listingId: 4,
+    listing: null,
+    listingTitle: "Sylveon",
+    proposer: { uuid: PROPOSER_UUID, username: "Proponente" },
+    owner: { uuid: OWNER_UUID, username: "Dueña" },
+    offered: { name: "Gible" } as WpMon,
+    status: "aceptada",
+    createdAt: "2026-12-15T09:00:00Z",
+    respondedAt: null,
+    proposerDeliveredAt: null,
+    ownerDeliveredAt: null,
+    proposerConfirmedAt: null,
+    ownerConfirmedAt: null,
+    completedAt: null,
+    incident: null,
+    ...over,
+  }
+}
+
+describe("dealFromTrade", () => {
+  it("a pending proposal is Te toca for the owner (accept, reject) and waits for the proposer (withdraw)", () => {
+    const own = dealFromTrade(trade({ status: "pendiente" }), OWNER_UUID)!
+    expect(own.kind).toBe("cambio-in")
+    expect(own.turn).toBe("me")
+    expect(own.group).toBe("te-toca")
+    expect(own.actions).toEqual(["accept", "reject"])
+    expect(own.counterpart).toEqual({ uuid: PROPOSER_UUID, name: "Proponente" })
+    expect(own.steps.map((s) => s.status)).toEqual(["done", "now", "todo"])
+
+    const prop = dealFromTrade(trade({ status: "pendiente" }), PROPOSER_UUID)!
+    expect(prop.kind).toBe("cambio-out")
+    expect(prop.turn).toBe("wait")
+    expect(prop.actions).toEqual(["withdraw"])
+    expect(prop.counterpart.name).toBe("Dueña")
+  })
+
+  it("agreed with no delivery: both sides must deliver, and may still cancel", () => {
+    for (const me of [OWNER_UUID, PROPOSER_UUID]) {
+      const d = dealFromTrade(trade(), me)!
+      expect(d.state).toBe("acordado")
+      expect(d.turn).toBe("me")
+      expect(d.actions).toEqual(["markDelivered", "cancelTrade"])
+      expect(d.stepAt).toBe(2)
+    }
+  })
+
+  it("once I delivered I wait; once they delivered I may confirm; cancel is gone after any delivery", () => {
+    const mineOnly = dealFromTrade(trade({ ownerDeliveredAt: STAMP }), OWNER_UUID)!
+    expect(mineOnly.turn).toBe("wait")
+    expect(mineOnly.actions).toEqual(["openIncident"])
+    expect(mineOnly.mine.delivered).toBe(true)
+
+    const theirsToo = dealFromTrade(trade({ ownerDeliveredAt: STAMP }), PROPOSER_UUID)!
+    expect(theirsToo.turn).toBe("me")
+    expect(theirsToo.actions).toEqual(["markDelivered", "confirmReceipt", "openIncident"])
+    expect(theirsToo.theirs.delivered).toBe(true)
+  })
+
+  it("after both delivered, each confirms; confirmed and waiting reads Esperando", () => {
+    const both = trade({ ownerDeliveredAt: STAMP, proposerDeliveredAt: STAMP })
+    expect(dealFromTrade(both, OWNER_UUID)!.actions).toEqual(["confirmReceipt", "openIncident"])
+    const confirmed = dealFromTrade({ ...both, ownerConfirmedAt: STAMP }, OWNER_UUID)!
+    expect(confirmed.turn).toBe("wait")
+    expect(confirmed.actions).toEqual(["openIncident"])
+    expect(confirmed.mine.confirmed).toBe(true)
+  })
+
+  it("completed and cancelled trades are history with no buttons", () => {
+    const done = dealFromTrade(trade({ status: "completada", completedAt: STAMP }), OWNER_UUID)!
+    expect(done.turn).toBe("done")
+    expect(done.chipKey).toBe("completado")
+    expect(done.actions).toEqual([])
+    expect(done.steps.every((s) => s.status === "done")).toBe(true)
+    expect(dealFromTrade(trade({ status: "cancelada" }), OWNER_UUID)!.chipKey).toBe("cancelado")
+    expect(dealFromTrade(trade({ status: "rechazada" }), PROPOSER_UUID)!.chipKey).toBe("rechazada")
+  })
+
+  it("an incident freezes the trade for the parties and gives an admin the two rulings", () => {
+    const inc = {
+      reason: "no_recibido" as const,
+      text: "No ha llegado",
+      openedBy: OWNER_UUID,
+      openedAt: STAMP,
+      resolution: null,
+      resolvedBy: null,
+      resolvedAt: null,
+    }
+    const t = trade({ status: "revision", ownerDeliveredAt: STAMP, incident: inc })
+    const party = dealFromTrade(t, PROPOSER_UUID)!
+    expect(party.chipKey).toBe("incidencia")
+    expect(party.turn).toBe("wait")
+    expect(party.actions).toEqual([])
+    expect(party.steps[2].status).toBe("bad")
+    const admin = dealFromTrade(t, "someone-else", { admin: true })!
+    expect(admin.side).toBe("admin")
+    expect(admin.turn).toBe("me")
+    expect(admin.actions).toEqual(["resolveComplete", "resolveCancel"])
+  })
+
+  it("is nobody else's deal", () => {
+    expect(dealFromTrade(trade(), "stranger")).toBeNull()
+    expect(dealFromTrade(trade(), null)).toBeNull()
+  })
+
+  it("lists under its own filter with the t<id> ref", () => {
+    const d = dealFromTrade(trade({ status: "pendiente" }), OWNER_UUID)!
+    expect(d.ref).toBe("t9")
+    expect(parseDealRef("t9")).toEqual({ type: "trade", id: 9 })
+    const g = groupDeals([d], "cambios")
+    expect(g.counts.cambios).toBe(1)
+    expect(g.groups[0].deals).toHaveLength(1)
+    expect(groupDeals([d], "compras").groups.flatMap((x) => x.deals)).toHaveLength(0)
   })
 })

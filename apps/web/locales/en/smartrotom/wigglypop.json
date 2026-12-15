@@ -186,7 +186,9 @@
         "emptyPcBody": "You need at least one Pokémon stored in a box to trade.",
         "pickPokemon": "Pick a Pokémon",
         "proposeButton": "Propose {chosen} for {mon}",
-        "thisPokemonFallback": "this Pokémon"
+        "thisPokemonFallback": "this Pokémon",
+        "wantedHint": "Green border: the ones they want",
+        "pickSummary": "Lv {level} · IV {iv}% · {nature}"
       },
       "editPrice": {
         "title": "Edit price",
@@ -410,7 +412,14 @@
       "listingCancelled": "Listing cancelled",
       "reviewSent": "Thanks, your review is live",
       "counterSent": "Counter-offer sent",
-      "offerWithdrawn": "Offer withdrawn"
+      "offerWithdrawn": "Offer withdrawn",
+      "trade": {
+        "accept": "Trade accepted · meet in the game",
+        "reject": "Proposal rejected",
+        "delivered": "Handover marked",
+        "confirm": "Receipt confirmed",
+        "cancel": "Trade cancelled"
+      }
     },
     "common": {
       "back": "Back",
@@ -486,7 +495,8 @@
       "statusTransition": "This listing can no longer be changed that way: it may have a buyer, be sold or have bids.",
       "bidTooLow": "Someone bid before you. Check the current minimum and bid again.",
       "auctionEnded": "This auction has ended.",
-      "offerExpired": "This offer has expired."
+      "offerExpired": "This offer has expired.",
+      "tradeLocked": "This trade has already changed state. Refresh and try again."
     },
     "buy": {
       "title": "Confirm purchase",
@@ -560,7 +570,8 @@
         "compras": "Purchases",
         "ventas": "Sales",
         "ofertas": "Offers",
-        "pujas": "Bids"
+        "pujas": "Bids",
+        "cambios": "Trades"
       },
       "group": {
         "te-toca": "Your turn",
@@ -572,7 +583,9 @@
         "venta": "Sale",
         "oferta-in": "Offer received",
         "oferta-out": "Your offer",
-        "puja": "Bid"
+        "puja": "Bid",
+        "cambio-in": "Trade proposal",
+        "cambio-out": "Your trade proposal"
       },
       "chip": {
         "toca": "Your turn",
@@ -610,7 +623,16 @@
         "bidOutbid": "You've been outbid · now ₽{amount}",
         "bidWinning": "You're winning with ₽{amount}",
         "bidWon": "Auction won · see your order",
-        "bidLost": "Auction ended"
+        "bidLost": "Auction ended",
+        "tradeInPending": "{who} offers you a {mon}",
+        "tradeOutPending": "Waiting for {who}",
+        "tradeDeliver": "Make the swap in the game",
+        "tradeConfirm": "Confirm you got {who}'s",
+        "tradeWaiting": "Waiting for {who}",
+        "tradeRevision": "Incident open · the team is reviewing",
+        "tradeDone": "Trade completed",
+        "tradeRejected": "Proposal rejected",
+        "tradeCancelled": "Trade cancelled"
       },
       "noneTitle": "You have no deals yet",
       "noneBody": "When you buy or sell, everything in progress shows up here, with what is on you at the top.",
@@ -645,7 +667,18 @@
         "withdraw": "Withdraw offer",
         "acceptCounter": "Accept ₽{amount}",
         "declineCounter": "Reject",
-        "rebid": "Bid ₽{amount}"
+        "rebid": "Bid ₽{amount}",
+        "trade": {
+          "accept": "Accept trade",
+          "reject": "Reject",
+          "withdraw": "Withdraw proposal",
+          "markDelivered": "I have handed over",
+          "confirmReceipt": "Confirm receipt",
+          "cancelTrade": "Cancel trade",
+          "openIncident": "Open an incident",
+          "resolveComplete": "Mark as completed",
+          "resolveCancel": "Cancel trade"
+        }
       },
       "cancelTitle": "Cancel the order?",
       "cancelBody": "You get ₽{total} back in your wallet and the listing returns to the market.",
@@ -768,6 +801,62 @@
         "bidLost": {
           "title": "Auction ended",
           "body": "You didn't win it. You weren't charged anything."
+        },
+        "tradeInPending": {
+          "title": "{who} offers you a {mon}",
+          "body": "You asked for: {wants}. Check its IVs below before you decide. If you accept, your listing is reserved and you both have to hand over in the game."
+        },
+        "tradeOutPending": {
+          "title": "Waiting for {who}",
+          "body": "Your {mon} is still in your PC. You can withdraw the proposal whenever you like."
+        },
+        "tradeDeliver": {
+          "title": "Meet up and make the swap",
+          "body": "Do it in the game with /trade. Once you have handed over your {mon}, mark it here; {who} will do the same."
+        },
+        "tradeBoth": {
+          "title": "{who} has already handed over",
+          "body": "Hand over yours in the game and mark it. Then confirm here that you received {who}'s Pokémon."
+        },
+        "tradeConfirm": {
+          "title": "Do you have {who}'s Pokémon yet?",
+          "body": "Check your PC and confirm receipt. The trade completes once you both confirm."
+        },
+        "tradeWaitDeliver": {
+          "title": "Waiting for {who}",
+          "body": "You marked your handover. {who} still has to hand over and confirm. If something goes wrong, open an incident."
+        },
+        "tradeWaitConfirm": {
+          "title": "Waiting for {who}",
+          "body": "You already confirmed receipt. {who} still has to confirm theirs."
+        },
+        "tradeRevision": {
+          "title": "The team is reviewing it",
+          "body": "The trade is frozen until it is resolved. We will let you know here and in the game."
+        },
+        "tradeAdminResolve": {
+          "title": "Incident to resolve",
+          "body": "{proposer} and {owner} need your decision. No money is held here: you can mark the trade completed or cancel it."
+        },
+        "tradeAdminNone": {
+          "title": "Nothing for you to do",
+          "body": "This trade has no open incident."
+        },
+        "tradeDone": {
+          "title": "Trade completed",
+          "body": "You both confirmed. Enjoy."
+        },
+        "tradeRejectedIn": {
+          "title": "Proposal rejected",
+          "body": "You rejected {who}'s proposal. Your listing is still active."
+        },
+        "tradeRejectedOut": {
+          "title": "Proposal rejected",
+          "body": "{who} rejected your proposal. Your {mon} is still in your PC."
+        },
+        "tradeCancelled": {
+          "title": "Trade cancelled",
+          "body": "Both Pokémon are free again and the listing is available once more."
         }
       },
       "step": {
@@ -801,11 +890,14 @@
       },
       "role": {
         "seller": "Seller",
-        "buyer": "Buyer"
+        "buyer": "Buyer",
+        "proposer": "Proposer",
+        "owner": "Listing owner"
       },
       "how": {
         "buyer": "Hand-to-hand delivery: meet in the game and use /trade. The money stays in escrow until you confirm.",
-        "seller": "Hand-to-hand delivery: meet in the game and use /trade. You are paid when the buyer confirms."
+        "seller": "Hand-to-hand delivery: meet in the game and use /trade. You are paid when the buyer confirms.",
+        "trade": "Trades move no money: you both use /trade in the game and each confirms it here."
       },
       "resolved": {
         "liberar": "Resolved: released to the seller.",
@@ -814,7 +906,39 @@
       "expiresIn": "The offer expires in {h} h.",
       "expiresShort": "expires in {h} h",
       "endsIn": "Ends in {left}.",
-      "offerShort": "You are ₽{amount} short to accept. Top up and come back."
+      "offerShort": "You are ₽{amount} short to accept. Top up and come back.",
+      "noMoney": "No money",
+      "tradeStep": {
+        "proposal": "Proposal",
+        "agreed": "Agreed",
+        "swap": "Swap"
+      },
+      "tradeStepSub": {
+        "proposalIn": "{who} sent it to you",
+        "proposalOut": "You sent it",
+        "agreed": "Accepted by both",
+        "swap": "In the game, with /trade"
+      },
+      "tradeSub": "Lv {level} · IV {iv}% · {nature}",
+      "swapOffers": "{who} offers",
+      "swapYouOffer": "You offer",
+      "swapYourListing": "Your listing",
+      "swapListingOf": "{who}'s listing",
+      "handover": {
+        "you": "You",
+        "delivery": "Handover",
+        "receipt": "Receipt",
+        "done": "Handed over",
+        "confirmed": "Confirmed",
+        "pending": "Pending"
+      },
+      "cancelTradeTitle": "Cancel the trade?",
+      "cancelTradePendingBody": "You withdraw your proposal to {who}. Your Pokémon stays in your PC.",
+      "cancelTradeBody": "Nobody has handed over yet. The trade with {who} is cancelled, both Pokémon are free and the listing becomes active again.",
+      "resolvedTrade": {
+        "liberar": "Resolved: trade marked as completed.",
+        "devolver": "Resolved: trade cancelled."
+      }
     },
     "incident": {
       "title": "Open an incident",
@@ -828,13 +952,18 @@
       "details": "What happened",
       "placeholder": "When you met, what happened…",
       "counter": "{count} of {max} characters (minimum {min})",
-      "submit": "Open incident"
+      "submit": "Open incident",
+      "introTrade": "Tell us what happened. The trade is frozen until the team reviews it; no money is held."
     },
     "resolve": {
       "releaseTitle": "Release to the seller",
       "refundTitle": "Refund the buyer",
       "releaseBody": "₽{amount} will be paid to {seller} and the deal will close. This cannot be undone.",
-      "refundBody": "₽{amount} will be refunded to {buyer} and the deal will close. This cannot be undone."
+      "refundBody": "₽{amount} will be refunded to {buyer} and the deal will close. This cannot be undone.",
+      "tradeCompleteTitle": "Mark as completed",
+      "tradeCompleteBody": "The trade between {proposer} and {owner} will close as completed and the listing will be marked sold. This cannot be undone.",
+      "tradeCancelTitle": "Cancel trade",
+      "tradeCancelBody": "The trade between {proposer} and {owner} will be cancelled, both Pokémon will be free and no money moves. This cannot be undone."
     },
     "vender": {
       "title": "Sell",

@@ -130,9 +130,14 @@ export class WigglypopNotifyService {
     );
   }
 
+  // Trades are `t<id>` deal refs (D16).
+  private tradeLink(tradeId: number): string {
+    return `/smartrotom/wigglypop/tratos?trato=t${tradeId}`;
+  }
+
   async tradeReceived(
     sellerUuid: string,
-    listingId: number,
+    tradeId: number,
     title: string,
   ): Promise<void> {
     await this.send(
@@ -140,27 +145,27 @@ export class WigglypopNotifyService {
       'wigglypop.trade.received',
       'Nueva propuesta de intercambio',
       `Te proponen un intercambio por "${title}".`,
-      this.listingLink(listingId),
+      this.tradeLink(tradeId),
     );
   }
 
   async tradeAccepted(
     proposerUuid: string,
-    listingId: number,
+    tradeId: number,
     title: string,
   ): Promise<void> {
     await this.send(
       proposerUuid,
       'wigglypop.trade.accepted',
       'Intercambio aceptado',
-      `Tu propuesta por "${title}" ha sido aceptada.`,
-      this.listingLink(listingId),
+      `Tu propuesta por "${title}" ha sido aceptada. Toca entregar tu Pokémon.`,
+      this.tradeLink(tradeId),
     );
   }
 
   async tradeRejected(
     proposerUuid: string,
-    listingId: number,
+    tradeId: number,
     title: string,
   ): Promise<void> {
     await this.send(
@@ -168,8 +173,102 @@ export class WigglypopNotifyService {
       'wigglypop.trade.rejected',
       'Intercambio rechazado',
       `Tu propuesta por "${title}" ha sido rechazada.`,
-      this.listingLink(listingId),
+      this.tradeLink(tradeId),
     );
+  }
+
+  /** One side says they handed theirs over: the other side now has something to confirm. */
+  async tradeDelivered(
+    otherUuid: string,
+    tradeId: number,
+    title: string,
+  ): Promise<void> {
+    await this.send(
+      otherUuid,
+      'wigglypop.trade.delivered',
+      'Intercambio: te han entregado',
+      `Tu pareja de intercambio dice haberte entregado su Pokémon de "${title}". Confírmalo cuando lo tengas.`,
+      this.tradeLink(tradeId),
+    );
+  }
+
+  /** The second confirmation landed: the swap is done. */
+  async tradeCompleted(
+    otherUuid: string,
+    tradeId: number,
+    title: string,
+  ): Promise<void> {
+    await this.send(
+      otherUuid,
+      'wigglypop.trade.completed',
+      'Intercambio completado',
+      `El intercambio por "${title}" se ha completado.`,
+      this.tradeLink(tradeId),
+    );
+  }
+
+  /** The other side cancelled before any hand-over. */
+  async tradeCancelled(
+    otherUuid: string,
+    tradeId: number,
+    title: string,
+  ): Promise<void> {
+    await this.send(
+      otherUuid,
+      'wigglypop.trade.cancelled',
+      'Intercambio cancelado',
+      `El intercambio por "${title}" se ha cancelado antes de entregar nada.`,
+      this.tradeLink(tradeId),
+    );
+  }
+
+  /** A trade incident was opened: the other side hears it, and every ROTOM_ADMIN has one to resolve. */
+  async tradeIncidentOpened(
+    tradeId: number,
+    title: string,
+    openerUuid: string,
+    otherUuid: string,
+    adminUuids: string[],
+  ): Promise<void> {
+    const link = this.tradeLink(tradeId);
+    await this.send(
+      otherUuid,
+      'wigglypop.trade.incident',
+      'Incidencia abierta',
+      `Se ha abierto una incidencia en el intercambio por "${title}". Un administrador la resolverá.`,
+      link,
+    );
+    for (const uuid of new Set(adminUuids)) {
+      if (uuid === openerUuid || uuid === otherUuid) continue;
+      await this.send(
+        uuid,
+        'wigglypop.trade.incident',
+        'Incidencia pendiente de resolver',
+        `El intercambio por "${title}" tiene una incidencia abierta que necesita un administrador.`,
+        link,
+      );
+    }
+  }
+
+  /** An admin resolved a trade incident: both sides hear which way it went. */
+  async tradeIncidentResolved(
+    tradeId: number,
+    title: string,
+    partyUuids: string[],
+    resolution: 'liberar' | 'devolver',
+  ): Promise<void> {
+    const link = this.tradeLink(tradeId);
+    for (const uuid of new Set(partyUuids)) {
+      await this.send(
+        uuid,
+        'wigglypop.trade.incident.resolved',
+        'Incidencia resuelta',
+        resolution === 'liberar'
+          ? `Un administrador ha resuelto la incidencia del intercambio por "${title}": se da por completado.`
+          : `Un administrador ha resuelto la incidencia del intercambio por "${title}": se cancela.`,
+        link,
+      );
+    }
   }
 
   async sale(

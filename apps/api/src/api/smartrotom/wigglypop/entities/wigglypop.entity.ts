@@ -394,9 +394,37 @@ export class WigglypopTradeOfferEntity {
   })
   offeredSnapshot: unknown | null;
 
-  @ApiProperty({ example: 'pendiente' }) status: string;
+  @ApiProperty({
+    example: 'pendiente',
+    description:
+      'pendiente | aceptada | completada | rechazada | cancelada | revision (incident open).',
+  })
+  status: string;
   @ApiProperty() createdAt: Date;
   @ApiPropertyOptional({ nullable: true }) respondedAt: Date | null;
+
+  @ApiPropertyOptional({
+    type: WigglypopPersonRef,
+    description: 'The listing owner (the other side of the swap)',
+  })
+  owner?: WigglypopPersonRef;
+
+  @ApiPropertyOptional({ nullable: true })
+  proposerDeliveredAt: Date | null;
+  @ApiPropertyOptional({ nullable: true }) ownerDeliveredAt: Date | null;
+  @ApiPropertyOptional({ nullable: true })
+  proposerConfirmedAt: Date | null;
+  @ApiPropertyOptional({ nullable: true }) ownerConfirmedAt: Date | null;
+  @ApiPropertyOptional({ nullable: true }) completedAt: Date | null;
+
+  @ApiPropertyOptional({
+    type: WigglypopOrderIncidentEntity,
+    nullable: true,
+    description:
+      'The incident opened on this trade, or null. Resolving it only sets the trade status: ' +
+      'no money or Pokémon moves (hand delivery, the server holds nothing).',
+  })
+  incident: WigglypopOrderIncidentEntity | null;
 
   @ApiPropertyOptional({ type: WigglypopListingEntity })
   listing?: WigglypopListingEntity;

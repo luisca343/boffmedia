@@ -164,6 +164,7 @@ export const ApiErrorCode = {
   WP_ORDER_STATE_LOCKED: 'WP_ORDER_STATE_LOCKED',
   WP_OWN_LISTING: 'WP_OWN_LISTING',
   WP_STATUS_TRANSITION: 'WP_STATUS_TRANSITION',
+  WP_TRADE_STATE_LOCKED: 'WP_TRADE_STATE_LOCKED',
 } as const;
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];

@@ -376,9 +376,33 @@ export const wigglypopTradeOffers = mysqlTable(
     proposerUuid: playerUuid('proposer_uuid').notNull(),
     offeredPokemonKey: pokemonKey('offered_pokemon_key').notNull(),
     offeredSnapshot: json('offered_snapshot'),
+    // pendiente -> aceptada -> completada, or rechazada / cancelada, or revision while an
+    // incident is open. Plain varchar: new values need no DDL.
     status: varchar('status', { length: 16 }).notNull().default('pendiente'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     respondedAt: timestamp('responded_at'),
+
+    // Hand delivery, one step per side: each says «I handed mine over», each confirms «I got
+    // theirs». The trade is completada when both have confirmed. All NULL until it happens.
+    proposerDeliveredAt: timestamp('proposer_delivered_at'),
+    ownerDeliveredAt: timestamp('owner_delivered_at'),
+    proposerConfirmedAt: timestamp('proposer_confirmed_at'),
+    ownerConfirmedAt: timestamp('owner_confirmed_at'),
+    completedAt: timestamp('completed_at'),
+
+    // Incident (one per trade), same shape as on an order: opened by either side once a
+    // delivery was marked, closed by a ROTOM_ADMIN. No money and no custody move: the
+    // server holds nothing, so the resolution only decides the trade's final status.
+    incidentReason: mysqlEnum('incident_reason', WIGGLYPOP_INCIDENT_REASONS),
+    incidentText: text('incident_text'),
+    incidentOpenedBy: playerUuid('incident_opened_by'),
+    incidentOpenedAt: timestamp('incident_opened_at'),
+    incidentResolution: mysqlEnum(
+      'incident_resolution',
+      WIGGLYPOP_INCIDENT_RESOLUTIONS,
+    ),
+    incidentResolvedBy: playerUuid('incident_resolved_by'),
+    incidentResolvedAt: timestamp('incident_resolved_at'),
   },
   (t) => ({
     listingIdx: index('wp_trades_listing_idx').on(t.listingId),

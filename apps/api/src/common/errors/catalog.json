@@ -616,6 +616,10 @@
     "WP_STATUS_TRANSITION": {
       "es": "Este anuncio no admite ese cambio en su estado actual.",
       "where": "api/smartrotom/wigglypop/services/wigglypop-listings.service.ts"
+    },
+    "WP_TRADE_STATE_LOCKED": {
+      "es": "Este intercambio ya no admite ese cambio en su estado actual.",
+      "where": "api/smartrotom/wigglypop/services/wigglypop-trading.service.ts"
     }
   }
 }

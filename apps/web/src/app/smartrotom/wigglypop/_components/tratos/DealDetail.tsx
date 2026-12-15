@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type {
   WpAnyDeal,
+  WpMon,
   WpBidDeal,
   WpDeal,
   WpDealAction,
@@ -14,8 +15,11 @@ import type {
   WpOfferAction,
   WpOfferDeal,
   WpSeller,
+  WpTradeAction,
+  WpTradeDeal,
+  WpTradeResolution,
 } from "../../_types/market.types"
-import { hoursLeft, isOrderDeal, reviewableSellers } from "../../_utils/deals"
+import { hoursLeft, isOrderDeal, isTradeDeal, reviewableSellers } from "../../_utils/deals"
 import { countdown, fmt, timeAgo } from "../../_utils/format"
 import { protection } from "../../_utils/pricing"
 import { wpErrorKey } from "../../_utils/errors"
@@ -28,6 +32,7 @@ import {
   useListing,
   useMarkTransferred,
   useOfferAction,
+  useTradeAction,
 } from "../../_hooks/queries"
 import { SellerAva } from "../detail/ListingDetail"
 import { ListingWall } from "../ListingCard"
@@ -37,7 +42,7 @@ import { CounterOfferModal } from "../modals/CounterOfferModal"
 import { IncidentModal } from "../modals/IncidentModal"
 import { ResolveModal } from "../modals/ResolveModal"
 import { ReviewModal } from "../modals/ReviewModal"
-import { Button, Icon, Modal, ModalHead, type IconName } from "../ui"
+import { Button, Icon, Modal, ModalHead, Sprite, SpriteStage, type IconName } from "../ui"
 import { buttonClasses } from "../ui/Button"
 import { dealArt, dealTitle } from "./DealList"
 
@@ -338,9 +343,9 @@ function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void
 type T = ReturnType<typeof useTranslations>
 
 /** The head every offer and bid deal shares: art, what it is, its chip and the way back to the listing. */
-function NegHead({ deal: d, onBack, sub }: { deal: WpOfferDeal | WpBidDeal; onBack: () => void; sub: string }) {
+function NegHead({ deal: d, onBack, sub }: { deal: WpOfferDeal | WpBidDeal | WpTradeDeal; onBack: () => void; sub: string }) {
   const t = useTranslations("wigglypop")
-  const listingId = d.kind === "puja" ? d.bid.listingId : d.offer.listingId
+  const listingId = isTradeDeal(d) ? d.trade.listingId : d.kind === "puja" ? d.bid.listingId : d.offer.listingId
   return (
     <>
       <button type="button" className="wp-btn wp-ghost wp-sm wp-tr-back" style={{ alignSelf: "flex-start" }} onClick={onBack}>
@@ -612,9 +617,306 @@ function BidDealDetail({ deal: d, onBack }: { deal: WpBidDeal; onBack: () => voi
   )
 }
 
-/** One deal of any kind: an order (three-step escrow line), an offer or an auction bid. */
+// ── trades ───────────────────────────────────────────────────────────────────
+
+type TradeDialog = null | "ask" | "cancel" | { type: "incident" } | { type: "resolve"; resolution: WpTradeResolution }
+
+/** The box that says what to do next, from the viewer's seat (scene trato-cambio). */
+function tradeTodo(t: T, d: WpTradeDeal) {
+  const who = d.counterpart.name
+  const mon = d.trade.offered.name
+  const listed = d.listing?.mons[0]?.name ?? d.trade.listingTitle
+  let key: string
+  let cls: "" | "wp-wait" | "wp-done" | "wp-bad" = ""
+  if (d.side === "admin") {
+    if (d.state === "revision" && d.actions.length > 0) key = "tradeAdminResolve"
+    else {
+      key = "tradeAdminNone"
+      cls = d.turn === "done" ? "wp-done" : "wp-wait"
+    }
+  } else if (d.state === "revision") {
+    key = "tradeRevision"
+    cls = "wp-bad"
+  } else if (d.state === "pendiente") {
+    key = d.side === "owner" ? "tradeInPending" : "tradeOutPending"
+    if (d.side === "proposer") cls = "wp-wait"
+  } else if (d.state === "acordado") {
+    if (!d.mine.delivered) key = d.theirs.delivered ? "tradeBoth" : "tradeDeliver"
+    else if (d.theirs.delivered && !d.mine.confirmed) key = "tradeConfirm"
+    else {
+      key = d.mine.confirmed ? "tradeWaitConfirm" : "tradeWaitDeliver"
+      cls = "wp-wait"
+    }
+  } else if (d.state === "completado") {
+    key = "tradeDone"
+    cls = "wp-done"
+  } else if (d.state === "rechazada") {
+    key = d.side === "owner" ? "tradeRejectedIn" : "tradeRejectedOut"
+    cls = "wp-wait"
+  } else {
+    key = "tradeCancelled"
+    cls = "wp-wait"
+  }
+  const values = {
+    who,
+    mon,
+    listed,
+    proposer: d.trade.proposer.username,
+    owner: d.trade.owner.username,
+    wants: d.listing?.wants?.length ? d.listing.wants.join(" · ") : "",
+  }
+  return { cls, title: t(`deals.todo.${key}.title`, values), body: t(`deals.todo.${key}.body`, values) }
+}
+
+const TRADE_ICON: Partial<Record<WpTradeAction, IconName>> = {
+  accept: "swap",
+  markDelivered: "send",
+  confirmReceipt: "check",
+  openIncident: "flag",
+}
+
+/** One side's piece of the swap: the Pokémon, whose it is and what it is. */
+function SwapSide({ mon, kicker, wall }: { mon: WpMon | undefined; kicker: string; wall: React.ReactNode }) {
+  const t = useTranslations("wigglypop")
+  return (
+    <div className="wp-side">
+      {wall}
+      <div className="wp-col" style={{ gap: 0, minWidth: 0 }}>
+        <span className="wp-kick">{kicker}</span>
+        <b className="wp-trunc">{mon?.name ?? "—"}</b>
+        {mon && (
+          <span className="wp-muted" style={{ fontSize: 12.5 }}>
+            {t("deals.tradeSub", { level: mon.level, iv: Math.round(mon.ivPct), nature: mon.nature })}
+          </span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A trade, from either seat (scene trato-cambio). Moves no money: both players meet in the game,
+ * do /trade, and each marks «Yo he entregado», then «Confirmar recepción» once the other has
+ * delivered. The buttons are the ones `dealFromTrade` allows; the server decides again and a
+ * refusal (the other side moved first, a lock) shows here, mapped, while the deal stays open.
+ * Cancel is only offered while nobody has marked a delivery; after that, only an incident.
+ */
+function TradeDealDetail({ deal: d, onBack }: { deal: WpTradeDeal; onBack: () => void }) {
+  const t = useTranslations("wigglypop")
+  const [dialog, setDialog] = useState<TradeDialog>(null)
+  const action = useTradeAction()
+  const tr = d.trade
+  const todo = tradeTodo(t, d)
+  const who = d.counterpart.name
+  const owner = d.side === "owner"
+  const listed = d.listing?.mons[0]
+  const primary: WpTradeAction[] = ["accept", "markDelivered", "confirmReceipt", "resolveComplete"]
+  const quiet: WpTradeAction[] = ["reject", "withdraw", "cancelTrade"]
+
+  const run = (a: WpTradeAction) => {
+    if (a === "accept") action.mutate({ id: tr.id, verb: "accept" })
+    else if (a === "reject") action.mutate({ id: tr.id, verb: "reject" })
+    else if (a === "markDelivered") action.mutate({ id: tr.id, verb: "delivered" })
+    else if (a === "confirmReceipt") action.mutate({ id: tr.id, verb: "confirm" })
+    else if (a === "withdraw" || a === "cancelTrade") setDialog("cancel")
+    else if (a === "openIncident") setDialog({ type: "incident" })
+    else setDialog({ type: "resolve", resolution: a === "resolveComplete" ? "liberar" : "devolver" })
+  }
+  const verbOf = (a: WpTradeAction) =>
+    a === "accept" ? "accept" : a === "reject" ? "reject" : a === "markDelivered" ? "delivered" : a === "confirmReceipt" ? "confirm" : null
+  const label = (a: WpTradeAction) => t(`deals.act.trade.${a}`)
+
+  const labels = [
+    { label: t("deals.tradeStep.proposal"), sub: owner ? t("deals.tradeStepSub.proposalIn", { who }) : t("deals.tradeStepSub.proposalOut") },
+    { label: t("deals.tradeStep.agreed"), sub: t("deals.tradeStepSub.agreed") },
+    { label: t("deals.tradeStep.swap"), sub: t("deals.tradeStepSub.swap") },
+  ]
+  const showHandover = d.state === "acordado" || d.state === "revision" || d.state === "completado"
+  const other = { ...d.counterpart, role: owner ? t("deals.role.proposer") : t("deals.role.owner") }
+  const mineName = d.side === "admin" ? tr.owner.username : t("deals.handover.you")
+  const theirName = d.side === "admin" ? tr.proposer.username : who
+  const mineSide = d.side === "admin" ? { delivered: !!tr.ownerDeliveredAt, confirmed: !!tr.ownerConfirmedAt } : d.mine
+  const theirSide = d.side === "admin" ? { delivered: !!tr.proposerDeliveredAt, confirmed: !!tr.proposerConfirmedAt } : d.theirs
+
+  return (
+    <div className="wp-tr-in">
+      <NegHead deal={d} onBack={onBack} sub={t("deals.updated", { ago: timeAgo(tr.createdAt) })} />
+
+      <div className={cn("wp-todo", todo.cls)}>
+        <h3>{todo.title}</h3>
+        <p>{todo.body}</p>
+        {d.actions.length > 0 && (
+          <div className="wp-acts">
+            {d.actions.map((a) => {
+              const verb = verbOf(a)
+              return (
+                <Button
+                  key={a}
+                  variant={primary.includes(a) ? "accent" : quiet.includes(a) ? "bad" : "neutral"}
+                  size={primary.includes(a) ? "lg" : "md"}
+                  disabled={action.isPending}
+                  loading={action.isPending && !!verb && action.variables?.verb === verb}
+                  className={quiet.includes(a) ? "wp-ghost" : undefined}
+                  onClick={() => run(a)}
+                >
+                  {TRADE_ICON[a] && <Icon name={TRADE_ICON[a]!} size={16} />}
+                  {label(a)}
+                </Button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {action.isError && (
+        <div className="wp-note wp-bad" role="alert">
+          <Icon name="alert" size={18} className="wp-i" />
+          <span>{t(wpErrorKey(action.error))}</span>
+        </div>
+      )}
+
+      {tr.incident && (
+        <div className="wp-note wp-bad">
+          <Icon name="flag" size={18} className="wp-i" />
+          <span>
+            <b>{t(`incident.reason.${tr.incident.reason}`)}.</b> {tr.incident.text}
+            {tr.incident.resolution && (
+              <>
+                {" "}
+                <b>{t(`deals.resolvedTrade.${tr.incident.resolution}`)}</b>
+              </>
+            )}
+          </span>
+        </div>
+      )}
+
+      <div className="wp-panel wp-pad">
+        <div className="wp-swap">
+          <SwapSide
+            mon={tr.offered}
+            kicker={owner ? t("deals.swapOffers", { who }) : d.side === "admin" ? t("deals.swapOffers", { who: tr.proposer.username }) : t("deals.swapYouOffer")}
+            wall={
+              <SpriteStage mon={tr.offered} className="wp-thumb wp-lg">
+                <Sprite mon={tr.offered} className="wp-spr" />
+              </SpriteStage>
+            }
+          />
+          <Icon name="swap" size={22} />
+          <SwapSide
+            mon={listed}
+            kicker={owner ? t("deals.swapYourListing") : t("deals.swapListingOf", { who: d.side === "admin" ? tr.owner.username : who })}
+            wall={d.listing ? <ListingWall listing={dealArt(d)} className="wp-thumb wp-lg" /> : <span className="wp-thumb wp-lg" />}
+          />
+        </div>
+      </div>
+
+      <div className="wp-panel wp-pad">
+        <div className="wp-steps">
+          {d.steps.map((s, i) => (
+            <div
+              key={s.key}
+              className={cn(
+                "wp-step",
+                s.status === "done" && "wp-done",
+                s.status === "now" && "wp-now",
+                s.status === "bad" && "wp-bad",
+                i === d.steps.length - 1 && "wp-last",
+              )}
+            >
+              <span className="wp-pin">{s.status === "done" ? <Icon name="check" size={14} stroke={3} /> : i + 1}</span>
+              <span className="wp-tx">
+                <b>{labels[i].label}</b>
+                <small>{labels[i].sub}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {showHandover && (
+        <div className="wp-two">
+          {[
+            { name: mineName, side: mineSide },
+            { name: theirName, side: theirSide },
+          ].map((p, i) => (
+            <div key={i} className="wp-panel wp-pad wp-col" style={{ gap: 8 }}>
+              <h3 className="wp-hd" style={{ fontSize: 16 }}>
+                {p.name}
+              </h3>
+              <div className="wp-sum">
+                <div className="wp-ln">
+                  <span>{t("deals.handover.delivery")}</span>
+                  <span className={cn("wp-chip", p.side.delivered && "wp-ok")}>
+                    {p.side.delivered ? t("deals.handover.done") : t("deals.handover.pending")}
+                  </span>
+                </div>
+                <div className="wp-ln">
+                  <span>{t("deals.handover.receipt")}</span>
+                  <span className={cn("wp-chip", p.side.confirmed && "wp-ok")}>
+                    {p.side.confirmed ? t("deals.handover.confirmed") : t("deals.handover.pending")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="wp-two">
+        {d.state === "acordado" || d.state === "pendiente" ? (
+          <div className="wp-note">
+            <Icon name="handshake" size={18} className="wp-i" />
+            <span>{t("deals.how.trade")}</span>
+          </div>
+        ) : (
+          <span />
+        )}
+        {d.side !== "admin" && <NegOther role={other.role} other={other} onAsk={() => setDialog("ask")} />}
+      </div>
+
+      {dialog === "ask" && (
+        <AskSellerModal other={{ uuid: other.uuid, username: other.name }} listing={d.listing ?? undefined} onClose={() => setDialog(null)} />
+      )}
+      {typeof dialog === "object" && dialog?.type === "incident" && (
+        <IncidentModal trade={tr} initialReason="otro" onClose={() => setDialog(null)} />
+      )}
+      {typeof dialog === "object" && dialog?.type === "resolve" && (
+        <ResolveModal trade={tr} tradeResolution={dialog.resolution} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "cancel" && (
+        <Modal label={t("deals.cancelTradeTitle")} onClose={() => setDialog(null)}>
+          <ModalHead title={t("deals.cancelTradeTitle")} onClose={() => setDialog(null)} />
+          <div className="wp-dlg-body">
+            <p className="wp-muted">{d.state === "pendiente" ? t("deals.cancelTradePendingBody", { who }) : t("deals.cancelTradeBody", { who })}</p>
+            {action.isError && (
+              <div className="wp-note wp-bad" role="alert">
+                <Icon name="alert" size={18} className="wp-i" />
+                <span>{t(wpErrorKey(action.error))}</span>
+              </div>
+            )}
+          </div>
+          <div className="wp-dlg-foot">
+            <Button variant="neutral" onClick={() => setDialog(null)}>
+              {t("deals.keepDeal")}
+            </Button>
+            <Button
+              variant="accent"
+              loading={action.isPending}
+              onClick={() => action.mutate({ id: tr.id, verb: "cancel" }, { onSuccess: () => setDialog(null) })}
+            >
+              {d.state === "pendiente" ? t("deals.act.trade.withdraw") : t("deals.act.trade.cancelTrade")}
+            </Button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+/** One deal of any kind: an order (three-step escrow line), an offer, an auction bid or a trade. */
 export function DealDetail({ deal, onBack }: { deal: WpAnyDeal; onBack: () => void }) {
   if (isOrderDeal(deal)) return <OrderDealDetail deal={deal} onBack={onBack} />
+  if (isTradeDeal(deal)) return <TradeDealDetail deal={deal} onBack={onBack} />
   if (deal.kind === "puja") return <BidDealDetail deal={deal} onBack={onBack} />
   return <OfferDealDetail deal={deal} onBack={onBack} />
 }

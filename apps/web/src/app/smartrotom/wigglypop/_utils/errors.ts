@@ -21,6 +21,7 @@ const KEY_BY_CODE: Record<string, string> = {
   WP_BID_TOO_LOW: "errors.bidTooLow",
   WP_AUCTION_ENDED: "errors.auctionEnded",
   WP_OFFER_EXPIRED: "errors.offerExpired",
+  WP_TRADE_STATE_LOCKED: "errors.tradeLocked",
 }
 
 export const WP_GENERIC_ERROR_KEY = "errors.generic"
