@@ -129,15 +129,28 @@ class FakeOrders implements IBidkeaOrdersRepository {
     );
     order.status = 'paid';
     order.txId = txId;
+    this.charging.delete(orderId);
     return { ...order, paidNow: true };
   }
-  /** As the real one: never cancels an order whose own charge is in the ledger (W-M3). */
+  /** Orders whose debit is in flight (a charge mark that never goes stale here). */
+  charging = new Set<number>();
+  claimCharge = async (orderId: number) => {
+    const order = this.orders.find((o) => o.id === orderId)!;
+    if (order.status !== 'pending' || this.charging.has(orderId)) return null;
+    this.charging.add(orderId);
+    return -1;
+  };
+  releaseCharge = async (orderId: number) => {
+    this.charging.delete(orderId);
+  };
+  /** As the real one: never cancels an order whose charge is in the ledger (W-M3) or in flight. */
   async cancel(orderId: number): Promise<CancelOutcome> {
     const order = this.orders.find((o) => o.id === orderId)!;
     if (order.status === 'paid') return { outcome: 'paid' };
     if (order.status === 'cancelled') return { outcome: 'cancelled' };
     const txId = this.ledger(`bidkea:${order.code}`);
     if (txId !== undefined) return { outcome: 'charged', txId };
+    if (this.charging.has(orderId)) return { outcome: 'charging' };
     order.status = 'cancelled';
     return { outcome: 'cancelled' };
   }

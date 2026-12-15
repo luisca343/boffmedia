@@ -1,5 +1,17 @@
 import type { BidkeaOrderStatus } from '@/_db/schema/SmartRotomBidkea';
 
+/**
+ * How long a charge mark (claimCharge) holds off every other same-order request (review N-RACE).
+ * Past it the mark is stale (the process that set it crashed) and the next request takes over after
+ * checking the ledger. It must outlast the longest live debit: StarBank's ledger write retries a lock
+ * wait timeout up to 3 times (starbank-transaction.repository.ts retryDeadlocks), and each wait lasts
+ * up to innodb_lock_wait_timeout (MySQL default 50 s), so a live debit can run ~150 s. A shorter bound
+ * would let a price-changed or refused request cancel an order whose debit is still about to commit,
+ * the very race the mark closes. The cost of 300 s falls only on a crash mid-debit with no ledger
+ * row: same-key retries answer BIDKEA_PENDING until then (a landed charge completes at once).
+ */
+export const CHARGE_MARK_STALE_SECONDS = 300;
+
 export interface OrderLineRow {
   id: number;
   pieceId: number;
@@ -15,6 +27,7 @@ export interface OrderRow {
   idempotencyKey: string;
   status: BidkeaOrderStatus;
   total: number;
+  /** The order's ledger row once paid; null before (a charge mark is never exposed here). */
   txId: number | null;
   createdAt: Date;
   paidAt: Date | null;
@@ -86,7 +99,9 @@ export interface SentGiftRow {
 export type CancelOutcome =
   | { outcome: 'cancelled' }
   | { outcome: 'paid' }
-  | { outcome: 'charged'; txId: number };
+  | { outcome: 'charged'; txId: number }
+  /** Another request's debit is in flight (a fresh charge mark): not cancelled, outcome unknown. */
+  | { outcome: 'charging' };
 
 /** A player found by exact name in the directory (rotom_users). */
 export interface DirectoryPlayer {
@@ -130,9 +145,26 @@ export interface IBidkeaOrdersRepository {
   /** The order's own ledger row id (same rule as findChargedPending), or null when it has none. */
   chargeOf(orderId: number): Promise<number | null>;
   /**
+   * Marks a pending order as being charged, under its row lock, before the debit (review N-RACE):
+   * while the mark is fresh (CHARGE_MARK_STALE_SECONDS) no other request claims it and cancel()
+   * refuses to cancel it. Returns the mark (the caller's token for releaseCharge), or null when the
+   * order is not pending or another request holds a fresh mark. A stale mark is taken over. Stored
+   * in `tx_id` as minus the claim's epoch second (no schema change; a real ledger id is positive);
+   * markPaidWithRows overwrites it with the ledger row, cancel() and releaseCharge() clear it.
+   */
+  claimCharge(orderId: number): Promise<number | null>;
+  /**
+   * Clears the caller's own mark once its debit call returned without a ledger row id (refused or
+   * outcome unknown): the debit is no longer in flight, so the ledger now tells the truth. A no-op
+   * when the order is no longer pending or holds another request's mark.
+   */
+  releaseCharge(orderId: number, mark: number): Promise<void>;
+  /**
    * pending -> cancelled, giving back the edition numbers it held, ONLY when the order's own charge
-   * is not in the ledger (checked under the order's row lock). Never touches a paid order. Answers
-   * what it found: `charged` (not cancelled; finish it with `txId`), `paid`, or `cancelled`.
+   * is not in the ledger and no other request's debit is in flight (both checked under the order's
+   * row lock, ledger first). Never touches a paid order. Answers what it found: `charged` (not
+   * cancelled; finish it with `txId`), `charging` (a fresh mark: not cancelled, outcome unknown),
+   * `paid`, or `cancelled`.
    */
   cancel(orderId: number): Promise<CancelOutcome>;
   /**

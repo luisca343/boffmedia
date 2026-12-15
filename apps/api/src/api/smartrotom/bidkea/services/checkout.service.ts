@@ -135,6 +135,14 @@ const REFUSAL_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   [ApiErrorCode.BIDKEA_NO_ACCOUNT]: 'The buyer has no StarBank account',
 };
 
+/** A same-order request whose debit is in flight answers this; the client retries with the same key. */
+function chargeInFlight(): ConflictError {
+  return new ConflictError(
+    ApiErrorCode.BIDKEA_PENDING,
+    'Another request is paying this order; retry with the same key',
+  );
+}
+
 /** The link the gift notice opens: the recipient's own Recogida. */
 export const BIDKEA_GIFT_LINK = '/smartrotom/bidkea/recogida';
 
@@ -153,10 +161,11 @@ export interface CheckoutResult {
 }
 
 /**
- * The money flow. Order first (pending, UNIQUE per buyer and key), then ONE StarBank charge
- * keyed `bidkea:<code>`, then one transaction that marks the order paid and writes the delivery
- * rows. The charge is idempotent on its key, so retrying with the same `key` after a crash
- * between the charge and the rows charges nothing again and finishes the rows.
+ * The money flow. Order first (pending, UNIQUE per buyer and key), then a charge mark on it, then
+ * ONE StarBank charge keyed `bidkea:<code>`, then one transaction that marks the order paid and
+ * writes the delivery rows. A retry with the same `key` reads the ledger before any debit, so a
+ * crash between the charge and the rows charges nothing again and finishes the rows; while a debit
+ * is in flight, every other same-key request answers BIDKEA_PENDING and never cancels the order.
  */
 @Injectable()
 export class BidkeaCheckoutService {
@@ -459,6 +468,8 @@ export class BidkeaCheckoutService {
         return this.complete(order, found.txId, byId, true);
       }
       if (found.outcome === 'paid') return this.reloaded(order, byId);
+      // Another same-key request is mid-debit (review N-RACE): its charge may still land.
+      if (found.outcome === 'charging') throw chargeInFlight();
       throw new ConflictError(
         ApiErrorCode.BIDKEA_PRICE_CHANGED,
         `Prices changed: ${liveTotal}`,
@@ -467,12 +478,26 @@ export class BidkeaCheckoutService {
     return this.charge(order, true, byId);
   }
 
+  /**
+   * Charges the order at most once. It is marked as being charged first (review N-RACE), so a
+   * same-key request that arrives mid-debit answers BIDKEA_PENDING instead of cancelling it or
+   * debiting again. An existing order (a retry, or a mark held by another request) reads the ledger
+   * before any debit (review N-MAIN): a charge that landed is completed, never debited again, even
+   * when the buyer's main account changed since (StarBank's key is unique per paying account only).
+   */
   private async charge(
     order: OrderRow,
     replayed: boolean,
     knownPieces?: Map<number, PieceRow>,
   ): Promise<CheckoutResult> {
     const byId = knownPieces ?? (await this.piecesOf(order));
+
+    const mark = await this.orders.claimCharge(order.id);
+    if (mark === null || replayed) {
+      const landed = await this.orders.chargeOf(order.id);
+      if (landed !== null) return this.complete(order, landed, byId, replayed);
+    }
+    if (mark === null) throw chargeInFlight();
 
     let txId: number;
     try {
@@ -485,7 +510,7 @@ export class BidkeaCheckoutService {
         `bidkea:${order.code}`,
       );
     } catch (error: any) {
-      return this.refuse(order, error, byId, replayed);
+      return this.refuse(order, error, byId, replayed, mark);
     }
     return this.complete(order, txId, byId, replayed);
   }
@@ -632,15 +657,27 @@ export class BidkeaCheckoutService {
    * earlier attempt's charge that landed is completed instead, never cancelled. Every other failure
    * (a deadlock, a lost COMMIT reply, «Transaction failed») leaves it pending and answers
    * BIDKEA_PENDING: the money may or may not have moved, and only a retry with the same key (or the
-   * ledger, completeCharged) can tell (review W1).
+   * ledger, completeCharged) can tell (review W1). Either way the debit call has returned, so this
+   * request's charge mark goes first: the ledger now tells the truth, and a retry need not wait for
+   * the mark to go stale. A mark another request set meanwhile stays, and cancel() answers
+   * `charging` for it (review N-RACE).
    */
   private async refuse(
     order: OrderRow,
     error: any,
     byId: Map<number, PieceRow>,
     replayed: boolean,
+    mark: number,
   ): Promise<CheckoutResult> {
     const message: string = error?.message ?? '';
+    try {
+      await this.orders.releaseCharge(order.id, mark);
+    } catch (releaseError: any) {
+      // The mark stays until it is stale; until then every same-key request answers PENDING.
+      this.logger.error(
+        `Bidkea ${order.code}: could not clear its charge mark: ${releaseError?.message}`,
+      );
+    }
     const code = permanentRefusal(error);
     if (!code) {
       this.logger.error(
@@ -659,6 +696,7 @@ export class BidkeaCheckoutService {
       return this.complete(order, found.txId, byId, replayed);
     }
     if (found.outcome === 'paid') return this.reloaded(order, byId);
+    if (found.outcome === 'charging') throw chargeInFlight();
     if (code === ApiErrorCode.BIDKEA_FAILED) {
       this.logger.error(
         `Bidkea ${order.code}: StarBank refused the charge for good, order cancelled: ${message}`,

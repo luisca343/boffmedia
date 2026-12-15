@@ -28,6 +28,7 @@ import {
 } from '@/_db/schema/SmartRotomBidkea';
 import {
   CancelOutcome,
+  CHARGE_MARK_STALE_SECONDS,
   DeliveryRowInput,
   DirectoryPlayer,
   IBidkeaOrdersRepository,
@@ -57,6 +58,22 @@ export function editionGrantName(
   tirada: number,
 ): string {
   return `${pieceName} · ${serie} n.º ${padEditionNumber(n, tirada)} de ${tirada}`;
+}
+
+/**
+ * A charge mark's age in seconds by the database clock, NULL when `tx_id` holds no mark. The mark
+ * is minus the claim's epoch second, so mark + now = age. Both sides read the MySQL clock, never
+ * Node's; the CASTs keep UNIX_TIMESTAMP() (unsigned) out of a negative result.
+ */
+function chargeMarkAge() {
+  return sql<
+    number | string | null
+  >`CASE WHEN ${rotomBidkeaOrders.txId} < 0 THEN ${rotomBidkeaOrders.txId} + CAST(UNIX_TIMESTAMP() AS SIGNED) END`;
+}
+
+/** A mark set less than CHARGE_MARK_STALE_SECONDS ago: another request's debit may be in flight. */
+function isFreshMark(age: number | string | null): boolean {
+  return age !== null && Number(age) < CHARGE_MARK_STALE_SECONDS;
 }
 
 function isDuplicateKey(error: unknown): boolean {
@@ -236,11 +253,49 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
     return row?.txId ?? null;
   }
 
+  async claimCharge(orderId: number): Promise<number | null> {
+    return retryDeadlocks(() =>
+      this.db.transaction(async (tx) => {
+        const [locked] = await tx
+          .select({ status: rotomBidkeaOrders.status, age: chargeMarkAge() })
+          .from(rotomBidkeaOrders)
+          .where(eq(rotomBidkeaOrders.id, orderId))
+          .for('update');
+        if (locked?.status !== 'pending' || isFreshMark(locked.age)) {
+          return null;
+        }
+        // No mark, or a stale one (its process died): this request takes the order over.
+        await tx
+          .update(rotomBidkeaOrders)
+          .set({ txId: sql`-CAST(UNIX_TIMESTAMP() AS SIGNED)` })
+          .where(eq(rotomBidkeaOrders.id, orderId));
+        const [marked] = await tx
+          .select({ mark: rotomBidkeaOrders.txId })
+          .from(rotomBidkeaOrders)
+          .where(eq(rotomBidkeaOrders.id, orderId));
+        return marked?.mark ?? null;
+      }),
+    );
+  }
+
+  async releaseCharge(orderId: number, mark: number): Promise<void> {
+    await this.db
+      .update(rotomBidkeaOrders)
+      .set({ txId: null })
+      .where(
+        and(
+          eq(rotomBidkeaOrders.id, orderId),
+          eq(rotomBidkeaOrders.status, 'pending'),
+          eq(rotomBidkeaOrders.txId, mark),
+        ),
+      );
+  }
+
   async cancel(orderId: number): Promise<CancelOutcome> {
     return retryDeadlocks(() =>
       this.db.transaction(async (tx): Promise<CancelOutcome> => {
         const [locked] = await tx
-          .select({ status: rotomBidkeaOrders.status })
+          .select({ status: rotomBidkeaOrders.status, age: chargeMarkAge() })
           .from(rotomBidkeaOrders)
           .where(eq(rotomBidkeaOrders.id, orderId))
           .for('update');
@@ -254,9 +309,13 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           eq(rotomBidkeaOrders.id, orderId),
         );
         if (charged) return { outcome: 'charged', txId: charged.txId };
+        // Another request's debit is in flight (review N-RACE): its ledger row may not be committed
+        // yet, so the order is not cancelled and its numbers are not given back. A stale mark falls
+        // through: the ledger check above already ran under this lock.
+        if (isFreshMark(locked.age)) return { outcome: 'charging' };
         await tx
           .update(rotomBidkeaOrders)
-          .set({ status: 'cancelled' })
+          .set({ status: 'cancelled', txId: null })
           .where(eq(rotomBidkeaOrders.id, orderId));
         // A refused order gives back the edition numbers it held.
         await releaseEditionUnits(tx, orderId);
@@ -523,7 +582,8 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
       idempotencyKey: order.idempotencyKey,
       status: order.status,
       total: order.total,
-      txId: order.txId,
+      // A pending order's negative tx_id is a charge mark (claimCharge), not a ledger row.
+      txId: order.txId !== null && order.txId > 0 ? order.txId : null,
       createdAt: order.createdAt,
       paidAt: order.paidAt,
       recipientUuid: order.recipientUuid,

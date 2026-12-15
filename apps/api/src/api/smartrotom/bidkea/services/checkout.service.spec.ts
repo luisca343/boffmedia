@@ -5,12 +5,13 @@ import {
   newOrderCode,
   permanentRefusal,
 } from './checkout.service';
-import type {
-  CancelOutcome,
-  DeliveryRowInput,
-  IBidkeaOrdersRepository,
-  OrderRow,
-  PendingOrderInput,
+import {
+  CHARGE_MARK_STALE_SECONDS,
+  type CancelOutcome,
+  type DeliveryRowInput,
+  type IBidkeaOrdersRepository,
+  type OrderRow,
+  type PendingOrderInput,
 } from '../repositories/interfaces/orders.repository.interface';
 import type {
   IBidkeaPiecesRepository,
@@ -131,22 +132,49 @@ class FakeOrders implements IBidkeaOrdersRepository {
     rows.forEach((r) => this.inventory.push({ ...r, orderId }));
     order.status = 'paid';
     order.txId = txId;
+    this.marks.delete(orderId);
     return order;
   }
-  /** As the real one: never cancels an order whose own charge is in the ledger (W-M3). */
+  /** The database clock, in seconds: what a charge mark's age is read against. */
+  clock = 1_000_000;
+  /** Charge marks by order id: the second each was set, as the real tx_id mark holds it. */
+  marks = new Map<number, number>();
+  private freshMark(orderId: number): boolean {
+    const at = this.marks.get(orderId);
+    return at !== undefined && this.clock - at < CHARGE_MARK_STALE_SECONDS;
+  }
+  /** As the real one: a pending order without a fresh mark is marked; a stale mark is taken over. */
+  claimCharge = jest.fn(async (orderId: number) => {
+    const order = this.orders.find((o) => o.id === orderId)!;
+    if (order.status !== 'pending' || this.freshMark(orderId)) return null;
+    this.marks.set(orderId, this.clock);
+    return -this.clock;
+  });
+  releaseCharge = jest.fn(async (orderId: number, mark: number) => {
+    const order = this.orders.find((o) => o.id === orderId)!;
+    if (order.status === 'pending' && this.marks.get(orderId) === -mark) {
+      this.marks.delete(orderId);
+    }
+  });
+  /**
+   * As the real one: never cancels an order whose own charge is in the ledger (W-M3), nor one whose
+   * debit is in flight under a fresh mark (N-RACE). The ledger is read first.
+   */
   async cancel(orderId: number): Promise<CancelOutcome> {
     const order = this.orders.find((o) => o.id === orderId)!;
     if (order.status === 'paid') return { outcome: 'paid' };
     if (order.status === 'cancelled') return { outcome: 'cancelled' };
     const txId = this.ledger(`bidkea:${order.code}`);
     if (txId !== undefined) return { outcome: 'charged', txId };
+    if (this.freshMark(orderId)) return { outcome: 'charging' };
     order.status = 'cancelled';
+    this.marks.delete(orderId);
     return { outcome: 'cancelled' };
   }
-  chargeOf = async (orderId: number) => {
+  chargeOf = jest.fn(async (orderId: number) => {
     const order = this.orders.find((o) => o.id === orderId)!;
     return this.ledger(`bidkea:${order.code}`) ?? null;
-  };
+  });
   /** The ledger as the real repository reads it: the tx id keyed `bidkea:<code>`, if any. */
   ledger: (key: string) => number | undefined = () => undefined;
   findChargedPending = async (buyer: string) =>
@@ -170,6 +198,17 @@ class FakeBank {
   charges: { amount: number; key: string }[] = [];
   readonly byKey = new Map<string, number>();
   failWith: any = null;
+  /** Set by holdDebit: the debit waits on it, as a ledger transaction still in flight. */
+  private hold: { gate: Promise<void>; entered: () => void } | null = null;
+
+  /** The next debit stops inside StarBank until `release()`; `inDebit` resolves once it is there. */
+  holdDebit(): { inDebit: Promise<void>; release: () => void } {
+    let release!: () => void;
+    let entered!: () => void;
+    const inDebit = new Promise<void>((r) => (entered = r));
+    this.hold = { gate: new Promise<void>((r) => (release = r)), entered };
+    return { inDebit, release };
+  }
 
   credit = jest.fn(
     async (
@@ -180,6 +219,12 @@ class FakeBank {
       _r: string,
       key: string,
     ) => {
+      if (this.hold) {
+        const { gate, entered } = this.hold;
+        this.hold = null;
+        entered();
+        await gate;
+      }
       if (this.failWith) throw this.failWith;
       if (this.byKey.has(key)) return this.byKey.get(key)!;
       if (amount > this.balance) {
@@ -667,6 +712,156 @@ describe('BidkeaCheckoutService', () => {
     expect(bank.credit).toHaveBeenCalledTimes(1);
     expect(orders.orders[0].status).toBe('pending');
     expect(orders.inventory).toHaveLength(0);
+  });
+
+  /** A first attempt whose outcome was unknown: the order stays pending, its mark cleared. */
+  async function pendingAfterLostReply(): Promise<OrderRow> {
+    bank.failWith = new Error('connection reset');
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    bank.failWith = null;
+    bank.credit.mockClear();
+    return orders.orders[0];
+  }
+
+  it('a retry whose charge is already in the ledger completes it and never debits again (N-MAIN)', async () => {
+    const order = await pendingAfterLostReply();
+    // The charge landed (its reply was lost) from a main account the buyer has since replaced:
+    // StarBank's key is unique per paying account, so a new debit would not be deduped.
+    bank.byKey.set(`bidkea:${order.code}`, 700);
+
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+
+    expect(retry).toMatchObject({ total: 380, replayed: true });
+    expect(orders.chargeOf).toHaveBeenCalledWith(order.id);
+    expect(bank.credit).not.toHaveBeenCalled();
+    expect(order).toMatchObject({ status: 'paid', txId: 700 });
+    expect(orders.inventory).toHaveLength(2);
+    expect(orders.marks.has(order.id)).toBe(false);
+  });
+
+  it('a same-key request while the debit is in flight answers PENDING, never debits and never cancels, even when prices moved (N-RACE)', async () => {
+    const { inDebit, release } = bank.holdDebit();
+    const first = service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    await inDebit;
+    const order = orders.orders[0];
+
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    pieces.rows[0] = piece(1, 'piano', 350);
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    expect(order.status).toBe('pending');
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+
+    release();
+    await expect(first).resolves.toMatchObject({
+      total: 380,
+      replayed: false,
+    });
+    expect(order).toMatchObject({ status: 'paid', txId: 100 });
+    expect(bank.charges).toHaveLength(1);
+    expect(orders.inventory).toHaveLength(2);
+    expect(orders.marks.has(order.id)).toBe(false);
+  });
+
+  it('a refusal never cancels an order another request is charging (N-RACE)', async () => {
+    bank.balance = 10;
+    // Right after this request clears its own mark, a same-key request marks the order for its debit.
+    orders.releaseCharge.mockImplementationOnce(async (orderId: number) => {
+      orders.marks.delete(orderId);
+      await orders.claimCharge(orderId);
+    });
+
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    const order = orders.orders[0];
+    expect(order.status).toBe('pending');
+
+    // The other request's debit lands: the next retry completes the order without a debit.
+    bank.byKey.set(`bidkea:${order.code}`, 800);
+    bank.credit.mockClear();
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry.replayed).toBe(true);
+    expect(order).toMatchObject({ status: 'paid', txId: 800 });
+    expect(bank.credit).not.toHaveBeenCalled();
+  });
+
+  it('a crashed request leaves a mark that holds off retries until it is stale, then the order is charged once (N-RACE)', async () => {
+    const order = await pendingAfterLostReply();
+    // A same-key request marked the order and its process died before the debit.
+    await orders.claimCharge(order.id);
+
+    orders.clock += CHARGE_MARK_STALE_SECONDS - 1;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    pieces.rows[0] = piece(1, 'piano', 350);
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    expect(order.status).toBe('pending');
+    expect(bank.credit).not.toHaveBeenCalled();
+
+    pieces.rows[0] = piece(1, 'piano', 300);
+    orders.clock += 1;
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry).toMatchObject({ total: 380, replayed: true });
+    expect(orders.chargeOf).toHaveBeenCalledWith(order.id);
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+    expect(bank.charges).toHaveLength(1);
+    expect(order.status).toBe('paid');
+  });
+
+  it('a stale mark falls back to the ledger: a charge that landed before the crash completes without a debit (N-RACE)', async () => {
+    const order = await pendingAfterLostReply();
+    await orders.claimCharge(order.id);
+    bank.byKey.set(`bidkea:${order.code}`, 901);
+    orders.clock += CHARGE_MARK_STALE_SECONDS;
+
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+
+    expect(retry).toMatchObject({ total: 380, replayed: true });
+    expect(orders.chargeOf).toHaveBeenCalledWith(order.id);
+    expect(bank.credit).not.toHaveBeenCalled();
+    expect(order).toMatchObject({ status: 'paid', txId: 901 });
+  });
+
+  it('a stale mark with moved prices and no ledger row is cancelled with PRICE_CHANGED (N-RACE)', async () => {
+    const order = await pendingAfterLostReply();
+    await orders.claimCharge(order.id);
+    orders.clock += CHARGE_MARK_STALE_SECONDS;
+    pieces.rows[0] = piece(1, 'piano', 350);
+
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PRICE_CHANGED });
+    expect(order.status).toBe('cancelled');
+    expect(bank.credit).not.toHaveBeenCalled();
   });
 
   it('order codes are random, 11 characters, never ambiguous', () => {
