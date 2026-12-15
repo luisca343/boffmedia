@@ -1,144 +1,158 @@
 "use client"
 
-import Fuse from "fuse.js"
 import { useTranslations } from "next-intl"
-import { useCallback, useMemo, useState } from "react"
-import { MAX_GUESSES, checkType, type TypeStatus } from "../_utils/compare"
-import { useGetWordlePokemon, type WordlePokemon } from "./useGetWordlePokemon"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { useRetoStore } from "../../_hooks/useRetoStore"
+import { MAX_GUESSES, typeCount } from "../_utils/compare"
+import {
+  newPractice,
+  restoreState,
+  submitGuess,
+  suggest,
+  typeStatuses as computeTypeStatuses,
+  type SquirdleState,
+} from "../_utils/game"
+import { pokemonLabel, useGetWordlePokemon, type WordlePokemon } from "./useGetWordlePokemon"
 
-const initialStatuses = (types: string[]): Record<string, TypeStatus> =>
-  Object.fromEntries(types.map((type) => [type, "possible" as TypeStatus]))
+/** Why the last press of Probar did nothing: the two rejections the machine explains. */
+export type GuessMessage = "invalid" | "repeated" | null
+
+export type SquirdleStatus = "signedOut" | "loading" | "error" | "ready"
 
 /**
- * The whole game: the board state, the guess pipeline and the running type
- * tracker. The hidden creature is drawn client-side from the wordle list — the
- * endpoint serves the pool, never the answer.
+ * The whole game on screen. The rules live in `_utils/game.ts`; this hook feeds them the
+ * pool and the local store. The daily round restores today's attempts from the store (a
+ * reload cannot restart it), and writes the attempts, the reto and a better mark as the
+ * round goes. A Práctica round holds the same state in memory and never writes anything.
  */
 export function useSquirdleGame() {
-  const t = useTranslations("pokedex")
-  const tArcade = useTranslations("arcade")
-  const { pokemonData, allTypes, targetPokemon, pickTarget } = useGetWordlePokemon()
+  const tPokedex = useTranslations("pokedex")
+  const store = useRetoStore()
+  const wordle = useGetWordlePokemon(store.day)
+  const { pool, dailyTarget, pickPractice } = wordle
 
-  const [guesses, setGuesses] = useState<WordlePokemon[]>([])
-  const [currentGuess, setCurrentGuess] = useState("")
-  const [suggestions, setSuggestions] = useState<WordlePokemon[]>([])
-  const [message, setMessage] = useState("")
-  const [gameOver, setGameOver] = useState(false)
-  const [won, setWon] = useState(false)
-  const [isDoubleType, setIsDoubleType] = useState<boolean | null>(null)
-  const [typeStatuses, setTypeStatuses] = useState<Record<string, TypeStatus>>(() =>
-    initialStatuses(allTypes),
+  const [state, setState] = useState<SquirdleState | null>(null)
+  const [query, setQuery] = useState("")
+  const [highlight, setHighlight] = useState(0)
+  const [message, setMessage] = useState<GuessMessage>(null)
+
+  // The daily round starts once: when the browser has said which day it is, the pool
+  // is here, and the store has been read.
+  const storedSquirdle = store.squirdle
+  useEffect(() => {
+    if (state || !store.ready || !dailyTarget) return
+    setState(restoreState(dailyTarget.name, storedSquirdle, pool))
+  }, [state, store.ready, dailyTarget, storedSquirdle, pool])
+
+  const nameOf = useCallback((raw: string | undefined) => pokemonLabel((k) => tPokedex(k as never), raw), [tPokedex])
+
+  const byName = useMemo(() => new Map(pool.map((p) => [p.name, p])), [pool])
+  const guesses = useMemo(
+    () => (state?.guesses ?? []).map((n) => byName.get(n)).filter((p): p is WordlePokemon => Boolean(p)),
+    [state, byName],
   )
+  const target = state ? (byName.get(state.target) ?? null) : null
+  const suggestions = useMemo(() => (state?.fin ? [] : suggest(pool, query)), [pool, query, state?.fin])
 
-  const nameOf = useCallback(
-    (raw: string | undefined) => {
-      if (!raw) return ""
-      let [pokemonName, formName] = raw.split("_")
-      if (pokemonName === "ho-oh") pokemonName = "ho_oh"
-      if (pokemonName === "porygon-z") pokemonName = "porygon_z"
+  const onQueryChange = useCallback((value: string) => {
+    setQuery(value)
+    setHighlight(0)
+    setMessage(null)
+  }, [])
 
-      const translated = t(`pixelmon_${pokemonName}`)
-      if (formName === "base") return translated
-      return `${translated} (${t(`form_${formName}`)})`
+  const moveHighlight = useCallback(
+    (step: 1 | -1) => {
+      if (suggestions.length === 0) return
+      setHighlight((h) => (h + step + suggestions.length) % suggestions.length)
     },
-    [t],
+    [suggestions.length],
   )
 
-  // Memoised on the data: the pool is ~1k entries, so rebuilding the index on
-  // every keystroke is pure waste.
-  const fuse = useMemo(
-    () => new Fuse(pokemonData, { keys: ["name", "transName"], threshold: 0.4 }),
-    [pokemonData],
-  )
+  const pick = useCallback((pokemon: WordlePokemon) => {
+    setQuery(pokemon.transName ?? pokemon.name)
+    setHighlight(0)
+    setMessage(null)
+  }, [])
 
-  const onGuessChange = useCallback(
-    (value: string) => {
-      setCurrentGuess(value)
-      setSuggestions(value.length > 1 ? fuse.search(value).map((r) => r.item) : [])
-    },
-    [fuse],
-  )
+  const clear = useCallback(() => {
+    setQuery("")
+    setHighlight(0)
+    setMessage(null)
+  }, [])
 
-  const pickSuggestion = useCallback(
-    (pokemon: WordlePokemon) => {
-      setCurrentGuess(nameOf(pokemon.name))
-      setSuggestions([])
-    },
-    [nameOf],
-  )
-
-  const submitGuess = useCallback(() => {
-    if (gameOver || !targetPokemon) return
-
-    const guessed = pokemonData.find((p) => nameOf(p.name.toLowerCase()) === currentGuess)
-    if (!guessed) {
-      setMessage(tArcade("squirdle.invalidGuess"))
-      return
+  const submit = useCallback(() => {
+    if (!state || state.fin) return
+    const result = submitGuess(state, query, pool, highlight)
+    switch (result.outcome) {
+      case "invalid":
+      case "repeated":
+        setMessage(result.outcome)
+        return
+      case "partial-fill":
+        setQuery(result.fill ?? "")
+        setHighlight(0)
+        setMessage(null)
+        return
+      default:
+        break
     }
-
-    const next = [...guesses, guessed]
-    setGuesses(next)
-    setCurrentGuess("")
-    setSuggestions([])
-
-    if (guessed.name === targetPokemon.name) {
-      setMessage(tArcade("squirdle.wonMessage", { name: nameOf(targetPokemon.name) }))
-      setWon(true)
-      setGameOver(true)
-    } else if (next.length >= MAX_GUESSES) {
-      setMessage(tArcade("squirdle.lostMessage", { name: nameOf(targetPokemon.name) }))
-      setGuesses([...next, targetPokemon])
-      setGameOver(true)
-    } else {
-      setMessage("")
+    setState(result.state)
+    setQuery("")
+    setHighlight(0)
+    setMessage(null)
+    // Práctica never reaches the store: it asks for no reto and no mark, and is not saved.
+    if (!result.state.practice) {
+      store.saveSquirdle(result.state.guesses, result.state.fin)
+      if (result.reto) store.setReto("squirdle", result.reto)
+      if (result.mark) store.setMark({ game: "squirdle", attempts: result.mark })
     }
+  }, [state, query, pool, highlight, store])
 
-    setTypeStatuses((current) => {
-      const updated = { ...current }
-      updated[guessed.type1] = checkType(guessed.type1, 1, targetPokemon)
-      if (guessed.type2) updated[guessed.type2] = checkType(guessed.type2, 2, targetPokemon)
-      return updated
-    })
+  /** After the daily is over: a random different creature that changes neither mark nor reto. */
+  const playPractice = useCallback(() => {
+    const next = pickPractice(state?.target ?? null)
+    if (!next) return
+    setState(newPractice(next.name))
+    clear()
+  }, [pickPractice, state?.target, clear])
 
-    setIsDoubleType((current) => {
-      if (current !== null) return current
-      const known =
-        guessed.type2 === targetPokemon.type2 ||
-        checkType(guessed.type1, 1, targetPokemon) === "present" ||
-        (checkType(guessed.type2, 2, targetPokemon) === "incorrect" && guessed.type2 === undefined)
-      return known ? true : current
-    })
-  }, [currentGuess, gameOver, guesses, nameOf, pokemonData, tArcade, targetPokemon])
+  const status: SquirdleStatus = !store.uuid
+    ? "signedOut"
+    : wordle.isError
+      ? "error"
+      : state && target
+        ? "ready"
+        : "loading"
 
-  const reset = useCallback(() => {
-    setGuesses([])
-    setCurrentGuess("")
-    setSuggestions([])
-    setMessage("")
-    setGameOver(false)
-    setWon(false)
-    setIsDoubleType(null)
-    setTypeStatuses(initialStatuses(allTypes))
-    pickTarget()
-  }, [allTypes, pickTarget])
+  const fin = state?.fin ?? null
+  const practice = state?.practice ?? false
+  const statuses = useMemo(() => computeTypeStatuses(wordle.allTypes, guesses, target), [wordle.allTypes, guesses, target])
+  const count = useMemo(() => typeCount(guesses, target), [guesses, target])
 
   return {
-    allTypes,
-    currentGuess,
-    gameOver,
+    status,
+    retry: () => void wordle.refetch(),
+    day: store.day,
+    fin,
+    practice,
     guesses,
-    isDoubleType,
-    loading: !targetPokemon,
-    message,
-    nameOf,
-    onGuessChange,
-    pickSuggestion,
+    target,
     remaining: Math.max(0, MAX_GUESSES - guesses.length),
-    reset,
-    submitGuess,
+    query,
+    highlight,
+    message,
     suggestions,
-    target: targetPokemon,
-    typeStatuses,
-    won,
+    nameOf,
+    onQueryChange,
+    moveHighlight,
+    pick,
+    clear,
+    submit,
+    playPractice,
+    allTypes: wordle.allTypes,
+    typeStatuses: statuses,
+    typeCount: count,
+    /** The best the player has done at Squirdle in this browser, in attempts. */
+    markAttempts: store.mark("squirdle")?.attempts ?? null,
   }
 }

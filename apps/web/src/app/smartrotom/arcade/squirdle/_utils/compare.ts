@@ -62,3 +62,27 @@ export function numberFeedback(value: number, targetValue: number): Feedback {
 export function isWinner(guess: WordlePokemon, target: WordlePokemon | null) {
   return Boolean(target) && guess.name === target?.name
 }
+
+/** What the guesses have proved about how many types the hidden creature has. */
+export type TypeCount = "double" | "single" | null
+
+/**
+ * One type or two? Settled by the second slot only (a creature with no second type has
+ * an empty `type2`, which the endpoint sends as ""):
+ *  - double: a guess's second type is the target's second type, or a guess's first type
+ *    is the target's second type;
+ *  - single: a guess with no second type against a target with none;
+ *  - null: nothing the guesses showed settles it yet.
+ * Two single-type creatures used to read "double" because "" equals "": the empty slot
+ * is not a type, so it never counts as a shared one.
+ */
+export function typeCount(guesses: readonly WordlePokemon[], target: WordlePokemon | null): TypeCount {
+  if (!target) return null
+  const targetType2 = target.type2 || undefined
+  for (const guess of guesses) {
+    const guessType2 = guess.type2 || undefined
+    if (targetType2 && (guessType2 === targetType2 || guess.type1 === targetType2)) return "double"
+    if (!targetType2 && !guessType2) return "single"
+  }
+  return null
+}

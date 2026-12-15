@@ -1,6 +1,6 @@
 import type { ArTone } from "../_components/ui"
 
-/** The hue a screen that has not been redesigned yet still reads (CabinetFrame, until SL5). */
+/** The hue a screen that has not been redesigned yet still passes to CabinetFrame (ignored there; goes away with the last of them in SL7). */
 export type GameAccent = Extract<ArTone, "cyan" | "magenta" | "violet" | "amber" | "lime">
 
 /** One cell of a cabinet's painted screen: a full literal class (so Tailwind sees it) and its glyph. */
@@ -21,19 +21,22 @@ export interface ArcadeGame {
   cells: readonly ScreenCell[]
   /** The control deck under the screen, one literal class per control. */
   controls: readonly string[]
-  /** Hue for the legacy CabinetFrame; goes away with it in SL5. */
+  /** Hue the games not yet redesigned still pass to CabinetFrame; goes away with SL7. */
   accent: GameAccent
   /**
-   * What the cabinet's counter counts ("Racha de victorias", "Mejor ronda"). `undefined`
-   * until a game has a real record to show: no counter and no lamp are drawn without one.
+   * The unit of the game's marca ("intentos" for Squirdle). `undefined` until the game
+   * keeps a reto and a mark in the local store: no lamp and no counter are drawn without it,
+   * and a game that has one is stored under its own `id` (a `RetoGame`).
    */
-  retoUnit?: string
+  retoUnit?: RetoUnit
 }
+
+export type RetoUnit = "intentos" | "monedas" | "tiempo" | "movimientos"
 
 /**
  * The cabinet library: editorial content the arcade owns (title, blurb, category, painted
  * screen), not user data, since there is no games endpoint. Records and lamps appear only
- * when a game has a real score to show (SL5 and SL6). See docs/smartrotom/deferred/arcade.md.
+ * when a game keeps a real reto in the local store (Squirdle SL5, the rest SL6 and SL7). See docs/smartrotom/deferred/arcade.md.
  */
 export const GAMES: ArcadeGame[] = [
   {
@@ -51,6 +54,7 @@ export const GAMES: ArcadeGame[] = [
     ],
     controls: ["ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky", "ar-ky"],
     accent: "cyan",
+    retoUnit: "intentos",
   },
   {
     id: "voltorb",

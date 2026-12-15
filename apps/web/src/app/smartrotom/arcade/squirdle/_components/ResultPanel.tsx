@@ -1,39 +1,41 @@
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
-import { Button, Icon, Panel } from "../../_components/ui"
+import { Button, Icon } from "../../_components/ui"
 
 export interface ResultPanelProps {
+  /** The LED line, already in capitals ("INTENTO 4 DE 7", "¡ERA GARCHOMP!"). */
   message: string
-  won: boolean
-  gameOver: boolean
-  onReset: () => void
+  sub: string
+  /** Screen-reader only: the guess just made, which the LED line does not name. */
+  spoken?: string
+  /** The round is over: the field gives way to «Jugar otra de práctica». */
+  over: boolean
+  onPractice: () => void
 }
 
-/** The verdict. Only the outcome states are celebratory — an invalid name is not. */
-export function ResultPanel({ message, won, gameOver, onReset }: ResultPanelProps) {
+/**
+ * The machine's message line and, when the round is over, the way to a Práctica round.
+ * It renders two blocks side by side in the top row of the screen: the LED line (a live
+ * region, so the verdict is announced) and either the guess field's slot or the practice
+ * button with its note. The field itself is the page's.
+ */
+export function ResultPanel({ message, sub, spoken, over, onPractice }: ResultPanelProps) {
   const t = useTranslations("arcade")
-  if (!message) return null
 
   return (
-    <Panel tone={won ? "cyan" : "magenta"} tight className={cn(won && "animate-ar-pop")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p
-          className={cn(
-            "m-0 inline-flex items-center gap-2.5 font-ar text-[0.875rem] font-semibold",
-            won ? "text-ar-lime" : "text-ar-ink",
-          )}
-        >
-          <span className={won ? "text-ar-lime" : "text-ar-magenta-2"}>
-            {won ? <Icon.Trophy s={18} /> : <Icon.Info s={18} />}
-          </span>
-          {message}
-        </p>
-        {gameOver && (
-          <Button variant="cyan" size="sm" icon={<Icon.Reset s={12} />} onClick={onReset}>
-            {t("squirdle.result.playAgain")}
-          </Button>
-        )}
+    <>
+      <div role="status" className="ar-ledline min-w-0 flex-[1_1_250px]">
+        <b className="ar-led-n break-words font-ar-mono text-[20px] leading-[1.15] !whitespace-normal">{message}</b>
+        <small className="font-ar text-[13.5px] text-[#f3d5ae]">{sub}</small>
+        {spoken && <span className="sr-only">{spoken}</span>}
       </div>
-    </Panel>
+      {over && (
+        <div className="flex min-w-0 flex-[1.2_1_300px] flex-wrap items-center gap-3">
+          <Button variant="amber" size="md" icon={<Icon.Reset s={14} />} onClick={onPractice}>
+            {t("squirdle.practice.play")}
+          </Button>
+          <small className="min-w-[150px] flex-1 font-ar text-[13px] text-[#e2c9a0]">{t("squirdle.practice.note")}</small>
+        </div>
+      )}
+    </>
   )
 }

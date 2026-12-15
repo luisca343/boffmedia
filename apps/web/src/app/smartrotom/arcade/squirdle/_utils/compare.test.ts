@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { WordlePokemon } from "../_hooks/useGetWordlePokemon"
-import { ATTRIBUTES, MAX_GUESSES, checkType, isWinner, numberFeedback, typeFeedback } from "./compare"
+import { ATTRIBUTES, MAX_GUESSES, checkType, isWinner, numberFeedback, typeCount, typeFeedback } from "./compare"
 
 const target: WordlePokemon = {
   name: "venusaur",
@@ -108,5 +108,45 @@ describe("game constants", () => {
 
   it("compares exactly the attributes the endpoint returns", () => {
     expect([...ATTRIBUTES]).toEqual(["gen", "type1", "type2", "height", "weight"])
+  })
+})
+
+describe("typeCount", () => {
+  const mk = (name: string, type1: string, type2 = ""): WordlePokemon => ({ name, gen: 1, type1, type2, height: 1, weight: 1 })
+  const pikachu = mk("pikachu", "electric")
+  const charmander = mk("charmander", "fire")
+  const charizard = mk("charizard", "fire", "flying")
+  const pidgey = mk("pidgey", "normal", "flying")
+
+  it("reads two single-type creatures as single, not double (the Doble tipo bug)", () => {
+    expect(typeCount([charmander], pikachu)).toBe("single")
+    expect(typeCount([mk("squirtle", "water")], charmander)).toBe("single")
+  })
+
+  it("stays unknown when a two-type guess meets a single-type target", () => {
+    expect(typeCount([charizard], pikachu)).toBeNull()
+  })
+
+  it("is double when the guess shares the target second type", () => {
+    expect(typeCount([pidgey], charizard)).toBe("double")
+  })
+
+  it("is double when the guess first type is the target second type", () => {
+    expect(typeCount([mk("tornadus", "flying")], charizard)).toBe("double")
+  })
+
+  it("stays unknown when nothing settles it", () => {
+    expect(typeCount([], charizard)).toBeNull()
+    expect(typeCount([pikachu], charizard)).toBeNull()
+    expect(typeCount([mk("onix", "rock", "ground")], charizard)).toBeNull()
+  })
+
+  it("never treats the empty second slot as a shared type", () => {
+    expect(typeCount([charmander], charizard)).toBeNull()
+    expect(typeCount([mk("a", "x", "")], mk("b", "y", ""))).toBe("single")
+  })
+
+  it("has no answer before a target is drawn", () => {
+    expect(typeCount([pikachu], null)).toBeNull()
   })
 })

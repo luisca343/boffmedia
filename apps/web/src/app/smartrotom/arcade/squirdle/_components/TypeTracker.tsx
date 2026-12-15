@@ -1,56 +1,59 @@
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Panel, Tag } from "../../_components/ui"
-import type { TypeStatus } from "../_utils/compare"
+import type { TypeCount, TypeStatus } from "../_utils/compare"
 
 export interface TypeTrackerProps {
   types: string[]
   statuses: Record<string, TypeStatus>
-  /** Null until a guess proves whether the hidden creature has a second type. */
-  isDoubleType: boolean | null
+  /** Whether the guesses have shown the hidden creature has one type or two. */
+  count: TypeCount
 }
 
+// correct = lit green, present = amber (the other slot), incorrect = struck out, possible = quiet.
 const STATUS_SKIN: Record<TypeStatus, string> = {
-  possible: "border-ar-violet/40 bg-ar-violet/[.12] text-ar-violet-2",
-  correct: "border-ar-lime/55 bg-ar-lime/[.14] text-ar-lime",
-  present: "border-ar-amber/55 bg-ar-amber/[.16] text-ar-amber",
-  incorrect: "border-white/[.08] bg-white/[.03] text-ar-ink-muted line-through",
+  possible: "border-[#5e3526] bg-[#1f0e08] text-[#f0dcc0]",
+  correct:
+    "border-[#c9ffd9] bg-[#5fd08a] text-[#06220f] shadow-[0_0_calc(12px*var(--ar-glow))_rgb(95_208_138/.6)]",
+  present:
+    "border-[#fff3c4] bg-[#ffc24a] text-[#2a1403] shadow-[0_0_calc(12px*var(--ar-glow))_rgb(255_194_74/.6)]",
+  incorrect: "border-dashed border-[#3a1d12] bg-transparent text-[#8f7160] line-through",
 }
 
-/** What every guess so far has proved about the hidden creature's types. */
-export function TypeTracker({ types, statuses, isDoubleType }: TypeTrackerProps) {
+/** What every guess so far has proved about each of the 18 types, and about one type or two. */
+export function TypeTracker({ types, statuses, count }: TypeTrackerProps) {
   const t = useTranslations("arcade")
   const tPokedex = useTranslations("pokedex")
 
   return (
-    <Panel tone="void" tight>
-      <div className="mb-2.5 font-ar-display text-[0.6875rem] uppercase text-ar-magenta-2">{t("squirdle.typeTracker.title")}</div>
-      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+    <section className="flex flex-col gap-2.5 arw-1800:gap-2">
+      <h2 className="font-ar-display text-[15px] font-normal leading-tight text-ar-ink">{t("squirdle.typeTracker.title")}</h2>
+      <ul
+        aria-label={t("squirdle.typeTracker.ariaLabel")}
+        className="m-0 grid list-none grid-cols-3 gap-[5px] rounded-[10px] border-[3px] border-[#8d9399] bg-[#0a0403] p-2.5 arq-1099:grid-cols-6 arq-699:grid-cols-3 arw-1800:p-2"
+      >
         {types.map((type) => {
           const status = statuses[type] ?? "possible"
           return (
-            <li key={type}>
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-[5px] border px-[0.4375rem] py-[3px]",
-                  "font-ar-mono text-[0.6875rem] font-bold uppercase tracking-[0.08em]",
-                  STATUS_SKIN[status],
-                )}
-              >
-                {tPokedex(`type_${type}`)}
-                <span className="sr-only">: {t(`squirdle.typeTracker.status.${status}`)}</span>
-              </span>
+            <li
+              key={type}
+              className={cn(
+                "grid min-h-[30px] place-items-center rounded-[5px] border-2 px-0.5 text-center font-ar text-[12px] font-bold",
+                STATUS_SKIN[status],
+              )}
+            >
+              {tPokedex(`type_${type}`)}
+              <span className="sr-only">: {t(`squirdle.typeTracker.status.${status}`)}</span>
             </li>
           )
         })}
       </ul>
-      {isDoubleType !== null && (
-        <div className="mt-3">
-          <Tag variant={isDoubleType ? "violet" : "amber"} size="md">
-            {isDoubleType ? t("squirdle.typeTracker.doubleType") : t("squirdle.typeTracker.singleType")}
-          </Tag>
-        </div>
-      )}
-    </Panel>
+      <p className={cn("m-0 font-ar text-[13.5px]", count ? "font-bold text-ar-ink" : "text-[#e2c9a0]")}>
+        {count === "double"
+          ? t("squirdle.typeTracker.doubleType")
+          : count === "single"
+            ? t("squirdle.typeTracker.singleType")
+            : t("squirdle.typeTracker.unknown")}
+      </p>
+    </section>
   )
 }

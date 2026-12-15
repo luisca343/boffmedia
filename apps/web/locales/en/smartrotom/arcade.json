@@ -56,7 +56,19 @@
       "subtitle": "No purchases, no prizes: you play for the score.",
       "ariaLabel": "The arcade machines",
       "play": "Play {game}. {tagline}",
-      "opensApart": "Opens apart"
+      "opensApart": "Opens apart",
+      "lamp": {
+        "pending": "Challenge to play",
+        "solved": "Challenge solved",
+        "failed": "Unsolved today"
+      },
+      "markUnit": {
+        "intentos": "attempts"
+      },
+      "markLabel": "Best · {unit}",
+      "markIs": "Your best: {mark} {unit}.",
+      "noMark": "No best yet.",
+      "playReto": "Play {game}. {tagline} {state}. {mark}"
     },
     "states": {
       "errorTitle": "Could not load",
@@ -71,10 +83,8 @@
       "backAria": "Back to Today",
       "help": "Help",
       "reset": "Reset",
-      "status": "Status",
       "rules": "Rules",
       "titles": {
-        "squirdle": "SQUIRDLE",
         "voltorb": "FLIP VOLTORB",
         "puzle": "PUZZLE",
         "typedoku": "TYPEDOKU"
@@ -86,11 +96,6 @@
         "cleared": "Level cleared"
       },
       "rulesShort": {
-        "squirdle": [
-          "Guess the mystery Pokémon from the clues of each attempt.",
-          "Green: correct. ▲ the target value is higher; ▼, lower.",
-          "Amber on a type: it is in the other slot."
-        ],
         "voltorb": [
           "Flip tiles: each number multiplies the round.",
           "A Voltorb ends the game and you lose the round; the bank is kept.",
@@ -106,6 +111,15 @@
           "Rebuild the picture in as few moves as possible.",
           "Shuffle deals a new board, always solvable."
         ]
+      },
+      "subtitle": "{category} · today's challenge",
+      "reto": "Today's challenge",
+      "markNote": "Your best is kept in this browser, not on your account.",
+      "state": {
+        "playing": "In progress",
+        "solved": "Challenge solved",
+        "lost": "Unsolved today",
+        "practice": "Practice"
       }
     },
     "games": {
@@ -328,71 +342,88 @@
       }
     },
     "squirdle": {
-      "noAttemptsYet": "No attempts yet.",
-      "invalidGuess": "That's not a valid Pokémon!",
-      "wonMessage": "Congratulations! You guessed the Pokémon: {name}",
-      "lostMessage": "You lost! The Pokémon was: {name}",
       "feedback": {
         "hit": "correct",
-        "near": "present in the other type",
-        "miss": "incorrect",
-        "dirUp": "the target is higher",
-        "dirDown": "the target is lower"
+        "near": "it is there, but in the other slot",
+        "miss": "not it",
+        "dirUp": "the hidden value is higher",
+        "dirDown": "the hidden value is lower"
       },
-      "guessAPokemon": "Guess a Pokémon to start!",
       "columns": {
+        "pokemon": "Pokémon",
         "gen": "Gen",
         "type1": "Type 1",
         "type2": "Type 2",
         "height": "Height",
         "weight": "Weight"
       },
+      "none": "None",
+      "tableAria": "Your attempts",
+      "yourGuess": "Your guess",
+      "alreadyTried": "already tried",
       "guessInput": {
         "placeholder": "Type a Pokémon name",
-        "ariaLabel": "Pokémon name attempt",
+        "ariaLabel": "Name of the Pokémon you want to try",
+        "listAria": "Matching Pokémon",
         "guess": "Guess"
       },
       "legend": {
         "title": "Legend",
-        "correct": "Correct",
-        "near": "The type is there, but in the other position",
-        "incorrect": "Incorrect",
-        "arrowHint": "The target value is higher / lower"
+        "hit": "Correct",
+        "near": "The type is there, in the other slot",
+        "up": "The hidden value is higher",
+        "down": "The hidden value is lower"
       },
       "typeTracker": {
-        "title": "Types",
-        "doubleType": "Double type",
-        "singleType": "Single type",
+        "title": "Type panel",
+        "ariaLabel": "What you already know about each type",
+        "doubleType": "It has two types",
+        "singleType": "It has a single type",
+        "unknown": "Not yet known whether it has one or two types",
         "status": {
           "possible": "possible",
           "correct": "correct",
-          "present": "present in the other position",
-          "incorrect": "discarded"
+          "present": "in the other slot",
+          "incorrect": "ruled out"
         }
       },
-      "attemptsPanel": {
-        "title": "Attempts",
-        "remaining": "You have {remaining} of {total} attempts left."
+      "msg": {
+        "won": "IT WAS {name}!",
+        "lost": "IT WAS {name}",
+        "invalid": "NOT IN THE LIST",
+        "repeated": "ALREADY TRIED",
+        "start": "GUESS THE POKÉMON",
+        "turn": "ATTEMPT {n} OF {max}"
       },
-      "result": {
-        "playAgain": "Play again"
+      "sub": {
+        "won": "Solved in {count, plural, one {# attempt} other {# attempts}}.{practice, select, yes { It was practice: your best does not change.} other { Another one at 06:00 tomorrow.}}",
+        "lost": "{practice, select, yes {All seven attempts used.} other {Another challenge at 06:00 tomorrow.}}",
+        "invalid": "Type at least two letters and pick one of the names that appear.",
+        "repeated": "That Pokémon is already in your attempts. Try another.",
+        "start": "You have {max} attempts. Each one gives you five clues.",
+        "turn": "{left, plural, one {1 attempt left.} other {# attempts left.}}"
       },
-      "howToPlay": "How to play?",
-      "rules": {
-        "guessPokemon": "Guess which is the mysterious Pokémon in fewer than {max} attempts.",
-        "eachAttempt": "With each attempt, you will receive clues about the Pokémon's characteristics.",
-        "greenTile": "A green tile indicates the characteristic is correct.",
-        "arrowUp": "▲ indicates the target value is higher.",
-        "arrowDown": "▼ indicates the target value is lower.",
-        "amberType": "An amber tile on a type indicates that type is in the other position."
+      "practice": {
+        "play": "Play another for practice",
+        "note": "Practice changes neither your best nor today's challenge."
       },
-      "gen": "GEN {gen}",
+      "reto": "Challenge of {date}. The same Pokémon for everyone until 06:00, with seven attempts.",
+      "markLabel": "Your best in attempts",
+      "attemptsLabel": "Attempts",
+      "rulesList": [
+        "Guess the mystery Pokémon from the clues of each attempt.",
+        "Green: correct. ▲ the hidden value is higher; ▼, lower.",
+        "Amber on a type: it is in the other slot."
+      ],
+      "gate": {
+        "title": "You need to sign in",
+        "body": "Sign in with your SmartRotom account to play today's challenge."
+      },
+      "loadError": "The Pokémon list could not be loaded. Try again in a moment.",
+      "gen": "Gen {gen}",
       "announce": {
-        "guess": "Guess {count}: {name}."
-      },
-      "invalidPokemon": "That's not a valid Pokémon!",
-      "won": "Congratulations! You guessed the Pokémon: {name}",
-      "lost": "You lost! The Pokémon was: {name}"
+        "guess": "Attempt {count}: {name}."
+      }
     },
     "voltorb": {
       "howToPlay": "How to play",

@@ -21,6 +21,8 @@ export const arcadeKeys = {
   inventory: (uuid: string) => ["arcade", "inventory", uuid] as const,
   lootboxConfig: () => ["arcade", "lootbox-config"] as const,
   deliveries: (uuid: string, page: number) => ["arcade", "deliveries", uuid, page] as const,
+  /** Squirdle's pool of creatures (GET /pokemon/wordle). */
+  wordle: (uuid: string) => ["arcade", "wordle", uuid] as const,
 }
 
 export function useArcadeStreak() {

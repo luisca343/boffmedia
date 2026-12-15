@@ -2,19 +2,8 @@
 
 import { useTranslations } from "next-intl"
 import { CabinetCard } from "@/app/smartrotom/arcade/_components/CabinetCard"
-import {
-  Panel,
-  PixelArt,
-  Tag,
-} from "@/app/smartrotom/arcade/_components/ui"
+import { Panel, Tag } from "@/app/smartrotom/arcade/_components/ui"
 import { GAMES } from "@/app/smartrotom/arcade/_data/games"
-import {
-  MINA_SPRITE,
-  PUZLE_SPRITE,
-  SQUIRDLE_SPRITE,
-  TYPEDOKU_SPRITE,
-  VOLTORB_SPRITE,
-} from "@/app/smartrotom/arcade/_data/sprites"
 import { RARITY, RARITY_ORDER } from "@/app/smartrotom/arcade/_utils/rarity"
 import { Sample, Section } from "../showcase-shared"
 
@@ -88,21 +77,6 @@ export function ArCabinaChapter() {
         >
           {GAMES.slice(0, 2).map((game) => (
             <CabinetCard key={game.id} game={game} />
-          ))}
-        </Sample>
-
-        <Sample
-          title="Sprites"
-          code="<PixelArt sprite scale />"
-          app="ar"
-          note={
-            <>
-              Arte original de 16×16, un carácter por píxel y una leyenda de color. Todas las filas deben medir lo mismo: el componente dimensiona la rejilla a partir de la fila 0, así que una fila corta descuadra el sprite en silencio.
-            </>
-          }
-        >
-          {[SQUIRDLE_SPRITE, VOLTORB_SPRITE, TYPEDOKU_SPRITE, PUZLE_SPRITE, MINA_SPRITE].map((sprite, i) => (
-            <PixelArt key={i} sprite={sprite} scale={4} />
           ))}
         </Sample>
       </Section>

@@ -1,50 +1,25 @@
-import type { PixelArtSprite } from "../../_components/ui"
-
-// Original 12×12 creature silhouette — the arcade draws its own art, it never
-// ships Pokémon assets.
-const CREATURE: string[] = [
-  "....aaaa....",
-  "..aaaaaaaa..",
-  ".aaaaaaaaaa.",
-  ".aabaaaabaa.",
-  ".aabbaabbaa.",
-  ".aaaaaaaaaa.",
-  ".aaaccaaaaa.",
-  ".aaaccaaaaa.",
-  "..aaaaaaaa..",
-  "..aa.aa.aa..",
-  "..aa.aa.aa..",
-  "...a..a..a..",
-]
-
-const VOID = "#06031a"
-
-// A guess is tinted by its primary type, so the row reads at a glance. Data-driven
-// fills, applied inline — the sanctioned raw-hex exception.
+// The colour a guess is tinted by its primary type, so each row reads at a glance. The
+// arcade draws its own marker and never ships Pokémon assets. Data-driven fills, applied
+// inline — the sanctioned raw-hex exception (the canvas's `--gc` per type).
 const TYPE_TONE: Record<string, string> = {
-  normal: "#bcb9dc",
-  fire: "#ff2e93",
-  water: "#00e5ff",
-  electric: "#ffb845",
-  grass: "#7af8ca",
-  ice: "#79f2ff",
-  fighting: "#ff6d6d",
-  poison: "#a855ff",
-  ground: "#ffb845",
-  flying: "#c79bff",
-  psychic: "#ff6dbf",
-  bug: "#7af8ca",
-  rock: "#8b85ad",
-  ghost: "#a855ff",
-  dragon: "#79f2ff",
-  dark: "#8b85ad",
-  steel: "#bcb9dc",
-  fairy: "#ff6dbf",
+  normal: "#c9c2b0",
+  fire: "#ff7a3c",
+  water: "#5fa8ff",
+  electric: "#ffd23c",
+  grass: "#6fd37a",
+  ice: "#9fe8f2",
+  fighting: "#e0573f",
+  poison: "#b56fe0",
+  ground: "#d9a45a",
+  flying: "#a9b8ff",
+  psychic: "#ff6fa8",
+  bug: "#b5d33c",
+  rock: "#c2a468",
+  ghost: "#8f7ad6",
+  dragon: "#7f8cff",
+  dark: "#8a7a70",
+  steel: "#b8c4cc",
+  fairy: "#ffa9d6",
 }
 
-export const toneForType = (type: string | undefined) => TYPE_TONE[type ?? ""] ?? "#00e5ff"
-
-export const creatureSprite = (tone: string): PixelArtSprite => ({
-  bitmap: CREATURE,
-  legend: { a: tone, b: VOID, c: VOID },
-})
+export const toneForType = (type: string | undefined) => TYPE_TONE[type ?? ""] ?? "#3a1d12"

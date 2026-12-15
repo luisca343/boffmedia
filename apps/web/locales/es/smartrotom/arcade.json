@@ -56,7 +56,19 @@
       "subtitle": "Sin compras ni premios: se juega por la marca.",
       "ariaLabel": "Las máquinas del arcade",
       "play": "Jugar a {game}. {tagline}",
-      "opensApart": "Se abre aparte"
+      "opensApart": "Se abre aparte",
+      "lamp": {
+        "pending": "Reto por jugar",
+        "solved": "Reto resuelto",
+        "failed": "Sin resolver hoy"
+      },
+      "markUnit": {
+        "intentos": "intentos"
+      },
+      "markLabel": "Marca · {unit}",
+      "markIs": "Tu marca: {mark} {unit}.",
+      "noMark": "Sin marca todavía.",
+      "playReto": "Jugar a {game}. {tagline} {state}. {mark}"
     },
     "states": {
       "errorTitle": "No se pudo cargar",
@@ -71,10 +83,8 @@
       "backAria": "Volver a Hoy",
       "help": "Ayuda",
       "reset": "Reiniciar",
-      "status": "Estado",
       "rules": "Reglas",
       "titles": {
-        "squirdle": "SQUIRDLE",
         "voltorb": "GIRA VOLTORB",
         "puzle": "PUZLE",
         "typedoku": "TYPEDOKU"
@@ -86,11 +96,6 @@
         "cleared": "Nivel superado"
       },
       "rulesShort": {
-        "squirdle": [
-          "Adivina el Pokémon misterioso con las pistas de cada intento.",
-          "Verde: acierto. ▲ el valor buscado es mayor; ▼, menor.",
-          "Ámbar en un tipo: está en la otra posición."
-        ],
         "voltorb": [
           "Voltea casillas: cada número multiplica la ronda.",
           "Un Voltorb termina la partida y pierdes la ronda; el banco se conserva.",
@@ -106,6 +111,15 @@
           "Recompón la imagen en los menos movimientos posibles.",
           "Barajar reparte un tablero nuevo, siempre resoluble."
         ]
+      },
+      "subtitle": "{category} · reto de hoy",
+      "reto": "Reto de hoy",
+      "markNote": "La marca se guarda en este navegador, no en tu cuenta.",
+      "state": {
+        "playing": "En curso",
+        "solved": "Reto resuelto",
+        "lost": "Sin resolver hoy",
+        "practice": "Práctica"
       }
     },
     "games": {
@@ -328,71 +342,88 @@
       }
     },
     "squirdle": {
-      "noAttemptsYet": "Aún no hay intentos.",
-      "invalidGuess": "¡Ese no es un Pokémon válido!",
-      "wonMessage": "¡Felicidades! Has adivinado el Pokémon: {name}",
-      "lostMessage": "¡Has perdido! El Pokémon era: {name}",
       "feedback": {
-        "hit": "correcto",
-        "near": "presente en el otro tipo",
-        "miss": "incorrecto",
-        "dirUp": "el objetivo es mayor",
-        "dirDown": "el objetivo es menor"
+        "hit": "acierto",
+        "near": "está, pero en la otra posición",
+        "miss": "no es",
+        "dirUp": "el valor buscado es mayor",
+        "dirDown": "el valor buscado es menor"
       },
-      "guessAPokemon": "¡Adivina un Pokémon para comenzar!",
       "columns": {
+        "pokemon": "Pokémon",
         "gen": "Gen",
         "type1": "Tipo 1",
         "type2": "Tipo 2",
         "height": "Altura",
         "weight": "Peso"
       },
+      "none": "Ninguno",
+      "tableAria": "Tus intentos",
+      "yourGuess": "Tu intento",
+      "alreadyTried": "ya probado",
       "guessInput": {
         "placeholder": "Escribe un nombre de Pokémon",
-        "ariaLabel": "Intento de nombre de Pokémon",
-        "guess": "Adivinar"
+        "ariaLabel": "Nombre del Pokémon que quieres probar",
+        "listAria": "Pokémon que coinciden",
+        "guess": "Probar"
       },
       "legend": {
         "title": "Leyenda",
-        "correct": "Correcto",
-        "near": "El tipo está, pero en la otra posición",
-        "incorrect": "Incorrecto",
-        "arrowHint": "El valor objetivo es mayor / menor"
+        "hit": "Acierto",
+        "near": "El tipo está, en la otra posición",
+        "up": "El valor buscado es mayor",
+        "down": "El valor buscado es menor"
       },
       "typeTracker": {
-        "title": "Tipos",
-        "doubleType": "Doble tipo",
-        "singleType": "Tipo único",
+        "title": "Panel de tipos",
+        "ariaLabel": "Lo que ya sabes de cada tipo",
+        "doubleType": "Tiene dos tipos",
+        "singleType": "Tiene un solo tipo",
+        "unknown": "Aún no se sabe si tiene uno o dos tipos",
         "status": {
           "possible": "posible",
-          "correct": "correcto",
-          "present": "presente en la otra posición",
+          "correct": "acierto",
+          "present": "está en la otra posición",
           "incorrect": "descartado"
         }
       },
-      "attemptsPanel": {
-        "title": "Intentos",
-        "remaining": "Te quedan {remaining} de {total} intentos."
+      "msg": {
+        "won": "¡ERA {name}!",
+        "lost": "ERA {name}",
+        "invalid": "NO ESTÁ EN LA LISTA",
+        "repeated": "YA LO HAS PROBADO",
+        "start": "ADIVINA EL POKÉMON",
+        "turn": "INTENTO {n} DE {max}"
       },
-      "result": {
-        "playAgain": "Jugar otra vez"
+      "sub": {
+        "won": "Resuelto en {count, plural, one {# intento} other {# intentos}}.{practice, select, yes { Era práctica: tu marca no cambia.} other { Mañana a las 06:00 hay otro.}}",
+        "lost": "{practice, select, yes {Se acabaron los siete intentos.} other {Mañana a las 06:00 hay otro reto.}}",
+        "invalid": "Escribe al menos dos letras y elige un nombre de los que aparecen.",
+        "repeated": "Ese Pokémon ya está en tus intentos. Prueba otro.",
+        "start": "Tienes {max} intentos. Cada uno te da cinco pistas.",
+        "turn": "{left, plural, one {Te queda 1 intento.} other {Te quedan # intentos.}}"
       },
-      "howToPlay": "¿Cómo jugar?",
-      "rules": {
-        "guessPokemon": "Adivina cuál es el Pokémon misterioso en menos de {max} intentos.",
-        "eachAttempt": "Con cada intento, recibirás pistas sobre las características del Pokémon.",
-        "greenTile": "Una casilla verde indica que la característica es correcta.",
-        "arrowUp": "▲ indica que el valor objetivo es mayor.",
-        "arrowDown": "▼ indica que el valor objetivo es menor.",
-        "amberType": "Una casilla ámbar en un tipo indica que ese tipo está en la otra posición."
+      "practice": {
+        "play": "Jugar otra de práctica",
+        "note": "La práctica no cambia tu marca ni el reto de hoy."
       },
-      "gen": "GEN {gen}",
+      "reto": "Reto del {date}. El mismo Pokémon para todos hasta las 06:00, con siete intentos.",
+      "markLabel": "Tu marca en intentos",
+      "attemptsLabel": "Intentos",
+      "rulesList": [
+        "Adivina el Pokémon misterioso con las pistas de cada intento.",
+        "Verde: acierto. ▲ el valor buscado es mayor; ▼, menor.",
+        "Ámbar en un tipo: está en la otra posición."
+      ],
+      "gate": {
+        "title": "Necesitas sesión",
+        "body": "Inicia sesión con tu cuenta de SmartRotom para jugar el reto de hoy."
+      },
+      "loadError": "No se pudo cargar la lista de Pokémon. Vuelve a intentarlo en un momento.",
+      "gen": "Gen {gen}",
       "announce": {
         "guess": "Intento {count}: {name}."
-      },
-      "invalidPokemon": "¡Ese no es un Pokémon válido!",
-      "won": "¡Felicidades! Has adivinado el Pokémon: {name}",
-      "lost": "¡Has perdido! El Pokémon era: {name}"
+      }
     },
     "voltorb": {
       "howToPlay": "Cómo se juega",
