@@ -8,7 +8,7 @@ export type GameRewardDto = {
      */
     id: number;
     /**
-     * Reward value
+     * Accepted for compatibility and ignored: the server always uses the reward table value
      */
     value: number;
 };

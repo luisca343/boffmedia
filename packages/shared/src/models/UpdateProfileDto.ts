@@ -19,5 +19,9 @@ export type UpdateProfileDto = {
      * Species id — must be caught in the owner’s pokédex
      */
     partnerPokemonId?: number;
+    /**
+     * Vitrina: up to eight DIFFERENT rotom_pokedex row ids, in display order. Each must be a pokémon the caller caught (400 otherwise). An empty list goes back to the newest captures.
+     */
+    vitrina?: Array<number>;
 };
 

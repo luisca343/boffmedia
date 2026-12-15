@@ -13,7 +13,7 @@ export type EndGameDto = {
      */
     uuid: string;
     /**
-     * Array of rewards obtained in the game
+     * Array of rewards obtained in the game (at most 5, distinct ids)
      */
     rewards: Array<GameRewardDto>;
 };
