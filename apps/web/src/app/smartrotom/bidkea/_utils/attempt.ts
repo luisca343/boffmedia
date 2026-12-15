@@ -23,8 +23,31 @@ export function lineSignature(lines: readonly { slug: string; qty: number }[]): 
     .join(",")
 }
 
-export function giftSignature(slug: string, to: string, note: string): string {
-  return `${slug}|${to}|${note}`
+/** The gift a key was minted for: piece, recipient (their uuid, the identity) and note. */
+export function giftSignature(slug: string, toUuid: string, note: string): string {
+  return `${slug}|${toUuid}|${note}`
+}
+
+/**
+ * What a tab shows when it presses Pagar: its cesta lines and the key of the payment it believes is
+ * unconfirmed. Compared with the same read from localStorage at the press: when they differ, another
+ * tab paid, refused or changed something, so this tab adopts the stored state and sends nothing
+ * (review W-M1). Order-free, like lineSignature.
+ */
+export function paySnapshot(lines: readonly { slug: string; qty: number }[], attempt: Attempt | null): string {
+  return `${lineSignature(lines)}#${attempt?.body.key ?? ""}`
+}
+
+/**
+ * The stored total Pagar must name before the cesta can be paid, or null when Pagar pays the cesta
+ * at the live total: an unconfirmed attempt for another basket, or for this basket at a total that
+ * is not today's (its retry is charged at the stored total, or refused when the prices moved and it
+ * was never charged), review W-M2.
+ */
+export function confirmTotal(unconfirmed: Attempt | null, sig: string, liveTotal: number): number | null {
+  if (!unconfirmed) return null
+  if (unconfirmed.sig !== sig || unconfirmed.body.expectedTotal !== liveTotal) return unconfirmed.body.expectedTotal
+  return null
 }
 
 /**

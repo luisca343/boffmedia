@@ -1,13 +1,45 @@
 import { Inject, Injectable, ConflictException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, gt, inArray, isNull, or, sql, SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql, SQL } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { rotomInventory, RotomInventoryItem } from '@/_db/schema/SmartRotom';
 import { CajaSource } from '../dto/claim-caja.dto';
 
 /** How long a reservation stays exclusive before its rows become reclaimable. */
 export const RESERVATION_TTL_MINUTES = 5;
+
+/**
+ * The most skinned units one reservation hands over. An Armourer's Workshop skin carrier stacks to
+ * 1 (owner, 2026-12-15) and the mod refuses a whole skinned grant past 270 stacks (ten «Paquete»
+ * chests of 27), so a bigger batch would be refused on every claim and never delivered (review
+ * W-D1). The rest stays owed for the next claim.
+ */
+export const SKIN_UNITS_PER_CLAIM = 270;
+
+const SKIN_PREFIX = 'skin:';
+
+/**
+ * The rows one reservation takes, in the given (oldest-first) order: every non-skin row, and whole
+ * skin rows while their summed units stay within `cap`; skin rows that do not fit stay owed for the
+ * next claim. A single skin row bigger than `cap` (never from Bidkea, whose lines are at most 99)
+ * is reserved ALONE when it is the oldest skin owed, so the mod's refusal of it stays visible and
+ * logged instead of the row being skipped silently forever.
+ */
+export function fitSkinBatch<T extends { itemType: string; granted: number }>(
+  rows: readonly T[],
+  cap = SKIN_UNITS_PER_CLAIM,
+): T[] {
+  const firstSkin = rows.find((r) => r.itemType.startsWith(SKIN_PREFIX));
+  if (firstSkin && firstSkin.granted > cap) return [firstSkin];
+  let units = 0;
+  return rows.filter((r) => {
+    if (!r.itemType.startsWith(SKIN_PREFIX)) return true;
+    if (units + r.granted > cap) return false;
+    units += r.granted;
+    return true;
+  });
+}
 
 /**
  * The single spend path for `rotom_inventory`. Two shapes: one-shot (`spend`/`spendByIds`)
@@ -73,8 +105,9 @@ export class CajaRepository {
 
   /**
    * Soft-locks everything `uuid` is owed from `source` under a new reservation id without
-   * spending it. Rows held by a live reservation are skipped, so a double-submit reserves
-   * nothing the second time. `reservationId` is null iff `rows` is empty.
+   * spending it, skinned rows capped at SKIN_UNITS_PER_CLAIM units (fitSkinBatch). Rows held by a
+   * live reservation are skipped, so a double-submit reserves nothing the second time.
+   * `reservationId` is null iff `rows` is empty.
    */
   async reserve(
     uuid: string,
@@ -108,12 +141,17 @@ export class CajaRepository {
     where: SQL | undefined,
   ): Promise<{ reservationId: string | null; rows: ClaimedRow[] }> {
     return await this.db.transaction(async (tx) => {
-      const rows = await tx
+      const locked = await tx
         .select()
         .from(rotomInventory)
         .where(where)
+        .orderBy(asc(rotomInventory.id))
         .for('update');
 
+      // Oldest first, skinned units capped (W-D1): what does not fit stays owed for the next claim.
+      const rows = fitSkinBatch(
+        locked.map((row) => ({ row, ...toClaimedRow(row) })),
+      ).map(({ row }) => row);
       if (rows.length === 0) return { reservationId: null, rows: [] };
 
       const reservationId = randomUUID();

@@ -41,12 +41,15 @@ export function nextFreeNumber(taken: readonly number[]): number {
  * charge). Each edition row is locked FOR UPDATE, in id order so two baskets never wait on each
  * other crosswise, and its units are read with a locking read, so two buyers of the last unit are
  * serialized: the second one finds it gone. The window is judged on the database clock. Throws
- * `EditionRefusedError` naming the piece, which rolls the whole order back.
+ * `EditionRefusedError` naming the piece, which rolls the whole order back. `judgeWindow: false`
+ * is for completing a paid order whose units were given back (review W-M3): stock and ownership
+ * still hold, the window was judged when the player paid.
  */
 export async function claimEditionUnits(
   tx: DrizzleTx,
   buyerUuid: string,
   claims: readonly EditionClaim[],
+  { judgeWindow = true }: { judgeWindow?: boolean } = {},
 ): Promise<void> {
   const ordered = [...claims].sort((a, b) => a.editionId - b.editionId);
   for (const claim of ordered) {
@@ -76,7 +79,7 @@ export async function claimEditionUnits(
     if (units.length >= edition.tirada) {
       throw new EditionRefusedError(claim.pieceId, 'soldOut');
     }
-    if (!Number(edition.started) || Number(edition.ended)) {
+    if (judgeWindow && (!Number(edition.started) || Number(edition.ended))) {
       throw new EditionRefusedError(claim.pieceId, 'closed');
     }
 

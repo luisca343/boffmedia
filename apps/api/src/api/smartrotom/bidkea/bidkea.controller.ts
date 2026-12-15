@@ -92,7 +92,7 @@ export class BidkeaController {
     status: HttpStatus.CONFLICT,
     description:
       'BIDKEA_PENDING: charged or of unknown outcome, retry with the SAME key (never a new one). ' +
-      'Definitive refusals, nothing charged, use a new key: BIDKEA_PRICE_CHANGED (the total differs from expectedTotal), BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED (the key was refused before) or BANK_IDEMPOTENCY_CONFLICT; ' +
+      'Definitive refusals, nothing charged, use a new key: BIDKEA_PRICE_CHANGED (the total differs from expectedTotal, or an uncharged retry whose stored total no longer matches the catalogue), BIDKEA_SHORT_BALANCE, BIDKEA_PIECE_UNAVAILABLE, BIDKEA_EDITION_SOLD_OUT, BIDKEA_EDITION_CLOSED, BIDKEA_EDITION_OWNED, BIDKEA_NO_ACCOUNT, BIDKEA_FAILED (the key was refused before, or StarBank refused the charge for good) or BANK_IDEMPOTENCY_CONFLICT (the key belongs to another purchase: an earlier payment may exist); ' +
       'for a gift also BIDKEA_GIFT_INVALID (not one regular piece once, or to yourself), BIDKEA_GIFT_UNKNOWN_PLAYER or BIDKEA_GIFT_NO_ACCOUNT. ' +
       'An edition refusal names the piece by slug and nothing is charged.',
   })

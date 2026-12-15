@@ -1,6 +1,12 @@
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
-import { BidkeaCheckoutService, newOrderCode } from './checkout.service';
+import { ConflictError } from '@/common/errors/domain-error';
+import {
+  BidkeaCheckoutService,
+  newOrderCode,
+  permanentRefusal,
+} from './checkout.service';
 import type {
+  CancelOutcome,
   DeliveryRowInput,
   IBidkeaOrdersRepository,
   OrderRow,
@@ -127,15 +133,25 @@ class FakeOrders implements IBidkeaOrdersRepository {
     order.txId = txId;
     return order;
   }
-  async cancel(orderId: number) {
+  /** As the real one: never cancels an order whose own charge is in the ledger (W-M3). */
+  async cancel(orderId: number): Promise<CancelOutcome> {
     const order = this.orders.find((o) => o.id === orderId)!;
-    if (order.status === 'pending') order.status = 'cancelled';
+    if (order.status === 'paid') return { outcome: 'paid' };
+    if (order.status === 'cancelled') return { outcome: 'cancelled' };
+    const txId = this.ledger(`bidkea:${order.code}`);
+    if (txId !== undefined) return { outcome: 'charged', txId };
+    order.status = 'cancelled';
+    return { outcome: 'cancelled' };
   }
+  chargeOf = async (orderId: number) => {
+    const order = this.orders.find((o) => o.id === orderId)!;
+    return this.ledger(`bidkea:${order.code}`) ?? null;
+  };
   /** The ledger as the real repository reads it: the tx id keyed `bidkea:<code>`, if any. */
   ledger: (key: string) => number | undefined = () => undefined;
   findChargedPending = async (buyer: string) =>
     this.orders
-      .filter((o) => o.buyerUuid === buyer && o.status === 'pending')
+      .filter((o) => o.buyerUuid === buyer && o.status !== 'paid')
       .flatMap((order) => {
         const txId = this.ledger(`bidkea:${order.code}`);
         return txId === undefined ? [] : [{ order, txId }];
@@ -438,7 +454,7 @@ describe('BidkeaCheckoutService', () => {
     expect(bank.credit).not.toHaveBeenCalled();
   });
 
-  it('a retry of an existing key is never refused for a price change', async () => {
+  it('an uncharged retry after a price move is cancelled with PRICE_CHANGED, never charged at the old total (W-M2)', async () => {
     bank.failWith = new Error('connection reset');
     await expect(
       service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
@@ -446,13 +462,165 @@ describe('BidkeaCheckoutService', () => {
 
     bank.failWith = null;
     pieces.rows[0] = piece(1, 'piano', 350);
-    const retry = await service.checkout(BUYER, {
-      key: 'k1',
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({
+      code: ApiErrorCode.BIDKEA_PRICE_CHANGED,
+      message: 'Prices changed: 430',
+    });
+    expect(bank.charges).toHaveLength(0);
+    expect(orders.orders[0].status).toBe('cancelled');
+    // The key is spent: the client pays the new total with a new key.
+    const fresh = await service.checkout(BUYER, {
+      key: 'k2',
       lines,
       expectedTotal: 430,
     });
-    expect(retry.total).toBe(380);
+    expect(fresh.total).toBe(430);
+    expect(bank.charges).toEqual([{ amount: 430, key: expect.any(String) }]);
+  });
+
+  it('a charged pending order is completed at its stored total after a price move, never re-priced (W-M2)', async () => {
+    orders.failRowsOnce = true;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+
+    pieces.rows[0] = piece(1, 'piano', 350);
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry).toMatchObject({ total: 380, replayed: true });
     expect(bank.charges).toEqual([{ amount: 380, key: expect.any(String) }]);
+    expect(orders.orders[0].status).toBe('paid');
+    expect(orders.inventory).toHaveLength(2);
+  });
+
+  it('a retry at unchanged prices still replays the charge, whatever expectedTotal it carries', async () => {
+    bank.failWith = new Error('connection reset');
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+
+    bank.failWith = null;
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 999,
+    });
+    expect(retry.total).toBe(380);
+    expect(bank.charges).toHaveLength(1);
+  });
+
+  it('a refusal on the retry of a charged order completes it instead of cancelling it (W-M3)', async () => {
+    orders.failRowsOnce = true;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+
+    // The buyer's main account is gone before the retry: StarBank refuses before its replay check.
+    bank.failWith = new Error('Player x has no main StarBank account');
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry).toMatchObject({ total: 380, replayed: true });
+    expect(orders.orders[0].status).toBe('paid');
+    expect(bank.charges).toHaveLength(1);
+    expect(orders.inventory).toHaveLength(2);
+  });
+
+  it('a cancelled order whose own charge landed later is completed, without a new charge (W-M3)', async () => {
+    bank.balance = 10;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_SHORT_BALANCE });
+    const order = orders.orders[0];
+    expect(order.status).toBe('cancelled');
+
+    // A same-key request that raced the refusal: its charge commits after the cancel.
+    bank.byKey.set(`bidkea:${order.code}`, 555);
+    await service.listOrders(BUYER);
+
+    expect(order).toMatchObject({ status: 'paid', txId: 555 });
+    expect(orders.inventory).toHaveLength(2);
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry.replayed).toBe(true);
+  });
+
+  it('a same-key retry of a cancelled order with its own ledger row completes it (W-M3)', async () => {
+    bank.balance = 10;
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_SHORT_BALANCE });
+    bank.byKey.set(`bidkea:${orders.orders[0].code}`, 556);
+
+    const retry = await service.checkout(BUYER, {
+      key: 'k1',
+      lines,
+      expectedTotal: 380,
+    });
+    expect(retry).toMatchObject({ total: 380, replayed: true });
+    expect(orders.orders[0]).toMatchObject({ status: 'paid', txId: 556 });
+    expect(bank.credit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    'Source account not found',
+    'Destination account not found',
+    'Balance exceeds the supported range',
+    'Invalid transfer amount or accounts',
+    'Amount must be a positive number',
+    'House account "Bidkea" (service) does not exist. Run `pnpm run seed:house-accounts`.',
+  ])(
+    'a permanent StarBank refusal «%s» cancels the order and answers BIDKEA_FAILED (W-M5)',
+    async (message) => {
+      bank.failWith = Object.assign(new Error(message), { status: 400 });
+      await expect(
+        service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+      ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_FAILED });
+      expect(orders.orders[0].status).toBe('cancelled');
+      expect(bank.charges).toHaveLength(0);
+    },
+  );
+
+  it('an archived house account is a permanent refusal (W-M5)', async () => {
+    bank.failWith = new ConflictError(
+      ApiErrorCode.BANK_ACCOUNT_ARCHIVED,
+      'Destination account is archived',
+    );
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_FAILED });
+    expect(orders.orders[0].status).toBe('cancelled');
+  });
+
+  it('a key conflict inside StarBank stays pending: a ledger row already holds the key (W-M5)', async () => {
+    bank.failWith = new ConflictError(
+      ApiErrorCode.BANK_IDEMPOTENCY_CONFLICT,
+      'Idempotency key belongs to a different operation',
+    );
+    await expect(
+      service.checkout(BUYER, { key: 'k1', lines, expectedTotal: 380 }),
+    ).rejects.toMatchObject({ code: ApiErrorCode.BIDKEA_PENDING });
+    expect(orders.orders[0].status).toBe('pending');
+  });
+
+  it('permanentRefusal knows only the documented messages', () => {
+    expect(permanentRefusal(new Error('Insufficient balance'))).toBe(
+      ApiErrorCode.BIDKEA_SHORT_BALANCE,
+    );
+    expect(permanentRefusal(new Error('Transaction failed'))).toBeNull();
+    expect(permanentRefusal(new Error('connection reset'))).toBeNull();
+    expect(permanentRefusal(null)).toBeNull();
   });
 
   it('a StarBank failure that is not a definitive refusal leaves the order pending (W1)', async () => {

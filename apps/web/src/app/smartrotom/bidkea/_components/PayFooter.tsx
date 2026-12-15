@@ -19,10 +19,11 @@ export interface PayFooterProps {
   paying: boolean
   refusal: PayRefusal | null
   /**
-   * A payment whose outcome is still unknown: its total, and whether it is this very basket. For
-   * another basket, Pagar confirms that one first («Confirmar el pago de …»).
+   * A payment whose outcome is still unknown: its total, whether it is this very basket, and whether
+   * Pagar must name its total (another basket, or this one at a total that is not the live one):
+   * «Confirmar el pago de …» (review W3, W-M2).
    */
-  unconfirmed: { total: number; sameBasket: boolean } | null
+  unconfirmed: { total: number; sameBasket: boolean; confirm: boolean } | null
   /** Name of a line the server withdrew, for «NAME ya no está a la venta». */
   withdrawnName: string | null
   onPay: () => void
@@ -53,7 +54,7 @@ export function PayFooter({ total, balance, reason, paying, refusal, unconfirmed
   const missing = shortBy(total, balance)
   const short = !unconfirmed && !reason && known && (missing ?? 0) > 0
   const left = unconfirmed ? null : remainingAfter(total, balance)
-  const previous = unconfirmed && !unconfirmed.sameBasket ? unconfirmed : null
+  const previous = unconfirmed?.confirm ? unconfirmed : null
 
   let refusalText: string | null = null
   if (refusal?.kind === "unavailable")
@@ -64,11 +65,14 @@ export function PayFooter({ total, balance, reason, paying, refusal, unconfirmed
   else if (refusal?.kind === "priceChanged") refusalText = tErr("priceChanged", { total: fmtMoney(total) })
   else if (refusal?.kind === "previousRefused") refusalText = tErr("previousRefused")
   else if (refusal?.kind === "unknown") refusalText = tErr("unknown")
+  else if (refusal?.kind === "changed") refusalText = tErr("changed")
+  else if (refusal?.kind === "conflict") refusalText = tErr("conflict")
   // A short-balance refusal is the «Te faltan» line below once the balance has refetched.
   else if (refusal?.kind === "short" && !short) refusalText = tErr("failed")
   // Nothing new to say: a stored payment of unknown outcome still says so, after a reload too.
   let pendingText: string | null = null
-  if (!refusalText && previous) pendingText = t("previous", { total: fmtMoney(previous.total) })
+  if (!refusalText && previous)
+    pendingText = t(previous.sameBasket ? "unconfirmedTotal" : "previous", { total: fmtMoney(previous.total) })
   else if (!refusalText && unconfirmed) pendingText = tErr("unknown")
 
   return (

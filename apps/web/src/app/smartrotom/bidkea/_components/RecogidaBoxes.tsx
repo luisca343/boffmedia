@@ -28,11 +28,13 @@ const BOX = "border border-bk-line bg-bk-paper"
 
 /** The mod's «Paquete» is a chest of 27 slots (ChestCreationHelper.CHEST_SLOTS). */
 const PACKAGE_SLOTS = 27
-/**
- * Slots one unit takes. The skin carrier's max stack size is unverified (review: AW carrier), so
- * count as the spec assumes, one stack of 1 per unit: the count can only run high, never short.
- */
+/** Slots one unit takes: an Armourer's Workshop skin carrier stacks to 1 (owner, 2026-12-15). */
 const UNITS_PER_SLOT = 1
+/**
+ * The most pieces one «Recoger» hands over (the API Caja's SKIN_UNITS_PER_CLAIM, ten «Paquete»
+ * chests): past it the rest stays waiting for the next press (review W-D1).
+ */
+const UNITS_PER_CLAIM = 270
 
 /** How many «Paquete» chests the waiting pieces arrive in (RF-37). */
 function packagesFor(lines: readonly BidkeaPickupLine[]): number {
@@ -98,6 +100,7 @@ export function RecogidaBoxes({ pending, delivered, sent, pieces, action, messag
               <div className="flex flex-[1_1_220px] flex-col gap-0.5">
                 <b className="text-lg font-extrabold">{t("waiting", { count: waiting })}</b>
                 <span className="text-bk-dim">{t("packages", { count: packages })}</span>
+                {waiting > UNITS_PER_CLAIM ? <span className="text-bk-dim">{t("batches", { size: UNITS_PER_CLAIM })}</span> : null}
               </div>
               {action}
             </div>

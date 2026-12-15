@@ -3,7 +3,11 @@ import { CajaService } from './caja.service';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ClaimCajaDto } from './dto/claim-caja.dto';
-import { CajaRepository } from './repositories/caja.repository';
+import {
+  CajaRepository,
+  fitSkinBatch,
+  SKIN_UNITS_PER_CLAIM,
+} from './repositories/caja.repository';
 import { BIDKEA_ORDERS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
 describe('CajaService', () => {
@@ -279,6 +283,57 @@ describe('CajaService', () => {
       confirm.mockResolvedValue(0);
       const res = await service.confirm('u', 'r-gone');
       expect(res).toEqual({ confirmed: 0 });
+    });
+  });
+
+  describe('fitSkinBatch (W-D1: a skin carrier stacks to 1, the mod refuses past 270)', () => {
+    const skin = (id: number, granted: number) => ({
+      id,
+      itemType: 'skin:block',
+      granted,
+    });
+    const plain = (id: number, granted: number) => ({
+      id,
+      itemType: 'item',
+      granted,
+    });
+    const ids = (rows: { id: number }[]) => rows.map((r) => r.id);
+
+    it('caps skinned units at 270 per claim', () => {
+      expect(SKIN_UNITS_PER_CLAIM).toBe(270);
+    });
+
+    it('takes whole skin rows, oldest first, while they fit; the rest stays owed', () => {
+      const rows = [skin(1, 99), skin(2, 99), skin(3, 99), skin(4, 50)];
+      // 99 + 99 = 198; +99 = 297 does not fit; +50 = 248 does.
+      expect(ids(fitSkinBatch(rows))).toEqual([1, 2, 4]);
+    });
+
+    it('exactly 270 fits', () => {
+      expect(
+        ids(fitSkinBatch([skin(1, 200), skin(2, 70), skin(3, 1)])),
+      ).toEqual([1, 2]);
+    });
+
+    it('non-skin rows are never held back', () => {
+      const rows = [plain(1, 500), skin(2, 270), plain(3, 64), skin(4, 1)];
+      expect(ids(fitSkinBatch(rows))).toEqual([1, 2, 3]);
+    });
+
+    it('everything under the cap goes in one claim', () => {
+      const rows = [skin(1, 3), plain(2, 8), skin(3, 1)];
+      expect(fitSkinBatch(rows)).toEqual(rows);
+    });
+
+    it('a single oldest skin row past the cap goes alone, so its refusal is seen', () => {
+      const rows = [plain(1, 5), skin(2, 300), skin(3, 1)];
+      expect(ids(fitSkinBatch(rows))).toEqual([2]);
+    });
+
+    it('a later oversized skin row waits behind the ones that fit', () => {
+      const rows = [skin(1, 10), skin(2, 300)];
+      expect(ids(fitSkinBatch(rows))).toEqual([1]);
+      expect(ids(fitSkinBatch([skin(2, 300)]))).toEqual([2]);
     });
   });
 });

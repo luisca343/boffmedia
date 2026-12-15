@@ -45,6 +45,8 @@ export class CajaService {
    * Phase one: soft-locks what the player is owed and returns the grant plus a
    * `reservationId` without spending it. The deliverer then calls `confirm`; if it
    * never does, the reservation expires and the rows free up. Null id when nothing was owed.
+   * Skinned rows come at most SKIN_UNITS_PER_CLAIM units at a time, oldest first (review W-D1):
+   * the rest stays owed, and the next claim delivers it.
    */
   async reserve(
     uuid: string,

@@ -7,7 +7,7 @@ import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
 import { useBalance, useBuyReason, useCatalogue } from "../_hooks/queries"
 import { useCesta } from "../_hooks/useCesta"
 import { useCheckout } from "../_hooks/useCheckout"
-import { lineSignature } from "../_utils/attempt"
+import { confirmTotal, lineSignature } from "../_utils/attempt"
 import { cestaCount, cestaTotal, indexBySlug } from "../_utils/cesta"
 import { BkIcon } from "./BkIcon"
 import { BkEmpty } from "./CatalogueStates"
@@ -52,9 +52,14 @@ export function CestaSheet() {
     checkout.refusal?.kind === "unavailable" &&
     (checkout.refusal.slugs.length > 0 ? cesta.withdrawn.size === 0 : checkout.refusal.sig !== sig)
   const refusal = stale ? null : checkout.refusal
-  // A payment of unknown outcome is settled before anything else is paid (RF-27, review W3).
+  // A payment of unknown outcome is settled before anything else is paid (RF-27, review W3), and
+  // Pagar names the total it carries when that is not the live one (W-M2).
   const unconfirmed = checkout.unconfirmed
-    ? { total: checkout.unconfirmed.body.expectedTotal, sameBasket: checkout.unconfirmed.sig === sig }
+    ? {
+        total: checkout.unconfirmed.body.expectedTotal,
+        sameBasket: checkout.unconfirmed.sig === sig,
+        confirm: confirmTotal(checkout.unconfirmed, sig, total) !== null,
+      }
     : null
 
   const close = () => {

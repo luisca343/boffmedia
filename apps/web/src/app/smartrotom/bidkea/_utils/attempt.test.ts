@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { giftSignature, isDefinitiveRefusal, lineSignature, parseAttempt, subtractPaid } from "./attempt"
+import { confirmTotal, giftSignature, isDefinitiveRefusal, lineSignature, parseAttempt, paySnapshot, subtractPaid, type Attempt } from "./attempt"
 
 describe("isDefinitiveRefusal (RF-27: the key is dropped only when nothing was charged)", () => {
   it.each([
@@ -44,12 +44,58 @@ describe("signatures", () => {
     expect(lineSignature([{ slug: "a", qty: 1 }])).not.toBe(lineSignature([{ slug: "a", qty: 2 }]))
   })
 
-  it("a gift's signature changes with the piece, the player or the note", () => {
-    const base = giftSignature("piano", "Nerea_22", "")
-    expect(giftSignature("piano", "Nerea_22", "")).toBe(base)
-    expect(giftSignature("lamp", "Nerea_22", "")).not.toBe(base)
-    expect(giftSignature("piano", "Otro", "")).not.toBe(base)
-    expect(giftSignature("piano", "Nerea_22", "hola")).not.toBe(base)
+  it("a gift's signature changes with the piece, the player (by uuid) or the note", () => {
+    const nerea = "00000000-0000-4000-8000-000000000002"
+    const base = giftSignature("piano", nerea, "")
+    expect(giftSignature("piano", nerea, "")).toBe(base)
+    expect(giftSignature("lamp", nerea, "")).not.toBe(base)
+    expect(giftSignature("piano", "00000000-0000-4000-8000-000000000003", "")).not.toBe(base)
+    expect(giftSignature("piano", nerea, "hola")).not.toBe(base)
+  })
+})
+
+const attempt = (sig: string, expectedTotal: number, key = "k1"): Attempt => ({
+  sig,
+  body: { key, lines: [{ slug: "piano", qty: 1 }], expectedTotal },
+})
+
+describe("paySnapshot (W-M1: a tab pays only what storage still says)", () => {
+  const lines = [
+    { slug: "piano", qty: 1 },
+    { slug: "lamp", qty: 2 },
+  ]
+
+  it("is the same for the same lines, in any order, and the same key", () => {
+    expect(paySnapshot(lines, attempt("x", 1))).toBe(paySnapshot([...lines].reverse(), attempt("x", 1)))
+  })
+
+  it("differs once another tab paid (emptied) or changed the cesta", () => {
+    expect(paySnapshot([], null)).not.toBe(paySnapshot(lines, null))
+    expect(paySnapshot([{ slug: "piano", qty: 1 }], null)).not.toBe(paySnapshot(lines, null))
+  })
+
+  it("differs once another tab started, resolved or replaced the unconfirmed payment", () => {
+    expect(paySnapshot(lines, attempt("x", 1))).not.toBe(paySnapshot(lines, null))
+    expect(paySnapshot(lines, null)).not.toBe(paySnapshot(lines, attempt("x", 1)))
+    expect(paySnapshot(lines, attempt("x", 1, "k1"))).not.toBe(paySnapshot(lines, attempt("x", 1, "k2")))
+  })
+})
+
+describe("confirmTotal (W-M2: Pagar names the total a resent attempt carries)", () => {
+  it("is null with nothing unconfirmed", () => {
+    expect(confirmTotal(null, "piano:1", 300)).toBeNull()
+  })
+
+  it("is null for this basket at today's total: Pagar retries it as is", () => {
+    expect(confirmTotal(attempt("piano:1", 300), "piano:1", 300)).toBeNull()
+  })
+
+  it("names the stored total for this basket once the live total moved", () => {
+    expect(confirmTotal(attempt("piano:1", 300), "piano:1", 350)).toBe(300)
+  })
+
+  it("names the stored total of another basket", () => {
+    expect(confirmTotal(attempt("lamp:2", 80), "piano:1", 300)).toBe(80)
   })
 })
 

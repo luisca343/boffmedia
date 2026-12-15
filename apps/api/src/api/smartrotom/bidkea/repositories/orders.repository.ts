@@ -1,5 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
@@ -18,6 +27,7 @@ import {
   rotomBidkeaPieces,
 } from '@/_db/schema/SmartRotomBidkea';
 import {
+  CancelOutcome,
   DeliveryRowInput,
   DirectoryPlayer,
   IBidkeaOrdersRepository,
@@ -161,12 +171,17 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           .where(eq(rotomBidkeaOrders.id, orderId))
           .for('update');
         if (!locked) throw new Error(`Bidkea order ${orderId} does not exist`);
-        if (locked.status === 'cancelled') {
-          throw new Error(`Bidkea order ${orderId} is cancelled`);
-        }
         // A retry that finds the order already paid writes nothing a second time.
         if (locked.status === 'paid') {
           return { ...(await this.load(tx, orderId))!, paidNow: false };
+        }
+        // Its own charge landed after a refusal cancelled it (review W-M3): the caller holds that
+        // ledger row, so the order is completed, never charged again. The numbers it gave back on
+        // cancel are claimed again; the window is not judged a second time (the player paid while
+        // it was open). A run sold out meanwhile throws: the order stays cancelled, and the caller
+        // logs it for the owner.
+        if (locked.status === 'cancelled') {
+          await this.reclaimEditionUnits(tx, orderId, locked.buyerUuid);
         }
 
         for (const row of rows) {
@@ -198,9 +213,69 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
   async findChargedPending(
     buyerUuid: string,
   ): Promise<{ order: OrderRow; txId: number }[]> {
-    // A read of the ledger, never a write: the charge's key is `bidkea:<code>`, scoped to the
-    // paying account (UNIQUE from_account_id + idempotency_key), so the join walks that index.
-    const rows = await this.db
+    const rows = await this.charges(
+      this.db,
+      and(
+        eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
+        inArray(rotomBidkeaOrders.status, ['pending', 'cancelled']),
+      )!,
+    );
+    const found: { order: OrderRow; txId: number }[] = [];
+    for (const row of rows) {
+      const order = await this.load(this.db, row.id);
+      if (order) found.push({ order, txId: row.txId });
+    }
+    return found;
+  }
+
+  async chargeOf(orderId: number): Promise<number | null> {
+    const [row] = await this.charges(
+      this.db,
+      eq(rotomBidkeaOrders.id, orderId),
+    );
+    return row?.txId ?? null;
+  }
+
+  async cancel(orderId: number): Promise<CancelOutcome> {
+    return retryDeadlocks(() =>
+      this.db.transaction(async (tx): Promise<CancelOutcome> => {
+        const [locked] = await tx
+          .select({ status: rotomBidkeaOrders.status })
+          .from(rotomBidkeaOrders)
+          .where(eq(rotomBidkeaOrders.id, orderId))
+          .for('update');
+        if (locked?.status === 'paid') return { outcome: 'paid' };
+        if (!locked || locked.status === 'cancelled') {
+          return { outcome: 'cancelled' };
+        }
+        // Its own charge is in the ledger (review W-M3): the money moved, so it is never cancelled.
+        const [charged] = await this.charges(
+          tx,
+          eq(rotomBidkeaOrders.id, orderId),
+        );
+        if (charged) return { outcome: 'charged', txId: charged.txId };
+        await tx
+          .update(rotomBidkeaOrders)
+          .set({ status: 'cancelled' })
+          .where(eq(rotomBidkeaOrders.id, orderId));
+        // A refused order gives back the edition numbers it held.
+        await releaseEditionUnits(tx, orderId);
+        return { outcome: 'cancelled' };
+      }),
+    );
+  }
+
+  /**
+   * Orders (matching `where`) whose own charge is in the ledger. A read of the ledger, never a
+   * write: the charge's key is `bidkea:<code>`, scoped to the paying account (UNIQUE
+   * from_account_id + idempotency_key), so the join walks that index; the row must come from one
+   * of the buyer's own accounts, for the order's total.
+   */
+  private charges(
+    db: MySql2Database<Record<string, never>> | DrizzleTx,
+    where: SQL,
+  ): Promise<{ id: number; txId: number }[]> {
+    return db
       .select({ id: rotomBidkeaOrders.id, txId: starBankTransactions.id })
       .from(rotomBidkeaOrders)
       .innerJoin(
@@ -221,34 +296,39 @@ export class BidkeaOrdersRepository implements IBidkeaOrdersRepository {
           eq(starBankTransactions.amount, rotomBidkeaOrders.total),
         ),
       )
-      .where(
-        and(
-          eq(rotomBidkeaOrders.buyerUuid, buyerUuid),
-          eq(rotomBidkeaOrders.status, 'pending'),
-        ),
-      );
-    const found: { order: OrderRow; txId: number }[] = [];
-    for (const row of rows) {
-      const order = await this.load(this.db, row.id);
-      if (order) found.push({ order, txId: row.txId });
-    }
-    return found;
+      .where(where);
   }
 
-  async cancel(orderId: number): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [res] = await tx
-        .update(rotomBidkeaOrders)
-        .set({ status: 'cancelled' })
-        .where(
-          and(
-            eq(rotomBidkeaOrders.id, orderId),
-            eq(rotomBidkeaOrders.status, 'pending'),
-          ),
-        );
-      // A refused order gives back the edition numbers it held.
-      if (res.affectedRows > 0) await releaseEditionUnits(tx, orderId);
-    });
+  /** Claims again the numbered units a cancelled order gave back (its lines without a unit). */
+  private async reclaimEditionUnits(
+    tx: DrizzleTx,
+    orderId: number,
+    buyerUuid: string,
+  ): Promise<void> {
+    const lines = await tx
+      .select({
+        orderLineId: rotomBidkeaOrderLines.id,
+        pieceId: rotomBidkeaOrderLines.pieceId,
+        editionId: rotomBidkeaEditions.id,
+      })
+      .from(rotomBidkeaOrderLines)
+      .innerJoin(
+        rotomBidkeaEditions,
+        eq(rotomBidkeaEditions.pieceId, rotomBidkeaOrderLines.pieceId),
+      )
+      .leftJoin(
+        rotomBidkeaEditionUnits,
+        eq(rotomBidkeaEditionUnits.orderLineId, rotomBidkeaOrderLines.id),
+      )
+      .where(
+        and(
+          eq(rotomBidkeaOrderLines.orderId, orderId),
+          isNull(rotomBidkeaEditionUnits.orderLineId),
+        ),
+      );
+    if (lines.length > 0) {
+      await claimEditionUnits(tx, buyerUuid, lines, { judgeWindow: false });
+    }
   }
 
   async editionNames(inventoryIds: number[]): Promise<Map<number, string>> {

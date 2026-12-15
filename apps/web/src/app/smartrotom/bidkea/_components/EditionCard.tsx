@@ -81,10 +81,12 @@ export interface EditionCardProps {
  * shows the bar, «Quedan Q de N · Termina en …», the price and «Añadir a la cesta» («En la cesta»
  * once added); PRONTO the opening date and the run size (no «Avísame», RF-67 is out); AGOTADA a
  * full bar and the day it sold out; a run that closed with units left reads «Cerrada el …»; TUYA
- * the player's number. The card is one «Abrir» hit target under the add button (RF-59, RF-65).
+ * the player's number. The EDICIÓN flag leads the serie line, as on the catalogue cards (RF-59). The
+ * card is one «Abrir» hit target under the add button (RF-59, RF-65).
  */
 export function EditionCard({ piece, edition, now, inCesta, selected, onOpen, onAdd }: EditionCardProps) {
   const t = useTranslations("bidkea.ediciones")
+  const tCard = useTranslations("bidkea.catalogo.card")
   const text = useEditionTexts()
   const state = editionState(edition, now)
   const off = state === "soldOut" || state === "closed"
@@ -112,7 +114,10 @@ export function EditionCard({ piece, edition, now, inCesta, selected, onOpen, on
         <img src={pieceStillUrl(piece.slug)} alt="" loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-contain" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-3.5 py-3 bkq-short:gap-1 bkq-short:px-3 bkq-short:py-2">
-        <span className={`${MONO} uppercase`}>{text.serie(edition)}</span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={EDITION_FLAG}>{tCard("edition")}</span>
+          <span className={`${MONO} uppercase`}>{text.serie(edition)}</span>
+        </span>
         <h2 className="font-bk text-xl font-extrabold leading-[1.1] bkq-short:text-lg">{piece.name}</h2>
         <span className="text-bk-dim">{piece.description}</span>
 

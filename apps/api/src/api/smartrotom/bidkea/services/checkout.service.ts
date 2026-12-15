@@ -73,9 +73,67 @@ export interface CheckoutInput {
   lines: { slug: string; qty: number }[];
   /** The total the player was shown; a new purchase at another total is refused (RF-26). */
   expectedTotal: number;
-  /** A gift: the recipient by player name (never a uuid) and an optional note. */
-  gift?: { to: string; note?: string };
+  /**
+   * A gift: the recipient picked from the player search. `toUuid` is the identity (a name can
+   * change hands); `to` is the name as shown, used alone only by clients that predate `toUuid`.
+   */
+  gift?: { to: string; toUuid?: string; note?: string };
 }
+
+/**
+ * StarBank's refusals of a player -> house charge that are permanent (the same call can never
+ * succeed), read from StarbankHouseAccountService.credit and StarbankTransactionRepository.create
+ * (review W-M5). The order is cancelled when its charge is not in the ledger, and the player told:
+ * - «Insufficient balance» -> BIDKEA_SHORT_BALANCE
+ * - «Player <uuid> has no main StarBank account» -> BIDKEA_NO_ACCOUNT
+ * - BANK_ACCOUNT_ARCHIVED (the Bidkea house account was archived) -> BIDKEA_FAILED
+ * - «Source account not found», «Destination account not found» -> BIDKEA_FAILED
+ * - «Balance exceeds the supported range» -> BIDKEA_FAILED
+ * - «Invalid transfer amount or accounts», «Amount must be a positive number» -> BIDKEA_FAILED
+ * - «House account "…" (…) does not exist» (the house-accounts seed has not run) -> BIDKEA_FAILED
+ * Anything else may hide a charge and stays BIDKEA_PENDING: «Transaction failed» (StarBank's catch
+ * around the ledger transaction, which can fail after its COMMIT), a deadlock, a dropped connection,
+ * BANK_IDEMPOTENCY_CONFLICT (a ledger row already holds this order's key), any unlisted error.
+ */
+const PERMANENT_REFUSALS: { match: RegExp; code: ApiErrorCode }[] = [
+  { match: /insufficient balance/i, code: ApiErrorCode.BIDKEA_SHORT_BALANCE },
+  {
+    match: /has no main StarBank account/i,
+    code: ApiErrorCode.BIDKEA_NO_ACCOUNT,
+  },
+  {
+    match: /^(Source|Destination) account not found$/,
+    code: ApiErrorCode.BIDKEA_FAILED,
+  },
+  {
+    match: /^Balance exceeds the supported range$/,
+    code: ApiErrorCode.BIDKEA_FAILED,
+  },
+  {
+    match:
+      /^(Invalid transfer amount or accounts|Amount must be a positive number)$/,
+    code: ApiErrorCode.BIDKEA_FAILED,
+  },
+  {
+    match: /^House account ".*" \(.*\) does not exist\./,
+    code: ApiErrorCode.BIDKEA_FAILED,
+  },
+];
+
+/** The typed answer to a permanent StarBank refusal, or null when the charge may still have landed. */
+export function permanentRefusal(error: unknown): ApiErrorCode | null {
+  const e = error as { code?: unknown; message?: unknown } | null;
+  if (e?.code === ApiErrorCode.BANK_ACCOUNT_ARCHIVED) {
+    return ApiErrorCode.BIDKEA_FAILED;
+  }
+  const message = typeof e?.message === 'string' ? e.message : '';
+  return PERMANENT_REFUSALS.find((r) => r.match.test(message))?.code ?? null;
+}
+
+const REFUSAL_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
+  [ApiErrorCode.BIDKEA_SHORT_BALANCE]: 'Insufficient balance',
+  [ApiErrorCode.BIDKEA_NO_ACCOUNT]: 'The buyer has no StarBank account',
+};
 
 /** The link the gift notice opens: the recipient's own Recogida. */
 export const BIDKEA_GIFT_LINK = '/smartrotom/bidkea/recogida';
@@ -159,7 +217,7 @@ export class BidkeaCheckoutService {
       ).map((e) => [e.pieceId, e.id]),
     );
     const recipientUuid = input.gift
-      ? await this.giftRecipient(buyerUuid, input.gift.to, editionOf.size > 0)
+      ? await this.giftRecipient(buyerUuid, input.gift, editionOf.size > 0)
       : null;
     const priced = input.lines.map((l) => {
       const piece = bySlug.get(l.slug)!;
@@ -209,16 +267,18 @@ export class BidkeaCheckoutService {
   }
 
   /**
-   * The gift's recipient, resolved by name through the player directory. Refused (nothing written,
-   * nothing charged): an unknown name, the buyer themself, a numbered piece (editions are not
-   * giftable), a recipient without a StarBank account.
+   * The gift's recipient: the picked player's uuid, checked against the player directory (review
+   * W-M4: the uuid is the identity, so a name given up and taken by someone else never redirects a
+   * gift); by name only for a client that sends no uuid. Refused (nothing written, nothing charged):
+   * an unknown player, the buyer themself, a numbered piece (editions are not giftable), a
+   * recipient without a StarBank account.
    */
   private async giftRecipient(
     buyerUuid: string,
-    name: string,
+    gift: NonNullable<CheckoutInput['gift']>,
     numbered: boolean,
   ): Promise<string> {
-    const player = await this.orders.findPlayerByName(name.trim());
+    const player = await this.findRecipient(gift);
     if (!player) {
       throw new ConflictError(
         ApiErrorCode.BIDKEA_GIFT_UNKNOWN_PLAYER,
@@ -246,13 +306,31 @@ export class BidkeaCheckoutService {
     return player.uuid;
   }
 
-  /** The stored order is the same gift (or the same non-gift) the retry describes. */
+  /** The directory's player for a gift body: by uuid when it carries one, else by exact name. */
+  private async findRecipient(
+    gift: NonNullable<CheckoutInput['gift']>,
+  ): Promise<{ uuid: string } | null> {
+    if (!gift.toUuid) return this.orders.findPlayerByName(gift.to.trim());
+    const wanted = gift.toUuid.toLowerCase();
+    const found = [...(await this.orders.usernamesOf([gift.toUuid])).keys()];
+    const uuid = found.find((u) => u.toLowerCase() === wanted);
+    return uuid ? { uuid } : null;
+  }
+
+  /**
+   * The stored order is the same gift (or the same non-gift) the retry describes. A body with a
+   * uuid compares it to the stored recipient, so a rename between a lost reply and the retry is
+   * still the same gift (review W-M4).
+   */
   private async sameGift(
     order: OrderRow,
     gift: CheckoutInput['gift'],
   ): Promise<boolean> {
     if (!gift || !order.recipientUuid) return !gift && !order.recipientUuid;
     if ((order.note ?? null) !== cleanNote(gift.note)) return false;
+    if (gift.toUuid) {
+      return gift.toUuid.toLowerCase() === order.recipientUuid.toLowerCase();
+    }
     const player = await this.orders.findPlayerByName(gift.to.trim());
     return player?.uuid === order.recipientUuid;
   }
@@ -328,7 +406,12 @@ export class BidkeaCheckoutService {
     };
   }
 
-  /** The key already has an order: finish it, answer with it, or refuse. */
+  /**
+   * The key already has an order: finish it, answer with it, or refuse. An order whose own charge is
+   * in the ledger is always completed at its stored total, whatever the catalogue says now. An
+   * uncharged one is charged only at today's prices: when they moved, it is cancelled and answered
+   * BIDKEA_PRICE_CHANGED, so the player never pays a total they were not shown (review W-M2).
+   */
   private async resume(
     order: OrderRow,
     input: CheckoutInput,
@@ -355,14 +438,32 @@ export class BidkeaCheckoutService {
         'The key belongs to a different purchase',
       );
     }
-    // A definitive refusal: nothing was charged, and the client starts again with a new key.
+    if (order.status === 'paid') return this.result(order, byId, true);
     if (order.status === 'cancelled') {
+      // Its charge landed after a refusal cancelled it (review W-M3): completed, never refused.
+      const txId = await this.orders.chargeOf(order.id);
+      if (txId !== null) return this.complete(order, txId, byId, true);
+      // A definitive refusal: nothing was charged, and the client starts again with a new key.
       throw new ConflictError(
         ApiErrorCode.BIDKEA_FAILED,
         'This purchase was refused; start a new one with a new key',
       );
     }
-    if (order.status === 'paid') return this.result(order, byId, true);
+    const liveTotal = order.lines.reduce(
+      (sum, l) => sum + l.qty * (byId.get(l.pieceId)?.price ?? l.unitPrice),
+      0,
+    );
+    if (liveTotal !== order.total) {
+      const found = await this.orders.cancel(order.id);
+      if (found.outcome === 'charged') {
+        return this.complete(order, found.txId, byId, true);
+      }
+      if (found.outcome === 'paid') return this.reloaded(order, byId);
+      throw new ConflictError(
+        ApiErrorCode.BIDKEA_PRICE_CHANGED,
+        `Prices changed: ${liveTotal}`,
+      );
+    }
     return this.charge(order, true, byId);
   }
 
@@ -384,17 +485,25 @@ export class BidkeaCheckoutService {
         `bidkea:${order.code}`,
       );
     } catch (error: any) {
-      await this.refuse(order, error);
-      throw error; // unreachable: refuse() always throws
+      return this.refuse(order, error, byId, replayed);
     }
+    return this.complete(order, txId, byId, replayed);
+  }
 
+  /** Finishes a charged order with its ledger row and answers with it. */
+  private async complete(
+    order: OrderRow,
+    txId: number,
+    byId: Map<number, PieceRow>,
+    replayed: boolean,
+  ): Promise<CheckoutResult> {
     let paid: OrderRow;
     try {
       paid = await this.finish(order, txId, byId);
     } catch (error: any) {
-      // The money moved but the rows did not land. The order stays pending; retrying with the
-      // same key replays the (idempotent) charge and writes the rows, and so does the buyer's next
-      // Recogida load (completeCharged).
+      // The money moved but the rows did not land. The order stays as it was; retrying with the
+      // same key finds the charge again and writes the rows, and so does the buyer's next Recogida
+      // load (completeCharged).
       this.logger.error(
         `Bidkea ${order.code}: charged (tx ${txId}) but the delivery rows failed: ${error?.message}`,
       );
@@ -404,6 +513,18 @@ export class BidkeaCheckoutService {
       );
     }
     return this.result(paid, byId, replayed);
+  }
+
+  /** The order as another call left it (paid meanwhile), as a replay. */
+  private async reloaded(
+    order: OrderRow,
+    byId: Map<number, PieceRow>,
+  ): Promise<CheckoutResult> {
+    const now = await this.orders.findByKey(
+      order.buyerUuid,
+      order.idempotencyKey,
+    );
+    return this.result(now ?? order, byId, true);
   }
 
   private async piecesOf(order: OrderRow): Promise<Map<number, PieceRow>> {
@@ -443,10 +564,11 @@ export class BidkeaCheckoutService {
   }
 
   /**
-   * The buyer's pending orders whose StarBank charge (`bidkea:<code>`) is already in the ledger:
-   * the reply was lost and no same-key retry came. Finishes them with that ledger row's id, so they
-   * show in Recogida (spec R4, review W2). Never charges or credits anything: an order with no
-   * ledger row stays pending. A failure only logs; the listing still answers.
+   * The buyer's unpaid orders whose StarBank charge (`bidkea:<code>`) is already in the ledger: the
+   * reply was lost and no same-key retry came, or the charge landed after a refusal cancelled the
+   * order (review W-M3). Finishes them with that ledger row's id, so they show in Recogida (spec R4,
+   * review W2). Never charges or credits anything: an order with no ledger row stays as it is. A
+   * failure only logs; the listing still answers.
    */
   private async completeCharged(buyerUuid: string): Promise<void> {
     let charged: { order: OrderRow; txId: number }[];
@@ -505,34 +627,46 @@ export class BidkeaCheckoutService {
   }
 
   /**
-   * A failed charge. Only StarBank's two definitive refusals (not enough balance, no main account)
-   * cancel the order: nothing moved and no rows exist. Every other failure (a deadlock, a lost
-   * COMMIT reply, «Transaction failed») leaves it pending and answers BIDKEA_PENDING: the money may
-   * or may not have moved, and only a retry with the same key (or the ledger, completeCharged) can
-   * tell (review W1).
+   * A failed charge. Only StarBank's permanent refusals (PERMANENT_REFUSALS) end the order, and only
+   * when its own charge is not in the ledger (cancel checks under the row lock, review W-M3): an
+   * earlier attempt's charge that landed is completed instead, never cancelled. Every other failure
+   * (a deadlock, a lost COMMIT reply, «Transaction failed») leaves it pending and answers
+   * BIDKEA_PENDING: the money may or may not have moved, and only a retry with the same key (or the
+   * ledger, completeCharged) can tell (review W1).
    */
-  private async refuse(order: OrderRow, error: any): Promise<never> {
+  private async refuse(
+    order: OrderRow,
+    error: any,
+    byId: Map<number, PieceRow>,
+    replayed: boolean,
+  ): Promise<CheckoutResult> {
     const message: string = error?.message ?? '';
-    if (/insufficient balance/i.test(message)) {
-      await this.orders.cancel(order.id);
+    const code = permanentRefusal(error);
+    if (!code) {
+      this.logger.error(
+        `Bidkea ${order.code}: the charge failed and was left pending: ${message}`,
+      );
       throw new ConflictError(
-        ApiErrorCode.BIDKEA_SHORT_BALANCE,
-        'Insufficient balance',
+        ApiErrorCode.BIDKEA_PENDING,
+        'The charge outcome is unknown; retry with the same key',
       );
     }
-    if (/has no main StarBank account/i.test(message)) {
-      await this.orders.cancel(order.id);
-      throw new ConflictError(
-        ApiErrorCode.BIDKEA_NO_ACCOUNT,
-        'The buyer has no StarBank account',
+    const found = await this.orders.cancel(order.id);
+    if (found.outcome === 'charged') {
+      this.logger.warn(
+        `Bidkea ${order.code}: refused now (${message}) but charged earlier (tx ${found.txId}): completing it`,
+      );
+      return this.complete(order, found.txId, byId, replayed);
+    }
+    if (found.outcome === 'paid') return this.reloaded(order, byId);
+    if (code === ApiErrorCode.BIDKEA_FAILED) {
+      this.logger.error(
+        `Bidkea ${order.code}: StarBank refused the charge for good, order cancelled: ${message}`,
       );
     }
-    this.logger.error(
-      `Bidkea ${order.code}: the charge failed and was left pending: ${message}`,
-    );
     throw new ConflictError(
-      ApiErrorCode.BIDKEA_PENDING,
-      'The charge outcome is unknown; retry with the same key',
+      code,
+      REFUSAL_MESSAGES[code] ?? 'The payment was refused; nothing was charged',
     );
   }
 

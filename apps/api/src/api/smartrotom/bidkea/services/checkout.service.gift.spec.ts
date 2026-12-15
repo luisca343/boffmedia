@@ -2,6 +2,7 @@ import { ConflictError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { BIDKEA_GIFT_LINK, BidkeaCheckoutService } from './checkout.service';
 import type {
+  CancelOutcome,
   DeliveryRowInput,
   DirectoryPlayer,
   IBidkeaOrdersRepository,
@@ -130,14 +131,25 @@ class FakeOrders implements IBidkeaOrdersRepository {
     order.txId = txId;
     return { ...order, paidNow: true };
   }
-  async cancel(orderId: number) {
+  /** As the real one: never cancels an order whose own charge is in the ledger (W-M3). */
+  async cancel(orderId: number): Promise<CancelOutcome> {
     const order = this.orders.find((o) => o.id === orderId)!;
-    if (order.status === 'pending') order.status = 'cancelled';
+    if (order.status === 'paid') return { outcome: 'paid' };
+    if (order.status === 'cancelled') return { outcome: 'cancelled' };
+    const txId = this.ledger(`bidkea:${order.code}`);
+    if (txId !== undefined) return { outcome: 'charged', txId };
+    order.status = 'cancelled';
+    return { outcome: 'cancelled' };
   }
+  chargeOf = async (orderId: number) => {
+    const order = this.orders.find((o) => o.id === orderId)!;
+    return this.ledger(`bidkea:${order.code}`) ?? null;
+  };
+  /** The ledger as the real repository reads it: the tx id keyed `bidkea:<code>`, if any. */
   ledger: (key: string) => number | undefined = () => undefined;
   findChargedPending = async (buyer: string) =>
     this.orders
-      .filter((o) => o.buyerUuid === buyer && o.status === 'pending')
+      .filter((o) => o.buyerUuid === buyer && o.status !== 'paid')
       .flatMap((order) => {
         const txId = this.ledger(`bidkea:${order.code}`);
         return txId === undefined ? [] : [{ order, txId }];
@@ -357,6 +369,68 @@ describe('BidkeaCheckoutService gifts', () => {
       expect(notices.createNotification).not.toHaveBeenCalled();
     },
   );
+
+  describe('by uuid (W-M4)', () => {
+    const byUuid = (toUuid: string, to = 'Nerea_22') => ({
+      ...gift(to),
+      gift: { to, toUuid },
+    });
+
+    it('delivers to the picked uuid even when the name now belongs to someone else', async () => {
+      orders.players = [
+        { uuid: BUYER, name: 'Luisca' },
+        { uuid: NEREA, name: 'Nerea_nueva' },
+        { uuid: NO_BANK, name: 'Nerea_22' },
+      ];
+      await service.checkout(BUYER, byUuid(NEREA));
+      expect(orders.orders[0].recipientUuid).toBe(NEREA);
+      expect(orders.inventory.map((r) => r.uuid)).toEqual([NEREA]);
+    });
+
+    it('a rename between a lost reply and the retry is the same gift: no conflict, one charge', async () => {
+      orders.failRowsOnce = true;
+      expect(await refusal(service.checkout(BUYER, byUuid(NEREA)))).toBe(
+        ApiErrorCode.BIDKEA_PENDING,
+      );
+      orders.players = orders.players.map((p) =>
+        p.uuid === NEREA ? { ...p, name: 'Nerea_nueva' } : p,
+      );
+
+      const again = await service.checkout(BUYER, byUuid(NEREA));
+      expect(again.replayed).toBe(true);
+      expect(bank.charges).toHaveLength(1);
+      expect(orders.inventory.map((r) => r.uuid)).toEqual([NEREA]);
+    });
+
+    it('the same key for another uuid is still a conflict', async () => {
+      await service.checkout(BUYER, byUuid(NEREA));
+      expect(
+        await refusal(service.checkout(BUYER, byUuid(NO_BANK, 'Sin_Banco'))),
+      ).toBe(ApiErrorCode.BANK_IDEMPOTENCY_CONFLICT);
+      expect(bank.charges).toHaveLength(1);
+    });
+
+    it.each([
+      [
+        'an unknown uuid',
+        '00000000-0000-4000-8000-0000000000ff',
+        ApiErrorCode.BIDKEA_GIFT_UNKNOWN_PLAYER,
+      ],
+      ['yourself', BUYER, ApiErrorCode.BIDKEA_GIFT_INVALID],
+      [
+        'a player without StarBank',
+        NO_BANK,
+        ApiErrorCode.BIDKEA_GIFT_NO_ACCOUNT,
+      ],
+    ])(
+      'refuses %s with nothing written or charged',
+      async (_case, uuid, code) => {
+        expect(await refusal(service.checkout(BUYER, byUuid(uuid)))).toBe(code);
+        expect(orders.orders).toHaveLength(0);
+        expect(bank.charges).toHaveLength(0);
+      },
+    );
+  });
 
   it('a short balance cancels the gift with the typed code and charges nothing', async () => {
     bank.balance = 100;

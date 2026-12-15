@@ -82,6 +82,12 @@ export interface SentGiftRow {
   deliveredAt: Date | null;
 }
 
+/** What `cancel` found under the order's row lock. */
+export type CancelOutcome =
+  | { outcome: 'cancelled' }
+  | { outcome: 'paid' }
+  | { outcome: 'charged'; txId: number };
+
 /** A player found by exact name in the directory (rotom_users). */
 export interface DirectoryPlayer {
   uuid: string;
@@ -102,8 +108,10 @@ export interface IBidkeaOrdersRepository {
   findByKey(buyerUuid: string, key: string): Promise<OrderRow | null>;
   /**
    * ONE transaction: the order becomes paid with its tx id, one inventory row per delivery row,
-   * and each line points at its row. A no-op returning the stored order when it is already paid;
-   * throws when it is cancelled.
+   * and each line points at its row. A no-op returning the stored order when it is already paid.
+   * `txId` is always the order's own ledger row (`bidkea:<code>`), so a CANCELLED order is completed
+   * too (its charge landed after a refusal cancelled it, review W-M3): its numbered units, given back
+   * on cancel, are claimed again in the same transaction, and a run sold out meanwhile throws.
    */
   markPaidWithRows(
     orderId: number,
@@ -111,15 +119,22 @@ export interface IBidkeaOrdersRepository {
     rows: DeliveryRowInput[],
   ): Promise<OrderRow>;
   /**
-   * The buyer's pending orders whose charge is already in the StarBank ledger: a row keyed
-   * `bidkea:<code>` from one of the buyer's accounts, for the order's total. Read only; returns the
-   * ledger row id to finish each one with (markPaidWithRows).
+   * The buyer's unpaid orders (pending, or cancelled after their charge landed) whose charge is
+   * already in the StarBank ledger: a row keyed `bidkea:<code>` from one of the buyer's accounts,
+   * for the order's total. Read only; returns the ledger row id to finish each one with
+   * (markPaidWithRows).
    */
   findChargedPending(
     buyerUuid: string,
   ): Promise<{ order: OrderRow; txId: number }[]>;
-  /** pending -> cancelled, giving back the edition numbers it held. Never touches a paid order. */
-  cancel(orderId: number): Promise<void>;
+  /** The order's own ledger row id (same rule as findChargedPending), or null when it has none. */
+  chargeOf(orderId: number): Promise<number | null>;
+  /**
+   * pending -> cancelled, giving back the edition numbers it held, ONLY when the order's own charge
+   * is not in the ledger (checked under the order's row lock). Never touches a paid order. Answers
+   * what it found: `charged` (not cancelled; finish it with `txId`), `paid`, or `cancelled`.
+   */
+  cancel(orderId: number): Promise<CancelOutcome>;
   /**
    * The in-game name of each numbered delivery row (RF-63), joined rotom_inventory -> order
    * line -> edition unit. Rows that are not an edition unit are absent from the map.

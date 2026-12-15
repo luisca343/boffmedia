@@ -39,9 +39,15 @@ export class CheckoutLineDto {
 /** The longest note a gift may carry (RF-70). */
 export const BIDKEA_GIFT_NOTE_MAX = 80;
 
+/** A player uuid as rotom_users stores it (hex, dashes optional). */
+const PLAYER_UUID =
+  /^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$/;
+
 /**
- * Who a gift is for, by player name. Never a uuid: the server resolves the name through the player
- * directory (rotom_users), so a client cannot route pieces to an account it only guessed.
+ * Who a gift is for: the player picked from the player search. `toUuid` is the identity the server
+ * delivers to, after checking it is in the player directory (rotom_users): a name can be given up
+ * and taken by someone else between the pick and a retry. `to` is the name as shown; a body without
+ * `toUuid` (a client that predates it) is resolved by that name.
  */
 export class CheckoutGiftDto {
   @ApiProperty({ example: 'Nerea_22', description: 'Recipient player name' })
@@ -49,6 +55,18 @@ export class CheckoutGiftDto {
   @MinLength(1)
   @MaxLength(32)
   to: string;
+
+  @ApiProperty({
+    required: false,
+    example: '0f6b1c2e-4a8d-4f3a-9c1e-2b7d5e8a1f04',
+    description:
+      'Recipient uuid from the player search. When present it decides the recipient and the name is not looked up.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(36)
+  @Matches(PLAYER_UUID)
+  toUuid?: string;
 
   @ApiProperty({
     required: false,

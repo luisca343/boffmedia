@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useId, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
@@ -9,11 +9,12 @@ import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSub
 import { ApiError, rotomAuthedPOSTOrThrow } from "@/services/boffAPI"
 import type { BidkeaCheckoutResult, BidkeaPiece, BidkeaPlayer } from "../_hooks/apiTypes"
 import { PLAYER_SEARCH_MIN, bkKeys, useBalance, useBidkeaAccount, usePlayerSearch } from "../_hooks/queries"
-import { readAttempt, writeAttempt } from "../_hooks/useCheckout"
+import { readAttempt, useAttemptSlot, writeAttempt } from "../_hooks/useCheckout"
 import { giftSignature, isDefinitiveRefusal, type Attempt } from "../_utils/attempt"
 import { giftBlockedReason, type GiftRefusal } from "../_utils/buyReasons"
 import { nameColour, nameInitial } from "../_utils/initial"
 import { fmtMoney } from "../_utils/money"
+import { withPayLock } from "../_utils/payLock"
 import { BkIcon } from "./BkIcon"
 import { BTN, BTN_PRI, FOCUS, IB, MONO } from "./classes"
 import { BK_SCOPE } from "./VerEnGrande"
@@ -25,9 +26,10 @@ const SEARCH_DELAY_MS = 250
 /**
  * A failure that is not about the recipient: «failed» is a definitive refusal (nothing charged),
  * «unknown» an answer that may hide a charge (the key is kept), «previousRefused» the earlier
- * unconfirmed gift turned out refused.
+ * unconfirmed gift turned out refused, «changed» another tab settled or started a gift first (nothing
+ * sent from here), «conflict» the key already belongs to another payment (one may exist, W-M4).
  */
-type GiftFailure = "failed" | "noSession" | "ownAccount" | "unknown" | "priceChanged" | "previousRefused"
+type GiftFailure = "failed" | "noSession" | "ownAccount" | "unknown" | "priceChanged" | "previousRefused" | "changed" | "conflict"
 
 const INPUT =
   "h-10 w-full rounded-[3px] border-2 border-bk-line bg-bk-bg px-2.5 text-[14px] font-medium text-bk-ink outline-none placeholder:text-bk-dim placeholder:opacity-100 focus:border-bk-ink"
@@ -44,7 +46,10 @@ export interface RegalarDialogProps {
  * answer, so a lost answer retries the same order and never charges twice (RF-71). A gift of unknown
  * outcome for another piece, player or note is confirmed first («Confirmar ese regalo»), never
  * replaced by a new key (review W3). Sent: the dialog closes with «Regalo enviado a …» and the
- * balance refetches (RF-68..RF-72). Portaled: viewport media queries, not `bkq-*`.
+ * balance refetches (RF-68..RF-72). The body carries the picked player's uuid, the identity the server
+ * delivers to (W-M4). A press runs under the per-player pay lock and sends nothing when another tab
+ * changed the stored gift since this dialog last showed it (W-M1). Portaled: viewport media queries,
+ * not `bkq-*`.
  */
 export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const t = useTranslations("bidkea.regalar")
@@ -62,10 +67,20 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const [refused, setRefused] = useState<GiftRefusal | null>(null)
   const [failure, setFailure] = useState<GiftFailure | null>(null)
   /** The stored gift of unknown outcome, if any (mirrors localStorage for rendering). */
-  const [unconfirmed, setUnconfirmed] = useState<Attempt | null>(null)
+  const [unconfirmed, setUnconfirmedState] = useState<Attempt | null>(null)
+  const unconfirmedRef = useRef<Attempt | null>(null)
+  const setUnconfirmed = useCallback((attempt: Attempt | null) => {
+    unconfirmedRef.current = attempt
+    setUnconfirmedState(attempt)
+  }, [])
   useEffect(() => {
     setUnconfirmed(account.uuid ? readAttempt(account.uuid, "gift") : null)
-  }, [account.uuid])
+  }, [account.uuid, setUnconfirmed])
+  // Another tab started or settled a gift: show it, and drop what this dialog said about the old one.
+  useAttemptSlot(account.uuid, "gift", (attempt) => {
+    setUnconfirmed(attempt)
+    setFailure((current) => (current === "unknown" || current === "noSession" ? null : current))
+  })
 
   // The directory is asked once the typing settles.
   useEffect(() => {
@@ -75,7 +90,7 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   const search = usePlayerSearch(searched)
   const searching = searched.length >= PLAYER_SEARCH_MIN
 
-  const sig = picked ? giftSignature(piece.slug, picked.name, note.trim()) : null
+  const sig = picked ? giftSignature(piece.slug, picked.uuid, note.trim()) : null
   const previous = unconfirmed && unconfirmed.sig !== sig ? unconfirmed : null
   const sameUnconfirmed = unconfirmed !== null && unconfirmed.sig === sig
   const reason = giftBlockedReason({
@@ -95,18 +110,22 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
     setRefused((current) => (current === "gone" ? current : null))
   }
 
-  const run = useCallback(async () => {
-    const uuid = account.uuid
-    if (!uuid) return
+  const send = useCallback(async (uuid: string) => {
     const save = (attempt: Attempt | null) => {
       writeAttempt(uuid, attempt, "gift")
       setUnconfirmed(attempt)
     }
     setFailure(null)
     const cleanNote = note.trim()
-    const current = picked ? giftSignature(piece.slug, picked.name, cleanNote) : null
-    // Read again on every press: another tab may have resolved or started one.
+    const current = picked ? giftSignature(piece.slug, picked.uuid, cleanNote) : null
+    // Read again on every press: another tab may have resolved or started one (W-M1). When it
+    // differs from what this dialog shows, show the stored one and send nothing.
     const kept = readAttempt(uuid, "gift")
+    if ((kept?.body.key ?? null) !== (unconfirmedRef.current?.body.key ?? null)) {
+      setUnconfirmed(kept)
+      setFailure("changed")
+      return
+    }
     const confirmingPrevious = kept !== null && kept.sig !== current
     if (!kept && (!picked || !current)) return
     const attempt: Attempt = kept ?? {
@@ -116,7 +135,7 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
         key: crypto.randomUUID(),
         lines: [{ slug: piece.slug, qty: 1 }],
         expectedTotal: piece.price,
-        gift: { to: picked!.name, ...(cleanNote ? { note: cleanNote } : {}) },
+        gift: { to: picked!.name, toUuid: picked!.uuid, ...(cleanNote ? { note: cleanNote } : {}) },
       },
     }
     save(attempt)
@@ -140,6 +159,13 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
       }
       save(null)
       void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
+      if (code === "BANK_IDEMPOTENCY_CONFLICT") {
+        // Never «nothing was charged»: an earlier payment may hold this key (W-M4). The player is
+        // told before any new key can pay this gift again.
+        setFailure("conflict")
+        void qc.invalidateQueries({ queryKey: bkKeys.orders(uuid) })
+        return
+      }
       if (confirmingPrevious) {
         setFailure("previousRefused")
         void qc.invalidateQueries({ queryKey: bkKeys.catalogue })
@@ -166,7 +192,12 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
         setFailure("failed")
       }
     }
-  }, [account.uuid, picked, note, piece.slug, piece.name, piece.price, qc, t, onClose])
+  }, [picked, note, piece.slug, piece.name, piece.price, qc, t, onClose, setUnconfirmed])
+
+  const run = useCallback(async () => {
+    const uuid = account.uuid
+    if (uuid) await withPayLock(uuid, () => send(uuid))
+  }, [account.uuid, send])
 
   const { submit, isPending: sending } = useGuardedSubmit(run)
   const close = () => {
@@ -178,6 +209,7 @@ export function RegalarDialog({ piece, onClose }: RegalarDialogProps) {
   else if (failure === "priceChanged") failureText = t("priceChanged", { price })
   else if (failure === "previousRefused") failureText = t("previousRefused")
   else if (failure === "unknown") failureText = t("unknown")
+  else if (failure === "changed") failureText = t("changed")
   else if (failure) failureText = tErr(failure)
 
   let why: string | null = null

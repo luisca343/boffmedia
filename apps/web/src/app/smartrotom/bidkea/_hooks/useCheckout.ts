@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ApiError, rotomAuthedPOSTOrThrow } from "@/services/boffAPI"
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit"
-import { isDefinitiveRefusal, lineSignature, parseAttempt, subtractPaid, type Attempt } from "../_utils/attempt"
+import { isDefinitiveRefusal, lineSignature, parseAttempt, type Attempt } from "../_utils/attempt"
+import { withPayLock } from "../_utils/payLock"
 import type { CestaLine } from "../_utils/cesta"
 import type { BidkeaCheckoutResult } from "./apiTypes"
 import { bkKeys, useBidkeaAccount } from "./queries"
@@ -26,13 +27,36 @@ export type PayRefusal =
   | { kind: "unknown" }
   /** The earlier unconfirmed payment turned out refused: nothing was charged, the cesta can be paid. */
   | { kind: "previousRefused" }
+  /** Another tab paid, refused or changed something first: this tab now shows it and sent nothing. */
+  | { kind: "changed" }
+  /** The key belongs to another payment (BANK_IDEMPOTENCY_CONFLICT): an earlier payment may exist. */
+  | { kind: "conflict" }
 
 /**
  * Where an attempt's key lives. The cesta and a gift keep separate slots, so opening the gift dialog
  * never replaces the key of a cesta payment whose outcome is still unknown (and the other way round).
  */
 export type AttemptKind = "checkout" | "gift"
-const attemptKey = (uuid: string, kind: AttemptKind) => `bidkea.${kind}.${uuid}`
+export const attemptKey = (uuid: string, kind: AttemptKind) => `bidkea.${kind}.${uuid}`
+
+/**
+ * Mirrors one attempt slot of this player into `onChange` whenever ANOTHER tab writes it (the
+ * `storage` event never fires in the tab that wrote), so a stale tab shows the unconfirmed payment
+ * another tab recorded, or stops showing one another tab resolved (review W-M1).
+ */
+export function useAttemptSlot(uuid: string | null, kind: AttemptKind, onChange: (attempt: Attempt | null) => void) {
+  const changed = useRef(onChange)
+  changed.current = onChange
+  useEffect(() => {
+    if (!uuid) return
+    const key = attemptKey(uuid, kind)
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === key) changed.current(readAttempt(uuid, kind))
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [uuid, kind])
+}
 
 export function readAttempt(uuid: string, kind: AttemptKind = "checkout"): Attempt | null {
   try {
@@ -78,6 +102,11 @@ function unavailableSlugs(error: ApiError, lines: readonly CestaLine[]): string[
  * lines come off the cesta and the receipt shows; refused, the player is told nothing was charged
  * and the next press pays the cesta. While the call runs the lines are frozen and a second press
  * does nothing (useGuardedSubmit).
+ *
+ * Two tabs (review W-M1): a press runs under a per-player Web Lock (withPayLock), then reads the
+ * stored cesta and the stored attempt again; when either differs from what this tab shows (another
+ * tab paid and emptied the cesta, resolved or started a payment), this tab adopts the stored state,
+ * says so, and sends nothing. So no tab mints a key for lines another tab already paid.
  */
 export function useCheckout() {
   const qc = useQueryClient()
@@ -86,13 +115,24 @@ export function useCheckout() {
   const [result, setResult] = useState<BidkeaCheckoutResult | null>(null)
   const [refusal, setRefusal] = useState<PayRefusal | null>(null)
   /** The stored attempt of unknown outcome, if any (mirrors localStorage for rendering). */
-  const [unconfirmed, setUnconfirmed] = useState<Attempt | null>(null)
+  const [unconfirmed, setUnconfirmedState] = useState<Attempt | null>(null)
+  const unconfirmedRef = useRef<Attempt | null>(null)
+  const setUnconfirmed = useCallback((attempt: Attempt | null) => {
+    unconfirmedRef.current = attempt
+    setUnconfirmedState(attempt)
+  }, [])
 
   useEffect(() => {
     setUnconfirmed(uuid ? readAttempt(uuid) : null)
-  }, [uuid])
+  }, [uuid, setUnconfirmed])
 
-  const run = useCallback(
+  // Another tab started or settled a payment: show it, and drop what this tab said about the old one.
+  useAttemptSlot(uuid, "checkout", (attempt) => {
+    setUnconfirmed(attempt)
+    setRefusal((current) => (current?.kind === "unknown" || current?.kind === "noSession" ? null : current))
+  })
+
+  const pay = useCallback(
     async (lines: CestaLine[], expectedTotal: number) => {
       if (!uuid || lines.length === 0) return
       const save = (attempt: Attempt | null) => {
@@ -101,8 +141,14 @@ export function useCheckout() {
       }
       setRefusal(null)
       const sig = lineSignature(lines)
-      // Read again on every press: another tab may have resolved or started one.
+      // Read again on every press: another tab may have paid, resolved or started one (W-M1).
       const kept = readAttempt(uuid)
+      const cestaMoved = cesta.sync()
+      if (cestaMoved || (kept?.body.key ?? null) !== (unconfirmedRef.current?.body.key ?? null)) {
+        setUnconfirmed(kept)
+        setRefusal({ kind: "changed" })
+        return
+      }
       const previous = kept !== null && kept.sig !== sig
       const attempt: Attempt = kept ?? {
         sig,
@@ -113,14 +159,7 @@ export function useCheckout() {
       try {
         const paid = await rotomAuthedPOSTOrThrow<BidkeaCheckoutResult>("/bidkea/checkout", attempt.body)
         save(null)
-        const left = subtractPaid(cesta.lines, paid.lines)
-        if (left.length === 0) cesta.clear()
-        else
-          for (const line of cesta.lines) {
-            const next = left.find((l) => l.slug === line.slug)
-            if (!next) cesta.remove(line.slug)
-            else if (next.qty !== line.qty) cesta.setQty(line.slug, next.qty)
-          }
+        cesta.subtract(paid.lines)
         setResult(paid)
         qc.setQueryData(bkKeys.balance(uuid), paid.balanceAfter)
         void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
@@ -136,6 +175,12 @@ export function useCheckout() {
         }
         save(null)
         void qc.invalidateQueries({ queryKey: bkKeys.balance(uuid) })
+        if (code === "BANK_IDEMPOTENCY_CONFLICT") {
+          // Never «nothing was charged»: this key may already hold a payment (W-M4).
+          setRefusal({ kind: "conflict" })
+          void qc.invalidateQueries({ queryKey: bkKeys.orders(uuid) })
+          return
+        }
         if (previous) {
           // The earlier basket was refused (nothing charged); the cesta on screen is untouched.
           setRefusal({ kind: "previousRefused" })
@@ -169,7 +214,13 @@ export function useCheckout() {
         }
       }
     },
-    [uuid, cesta, qc],
+    [uuid, cesta, qc, setUnconfirmed],
+  )
+
+  const run = useCallback(
+    (lines: CestaLine[], expectedTotal: number) =>
+      uuid ? withPayLock(uuid, () => pay(lines, expectedTotal)) : Promise.resolve(),
+    [uuid, pay],
   )
 
   const { submit, isPending } = useGuardedSubmit(run)
