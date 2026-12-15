@@ -1,5 +1,5 @@
-/** Most boxes one press of Abrir todas opens. Twenty sequential opens fit the per-user rate limit. */
-export const OPEN_ALL_MAX = 20
+/** Most boxes one press of Abrir todas opens: five stacked reels fit every size; press again for more. */
+export const OPEN_ALL_MAX = 5
 
 export interface OpenAllOptions<T> {
   /** Boxes of the picked kind the player owns right now. */
@@ -17,7 +17,7 @@ export interface OpenAllResult<T> {
 }
 
 /**
- * Abrir todas: opens `min(owned, 20)` boxes one after another through the
+ * Abrir todas: opens `min(owned, OPEN_ALL_MAX)` boxes one after another through the
  * existing single-open request, and stops at the first error. Whatever was
  * opened before the failure is returned, so the summary can still list it.
  */

@@ -17,14 +17,11 @@
       "help": "Ayuda",
       "reset": "Reiniciar",
       "confirm": "Confirmar",
-      "understood": "Entendido",
       "cancel": "Cancelar",
       "done": "Hecho",
       "claimed": "Reclamado",
       "day": "DÍA {day}",
       "generating": "Abriendo…",
-      "prizeObtained": "Premio obtenido",
-      "spinning": "Girando…",
       "dialog": "Diálogo",
       "ringAria": "{title}: {value} de {max}"
     },
@@ -38,11 +35,6 @@
     },
     "rewards": {
       "money": "{amount} PokéDólares"
-    },
-    "celebration": {
-      "ariaLabel": "Recompensa obtenida: {name}",
-      "rewardObtained": "¡Recompensa obtenida!",
-      "great": "¡Genial!"
     },
     "nav": {
       "label": "Navegación del arcade",
@@ -152,7 +144,6 @@
     },
     "toast": {
       "boxOpened": "¡Caja abierta!",
-      "itemClaimed": "Objeto reclamado.",
       "boxesOpened": "{count, plural, one {# caja abierta} other {# cajas abiertas}}",
       "delivered": "Entrega completada",
       "selectCell": "Selecciona una casilla primero"
@@ -184,21 +175,68 @@
       "listLabel": "Entregas enviadas al juego"
     },
     "cajas": {
-      "openAll": "Abrir todas",
-      "openAllHint": "Abre hasta {max} cajas de este tipo seguidas.",
-      "progress": "Abriendo {done} de {total}…",
       "skip": "Saltar",
-      "summary": {
-        "title": "{count, plural, one {# caja abierta} other {# cajas abiertas}}",
-        "stopped": "Se detuvo antes de terminar. Las cajas que faltan siguen en tu inventario."
+      "progress": "Abriendo {done} de {total}…",
+      "gate": {
+        "title": "Necesitas sesión"
+      },
+      "picker": {
+        "label": "Elige una caja",
+        "have": "{count, plural, one {# caja} other {# cajas}}",
+        "none": "No tienes"
+      },
+      "source": {
+        "trainer": "Sale en el premio del día.",
+        "none": "No tienes cajas de este tipo."
       },
       "empty": {
         "title": "No tienes cajas por abrir",
-        "body": "Reclama tu premio del día en Hoy para conseguir más cajas.",
+        "body": "Recoge tu premio del día en Hoy: varios días dan una caja.",
         "cta": "Ir a Hoy"
       },
-      "loadError": "No se pudieron cargar tus cajas. Vuelve a intentarlo en un momento.",
-      "remaining": "Quedan {count, plural, one {# caja} other {# cajas}} de este tipo."
+      "loadError": "No se pudieron cargar tus cajas. Vuelve a intentarlo en un momento."
+    },
+    "slot": {
+      "aria": "Máquina de cajas",
+      "opening": "ABRIENDO…",
+      "serverDecided": "El servidor ya ha decidido el premio; el rodillo lo enseña.",
+      "multiMsg": "{count, plural, one {# CAJA ABIERTA} other {# CAJAS ABIERTAS}}",
+      "bestSub": "Lo mejor: {name} ({rarity}, {pct} por caja).",
+      "resultSub": "{rarity} · {pct} por caja · {fresh, select, yes {nuevo en tu Álbum} other {ya lo tenías: ahora ×{now}}}",
+      "offline": "SIN CONEXIÓN",
+      "offlineSub": "Abrir cajas volverá cuando responda el servidor.",
+      "none": "SIN CAJAS",
+      "press": "PULSA ABRIR",
+      "have": "Tienes {count, plural, one {# caja} other {# cajas}} de este tipo.",
+      "reelIdle": "Rodillo en espera con los premios de la {name}",
+      "open": "Abrir caja",
+      "openAnother": "Abrir otra",
+      "openAll": "Abrir todas ({count})",
+      "hatchEmpty": "Lo que salga cae en esta bandeja.",
+      "dropping": "Cayendo…",
+      "noteNew": "Nuevo en tu Álbum",
+      "noteHave": "Ahora ×{count}",
+      "saved": "Guardado en Objetos.",
+      "savedAll": "Todo guardado en Objetos.",
+      "remaining": "{count, plural, =0 {No te quedan cajas de este tipo.} one {Te queda # caja de este tipo.} other {Te quedan # cajas de este tipo.}}",
+      "viewItems": "Ver en Objetos"
+    },
+    "paytable": {
+      "title": "Tabla de premios",
+      "perBox": "{pct} por caja",
+      "found": "ya te ha salido",
+      "fine": "El porcentaje de cada fila es la suma de sus objetos. El servidor decide el premio en cuanto pulsas; el rodillo solo lo enseña. No hay premios garantizados ni compras. Con marca verde: ya te ha salido."
+    },
+    "dialog": {
+      "origin": "Origen",
+      "odds": "Probabilidad",
+      "fixed": "Premio fijo",
+      "perBox": "{pct} por caja",
+      "quantity": "Cantidad",
+      "delivered": "Entregados",
+      "originDaily": "Premio del día",
+      "originMina": "Mina",
+      "missing": "Todavía no te ha salido."
     },
     "tray": {
       "ariaLabel": "Objetos por entregar",
@@ -217,42 +255,11 @@
       "error": "No se pudo completar la entrega. Tus objetos siguen marcados; inténtalo de nuevo."
     },
     "loot": {
-      "selectBox": "Selecciona una caja",
-      "howItWorks": "¿Cómo funciona?",
-      "openAnother": "Abrir otra",
-      "opening": "Abriendo…",
-      "openBox": "Abrir caja",
-      "viewFullOdds": "Ver probabilidades completas",
-      "inInventory": "En inventario",
-      "noBoxOwned": "No tienes esta caja. Se consiguen con el premio del día en <hoy>Hoy</hoy> y jugando en el servidor.",
-      "noBoxItems": "Esta caja no tiene objetos configurados.",
-      "probabilities": "Probabilidades",
       "boxOpenError": "No se pudo abrir la caja. Inténtalo de nuevo.",
-      "howBoxesWork": "Cómo funcionan las cajas",
-      "lootBoxProbabilities": "{name} · probabilidades",
-      "lootBoxes": "Cajas de botín",
-      "steps": {
-        "getBoxes": "Consigue cajas con el premio del día o jugando en el servidor; aparecen en tu inventario.",
-        "chooseBox": "Elige una caja en el carrusel. Solo puedes abrir las que ya tienes.",
-        "openBox": "Al abrirla, el servidor decide el premio y la ruleta te lo enseña.",
-        "itemCollection": "El objeto entra en tu colección. Desde ahí puedes reclamarlo al juego."
-      },
-      "oddsExplanation": "Las probabilidades salen del peso de cada objeto dentro de la caja: peso del objeto entre el peso total. No hay tiradas garantizadas ni compras.",
-      "prizeObtained": "¡Premio obtenido!",
-      "next": "Siguiente",
-      "openAnotherBtn": "Abrir otra",
-      "viewMyCollection": "Ver mi colección",
-      "backToSelector": "Volver al selector",
-      "saved": "Guardado",
-      "itemInCollection": "El objeto ya está en tu colección. Te quedan {count, plural, one {# caja} other {# cajas}} de este tipo.",
       "reelNoServer": "La ruleta no llegó del servidor, pero el premio sí es tuyo.",
-      "abriendo": "Abriendo",
       "reelAriaSettled": "Premio obtenido",
       "reelAriaSpinning": "Girando la caja",
-      "oddsBarAria": "{rarity}: {pct} por ciento",
-      "boxArtAria": "Caja sin ilustración",
-      "prevBox": "Caja anterior",
-      "nextBox": "Caja siguiente"
+      "boxArtAria": "Caja sin ilustración"
     },
     "coleccion": {
       "stats": {
@@ -273,18 +280,6 @@
         "typeLabel": "Tipo de objeto",
         "allRarities": "Todas",
         "rarityLabel": "Filtrar por rareza"
-      },
-      "detail": {
-        "quantity": "Cantidad",
-        "rarity": "Rareza",
-        "origin": "Origen",
-        "claimed": "Reclamados",
-        "sources": {
-          "arcade": "Arcade",
-          "mina": "Mina",
-          "lootbox": "Caja de botín",
-          "streak": "Racha diaria"
-        }
       },
       "grid": {
         "emptyTitle": "Aún no tienes objetos",

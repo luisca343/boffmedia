@@ -17,14 +17,11 @@
       "help": "Help",
       "reset": "Reset",
       "confirm": "Confirm",
-      "understood": "Understood",
       "cancel": "Cancel",
       "done": "Done",
       "claimed": "Claimed",
       "day": "DAY {day}",
       "generating": "Opening…",
-      "prizeObtained": "Prize obtained",
-      "spinning": "Spinning…",
       "dialog": "Dialog",
       "ringAria": "{title}: {value} of {max}"
     },
@@ -38,11 +35,6 @@
     },
     "rewards": {
       "money": "{amount} PokéDollars"
-    },
-    "celebration": {
-      "ariaLabel": "Reward obtained: {name}",
-      "rewardObtained": "Reward obtained!",
-      "great": "Awesome!"
     },
     "nav": {
       "label": "Arcade navigation",
@@ -152,7 +144,6 @@
     },
     "toast": {
       "boxOpened": "Box opened!",
-      "itemClaimed": "Item claimed.",
       "boxesOpened": "{count, plural, one {# box opened} other {# boxes opened}}",
       "delivered": "Delivery complete",
       "selectCell": "Select a tile first"
@@ -184,21 +175,68 @@
       "listLabel": "Deliveries sent to the game"
     },
     "cajas": {
-      "openAll": "Open all",
-      "openAllHint": "Opens up to {max} boxes of this kind in a row.",
-      "progress": "Opening {done} of {total}…",
       "skip": "Skip",
-      "summary": {
-        "title": "{count, plural, one {# box opened} other {# boxes opened}}",
-        "stopped": "It stopped before finishing. The boxes that are left stay in your inventory."
+      "progress": "Opening {done} of {total}…",
+      "gate": {
+        "title": "You need to sign in"
+      },
+      "picker": {
+        "label": "Pick a box",
+        "have": "{count, plural, one {# box} other {# boxes}}",
+        "none": "None owned"
+      },
+      "source": {
+        "trainer": "Comes as the prize of the day.",
+        "none": "You have no boxes of this kind."
       },
       "empty": {
         "title": "You have no boxes to open",
-        "body": "Claim your daily reward on Today to get more boxes.",
+        "body": "Collect your prize of the day on Today: several days give a box.",
         "cta": "Go to Today"
       },
-      "loadError": "Your boxes could not be loaded. Try again in a moment.",
-      "remaining": "{count, plural, one {# box} other {# boxes}} of this kind left."
+      "loadError": "Your boxes could not be loaded. Try again in a moment."
+    },
+    "slot": {
+      "aria": "Box machine",
+      "opening": "OPENING…",
+      "serverDecided": "The server has already decided the prize; the reel only shows it.",
+      "multiMsg": "{count, plural, one {# BOX OPENED} other {# BOXES OPENED}}",
+      "bestSub": "Best: {name} ({rarity}, {pct} per box).",
+      "resultSub": "{rarity} · {pct} per box · {fresh, select, yes {new in your Album} other {you already had it: now ×{now}}}",
+      "offline": "NO CONNECTION",
+      "offlineSub": "Opening boxes comes back when the server answers.",
+      "none": "NO BOXES",
+      "press": "PRESS OPEN",
+      "have": "You have {count, plural, one {# box} other {# boxes}} of this kind.",
+      "reelIdle": "Reel at rest showing the prizes of the {name}",
+      "open": "Open box",
+      "openAnother": "Open another",
+      "openAll": "Open all ({count})",
+      "hatchEmpty": "Whatever you win drops into this tray.",
+      "dropping": "Dropping…",
+      "noteNew": "New in your Album",
+      "noteHave": "Now ×{count}",
+      "saved": "Saved to Items.",
+      "savedAll": "All saved to Items.",
+      "remaining": "{count, plural, =0 {You have no boxes of this kind left.} one {You have # box of this kind left.} other {You have # boxes of this kind left.}}",
+      "viewItems": "See in Items"
+    },
+    "paytable": {
+      "title": "Prize table",
+      "perBox": "{pct} per box",
+      "found": "already won",
+      "fine": "A row's percentage is the sum of its items. The server decides the prize the moment you press; the reel only shows it. There are no guaranteed prizes and no purchases. Green mark: you already won it."
+    },
+    "dialog": {
+      "origin": "Origin",
+      "odds": "Odds",
+      "fixed": "Fixed prize",
+      "perBox": "{pct} per box",
+      "quantity": "Amount",
+      "delivered": "Delivered",
+      "originDaily": "Prize of the day",
+      "originMina": "Mining",
+      "missing": "You have not won this one yet."
     },
     "tray": {
       "ariaLabel": "Items to deliver",
@@ -217,42 +255,11 @@
       "error": "The delivery could not be completed. Your items are still marked; try again."
     },
     "loot": {
-      "selectBox": "Select a box",
-      "howItWorks": "How does it work?",
-      "openAnother": "Open another",
-      "opening": "Opening…",
-      "openBox": "Open box",
-      "viewFullOdds": "View full odds",
-      "inInventory": "In inventory",
-      "noBoxOwned": "You don't have this box. You get them from the daily prize on <hoy>Today</hoy> and by playing on the server.",
-      "noBoxItems": "This box has no configured items.",
-      "probabilities": "Probabilities",
       "boxOpenError": "Could not open the box. Try again.",
-      "howBoxesWork": "How boxes work",
-      "lootBoxProbabilities": "{name} · probabilities",
-      "lootBoxes": "Loot boxes",
-      "steps": {
-        "getBoxes": "Get boxes from the daily prize or by playing on the server; they appear in your inventory.",
-        "chooseBox": "Choose a box in the carousel. You can only open the ones you already have.",
-        "openBox": "When you open it, the server decides the prize and the reel shows it to you.",
-        "itemCollection": "The item enters your collection. From there you can claim it in the game."
-      },
-      "oddsExplanation": "The odds come from each item's weight inside the box: item weight divided by total weight. No guaranteed rolls, no purchases.",
-      "prizeObtained": "Prize obtained!",
-      "next": "Next",
-      "openAnotherBtn": "Open another",
-      "viewMyCollection": "View my collection",
-      "backToSelector": "Back to selector",
-      "saved": "Saved",
-      "itemInCollection": "The item is already in your collection. You have {count, plural, one {# box} other {# boxes}} of this type left.",
       "reelNoServer": "The reel didn't arrive from the server, but the prize is still yours.",
-      "abriendo": "Opening",
       "reelAriaSettled": "Prize obtained",
       "reelAriaSpinning": "Spinning the box",
-      "oddsBarAria": "{rarity}: {pct} percent",
-      "boxArtAria": "Box with no artwork",
-      "prevBox": "Previous box",
-      "nextBox": "Next box"
+      "boxArtAria": "Box with no artwork"
     },
     "coleccion": {
       "stats": {
@@ -273,18 +280,6 @@
         "typeLabel": "Item type",
         "allRarities": "All",
         "rarityLabel": "Filter by rarity"
-      },
-      "detail": {
-        "quantity": "Quantity",
-        "rarity": "Rarity",
-        "origin": "Origin",
-        "claimed": "Claimed",
-        "sources": {
-          "arcade": "Arcade",
-          "mina": "Mine",
-          "lootbox": "Loot box",
-          "streak": "Daily streak"
-        }
       },
       "grid": {
         "emptyTitle": "No items yet",

@@ -10,12 +10,12 @@ describe("runOpenAll", () => {
     expect(res.error).toBeNull()
   })
 
-  it("caps at 20 when the player owns more", async () => {
+  it("caps at 5 when the player owns more", async () => {
     const openOne = vi.fn(async (i: number) => i)
-    const res = await runOpenAll({ owned: 35, openOne })
-    expect(OPEN_ALL_MAX).toBe(20)
-    expect(openOne).toHaveBeenCalledTimes(20)
-    expect(res.opened).toHaveLength(20)
+    const res = await runOpenAll({ owned: 7, openOne })
+    expect(OPEN_ALL_MAX).toBe(5)
+    expect(openOne).toHaveBeenCalledTimes(5)
+    expect(res.opened).toEqual([0, 1, 2, 3, 4])
   })
 
   it("stops at the first failure and keeps what was opened", async () => {

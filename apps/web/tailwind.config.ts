@@ -1710,21 +1710,11 @@ const config: Config = {
           "0%": { transform: "scale(.9)", opacity: ".5" },
           "100%": { transform: "scale(1.6)", opacity: "0" },
         },
-        // The reward "moment": card pop, shockwave, particle burst.
+        // Card pop (toast, result panels).
         "ar-pop": {
           "0%": { transform: "scale(.6)", opacity: "0" },
           "60%": { transform: "scale(1.06)", opacity: "1" },
           "100%": { transform: "scale(1)" },
-        },
-        "ar-celeb-ring": {
-          "0%": { transform: "scale(.5)", opacity: ".7" },
-          "100%": { transform: "scale(2.2)", opacity: "0" },
-        },
-        // `--ar-dx`/`--ar-dy` are set per particle inline — a data-driven value,
-        // the sanctioned inline-style case.
-        "ar-particle": {
-          "0%": { transform: "translate(0, 0) scale(1)", opacity: "1" },
-          "100%": { transform: "translate(var(--ar-dx, 0), var(--ar-dy, 0)) scale(0)", opacity: "0" },
         },
         "ar-skeleton": {
           "0%": { backgroundPosition: "-200% 0" },
@@ -1959,8 +1949,6 @@ const config: Config = {
         "ar-float": "ar-float 4s ease-in-out infinite",
         "ar-ring": "ar-ring 1.6s ease-out infinite",
         "ar-pop": "ar-pop .5s cubic-bezier(.2,.9,.2,1)",
-        "ar-celeb-ring": "ar-celeb-ring 1.3s ease-out infinite",
-        "ar-particle": "ar-particle 1s ease-out forwards",
         "ar-skeleton": "ar-skeleton 1.4s ease-in-out infinite",
         // ── PC (SmartRotom) ─────────────────────────────────────────────────
         "pc-fade": "pc-fade .3s cubic-bezier(.22,.61,.36,1) both",
@@ -5321,6 +5309,38 @@ const config: Config = {
         '.ar-hatch[data-full="true"]': { color: "#f8ead0" },
         '.ar-hatch[data-full="true"] .ar-hatch-in': { animation: "ar-hatch-in .55s cubic-bezier(.3,1.5,.5,1) backwards" },
         "@keyframes ar-hatch-in": { "0%": { transform: "translateY(-34px)", opacity: "0" } },
+        // Rarity of a thing (data-r 1 Común .. 5 Legendario): --ar-rc is the bright hue for
+        // dark windows, --ar-rcd the deep one for bands and borders on cream.
+        '.ar-rar[data-r="1"]': { "--ar-rc": "var(--ar-c1)", "--ar-rcd": "#75624d" },
+        '.ar-rar[data-r="2"]': { "--ar-rc": "var(--ar-c2)", "--ar-rcd": "#1f7a3a" },
+        '.ar-rar[data-r="3"]': { "--ar-rc": "var(--ar-c3)", "--ar-rcd": "#1d5fc4" },
+        '.ar-rar[data-r="4"]': { "--ar-rc": "var(--ar-c4)", "--ar-rcd": "#7a3bc4" },
+        '.ar-rar[data-r="5"]': { "--ar-rc": "var(--ar-c5)", "--ar-rcd": "#a35c00" },
+        // The message line of a machine: a wide LED panel with a chrome edge.
+        ".ar-ledline": {
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: "5px",
+          minWidth: "0",
+          minHeight: "66px",
+          padding: "9px 14px",
+          borderRadius: "10px",
+          border: "3px solid #8d9399",
+          background: "radial-gradient(circle,#2e1509 0 1px,transparent 1.3px) 0 0/3px 3px #0a0403",
+          boxShadow: "inset 0 0 14px #000",
+        },
+        // The reel: idle it crawls through the box's items; settled it flashes the prize.
+        ".ar-reel[data-idle] .ar-reel-track": { animation: "ar-reel-idle 70s linear infinite" },
+        ".ar-reel[data-idle] .ar-reel-mark": { opacity: ".4" },
+        ".ar-reel[data-settled]": { animation: "ar-reel-hit .34s steps(1) 4" },
+        "@keyframes ar-reel-idle": {
+          from: { transform: "translateX(calc(var(--ar-loop) * -1))" },
+          to: { transform: "translateX(calc(var(--ar-loop) * -2))" },
+        },
+        "@keyframes ar-reel-hit": {
+          "50%": { boxShadow: "0 6px 0 rgb(0 0 0 / .35), 0 0 0 4px #ffc24a, 0 0 calc(40px * var(--ar-glow)) #ffc24a" },
+        },
         // A counter plate in "Tus premios": icon, two lines, a LED.
         ".ar-sc": {
           display: "grid",

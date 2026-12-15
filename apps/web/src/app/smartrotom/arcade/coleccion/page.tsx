@@ -7,12 +7,12 @@ import { getItemName } from "@/lib/intlUtils"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
 import { collectionItems, resolveBoxes } from "../_utils/inventory"
 import { Button, Icon, Panel, Skeleton } from "../_components/ui"
+import { ItemDialog } from "../_components/ItemDialog"
 import { PremiosHeader } from "../_components/PremiosHeader"
 import { CollectionGrid } from "./_components/CollectionGrid"
 import { CollectionStats } from "./_components/CollectionStats"
 import { CollectionToolbar } from "./_components/CollectionToolbar"
 import { DeliveryTray, isDeliverable } from "./_components/DeliveryTray"
-import { ItemDetailModal } from "./_components/ItemDetailModal"
 import { useCollectionFilter } from "./_hooks/useCollectionFilter"
 
 export default function ColeccionPage() {
@@ -123,7 +123,14 @@ export default function ColeccionPage() {
           />
         </div>
 
-        <ItemDetailModal item={detail} onClose={() => setDetail(null)} />
+        <ItemDialog
+          target={
+            detail
+              ? { id: detail.itemId, type: detail.itemType, data: detail.itemData, rarity: detail.rarity }
+              : null
+          }
+          onClose={() => setDetail(null)}
+        />
       </>
     )
   }

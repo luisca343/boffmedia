@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { ModalShell } from "@/components/smartrotom/behavior/ModalShell"
+import { useArcadePrefs } from "../../_hooks/useArcadePrefs"
 import { Button } from "./Button"
 import { Icon } from "./Icon"
 
@@ -35,7 +36,9 @@ const VARIANT = {
  * The arcade's only dialog: a skin over the shared `ModalShell`. Portal, Escape, scrim
  * dismiss, scroll lock, focus trap/restore and dialog semantics all come from there; this
  * file only owns the Cabina skin. The portal sits outside the `.ar-app` container, so the
- * bottom-sheet switch under 700px is a viewport query, not a container one.
+ * bottom-sheet switch under 700px is a viewport query, not a container one, and the two
+ * switches Ajustes writes (`data-lights`, `data-motion`) are set again on a wrapper inside
+ * the panel: without it Luces = Apagadas would still glow in a dialog.
  */
 export function Modal({
   open,
@@ -48,6 +51,7 @@ export function Modal({
   variant = "cyan",
 }: ArModalProps) {
   const t = useTranslations("arcade")
+  const { scanlines, motion } = useArcadePrefs()
   if (!open) return null
 
   return (
@@ -63,26 +67,28 @@ export function Modal({
         VARIANT[variant],
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          {kicker && <div className="mb-1.5 font-ar-mono text-[12px] text-ar-dim">{kicker}</div>}
-          <h2 className="font-ar-display text-[20px] font-normal leading-tight text-ar-ink">{title}</h2>
+      <div className="ar-app contents" data-lights={scanlines} data-motion={motion ? "on" : "off"}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            {kicker && <div className="mb-1.5 font-ar-mono text-[12px] text-ar-dim">{kicker}</div>}
+            <h2 className="font-ar-display text-[20px] font-normal leading-tight text-ar-ink">{title}</h2>
+          </div>
+          <Button
+            variant="neutral"
+            size="md"
+            iconOnly
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="shrink-0"
+          >
+            <Icon.X s={14} />
+          </Button>
         </div>
-        <Button
-          variant="neutral"
-          size="md"
-          iconOnly
-          onClick={onClose}
-          aria-label={t("common.close")}
-          className="shrink-0"
-        >
-          <Icon.X s={14} />
-        </Button>
+
+        <div className="ar-scroll overflow-y-auto font-ar text-[15px] leading-relaxed text-ar-ink">{children}</div>
+
+        {footer && <div className="flex flex-wrap justify-end gap-2">{footer}</div>}
       </div>
-
-      <div className="ar-scroll overflow-y-auto font-ar text-[15px] leading-relaxed text-ar-ink">{children}</div>
-
-      {footer && <div className="flex flex-wrap justify-end gap-2">{footer}</div>}
     </ModalShell>
   )
 }

@@ -9,7 +9,6 @@ import {
   Modal,
   Panel,
   ProgressBar,
-  SectionTitle,
   Segmented,
   Skeleton,
   StatCard,
@@ -344,23 +343,15 @@ export function ArPrimitivasChapter() {
         </Sample>
 
         <Sample
-          title="Escuadras y cabecera"
-          code="<Corners /> · <SectionTitle />"
+          title="Escuadras"
+          code="<Corners />"
           app="ar"
           col
           note="Las esquinas van en un padre con posición relativa (todo panel lo es) y son decorativas: nunca entran en el árbol de accesibilidad."
         >
           <Panel tone="void" className="relative w-full">
             <Corners tone="cyan" inset={10} size={14} />
-            <SectionTitle
-              kicker="Librería · 6 juegos"
-              title="Juegos Arcade"
-              accent="cyan"
-              right={<Tag variant="cyan">Todos</Tag>}
-            />
-            <p className="font-ar text-xs text-ar-ink-dim">
-              El título de sección: rótulo píxel arriba, titular píxel debajo, controles a la derecha.
-            </p>
+            <p className="font-ar text-xs text-ar-ink-dim">Decorativas: ni entran en el árbol de accesibilidad.</p>
           </Panel>
         </Sample>
       </Section>

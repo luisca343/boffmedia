@@ -1,33 +1,131 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type CSSProperties } from "react"
 import { useTranslations } from "next-intl"
 import { getItemName } from "@/lib/intlUtils"
-import { ItemImage } from "@/lib/ItemImage"
 import { cn } from "@/lib/utils"
-import { prefersReducedMotion } from "../../_hooks/useCountUp"
 import { useArcadePrefs } from "../../_hooks/useArcadePrefs"
-import { raritySkin } from "../../_utils/rarity"
-import { REEL_TILE, useReelSpin } from "../_hooks/useReelSpin"
+import { levelOf } from "../../_utils/album"
+import { artKindOf, ItemArt } from "../../_components/ItemArt"
+import { REEL_STRIDE, REEL_TILE, useReelSpin } from "../_hooks/useReelSpin"
 import type { ReelTile } from "../_utils/reel"
+
+/** One face of the reel: the prize on a dark window over a cream label with its rarity band. */
+function Face({ tile, small, winner }: { tile: ReelTile; small?: boolean; winner?: boolean }) {
+  const t = useTranslations("arcade")
+  const tRoot = useTranslations()
+  return (
+    <div
+      className={cn(
+        "ar-rar mx-1 flex shrink-0 flex-col overflow-hidden rounded-lg border-2 border-ar-tile-line text-[#2a1512]",
+        small ? "h-[92px]" : "h-[130px]",
+        winner && "shadow-[0_0_0_4px_#ffc24a,0_0_calc(34px*var(--ar-glow))_#ffc24a]",
+      )}
+      style={{ width: REEL_TILE }}
+      data-r={levelOf(tile.rarity)}
+    >
+      <span className={cn("grid w-full place-items-center bg-[#1f0e08]", small ? "h-[44px]" : "h-[63px]")}>
+        <ItemArt kind={artKindOf(tile.type ?? "item")} itemId={tile.data || tile.id} size={small ? 30 : 42} />
+      </span>
+      <b
+        className={cn(
+          "line-clamp-2 flex flex-1 items-center justify-center border-t-2 border-ar-tile-line bg-ar-tile px-1 text-center font-ar font-bold leading-[1.15]",
+          small ? "text-[11.5px]" : "text-[13px]",
+        )}
+      >
+        {getItemName(tRoot, tile.id, tile.type)}
+      </b>
+      <small className="w-full bg-[color:var(--ar-rcd)] py-[3px] text-center font-ar text-[11.5px] font-bold text-white">
+        {t(`rarity.${tile.rarity}`)}
+      </small>
+    </div>
+  )
+}
+
+/** The chrome frame, the dark window and the red marker every reel shares. */
+function Frame({
+  small,
+  idle,
+  settled,
+  label,
+  children,
+  trackProps,
+}: {
+  small?: boolean
+  idle?: boolean
+  settled?: boolean
+  label: string
+  children: React.ReactNode
+  trackProps: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> }
+}) {
+  const { className, ...rest } = trackProps
+  return (
+    <div
+      className={cn("ar-reel ar-chrome rounded-2xl p-[9px] shadow-[0_6px_0_rgb(0_0_0/.35)]", small ? "h-[124px]" : "h-[166px]")}
+      data-idle={idle ? "" : undefined}
+      data-settled={settled ? "" : undefined}
+      role="img"
+      aria-label={label}
+    >
+      <div className="relative h-full overflow-hidden rounded-[9px] border-2 border-[#0c0504] bg-ar-screen shadow-[inset_0_14px_18px_-10px_#000,inset_0_-14px_18px_-10px_#000]">
+        <div className={cn("ar-reel-track absolute bottom-0 left-1/2 top-0 flex items-center will-change-transform", className)} {...rest}>
+          {children}
+        </div>
+        <i aria-hidden className="ar-reel-mark pointer-events-none absolute inset-y-0 left-1/2 -ml-0.5 w-1 bg-ar-pri">
+          <span className="absolute -left-2.5 top-0 h-4 w-6 bg-ar-pri [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+          <span className="absolute -left-2.5 bottom-0 h-4 w-6 rotate-180 bg-ar-pri [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+        </i>
+      </div>
+    </div>
+  )
+}
+
+export interface ReelIdleProps {
+  /** The box's own items; the reel crawls through them three times over. */
+  tiles: ReelTile[]
+  label: string
+}
+
+/** The reel at rest: the box's items drifting past the marker until a box is opened. */
+export function ReelIdle({ tiles, label }: ReelIdleProps) {
+  const loop = tiles.length * REEL_STRIDE
+  const faces = [0, 1, 2].flatMap((copy) => tiles.map((tile) => ({ tile, key: `${copy}-${tile.key}` })))
+  return (
+    <Frame idle label={label} trackProps={{ style: { "--ar-loop": `${loop}px`, transform: `translateX(-${loop}px)` } as CSSProperties }}>
+      {faces.map(({ tile, key }) => (
+        <Face key={key} tile={tile} />
+      ))}
+    </Frame>
+  )
+}
 
 export interface ReelSpinnerProps {
   tiles: ReelTile[]
   winningPosition: number
   /** Fired once the winner has landed and the reveal beat has passed. */
   onRevealed: () => void
+  /** The smaller reel of Abrir todas. */
+  small?: boolean
+  /** Position in a stack: reel n starts 350 ms after reel n-1, and only reel 0 ticks. */
+  index?: number
 }
 
-export function ReelSpinner({ tiles, winningPosition, onRevealed }: ReelSpinnerProps) {
+const STAGGER_MS = 350
+
+/**
+ * The spinning reel. The server already decided the prize: `winningPosition` is where the
+ * track stops, whatever the animation does. Movimiento off (or Saltar) lands on it at once.
+ */
+export function ReelSpinner({ tiles, winningPosition, onRevealed, small, index = 0 }: ReelSpinnerProps) {
   const t = useTranslations("arcade")
-  const tRoot = useTranslations()
-  const { sound } = useArcadePrefs()
+  const { sound, motion } = useArcadePrefs()
 
   const spin = useReelSpin({
     winningPosition,
     tileCount: tiles.length,
-    sound,
-    reduceMotion: prefersReducedMotion(),
+    sound: sound && index === 0,
+    reduceMotion: !motion,
+    delayMs: index * STAGGER_MS,
   })
 
   const fired = useRef(false)
@@ -39,78 +137,21 @@ export function ReelSpinner({ tiles, winningPosition, onRevealed }: ReelSpinnerP
   }, [spin.revealed, onRevealed])
 
   return (
-    <div
-      className="ar-scanlines relative h-[11.25rem] overflow-hidden rounded-xl border-2 border-ar-cyan/45 bg-[#06031a] shadow-[inset_0_0_60px_rgb(var(--ar-cyan)/.12)]"
-      role="img"
-      aria-label={spin.settled ? t("loot.reelAriaSettled") : t("loot.reelAriaSpinning")}
-    >
-      <div
-        aria-hidden
-        className="absolute inset-y-0 left-1/2 z-[5] w-0.5 -translate-x-1/2 bg-[linear-gradient(180deg,transparent,rgb(var(--ar-cyan)),transparent)] shadow-[0_0_14px_rgb(var(--ar-cyan))]"
-      />
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-0 z-[6] h-0 w-0 -translate-x-1/2 border-x-[10px] border-t-[10px] border-x-transparent border-t-ar-cyan"
-      />
-      <div
-        aria-hidden
-        className="absolute bottom-0 left-1/2 z-[6] h-0 w-0 -translate-x-1/2 border-x-[10px] border-b-[10px] border-x-transparent border-b-ar-cyan"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 z-[4] w-[5.625rem] bg-[linear-gradient(90deg,#06031a,transparent)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 z-[4] w-[5.625rem] bg-[linear-gradient(270deg,#06031a,transparent)]"
-      />
-
-      <div
-        ref={spin.trackRef}
-        className="absolute left-1/2 top-0 flex h-full items-center will-change-transform"
-        style={{
+    <Frame
+      small={small}
+      settled={spin.settled}
+      label={spin.settled ? t("loot.reelAriaSettled") : t("loot.reelAriaSpinning")}
+      trackProps={{
+        ref: spin.trackRef,
+        style: {
           transform: `translateX(-${spin.offset}px)`,
-          transition: spin.durationMs
-            ? `transform ${spin.durationMs}ms ${spin.ease}`
-            : undefined,
-        }}
-      >
-        {tiles.map((tile, i) => {
-          const skin = raritySkin(tile.rarity)
-          const isWinner = spin.settled && i === winningPosition
-          return (
-            <div
-              key={tile.key}
-              className={cn(
-                "mx-1 flex shrink-0 flex-col items-center justify-center rounded-[10px] border transition-[transform,box-shadow] duration-300",
-                isWinner && "scale-105",
-              )}
-              style={{
-                width: REEL_TILE,
-                height: 140,
-                background: `linear-gradient(180deg, ${skin.bg}, rgba(0,0,0,0.5))`,
-                borderColor: skin.bd,
-                boxShadow: isWinner
-                  ? `0 0 40px ${skin.fg}, inset 0 0 20px ${skin.bd}`
-                  : `inset 0 0 12px ${skin.bd}`,
-              }}
-            >
-              <div
-                className="grid h-[3.75rem] w-[3.75rem] place-items-center overflow-hidden rounded-lg border"
-                style={{
-                  background: `radial-gradient(60% 60% at 50% 40%, ${skin.fg}33, transparent 70%)`,
-                  borderColor: skin.bd,
-                }}
-              >
-                <ItemImage type={tile.type} itemId={tile.data || tile.id} size={44} />
-              </div>
-              <div className="mt-2 line-clamp-2 px-1.5 text-center font-ar-mono text-[0.6875rem] leading-tight text-ar-ink-dim">
-                {getItemName(tRoot, tile.id, tile.type)}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+          transition: spin.durationMs ? `transform ${spin.durationMs}ms ${spin.ease} ${spin.delayMs}ms` : undefined,
+        },
+      }}
+    >
+      {tiles.map((tile, i) => (
+        <Face key={tile.key} tile={tile} small={small} winner={spin.settled && i === winningPosition} />
+      ))}
+    </Frame>
   )
 }

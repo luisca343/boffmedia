@@ -1,12 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { useTranslations } from "next-intl"
 import { CabinetCard } from "@/app/smartrotom/arcade/_components/CabinetCard"
 import {
-  Button,
-  ClaimCelebration,
-  Icon,
   Panel,
   PixelArt,
   Tag,
@@ -25,23 +21,6 @@ import { Sample, Section } from "../showcase-shared"
 function RarityLabel({ nameKey }: { nameKey: string }) {
   const t = useTranslations("arcade")
   return <>{t(nameKey)}</>
-}
-
-function CelebrationDemo() {
-  const [open, setOpen] = React.useState(false)
-  return (
-    <>
-      <Button variant="amber" icon={<Icon.Sparkle s={14} />} onClick={() => setOpen(true)}>
-        Ver el momento
-      </Button>
-      {open && (
-        <ClaimCelebration
-          reward={{ name: "Caja de Entrenador", rarity: "legendary", amount: null, art: "◈" }}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  )
 }
 
 export function ArCabinaChapter() {
@@ -132,21 +111,8 @@ export function ArCabinaChapter() {
         id="ar-recompensa"
         kicker="Arcade"
         title="Recompensa"
-        lead="El momento al que apunta todo lo demás. La tarjeta entra con un pop, un anillo de choque sale de ella, dieciséis partículas se abren en círculo y la cifra sube contando. Con el movimiento reducido, todo eso desaparece y queda la tarjeta."
+        lead="Lo que se recoge cada día: un panel y una etiqueta. El momento de recogerlo vive en la bandeja de Hoy."
       >
-        <Sample
-          title="Celebración"
-          code="<ClaimCelebration reward onClose />"
-          app="ar"
-          note={
-            <>
-              Se monta sobre la base compartida de diálogos: portal, Escape, pulsar fuera para cerrar, foco atrapado y devuelto, y bloqueo del scroll. La capa de portal reaplica el ámbito <code>.ar-app</code> para que las variables CSS sigan resolviendo.
-            </>
-          }
-        >
-          <CelebrationDemo />
-        </Sample>
-
         <Sample title="Día de racha" code="Panel + Tag" app="ar">
           <Panel tone="cyan" tight className="w-[12.5rem] text-center">
             <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">Día 04</div>

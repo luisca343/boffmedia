@@ -35,6 +35,8 @@ export interface ReelSpin {
   /** A beat after settling — when the prize is presented. */
   revealed: boolean
   durationMs: number
+  /** Wait before the spin starts: the stacked reels of Abrir todas take turns. */
+  delayMs: number
   ease: string
 }
 
@@ -43,17 +45,25 @@ interface Options {
   tileCount: number
   /** `useArcadePrefs().sound` — the cabinet ticks are opt-out. */
   sound: boolean
-  /** Reduced motion skips the spin entirely and lands on the prize. */
+  /** Movimiento off, or Saltar: skips the spin entirely and lands on the prize. */
   reduceMotion: boolean
+  /** ms before the spin starts (350 per reel when several open at once). */
+  delayMs?: number
 }
 
 /**
- * The CS:GO reel. The movement is a single CSS transform transition — the rAF
+ * The slot reel. The movement is a single CSS transform transition — the rAF
  * loop below never writes state, it only reads the interpolated matrix so the
  * ticks fire as faces cross the marker: no motion library, no per-frame React
  * renders.
  */
-export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion: reduceMotionPref }: Options): ReelSpin {
+export function useReelSpin({
+  winningPosition,
+  tileCount,
+  sound,
+  reduceMotion: reduceMotionPref,
+  delayMs = 0,
+}: Options): ReelSpin {
   const skipped = useContext(ReelSkipContext)
   const reduceMotion = reduceMotionPref || skipped
   const trackRef = useRef<HTMLDivElement>(null)
@@ -158,7 +168,7 @@ export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion: r
       frameId = requestAnimationFrame(frame)
       // Safety net: a transition that never runs (tab hidden, interrupted, a
       // browser that skips it) must still settle rather than spin forever.
-      guardId = window.setTimeout(finish, SPIN_MS + 2000)
+      guardId = window.setTimeout(finish, SPIN_MS + delayMs + 2000)
     })
 
     return () => {
@@ -170,7 +180,7 @@ export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion: r
       window.clearTimeout(revealId)
       window.clearTimeout(guardId)
     }
-  }, [target, tileCount, winningPosition, reduceMotion])
+  }, [target, tileCount, winningPosition, reduceMotion, delayMs])
 
   return {
     trackRef,
@@ -179,6 +189,7 @@ export function useReelSpin({ winningPosition, tileCount, sound, reduceMotion: r
     settled,
     revealed,
     durationMs: reduceMotion ? 0 : SPIN_MS,
+    delayMs: reduceMotion ? 0 : delayMs,
     ease: SPIN_EASE,
   }
 }
