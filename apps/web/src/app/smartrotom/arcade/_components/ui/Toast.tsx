@@ -8,7 +8,7 @@ export interface ArToastProps {
 /**
  * The arcade's toast: one short message on a cream plaque, no actions. The live region
  * is always mounted (a region added together with its text is often not announced) and
- * only its content comes and goes. It floats above the bottom bar on a phone.
+ * only its content comes and goes. It floats above the bottom bar, and on a phone under the header so it never covers the tray.
  */
 export function Toast({ message, id }: ArToastProps) {
   return (
@@ -16,7 +16,7 @@ export function Toast({ message, id }: ArToastProps) {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--ar-tabbar-h)+1.5rem)] z-[60] flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--ar-tabbar-h)+1.5rem)] z-[60] flex justify-center px-3 arq-699:bottom-auto arq-699:top-24"
     >
       {message && (
         <p

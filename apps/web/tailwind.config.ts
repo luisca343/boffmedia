@@ -5202,6 +5202,15 @@ const config: Config = {
           lineHeight: "1",
         },
         '.ar-vw[data-state="ok"] .ar-vw-art': { opacity: ".28", filter: "grayscale(1)" },
+        // The check over the faded art: a collected window reads as done, not as empty.
+        '.ar-vw[data-state="ok"] .ar-vw-g::before': {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "1",
+          background:
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M10 25l9 9 19-21' fill='none' stroke='%2386dc9b' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center / 40% no-repeat",
+        },
         '.ar-vw[data-state="ok"] .ar-vw-name': { color: "#d3bb9d" },
         '.ar-vw[data-state="ok"] .ar-vw-s': { color: "#86dc9b" },
         '.ar-vw[data-state="hoy"]': {

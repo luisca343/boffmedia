@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRetoStore } from "../../_hooks/useRetoStore"
 import { hashSeed, mulberry32 } from "../../_utils/seed"
+import { SOURCE_IMAGE } from "../_utils/sunburst"
 import { EMPTY, HEIGHT, SIZE, WIDTH, isSolved, shuffleBoard, slide, type Board } from "../_utils/board"
 
 export interface PuzzlePiece {
@@ -11,8 +12,7 @@ export interface PuzzlePiece {
   position: number
 }
 
-export const SOURCE_IMAGE =
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/steam-Ll038vGbTpPrpTm9AiPMgZqMvg3FHF.png"
+export { SOURCE_IMAGE }
 
 /**
  * The 3×3 sliding puzzle. The source image is sliced on a canvas into eight tiles plus the
@@ -34,7 +34,6 @@ export function useSlidingPuzzle() {
 
   useEffect(() => {
     const img = new Image()
-    img.crossOrigin = "anonymous"
     img.onload = () => {
       const pieceWidth = Math.floor(img.width / WIDTH)
       const pieceHeight = Math.floor(img.height / HEIGHT)

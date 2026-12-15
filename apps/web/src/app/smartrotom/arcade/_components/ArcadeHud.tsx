@@ -63,7 +63,7 @@ export function ArcadeHud({ streak, signedIn, online, syncing, failed }: ArcadeH
       </Link>
 
       {resetIn && (
-        <span className="font-ar-mono text-[12px] tabular-nums text-ar-dim arq-699:hidden">
+        <span className="font-ar-mono text-[12px] tabular-nums text-ar-dim arq-1099:hidden">
           {t("hud.resetsIn", { resetIn })}
         </span>
       )}
@@ -80,7 +80,7 @@ export function ArcadeHud({ streak, signedIn, online, syncing, failed }: ArcadeH
         <span className="arq-699:sr-only">{pill.label}</span>
       </span>
 
-      <span className="truncate font-ar text-[14px] font-bold text-ar-ink arq-699:hidden">{name}</span>
+      <span className="truncate font-ar text-[14px] font-bold text-ar-ink arq-1099:hidden">{name}</span>
     </header>
   )
 }

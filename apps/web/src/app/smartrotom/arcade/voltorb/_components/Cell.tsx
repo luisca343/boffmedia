@@ -16,6 +16,8 @@ interface CellProps {
   /** Memo is on: a press writes a note instead of flipping. */
   memo: boolean
   onClick: () => void
+  /** Roving tabindex: 0 on the board's one Tab stop, -1 on the rest (arrows move between cards). */
+  tabIndex?: number
 }
 
 // The face of a card that is up, by value. Full literal classes: `bg-${…}` never compiles.
@@ -35,7 +37,7 @@ const NOTES = [0, 1, 2, 3] as const
  * it; face up it shows its multiplier, or the bomb. The spoken name always says what the
  * card is: «Fila 2, columna 4: carta 3», «…boca abajo, apuntado bomba y 1».
  */
-export default function CellComponent({ cell, rowIndex, colIndex, hit, over, memo, onClick }: CellProps) {
+export default function CellComponent({ cell, rowIndex, colIndex, hit, over, memo, onClick, tabIndex }: CellProps) {
   const t = useTranslations("arcade")
   const format = useFormatter()
   const row = rowIndex + 1
@@ -58,6 +60,7 @@ export default function CellComponent({ cell, rowIndex, colIndex, hit, over, mem
     <button
       type="button"
       onClick={onClick}
+      tabIndex={tabIndex}
       aria-label={label}
       data-row={rowIndex}
       data-col={colIndex}

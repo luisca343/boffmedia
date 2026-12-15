@@ -57,7 +57,7 @@ export function CabinetFrame({
   const hasSide = Boolean(retoLine || mark || leds?.length || rules)
 
   return (
-    <section aria-label={title} className="mx-auto flex w-full max-w-[75rem] flex-col gap-3.5 arw-1800:gap-2.5">
+    <section aria-label={title} className="mx-auto flex w-full max-w-[88rem] flex-col gap-3.5 arw-1800:gap-2.5">
       <div className="flex flex-wrap items-center gap-3.5">
         <Button
           variant="neutral"

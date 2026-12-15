@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, type KeyboardEvent } from "react"
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react"
 import { useTranslations } from "next-intl"
 import { Skeleton } from "../../_components/ui"
 import type { Cell, RowColInfo } from "../types"
@@ -38,6 +38,14 @@ const MOVES: Record<string, [number, number]> = {
 export default function GameGrid({ grid, rowInfo, colInfo, hit, over, memo, onCellClick, onToggleMemo, onMarkKey }: GameGridProps) {
   const t = useTranslations("arcade")
   const boardRef = useRef<HTMLDivElement>(null)
+  // Roving tabindex: the board is one Tab stop, on the card that was focused last.
+  const [active, setActive] = useState({ row: 0, col: 0 })
+
+  function handleFocus(e: FocusEvent<HTMLDivElement>) {
+    const { row, col } = (e.target as HTMLElement).dataset
+    if (row === undefined || col === undefined) return
+    setActive({ row: Number(row), col: Number(col) })
+  }
 
   function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -80,6 +88,7 @@ export default function GameGrid({ grid, rowInfo, colInfo, hit, over, memo, onCe
         role="group"
         aria-label={t("voltorb.boardLabel")}
         onKeyDown={handleKeyDown}
+        onFocus={handleFocus}
         className="grid grid-cols-5 gap-2 arq-699:gap-[5px]"
       >
         {grid.map((cells, rowIndex) =>
@@ -92,6 +101,7 @@ export default function GameGrid({ grid, rowInfo, colInfo, hit, over, memo, onCe
               hit={hit?.row === rowIndex && hit.col === colIndex}
               over={over}
               memo={memo}
+              tabIndex={active.row === rowIndex && active.col === colIndex ? 0 : -1}
               onClick={() => onCellClick(rowIndex, colIndex)}
             />
           )),

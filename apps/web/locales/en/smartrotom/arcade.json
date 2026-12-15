@@ -171,6 +171,7 @@
       "aria": "Box machine",
       "opening": "OPENING…",
       "serverDecided": "The server has already decided the prize; the reel only shows it.",
+      "resultMsg": "{name}!",
       "multiMsg": "{count, plural, one {# BOX OPENED} other {# BOXES OPENED}}",
       "bestSub": "Best: {name} ({rarity}, {pct} per box).",
       "resultSub": "{rarity} · {pct} per box · {fresh, select, yes {new in your Album} other {you already had it: now ×{now}}}",

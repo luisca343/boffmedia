@@ -149,6 +149,19 @@ export function resolveBoxes(config: LootboxConfigEntity | undefined): ResolvedB
   })
 }
 
+/**
+ * The box the machine shows: the one the player picked (kept even when it is now empty, so
+ * a run's result and «Abrir otra» stay on the box that was opened), else the first box with
+ * stock, else the first box.
+ */
+export function pickBox<T extends { id: string }>(
+  boxes: T[],
+  pickedId: string | null,
+  owned: Record<string, number>,
+): T | undefined {
+  return boxes.find((b) => b.id === pickedId) ?? boxes.find((b) => (owned[b.id] ?? 0) > 0) ?? boxes[0]
+}
+
 /** The box themes the config ships (`blue`/`green`/`red`) mapped onto arcade neons. */
 export const BOX_ACCENT: Record<string, "cyan" | "lime" | "magenta" | "violet" | "amber"> = {
   blue: "cyan",

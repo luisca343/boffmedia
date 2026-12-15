@@ -106,19 +106,33 @@ export function DeliveryTray({ stacks, onRemove, onSent }: DeliveryTrayProps) {
     >
       <Panel tone="deep" tight clip={false} className="shadow-[0_-8px_30px_-10px_rgb(0_0_0/.8)]">
         {/* Below 1100 the tray is this one row until it is opened. */}
-        <div className="flex items-center justify-between gap-2.5 arw-1100:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 arw-1100:hidden">
           <button
             type="button"
             aria-expanded={expanded}
             aria-controls={bodyId}
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1 font-ar text-[15px] font-bold text-ar-ink"
+            className="inline-flex min-h-11 min-w-0 items-center gap-2 whitespace-nowrap rounded-lg px-1 font-ar text-[14px] font-bold text-ar-ink"
           >
             {t("tray.pending")}
             <em className="rounded-md bg-ar-bg-3 px-1.5 font-ar-mono text-[12px] not-italic text-ar-acc">{units}</em>
             <Icon.Chevron s={14} dir={expanded ? "down" : "up"} />
           </button>
-          {!expanded && sendButton}
+          {!expanded && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab("hist")
+                  setExpanded(true)
+                }}
+                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1 font-ar text-[14px] font-bold text-ar-dim hover:text-ar-ink"
+              >
+                {t("tray.historyTab")}
+              </button>
+              {sendButton}
+            </>
+          )}
         </div>
 
         <div id={bodyId} className={cn(expanded ? "mt-2.5 block" : "hidden arw-1100:block")}>
@@ -195,8 +209,9 @@ export function DeliveryTray({ stacks, onRemove, onSent }: DeliveryTrayProps) {
           )}
         </div>
 
+        {/* Below 1100 the explanation shows only once the bar is opened. */}
         {hint && (
-          <p id={hintId} className="mt-2 font-ar text-[13px] text-ar-dim">
+          <p id={hintId} className={cn("mt-2 font-ar text-[13px] text-ar-dim", !expanded && "hidden arw-1100:block")}>
             {hint}
           </p>
         )}

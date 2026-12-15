@@ -31,7 +31,7 @@ export function ArcadeNav({ boxesOwned, rewardReady }: ArcadeNavProps) {
 
   return (
     <>
-      <div className="relative z-[1] flex items-center gap-3 px-5 py-3 [grid-area:brand] arq-699:px-3">
+      <div className="relative z-[1] flex items-center gap-3 px-5 py-3 [grid-area:brand] arq-mid:px-3 arq-699:px-3">
         <i aria-hidden className="ar-lamp-brand h-[18px] w-[18px]" />
         <b className="font-ar-display text-[22px] font-normal leading-none text-ar-acc">{t("sidebar.arcade")}</b>
       </div>
@@ -39,7 +39,7 @@ export function ArcadeNav({ boxesOwned, rewardReady }: ArcadeNavProps) {
       <nav
         aria-label={t("nav.label")}
         className={cn(
-          "relative z-[1] flex items-center justify-center gap-2 px-2 [grid-area:nav]",
+          "relative z-[1] flex items-center justify-center gap-2 px-2 [grid-area:nav] arq-mid:justify-start arq-mid:gap-1.5",
           "arq-699:z-40 arq-699:justify-stretch arq-699:gap-1 arq-699:border-t-2 arq-699:border-ar-line arq-699:bg-ar-bg arq-699:px-1.5 arq-699:pb-[env(safe-area-inset-bottom)] arq-699:pt-1.5",
         )}
       >
@@ -53,7 +53,7 @@ export function ArcadeNav({ boxesOwned, rewardReady }: ArcadeNavProps) {
               href={item.href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "ar-plate relative inline-flex h-11 items-center gap-2 rounded-lg px-4 font-ar text-[15px] font-bold no-underline",
+                "ar-plate relative inline-flex h-11 items-center gap-2 rounded-lg px-4 font-ar text-[15px] font-bold no-underline arq-mid:px-2.5 arq-mid:text-[13px]",
                 "arq-699:h-14 arq-699:flex-1 arq-699:flex-col arq-699:justify-center arq-699:gap-0.5 arq-699:px-1 arq-699:text-[12px]",
               )}
             >

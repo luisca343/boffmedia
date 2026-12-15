@@ -63,6 +63,9 @@ export function Modal({
       className={cn(
         "relative flex max-h-full w-full flex-col gap-[18px] overflow-auto rounded-[14px] border-2 bg-ar-bg-2 p-6 outline-none",
         "max-[699px]:max-h-[92%] max-[699px]:rounded-b-none max-[699px]:px-4 max-[699px]:py-[18px]",
+        // In the 1920x1080 game browser the page is zoomed 1.3333 (`.ar-frame`); the dialog
+        // lives in a portal outside it, so it gets the same zoom (and 1/1.3333 of the height).
+        "min-[1800px]:max-h-[75%] min-[1800px]:[zoom:1.3333]",
         SIZE[size],
         VARIANT[variant],
       )}

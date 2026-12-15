@@ -23,20 +23,22 @@ const BOX_COLOUR: Record<string, string> = {
   battle_box: "border-ar-bx3/70 bg-ar-bx3/20 text-ar-bx3",
 }
 
+// Boxes with real artwork of their own. The evolution and battle files in `public/` are
+// copies of the trainer chest, so they are not listed: those boxes show the coloured glyph
+// until real art exists (add the box id here when it does).
+const REAL_ART = new Set(["trainer_box"])
+
 /**
- * Box artwork with the box glyph in the box's own colour as the fallback.
- *
- * The lootbox config names an image for all three boxes but only `trainer_box.png`
- * ships in `public/`: `evolution_box` and `battle_box` 404. A missing sprite
- * degrades to the glyph rather than a broken image. Drop the two PNGs in and the art
- * comes back on its own. See docs/smartrotom/deferred/arcade.md.
+ * Box artwork with the box glyph in the box's own colour as the fallback: used for any
+ * box without real art (see REAL_ART) and when the picture fails to load.
+ * See docs/smartrotom/deferred/arcade.md.
  */
 export function BoxArt({ boxId, size, className }: BoxArtProps) {
   const t = useTranslations("arcade")
   const [broken, setBroken] = useState(false)
   const file = boxId.split(":")[1] || boxId
 
-  if (broken) {
+  if (broken || !REAL_ART.has(file)) {
     return (
       <div
         className={cn(

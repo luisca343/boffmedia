@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useArcadeStreak, useRewardsBanner } from "../_hooks/queries"
-import { useStreakClaim } from "../_hooks/useStreakClaim"
+import { useStreakClaim, type LandedReward } from "../_hooks/useStreakClaim"
 import { useCountdown } from "../_hooks/useCountdown"
 import { clockFromLabel } from "../_utils/clock"
 import { rewardView } from "../_utils/rewards"
@@ -60,6 +60,13 @@ export function PrizeDisplay() {
         : t("hoy.todayIs", { name: today.label })
       : t("hoy.signedOutLine")
 
+  // After a reload the claim hook has no `landed`: rebuild the tray card from today's banner reward.
+  const trayPrize: LandedReward | null =
+    claim.landed ??
+    (claim.signedIn && claim.claimedToday && today
+      ? { kind: today.kind, label: today.label, landing: today.landing, art: today.art }
+      : null)
+
   const clock = clockFromLabel(resetIn)
   const ledAria = claim.signedIn
     ? t("hoy.ledAria", { current: currentDay, total: totalDays, time: resetIn ?? "-" })
@@ -79,7 +86,7 @@ export function PrizeDisplay() {
         <i aria-hidden className="ar-bulbs hidden flex-1 arw-1100:block" />
       </div>
 
-      <ol aria-label={t("hoy.caseAria")} className="ar-case [grid-area:case] arq-699:gap-1 arq-699:p-2">
+      <ol aria-label={t("hoy.caseAria")} className="ar-case [grid-area:case] arq-699:grid-cols-4 arq-699:gap-1.5 arq-699:p-2">
         {windows.map((w) => {
           const view = viewOf(w.day)
           const status = t(`hoy.win.${statusKey(w.state, w.next)}`, { day: w.day })
@@ -106,9 +113,12 @@ export function PrizeDisplay() {
             </li>
           )
         })}
-        <li className="col-span-full flex items-center justify-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-ar-dim" aria-hidden>
+        <li
+          className="col-span-full flex items-center justify-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-ar-dim arq-699:col-span-1 arq-699:flex-col arq-699:gap-1 arq-699:rounded-[9px] arq-699:border-2 arq-699:border-dashed arq-699:border-[#7c838a] arq-699:bg-transparent arq-699:px-1 arq-699:py-1.5 arq-699:text-center arq-699:text-[#2a1512]"
+          aria-hidden
+        >
           <Icon.Reset s={22} />
-          <b className="font-ar text-[14px]">{t("hoy.loop")}</b>
+          <b className="font-ar text-[14px] leading-tight arq-699:text-[11px]">{t("hoy.loop")}</b>
         </li>
       </ol>
 
@@ -161,7 +171,7 @@ export function PrizeDisplay() {
           )}
         </div>
 
-        <Hatch landed={claim.landed} phase={claim.phase} signedIn={claim.signedIn} className="[grid-area:hatch]" />
+        <Hatch landed={trayPrize} settled={!claim.landed} phase={claim.phase} signedIn={claim.signedIn} className="[grid-area:hatch]" />
       </div>
 
       <p className="font-ar text-[14px] leading-relaxed text-[#f3d5ae] [grid-area:rules]">

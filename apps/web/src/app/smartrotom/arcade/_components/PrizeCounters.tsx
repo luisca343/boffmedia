@@ -5,11 +5,15 @@ import { useTranslations } from "next-intl"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
 import { albumProgress } from "../_utils/album"
 import { objetosStacks, ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
-import { Icon, Led } from "./ui"
+import { ItemArt, type ArtKind } from "./ItemArt"
+import { Led, ProgressBar } from "./ui"
 
 interface Counter {
   href: string
-  icon: keyof typeof Icon
+  /** The picture of what the counter counts: a box, a potion, a star piece. */
+  art: { kind: ArtKind; itemId: string }
+  /** Álbum only: found out of total, drawn as a bar under the sub line. */
+  progress?: { value: number; max: number }
   title: string
   sub: string
   value: string
@@ -38,39 +42,44 @@ export function PrizeCounters() {
   const counters: Counter[] = [
     {
       href: "/smartrotom/arcade/loot",
-      icon: "Box",
+      art: { kind: "box", itemId: "trainer_box" },
       title: t("counters.cajas"),
       sub: t("counters.cajasSub"),
       value: loaded ? String(cajas) : "-",
     },
     {
       href: "/smartrotom/arcade/coleccion",
-      icon: "Grid",
+      art: { kind: "item", itemId: "potion" },
       title: t("counters.entregar"),
       sub: t("counters.entregarSub"),
       value: loaded ? String(entregar) : "-",
     },
     {
       href: "/smartrotom/arcade/album",
-      icon: "Crown",
+      art: { kind: "item", itemId: "star_piece" },
       title: t("counters.album"),
       sub: t("counters.albumSub"),
       value: albumReady ? `${album.found}/${album.total}` : "-",
+      progress: albumReady ? { value: album.found, max: album.total } : undefined,
     },
   ]
 
   return (
     <nav aria-label={t("counters.label")} className="grid gap-3 arw-1100:grid-cols-3">
       {counters.map((c) => {
-        const Glyph = Icon[c.icon]
         return (
           <Link key={c.href} href={c.href} className="ar-sc no-underline">
-            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-lg bg-ar-bg-3 text-ar-acc">
-              <Glyph s={22} />
+            <span aria-hidden className="grid h-10 w-10 place-items-center">
+              <ItemArt kind={c.art.kind} itemId={c.art.itemId} size={40} />
             </span>
             <span className="flex min-w-0 flex-col">
               <b className="font-ar text-[16px] text-ar-ink">{c.title}</b>
               <small className="font-ar text-[13px] text-ar-dim">{c.sub}</small>
+              {c.progress && (
+                <span aria-hidden className="mt-1.5 block">
+                  <ProgressBar value={c.progress.value} max={c.progress.max} height={6} />
+                </span>
+              )}
             </span>
             <Led value={c.value} aria-label={`${c.title}: ${c.value}`} />
           </Link>

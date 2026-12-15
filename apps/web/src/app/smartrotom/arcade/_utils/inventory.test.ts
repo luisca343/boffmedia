@@ -6,7 +6,7 @@ import {
   type LootboxBoxConfig,
   type LootboxConfigEntity,
 } from "@boffmedia/shared"
-import { boxAccent, deliveryIds, isDeliverable, objetosStacks, ownedBoxes, remaining, resolveBoxes, totalBoxesOwned } from "./inventory"
+import { boxAccent, deliveryIds, isDeliverable, objetosStacks, ownedBoxes, pickBox, remaining, resolveBoxes, totalBoxesOwned } from "./inventory"
 
 /** What the API really sends for `originalIds`: numbers, though the generated model says strings. */
 const wireIds = (...ids: number[]) => ids as unknown as string[]
@@ -252,5 +252,21 @@ describe("boxAccent", () => {
   it("falls back to violet for an unknown or missing theme", () => {
     expect(boxAccent(undefined)).toBe("violet")
     expect(boxAccent("chartreuse")).toBe("violet")
+  })
+})
+
+describe("pickBox", () => {
+  const boxes = [{ id: "trainer_box" }, { id: "evolution_box" }]
+
+  it("falls back to the first box with stock on a fresh visit", () => {
+    expect(pickBox(boxes, null, { trainer_box: 0, evolution_box: 2 })?.id).toBe("evolution_box")
+  })
+
+  it("keeps the picked box even when it is empty now", () => {
+    expect(pickBox(boxes, "trainer_box", { trainer_box: 0, evolution_box: 2 })?.id).toBe("trainer_box")
+  })
+
+  it("uses the first box when nothing is owned or the pick is unknown", () => {
+    expect(pickBox(boxes, "gone", {})?.id).toBe("trainer_box")
   })
 })

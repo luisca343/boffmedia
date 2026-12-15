@@ -171,6 +171,7 @@
       "aria": "Máquina de cajas",
       "opening": "ABRIENDO…",
       "serverDecided": "El servidor ya ha decidido el premio; el rodillo lo enseña.",
+      "resultMsg": "¡{name}!",
       "multiMsg": "{count, plural, one {# CAJA ABIERTA} other {# CAJAS ABIERTAS}}",
       "bestSub": "Lo mejor: {name} ({rarity}, {pct} por caja).",
       "resultSub": "{rarity} · {pct} por caja · {fresh, select, yes {nuevo en tu Álbum} other {ya lo tenías: ahora ×{now}}}",

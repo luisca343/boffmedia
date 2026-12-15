@@ -141,6 +141,8 @@ export function SlotMachine({
     setRevealed(0)
     setPhase("opening")
     setProgress({ done: 0, total: count })
+    // Pin the box: when the run empties it, the page must keep showing it, not the next one.
+    onSelect(box.id)
     const before = Object.fromEntries(contents.items.map((i) => [i.id, i.foundCount]))
     const res = await runOpenAll({
       owned: count,
@@ -208,7 +210,7 @@ export function SlotMachine({
     message = t("slot.multiMsg", { count: run?.results.length ?? 0 })
     sub = t("slot.bestSub", { name: best.name, rarity: t(`rarity.${best.rarity}`), pct: pct(best.pct) })
   } else if (phase === "done" && best) {
-    message = `¡${best.name.toUpperCase()}!`
+    message = t("slot.resultMsg", { name: best.name.toUpperCase() })
     sub = t("slot.resultSub", {
       rarity: t(`rarity.${best.rarity}`),
       pct: pct(best.pct),
@@ -282,9 +284,11 @@ export function SlotMachine({
           <small className="font-ar text-[13.5px] text-[#f3d5ae]">{sub}</small>
         </div>
         <div className="flex flex-wrap items-center gap-3 arq-699:basis-full arq-699:[&>*]:flex-1">
-          <Button variant="accent" size="lg" disabled={!canOpen} onClick={() => void start(false)}>
-            {done ? t("slot.openAnother") : t("slot.open")}
-          </Button>
+          {!(done && have <= 0) && (
+            <Button variant="accent" size="lg" disabled={!canOpen} onClick={() => void start(false)}>
+              {done ? t("slot.openAnother") : t("slot.open")}
+            </Button>
+          )}
           {have > 1 && (
             <Button variant="amber" size="lg" disabled={!canOpen} onClick={() => void start(true)}>
               {t("slot.openAll", { count: allCount })}

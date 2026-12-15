@@ -12,7 +12,7 @@ import {
 } from "../_hooks/queries"
 import { useOnline } from "../_hooks/useOnline"
 import { boxContents } from "../_utils/album"
-import { ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
+import { ownedBoxes, pickBox, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
 import { ItemDialog, type ItemDialogTarget } from "../_components/ItemDialog"
 import { PremiosHeader } from "../_components/PremiosHeader"
 import { Button, Icon, Panel, Skeleton } from "../_components/ui"
@@ -39,8 +39,7 @@ export default function LootPage() {
   const boxes = resolveBoxes(config.data)
   const owned = ownedBoxes(inventory.data, boxes)
   const total = totalBoxesOwned(owned)
-  const box =
-    boxes.find((b) => b.id === pickedId) ?? boxes.find((b) => (owned[b.id] ?? 0) > 0) ?? boxes[0]
+  const box = pickBox(boxes, pickedId, owned)
   const contents = box ? boxContents(box, inventory.data) : null
 
   let body: ReactNode
