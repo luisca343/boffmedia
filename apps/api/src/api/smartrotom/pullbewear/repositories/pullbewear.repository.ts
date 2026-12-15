@@ -5,13 +5,14 @@ import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 import { retryDeadlocks } from '@api/_utils/drizzle/retry-deadlocks';
 import { rotomInventory, rotomUsers } from '@/_db/schema/SmartRotom';
-import { rotomPbOwned } from '@/_db/schema/SmartRotomPullbewear';
+import { rotomPbOwned, rotomPbSaved } from '@/_db/schema/SmartRotomPullbewear';
 import {
   IPullbewearRepository,
   OrderRow,
   OwnedRow,
   PurchaseInput,
   PurchaseResult,
+  SavedRow,
   WardrobeRow,
 } from './interfaces/pullbewear.repository.interface';
 
@@ -53,6 +54,33 @@ export class PullbewearRepository implements IPullbewearRepository {
       .leftJoin(rotomUsers, eq(rotomPbOwned.giverUuid, rotomUsers.uuid))
       .where(eq(rotomPbOwned.uuid, uuid))
       .orderBy(sql`${rotomPbOwned.createdAt} desc`, rotomPbOwned.garmentId);
+  }
+
+  async listSaved(uuid: string): Promise<SavedRow[]> {
+    return this.db
+      .select({
+        garmentId: rotomPbSaved.garmentId,
+        createdAt: rotomPbSaved.createdAt,
+      })
+      .from(rotomPbSaved)
+      .where(eq(rotomPbSaved.uuid, uuid))
+      .orderBy(sql`${rotomPbSaved.createdAt} desc`, rotomPbSaved.garmentId);
+  }
+
+  async save(uuid: string, garmentId: string): Promise<void> {
+    await this.db
+      .insert(rotomPbSaved)
+      .values({ uuid, garmentId })
+      // Already saved: a no-op update keeps the row and its first `created_at`.
+      .onDuplicateKeyUpdate({ set: { uuid: sql`${rotomPbSaved.uuid}` } });
+  }
+
+  async unsave(uuid: string, garmentId: string): Promise<void> {
+    await this.db
+      .delete(rotomPbSaved)
+      .where(
+        and(eq(rotomPbSaved.uuid, uuid), eq(rotomPbSaved.garmentId, garmentId)),
+      );
   }
 
   async userExists(uuid: string): Promise<boolean> {

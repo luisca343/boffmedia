@@ -105,6 +105,12 @@ export interface PbWardrobeItem {
   note?: string | null
 }
 
+/** A saved garment (the heart), newest first. */
+export interface PbSavedItem {
+  garmentId: string
+  savedAt: string
+}
+
 /** A player found by name, off the existing note-sharing search. */
 export interface PbPlayer {
   uuid: string

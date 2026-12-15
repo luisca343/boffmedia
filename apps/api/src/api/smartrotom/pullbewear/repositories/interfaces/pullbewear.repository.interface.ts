@@ -34,6 +34,12 @@ export interface WardrobeRow {
   deliveredAt: Date | null;
 }
 
+/** One saved garment (the heart). */
+export interface SavedRow {
+  garmentId: string;
+  createdAt: Date;
+}
+
 /** One garment to grant inside the purchase transaction. */
 export interface PurchaseLine {
   ownerUuid: string;
@@ -61,6 +67,12 @@ export type PurchaseResult =
 
 export interface IPullbewearRepository {
   findWardrobe(uuid: string): Promise<WardrobeRow[]>;
+  /** The player's saved garments, newest first. */
+  listSaved(uuid: string): Promise<SavedRow[]>;
+  /** Idempotent: saving a saved garment keeps the row and its first date. */
+  save(uuid: string, garmentId: string): Promise<void>;
+  /** Idempotent: removing a garment that is not saved changes nothing. */
+  unsave(uuid: string, garmentId: string): Promise<void>;
   /** Whether a SmartRotom player with this Minecraft uuid exists. */
   userExists(uuid: string): Promise<boolean>;
   /** Player names by uuid; unknown uuids are absent from the map. */

@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import * as catalogue from './catalogue';
 import { PullbewearFacadeService } from './pullbewear.facade.service';
 
@@ -106,5 +107,47 @@ describe('PullbewearFacadeService.getCatalogue archive', () => {
     });
     expect(archived.garments).toHaveLength(open.garments.length);
     expect(archived.sets).toHaveLength(open.sets.length);
+  });
+});
+
+describe('PullbewearFacadeService saved', () => {
+  const repository = {
+    save: jest.fn(),
+    unsave: jest.fn(),
+    listSaved: jest.fn(),
+  };
+  const facade = new PullbewearFacadeService(
+    repository as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it('saves a catalogue garment', async () => {
+    await facade.save(GIVER, 'luffy-torso');
+    expect(repository.save).toHaveBeenCalledWith(GIVER, 'luffy-torso');
+  });
+
+  it('refuses an id the catalogue does not know with a 404, writing nothing', async () => {
+    await expect(facade.save(GIVER, 'nope')).rejects.toThrow(NotFoundException);
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('unsaves without looking the id up', async () => {
+    await facade.unsave(GIVER, 'nope');
+    expect(repository.unsave).toHaveBeenCalledWith(GIVER, 'nope');
+  });
+
+  it('lists with ISO dates', async () => {
+    repository.listSaved.mockResolvedValue([
+      { garmentId: 'luffy-torso', createdAt: new Date('2026-12-01T10:00:00Z') },
+    ]);
+    expect(await facade.getSaved(GIVER)).toEqual([
+      { garmentId: 'luffy-torso', savedAt: '2026-12-01T10:00:00.000Z' },
+    ]);
   });
 });

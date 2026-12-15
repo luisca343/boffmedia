@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   INestApplication,
+  NotFoundException,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -31,6 +32,9 @@ const facade = {
   getWardrobe: jest.fn(),
   quote: jest.fn(),
   checkout: jest.fn(),
+  getSaved: jest.fn(),
+  save: jest.fn(),
+  unsave: jest.fn(),
 };
 
 /** Stand-in for the global JwtAuthGuard: honours @Public, else needs a bearer header. */
@@ -232,5 +236,37 @@ describe('PullbewearController — integration', () => {
       .post('/smartrotom/pullbewear/quote')
       .send({ lines: [line('a')] });
     expect(res.status).toBe(401);
+  });
+
+  it('saves and unsaves with the caller uuid and answers 204', async () => {
+    const put = await request(app.getHttpServer())
+      .put('/smartrotom/pullbewear/saved/luffy-torso')
+      .set(auth);
+    expect(put.status).toBe(204);
+    expect(facade.save).toHaveBeenCalledWith(UUID, 'luffy-torso');
+    const del = await request(app.getHttpServer())
+      .delete('/smartrotom/pullbewear/saved/luffy-torso')
+      .set(auth);
+    expect(del.status).toBe(204);
+    expect(facade.unsave).toHaveBeenCalledWith(UUID, 'luffy-torso');
+  });
+
+  it('answers 404 for a garment the catalogue does not know', async () => {
+    facade.save.mockRejectedValue(new NotFoundException());
+    const res = await request(app.getHttpServer())
+      .put('/smartrotom/pullbewear/saved/nope')
+      .set(auth);
+    expect(res.status).toBe(404);
+  });
+
+  it('requires a token for the saved list and its writes', async () => {
+    const base = '/smartrotom/pullbewear/saved';
+    expect((await request(app.getHttpServer()).get(base)).status).toBe(401);
+    expect(
+      (await request(app.getHttpServer()).put(`${base}/luffy-torso`)).status,
+    ).toBe(401);
+    expect(
+      (await request(app.getHttpServer()).delete(`${base}/luffy-torso`)).status,
+    ).toBe(401);
   });
 });

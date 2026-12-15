@@ -38,6 +38,22 @@ export function GarmentStill({ garment, eager }: { garment: PbGarment; eager?: b
   )
 }
 
+/** The heart on a card or in the panel: `aria-pressed`, filled when saved. */
+export function HeartButton({ garment, saved, onToggle, small }: { garment: PbGarment; saved: boolean; onToggle: (garmentId: string) => void; small?: boolean }) {
+  const t = useTranslations("pullbewear.saved")
+  return (
+    <button
+      type="button"
+      className={`pb-ib${small ? " sm pb-heart" : ""}${saved ? " on" : ""}`}
+      aria-pressed={saved}
+      aria-label={t(saved ? "unsave" : "save", { name: garment.name })}
+      onClick={() => onToggle(garment.id)}
+    >
+      <PbIcon name="heart" />
+    </button>
+  )
+}
+
 export interface GarmentCardProps {
   garment: PbGarment
   collection: PbCollection | undefined
@@ -45,9 +61,12 @@ export interface GarmentCardProps {
   inBasket: boolean
   onOpen: (garmentId: string) => void
   onAdd: (garmentId: string) => void
+  /** The heart. Absent for a guest: no control is drawn. */
+  saved?: boolean
+  onToggleSave?: (garmentId: string) => void
 }
 
-export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd }: GarmentCardProps) {
+export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAdd, saved, onToggleSave }: GarmentCardProps) {
   const t = useTranslations("pullbewear")
   const sale = onSale(collection)
   const archived = isArchived(collection)
@@ -60,6 +79,7 @@ export function GarmentCard({ garment, collection, owned, inBasket, onOpen, onAd
         {archived ? <span className="pb-flag ink">{t("archive.flag")}</span> : null}
         <GarmentStill garment={garment} />
       </div>
+      {onToggleSave ? <HeartButton garment={garment} saved={Boolean(saved)} onToggle={onToggleSave} small /> : null}
       <div className="pb-card-b">
         <span className="pb-mono">
           {collection ? `${collection.name} · ` : ""}

@@ -1,10 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { PULLBEWEAR_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StarbankHouseAccountService } from '../starbank/services/starbank-house-account.service';
 import {
   collectionById,
+  garmentById,
   daysLeft,
   PB_COLLECTIONS,
   PB_GARMENTS,
@@ -17,6 +18,7 @@ import { CheckoutDto, QuoteDto } from './dto/pullbewear.dto';
 import {
   PbCatalogue,
   PbQuote,
+  PbSavedItem,
   PbTicket,
   PbWardrobeItem,
 } from './entities/pullbewear.entity';
@@ -95,6 +97,31 @@ export class PullbewearFacadeService {
       giverName: r.origin === 'regalo' ? r.giverName : null,
       note: r.origin === 'regalo' ? r.note : null,
     }));
+  }
+
+  async getSaved(uuid: string): Promise<PbSavedItem[]> {
+    const rows = await this.repository.listSaved(uuid);
+    return rows.map((r) => ({
+      garmentId: r.garmentId,
+      savedAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Idempotent. Any garment of the catalogue can be saved, an ended collection's too: Guardados
+   * says it no longer sells. Only an id the catalogue does not know is refused.
+   */
+  async save(uuid: string, garmentId: string): Promise<void> {
+    const garment = garmentById(garmentId);
+    if (!garment || !collectionById(garment.collectionId)) {
+      throw new NotFoundException();
+    }
+    await this.repository.save(uuid, garmentId);
+  }
+
+  /** Idempotent: removing an unknown or unsaved garment changes nothing. */
+  async unsave(uuid: string, garmentId: string): Promise<void> {
+    await this.repository.unsave(uuid, garmentId);
   }
 
   async quote(

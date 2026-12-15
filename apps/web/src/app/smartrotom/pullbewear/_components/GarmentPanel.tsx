@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl"
 import { useAccount, usePlayerSkin } from "../_hooks/queries"
 import type { PbCollection, PbGarment } from "../_types"
 import { fmtMoney, onSale } from "../_utils/shop"
-import { accentStyle, GarmentStill } from "./GarmentCard"
+import { accentStyle, GarmentStill, HeartButton } from "./GarmentCard"
 import { PbViewer } from "./PbViewer"
 import { PbIcon } from "./ui/PbIcon"
 
@@ -21,6 +21,9 @@ export interface GarmentPanelProps {
   /** Opens the gift sheet for this garment. */
   onGift: (garmentId: string) => void
   onClose: () => void
+  /** The heart; absent for a guest. */
+  saved?: boolean
+  onToggleSave?: (garmentId: string) => void
 }
 
 /**
@@ -28,7 +31,7 @@ export interface GarmentPanelProps {
  * shop behind stays live on a wide window. Escape and the close button hand focus back to whatever
  * opened it, the card.
  */
-export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onAdd, onRemove, onGift, onClose }: GarmentPanelProps) {
+export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onAdd, onRemove, onGift, onClose, saved, onToggleSave }: GarmentPanelProps) {
   const t = useTranslations("pullbewear")
   const closeRef = useRef<HTMLButtonElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)
@@ -57,6 +60,7 @@ export function GarmentPanel({ garment, collection, owned, inBasket, canBuy, onA
       <div className="pb-panel-h">
         <span className="pb-mono">{collection?.name ?? ""}</span>
         <span className="pb-sp" />
+        {onToggleSave ? <HeartButton garment={garment} saved={Boolean(saved)} onToggle={onToggleSave} /> : null}
         <button ref={closeRef} type="button" className="pb-ib" onClick={onClose} aria-label={t("panel.close")}>
           <PbIcon name="close" />
         </button>

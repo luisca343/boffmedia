@@ -311,6 +311,20 @@
         "save": "Guardar el regalo para {name}",
         "foot": "Se paga con el resto de la cesta. Le llega a su Armario y a su Recogida con tu nota."
       }
+    },
+    "saved": {
+      "title": "Guardados",
+      "text": "Lo que has marcado con el corazón. Se queda aquí hasta que lo quites, aunque ya lo tengas o la colección haya terminado.",
+      "count": "{count, plural, one {# prenda} other {# prendas}}",
+      "nav": "{count, plural, =0 {Guardados} one {Guardados: # prenda} other {Guardados: # prendas}}",
+      "save": "Guardar {name}",
+      "unsave": "Quitar de guardados: {name}",
+      "failed": "No se ha podido guardar. Inténtalo de nuevo.",
+      "empty": {
+        "title": "Aún no has guardado nada",
+        "text": "Toca el corazón de una prenda y la tendrás aquí para cuando te llegue el saldo.",
+        "cta": "Ver la tienda"
+      }
     }
   }
 }

@@ -66,3 +66,29 @@ export const rotomPbOwned = mysqlTable(
 
 export type RotomPbOwned = typeof rotomPbOwned.$inferSelect;
 export type NewRotomPbOwned = typeof rotomPbOwned.$inferInsert;
+
+/**
+ * Garments a player has saved with the heart. A list, not ownership: a row survives buying the
+ * garment and the end of its collection, and goes only when the player removes it. `garment_id`
+ * carries no foreign key because garments live in the catalogue file, not in a table.
+ */
+export const rotomPbSaved = mysqlTable(
+  'rotom_pb_saved',
+  {
+    uuid: char('uuid', { length: 36 }).notNull(),
+    garmentId: varchar('garment_id', { length: 48 }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ name: 'pb_saved_pk', columns: [t.uuid, t.garmentId] }),
+    uuidFk: foreignKey({
+      name: 'pb_saved_uuid_fk',
+      columns: [t.uuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RotomPbSaved = typeof rotomPbSaved.$inferSelect;

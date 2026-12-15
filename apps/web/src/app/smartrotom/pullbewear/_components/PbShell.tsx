@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { useTranslations } from "next-intl"
 import { toast, useToasts } from "@/components/smartrotom/behavior/toast"
-import { useAccount, useBalance, useCatalogue, useOwnedIds, useWardrobe } from "../_hooks/queries"
+import { useAccount, useBalance, useCatalogue, useOwnedIds, useSaved, useWardrobe } from "../_hooks/queries"
 import { useBasketStore } from "../_stores/basketStore"
 import { lineCount } from "../_utils/basket"
 import { setsOf } from "../_utils/sets"
@@ -21,14 +21,17 @@ import { PbIcon, type PbIconName } from "./ui/PbIcon"
 
 const BASE = "/smartrotom/pullbewear"
 
-const SECTIONS: Array<{ id: "tienda" | "probador" | "armario" | "recogida"; href: string; icon: PbIconName }> = [
+type Section = "tienda" | "probador" | "armario" | "recogida"
+
+const SECTIONS: Array<{ id: Section; href: string; icon: PbIconName }> = [
   { id: "tienda", href: BASE, icon: "tienda" },
   { id: "probador", href: `${BASE}/probador`, icon: "probador" },
   { id: "armario", href: `${BASE}/armario`, icon: "armario" },
   { id: "recogida", href: `${BASE}/recogida`, icon: "recogida" },
 ]
 
-function sectionOf(pathname: string): string {
+function sectionOf(pathname: string): Section | "guardados" {
+  if (pathname.startsWith(`${BASE}/guardados`)) return "guardados"
   if (pathname.startsWith(`${BASE}/probador`)) return "probador"
   if (pathname.startsWith(`${BASE}/armario`)) return "armario"
   if (pathname.startsWith(`${BASE}/recogida`)) return "recogida"
@@ -61,6 +64,7 @@ export function PbShell({ children }: { children: ReactNode }) {
   const wardrobe = useWardrobe()
   const balance = useBalance()
   const owned = useOwnedIds()
+  const saved = useSaved()
 
   const basket = useBasketStore((s) => s.basket)
   const cestaOpen = useBasketStore((s) => s.cestaOpen)
@@ -128,6 +132,15 @@ export function PbShell({ children }: { children: ReactNode }) {
           <span className="pb-vh">{t("shell.search.label")}</span>
           <input type="search" placeholder={t("shell.search.placeholder")} value={query} onChange={(e) => onSearch(e.target.value)} />
         </label>
+        <Link
+          href={`${BASE}/guardados`}
+          className={`pb-ib${section === "guardados" ? " on" : ""}`}
+          aria-label={t("saved.nav", { count: saved.count })}
+          aria-current={section === "guardados" ? "page" : undefined}
+        >
+          <PbIcon name="heart" />
+          {saved.count > 0 ? <span className="pb-count">{saved.count}</span> : null}
+        </Link>
         <button type="button" className="pb-ib" onClick={openCesta} aria-label={count > 0 ? t("shell.cesta.count", { count }) : t("shell.cesta.open")}>
           <PbIcon name="cesta" />
           {count > 0 ? <span className="pb-count">{count}</span> : null}
@@ -170,6 +183,8 @@ export function PbShell({ children }: { children: ReactNode }) {
             onRemove={remove}
             onGift={(id) => openGift(id)}
             onClose={closeGarment}
+            saved={saved.enabled ? saved.isSaved(garment.id) : undefined}
+            onToggleSave={saved.enabled ? saved.toggle : undefined}
           />
         ) : null}
         {set && catalogue.data ? (

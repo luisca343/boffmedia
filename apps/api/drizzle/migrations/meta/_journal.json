@@ -267,6 +267,13 @@
       "when": 1797288087041,
       "tag": "0037_bidkea_saved",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "5",
+      "when": 1797292554184,
+      "tag": "0038_pullbewear_saved",
+      "breakpoints": true
     }
   ]
 }

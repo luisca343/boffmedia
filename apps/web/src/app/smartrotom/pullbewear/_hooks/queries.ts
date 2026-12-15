@@ -1,19 +1,22 @@
 "use client"
 
-import { useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { useSession } from "next-auth/react"
+import { useTranslations } from "next-intl"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
+import { rotomAuthedDELETEOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow, rotomAuthedPUTOrThrow, rotomGETOrThrow } from "@/services/boffAPI"
 import { darCaja, getMcUserData } from "@/services/mcef/mcefApi"
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft"
 import { useOnline } from "@/components/smartrotom/behavior/media/useOnline"
+import { toast } from "@/components/smartrotom/behavior/toast"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
-import type { GiftLine, PbCatalogue, PbPlayer, PbQuote, PbTicket, PbWardrobeItem } from "../_types"
+import type { GiftLine, PbCatalogue, PbPlayer, PbQuote, PbSavedItem, PbTicket, PbWardrobeItem } from "../_types"
 import { useBasketStore } from "../_stores/basketStore"
 
 export const pbKeys = {
   catalogue: ["pullbewear", "catalogue"] as const,
   wardrobe: (uuid?: string | null) => ["pullbewear", "wardrobe", uuid ?? ""] as const,
+  saved: (uuid?: string | null) => ["pullbewear", "saved", uuid ?? ""] as const,
   balance: (uuid?: string | null) => ["pullbewear", "balance", uuid ?? ""] as const,
   quote: ["pullbewear", "quote"] as const,
   players: (q: string) => ["pullbewear", "players", q] as const,
@@ -73,6 +76,71 @@ export function useWardrobe() {
 export function useOwnedIds(): Set<string> {
   const { data } = useWardrobe()
   return useMemo(() => new Set((data ?? []).map((i) => i.garmentId)), [data])
+}
+
+export interface PbSaved {
+  /** A player with a linked account: hearts show. A guest or an unlinked session never sees a fake control. */
+  enabled: boolean
+  /** Newest first. */
+  list: PbSavedItem[] | undefined
+  isPending: boolean
+  isError: boolean
+  refetch: () => void
+  count: number
+  isSaved: (garmentId: string) => boolean
+  /** Saves or removes at once; a refusal puts it back and says so. */
+  toggle: (garmentId: string) => void
+}
+
+/** The heart: one server row per player and garment, so the list follows them between game and browser. */
+export function useSaved(): PbSaved {
+  const t = useTranslations("pullbewear.saved")
+  const { uuid } = useAccount()
+  const qc = useQueryClient()
+  const key = pbKeys.saved(uuid)
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => rotomAuthedGETOrThrow<PbSavedItem[]>("/pullbewear/saved"),
+    enabled: Boolean(uuid),
+    staleTime: 60_000,
+    retry: false,
+  })
+  const mutation = useMutation({
+    mutationFn: ({ garmentId, save }: { garmentId: string; save: boolean }) => {
+      const url = `/pullbewear/saved/${encodeURIComponent(garmentId)}`
+      return save ? rotomAuthedPUTOrThrow<void>(url, {}) : rotomAuthedDELETEOrThrow<void>(url, {})
+    },
+    networkMode: "always",
+    onMutate: async ({ garmentId, save }) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<PbSavedItem[]>(key)
+      const rest = (before ?? []).filter((i) => i.garmentId !== garmentId)
+      qc.setQueryData<PbSavedItem[]>(key, save ? [{ garmentId, savedAt: new Date().toISOString() }, ...rest] : rest)
+      return { before }
+    },
+    onError: (_error, _vars, context) => {
+      qc.setQueryData(key, context?.before)
+      toast(t("failed"), "error")
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  })
+
+  const list = query.data
+  const ids = useMemo(() => new Set((list ?? []).map((i) => i.garmentId)), [list])
+  const { mutate } = mutation
+  const toggle = useCallback((garmentId: string) => mutate({ garmentId, save: !ids.has(garmentId) }), [mutate, ids])
+  const isSaved = useCallback((garmentId: string) => ids.has(garmentId), [ids])
+
+  return {
+    enabled: Boolean(uuid),
+    list,
+    isPending: query.isPending,
+    isError: query.isError,
+    refetch: () => void query.refetch(),
+    count: ids.size,
+    isSaved,
+    toggle,
+  }
 }
 
 /** The main StarBank balance, off the existing route (the path uuid is discarded server-side). */

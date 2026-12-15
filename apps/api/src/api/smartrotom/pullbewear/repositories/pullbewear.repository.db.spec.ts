@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import type { Logger } from 'nestjs-pino';
 import { rotomInventory, rotomUsers } from '@/_db/schema/SmartRotom';
-import { rotomPbOwned } from '@/_db/schema/SmartRotomPullbewear';
+import { rotomPbOwned, rotomPbSaved } from '@/_db/schema/SmartRotomPullbewear';
 import {
   starBankAccounts,
   starBankTransactions,
@@ -102,6 +102,7 @@ describeIntegration('PullbewearRepository (MySQL)', () => {
     await db
       .delete(starBankTransactions)
       .where(inArray(starBankTransactions.fromAccountId, [payer, house]));
+    await db.delete(rotomPbSaved).where(inArray(rotomPbSaved.uuid, UUIDS));
     await db.delete(rotomPbOwned).where(inArray(rotomPbOwned.uuid, UUIDS));
     await db.delete(rotomInventory).where(inArray(rotomInventory.uuid, UUIDS));
     await db
@@ -118,6 +119,7 @@ describeIntegration('PullbewearRepository (MySQL)', () => {
     await db
       .delete(starBankTransactions)
       .where(inArray(starBankTransactions.fromAccountId, [payer, house]));
+    await db.delete(rotomPbSaved).where(inArray(rotomPbSaved.uuid, UUIDS));
     await db.delete(rotomPbOwned).where(inArray(rotomPbOwned.uuid, UUIDS));
     await db.delete(rotomInventory).where(inArray(rotomInventory.uuid, UUIDS));
     await db
@@ -227,5 +229,21 @@ describeIntegration('PullbewearRepository (MySQL)', () => {
     expect(ledgerRows).toHaveLength(1);
     expect(inventory).toHaveLength(1);
     expect(owned).toHaveLength(1);
+  });
+
+  it('saving twice keeps one row; unsaving twice is a no-op', async () => {
+    await repository.save(U1, 'luffy-torso');
+    await repository.save(U1, 'luffy-torso');
+    await repository.save(U1, 'luffy-cabeza');
+    const list = await repository.listSaved(U1);
+    expect(list.map((r) => r.garmentId).sort()).toEqual([
+      'luffy-cabeza',
+      'luffy-torso',
+    ]);
+    await repository.unsave(U1, 'luffy-torso');
+    await repository.unsave(U1, 'luffy-torso');
+    expect((await repository.listSaved(U1)).map((r) => r.garmentId)).toEqual([
+      'luffy-cabeza',
+    ]);
   });
 });

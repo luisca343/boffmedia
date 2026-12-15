@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
-import { useCatalogue, useOwnedIds } from "./_hooks/queries"
+import { useCatalogue, useOwnedIds, useSaved } from "./_hooks/queries"
 import { useBasketStore } from "./_stores/basketStore"
 import { PB_SLOTS } from "./_types"
 import { filterSets, setsOf } from "./_utils/sets"
@@ -22,6 +22,7 @@ export default function TiendaPage() {
   const t = useTranslations("pullbewear")
   const catalogue = useCatalogue()
   const owned = useOwnedIds()
+  const saved = useSaved()
   const basket = useBasketStore((s) => s.basket)
   const query = useBasketStore((s) => s.query)
   const setQuery = useBasketStore((s) => s.setQuery)
@@ -150,6 +151,8 @@ export default function TiendaPage() {
                   inBasket={basket.lines.includes(g.id)}
                   onOpen={openGarment}
                   onAdd={add}
+                  saved={saved.enabled ? saved.isSaved(g.id) : undefined}
+                  onToggleSave={saved.enabled ? saved.toggle : undefined}
                 />
               ))}
             </div>

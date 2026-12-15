@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -12,6 +22,7 @@ import { CheckoutDto, QuoteDto } from './dto/pullbewear.dto';
 import {
   PbCatalogue,
   PbQuote,
+  PbSavedItem,
   PbTicket,
   PbWardrobeItem,
 } from './entities/pullbewear.entity';
@@ -49,6 +60,56 @@ export class PullbewearController {
   })
   getWardrobe(@CurrentMcUuid() uuid: string): Promise<PbWardrobeItem[]> {
     return this.facade.getWardrobe(uuid);
+  }
+
+  @Get('saved')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "The caller's saved garments (the heart)",
+    description: 'Newest first. Saved garments stay listed after buying them.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: [PbSavedItem] })
+  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'No session.' })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'The session has no linked Minecraft account.',
+  })
+  getSaved(@CurrentMcUuid() uuid: string): Promise<PbSavedItem[]> {
+    return this.facade.getSaved(uuid);
+  }
+
+  @Put('saved/:garmentId')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Save a garment',
+    description: 'Idempotent: saving it again changes nothing.',
+  })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Saved.' })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'No garment with that id in the catalogue.',
+  })
+  async save(
+    @CurrentMcUuid() uuid: string,
+    @Param('garmentId') garmentId: string,
+  ): Promise<void> {
+    await this.facade.save(uuid, garmentId);
+  }
+
+  @Delete('saved/:garmentId')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Remove a garment from Guardados',
+    description: 'Idempotent: removing one that is not saved changes nothing.',
+  })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Removed.' })
+  async unsave(
+    @CurrentMcUuid() uuid: string,
+    @Param('garmentId') garmentId: string,
+  ): Promise<void> {
+    await this.facade.unsave(uuid, garmentId);
   }
 
   @Post('quote')

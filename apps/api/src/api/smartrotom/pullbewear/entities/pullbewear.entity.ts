@@ -170,3 +170,8 @@ export class PbWardrobeItem {
   })
   note: string | null;
 }
+
+export class PbSavedItem {
+  @ApiProperty({ example: 'luffy-torso' }) garmentId: string;
+  @ApiProperty({ description: 'ISO instant it was saved' }) savedAt: string;
+}
