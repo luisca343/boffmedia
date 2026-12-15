@@ -52,9 +52,10 @@
       "retry": "Retry"
     },
     "hall": {
-      "title": "Machines",
+      "title": "Today's challenges",
       "subtitle": "No purchases, no prizes: you play for the score.",
-      "ariaLabel": "The arcade machines",
+      "count": "{count} of {total} challenges solved today",
+      "ariaLabel": "Today's challenges: the arcade machines",
       "play": "Play {game}. {tagline}",
       "opensApart": "Opens apart",
       "lamp": {
@@ -64,7 +65,9 @@
       },
       "markUnit": {
         "intentos": "attempts",
-        "monedas": "coins"
+        "monedas": "coins",
+        "tiempo": "time",
+        "movimientos": "moves"
       },
       "markLabel": "Best · {unit}",
       "markIs": "Your best: {mark} {unit}.",
@@ -82,29 +85,7 @@
     "cabinet": {
       "back": "Today",
       "backAria": "Back to Today",
-      "help": "Help",
-      "reset": "Reset",
       "rules": "Rules",
-      "titles": {
-        "puzle": "PUZZLE",
-        "typedoku": "TYPEDOKU"
-      },
-      "tag": {
-        "playing": "In progress",
-        "solved": "Solved"
-      },
-      "rulesShort": {
-        "typedoku": [
-          "No repeated type in a row, column or 3×3 box.",
-          "Keys 1 to 9 pick the type and N toggles notes.",
-          "Shortcuts only work with focus on the board."
-        ],
-        "puzle": [
-          "Press a piece next to the gap to slide it.",
-          "Rebuild the picture in as few moves as possible.",
-          "Shuffle deals a new board, always solvable."
-        ]
-      },
       "subtitle": "{category} · today's challenge",
       "reto": "Today's challenge",
       "markNote": "Your best is kept in this browser, not on your account.",
@@ -493,26 +474,25 @@
       }
     },
     "puzle": {
-      "solved": "Solved",
-      "inProgress": "In progress",
-      "completed": "Puzzle completed in {moves} moves!",
+      "boardLabel": "Sliding puzzle, 3 by 3",
+      "reto": "Challenge of {date}. The same board for everyone until 06:00.",
+      "practiceNote": "{signedOut, select, yes {Signed out you play practice: nothing is saved or counts for the challenge or your best.} other {Practice board: it changes neither your best nor today's challenge.}}",
+      "markLabel": "Your fewest moves",
+      "completed": "{moves, plural, one {Puzzle completed in # move!} other {Puzzle completed in # moves!}}",
+      "completedPractice": "{moves, plural, one {Practice finished in # move: it does not count for your best.} other {Practice finished in # moves: it does not count for your best.}}",
       "moves": "Moves",
-      "pieces": "Pieces",
-      "inPlace": "In place",
+      "pieces": "Pieces in place",
       "shuffle": "Shuffle",
-      "pieceAria": "Piece {number}",
+      "reference": "The finished picture.",
       "pieceAriaAt": "Piece {number}, row {row}, column {col}",
       "pieceAriaMovable": "Piece {number}, row {row}, column {col}, can move",
-      "howToPlay": "How to play?",
       "rules": [
-        "Click on a piece next to the gap to slide it.",
-        "Reconstruct the original image in as few moves as possible.",
-        "Shuffle deals a new board, always solvable."
+        "Press a piece next to the gap to slide it.",
+        "Rebuild the picture in as few moves as possible.",
+        "Shuffle deals a practice board, always solvable: it does not count for your best or the challenge."
       ]
     },
     "typedoku": {
-      "notesOn": "Notes ON",
-      "notesOff": "Notes OFF",
       "boardLabel": "Typedoku board, 9 by 9. Use the arrow keys to move.",
       "padLabel": "Type pad. Press a button or keys 1 to 9.",
       "cell": {
@@ -522,22 +502,27 @@
         "notes": "notes: {list}",
         "selected": "selected"
       },
-      "congratulations": "Congratulations! You completed the TypeDoku",
-      "undo": "Undo (Ctrl+Z)",
-      "redo": "Redo (Ctrl+Y)",
+      "reto": "Challenge of {date}. The same board for everyone until 06:00.",
+      "practiceNote": "{signedOut, select, yes {Signed out you play practice: nothing is saved or counts for the challenge or your best.} other {Practice board: it changes neither your best nor today's challenge.}}",
+      "markLabel": "Your best time",
+      "timeLabel": "Time",
+      "emptyLabel": "Empty tiles",
+      "solved": "Typedoku completed in {time}!",
+      "solvedPractice": "Practice finished in {time}: it does not count for your best.",
+      "undo": "Undo",
+      "redo": "Redo",
+      "erase": "Erase",
       "hint": "Hint (H)",
       "noteHint": "Notes hint",
-      "notesModeOn": "Notes mode: ON (N)",
-      "notesModeOff": "Notes mode: OFF (N)",
-      "howToPlay": "How to play?",
-      "rules": {
-        "fillGrid": "Fill the grid without repeating a type in the same row, column or 3×3 box.",
-        "selectTile": "Select a tile and pick a type with the numbered pad or with keys 1 to 9.",
-        "moveArrows": "Move around the board with the arrow keys.",
-        "toggleNotes": "<boldN>N</boldN> toggles notes mode and <boldH>H</boldH> reveals the selected tile.",
-        "clearUndo": "<boldDel>Backspace</boldDel> or <boldSupr>Delete</boldSupr> empty the tile; <boldCtrlZ>Ctrl+Z</boldCtrlZ> and <boldCtrlY>Ctrl+Y</boldCtrlY> undo and redo.",
-        "focusBoard": "Keyboard shortcuts only act with focus on the board: click a tile or Tab into it."
-      }
+      "notesModeOn": "Notes: on (N)",
+      "notesModeOff": "Notes: off (N)",
+      "newBoard": "New practice board",
+      "rules": [
+        "No repeated type in a row, column or 3×3 box.",
+        "Keys 1 to 9 pick the type, N toggles notes and H gives a hint.",
+        "Shortcuts only work with focus on the board.",
+        "New deals a practice board: it does not count for your best or the challenge."
+      ]
     },
     "hud": {
       "trainerFallback": "Trainer",

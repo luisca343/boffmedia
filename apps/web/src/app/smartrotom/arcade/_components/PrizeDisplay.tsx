@@ -106,7 +106,7 @@ export function PrizeDisplay() {
             </li>
           )
         })}
-        <li className="col-span-full flex items-center justify-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-ar-ink-dim" aria-hidden>
+        <li className="col-span-full flex items-center justify-center gap-2 rounded-lg bg-black/70 px-3 py-2 text-ar-dim" aria-hidden>
           <Icon.Reset s={22} />
           <b className="font-ar text-[14px]">{t("hoy.loop")}</b>
         </li>

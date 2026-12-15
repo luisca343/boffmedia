@@ -52,9 +52,10 @@
       "retry": "Reintentar"
     },
     "hall": {
-      "title": "Máquinas",
+      "title": "Retos de hoy",
       "subtitle": "Sin compras ni premios: se juega por la marca.",
-      "ariaLabel": "Las máquinas del arcade",
+      "count": "{count} de {total} retos resueltos hoy",
+      "ariaLabel": "Los retos de hoy: las máquinas del arcade",
       "play": "Jugar a {game}. {tagline}",
       "opensApart": "Se abre aparte",
       "lamp": {
@@ -64,7 +65,9 @@
       },
       "markUnit": {
         "intentos": "intentos",
-        "monedas": "monedas"
+        "monedas": "monedas",
+        "tiempo": "tiempo",
+        "movimientos": "movimientos"
       },
       "markLabel": "Marca · {unit}",
       "markIs": "Tu marca: {mark} {unit}.",
@@ -82,29 +85,7 @@
     "cabinet": {
       "back": "Hoy",
       "backAria": "Volver a Hoy",
-      "help": "Ayuda",
-      "reset": "Reiniciar",
       "rules": "Reglas",
-      "titles": {
-        "puzle": "PUZLE",
-        "typedoku": "TYPEDOKU"
-      },
-      "tag": {
-        "playing": "En curso",
-        "solved": "Resuelto"
-      },
-      "rulesShort": {
-        "typedoku": [
-          "Sin repetir tipo en fila, columna ni caja de 3×3.",
-          "Teclas 1 a 9 para elegir el tipo y N para las notas.",
-          "Los atajos solo funcionan con el foco en el tablero."
-        ],
-        "puzle": [
-          "Pulsa una pieza contigua al hueco para deslizarla.",
-          "Recompón la imagen en los menos movimientos posibles.",
-          "Barajar reparte un tablero nuevo, siempre resoluble."
-        ]
-      },
       "subtitle": "{category} · reto de hoy",
       "reto": "Reto de hoy",
       "markNote": "La marca se guarda en este navegador, no en tu cuenta.",
@@ -493,26 +474,25 @@
       }
     },
     "puzle": {
-      "solved": "Resuelto",
-      "inProgress": "En curso",
-      "completed": "¡Puzle completado en {moves} movimientos!",
+      "boardLabel": "Puzle deslizante de 3 por 3",
+      "reto": "Reto del {date}. El mismo tablero para todos hasta las 06:00.",
+      "practiceNote": "{signedOut, select, yes {Sin sesión juegas de práctica: nada se guarda ni cuenta para el reto ni para tu marca.} other {Tablero de práctica: no cambia tu marca ni el reto de hoy.}}",
+      "markLabel": "Tu marca en movimientos",
+      "completed": "{moves, plural, one {¡Puzle completado en # movimiento!} other {¡Puzle completado en # movimientos!}}",
+      "completedPractice": "{moves, plural, one {Práctica terminada en # movimiento: no cuenta para tu marca.} other {Práctica terminada en # movimientos: no cuenta para tu marca.}}",
       "moves": "Movimientos",
-      "pieces": "Piezas",
-      "inPlace": "En su sitio",
+      "pieces": "Piezas en su sitio",
       "shuffle": "Barajar",
-      "pieceAria": "Pieza {number}",
+      "reference": "La imagen completa.",
       "pieceAriaAt": "Pieza {number}, fila {row}, columna {col}",
       "pieceAriaMovable": "Pieza {number}, fila {row}, columna {col}, se puede mover",
-      "howToPlay": "¿Cómo jugar?",
       "rules": [
-        "Haz clic en una pieza contigua al hueco para deslizarla.",
-        "Recompón la imagen original en los menos movimientos posibles.",
-        "«Barajar» reparte un tablero nuevo, siempre resoluble."
+        "Pulsa una pieza contigua al hueco para deslizarla.",
+        "Recompón la imagen en los menos movimientos posibles.",
+        "Barajar reparte un tablero de práctica, siempre resoluble: no cuenta para tu marca ni para el reto."
       ]
     },
     "typedoku": {
-      "notesOn": "Notas ON",
-      "notesOff": "Notas OFF",
       "boardLabel": "Tablero de Typedoku, 9 por 9. Usa las flechas para moverte.",
       "padLabel": "Panel de tipos. Pulsa un botón o las teclas 1 a 9.",
       "cell": {
@@ -522,22 +502,27 @@
         "notes": "notas: {list}",
         "selected": "seleccionada"
       },
-      "congratulations": "¡Felicidades! Has completado el TypeDoku",
-      "undo": "Deshacer (Ctrl+Z)",
-      "redo": "Rehacer (Ctrl+Y)",
+      "reto": "Reto del {date}. El mismo tablero para todos hasta las 06:00.",
+      "practiceNote": "{signedOut, select, yes {Sin sesión juegas de práctica: nada se guarda ni cuenta para el reto ni para tu marca.} other {Tablero de práctica: no cambia tu marca ni el reto de hoy.}}",
+      "markLabel": "Tu marca en tiempo",
+      "timeLabel": "Tiempo",
+      "emptyLabel": "Casillas vacías",
+      "solved": "¡Typedoku completado en {time}!",
+      "solvedPractice": "Práctica terminada en {time}: no cuenta para tu marca.",
+      "undo": "Deshacer",
+      "redo": "Rehacer",
+      "erase": "Borrar",
       "hint": "Pista (H)",
       "noteHint": "Pista de notas",
-      "notesModeOn": "Modo notas: ON (N)",
-      "notesModeOff": "Modo notas: OFF (N)",
-      "howToPlay": "¿Cómo jugar?",
-      "rules": {
-        "fillGrid": "Rellena la cuadrícula sin repetir un tipo en la misma fila, columna o caja de 3×3.",
-        "selectTile": "Selecciona una casilla y elige un tipo con el panel numerado o con las teclas 1 a 9.",
-        "moveArrows": "Muévete por el tablero con las flechas.",
-        "toggleNotes": "<boldN>N</boldN> alterna el modo notas y <boldH>H</boldH> revela la casilla seleccionada.",
-        "clearUndo": "<boldDel>Retroceso</boldDel> o <boldSupr>Supr</boldSupr> vacían la casilla; <boldCtrlZ>Ctrl+Z</boldCtrlZ> y <boldCtrlY>Ctrl+Y</boldCtrlY> deshacen y rehacen.",
-        "focusBoard": "Los atajos de teclado solo actúan con el foco en el tablero: haz clic en una casilla o llega con Tab."
-      }
+      "notesModeOn": "Notas: sí (N)",
+      "notesModeOff": "Notas: no (N)",
+      "newBoard": "Nuevo tablero de práctica",
+      "rules": [
+        "Sin repetir tipo en fila, columna ni caja de 3×3.",
+        "Teclas 1 a 9 para elegir el tipo, N para las notas y H para una pista.",
+        "Los atajos solo funcionan con el foco en el tablero.",
+        "Nuevo reparte un tablero de práctica: no cuenta para tu marca ni para el reto."
+      ]
     },
     "hud": {
       "trainerFallback": "Entrenador",

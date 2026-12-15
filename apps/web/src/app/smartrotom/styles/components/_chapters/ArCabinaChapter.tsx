@@ -89,18 +89,18 @@ export function ArCabinaChapter() {
       >
         <Sample title="Día de racha" code="Panel + Tag" app="ar">
           <Panel tone="cyan" tight className="w-[12.5rem] text-center">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">Día 04</div>
-            <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-ar-cyan/40 bg-ar-cyan/10 font-ar-display text-[1.25rem] text-ar-cyan motion-reduce:animate-none animate-ar-float">
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-acc">Día 04</div>
+            <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-ar-acc/40 bg-ar-acc/10 font-ar-display text-[1.25rem] text-ar-acc motion-reduce:animate-none animate-ar-float">
               ★
             </div>
             <div className="font-ar-mono text-[0.6875rem] text-ar-ink">500 monedas</div>
           </Panel>
           <Panel tone="deep" tight className="w-[12.5rem] text-center">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-ink-dim">Día 02</div>
-            <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-white/10 font-ar-display text-[1.25rem] text-ar-lime">
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-dim">Día 02</div>
+            <div className="mx-auto my-2 grid h-[3.75rem] w-[3.75rem] place-items-center rounded-xl border border-white/10 font-ar-display text-[1.25rem] text-ar-ok">
               ✓
             </div>
-            <div className="font-ar-mono text-[0.6875rem] text-ar-ink-dim">Reclamado</div>
+            <div className="font-ar-mono text-[0.6875rem] text-ar-dim">Reclamado</div>
           </Panel>
         </Sample>
       </Section>

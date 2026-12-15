@@ -41,7 +41,7 @@ export function ArcadeHud({ streak, signedIn, online, syncing, failed }: ArcadeH
     : failed
       ? { label: t("hud.failed"), tone: "border-ar-bad/60 text-ar-bad", icon: <span aria-hidden className="font-ar-display text-[13px] leading-none">!</span> }
       : syncing
-        ? { label: t("hud.syncing"), tone: "border-ar-line text-ar-ink-dim", icon: <Icon.Clock s={14} /> }
+        ? { label: t("hud.syncing"), tone: "border-ar-line text-ar-dim", icon: <Icon.Clock s={14} /> }
         : { label: t("hud.synced"), tone: "border-ar-ok/60 text-ar-ok", icon: <Icon.Check s={14} /> }
 
   return (
@@ -63,7 +63,7 @@ export function ArcadeHud({ streak, signedIn, online, syncing, failed }: ArcadeH
       </Link>
 
       {resetIn && (
-        <span className="font-ar-mono text-[12px] tabular-nums text-ar-ink-dim arq-699:hidden">
+        <span className="font-ar-mono text-[12px] tabular-nums text-ar-dim arq-699:hidden">
           {t("hud.resetsIn", { resetIn })}
         </span>
       )}

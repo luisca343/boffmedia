@@ -18,14 +18,17 @@ export type Cell = {
   notes: string[]
 }
 
-export const generateSolvedGrid = (): string[][] => {
+/** A source of numbers in [0, 1): `Math.random`, or `mulberry32(seed)` for the day's board. */
+export type Rng = () => number
+
+export const generateSolvedGrid = (rng: Rng = Math.random): string[][] => {
   const grid: string[][] = Array(GRID_SIZE)
     .fill(null)
     .map(() => Array(GRID_SIZE).fill(""))
 
   const shuffle = (array: string[]) => {
     for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
+      const j = Math.floor(rng() * (i + 1))
       ;[array[i], array[j]] = [array[j], array[i]]
     }
     return array
@@ -82,7 +85,7 @@ export const generateSolvedGrid = (): string[][] => {
   return grid
 }
 
-export const generatePuzzle = (solvedGrid: string[][]): Cell[][] => {
+export const generatePuzzle = (solvedGrid: string[][], rng: Rng = Math.random): Cell[][] => {
   const puzzle: Cell[][] = solvedGrid.map((row) =>
     row.map((cell) => ({ value: cell, isGiven: true, notes: [] })),
   )
@@ -91,8 +94,8 @@ export const generatePuzzle = (solvedGrid: string[][]): Cell[][] => {
   for (let i = 0; i < cellsToRemove; i++) {
     let row, col
     do {
-      row = Math.floor(Math.random() * GRID_SIZE)
-      col = Math.floor(Math.random() * GRID_SIZE)
+      row = Math.floor(rng() * GRID_SIZE)
+      col = Math.floor(rng() * GRID_SIZE)
     } while (!puzzle[row][col].isGiven)
     puzzle[row][col] = { value: "", isGiven: false, notes: [] }
   }
@@ -125,16 +128,22 @@ export const getPossibilities = (row: number, col: number, currentGrid: Cell[][]
   return TYPES.filter((type) => !usedTypes.has(type))
 }
 
-// A neon per type. Full literal classes — the cell picks one by lookup, never by
-// interpolation.
+/** The clock of a round as mm:ss (a mark of 4:12 reads «04:12»). */
+export const formatTime = (ms: number): string => {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
+}
+
+// One lacquer colour per type, with the ink that reads on it. Full literal classes: the
+// cell picks one by lookup, never by interpolation.
 export const TYPE_SKIN: Record<string, string> = {
-  Normal: "border-white/25 bg-white/[.14] text-ar-ink",
-  Fire: "border-ar-magenta/60 bg-ar-magenta/25 text-ar-magenta-2",
-  Water: "border-ar-cyan/55 bg-ar-cyan/20 text-ar-cyan",
-  Electric: "border-ar-amber/60 bg-ar-amber/25 text-ar-amber",
-  Grass: "border-ar-lime/55 bg-ar-lime/20 text-ar-lime",
-  Ice: "border-ar-cyan-2/45 bg-ar-cyan-2/[.12] text-ar-cyan-2",
-  Fairy: "border-ar-magenta-2/45 bg-ar-magenta-2/[.14] text-ar-magenta-2",
-  Poison: "border-ar-violet/60 bg-ar-violet/25 text-ar-violet-2",
-  Ground: "border-ar-amber/40 bg-ar-amber/[.12] text-ar-amber",
+  Normal: "border-[#6e6d4c] bg-[#a8a77a] text-[#2a1403]",
+  Fire: "border-[#7a2a08] bg-[#c2410c] text-white",
+  Water: "border-[#0e3a82] bg-[#1d5fc4] text-white",
+  Electric: "border-[#8a6a00] bg-[#f5c518] text-[#2a1403]",
+  Grass: "border-[#124a22] bg-[#1f7a3a] text-white",
+  Ice: "border-[#3d8a8c] bg-[#7fd4d6] text-[#2a1403]",
+  Fairy: "border-[#a14f7c] bg-[#e29ac0] text-[#2a1403]",
+  Poison: "border-[#561f6a] bg-[#8e3fa8] text-white",
+  Ground: "border-[#6e4c1c] bg-[#b8894a] text-[#2a1403]",
 }

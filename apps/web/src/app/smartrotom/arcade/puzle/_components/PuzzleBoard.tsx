@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Corners } from "../../_components/ui"
 import type { PuzzlePiece } from "../_hooks/useSlidingPuzzle"
 
 export interface PuzzleBoardProps {
@@ -13,13 +12,15 @@ export interface PuzzleBoardProps {
   onMove: (piece: PuzzlePiece) => void
 }
 
-const CELL = 100
-const TILE = 98
-
+/** A square moves by whole multiples of its own size, so the board scales to any width. */
 const offset = (position: number, columns: number) =>
-  `translate(${(position % columns) * CELL}px, ${Math.floor(position / columns) * CELL}px)`
+  `translate(${(position % columns) * 100}%, ${Math.floor(position / columns) * 100}%)`
 
-/** The tray. Pieces are absolutely placed and slide on a CSS transform — no motion lib. */
+/**
+ * The tray. Pieces are absolutely placed in thirds of the board and slide on a transform, so
+ * a tile is a third of whatever width the screen gives the board (never under 44px on a
+ * phone). No motion lib.
+ */
 export function PuzzleBoard({ pieces, columns, isComplete, onMove }: PuzzleBoardProps) {
   const t = useTranslations("arcade")
   const nodes = useRef(new Map<number, HTMLButtonElement>())
@@ -42,11 +43,12 @@ export function PuzzleBoard({ pieces, columns, isComplete, onMove }: PuzzleBoard
   // CSS transition, so that piece would jump instead of sliding.
   useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const off = document.querySelector('.ar-app[data-motion="off"]') !== null
     for (const piece of pieces) {
       const from = lastPosition.current.get(piece.id)
       lastPosition.current.set(piece.id, piece.position)
       const node = nodes.current.get(piece.id)
-      if (reduce || from === undefined || from === piece.position || !node) continue
+      if (reduce || off || from === undefined || from === piece.position || !node) continue
       node.animate([{ transform: offset(from, columns) }, { transform: offset(piece.position, columns) }], {
         duration: 300,
         easing: "ease-out",
@@ -56,41 +58,57 @@ export function PuzzleBoard({ pieces, columns, isComplete, onMove }: PuzzleBoard
 
   return (
     <div
+      role="group"
+      aria-label={t("puzle.boardLabel")}
       className={cn(
-        "ar-scanlines relative mx-auto rounded-[14px] border bg-black/50 p-1",
-        isComplete ? "border-ar-lime/60 shadow-[0_0_36px_-6px_rgb(var(--ar-lime)/.5)]" : "border-white/10",
+        "relative mx-auto aspect-square w-full max-w-[420px] rounded-[10px] bg-[#f1d9a8] p-1.5 arw-1800:max-w-[360px]",
+        isComplete && "shadow-[0_0_calc(28px*var(--ar-glow))_rgb(134_220_155/.6)]",
       )}
-      style={{ width: columns * CELL + 8, height: columns * CELL + 8 }}
     >
-      <Corners tone={isComplete ? "lime" : "violet"} inset={4} size={12} />
-      {ordered.map((piece) => (
-        <button
-          key={piece.id}
-          ref={(node) => {
-            if (node) nodes.current.set(piece.id, node)
-            else nodes.current.delete(piece.id)
-          }}
-          type="button"
-          onClick={() => onMove(piece)}
-          aria-label={t(movable(piece.position) ? "puzle.pieceAriaMovable" : "puzle.pieceAriaAt", {
-            number: piece.id + 1,
-            row: Math.floor(piece.position / columns) + 1,
-            col: (piece.position % columns) + 1,
-          })}
-          className={cn(
-            "absolute left-1 top-1 overflow-hidden rounded-[6px] border border-white/[.08]",
-            "hover:brightness-125 focus-visible:brightness-125",
-          )}
-          style={{
-            width: TILE,
-            height: TILE,
-            transform: offset(piece.position, columns),
-          }}
-        >
-          {/* A tile is a canvas data URL — there is nothing for next/image to fetch or optimise. */}
-          <img src={piece.src} alt="" className="h-full w-full object-cover" />
-        </button>
-      ))}
+      <div className="relative h-full w-full overflow-hidden rounded-md bg-[#170c09]">
+        {ordered.map((piece) => (
+          <button
+            key={piece.id}
+            ref={(node) => {
+              if (node) nodes.current.set(piece.id, node)
+              else nodes.current.delete(piece.id)
+            }}
+            type="button"
+            onClick={() => onMove(piece)}
+            aria-label={t(movable(piece.position) ? "puzle.pieceAriaMovable" : "puzle.pieceAriaAt", {
+              number: piece.id + 1,
+              row: Math.floor(piece.position / columns) + 1,
+              col: (piece.position % columns) + 1,
+            })}
+            className={cn(
+              "absolute left-0 top-0 block p-[3px]",
+              "focus-visible:z-10 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ar-ink",
+              movable(piece.position) ? "cursor-pointer" : "cursor-default",
+            )}
+            style={{
+              width: `${100 / columns}%`,
+              height: `${100 / columns}%`,
+              transform: offset(piece.position, columns),
+            }}
+          >
+            <span
+              className={cn(
+                "relative block h-full w-full overflow-hidden rounded-md",
+                movable(piece.position) && !isComplete && "shadow-[inset_0_0_0_3px_rgb(var(--ar-acc))]",
+              )}
+            >
+              {/* A tile is a canvas data URL — there is nothing for next/image to fetch or optimise. */}
+              <img src={piece.src} alt="" className="h-full w-full object-cover" />
+              <span
+                aria-hidden
+                className="absolute left-1.5 top-1 font-ar-mono text-[15px] font-bold text-white [text-shadow:0_1px_2px_#000,0_0_6px_#000]"
+              >
+                {piece.id + 1}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

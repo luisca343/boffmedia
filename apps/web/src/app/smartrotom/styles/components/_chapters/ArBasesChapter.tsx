@@ -4,29 +4,35 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { MONO_LABEL, Sample, Section, Swatches } from "../showcase-shared"
 
-const NEONS = [
-  ["bg-ar-cyan", "cyan · sistema"],
-  ["bg-ar-magenta", "magenta · en vivo"],
-  ["bg-ar-violet", "violet · raro"],
-  ["bg-ar-amber", "amber · premio"],
-  ["bg-ar-lime", "lime · confirmado"],
-  ["bg-ar-cyan-2", "cyan-2"],
-  ["bg-ar-magenta-2", "magenta-2"],
-  ["bg-ar-violet-2", "violet-2"],
-  ["bg-ar-danger", "danger"],
+const ROLES = [
+  ["bg-ar-pri", "pri · pulsador"],
+  ["bg-ar-acc", "acc · encendido"],
+  ["bg-ar-ok", "ok · confirmado"],
+  ["bg-ar-bad", "bad · error"],
+  ["bg-ar-c0", "c0 · premio del día"],
+  ["bg-ar-c1", "c1 · común"],
+  ["bg-ar-c2", "c2 · poco común"],
+  ["bg-ar-c3", "c3 · raro"],
+  ["bg-ar-c4", "c4 · épico"],
+  ["bg-ar-c5", "c5 · legendario"],
+  ["bg-ar-bx1", "bx1 · caja roja"],
+  ["bg-ar-bx2", "bx2 · caja verde"],
+  ["bg-ar-bx3", "bx3 · caja azul"],
 ] as const
 
-const VOID = [
-  ["bg-ar-bg", "bg · lienzo"],
-  ["bg-ar-void", "void · pantalla"],
-  ["bg-ar-void-2", "void-2"],
-  ["bg-ar-void-3", "void-3 · mueble"],
+const ROOM = [
+  ["bg-ar-bg", "bg · la sala"],
+  ["bg-ar-bg-2", "bg-2 · madera"],
+  ["bg-ar-bg-3", "bg-3 · mueble"],
+  ["bg-ar-hover", "hover"],
+  ["bg-ar-screen", "screen · pantalla"],
+  ["bg-ar-tile", "tile · ficha crema"],
 ] as const
 
 const INK = [
   ["bg-ar-ink", "ink · texto"],
-  ["bg-ar-ink-dim", "ink-dim · cuerpo"],
-  ["bg-ar-ink-muted", "ink-muted · dato"],
+  ["bg-ar-dim", "dim · cuerpo"],
+  ["bg-ar-tile-sub", "tile-sub · sobre crema"],
 ] as const
 
 export function ArBasesChapter() {
@@ -36,41 +42,41 @@ export function ArBasesChapter() {
         id="ar-color"
         kicker="Arcade"
         title="Color"
-        lead="Un vacío violeta muy oscuro iluminado por cinco neones. No hay tema claro: el arcade es de una sola cara y no consulta el selector de temas de la plataforma. Los cinco neones no son una rampa, son roles —cada uno significa algo—."
+        lead="Una sala oscura iluminada por bombillas cálidas: madera, cromo, laca roja y fichas crema. No hay tema claro: el arcade es de una sola cara y no consulta el selector de temas de la plataforma. Los colores son roles —cada uno significa algo—."
       >
         <Sample
-          title="Neones"
-          code="ar-cyan · ar-magenta · ar-violet · ar-amber · ar-lime"
+          title="Roles"
+          code="ar-pri · ar-acc · ar-ok · ar-bad · ar-c0 … ar-c5 · ar-bx1 … ar-bx3"
           app="ar"
           canvas={false}
           note={
             <>
-              Cian es el sistema (interfaz y foco). Magenta es lo que está vivo o caliente, y el color del botón principal. Violeta es lo raro y las cajas. Ámbar es la recompensa y la moneda. Lima es lo confirmado. Los sufijos <code>-2</code> son la versión clara, para texto sobre fondo oscuro.
+              El rojo laca (<code>ar-pri</code>) es el pulsador: la acción principal de la pantalla. El ámbar (<code>ar-acc</code>) es lo encendido y lo elegido. El verde es lo confirmado y el salmón, el error. <code>c0</code>–<code>c5</code> son las rarezas y <code>bx1</code>–<code>bx3</code>, los colores de las cajas. Todos aceptan opacidad: <code>bg-ar-acc/40</code>.
             </>
           }
         >
-          <Swatches tokens={NEONS} />
+          <Swatches tokens={ROLES} />
         </Sample>
 
         <Sample
-          title="Vacío y tinta"
-          code="ar-bg · ar-void … ar-void-3 · ar-ink*"
+          title="Sala y tinta"
+          code="ar-bg … ar-bg-3 · ar-screen · ar-tile · ar-ink · ar-dim"
           app="ar"
           canvas={false}
           note={
             <>
-              El vacío hace de lienzo (<code>ar-bg</code>), de pantalla CRT (<code>ar-void</code>) y de mueble de la máquina (<code>ar-void-3</code>). Los paneles no usan estos tokens directamente: son cristales semitransparentes con degradado propio, ver «Paneles».
+              La sala hace de lienzo (<code>ar-bg</code>), de mueble de la máquina (<code>ar-bg-3</code>) y de pantalla (<code>ar-screen</code>). La ficha crema (<code>ar-tile</code>) es donde se leen las cifras que importan; sobre ella, el texto es <code>ar-tile-sub</code>.
             </>
           }
         >
-          <Swatches tokens={[...VOID, ...INK]} />
+          <Swatches tokens={[...ROOM, ...INK]} />
         </Sample>
 
         <Sample
           title="Lienzo"
           code="ar-canvas"
           app="ar"
-          note="Dos focos de neón —violeta arriba a la derecha, magenta abajo a la izquierda— sobre un degradado violeta. Es el fondo de toda la app; lo pinta el layout, no las pantallas."
+          note="Un degradado de madera oscura, de la sala a su segundo tono. Es el fondo de esta página de muestras; en la app lo pinta el layout, no las pantallas."
           padded={false}
         >
           <div className="h-[10rem] w-full" />
@@ -81,45 +87,39 @@ export function ArBasesChapter() {
         id="ar-tipografia"
         kicker="Arcade"
         title="Tipografía"
-        lead="Tres voces. Press Start 2P es la tipografía de la marquesina: píxel puro, un solo grosor y una caja por glifo enorme, así que sólo aparece pequeña —rótulos, títulos, marcadores—. Space Grotesk lee. JetBrains Mono cuenta."
+        lead="Tres voces. Bungee es la tipografía de la marquesina: rótulo de feria, un solo grosor, así que sólo aparece en títulos y marcadores. Archivo lee. Chivo Mono cuenta."
       >
         <Sample title="Escala" code="font-ar-display · font-ar · font-ar-mono" app="ar" col>
           <div className="grid w-full gap-[1.125rem]">
             {[
               [
-                "Marquesina / Press Start 2P / 18–28px",
-                <span key="a" className="ar-marquee-text font-ar-display text-[1.5rem] leading-tight">
-                  TU ESTACIÓN RETRO
+                "Marquesina / Bungee / 22–28px",
+                <span key="a" className="font-ar-display text-[1.5rem] leading-tight text-ar-acc">
+                  RETOS DE HOY
                 </span>,
               ],
               [
-                "Título / Press Start 2P / 13–18px",
+                "Título / Bungee / 15–20px",
                 <span key="b" className="font-ar-display text-[1rem] leading-relaxed text-ar-ink">
                   Gira Voltorb
                 </span>,
               ],
               [
-                "Rótulo / Press Start 2P / 11px",
-                <span key="c" className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
-                  ▸ Racha semanal
+                "Rótulo / Bungee / 11px",
+                <span key="c" className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-acc">
+                  ▸ Premio del día
                 </span>,
               ],
               [
-                "Cuerpo / Space Grotesk 400–700 / 12–14px",
-                <span key="d" className="max-w-[52ch] font-ar text-[0.8125rem] leading-relaxed text-ar-ink-dim">
-                  Juega los minijuegos de SmartRotom, sube tu racha y desbloquea cajas del banner activo.
+                "Cuerpo / Archivo 400–700 / 14–15px",
+                <span key="d" className="max-w-[52ch] font-ar text-[0.9375rem] leading-relaxed text-ar-dim">
+                  Un premio por cada día que entras. Si faltas un día no pierdes nada: el siguiente te espera.
                 </span>,
               ],
               [
-                "Dato / JetBrains Mono 500–700 / 11–13px",
-                <span key="e" className="font-ar-mono text-[0.75rem] font-bold tabular-nums text-ar-amber">
-                  REINICIA EN 12h 24m
-                </span>,
-              ],
-              [
-                "Marcador / Press Start 2P + glow",
-                <span key="f" className="ar-glow-cyan font-ar-display text-[1.75rem] text-ar-ink">
-                  ×108
+                "Dato / Chivo Mono 400–700 / 12–14px",
+                <span key="e" className="font-ar-mono text-[0.875rem] font-bold tabular-nums text-ar-acc">
+                  CAMBIA EN 12h 24m
                 </span>,
               ],
             ].map(([meta, node], i) => (
@@ -127,9 +127,7 @@ export function ArBasesChapter() {
                 key={i}
                 className="grid grid-cols-1 items-baseline gap-2 border-b border-dashed border-white/[0.06] pb-4 last:border-b-0 last:pb-0 sm:grid-cols-[16.25rem_1fr] sm:gap-[1.375rem]"
               >
-                <span className={cn(MONO_LABEL, "font-ar-mono text-ar-ink-muted")}>
-                  {meta as React.ReactNode}
-                </span>
+                <span className={cn(MONO_LABEL, "font-ar-mono text-ar-dim")}>{meta as React.ReactNode}</span>
                 {node as React.ReactNode}
               </div>
             ))}
@@ -137,17 +135,17 @@ export function ArBasesChapter() {
         </Sample>
 
         <Sample
-          title="Nunca engordes el píxel"
+          title="Nunca engordes la marquesina"
           code="font-ar-display"
           app="ar"
           note={
             <>
-              Press Start 2P sólo tiene un peso (400). Pedirle <code>font-bold</code> hace que el navegador lo sintetice y el píxel se emborrona. Para dar énfasis, usa color o un glow —nunca grosor—.
+              Bungee sólo tiene un peso (400). Pedirle <code>font-bold</code> hace que el navegador lo sintetice y el trazo se emborrona. Para dar énfasis, usa color —nunca grosor—.
             </>
           }
         >
           <span className="font-ar-display text-[0.875rem] text-ar-ink">Correcto</span>
-          <span className="ar-glow-magenta font-ar-display text-[0.875rem] text-ar-magenta-2">Énfasis</span>
+          <span className="font-ar-display text-[0.875rem] text-ar-acc">Énfasis</span>
         </Sample>
       </Section>
 
@@ -155,60 +153,22 @@ export function ArBasesChapter() {
         id="ar-crt"
         kicker="Arcade"
         title="Capa CRT"
-        lead="Lo que convierte un panel oscuro en una máquina recreativa. Son clases de efecto del plugin de Tailwind, no utilidades sueltas: cada una es un pseudo-elemento con máscaras que Tailwind no sabe expresar."
+        lead="Lo que convierte un panel oscuro en una pantalla de recreativa. Son clases de efecto del plugin de Tailwind, no utilidades sueltas: cada una es un pseudo-elemento que Tailwind no sabe expresar."
       >
         <Sample
-          title="Scanlines y viñeta"
-          code="ar-scanlines · ar-vignette"
+          title="Scanlines"
+          code="ar-scanlines"
           app="ar"
           note={
             <>
-              La intensidad de las scanlines es un ajuste del jugador: <code>data-scanlines</code> en la raíz <code>.ar-app</code> («off» · «subtle» · «strong») reescribe <code>--ar-scan</code>. Ajustes → Cabina la controla.
+              La intensidad de las líneas es un ajuste del jugador: Ajustes → Luces escribe <code>data-lights</code> en la raíz <code>.ar-app</code> («off» · «subtle» · «strong») y eso reescribe <code>--ar-scan</code>.
             </>
           }
           grid
         >
-          <div className="ar-scanlines grid h-28 place-items-center rounded-xl border border-ar-cyan/30 bg-ar-void font-ar-display text-[0.6875rem] text-ar-cyan">
+          <div className="ar-scanlines grid h-28 place-items-center rounded-xl border-2 border-ar-line bg-ar-screen font-ar-display text-[0.6875rem] text-ar-acc">
             SCANLINES
           </div>
-          <div className="ar-scanlines ar-vignette relative grid h-28 place-items-center rounded-xl border border-ar-magenta/30 bg-ar-void font-ar-display text-[0.6875rem] text-ar-magenta-2">
-            + VIÑETA
-          </div>
-        </Sample>
-
-        <Sample
-          title="Horizonte"
-          code="ar-horizon"
-          app="ar"
-          note={
-            <>
-              La carretera synthwave: una lámina magenta→cian inclinada en perspectiva y enmascarada en rejilla, más la línea del horizonte. Va en un padre <code>relative</code> y el contenido se sube por encima con <code>relative z-[2]</code>.
-            </>
-          }
-          padded={false}
-        >
-          <div className="relative h-[11.25rem] w-full overflow-hidden rounded-xl border border-ar-violet/25 bg-ar-void">
-            <div aria-hidden className="ar-horizon" />
-            <div className="relative z-[2] grid h-full place-items-center font-ar-display text-[0.75rem] text-ar-ink">
-              HORIZONTE
-            </div>
-          </div>
-        </Sample>
-
-        <Sample
-          title="Aberración y brillos"
-          code="ar-chrom · ar-glow-*"
-          app="ar"
-          note={
-            <>
-              <code>ar-chrom</code> desalinea los cañones rojo y azul del tubo: un píxel de magenta a un lado, uno de cian al otro. Es el efecto de «título encendido» y se reserva para titulares y estados hover.
-            </>
-          }
-        >
-          <span className="ar-chrom font-ar-display text-[0.9375rem] text-ar-ink">ABERRACIÓN</span>
-          <span className="ar-glow-cyan font-ar-display text-[0.9375rem] text-ar-cyan">CIAN</span>
-          <span className="ar-glow-magenta font-ar-display text-[0.9375rem] text-ar-magenta-2">MAGENTA</span>
-          <span className="ar-glow-amber font-ar-display text-[0.9375rem] text-ar-amber">ÁMBAR</span>
         </Sample>
 
         <Sample
@@ -218,27 +178,27 @@ export function ArBasesChapter() {
           note={
             <>
               Todas las animaciones se apagan con <code>motion-reduce:animate-none</code> y, además,
-              con el interruptor «Reducir motion» de Ajustes, que pone{" "}
+              con el interruptor «Movimiento» de Ajustes, que pone{" "}
               <code>data-motion=&quot;off&quot;</code> en la raíz.
             </>
           }
         >
-          <span className="font-ar-display text-[0.6875rem] text-ar-amber motion-reduce:animate-none animate-ar-blink">
+          <span className="font-ar-display text-[0.6875rem] text-ar-acc motion-reduce:animate-none animate-ar-blink">
             INSERT COIN ●
           </span>
-          <span className="grid h-12 w-12 place-items-center rounded-lg border border-ar-violet/50 bg-ar-violet/10 font-ar-display text-[1rem] text-ar-violet-2 motion-reduce:animate-none animate-ar-float">
+          <span className="grid h-12 w-12 place-items-center rounded-lg border-2 border-ar-c4/50 bg-ar-c4/10 font-ar-display text-[1rem] text-ar-c4 motion-reduce:animate-none animate-ar-float">
             ◈
           </span>
-          <span className="relative grid h-12 w-12 place-items-center rounded-lg border border-ar-cyan/50 bg-ar-cyan/10 font-ar-display text-[1rem] text-ar-cyan">
+          <span className="relative grid h-12 w-12 place-items-center rounded-lg border-2 border-ar-acc/50 bg-ar-acc/10 font-ar-display text-[1rem] text-ar-acc">
             ★
             <span
               aria-hidden
-              className="pointer-events-none absolute -inset-0.5 rounded-[10px] border-2 border-ar-cyan motion-reduce:animate-none animate-ar-ring"
+              className="pointer-events-none absolute -inset-0.5 rounded-[10px] border-2 border-ar-acc motion-reduce:animate-none animate-ar-ring"
             />
           </span>
           <span
             aria-hidden
-            className="h-3 w-3 rounded-full bg-ar-lime shadow-[0_0_8px_rgb(var(--ar-lime))] motion-reduce:animate-none animate-ar-pulse"
+            className="h-3 w-3 rounded-full bg-ar-ok shadow-[0_0_8px_rgb(var(--ar-ok))] motion-reduce:animate-none animate-ar-pulse"
           />
         </Sample>
       </Section>

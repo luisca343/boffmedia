@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   Button,
-  Corners,
   Icon,
   Input,
   Modal,
@@ -11,7 +10,6 @@ import {
   ProgressBar,
   Segmented,
   Skeleton,
-  StatCard,
   Switch,
   Tag,
 } from "@/app/smartrotom/arcade/_components/ui"
@@ -74,10 +72,10 @@ function WrapControls() {
       options={[
         { value: "todas", label: "Todas" },
         { value: "comun", label: "Común", activeClassName: "border-white/30 bg-white/[.12] text-ar-ink" },
-        { value: "rara", label: "Rara", activeClassName: "border-ar-cyan/50 bg-ar-cyan/[.18] text-ar-cyan" },
-        { value: "epica", label: "Épica", activeClassName: "border-ar-violet/50 bg-ar-violet/[.18] text-ar-violet-2" },
-        { value: "legendaria", label: "Legendaria", activeClassName: "border-ar-amber/50 bg-ar-amber/[.18] text-ar-amber" },
-        { value: "mitica", label: "Mítica", activeClassName: "border-ar-magenta/50 bg-ar-magenta/[.18] text-ar-magenta-2" },
+        { value: "rara", label: "Rara", activeClassName: "border-ar-c3/50 bg-ar-c3/[.18] text-ar-c3" },
+        { value: "epica", label: "Épica", activeClassName: "border-ar-c4/50 bg-ar-c4/[.18] text-ar-c4" },
+        { value: "legendaria", label: "Legendaria", activeClassName: "border-ar-c5/50 bg-ar-c5/[.18] text-ar-c5" },
+        { value: "mitica", label: "Mítica", activeClassName: "border-ar-pri/50 bg-ar-pri/[.18] text-ar-bad" },
       ]}
     />
   )
@@ -325,33 +323,20 @@ export function ArPrimitivasChapter() {
 
         <Sample job="paneles" title="Tonos" code="<Panel tone tight glow />" app="ar" grid>
           <Panel tone="void">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">void</div>
-            <p className="mt-2 font-ar text-xs text-ar-ink-dim">El panel por defecto.</p>
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-acc">void</div>
+            <p className="mt-2 font-ar text-xs text-ar-dim">El panel por defecto.</p>
           </Panel>
           <Panel tone="deep">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-violet-2">deep</div>
-            <p className="mt-2 font-ar text-xs text-ar-ink-dim">Para lo que va dentro de otro panel.</p>
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-c4">deep</div>
+            <p className="mt-2 font-ar text-xs text-ar-dim">Para lo que va dentro de otro panel.</p>
           </Panel>
           <Panel tone="cyan">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">cyan</div>
-            <p className="mt-2 font-ar text-xs text-ar-ink-dim">Héroe, marcador, sistema.</p>
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-acc">cyan</div>
+            <p className="mt-2 font-ar text-xs text-ar-dim">Héroe, marcador, sistema.</p>
           </Panel>
           <Panel tone="magenta">
-            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-magenta-2">magenta</div>
-            <p className="mt-2 font-ar text-xs text-ar-ink-dim">Inventario, botín, lo que está vivo.</p>
-          </Panel>
-        </Sample>
-
-        <Sample
-          title="Escuadras"
-          code="<Corners />"
-          app="ar"
-          col
-          note="Las esquinas van en un padre con posición relativa (todo panel lo es) y son decorativas: nunca entran en el árbol de accesibilidad."
-        >
-          <Panel tone="void" className="relative w-full">
-            <Corners tone="cyan" inset={10} size={14} />
-            <p className="font-ar text-xs text-ar-ink-dim">Decorativas: ni entran en el árbol de accesibilidad.</p>
+            <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-bad">magenta</div>
+            <p className="mt-2 font-ar text-xs text-ar-dim">Inventario, botín, lo que está vivo.</p>
           </Panel>
         </Sample>
       </Section>
@@ -375,7 +360,7 @@ export function ArPrimitivasChapter() {
         id="ar-estados"
         kicker="Primitivas"
         title="Progreso, carga y vacío"
-        lead="Barra, esqueleto, anillo y tarjeta de dato. Toda cifra va en mono tabular: en un marcador, los números no deben bailar al cambiar."
+        lead="Barra y esqueleto. Toda cifra va en mono tabular: en un marcador, los números no deben bailar al cambiar."
       >
         <Sample job="progreso" title="Barra" code="<ProgressBar value max tone height />" app="ar" col>
           <div className="grid w-full gap-3">
@@ -391,30 +376,6 @@ export function ArPrimitivasChapter() {
             {Array.from({ length: 7 }, (_, i) => (
               <Skeleton key={i} className="h-[6.5rem]" />
             ))}
-          </div>
-        </Sample>
-
-        <Sample
-          title="Tarjetas"
-          code="<StatCard />"
-          app="ar"
-          note="Cifra con título y subtítulo: el arcade no tiene XP ni niveles (ver «Diferido»)."
-        >
-          <div className="grid flex-1 gap-3 sm:grid-cols-2">
-            <StatCard
-              kicker="Racha total"
-              value={21}
-              sub="días reclamados seguidos"
-              tone="cyan"
-              icon={<Icon.Trophy s={18} />}
-            />
-            <StatCard
-              kicker="Cajas sin abrir"
-              value={3}
-              sub="en tu inventario"
-              tone="violet"
-              icon={<Icon.Box s={18} />}
-            />
           </div>
         </Sample>
       </Section>

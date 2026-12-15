@@ -1,6 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { useRetoStore } from "../../_hooks/useRetoStore"
+import { hashSeed, mulberry32 } from "../../_utils/seed"
+import { EMPTY, HEIGHT, SIZE, WIDTH, isSolved, shuffleBoard, slide, type Board } from "../_utils/board"
 
 export interface PuzzlePiece {
   id: number
@@ -8,69 +11,29 @@ export interface PuzzlePiece {
   position: number
 }
 
-const WIDTH = 3
-const HEIGHT = 3
-const PIECE_COUNT = WIDTH * HEIGHT
-/** The bottom-right tile is the hole: it is cut like the rest, then never rendered. */
-const EMPTY_ID = PIECE_COUNT - 1
-
-const SOURCE_IMAGE =
+export const SOURCE_IMAGE =
   "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/steam-Ll038vGbTpPrpTm9AiPMgZqMvg3FHF.png"
 
-const isAdjacent = (a: number, b: number) => {
-  const rowA = Math.floor(a / WIDTH)
-  const colA = a % WIDTH
-  const rowB = Math.floor(b / WIDTH)
-  const colB = b % WIDTH
-  return Math.abs(rowA - rowB) + Math.abs(colA - colB) === 1
-}
-
 /**
- * The 3×3 sliding puzzle. The source image is sliced on a canvas into eight tiles
- * plus the hole, then walked 1000 legal moves backwards — so the board it deals
- * is always solvable.
+ * The 3×3 sliding puzzle. The source image is sliced on a canvas into eight tiles plus the
+ * hole; the layout comes from `_utils/board`. The first layout of a visit is the day's
+ * (seeded by the Arcade day, solvable, the same for everyone until 06:00); «Barajar» deals
+ * a random Práctica layout, and so does a visit without a session. Every slide counts a
+ * move. Only the daily layout records anything: solving it writes the reto and, if it took
+ * fewer moves than the mark, the mark.
  *
- * Every shuffle restarts from the full nine-tile cut. Re-shuffling the eight
- * *rendered* pieces walks the hole through a board that no longer contains it
- * and leaves two tiles stacked on one square.
+ * Every shuffle restarts from the full nine-tile cut: the hole is a tile too.
  */
 export function useSlidingPuzzle() {
-  const [tiles, setTiles] = useState<PuzzlePiece[]>([])
-  const [pieces, setPieces] = useState<PuzzlePiece[]>([])
-  const [emptyIndex, setEmptyIndex] = useState(EMPTY_ID)
-  const [isComplete, setIsComplete] = useState(false)
+  const store = useRetoStore()
+  const { uuid, day, ready, setReto, setMark } = store
+  const [tiles, setTiles] = useState<string[]>([])
+  const [board, setBoard] = useState<Board | null>(null)
+  const [practice, setPractice] = useState(false)
   const [moves, setMoves] = useState(0)
-
-  const shufflePieces = useCallback((cut: PuzzlePiece[]) => {
-    if (cut.length !== PIECE_COUNT) return
-    const shuffled = cut.map((piece) => ({ ...piece, position: piece.id }))
-    let emptyPos = shuffled.length - 1
-
-    for (let i = 0; i < 1000; i++) {
-      const possibleMoves: number[] = []
-      if (emptyPos % WIDTH > 0) possibleMoves.push(-1)
-      if (emptyPos % WIDTH < WIDTH - 1) possibleMoves.push(1)
-      if (emptyPos - WIDTH >= 0) possibleMoves.push(-WIDTH)
-      if (emptyPos + WIDTH < shuffled.length) possibleMoves.push(WIDTH)
-
-      const move = possibleMoves[Math.floor(Math.random() * possibleMoves.length)]
-      const newEmptyPos = emptyPos + move
-
-      shuffled[emptyPos].position = newEmptyPos
-      shuffled[newEmptyPos].position = emptyPos
-      ;[shuffled[emptyPos], shuffled[newEmptyPos]] = [shuffled[newEmptyPos], shuffled[emptyPos]]
-      emptyPos = newEmptyPos
-    }
-
-    setPieces(shuffled.filter((piece) => piece.id !== EMPTY_ID))
-    setEmptyIndex(emptyPos)
-    setIsComplete(false)
-    setMoves(0)
-  }, [])
 
   useEffect(() => {
     const img = new Image()
-    img.src = SOURCE_IMAGE
     img.crossOrigin = "anonymous"
     img.onload = () => {
       const pieceWidth = Math.floor(img.width / WIDTH)
@@ -81,52 +44,88 @@ export function useSlidingPuzzle() {
       const ctx = canvas.getContext("2d")
       if (!ctx) return
 
-      const cut: PuzzlePiece[] = []
+      const cut: string[] = []
       for (let y = 0; y < HEIGHT; y++) {
         for (let x = 0; x < WIDTH; x++) {
           ctx.clearRect(0, 0, pieceWidth, pieceHeight)
-          ctx.drawImage(
-            img,
-            x * pieceWidth,
-            y * pieceHeight,
-            pieceWidth,
-            pieceHeight,
-            0,
-            0,
-            pieceWidth,
-            pieceHeight,
-          )
-          cut.push({ id: y * WIDTH + x, src: canvas.toDataURL(), position: y * WIDTH + x })
+          ctx.drawImage(img, x * pieceWidth, y * pieceHeight, pieceWidth, pieceHeight, 0, 0, pieceWidth, pieceHeight)
+          cut.push(canvas.toDataURL())
         }
       }
-
       setTiles(cut)
-      shufflePieces(cut)
     }
-  }, [shufflePieces])
+    img.src = SOURCE_IMAGE
+  }, [])
+
+  const imageLoaded = tiles.length === SIZE
+
+  // The first layout waits for the picture and for the browser to say which Arcade day it is.
+  // With a session it is the day's layout; without one nothing can be saved: Práctica.
+  useEffect(() => {
+    if (board || !imageLoaded || !ready || !day) return
+    if (uuid) {
+      setBoard(shuffleBoard(mulberry32(hashSeed(`${day}:puzle`))))
+      setPractice(false)
+    } else {
+      setBoard(shuffleBoard())
+      setPractice(true)
+    }
+    setMoves(0)
+  }, [board, imageLoaded, ready, day, uuid])
+
+  const isComplete = board !== null && isSolved(board)
+
+  const pieces = useMemo<PuzzlePiece[]>(() => {
+    if (!board || !imageLoaded) return []
+    const placed: PuzzlePiece[] = []
+    board.forEach((id, position) => {
+      if (id !== EMPTY) placed.push({ id, src: tiles[id], position })
+    })
+    return placed
+  }, [board, imageLoaded, tiles])
 
   const movePiece = useCallback(
     (clicked: PuzzlePiece) => {
-      if (isComplete || !isAdjacent(clicked.position, emptyIndex)) return
-
-      const next = pieces.map((piece) =>
-        piece.id === clicked.id ? { ...piece, position: emptyIndex } : piece,
-      )
-      setPieces(next)
-      setEmptyIndex(clicked.position)
-      setMoves((n) => n + 1)
-      setIsComplete(next.every((piece) => piece.id === piece.position))
+      if (!board || isComplete) return
+      const next = slide(board, clicked.position)
+      if (!next) return
+      const total = moves + 1
+      setBoard(next)
+      setMoves(total)
+      if (isSolved(next) && !practice) {
+        setReto("puzle", "resuelto")
+        setMark({ game: "puzle", moves: total })
+      }
     },
-    [emptyIndex, isComplete, pieces],
+    [board, isComplete, moves, practice, setReto, setMark],
   )
 
+  /** «Barajar»: a random layout that counts for nothing. */
+  const shuffle = useCallback(() => {
+    if (!imageLoaded) return
+    setBoard(shuffleBoard())
+    setPractice(true)
+    setMoves(0)
+  }, [imageLoaded])
+
   return {
+    /** The player's uuid: `null` signed out, where every layout is Práctica and nothing is stored. */
+    uuid,
+    /** The Arcade day key, `null` until the browser has answered. */
+    day,
     columns: WIDTH,
-    imageLoaded: tiles.length === PIECE_COUNT,
+    /** `true` once the picture is cut and the first layout is dealt. */
+    imageLoaded: imageLoaded && board !== null,
     isComplete,
+    /** A Práctica layout: it changes neither the mark nor the reto. */
+    practice,
     movePiece,
     moves,
     pieces,
-    shuffle: useCallback(() => shufflePieces(tiles), [shufflePieces, tiles]),
+    shuffle,
+    /** The best (fewest) moves in this browser. */
+    markMoves: store.mark("puzle")?.moves ?? null,
+    /** Today's reto as the store has it (a solved reto stays solved on a replay). */
+    reto: store.reto("puzle"),
   }
 }

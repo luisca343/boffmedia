@@ -19,7 +19,7 @@ const VARIANT: Record<TagVariant, string> = {
   violet: "border-ar-c4/70 text-ar-c4",
   amber: "border-ar-acc/70 text-ar-acc",
   lime: "border-ar-ok/70 text-ar-ok",
-  neutral: "border-ar-line text-ar-ink-dim",
+  neutral: "border-ar-line text-ar-dim",
 }
 
 const SIZE = {

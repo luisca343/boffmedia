@@ -923,9 +923,7 @@ const config: Config = {
         // materials in the plugin read the palette back out of the vars. Alpha works:
         // `bg-ar-acc/40`. Roles: pri = the red pulsador, acc = amber (lit / selected),
         // ok = confirmed, bad = error; c0-c5 = rarity (Premio del día..Legendario);
-        // bx1-bx3 = box colours. The neon names (cyan, magenta, violet, lime, amber,
-        // danger, void, on-accent, ink-dim, ink-muted, panel) stay as ALIASES remapped
-        // onto these roles until the last screen converts; they are deleted then.
+        // bx1-bx3 = box colours; dim = body text, line = the lacquer rule.
         // ════════════════════════════════════════════════════════════════════
         ar: {
           bg:       "rgb(var(--ar-bg) / <alpha-value>)",
@@ -957,39 +955,8 @@ const config: Config = {
           bx1: "rgb(var(--ar-bx1) / <alpha-value>)",
           bx2: "rgb(var(--ar-bx2) / <alpha-value>)",
           bx3: "rgb(var(--ar-bx3) / <alpha-value>)",
-          ink: {
-            DEFAULT: "rgb(var(--ar-ink) / <alpha-value>)",
-            dim:     "rgb(var(--ar-ink-dim) / <alpha-value>)",
-            muted:   "rgb(var(--ar-ink-muted) / <alpha-value>)",
-          },
-          line:          "var(--ar-line)",
-          "line-strong": "var(--ar-line-strong)",
-          // Neon aliases (remapped onto the roles above; see the header).
-          void:     "rgb(var(--ar-void) / <alpha-value>)",
-          "void-2": "rgb(var(--ar-void-2) / <alpha-value>)",
-          "void-3": "rgb(var(--ar-void-3) / <alpha-value>)",
-          magenta: {
-            DEFAULT: "rgb(var(--ar-magenta) / <alpha-value>)",
-            2:       "rgb(var(--ar-magenta-2) / <alpha-value>)",
-            3:       "rgb(var(--ar-magenta-3) / <alpha-value>)",
-          },
-          "on-accent": "rgb(var(--ar-on-accent) / <alpha-value>)",
-          cyan: {
-            DEFAULT: "rgb(var(--ar-cyan) / <alpha-value>)",
-            2:       "rgb(var(--ar-cyan-2) / <alpha-value>)",
-          },
-          violet: {
-            DEFAULT: "rgb(var(--ar-violet) / <alpha-value>)",
-            2:       "rgb(var(--ar-violet-2) / <alpha-value>)",
-          },
-          amber:  "rgb(var(--ar-amber) / <alpha-value>)",
-          lime:   "rgb(var(--ar-lime) / <alpha-value>)",
-          danger: {
-            DEFAULT: "rgb(var(--ar-danger) / <alpha-value>)",
-            3:       "rgb(var(--ar-danger-3) / <alpha-value>)",
-          },
-          panel:         "var(--ar-panel)",
-          "panel-2":     "var(--ar-panel-2)",
+          ink:  "rgb(var(--ar-ink) / <alpha-value>)",
+          line: "var(--ar-line)",
         },
         // ════════════════════════════════════════════════════════════════════
         // PC (SmartRotom) — `pc-*`. The storage console: a slate void behind
@@ -1681,24 +1648,19 @@ const config: Config = {
         "pk-drop-in": { from: { opacity: "0", transform: "translateY(-6px)" } },
         "pk-fade-up": { from: { opacity: "0", transform: "translateY(6px)" } },
         // ── Arcade (SmartRotom) ───────────────────────────────────────────
-        // Marquee wordmark: a neon gradient swept across clipped text.
-        "ar-marquee": {
-          "0%": { backgroundPosition: "0% 50%" },
-          "100%": { backgroundPosition: "200% 50%" },
-        },
         // Attract-mode blink. `steps(1)` at the call site on purpose — a CRT
         // cursor snaps, it does not fade.
         "ar-blink": {
           "0%, 55%": { opacity: "1" },
           "60%, 100%": { opacity: ".15" },
         },
-        // Breathing cyan halo on the primary/active control.
+        // Breathing amber halo on the primary/active control.
         "ar-pulse": {
           "0%, 100%": {
-            boxShadow: "0 0 0 0 rgb(var(--ar-cyan) / .35), inset 0 0 24px rgb(var(--ar-cyan) / .18)",
+            boxShadow: "0 0 0 0 rgb(var(--ar-acc) / .35), inset 0 0 24px rgb(var(--ar-acc) / .18)",
           },
           "50%": {
-            boxShadow: "0 0 0 6px rgb(var(--ar-cyan) / 0), inset 0 0 38px rgb(var(--ar-cyan) / .28)",
+            boxShadow: "0 0 0 6px rgb(var(--ar-acc) / 0), inset 0 0 38px rgb(var(--ar-acc) / .28)",
           },
         },
         "ar-float": {
@@ -1715,10 +1677,6 @@ const config: Config = {
           "0%": { transform: "scale(.6)", opacity: "0" },
           "60%": { transform: "scale(1.06)", opacity: "1" },
           "100%": { transform: "scale(1)" },
-        },
-        "ar-skeleton": {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
         },
         // ── PC (SmartRotom) ─────────────────────────────────────────────────
         "pc-fade": { from: { opacity: "0" }, to: { opacity: "1" } },
@@ -1943,13 +1901,11 @@ const config: Config = {
         "pk-drop-in": "pk-drop-in 0.18s cubic-bezier(.16,1,.3,1)",
         "pk-fade-up": "pk-fade-up 0.25s cubic-bezier(.16,1,.3,1)",
         // ── Arcade (SmartRotom) ───────────────────────────────────────────
-        "ar-marquee": "ar-marquee 6s linear infinite",
         "ar-blink": "ar-blink 1.05s steps(1) infinite",
         "ar-pulse": "ar-pulse 2.4s ease-in-out infinite",
         "ar-float": "ar-float 4s ease-in-out infinite",
         "ar-ring": "ar-ring 1.6s ease-out infinite",
         "ar-pop": "ar-pop .5s cubic-bezier(.2,.9,.2,1)",
-        "ar-skeleton": "ar-skeleton 1.4s ease-in-out infinite",
         // ── PC (SmartRotom) ─────────────────────────────────────────────────
         "pc-fade": "pc-fade .3s cubic-bezier(.22,.61,.36,1) both",
         "pc-pop": "pc-pop .22s cubic-bezier(.22,.61,.36,1) both",
@@ -4957,28 +4913,6 @@ const config: Config = {
           "--ar-bx2": "47 143 91",
           "--ar-bx3": "44 95 184",
           "--ar-line": "#5e3526",
-          "--ar-line-strong": "#8a5a3a",
-          "--ar-panel": "rgb(36 18 14 / .92)",
-          "--ar-panel-2": "rgb(20 10 8 / .92)",
-          // The neon names the screens not yet redesigned still read, remapped onto
-          // the Cabina palette until the last one converts (then they are deleted).
-          "--ar-void": "20 10 8",
-          "--ar-void-2": "36 18 14",
-          "--ar-void-3": "50 26 20",
-          "--ar-ink-dim": "211 187 157",
-          "--ar-ink-muted": "185 144 108",
-          "--ar-magenta": "207 38 27",
-          "--ar-magenta-2": "255 154 134",
-          "--ar-magenta-3": "138 22 15",
-          "--ar-cyan": "255 194 74",
-          "--ar-cyan-2": "255 226 161",
-          "--ar-violet": "217 166 255",
-          "--ar-violet-2": "232 205 255",
-          "--ar-amber": "255 194 74",
-          "--ar-lime": "134 220 155",
-          "--ar-danger": "255 154 134",
-          "--ar-danger-3": "195 80 70",
-          "--ar-on-accent": "42 20 3",
           // Light strength (Ajustes > Luces) and the bulb sprite.
           "--ar-glow": ".55",
           "--ar-bulb": "radial-gradient(circle,#fff3c4 0 2.5px,#ffc24a 3px 4.5px,transparent 5.5px)",
@@ -5597,14 +5531,9 @@ const config: Config = {
         },
         ".ar-lamp[data-tone=\"out\"]": { background: "#2c1c33", color: "#f6e3c8", boxShadow: "none" },
 
-        // ── Neon-era effect classes ───────────────────────────────────────────
-        // Kept only while a screen not yet redesigned still reads them (they recolour
-        // through the alias tokens above); each dies with its last consumer.
+        // ── CRT layer ─────────────────────────────────────────────────────────
         ".ar-canvas": {
-          background:
-            "radial-gradient(1200px 600px at 80% -10%, rgb(var(--ar-violet) / .1), transparent 60%)," +
-            "radial-gradient(900px 500px at -10% 110%, rgb(var(--ar-magenta) / .1), transparent 60%)," +
-            "linear-gradient(180deg, rgb(var(--ar-bg)) 0%, rgb(var(--ar-bg-2)) 100%)",
+          background: "linear-gradient(180deg, rgb(var(--ar-bg)) 0%, rgb(var(--ar-bg-2)) 100%)",
         },
         ".ar-scanlines": { position: "relative" },
         ".ar-scanlines::before": {
@@ -5618,78 +5547,9 @@ const config: Config = {
           pointerEvents: "none",
           zIndex: "5",
         },
-        ".ar-vignette::after": {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          pointerEvents: "none",
-          background: "radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / .55) 100%)",
-          zIndex: "6",
-        },
-        ".ar-horizon": {
-          position: "absolute",
-          inset: "0",
-          overflow: "hidden",
-          pointerEvents: "none",
-        },
-        ".ar-horizon::before": {
-          content: '""',
-          position: "absolute",
-          left: "50%",
-          top: "55%",
-          width: "200%",
-          height: "80%",
-          background:
-            "linear-gradient(to bottom, rgb(var(--ar-magenta) / 0) 0%, rgb(var(--ar-magenta) / .5) 50%, rgb(var(--ar-cyan) / .55) 100%)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, black 35%)," +
-            "repeating-linear-gradient(to bottom, black 0 1px, transparent 1px 28px)," +
-            "repeating-linear-gradient(89deg, black 0 1px, transparent 1px 60px)",
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 35%)," +
-            "repeating-linear-gradient(to bottom, black 0 1px, transparent 1px 28px)," +
-            "repeating-linear-gradient(89deg, black 0 1px, transparent 1px 60px)",
-          WebkitMaskComposite: "source-in",
-          maskComposite: "intersect",
-          transformOrigin: "50% 0%",
-          transform: "translate(-50%, 0) perspective(600px) rotateX(62deg)",
-          opacity: ".35",
-        },
-        ".ar-horizon::after": {
-          content: '""',
-          position: "absolute",
-          left: "0",
-          right: "0",
-          top: "53%",
-          height: "1px",
-          background: "linear-gradient(to right, transparent, rgb(var(--ar-cyan)), transparent)",
-          opacity: ".55",
-          boxShadow: "0 0 20px rgb(var(--ar-cyan)), 0 0 60px rgb(var(--ar-cyan) / .4)",
-        },
-        ".ar-chrom": {
-          textShadow: "1px 0 0 rgb(var(--ar-magenta) / .55), -1px 0 0 rgb(var(--ar-cyan) / .55)",
-        },
-        ".ar-glow-cyan": {
-          textShadow: "0 0 8px rgb(var(--ar-cyan) / .6), 0 0 22px rgb(var(--ar-cyan) / .25)",
-        },
-        ".ar-glow-magenta": {
-          textShadow: "0 0 8px rgb(var(--ar-magenta) / .7), 0 0 22px rgb(var(--ar-magenta) / .3)",
-        },
-        ".ar-glow-amber": {
-          textShadow: "0 0 6px rgb(var(--ar-amber) / .7), 0 0 18px rgb(var(--ar-amber) / .3)",
-        },
-        ".ar-marquee-text": {
-          background:
-            "linear-gradient(90deg, rgb(var(--ar-cyan)) 0%, rgb(var(--ar-magenta)) 25%, rgb(var(--ar-amber)) 50%, rgb(var(--ar-magenta)) 75%, rgb(var(--ar-cyan)) 100%)",
-          backgroundSize: "200% auto",
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-          color: "transparent",
-          animation: "ar-marquee 6s linear infinite",
-        },
         // The OS-level reduced-motion rule: every animation off, every transition instant.
         "@media (prefers-reduced-motion: reduce)": {
-          ".ar-app *, .ar-app *::before, .ar-app *::after, .ar-marquee-text": {
+          ".ar-app *, .ar-app *::before, .ar-app *::after": {
             animation: "none !important",
             transitionDuration: "0s !important",
           },
@@ -5708,7 +5568,7 @@ const config: Config = {
           overflow: "hidden",
           border: "2px solid #05020f",
           background:
-            "radial-gradient(circle at 50% 40%, rgb(var(--ar-c, var(--ar-cyan)) / .24), #05020f 78%)",
+            "radial-gradient(circle at 50% 40%, rgb(var(--ar-c, var(--ar-acc)) / .24), #05020f 78%)",
           boxShadow: "inset 0 0 26px #000",
         },
         ".ar-crt::before": {

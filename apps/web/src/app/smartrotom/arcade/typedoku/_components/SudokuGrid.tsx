@@ -18,14 +18,12 @@ export interface SudokuGridProps {
 const typeNumber = (type: string) => TYPES.indexOf(type) + 1
 
 /**
- * The 9×9 board, drawn as nine 3×3 boxes so the box borders read without extra
- * rules. It is one tab stop (roving tabindex): arrows move inside it, Tab leaves
- * it. Keyboard shortcuts live on this element's `onKeyDown`, so they only act
- * while focus is on the board — never on the page around it.
- *
- * Cells are 40px from 1100px, 34px from 640px and fluid on a phone. Given cells
- * are focusable and their label says "dada" (buttons cannot be aria-readonly), so the focus never drops out of
- * the board when the selection crosses one.
+ * The 9×9 board, drawn as nine 3×3 boxes: the box lines are cream, the cell lines brown. It is
+ * one tab stop (roving tabindex): arrows move inside it, Tab leaves it. Keyboard shortcuts live
+ * on this element's `onKeyDown`, so they only act while focus is on the board — never on the
+ * page around it. Cells are square and fill the width the page gives the board; given cells are
+ * focusable and their label says "dada" (buttons cannot be aria-readonly), so the focus never
+ * drops out of the board when the selection crosses one.
  */
 export function SudokuGrid({ grid, selectedCell, onCellClick, onKeyAction }: SudokuGridProps) {
   const t = useTranslations("arcade")
@@ -71,14 +69,14 @@ export function SudokuGrid({ grid, selectedCell, onCellClick, onKeyAction }: Sud
       role="group"
       aria-label={t("typedoku.boardLabel")}
       onKeyDown={handleKeyDown}
-      className="grid w-full grid-cols-3 gap-1.5 sm:w-fit"
+      className="grid w-full grid-cols-3 gap-[3px] overflow-hidden rounded-md border-[3px] border-[#f1d9a8] bg-[#f1d9a8]"
     >
       {[0, 1, 2].map((boxRow) => (
         <Fragment key={boxRow}>
           {[0, 1, 2].map((boxCol) => (
             <div
               key={`${boxRow}-${boxCol}`}
-              className="grid grid-cols-3 gap-1 rounded-[10px] border border-white/[.07] bg-black/30 p-1"
+              className="grid grid-cols-3 gap-px bg-[#4d2c21]"
             >
               {[0, 1, 2].map((cellRow) => (
                 <Fragment key={cellRow}>
@@ -101,33 +99,27 @@ export function SudokuGrid({ grid, selectedCell, onCellClick, onKeyAction }: Sud
                         data-given={cell?.isGiven ? "" : undefined}
                         aria-label={cellLabel(row, col, cell, selected)}
                         className={cn(
-                          "flex aspect-square w-full items-center justify-center overflow-hidden rounded-md border",
-                          "sm:h-[2.125rem] sm:w-[2.125rem] min-[1100px]:h-10 min-[1100px]:w-10",
-                          "font-ar-mono text-[0.6875rem] font-bold uppercase leading-none transition-colors",
-                          cell?.value
-                            ? TYPE_SKIN[cell.value]
-                            : "border-white/[.08] bg-ar-void-2/60 text-ar-ink-muted",
-                          cell?.isGiven ? "cursor-default" : "hover:border-ar-cyan/60",
-                          selected && "ring-2 ring-ar-magenta",
-                          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ar-cyan",
+                          "relative flex aspect-square w-full items-center justify-center overflow-hidden p-0",
+                          "font-ar-mono font-bold uppercase leading-none",
+                          cell?.value ? cn("border-2", TYPE_SKIN[cell.value]) : "bg-[#170c09] text-ar-dim hover:bg-[#24120e]",
+                          cell?.isGiven ? "cursor-default shadow-[inset_0_0_0_2px_rgb(0_0_0/.28)]" : "cursor-pointer",
+                          selected && "z-10 outline outline-[3px] -outline-offset-[3px] outline-ar-ink",
+                          "focus-visible:z-10 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ar-ink",
                         )}
                       >
                         {cell?.value ? (
                           <span className="flex flex-col items-center gap-px">
-                            <span className="text-[0.8125rem]">{typeNumber(cell.value)}</span>
-                            <span className="text-[0.6875rem] font-semibold normal-case tracking-tight">
+                            <span className="text-[0.9375rem] arq-699:text-[0.8125rem]">{typeNumber(cell.value)}</span>
+                            <span className="text-[0.6875rem] font-bold normal-case tracking-tight arq-699:hidden">
                               {typeName(cell.value).slice(0, 3)}
                             </span>
                           </span>
                         ) : (
-                          <span aria-hidden className="grid h-full w-full grid-cols-3 gap-px p-px">
+                          <span aria-hidden className="grid h-full w-full grid-cols-3 p-0.5">
                             {TYPES.map((type) => (
                               <span
                                 key={type}
-                                className={cn(
-                                  "flex items-center justify-center rounded-[1px] text-[0.6875rem] font-bold leading-none",
-                                  cell?.notes.includes(type) ? TYPE_SKIN[type] : "text-transparent",
-                                )}
+                                className="flex items-center justify-center text-[0.5625rem] font-bold leading-none text-ar-acc"
                               >
                                 {cell?.notes.includes(type) ? typeNumber(type) : ""}
                               </span>
