@@ -52,6 +52,14 @@ El [changelog](../../CHANGELOG.md) acredita la descripción de los cambios. Para
 
 Para la selección compartible, el [borrador de operación](guia-compartible-operacion.md) resume el recorrido por función. Los costes agregados se añadirán cuando exista una fuente con periodo y alcance.
 
+## Comprobar qué archivos de public faltan en producción
+
+Desde la raíz del clon de desarrollo, ejecuta `pnpm check:public`. Necesitas la carpeta local `public/` y acceso SSH sin interacción al alias `boffmedia`, con la clave del servidor ya verificada. El [script](../../scripts/deploy/check-public.mjs) consulta `/mnt/public` con `find` en una sola conexión. Puedes cambiar el destino con `BOFF_DEPLOY_HOST` y `BOFF_PUBLIC_ROOT`.
+
+La comparación distingue mayúsculas y minúsculas y usa las rutas relativas de archivos normales. Omite enlaces simbólicos, directorios vacíos y archivos exclusivos del servidor. Solo se transfieren nombres. El contenido puede variar entre entornos, como ocurre con `boffmedia/brand/boff.ico`. La comprobación no publica ni borra recursos.
+
+La consola muestra hasta 20 ausencias. El informe local `var/public-audit.json`, fuera de Git, guarda la fecha, el destino, los recuentos y la lista completa en `missing`. El comando devuelve `0` si están todas las rutas, `1` si faltan archivos y `2` si falla la comprobación. En ese último caso se conserva el informe anterior. Las pruebas de CI usan datos temporales y funcionan sin acceso al servidor.
+
 ## Qué anotar si el artefacto y el entorno discrepan
 
 En un incidente de web o API, operación conserva el SHA o digest construido, la ejecución que intentó aplicarlo y el estado del servicio tras el intento. El script puede recuperar la imagen anterior tras un fallo de salud. Un intento con artefacto nuevo puede terminar sirviendo el anterior. Sigue `wait_for_health` y la rama de rollback antes de registrar qué versión quedó activa. [Script de despliegue](../../scripts/deploy/deploy.sh).

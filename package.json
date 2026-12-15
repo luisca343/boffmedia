@@ -45,6 +45,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "check:locale-json": "node scripts/check-locale-json.mjs",
     "check:fonts": "node scripts/check-fonts.mjs",
+    "check:public": "node scripts/deploy/check-public.mjs",
     "check:schema": "pnpm --filter @boffmedia/pack-schema check:schema",
     "check:chassis": "node scripts/check-tool-chassis.mjs",
     "check:ci-coverage": "node scripts/check-ci-coverage.mjs",

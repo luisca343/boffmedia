@@ -30,6 +30,7 @@ test:
   extends: .node
   stage: validate
   script:
+    - node --test scripts/deploy/check-public.test.mjs
     - pnpm --filter api test --forceExit --coverage
     - pnpm --filter web test:unit
     - pnpm --filter desktop test

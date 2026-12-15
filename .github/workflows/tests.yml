@@ -55,6 +55,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Public asset audit (offline fixtures)
+        run: node --test scripts/deploy/check-public.test.mjs
+
       # `web`'s `test` script is Playwright, not vitest — the unit suite is
       # `test:unit`. Running `pnpm -r test` here would launch a browser project
       # in this job by accident.
