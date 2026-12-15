@@ -15,7 +15,9 @@
       "deals": "Tratos",
       "myStall": "Mi puesto",
       "sectionsAria": "Secciones",
-      "walletAria": "Monedero: abrir StarBank"
+      "walletAria": "Monedero: abrir StarBank",
+      "saved": "Guardados",
+      "cestaAria": "Cesta, {count, plural, =0 {vacía} one {# artículo} other {# artículos}}"
     },
     "feed": {
       "sortRelevance": "Relevancia",
@@ -266,7 +268,11 @@
       "noActiveListings": "Este vendedor no tiene anuncios activos",
       "reviewsHeading": "Reseñas",
       "noReviewsTitle": "Todavía no hay reseñas",
-      "noReviewsBody": "Las reseñas se escriben tras completar una compra."
+      "noReviewsBody": "Las reseñas se escriben tras completar una compra.",
+      "ownTitle": "Así ven tu puesto los compradores.",
+      "ownBody": "Los anuncios pausados y los que ya tienen comprador no salen aquí.",
+      "reviewsCount": "{count, plural, one {# reseña} other {# reseñas}}",
+      "newSeller": "Vendedor nuevo"
     },
     "status": {
       "format": {
@@ -336,8 +342,8 @@
       "max": "máx ₽{max}"
     },
     "toast": {
-      "watchAdded": "Añadido a seguimiento",
-      "watchRemoved": "Quitado de seguimiento",
+      "watchAdded": "Anuncio guardado",
+      "watchRemoved": "Quitado de guardados",
       "watchUpdateError": "No se pudo actualizar el seguimiento",
       "orderCreateError": "No se pudo completar la compra",
       "orderConfirmed": "Pago liberado · ¡gracias por confirmar!",
@@ -416,7 +422,9 @@
       "nature": "Naturaleza",
       "level": "Nivel",
       "rarity": "Rareza",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "watchNamed": "Guardar anuncio: {name}",
+      "unwatchNamed": "Quitar de guardados: {name}"
     },
     "login": {
       "title": "Inicia sesión",
@@ -852,6 +860,66 @@
       "sending": "Enviando…",
       "action": "Valorar a {who}",
       "prompt": "Cuéntales a otros cómo fue la compra."
+    },
+    "cesta": {
+      "title": "Cesta",
+      "closeAria": "Cerrar la cesta",
+      "checking": "Comprobando que todo sigue disponible…",
+      "head": "{count, plural, one {# artículo} other {# artículos}} · {sellers, plural, one {# vendedor} other {# vendedores}}",
+      "goneNote": "{count, plural, one {# artículo ya no está disponible. No se te cobrará.} other {# artículos ya no están disponibles. No se te cobrarán.}}",
+      "changedNote": "Algo ha cambiado desde que abriste la cesta. Revisa el total y vuelve a pagar.",
+      "gone": {
+        "vendido": "Vendido hace un momento",
+        "pausado": "Pausado por el vendedor",
+        "cancelado": "Retirado por el vendedor",
+        "gone": "Ya no está disponible"
+      },
+      "goneChip": "No disponible",
+      "removeAria": "Quitar {name} de la cesta",
+      "perUnit": "₽{price} / unidad",
+      "subtotal": "Artículos",
+      "pay": "Pagar ₽{total} en depósito",
+      "oneDeposit": "Un solo pago. Cada vendedor cobra cuando confirmes su entrega.",
+      "errorTitle": "No hemos podido comprobar la cesta",
+      "errorBody": "No se ha cobrado nada. Inténtalo de nuevo en unos segundos.",
+      "emptyTitle": "Tu cesta está vacía",
+      "emptyBody": "Añade anuncios de precio fijo y págalos todos de una vez.",
+      "emptyCta": "Ir al mercado",
+      "doneTitle": "Pagado",
+      "doneBody": "₽{total} en un solo depósito. Cada vendedor cobra cuando confirmes su entrega.",
+      "doneLeft": "{count, plural, one {# artículo no disponible sigue en la cesta.} other {# artículos no disponibles siguen en la cesta.}}",
+      "doneCta": "Ver mis tratos",
+      "full": "La cesta admite hasta {max} anuncios.",
+      "added": "Añadido a la cesta",
+      "inCesta": "En la cesta",
+      "add": "Añadir a la cesta"
+    },
+    "guardados": {
+      "title": "Guardados",
+      "count": "{count, plural, one {# anuncio guardado} other {# anuncios guardados}}",
+      "signedOutTitle": "Inicia sesión para ver tus guardados",
+      "signedOutBody": "Los anuncios que guardes con el corazón aparecen aquí.",
+      "emptyTitle": "Todavía no has guardado nada",
+      "emptyBody": "Pulsa el corazón de un anuncio para tenerlo a mano aquí.",
+      "errorTitle": "No hemos podido cargar tus guardados"
+    },
+    "ask": {
+      "title": "Escribir a {who}",
+      "button": "Preguntar",
+      "buttonChat": "Preguntar por ChatApp",
+      "writeTo": "Escribir a {who}",
+      "prefillListing": "Hola, ¿sigue disponible {name}? Puedo quedar esta tarde.",
+      "prefillDeal": "Hola, te escribo por el trato {code}.",
+      "prefillGeneric": "Hola, ¿cuándo te viene bien quedar?",
+      "attached": "Se adjunta el anuncio",
+      "messageLabel": "Mensaje",
+      "chatNote": "Se envía por ChatApp y la conversación sigue allí.",
+      "failed": "No se ha podido enviar el mensaje. Tu texto sigue aquí: inténtalo de nuevo.",
+      "send": "Enviar por ChatApp",
+      "sentTitle": "Mensaje enviado",
+      "sentBody": "La conversación con {who} sigue en ChatApp.",
+      "openChat": "Abrir ChatApp",
+      "close": "Cerrar"
     }
   }
 }

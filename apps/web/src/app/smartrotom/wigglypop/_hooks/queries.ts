@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { create } from "zustand"
 import { useTranslations } from "next-intl"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
@@ -217,14 +218,20 @@ function useSpeciesByDex(): Record<number, Pokemon> {
 
 // ── reads ────────────────────────────────────────────────────────────────────
 
-/** `q` is the URL filter object (`useMarketUrl().query`): every filter is applied server-side. */
-export function useListings(q: ListingQuery) {
+/**
+ * `q` is the URL filter object (`useMarketUrl().query`): every filter is applied server-side.
+ * `fresh` (the Cesta reading its lines by `ids`) always refetches on mount: availability is
+ * the whole point, a cached «activo» would be a lie. `enabled: false` skips the read.
+ */
+export function useListings(q: ListingQuery, opts: { enabled?: boolean; fresh?: boolean } = {}) {
   const byDex = useSpeciesByDex()
   return useQuery({
     queryKey: wpKeys.listings(q),
     queryFn: () => WigglypopService.getListings<any>(q),
     // A filter change keeps the old grid on screen until the new one lands: no flash of skeleton.
-    placeholderData: keepPreviousData,
+    placeholderData: opts.fresh ? undefined : keepPreviousData,
+    ...(opts.fresh ? { staleTime: 0, refetchOnMount: "always" as const, refetchOnWindowFocus: true } : {}),
+    enabled: opts.enabled ?? true,
     select: (data): { total: number; items: WpListing[] } => ({
       total: data.total as number,
       items: (data.items ?? []).map((l: any) => toListing(l, byDex)),
@@ -310,6 +317,47 @@ export function useWatchlist() {
     select: (data) => (data.items ?? []).map((l: any) => toListing(l, byDex)) as WpListing[],
     enabled: Boolean(uuid),
   })
+}
+
+/** The ids of the saved listings: a cheap read of the same cache the Guardados list uses. */
+const watchedIds = (data: any): number[] => (data?.items ?? []).map((l: any) => l.id as number)
+
+export function useWatchedIds(): number[] {
+  const uuid = useWpUuid()
+  const { data } = useQuery({
+    queryKey: wpKeys.watchlist(uuid ?? ""),
+    queryFn: () => WigglypopService.getWatchlist<any>(uuid!),
+    select: watchedIds,
+    enabled: Boolean(uuid),
+  })
+  return data ?? EMPTY_IDS
+}
+const EMPTY_IDS: number[] = []
+
+/**
+ * What the player has just toggled and the server has not confirmed yet: the heart flips
+ * at once from here and the entry is dropped when the refetch lands (or the call fails,
+ * which is the rollback).
+ */
+export const useWatchPending = create<{
+  pending: Record<number, boolean>
+  set: (id: number, watching: boolean) => void
+  clear: (id: number) => void
+}>((set) => ({
+  pending: {},
+  set: (id, watching) => set((s) => ({ pending: { ...s.pending, [id]: watching } })),
+  clear: (id) =>
+    set((s) => {
+      const { [id]: _drop, ...rest } = s.pending
+      return { pending: rest }
+    }),
+}))
+
+/** Is this listing saved, counting a toggle still in flight. */
+export function useIsWatched(id: number): boolean {
+  const ids = useWatchedIds()
+  const pending = useWatchPending((s) => s.pending[id])
+  return pending ?? ids.includes(id)
 }
 
 export function useOrders() {
@@ -483,17 +531,30 @@ export function useToggleWatch() {
   const t = useTranslations("wigglypop")
   const uuid = useWpUuid()
   const qc = useQueryClient()
+  const setPending = useWatchPending((s) => s.set)
+  const clearPending = useWatchPending((s) => s.clear)
   return useMutation({
     mutationFn: (listingId: number) => {
       if (!uuid) throw new Error(t("toast.sessionNotStarted"))
       return WigglypopService.toggleWatch<{ watching: boolean }>(uuid, listingId)
     },
-    onSuccess: (res) => {
+    // Optimistic: the heart flips now; the server answer (or the refetch) settles it.
+    onMutate: (listingId) => {
+      const cached = uuid ? qc.getQueryData<{ items?: Array<{ id: number }> }>(wpKeys.watchlist(uuid)) : undefined
+      const was = useWatchPending.getState().pending[listingId] ?? (cached?.items ?? []).some((l) => l.id === listingId)
+      setPending(listingId, !was)
+    },
+    onSuccess: async (res, listingId) => {
       toast(res.watching ? t("toast.watchAdded") : t("toast.watchRemoved"), "success")
-      if (uuid) void qc.invalidateQueries({ queryKey: wpKeys.watchlist(uuid) })
+      if (uuid) await qc.invalidateQueries({ queryKey: wpKeys.watchlist(uuid) })
+      clearPending(listingId)
       void qc.invalidateQueries({ queryKey: ["wigglypop", "listings"] })
     },
-    onError: (e: unknown) => toast(userMessageFrom(e, t("toast.watchUpdateError")), "error"),
+    // Rollback: dropping the pending entry puts the heart back where the server has it.
+    onError: (e: unknown, listingId) => {
+      clearPending(listingId)
+      toast(userMessageFrom(e, t("toast.watchUpdateError")), "error")
+    },
   })
 }
 

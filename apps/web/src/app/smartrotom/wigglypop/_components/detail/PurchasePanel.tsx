@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils"
 import type { WpListing } from "../../_types/market.types"
 import { fmt } from "../../_utils/format"
 import { goodPrice, protection } from "../../_utils/pricing"
-import { Button, Icon } from "../ui"
+import { useMarketUrl } from "../../_hooks/useMarketUrl"
+import { CESTA_MAX, useCartStore } from "../../_stores/cartStore"
+import { Button, Icon, toast } from "../ui"
 import { WpTimer } from "../ListingCard"
 
 export interface PurchaseActions {
@@ -49,6 +51,16 @@ export function PurchasePanel({
   const locale = useLocale()
   const isItem = L.kind === "item"
   const unit = isItem ? (L.items[0]?.unitPrice ?? L.price) : L.price
+  const { setCesta } = useMarketUrl()
+  const addToCesta = useCartStore((s) => s.add)
+  const cartLen = useCartStore((s) => s.lines.length)
+  const inCesta = useCartStore((s) => s.lines.some((l) => l.key === String(L.id)))
+  const onCesta = () => {
+    if (inCesta) return setCesta(true)
+    if (cartLen >= CESTA_MAX) return toast(t("cesta.full", { max: CESTA_MAX }), "error")
+    addToCesta(L)
+    toast(t("cesta.added"), "success")
+  }
   const verdict = !isItem && goodPct !== null ? goodPrice(L.price, L.value, goodPct) : null
   const nextBid = (L.currentBid ?? L.price) + (L.bids ? (L.minIncrement ?? 50) : 0)
   const feePct = feeRate === null ? null : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(feeRate * 100)
@@ -162,6 +174,12 @@ export function PurchasePanel({
                 <Button variant="accent" size="lg" onClick={actions.onBuy}>
                   {isItem ? t("purchase.buyItem") : t("purchase.buyNowCta")}
                 </Button>
+                {L.format === "fixed" && (
+                  <Button variant="neutral" size="lg" onClick={onCesta}>
+                    <Icon name="basket" size={17} />
+                    {inCesta ? t("cesta.inCesta") : t("cesta.add")}
+                  </Button>
+                )}
                 {L.format === "offer" && (
                   <Button variant="neutral" size="lg" onClick={actions.onOffer}>
                     {t("purchase.offerCta")}

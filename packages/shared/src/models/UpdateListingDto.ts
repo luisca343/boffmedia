@@ -9,6 +9,9 @@ export type UpdateListingDto = {
     server?: string;
     price?: number;
     note?: string;
+    /**
+     * Only activo <-> pausado. Cancelling is DELETE; reservado and vendido are system-owned.
+     */
     status?: UpdateListingDto.status;
     /**
      * Who is editing. Must be the seller.
@@ -16,11 +19,11 @@ export type UpdateListingDto = {
     actorUuid?: string;
 };
 export namespace UpdateListingDto {
+    /**
+     * Only activo <-> pausado. Cancelling is DELETE; reservado and vendido are system-owned.
+     */
     export enum status {
         ACTIVO = 'activo',
-        RESERVADO = 'reservado',
-        VENDIDO = 'vendido',
-        CANCELADO = 'cancelado',
         PAUSADO = 'pausado',
     }
 }

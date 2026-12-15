@@ -383,6 +383,8 @@ export class WigglypopListingsService {
     }
     // This route is public: through `statuses` it only ever serves what is for sale or sold.
     // A seller reads their own paused/cancelled listings through GET puesto, never here.
+    // `ids` is the exception (RF-51): a lookup by key for the Cesta, which must see sold,
+    // paused and cancelled lines to mark them. It lists only the ids asked for.
     const statuses = query.statuses
       ? query.statuses.filter((s) => PUBLIC_STATUSES.includes(s))
       : undefined;

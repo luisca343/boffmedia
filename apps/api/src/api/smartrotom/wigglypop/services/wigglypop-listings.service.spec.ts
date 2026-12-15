@@ -917,6 +917,15 @@ describe('WigglypopListingsService', () => {
       );
     });
 
+    it('hands ids to the query untouched, without a public status clamp (RF-51)', async () => {
+      await service.list({ ids: [4, 9, 12] } as any);
+
+      const calls = listingsRepository.search.mock.calls;
+      const arg = calls[calls.length - 1][0];
+      expect(arg.ids).toEqual([4, 9, 12]);
+      expect(arg.statuses).toBeUndefined();
+    });
+
     it('falls back to activo when every requested status is private', async () => {
       await service.list({ statuses: ['pausado', 'cancelado'] } as any);
 

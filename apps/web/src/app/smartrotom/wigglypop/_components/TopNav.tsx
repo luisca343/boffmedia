@@ -7,8 +7,10 @@ import { useTranslations } from "next-intl"
 import { WigglypopMark } from "@boffmedia/ui"
 import { fmt } from "../_utils/format"
 import { useMarketUrl } from "../_hooks/useMarketUrl"
+import { cartCount, useCartStore } from "../_stores/cartStore"
 import { Button, Icon, type IconName } from "./ui"
 import { useLoginPrompt } from "./modals/LoginPromptModal"
+import { CestaSheet } from "./cesta/CestaSheet"
 
 const BASE = "/smartrotom/wigglypop"
 
@@ -50,7 +52,14 @@ export function TopNav({
   const pathname = usePathname()
   const router = useRouter()
   const ask = useLoginPrompt((s) => s.ask)
-  const { state, setSearch } = useMarketUrl()
+  const { state, setSearch, setCesta } = useMarketUrl()
+
+  // The cart lives in localStorage: the count only exists after mount, or the server HTML disagrees.
+  const cartLines = useCartStore((s) => s.lines)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const cestaN = mounted ? cartCount(cartLines) : 0
+  const savedOn = pathname.startsWith(`${BASE}/guardados`)
 
   // The box is typed into freely and written to the URL after a pause, so a request does
   // not fire per keystroke. It follows the URL back (Back, «Limpiar filtros»).
@@ -71,6 +80,7 @@ export function TopNav({
       : "mercado"
 
   return (
+    <>
     <header className="wp-top">
       <Link href={BASE} className="wp-brand" aria-label="Wigglypop">
         <WigglypopMark size={34} />
@@ -108,6 +118,29 @@ export function TopNav({
       </label>
 
       <div className="wp-tools">
+      <Link
+        href={`${BASE}/guardados`}
+        className={savedOn ? "wp-ibtn wp-savedbtn wp-on" : "wp-ibtn wp-savedbtn"}
+        aria-label={t("nav.saved")}
+        aria-current={savedOn ? "page" : undefined}
+        onClick={(e) => {
+          if (!signedIn) {
+            e.preventDefault()
+            ask()
+          }
+        }}
+      >
+        <Icon name="heart" size={20} />
+      </Link>
+      <button
+        type="button"
+        className="wp-ibtn"
+        aria-label={t("nav.cestaAria", { count: cestaN })}
+        onClick={() => setCesta(true)}
+      >
+        <Icon name="basket" size={20} />
+        {cestaN > 0 && <span className="wp-cnt">{cestaN}</span>}
+      </button>
       {signedIn ? (
         <Link href="/smartrotom/starbank" className="wp-wallet" aria-label={t("nav.walletAria")}>
           <small>{t("nav.walletLabel")}</small>
@@ -130,5 +163,7 @@ export function TopNav({
       </Button>
       </div>
     </header>
+    {state.cesta && <CestaSheet onClose={() => setCesta(false)} />}
+    </>
   )
 }

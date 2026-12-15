@@ -15,7 +15,9 @@
       "deals": "Deals",
       "myStall": "My stall",
       "sectionsAria": "Sections",
-      "walletAria": "Wallet: open StarBank"
+      "walletAria": "Wallet: open StarBank",
+      "saved": "Saved",
+      "cestaAria": "Basket, {count, plural, =0 {empty} one {# item} other {# items}}"
     },
     "feed": {
       "sortRelevance": "Relevance",
@@ -266,7 +268,11 @@
       "noActiveListings": "This seller has no active listings",
       "reviewsHeading": "Reviews",
       "noReviewsTitle": "No reviews yet",
-      "noReviewsBody": "Reviews are written after completing a purchase."
+      "noReviewsBody": "Reviews are written after completing a purchase.",
+      "ownTitle": "This is how buyers see your stall.",
+      "ownBody": "Paused listings and ones that already have a buyer are not shown here.",
+      "reviewsCount": "{count, plural, one {# review} other {# reviews}}",
+      "newSeller": "New seller"
     },
     "status": {
       "format": {
@@ -336,8 +342,8 @@
       "max": "max ₽{max}"
     },
     "toast": {
-      "watchAdded": "Added to watchlist",
-      "watchRemoved": "Removed from watchlist",
+      "watchAdded": "Listing saved",
+      "watchRemoved": "Removed from saved",
       "watchUpdateError": "Couldn't update the watchlist",
       "orderCreateError": "Couldn't complete the purchase",
       "orderConfirmed": "Payment released · thanks for confirming!",
@@ -416,7 +422,9 @@
       "nature": "Nature",
       "level": "Level",
       "rarity": "Rarity",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "watchNamed": "Save listing: {name}",
+      "unwatchNamed": "Remove from saved: {name}"
     },
     "login": {
       "title": "Sign in",
@@ -852,6 +860,66 @@
       "sending": "Sending…",
       "action": "Review {who}",
       "prompt": "Tell others how the purchase went."
+    },
+    "cesta": {
+      "title": "Basket",
+      "closeAria": "Close the basket",
+      "checking": "Checking everything is still available…",
+      "head": "{count, plural, one {# item} other {# items}} · {sellers, plural, one {# seller} other {# sellers}}",
+      "goneNote": "{count, plural, one {# item is no longer available. You will not be charged for it.} other {# items are no longer available. You will not be charged for them.}}",
+      "changedNote": "Something changed since you opened the basket. Check the total and pay again.",
+      "gone": {
+        "vendido": "Sold a moment ago",
+        "pausado": "Paused by the seller",
+        "cancelado": "Withdrawn by the seller",
+        "gone": "No longer available"
+      },
+      "goneChip": "Unavailable",
+      "removeAria": "Remove {name} from the basket",
+      "perUnit": "₽{price} / unit",
+      "subtotal": "Items",
+      "pay": "Pay ₽{total} into escrow",
+      "oneDeposit": "One payment. Each seller is paid when you confirm their delivery.",
+      "errorTitle": "We could not check the basket",
+      "errorBody": "Nothing was charged. Try again in a few seconds.",
+      "emptyTitle": "Your basket is empty",
+      "emptyBody": "Add fixed-price listings and pay for them all at once.",
+      "emptyCta": "Go to the market",
+      "doneTitle": "Paid",
+      "doneBody": "₽{total} in a single escrow hold. Each seller is paid when you confirm their delivery.",
+      "doneLeft": "{count, plural, one {# unavailable item is still in the basket.} other {# unavailable items are still in the basket.}}",
+      "doneCta": "View my deals",
+      "full": "The basket holds up to {max} listings.",
+      "added": "Added to the basket",
+      "inCesta": "In the basket",
+      "add": "Add to basket"
+    },
+    "guardados": {
+      "title": "Saved",
+      "count": "{count, plural, one {# saved listing} other {# saved listings}}",
+      "signedOutTitle": "Sign in to see what you saved",
+      "signedOutBody": "Listings you save with the heart show up here.",
+      "emptyTitle": "You have not saved anything yet",
+      "emptyBody": "Tap the heart on a listing to keep it handy here.",
+      "errorTitle": "We could not load your saved listings"
+    },
+    "ask": {
+      "title": "Message {who}",
+      "button": "Ask",
+      "buttonChat": "Ask through ChatApp",
+      "writeTo": "Message {who}",
+      "prefillListing": "Hi, is {name} still available? I can meet this afternoon.",
+      "prefillDeal": "Hi, I am writing about deal {code}.",
+      "prefillGeneric": "Hi, when would suit you to meet?",
+      "attached": "The listing is attached",
+      "messageLabel": "Message",
+      "chatNote": "It is sent through ChatApp and the conversation continues there.",
+      "failed": "The message could not be sent. Your text is still here: try again.",
+      "send": "Send through ChatApp",
+      "sentTitle": "Message sent",
+      "sentBody": "The conversation with {who} continues in ChatApp.",
+      "openChat": "Open ChatApp",
+      "close": "Close"
     }
   }
 }

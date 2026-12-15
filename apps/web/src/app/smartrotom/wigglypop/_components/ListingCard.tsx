@@ -7,7 +7,8 @@ import type { WpListing } from "../_types/market.types"
 import { FORMAT_ICON, FORMAT_LABEL_KEY, countdown, fmt } from "../_utils/format"
 import { goodPrice } from "../_utils/pricing"
 import { typeTcClass } from "../_utils/typeColors"
-import { useConfig } from "../_hooks/queries"
+import { useConfig, useIsWatched, useToggleWatch, useWpUuid } from "../_hooks/queries"
+import { useLoginPrompt } from "./modals/LoginPromptModal"
 import { Icon, Sprite, SpriteStage } from "./ui"
 
 /**
@@ -98,6 +99,38 @@ export function TypeChips({ types }: { types: string[] }) {
   )
 }
 
+/**
+ * The heart: saves the listing to Guardados. Flips at once and rolls back if the server
+ * refuses (`useToggleWatch`). Signed out it opens the login prompt instead of doing nothing.
+ */
+export function WatchButton({
+  id,
+  name,
+  className,
+}: {
+  id: number
+  name: string
+  /** `wp-fav` on the card (floats top-right); `wp-ibtn wp-sm` in the panel bar. */
+  className: string
+}) {
+  const t = useTranslations("wigglypop")
+  const uuid = useWpUuid()
+  const ask = useLoginPrompt((s) => s.ask)
+  const watched = useIsWatched(id)
+  const toggle = useToggleWatch()
+  return (
+    <button
+      type="button"
+      className={cn(className, watched && "wp-on")}
+      aria-pressed={watched}
+      aria-label={t(watched ? "common.unwatchNamed" : "common.watchNamed", { name })}
+      onClick={() => (uuid ? toggle.mutate(id) : ask())}
+    >
+      <Icon name="heart" size={18} filled={watched} className="wp-i" />
+    </button>
+  )
+}
+
 export interface ListingCardProps {
   listing: WpListing
   onOpen: () => void
@@ -119,6 +152,7 @@ export function ListingCard({ listing: L, onOpen, open = false }: ListingCardPro
   return (
     <article data-wp-card={L.id} className={cn("wp-card", open && "wp-open")}>
       <ListingWall listing={L} />
+      <WatchButton id={L.id} name={title} className="wp-ibtn wp-fav" />
       <div className="wp-tags">
         {mon?.shiny && (
           <span className="wp-tag wp-shiny">

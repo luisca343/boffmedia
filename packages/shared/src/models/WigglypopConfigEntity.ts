@@ -13,5 +13,13 @@ export type WigglypopConfigEntity = {
     goodPricePct: number;
     incidentTextMin: number;
     incidentTextMax: number;
+    /**
+     * Shortest auction, in hours.
+     */
+    auctionMinHours: number;
+    /**
+     * Longest auction, in days.
+     */
+    auctionMaxDays: number;
 };
 

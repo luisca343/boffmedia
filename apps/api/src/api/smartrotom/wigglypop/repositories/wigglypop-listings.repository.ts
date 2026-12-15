@@ -262,12 +262,16 @@ export class WigglypopListingsRepository {
 
     // `statuses` (already clamped by the service on the public route) wins over the single
     // legacy `status`; with neither, the board shows what is for sale.
-    const statusWhere = query.statuses?.length
-      ? inArray(wigglypopListings.status, query.statuses)
-      : eq(wigglypopListings.status, query.status ?? 'activo');
+    // `ids` (the Cesta reading its lines) is a lookup by key: it carries every status.
+    const statusWhere = query.ids?.length
+      ? undefined
+      : query.statuses?.length
+        ? inArray(wigglypopListings.status, query.statuses)
+        : eq(wigglypopListings.status, query.status ?? 'activo');
 
     const conditions = [
       statusWhere,
+      query.ids?.length ? inArray(wigglypopListings.id, query.ids) : undefined,
       query.sellerUuid
         ? eq(wigglypopListings.sellerUuid, query.sellerUuid)
         : undefined,

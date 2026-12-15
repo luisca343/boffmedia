@@ -9,6 +9,10 @@ export type CreateReviewDto = {
     server?: string;
     orderId: number;
     reviewerUuid: string;
+    /**
+     * Which seller of the order is being reviewed. Defaults to the seller of the first line; a multi-seller order takes one review per seller.
+     */
+    sellerUuid?: string;
     rating: number;
     body?: string;
 };

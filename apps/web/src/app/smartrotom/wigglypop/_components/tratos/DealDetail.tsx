@@ -11,6 +11,7 @@ import { MARKET_PATH, marketHref } from "../../_hooks/useMarketUrl"
 import { useCancelOrder, useConfirmOrder, useMarkTransferred } from "../../_hooks/queries"
 import { SellerAva } from "../detail/ListingDetail"
 import { ListingWall } from "../ListingCard"
+import { AskSellerModal } from "../modals/AskSellerModal"
 import { IncidentModal } from "../modals/IncidentModal"
 import { ResolveModal } from "../modals/ResolveModal"
 import { ReviewModal } from "../modals/ReviewModal"
@@ -24,6 +25,7 @@ type Dialog =
   | { type: "resolve"; resolution: WpIncidentResolution }
   | { type: "cancel" }
   | { type: "review"; seller: WpSeller }
+  | { type: "ask" }
 
 /** The state of the deal told from the viewer's seat: the box that says what to do next. */
 function todoFor(t: ReturnType<typeof useTranslations>, d: WpDeal) {
@@ -251,6 +253,12 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
             </div>
           </div>
           <div className="wp-row wp-wrap">
+            {d.side !== "admin" && (
+              <Button variant="neutral" size="sm" onClick={() => setDialog({ type: "ask" })}>
+                <Icon name="chat" size={15} />
+                {t("ask.writeTo", { who: other.name })}
+              </Button>
+            )}
             <Link href={`${MARKET_PATH}/vendedor/${other.uuid}`} className={buttonClasses({ variant: "ghost", size: "sm" })}>
               {t("detail.viewStall")}
             </Link>
@@ -265,6 +273,9 @@ export function DealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => vo
         </div>
       )}
 
+      {dialog?.type === "ask" && (
+        <AskSellerModal other={{ uuid: other.uuid, username: other.name }} dealCode={o.code} onClose={() => setDialog(null)} />
+      )}
       {dialog?.type === "incident" && (
         <IncidentModal order={o} initialReason={dialog.reason} onClose={() => setDialog(null)} />
       )}

@@ -15,9 +15,13 @@ import type { WpListing } from "../_types/market.types"
  * inventing server state we would then have to reconcile.
  *
  * Consequence to keep in mind at the call sites: a cart line holds a **snapshot** of
- * the listing as it was when added. The checkout screen re-reads the live listings
- * and refuses to pay for anything whose price moved or that is no longer `activo`.
+ * the listing as it was when added. The Cesta re-reads the live listings by id
+ * (`useListings({ ids })`, `_utils/cesta.ts`) and refuses to pay for anything that is
+ * no longer `activo`; the fee is the server's (`useConfig`), never a constant here.
  */
+
+/** The Cesta reads its lines by id in one request, and the API takes at most 50. */
+export const CESTA_MAX = 50
 
 export interface CartLine {
   /** The listing id, stringified. One line per listing — a Pokémon is unique. */
@@ -31,6 +35,8 @@ interface CartState {
   add: (listing: WpListing, qty?: number) => void
   setQty: (key: string, qty: number) => void
   remove: (key: string) => void
+  /** After a successful payment: the paid lines leave, the rest stay. */
+  removeMany: (keys: string[]) => void
   clear: () => void
 }
 
@@ -55,6 +61,7 @@ export const useCartStore = create<CartState>()(
               ),
             }
           }
+          if (s.lines.length >= CESTA_MAX) return s
           return { lines: [...s.lines, { key, listing, qty }] }
         }),
 
@@ -68,6 +75,7 @@ export const useCartStore = create<CartState>()(
         })),
 
       remove: (key) => set((s) => ({ lines: s.lines.filter((l) => l.key !== key) })),
+      removeMany: (keys) => set((s) => ({ lines: s.lines.filter((l) => !keys.includes(l.key)) })),
       clear: () => set({ lines: [] }),
     }),
     { name: "wigglypop-cart" },
@@ -77,10 +85,3 @@ export const useCartStore = create<CartState>()(
 /** Total units, counting an item line's quantity. Drives the nav badge. */
 export const cartCount = (lines: CartLine[]): number =>
   lines.reduce((n, l) => n + (l.listing.kind === "item" ? l.qty : 1), 0)
-
-export const lineTotal = (l: CartLine): number =>
-  l.listing.kind === "item" ? l.listing.price * l.qty : l.listing.price
-
-/** The protection fee. 2.5%, charged ON TOP of the subtotal — never deducted from it. */
-export const FEE_RATE = 0.025
-export const feeFor = (subtotal: number): number => Math.round(subtotal * FEE_RATE)

@@ -42,6 +42,8 @@ export interface ListingQuery {
   sellerUuid?: string
   /** Public reads accept `activo` and `vendido` only; the server clamps anything else. */
   statuses?: string[]
+  /** Exactly these listings, whatever their status (max 50): the Cesta reading its lines. */
+  ids?: number[]
   shinyOnly?: boolean
   legendaryOnly?: boolean
   perfectOnly?: boolean

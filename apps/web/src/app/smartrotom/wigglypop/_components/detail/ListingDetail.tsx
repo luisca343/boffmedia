@@ -14,13 +14,14 @@ import { OfferModal } from "../modals/OfferModal"
 import { TradeModal } from "../modals/TradeModal"
 import { useLoginPrompt } from "../modals/LoginPromptModal"
 import { EditPriceModal } from "../EditPriceModal"
-import { ListingWall, TypeChips } from "../ListingCard"
+import { AskSellerModal } from "../modals/AskSellerModal"
+import { ListingWall, TypeChips, WatchButton } from "../ListingCard"
 import { Button, Icon, PriceChart, toast, type IconName } from "../ui"
 import { buttonClasses } from "../ui/Button"
 import { MonSpecs, genderSymbol } from "./MonSpecs"
 import { PaneCta, PurchasePanel, type PurchaseActions } from "./PurchasePanel"
 
-type Sheet = null | "buy" | "bid" | "offer" | "trade" | "edit"
+type Sheet = null | "buy" | "bid" | "offer" | "trade" | "edit" | "ask"
 
 function avatarHue(uuid: string): number {
   let h = 0
@@ -116,6 +117,9 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
         <button type="button" className="wp-ibtn wp-sm" aria-label={t("detail.copyLink")} onClick={copyLink}>
           <Icon name="arrowUR" size={17} />
         </button>
+      )}
+      {L && uuid !== L.seller.uuid && (
+        <WatchButton id={L.id} name={L.mons[0]?.name ?? L.items[0]?.name ?? L.title} className="wp-ibtn wp-sm" />
       )}
     </div>
   )
@@ -358,12 +362,18 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
                 <span className="wp-muted">{t("detail.salesCount", { count: L.seller.sales })}</span>
               </span>
             </div>
-            <Link
-              href={`/smartrotom/wigglypop/vendedor/${L.seller.uuid}`}
-              className={buttonClasses({ variant: "ghost", size: "sm" })}
-            >
-              {t("detail.viewStall")}
-            </Link>
+            <div className="wp-col" style={{ gap: 6 }}>
+              <Button variant="neutral" size="sm" onClick={gated(() => setSheet("ask"))}>
+                <Icon name="chat" size={15} />
+                {t("ask.button")}
+              </Button>
+              <Link
+                href={`/smartrotom/wigglypop/vendedor/${L.seller.uuid}`}
+                className={buttonClasses({ variant: "ghost", size: "sm" })}
+              >
+                {t("detail.viewStall")}
+              </Link>
+            </div>
           </div>
         )}
 
@@ -379,6 +389,7 @@ export function ListingDetail({ id, onClose }: { id: number; onClose: () => void
       {sheet === "offer" && <OfferModal listing={L} onClose={() => setSheet(null)} />}
       {sheet === "trade" && <TradeModal listing={L} onClose={() => setSheet(null)} />}
       {sheet === "edit" && <EditPriceModal listing={L} onClose={() => setSheet(null)} />}
+      {sheet === "ask" && <AskSellerModal other={L.seller} listing={L} onClose={() => setSheet(null)} />}
     </aside>
   )
 }

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -147,6 +148,25 @@ export class ListListingsQueryDto {
   @IsOptional()
   @IsUUID()
   sellerUuid?: string;
+
+  @ApiPropertyOptional({
+    type: Number,
+    isArray: true,
+    maxItems: 50,
+    description:
+      'Only these listings, whatever their status (the Cesta must see vendido, pausado and ' +
+      'cancelado lines to mark them). Max 50. Ignores the public status clamp; no view counted.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    const arr = Array.isArray(value) ? value : String(value).split(',');
+    return arr.map((v) => Number(String(v).trim()));
+  })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsInt({ each: true })
+  ids?: number[];
 
   @ApiPropertyOptional({ enum: RARITIES, isArray: true })
   @IsOptional()
