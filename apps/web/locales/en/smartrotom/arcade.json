@@ -63,7 +63,8 @@
         "failed": "Unsolved today"
       },
       "markUnit": {
-        "intentos": "attempts"
+        "intentos": "attempts",
+        "monedas": "coins"
       },
       "markLabel": "Best · {unit}",
       "markIs": "Your best: {mark} {unit}.",
@@ -85,22 +86,14 @@
       "reset": "Reset",
       "rules": "Rules",
       "titles": {
-        "voltorb": "FLIP VOLTORB",
         "puzle": "PUZZLE",
         "typedoku": "TYPEDOKU"
       },
       "tag": {
         "playing": "In progress",
-        "solved": "Solved",
-        "lost": "Lost",
-        "cleared": "Level cleared"
+        "solved": "Solved"
       },
       "rulesShort": {
-        "voltorb": [
-          "Flip tiles: each number multiplies the round.",
-          "A Voltorb ends the game and you lose the round; the bank is kept.",
-          "Cash out puts the round in the bank."
-        ],
         "typedoku": [
           "No repeated type in a row, column or 3×3 box.",
           "Keys 1 to 9 pick the type and N toggles notes.",
@@ -426,93 +419,78 @@
       }
     },
     "voltorb": {
-      "howToPlay": "How to play",
-      "rulesTitle": "FLIP VOLTORB RULES",
-      "understood": "Understood",
-      "introduction": "Introduction",
-      "introText": "Flip Voltorb is a mix between Picross and Minesweeper. Your goal is to find the multiplier cards without flipping any Voltorb.",
-      "theBoard": "The board",
-      "boardItems": [
-        "The game takes place on a 5×5 grid.",
-        "Under each tile hides a number (1, 2 or 3) or a Voltorb.",
-        "The numbers are multipliers that increase your coins.",
-        "The Voltorbs make you lose all coins from the current round."
-      ],
-      "howToPlaySection": "How to play",
-      "playSteps": [
-        "Click on a tile to flip it.",
-        "If you find a multiplier (x2 or x3), your coins are multiplied by that value.",
-        "If it's the first card you flip, you get that number of coins.",
-        "If you find a Voltorb, you lose all coins from the round and the game ends.",
-        "You can choose Cash out at any time to save your coins and move to the next level."
-      ],
-      "levelsProgression": "Levels and progression",
-      "levelItems": [
-        "There are 8 levels in total.",
-        "You win and advance by finding all x2 and x3 cards.",
-        "Higher levels have more multipliers and Voltorbs, increasing risk and reward.",
-        "Regression rule: if at the end of the round you have flipped fewer multiplier cards than your current level number, you will drop to that level."
-      ],
-      "level8": "Level 8",
-      "level8Text": "To reach level 8, you must win 5 consecutive games at any level, flipping 8 or more multiplier cards in each of these 5 games.",
-      "memoMode": "Memo mode",
-      "memoModeText": "You can use Memo mode to mark tiles with symbols (Voltorb, 1, 2 or 3) without flipping them. This helps you remember your suspicions about each tile's contents.",
-      "tips": "Tips",
-      "tipItems": [
-        "Use the row and column information to deduce the location of multipliers and Voltorbs.",
-        "Sometimes it's better to cash out and move to the next level than risk losing everything.",
-        "Use Memo mode to mark your suspicions and strategies.",
-        "Practice and develop your intuition to improve at the game."
-      ],
-      "playAgain": "Play again",
-      "nextLevel": "Next level",
-      "cashOut": "Cash out",
-      "quitGame": "Quit game",
-      "cardsFlipped": "{count, plural, one {# card flipped} other {# cards flipped}}",
-      "bombCount": "{count, plural, one {# bomb} other {# bombs}}",
-      "quitConfirm": "Quit game?",
-      "quitDescription": "You'll take {count, plural, one {# coin} other {# coins}} with you.",
-      "newGameConfirm": "New game?",
-      "newGameDescription": "You'll lose your current progress.",
-      "cashOutConfirm": "Cash out coins?",
-      "cashOutDescription": "You'll earn {count, plural, one {# coin} other {# coins}}.",
-      "quit": "Quit",
-      "new": "New",
-      "keep": "Keep",
-      "continuePlaying": "Continue",
-      "gameOver": "GAME OVER",
-      "gameOverText": "You found a Voltorb and lost {count, plural, one {# coin} other {# coins}} from the round.",
-      "gameOverBanked": "You keep {count, plural, one {# coin} other {# coins}} in the bank.",
-      "newGameHint": "Start a new game to keep playing.",
-      "levelComplete": "LEVEL COMPLETE!",
-      "levelCompleteText": "You found all multipliers without triggering any Voltorb!",
-      "saveAndQuit": "Save and quit",
-      "score": "SCORE",
-      "level": "LEVEL",
-      "banked": "BANK",
-      "round": "ROUND",
-      "levelLabel": "LEVEL {level}",
-      "flipHint": "Flip numbers to build up points",
-      "columnLabel": "Column {index}",
+      "reto": "Challenge of {date}: clear one board. Your best is the highest bank you have gathered.",
+      "practiceNote": "Signed out you play practice: the game is not saved and does not count for the challenge or your best.",
+      "markLabel": "Your best in coins",
+      "cardsLabel": "Cards flipped",
+      "bombsLabel": "Bombs on the board",
+      "round": "Round",
+      "bank": "Bank",
+      "level": "Level",
+      "tag": {
+        "lost": "Round lost",
+        "cleared": "Board cleared"
+      },
+      "msg": {
+        "start": "LEVEL {level}",
+        "turn": "×{value} · ROUND {round}",
+        "turnSaved": "ROUND {round}",
+        "memo": "MEMO ON",
+        "lost": "BOMB!",
+        "cleared": "LEVEL CLEARED!"
+      },
+      "sub": {
+        "start": "Flip a card. The first opens the round; the rest multiply it.",
+        "turn": "{count, plural, one {1 card flipped.} other {# cards flipped.}} Cash out whenever you like to keep it.",
+        "memo": "Press a card to write or erase the chosen note. It does not flip.",
+        "lost": "{lost, plural, =0 {You had nothing in the round.} one {You lose the coin of the round.} other {You lose the # coins of the round.}} You keep {banked} in the bank.",
+        "cleared": "You found every ×2 and ×3. The round goes to the bank: {round, plural, one {+# coin} other {+# coins}}."
+      },
+      "boardLabel": "5 by 5 board. Arrow keys move between cards; M turns memo on.",
       "rowLabel": "Row {index}",
-      "hintCellAria": "{label}: {coins} points, {voltorbs} voltorbs",
-      "coinsAria": "{count, plural, one {# coin} other {# coins}} banked this game",
-      "boardLabel": "5 by 5 board. Use the arrow keys to move between tiles.",
-      "scorePopup": "+{count, plural, one {# coin} other {# coins}}",
-      "announce": {
-        "flip": "Multiplier x{value}. Round ×{score}. {count, plural, one {# card flipped} other {# cards flipped}}."
-      },
+      "columnLabel": "Column {index}",
+      "hintAria": "{label}: sum {sum}, {bombs, plural, one {# bomb} other {# bombs}}",
+      "legendSum": "Sum",
+      "legendBombs": "Bombs",
+      "cellCard": "Row {row}, column {col}: card {value}",
+      "cellBomb": "Row {row}, column {col}: bomb",
+      "cellDown": "Row {row}, column {col}: face down",
+      "cellDownMarked": "Row {row}, column {col}: face down, noted {marks}",
+      "markBomb": "bomb",
       "memo": {
-        "title": "MEMO",
-        "notesOn": "Notes ON",
-        "notesOff": "Notes OFF",
-        "markVoltorb": "Mark Voltorb",
-        "markX": "Mark x{mark}",
-        "hint": "Activate {bold} and click on a tile to mark it without flipping it."
+        "on": "Memo: on",
+        "off": "Memo: off",
+        "group": "Note written when you press a card",
+        "markBomb": "Note a bomb",
+        "markNumber": "Note a {mark}",
+        "help": "To note suspicions without flipping. With the keyboard: M turns it on and 0, 1, 2 or 3 note the focused card."
       },
-      "cellRevealed": "Tile row {row}, column {col}: {value}",
-      "cellMarked": "Tile row {row}, column {col}, unflipped, marked: {marks}",
-      "cellHidden": "Tile row {row}, column {col}, unflipped"
+      "cobrar": "{count, plural, one {Cash out # coin} other {Cash out # coins}}",
+      "nothingToCollect": "Nothing to cash out",
+      "newGame": "New game from scratch",
+      "nextBoard": "Next board · level {level}",
+      "again": "Play again · level {level}",
+      "cancel": "Cancel",
+      "confirm": {
+        "cobrarTitle": "{count, plural, one {Cash out # coin?} other {Cash out # coins?}}",
+        "cobrarText": "You bank the round and start another board at level {level}{lower, select, yes {: you flipped fewer cards than your level.} other {.}}",
+        "cobrarYes": "Cash out",
+        "nuevaTitle": "Start from scratch?",
+        "nuevaText": "The bank goes back to 0, the level to 1 and you lose the round. Your best is kept.",
+        "nuevaYes": "Start"
+      },
+      "rulesList": [
+        "Flip cards: every number multiplies the round.",
+        "The markers on each row and column give the sum of its cards and how many bombs it hides.",
+        "A bomb takes the round; the bank is kept.",
+        "Cashing out banks the round; the level stays or drops, never rises. Finding every ×2 and ×3 clears the board."
+      ],
+      "levels": {
+        "title": "Levels",
+        "climb": "There are {max} levels. Clearing a board goes up one, up to {top}.",
+        "drop": "If you cash out or lose with fewer cards flipped than your level, you drop to that number, never below 1.",
+        "top": "Level {max} opens with {streak} boards in a row with {flips} or more cards in the last."
+      }
     },
     "puzle": {
       "solved": "Solved",

@@ -4,10 +4,13 @@ import {
   readMarks,
   readRetos,
   readSquirdle,
+  readVoltorb,
   storeKey,
   writeMark,
   writeReto,
   writeSquirdle,
+  writeVoltorb,
+  type VoltorbSave,
   type StoreLike,
 } from "./retoStore"
 
@@ -36,6 +39,7 @@ describe("keys", () => {
     expect(storeKey("retos", UUID)).toBe(`smartrotom.arcade.retos.${UUID}`)
     expect(storeKey("marks", UUID)).toBe(`smartrotom.arcade.marks.${UUID}`)
     expect(storeKey("squirdle", UUID)).toBe(`smartrotom.arcade.squirdle.${UUID}`)
+    expect(storeKey("voltorb", UUID)).toBe(`smartrotom.arcade.voltorb.${UUID}`)
   })
 })
 
@@ -243,5 +247,69 @@ describe("squirdle save", () => {
     const s = fakeStorage()
     writeSquirdle(s, UUID, DAY, ["a_base"], null)
     expect(readSquirdle(s, "other-uuid", DAY)).toBeNull()
+  })
+})
+
+describe("voltorb run (OA5)", () => {
+  const save = (patch: Partial<VoltorbSave["run"]> = {}): VoltorbSave => ({
+    v: 1,
+    run: { level: 3, banked: 96, round: 9, flips: 3, winStreak: 2, status: "playing", lostCoins: 0, deal: 4, ...patch },
+    cells: Array.from({ length: 25 }, (_, i) => ({ v: i % 4, up: i === 1, mk: i === 2 ? [0, 3] : [] })),
+  })
+
+  it("round-trips the run, the board and the memo marks", () => {
+    const s = fakeStorage()
+    expect(writeVoltorb(s, UUID, save())).toBe(true)
+    expect(readVoltorb(s, UUID)).toEqual(save())
+    expect(JSON.parse(s.data.get(storeKey("voltorb", UUID))!).v).toBe(1)
+  })
+
+  it("keeps a lost or cleared board as it is until it is dismissed", () => {
+    const s = fakeStorage()
+    writeVoltorb(s, UUID, save({ status: "lost", round: 0, lostCoins: 6 }))
+    expect(readVoltorb(s, UUID)?.run.status).toBe("lost")
+  })
+
+  it("reads corrupt JSON, a wrong shape and a bad board as nothing saved", () => {
+    const s = fakeStorage()
+    const key = storeKey("voltorb", UUID)
+    s.data.set(key, "{not json")
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify({ ...save(), v: 2 }))
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify(save({ level: 9 })))
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify(save({ status: "won" as never })))
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify({ ...save(), cells: save().cells.slice(1) }))
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify({ ...save(), cells: save().cells.map((c) => ({ ...c, v: 7 })) }))
+    expect(readVoltorb(s, UUID)).toBeNull()
+    s.data.set(key, JSON.stringify({ ...save(), cells: save().cells.map((c) => ({ ...c, mk: [1, 1] })) }))
+    expect(readVoltorb(s, UUID)).toBeNull()
+  })
+
+  it("never throws on blocked or full storage and does nothing signed out", () => {
+    expect(readVoltorb(fakeStorage({ getThrows: true }), UUID)).toBeNull()
+    expect(writeVoltorb(fakeStorage({ setThrows: true }), UUID, save())).toBe(false)
+    const s = fakeStorage()
+    expect(writeVoltorb(s, null, save())).toBe(false)
+    expect(s.data.size).toBe(0)
+    expect(readVoltorb(s, null)).toBeNull()
+  })
+
+  it("keeps one run per player on a shared browser", () => {
+    const s = fakeStorage()
+    writeVoltorb(s, UUID, save())
+    expect(readVoltorb(s, "99999999-0000-0000-0000-000000000000")).toBeNull()
+  })
+
+  it("the voltorb mark is the highest bank, with its level", () => {
+    const s = fakeStorage()
+    expect(writeMark(s, UUID, { game: "voltorb", bank: 40, level: 3 })).toBe(true)
+    expect(writeMark(s, UUID, { game: "voltorb", bank: 40, level: 5 })).toBe(false)
+    expect(writeMark(s, UUID, { game: "voltorb", bank: 25, level: 6 })).toBe(false)
+    expect(writeMark(s, UUID, { game: "voltorb", bank: 90, level: 2 })).toBe(true)
+    expect(readMarks(s, UUID).voltorb).toEqual({ bank: 90, level: 2 })
   })
 })

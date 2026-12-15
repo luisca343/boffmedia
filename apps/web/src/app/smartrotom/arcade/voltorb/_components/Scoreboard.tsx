@@ -1,10 +1,11 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Panel } from "../../_components/ui"
+import { Led } from "../../_components/ui"
+import { MAX_LEVEL } from "../_utils/scoring"
 
 interface ScoreboardProps {
-  /** The round's running multiplier — the figure a Voltorb takes away. */
+  /** The round's running multiplier: what a bomb takes away. */
   round: number
   /** Coins kept from cleared and cashed-out rounds. */
   banked: number
@@ -12,32 +13,24 @@ interface ScoreboardProps {
 }
 
 /**
- * The cabinet's score readout. The big figure is the round multiplier, with the
- * level and the bank underneath. The bank is the only total there is: it moves
- * when a round is cleared or cashed out, never mid-round.
+ * The three counters of the machine. The bank is the only total: it moves when a round is
+ * cleared or cashed out, never in the middle of one.
  */
 export default function Scoreboard({ round, banked, level }: ScoreboardProps) {
   const t = useTranslations("arcade")
+  const rows = [
+    { label: t("voltorb.round"), led: <Led value={String(round).padStart(2, "0")} size="lg" /> },
+    { label: t("voltorb.bank"), led: <Led value={banked} /> },
+    { label: t("voltorb.level"), led: <Led value={`${level}/${MAX_LEVEL}`} /> },
+  ]
   return (
-    <Panel tone="cyan" tight>
-      <div className="font-ar-display text-[0.6875rem] uppercase tracking-[0.18em] text-ar-cyan">
-        {t("voltorb.round")}
-      </div>
-      <div
-        key={round}
-        className="ar-glow-cyan animate-ar-pop py-2 text-center font-ar-display text-[1.625rem] tabular-nums text-ar-ink motion-reduce:animate-none"
-      >
-        <span className="text-ar-cyan">×</span>
-        {round}
-      </div>
-      <div className="flex items-center justify-between font-ar-mono text-[0.6875rem] text-ar-ink-dim">
-        <span>
-          {t("voltorb.level")} <b className="text-ar-ink">{level}</b>
-        </span>
-        <span role="img" aria-label={t("voltorb.coinsAria", { count: banked })}>
-          {t("voltorb.banked")} <b className="tabular-nums text-ar-amber">{banked}</b>
-        </span>
-      </div>
-    </Panel>
+    <div className="grid gap-2 rounded-[10px] border-2 border-[#3a1d12] bg-[#1f0e08] p-3 arw-1800:gap-1.5 arw-1800:p-2.5">
+      {rows.map((row) => (
+        <div key={row.label} className="flex items-center justify-between gap-2.5">
+          <small className="font-ar text-[14px] font-bold text-[#f0dcc0]">{row.label}</small>
+          {row.led}
+        </div>
+      ))}
+    </div>
   )
 }

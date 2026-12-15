@@ -1,66 +1,57 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useFormatter, useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { Cell } from "../types"
-import VoltorbImage from "./VoltorbIcon"
+import BombBurst from "./VoltorbIcon"
 
 interface CellProps {
   cell: Cell
-  onClick: () => void
   rowIndex: number
   colIndex: number
+  /** A bomb ended the round: this is the card that did it. */
+  hit?: boolean
+  /** The round is over: cards no longer answer. */
+  over: boolean
+  /** Memo is on: a press writes a note instead of flipping. */
+  memo: boolean
+  onClick: () => void
 }
 
-// The lit face, by multiplier. Full literal classes — `text-${…}` never compiles.
+// The face of a card that is up, by value. Full literal classes: `bg-${…}` never compiles.
 const FACE: Record<number, string> = {
-  1: "border-white/20 bg-[radial-gradient(80%_80%_at_50%_30%,rgb(var(--ar-ink-dim)/.2),#06031a)] shadow-[inset_0_0_18px_rgb(var(--ar-ink-dim)/.13),0_2px_0_rgb(0_0_0/.4)] text-ar-ink-dim",
-  2: "border-ar-cyan/35 bg-[radial-gradient(80%_80%_at_50%_30%,rgb(var(--ar-cyan)/.2),#06031a)] shadow-[inset_0_0_18px_rgb(var(--ar-cyan)/.13),0_2px_0_rgb(0_0_0/.4)] text-ar-cyan ar-glow-cyan",
-  3: "border-ar-amber/35 bg-[radial-gradient(80%_80%_at_50%_30%,rgb(var(--ar-amber)/.2),#06031a)] shadow-[inset_0_0_18px_rgb(var(--ar-amber)/.13),0_2px_0_rgb(0_0_0/.4)] text-ar-amber ar-glow-amber",
+  1: "border-[#c9b48a] bg-[#f6e7c8] text-[#75624d] shadow-[0_2px_0_#0c0504]",
+  2: "border-[#c9ffd9] bg-[linear-gradient(#e3f9ea,#86dc9b)] text-[#2a1403] shadow-[0_2px_0_#0c0504]",
+  3: "border-[#fff3c4] bg-[linear-gradient(#fff3c8,#ffc24a)] text-[#2a1403] shadow-[0_2px_0_#0c0504,0_0_calc(16px_*_var(--ar-glow))_rgb(255_194_74/.7)]",
 }
 
-const BOMB_FACE =
-  "border-ar-magenta/45 bg-[radial-gradient(80%_80%_at_50%_30%,rgb(var(--ar-magenta)/.3),#1a0e3d)] shadow-[inset_0_0_22px_rgb(var(--ar-magenta)/.25),0_2px_0_rgb(0_0_0/.4)]"
+const BOMB_FACE = "border-[#7a110b] bg-[#1f0e08] text-[#e23a2e] shadow-[0_2px_0_#0c0504]"
 
-const MARK_TONE: Record<number, string> = {
-  0: "text-ar-magenta-2",
-  1: "text-ar-ink-dim",
-  2: "text-ar-cyan",
-  3: "text-ar-amber",
-}
-
-// Memo keys, in the order they sit on the memo pad: the three multipliers, then
-// the bomb (mark 0).
-const MARKS = [1, 2, 3, 0]
-
-function markList(cell: Cell) {
-  return MARKS.filter((m) => cell.marks.includes(m))
-    .map((m) => (m === 0 ? "voltorb" : `x${m}`))
-    .join(", ")
-}
+/** Where each note sits on a face-down card: the bomb top left, then 1, 2, 3. */
+const NOTES = [0, 1, 2, 3] as const
 
 /**
- * One tile of the board. Three faces — hidden (hatched, with the memo marks the
- * player wrote on it), a lit multiplier, or the Voltorb that ends the run — with
- * a CSS 3D flip between them.
+ * One card of the board. Face down it is red lacquer with the notes the player wrote on
+ * it; face up it shows its multiplier, or the bomb. The spoken name always says what the
+ * card is: «Fila 2, columna 4: carta 3», «…boca abajo, apuntado bomba y 1».
  */
-function CellComponent({ cell, onClick, rowIndex, colIndex }: CellProps) {
+export default function CellComponent({ cell, rowIndex, colIndex, hit, over, memo, onClick }: CellProps) {
   const t = useTranslations("arcade")
+  const format = useFormatter()
   const row = rowIndex + 1
   const col = colIndex + 1
-  const marks = markList(cell)
 
   let label: string
   if (cell.revealed) {
-    label = t("voltorb.cellRevealed", {
-      row,
-      col,
-      value: cell.value === 0 ? "Voltorb" : `x${cell.value}`,
-    })
-  } else if (marks) {
-    label = t("voltorb.cellMarked", { row, col, marks })
+    label =
+      cell.value === 0
+        ? t("voltorb.cellBomb", { row, col })
+        : t("voltorb.cellCard", { row, col, value: cell.value })
+  } else if (cell.marks.length > 0) {
+    const marks = format.list(cell.marks.map((m) => (m === 0 ? t("voltorb.markBomb") : String(m))))
+    label = t("voltorb.cellDownMarked", { row, col, marks })
   } else {
-    label = t("voltorb.cellHidden", { row, col })
+    label = t("voltorb.cellDown", { row, col })
   }
 
   return (
@@ -71,81 +62,43 @@ function CellComponent({ cell, onClick, rowIndex, colIndex }: CellProps) {
       data-row={rowIndex}
       data-col={colIndex}
       className={cn(
-        "relative aspect-square w-full select-none [perspective:600px]",
-        "transition-transform duration-150 motion-reduce:transition-none",
-        !cell.revealed && "hover:-translate-y-0.5 active:translate-y-px",
+        "relative grid aspect-square min-w-0 select-none place-items-center rounded-lg border-2 p-0",
+        "font-ar-display text-[30px] leading-none arq-699:text-[24px] arw-1800:text-[26px]",
+        cell.revealed
+          ? cn(cell.value === 0 ? BOMB_FACE : FACE[cell.value], hit && "border-[#ff7a66] shadow-[0_0_0_3px_#e23a2e]")
+          : cn(
+              "border-[#f1d9a8] bg-[repeating-linear-gradient(45deg,#cf261b_0_7px,#8a160f_7px_14px)] text-white shadow-[0_3px_0_#0c0504]",
+              !over && "hover:brightness-110",
+              memo && !over && "cursor-cell border-dashed border-[#ffc24a]",
+            ),
+        over && "cursor-default",
       )}
     >
-      <span
-        className={cn(
-          "relative block h-full w-full transition-transform duration-500 [transform-style:preserve-3d]",
-          "motion-reduce:transition-none",
-          cell.revealed && "[transform:rotateY(180deg)]",
-        )}
-      >
-        <span
-          className={cn(
-            "absolute inset-0 grid place-items-center overflow-hidden rounded-[10px] border border-ar-violet/35",
-            "bg-[linear-gradient(180deg,#2a165c_0%,#14082e_100%)]",
-            "shadow-[inset_0_1px_0_rgb(255_255_255/.06),0_2px_0_rgb(0_0_0/.45)]",
-            "[backface-visibility:hidden]",
-          )}
-        >
-          <span
-            aria-hidden
-            className="absolute inset-0 bg-[repeating-linear-gradient(45deg,rgb(255_255_255/.025)_0_4px,transparent_4px_8px)]"
-          />
-          {cell.marks.length > 0 ? (
-            <span className="relative grid grid-cols-2 gap-0.5 rounded-md bg-black/40 p-1">
-              {MARKS.map((mark) => (
-                <span key={mark} className="grid h-[1.125rem] w-[1.125rem] place-items-center">
-                  {cell.marks.includes(mark) &&
-                    (mark === 0 ? (
-                      <span
-                        aria-hidden
-                        className="ar-glow-magenta text-[0.8125rem] leading-none text-ar-magenta-2"
-                      >
-                        ⚡
-                      </span>
-                    ) : (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "font-ar-mono text-[0.6875rem] font-bold leading-none",
-                          MARK_TONE[mark],
-                        )}
-                      >
-                        {mark}
-                      </span>
-                    ))}
-                </span>
-              ))}
-            </span>
-          ) : (
-            <span aria-hidden className="relative font-ar-display text-[0.625rem] text-ar-ink-muted">
-              ?
-            </span>
-          )}
-        </span>
-
-        <span
-          className={cn(
-            "absolute inset-0 grid place-items-center rounded-[10px] border",
-            "[backface-visibility:hidden] [transform:rotateY(180deg)]",
-            cell.value === 0 ? BOMB_FACE : FACE[cell.value],
-          )}
-        >
-          {cell.value === 0 ? (
-            <VoltorbImage size="lg" glow />
-          ) : (
-            <span aria-hidden className="font-ar-display text-[1.125rem] sm:text-[1.375rem]">
-              {cell.value}
-            </span>
-          )}
-        </span>
-      </span>
+      {cell.revealed ? (
+        cell.value === 0 ? (
+          <BombBurst className="h-[58%] w-[58%]" />
+        ) : (
+          <b aria-hidden className="font-normal">
+            {cell.value}
+          </b>
+        )
+      ) : (
+        cell.marks.length > 0 && (
+          <span aria-hidden className="pointer-events-none absolute inset-[3px] grid grid-cols-2 grid-rows-2">
+            {NOTES.map((note) => (
+              <i
+                key={note}
+                className={cn(
+                  "grid place-items-center font-ar-mono text-[15px] font-bold not-italic leading-none text-white [text-shadow:0_1px_0_#0c0504]",
+                  !cell.marks.includes(note) && "invisible",
+                )}
+              >
+                {note === 0 ? <BombBurst className="h-[15px] w-[15px] text-[#ffe066]" /> : note}
+              </i>
+            ))}
+          </span>
+        )
+      )}
     </button>
   )
 }
-
-export default CellComponent

@@ -1,3 +1,6 @@
+import { LEVEL_CONFIGS } from "../config"
+import type { Cell, RowColInfo } from "../types"
+
 /**
  * The score and level rules of Gira Voltorb as a pure reducer. The component
  * used to keep them in a dozen `useState`s that read each other's stale values;
@@ -44,7 +47,10 @@ export type VoltorbAction =
   | { type: "cashOut" }
   | { type: "nextLevel" }
   | { type: "restartAfterLoss" }
+  /** Nueva partida: the bank goes to 0 and the level to 1. */
   | { type: "newGame" }
+  /** A run read back from this browser. */
+  | { type: "restore"; run: VoltorbRun }
 
 export const INITIAL_RUN: VoltorbRun = {
   level: MIN_LEVEL,
@@ -113,11 +119,96 @@ export function voltorbReducer(run: VoltorbRun, action: VoltorbAction): VoltorbR
       return dealt(run, { level: regressLevel(run.level, run.flips), winStreak: 0 })
     }
     case "newGame": {
-      return dealt(run, {
-        banked: 0,
-        level: regressLevel(run.level, run.flips),
-        winStreak: 0,
-      })
+      return dealt(run, { banked: 0, level: MIN_LEVEL, winStreak: 0 })
+    }
+    case "restore": {
+      return action.run
     }
   }
+}
+
+/** The level the next board is dealt at: up after a clear, down after a bomb, as the buttons promise. */
+export function nextBoardLevel(run: VoltorbRun): number {
+  return run.status === "cleared"
+    ? nextLevelAfterWin(run.level, run.winStreak, run.flips)
+    : regressLevel(run.level, run.flips)
+}
+
+// ── The board ────────────────────────────────────────────────────────────────────────────
+
+export const GRID_SIZE = 5
+
+/** A fresh board for `level`, with the odds of LEVEL_CONFIGS untouched. */
+export function generateBoard(level: number, rng: () => number = Math.random): Cell[][] {
+  const configs = LEVEL_CONFIGS[Math.min(Math.max(level, MIN_LEVEL), MAX_LEVEL) - 1]
+  const config = configs[Math.floor(rng() * configs.length)]
+  const board: Cell[][] = Array.from({ length: GRID_SIZE }, () =>
+    Array.from({ length: GRID_SIZE }, () => ({ value: 1, revealed: false, marks: [] as number[] })),
+  )
+  let voltorbs = 0
+  let x2s = 0
+  let x3s = 0
+  while (voltorbs < config.voltorbs || x2s < config.x2s || x3s < config.x3s) {
+    const row = Math.floor(rng() * GRID_SIZE)
+    const col = Math.floor(rng() * GRID_SIZE)
+    if (board[row][col].value !== 1) continue
+    if (voltorbs < config.voltorbs) {
+      board[row][col].value = 0
+      voltorbs++
+    } else if (x2s < config.x2s) {
+      board[row][col].value = 2
+      x2s++
+    } else if (x3s < config.x3s) {
+      board[row][col].value = 3
+      x3s++
+    }
+  }
+  return board
+}
+
+/** The sum and the bombs of every row and column: the only clue the player gets. */
+export function lineInfo(board: Cell[][]): { rows: RowColInfo[]; cols: RowColInfo[] } {
+  const rows: RowColInfo[] = []
+  const cols: RowColInfo[] = []
+  for (let i = 0; i < GRID_SIZE; i++) {
+    const row = { coins: 0, voltorbs: 0 }
+    const col = { coins: 0, voltorbs: 0 }
+    for (let j = 0; j < GRID_SIZE; j++) {
+      if (board[i][j].value === 0) row.voltorbs++
+      else row.coins += board[i][j].value
+      if (board[j][i].value === 0) col.voltorbs++
+      else col.coins += board[j][i].value
+    }
+    rows.push(row)
+    cols.push(col)
+  }
+  return { rows, cols }
+}
+
+/** Every ×2 and ×3 is face up. The 1s and the bombs need not be. */
+export function isBoardCleared(board: Cell[][]): boolean {
+  return board.every((row) => row.every((cell) => cell.revealed || cell.value <= 1))
+}
+
+export const revealAll = (board: Cell[][]): Cell[][] =>
+  board.map((row) => row.map((cell) => ({ ...cell, revealed: true })))
+
+/** Turns a card face up on a copy of the board. */
+export function revealAt(board: Cell[][], row: number, col: number): Cell[][] {
+  return board.map((r, i) => r.map((c, j) => (i === row && j === col ? { ...c, revealed: true } : c)))
+}
+
+/**
+ * Writes or erases a memo mark on a copy of the board. A mark is a note: it never flips the
+ * card, and a card already face up takes none.
+ */
+export function toggleMark(board: Cell[][], row: number, col: number, mark: number): Cell[][] {
+  if (board[row][col].revealed) return board
+  return board.map((r, i) =>
+    r.map((c, j) => {
+      if (i !== row || j !== col) return c
+      const marks = c.marks.includes(mark) ? c.marks.filter((m) => m !== mark) : [...c.marks, mark]
+      return { ...c, marks }
+    }),
+  )
 }

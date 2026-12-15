@@ -36,7 +36,7 @@ export type RetoUnit = "intentos" | "monedas" | "tiempo" | "movimientos"
 /**
  * The cabinet library: editorial content the arcade owns (title, blurb, category, painted
  * screen), not user data, since there is no games endpoint. Records and lamps appear only
- * when a game keeps a real reto in the local store (Squirdle SL5, the rest SL6 and SL7). See docs/smartrotom/deferred/arcade.md.
+ * when a game keeps a real reto in the local store (Squirdle SL5, Gira Voltorb SL6, the rest SL7). See docs/smartrotom/deferred/arcade.md.
  */
 export const GAMES: ArcadeGame[] = [
   {
@@ -72,6 +72,7 @@ export const GAMES: ArcadeGame[] = [
     ],
     controls: ["ar-stick", "ar-bt ar-bt-r", "ar-bt ar-bt-y"],
     accent: "magenta",
+    retoUnit: "monedas",
   },
   {
     id: "typedoku",

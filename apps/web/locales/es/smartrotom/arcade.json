@@ -63,7 +63,8 @@
         "failed": "Sin resolver hoy"
       },
       "markUnit": {
-        "intentos": "intentos"
+        "intentos": "intentos",
+        "monedas": "monedas"
       },
       "markLabel": "Marca · {unit}",
       "markIs": "Tu marca: {mark} {unit}.",
@@ -85,22 +86,14 @@
       "reset": "Reiniciar",
       "rules": "Reglas",
       "titles": {
-        "voltorb": "GIRA VOLTORB",
         "puzle": "PUZLE",
         "typedoku": "TYPEDOKU"
       },
       "tag": {
         "playing": "En curso",
-        "solved": "Resuelto",
-        "lost": "Perdido",
-        "cleared": "Nivel superado"
+        "solved": "Resuelto"
       },
       "rulesShort": {
-        "voltorb": [
-          "Voltea casillas: cada número multiplica la ronda.",
-          "Un Voltorb termina la partida y pierdes la ronda; el banco se conserva.",
-          "Cobrar guarda la ronda en el banco."
-        ],
         "typedoku": [
           "Sin repetir tipo en fila, columna ni caja de 3×3.",
           "Teclas 1 a 9 para elegir el tipo y N para las notas.",
@@ -426,93 +419,78 @@
       }
     },
     "voltorb": {
-      "howToPlay": "Cómo se juega",
-      "rulesTitle": "REGLAS DE GIRA VOLTORB",
-      "understood": "Entendido",
-      "introduction": "Introducción",
-      "introText": "Gira Voltorb es una mezcla entre Picross y Buscaminas. Tu objetivo es encontrar las cartas multiplicadoras sin voltear ningún Voltorb.",
-      "theBoard": "El tablero",
-      "boardItems": [
-        "El juego se desarrolla en una cuadrícula de 5x5.",
-        "Bajo cada casilla se esconde un número (1, 2 o 3) o un Voltorb.",
-        "Los números son multiplicadores que aumentan tus monedas.",
-        "Los Voltorb hacen que pierdas todas las monedas de la ronda actual."
-      ],
-      "howToPlaySection": "Cómo jugar",
-      "playSteps": [
-        "Haz clic en una casilla para voltearla.",
-        "Si encuentras un multiplicador (x2 o x3), tus monedas se multiplican por ese valor.",
-        "Si es la primera carta que volteas, obtienes ese número de monedas.",
-        "Si encuentras un Voltorb, pierdes todas las monedas de la ronda y el juego termina.",
-        "Puedes elegir Cobrar en cualquier momento para guardar tus monedas y pasar al siguiente nivel."
-      ],
-      "levelsProgression": "Niveles y progresión",
-      "levelItems": [
-        "Hay 8 niveles en total.",
-        "Ganas y avanzas de nivel encontrando todas las cartas x2 y x3.",
-        "Los niveles más altos tienen más multiplicadores y Voltorbs, aumentando el riesgo y la recompensa.",
-        "Regla de regresión de nivel: si al terminar la ronda has volteado menos cartas multiplicadoras que el número de tu nivel actual, bajarás de nivel."
-      ],
-      "level8": "Nivel 8",
-      "level8Text": "Para alcanzar el nivel 8, debes ganar 5 juegos seguidos en cualquier nivel, volteando 8 o más cartas multiplicadoras en cada uno de estos 5 juegos.",
-      "memoMode": "Modo memo",
-      "memoModeText": "Puedes usar el modo Memo para marcar las casillas con símbolos (Voltorb, 1, 2 o 3) sin voltearlas. Esto te ayuda a recordar tus sospechas sobre el contenido de cada casilla.",
-      "tips": "Consejos",
-      "tipItems": [
-        "Usa la información de las filas y columnas para deducir la ubicación de los multiplicadores y Voltorbs.",
-        "A veces es mejor cobrar y pasar al siguiente nivel que arriesgarse a perder todo.",
-        "Utiliza el modo Memo para marcar tus sospechas y estrategias.",
-        "Practica y desarrolla tu intuición para mejorar en el juego."
-      ],
-      "playAgain": "Volver a jugar",
-      "nextLevel": "Siguiente nivel",
-      "cashOut": "Cobrar monedas",
-      "quitGame": "Abandonar partida",
-      "cardsFlipped": "{count, plural, one {# carta volteada} other {# cartas volteadas}}",
-      "bombCount": "{count, plural, one {# bomba} other {# bombas}}",
-      "quitConfirm": "¿Salir del juego?",
-      "quitDescription": "Te llevarás {count, plural, one {# moneda} other {# monedas}}.",
-      "newGameConfirm": "¿Nuevo juego?",
-      "newGameDescription": "Perderás tu progreso actual.",
-      "cashOutConfirm": "¿Cobrar monedas?",
-      "cashOutDescription": "Ganarás {count, plural, one {# moneda} other {# monedas}}.",
-      "quit": "Salir",
-      "new": "Nuevo",
-      "keep": "Seguir",
-      "continuePlaying": "Seguir",
-      "gameOver": "GAME OVER",
-      "gameOverText": "Has encontrado un Voltorb y perdido {count, plural, one {# moneda} other {# monedas}} de la ronda.",
-      "gameOverBanked": "Conservas {count, plural, one {# moneda} other {# monedas}} en el banco.",
-      "newGameHint": "Inicia una nueva partida para seguir jugando.",
-      "levelComplete": "¡NIVEL COMPLETADO!",
-      "levelCompleteText": "¡Encontraste todos los multiplicadores sin activar ningún Voltorb!",
-      "saveAndQuit": "Guardar y salir",
-      "score": "PUNTUACIÓN",
-      "level": "NIVEL",
-      "banked": "BANCO",
-      "round": "RONDA",
-      "levelLabel": "NIVEL {level}",
-      "flipHint": "Voltea números para acumular puntos",
-      "columnLabel": "Columna {index}",
+      "reto": "Reto del {date}: completa un tablero. Tu marca es el banco más alto que has reunido.",
+      "practiceNote": "Sin sesión juegas de práctica: la partida no se guarda y no cuenta para el reto ni para tu marca.",
+      "markLabel": "Tu marca en monedas",
+      "cardsLabel": "Cartas volteadas",
+      "bombsLabel": "Bombas en el tablero",
+      "round": "Ronda",
+      "bank": "Banco",
+      "level": "Nivel",
+      "tag": {
+        "lost": "Ronda perdida",
+        "cleared": "Tablero completado"
+      },
+      "msg": {
+        "start": "NIVEL {level}",
+        "turn": "×{value} · RONDA {round}",
+        "turnSaved": "RONDA {round}",
+        "memo": "MEMO ACTIVADO",
+        "lost": "¡BOMBA!",
+        "cleared": "¡NIVEL COMPLETADO!"
+      },
+      "sub": {
+        "start": "Voltea una carta. La primera abre la ronda; las demás la multiplican.",
+        "turn": "{count, plural, one {1 carta volteada.} other {# cartas volteadas.}} Cobra cuando quieras para guardarla.",
+        "memo": "Pulsa una carta para apuntar o borrar la marca elegida. No se voltea.",
+        "lost": "{lost, plural, =0 {No llevabas nada en la ronda.} one {Pierdes la moneda de la ronda.} other {Pierdes las # monedas de la ronda.}} Conservas {banked} en el banco.",
+        "cleared": "Has encontrado todos los ×2 y ×3. La ronda va al banco: {round, plural, one {+# moneda} other {+# monedas}}."
+      },
+      "boardLabel": "Tablero de 5 por 5. Flechas para moverte; M activa el memo.",
       "rowLabel": "Fila {index}",
-      "hintCellAria": "{label}: {coins} puntos, {voltorbs} voltorbs",
-      "coinsAria": "{count, plural, one {# moneda acumulada} other {# monedas acumuladas}} en esta partida",
-      "boardLabel": "Tablero de 5 por 5. Usa las flechas para moverte entre casillas.",
-      "scorePopup": "+{count, plural, one {# moneda} other {# monedas}}",
-      "announce": {
-        "flip": "Multiplicador x{value}. Ronda ×{score}. {count, plural, one {# carta volteada} other {# cartas volteadas}}."
-      },
+      "columnLabel": "Columna {index}",
+      "hintAria": "{label}: suma {sum}, {bombs, plural, one {# bomba} other {# bombas}}",
+      "legendSum": "Suma",
+      "legendBombs": "Bombas",
+      "cellCard": "Fila {row}, columna {col}: carta {value}",
+      "cellBomb": "Fila {row}, columna {col}: bomba",
+      "cellDown": "Fila {row}, columna {col}: boca abajo",
+      "cellDownMarked": "Fila {row}, columna {col}: boca abajo, apuntado {marks}",
+      "markBomb": "bomba",
       "memo": {
-        "title": "MEMO",
-        "notesOn": "Notas ON",
-        "notesOff": "Notas OFF",
-        "markVoltorb": "Marcar Voltorb",
-        "markX": "Marcar x{mark}",
-        "hint": "Activa {bold} y haz clic en una casilla para marcarla sin voltearla."
+        "on": "Memo: activado",
+        "off": "Memo: apagado",
+        "group": "Marca que se apunta al pulsar una carta",
+        "markBomb": "Apuntar una bomba",
+        "markNumber": "Apuntar un {mark}",
+        "help": "Para apuntar sospechas sin voltear. Con teclado: M lo activa y 0, 1, 2 o 3 apuntan en la carta enfocada."
       },
-      "cellRevealed": "Casilla fila {row}, columna {col}: {value}",
-      "cellMarked": "Casilla fila {row}, columna {col}, sin voltear, marcada: {marks}",
-      "cellHidden": "Casilla fila {row}, columna {col}, sin voltear"
+      "cobrar": "{count, plural, one {Cobrar # moneda} other {Cobrar # monedas}}",
+      "nothingToCollect": "Nada que cobrar",
+      "newGame": "Nueva partida desde cero",
+      "nextBoard": "Siguiente tablero · nivel {level}",
+      "again": "Volver a jugar · nivel {level}",
+      "cancel": "Cancelar",
+      "confirm": {
+        "cobrarTitle": "{count, plural, one {¿Cobrar # moneda?} other {¿Cobrar # monedas?}}",
+        "cobrarText": "Guardas la ronda en el banco y empiezas otro tablero en el nivel {level}{lower, select, yes {: has volteado menos cartas que tu nivel.} other {.}}",
+        "cobrarYes": "Cobrar",
+        "nuevaTitle": "¿Empezar desde cero?",
+        "nuevaText": "El banco vuelve a 0, el nivel a 1 y pierdes la ronda. Tu marca se conserva.",
+        "nuevaYes": "Empezar"
+      },
+      "rulesList": [
+        "Voltea cartas: cada número multiplica la ronda.",
+        "Los marcadores de cada fila y columna dan la suma de sus cartas y cuántas bombas esconden.",
+        "Una bomba se lleva la ronda; el banco se conserva.",
+        "Cobrar guarda la ronda; el nivel se mantiene o baja, nunca sube. Encontrar todos los ×2 y ×3 completa el tablero."
+      ],
+      "levels": {
+        "title": "Niveles",
+        "climb": "Hay {max} niveles. Completar un tablero sube uno, hasta el {top}.",
+        "drop": "Si cobras o pierdes con menos cartas volteadas que tu nivel, bajas a ese número, nunca por debajo del 1.",
+        "top": "El nivel {max} se abre con {streak} tableros seguidos con {flips} o más cartas en el último."
+      }
     },
     "puzle": {
       "solved": "Resuelto",

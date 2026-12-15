@@ -19,8 +19,9 @@ export function CabinetHall() {
   const recordOf = (game: ArcadeGame): CabinetRecord | undefined => {
     if (!game.retoUnit) return undefined
     const id = game.id as RetoGame
-    const attempts = id === "squirdle" ? store.mark("squirdle")?.attempts : undefined
-    return { reto: store.reto(id), mark: attempts ? String(attempts) : "--" }
+    const best =
+      id === "squirdle" ? store.mark("squirdle")?.attempts : id === "voltorb" ? store.mark("voltorb")?.bank : undefined
+    return { reto: store.reto(id), mark: best ? String(best) : "--" }
   }
 
   return (

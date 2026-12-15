@@ -7,6 +7,7 @@
  *   smartrotom.arcade.retos.<uuid>    { v:1, day, games: { squirdle: "resuelto" | "fallado", … } }
  *   smartrotom.arcade.marks.<uuid>    { v:1, squirdle?: { attempts }, voltorb?: { bank, level }, … }
  *   smartrotom.arcade.squirdle.<uuid> { v:1, day, guesses: string[], fin: "won" | "lost" | null }
+ *   smartrotom.arcade.voltorb.<uuid>  { v:1, run, cells }  the run in progress: level, bank, round, board, memo marks
  *
  * The module is pure: `Storage` is injected, and it never throws. Blocked, full or corrupt
  * storage reads as "nothing saved" and a failed write is ignored. No uuid means signed out:
@@ -46,10 +47,38 @@ export interface SquirdleSave {
   fin: SquirdleFin | null
 }
 
+export type VoltorbRunStatus = "playing" | "lost" | "cleared"
+
+/** The run Gira Voltorb keeps between visits (OA5): the reducer's state, field by field. */
+export interface VoltorbRunSave {
+  level: number
+  banked: number
+  round: number
+  flips: number
+  winStreak: number
+  status: VoltorbRunStatus
+  lostCoins: number
+  deal: number
+}
+
+/** One card of the saved board: its value (0 = bomb), whether it is face up, the memo marks on it. */
+export interface VoltorbCellSave {
+  v: number
+  up: boolean
+  mk: number[]
+}
+
+export interface VoltorbSave {
+  v: 1
+  run: VoltorbRunSave
+  /** 25 cards, row by row. */
+  cells: VoltorbCellSave[]
+}
+
 /** The slice of `Storage` the store needs. */
 export type StoreLike = Pick<Storage, "getItem" | "setItem">
 
-export type StoreKind = "retos" | "marks" | "squirdle"
+export type StoreKind = "retos" | "marks" | "squirdle" | "voltorb"
 
 export const MAX_SQUIRDLE_GUESSES = 7
 
@@ -116,6 +145,49 @@ export function parseSquirdle(raw: string | null, day: string): SquirdleSave | n
   return { v: 1, day, guesses: guesses as string[], fin }
 }
 
+const VOLTORB_CELLS = 25
+
+/** The saved run, or `null` for nothing saved or a shape that does not add up. */
+export function parseVoltorb(raw: string | null): VoltorbSave | null {
+  const data = parseJson(raw)
+  if (!isRecord(data) || data.v !== 1 || !isRecord(data.run) || !Array.isArray(data.cells)) return null
+  const run = data.run
+  const { status } = run
+  if (status !== "playing" && status !== "lost" && status !== "cleared") return null
+  if (
+    !isInt(run.level, 1, 8) ||
+    !isInt(run.banked, 0) ||
+    !isInt(run.round, 0) ||
+    !isInt(run.flips, 0, VOLTORB_CELLS) ||
+    !isInt(run.winStreak, 0) ||
+    !isInt(run.lostCoins, 0) ||
+    !isInt(run.deal, 0)
+  ) {
+    return null
+  }
+  if (data.cells.length !== VOLTORB_CELLS) return null
+  const cells: VoltorbCellSave[] = []
+  for (const cell of data.cells) {
+    if (!isRecord(cell) || !isInt(cell.v, 0, 3) || typeof cell.up !== "boolean" || !Array.isArray(cell.mk)) return null
+    if (cell.mk.length > 4 || !cell.mk.every((m) => isInt(m, 0, 3)) || new Set(cell.mk).size !== cell.mk.length) return null
+    cells.push({ v: cell.v, up: cell.up, mk: cell.mk as number[] })
+  }
+  return {
+    v: 1,
+    run: {
+      level: run.level,
+      banked: run.banked,
+      round: run.round,
+      flips: run.flips,
+      winStreak: run.winStreak,
+      status,
+      lostCoins: run.lostCoins,
+      deal: run.deal,
+    },
+    cells,
+  }
+}
+
 // ── Safe access ──────────────────────────────────────────────────────────────────────────
 
 export function safeGet(storage: StoreLike | null | undefined, key: string): string | null {
@@ -149,6 +221,10 @@ export function readMarks(storage: StoreLike | null | undefined, uuid: string | 
 
 export function readSquirdle(storage: StoreLike | null | undefined, uuid: string | null, day: string): SquirdleSave | null {
   return parseSquirdle(uuid ? safeGet(storage, storeKey("squirdle", uuid)) : null, day)
+}
+
+export function readVoltorb(storage: StoreLike | null | undefined, uuid: string | null): VoltorbSave | null {
+  return parseVoltorb(uuid ? safeGet(storage, storeKey("voltorb", uuid)) : null)
 }
 
 // ── Write ────────────────────────────────────────────────────────────────────────────────
@@ -215,4 +291,10 @@ export function writeSquirdle(
   if (!uuid) return false
   const save: SquirdleSave = { v: 1, day, guesses, fin }
   return safeSet(storage, storeKey("squirdle", uuid), JSON.stringify(save))
+}
+
+/** Saves the run as it stands. Nueva partida and a dismissed board simply save the fresh board over it. */
+export function writeVoltorb(storage: StoreLike | null | undefined, uuid: string | null, save: VoltorbSave): boolean {
+  if (!uuid) return false
+  return safeSet(storage, storeKey("voltorb", uuid), JSON.stringify(save))
 }
