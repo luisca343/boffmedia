@@ -153,7 +153,8 @@
       "ariaLabel": "Secciones de Premios",
       "tabs": {
         "cajas": "Cajas",
-        "objetos": "Objetos"
+        "objetos": "Objetos",
+        "album": "Álbum"
       }
     },
     "cajas": {
@@ -207,6 +208,7 @@
       "title": "Tabla de premios",
       "perBox": "{pct} por caja",
       "found": "ya te ha salido",
+      "seeAlbum": "Ver los {count} en el Álbum",
       "fine": "El porcentaje de cada fila es la suma de sus objetos. El servidor decide el premio en cuanto pulsas; el rodillo solo lo enseña. No hay premios garantizados ni compras. Con marca verde: ya te ha salido."
     },
     "dialog": {
@@ -583,12 +585,26 @@
       "openBox": "Abrirla",
       "viewItems": "Ver"
     },
+    "album": {
+      "boxesLabel": "Cajas del Álbum",
+      "progress": "Has encontrado {found} de {total}",
+      "total": "{total, plural, one {# objeto posible} other {# objetos posibles}}",
+      "intro": "Todo lo que puede salir de esta caja, de lo más difícil a lo más común. Lo que ya te ha salido queda encendido aunque lo hayas entregado.",
+      "notFound": "Sin encontrar",
+      "foundAria": "encontrado",
+      "gate": {
+        "title": "Necesitas sesión",
+        "body": "Inicia sesión con tu cuenta de SmartRotom para ver qué has encontrado."
+      }
+    },
     "counters": {
       "label": "Tus premios",
       "cajas": "Cajas por abrir",
       "cajasSub": "En la máquina de cajas",
       "entregar": "Por entregar",
-      "entregarSub": "Se envían desde Minecraft"
+      "entregarSub": "Se envían desde Minecraft",
+      "album": "Álbum",
+      "albumSub": "Lo que ya te ha salido"
     }
   }
 }

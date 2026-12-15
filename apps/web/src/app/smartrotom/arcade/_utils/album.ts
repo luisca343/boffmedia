@@ -39,6 +39,8 @@ export interface RarityRow {
 }
 
 export interface BoxContents {
+  /** The box these contents belong to, so a link can open the Álbum on it. */
+  boxId: string
   /** Every item the box can give, rarest first. */
   items: BoxItemRow[]
   /** Legendario .. Común, only the tiers the box has. */
@@ -85,7 +87,37 @@ export function boxContents(box: ResolvedBox, inventory: ArcadeInventoryResponse
       rows.push({ rarity: item.rarity, level: item.level, pct: item.pct, items: [item] })
     }
   }
-  return { items, rows }
+  return { boxId: box.id, items, rows }
+}
+
+export interface BoxProgress {
+  boxId: string
+  /** Distinct items of the box the player has ever got. */
+  found: number
+  /** Items the box can give. */
+  total: number
+}
+
+export interface AlbumProgress {
+  boxes: BoxProgress[]
+  found: number
+  total: number
+}
+
+/**
+ * How much of the Álbum is filled, per box and overall. Built on boxContents, so only items a
+ * box can give count: the daily prize Pokémon is never in a box and never in the total.
+ */
+export function albumProgress(boxes: ResolvedBox[], inventory: ArcadeInventoryResponse | undefined): AlbumProgress {
+  const perBox = boxes.map((box): BoxProgress => {
+    const { items } = boxContents(box, inventory)
+    return { boxId: box.id, found: items.filter((i) => i.foundCount > 0).length, total: items.length }
+  })
+  return {
+    boxes: perBox,
+    found: perBox.reduce((sum, b) => sum + b.found, 0),
+    total: perBox.reduce((sum, b) => sum + b.total, 0),
+  }
 }
 
 /** Percent figures read as «3,2 %» below ten and «45 %» above, as the canvas writes them. */

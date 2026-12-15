@@ -10,9 +10,10 @@ describe("activeNavId", () => {
     for (const slug of GAME_SLUGS) expect(activeNavId(`/smartrotom/arcade/${slug}`)).toBe("hoy")
   })
 
-  it("activates Premios on Cajas and Objetos", () => {
+  it("activates Premios on Cajas, Objetos and Álbum", () => {
     expect(activeNavId("/smartrotom/arcade/loot")).toBe("premios")
     expect(activeNavId("/smartrotom/arcade/coleccion")).toBe("premios")
+    expect(activeNavId("/smartrotom/arcade/album")).toBe("premios")
   })
 
   it("gives Ajustes its own item", () => {

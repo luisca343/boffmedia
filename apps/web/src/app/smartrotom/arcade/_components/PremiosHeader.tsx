@@ -5,21 +5,23 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useArcadeInventory, useArcadeUuid, useLootboxConfig } from "../_hooks/queries"
+import { albumProgress } from "../_utils/album"
 import { objetosStacks, ownedBoxes, resolveBoxes, totalBoxesOwned } from "../_utils/inventory"
 import { Icon, type IconName } from "./ui"
 
 interface PremiosTab {
-  id: "cajas" | "objetos"
+  id: "cajas" | "objetos" | "album"
   href: string
   icon: IconName
 }
 
 const ROOT = "/smartrotom/arcade"
 
-/** The tabs of Premios. Deliveries live in the Objetos tray (Historial), not on a page of their own. */
+/** The tabs of Premios. The Álbum badge reads found/total. Deliveries live in the Objetos tray (Historial), not on a page of their own. */
 const TABS: readonly PremiosTab[] = [
   { id: "cajas", href: `${ROOT}/loot`, icon: "Box" },
   { id: "objetos", href: `${ROOT}/coleccion`, icon: "Grid" },
+  { id: "album", href: `${ROOT}/album`, icon: "Crown" },
 ]
 
 /**
@@ -35,11 +37,13 @@ export function PremiosHeader() {
   const config = useLootboxConfig()
 
   const boxes = resolveBoxes(config.data)
-  const counts: Partial<Record<PremiosTab["id"], number>> =
+  const album = albumProgress(boxes, inventory.data)
+  const counts: Partial<Record<PremiosTab["id"], string>> =
     signedIn && inventory.isSuccess && config.isSuccess
       ? {
-          cajas: totalBoxesOwned(ownedBoxes(inventory.data, boxes)),
-          objetos: objetosStacks(inventory.data, boxes).length,
+          cajas: String(totalBoxesOwned(ownedBoxes(inventory.data, boxes))),
+          objetos: String(objetosStacks(inventory.data, boxes).length),
+          album: `${album.found}/${album.total}`,
         }
       : {}
 

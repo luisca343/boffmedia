@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useFormatter, useTranslations } from "next-intl"
 import { getItemName } from "@/lib/intlUtils"
 import { cn } from "@/lib/utils"
@@ -16,7 +17,7 @@ export interface PaytableProps {
 /**
  * Tabla de premios: a cream card on the machine. One row per rarity with the chance of the
  * whole row, and under it every item with its own chance. Items the player already got are
- * marked; tapping one opens its dialog.
+ * marked; tapping one opens its dialog, and the link opens the Álbum on this box.
  */
 export function Paytable({ contents, onItem }: PaytableProps) {
   const t = useTranslations("arcade")
@@ -29,7 +30,15 @@ export function Paytable({ contents, onItem }: PaytableProps) {
       aria-label={t("paytable.title")}
       className="rounded-xl border-[3px] border-[#0c0504] bg-ar-tile px-4 py-3 text-[#2a1512] shadow-[inset_0_0_0_2px_#c9b48a] arq-699:px-3"
     >
-      <h3 className="pb-1 font-ar-display text-[17px] font-normal text-[#8a160f]">{t("paytable.title")}</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 pb-1">
+        <h3 className="font-ar-display text-[17px] font-normal text-[#8a160f]">{t("paytable.title")}</h3>
+        <Link
+          href={`/smartrotom/arcade/album?caja=${encodeURIComponent(contents.boxId)}`}
+          className="inline-flex min-h-8 items-center font-ar text-[13.5px] font-bold text-[#8a160f] underline underline-offset-2 arq-699:min-h-11"
+        >
+          {t("paytable.seeAlbum", { count: contents.items.length })}
+        </Link>
+      </div>
       {contents.rows.map((row) => (
         <div
           key={row.level}

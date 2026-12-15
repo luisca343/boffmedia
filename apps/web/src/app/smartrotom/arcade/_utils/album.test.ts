@@ -5,7 +5,7 @@ import {
   type ArcadeInventoryResponse,
 } from "@boffmedia/shared"
 import type { ResolvedBox } from "./inventory"
-import { boxContents, levelOf, pctFormat } from "./album"
+import { albumProgress, boxContents, levelOf, pctFormat } from "./album"
 
 const cfg = (id: string, weight: number, rarity: LootboxItemConfig.rarity): LootboxItemConfig => ({
   id,
@@ -99,5 +99,50 @@ describe("levelOf and pctFormat", () => {
   it("keeps one decimal under ten percent only", () => {
     expect(pctFormat(3.2).maximumFractionDigits).toBe(1)
     expect(pctFormat(45).maximumFractionDigits).toBe(0)
+  })
+})
+
+describe("albumProgress", () => {
+  const other: ResolvedBox = {
+    ...box,
+    id: "evolution_box",
+    items: [cfg("sun_stone", 70, LootboxItemConfig.rarity.COMMON), cfg("moon_stone", 30, LootboxItemConfig.rarity.RARE)],
+  }
+
+  it("counts distinct found items per box and overall", () => {
+    const progress = albumProgress(
+      [box, other],
+      inv([
+        entry({ itemId: "potion", amount: 3 }),
+        entry({ itemId: "potion", amount: 2, used: 2 }),
+        entry({ itemId: "moon_stone" }),
+      ]),
+    )
+    expect(progress.boxes).toEqual([
+      { boxId: "trainer_box", found: 1, total: 4 },
+      { boxId: "evolution_box", found: 1, total: 2 },
+    ])
+    expect(progress.found).toBe(2)
+    expect(progress.total).toBe(6)
+  })
+
+  it("never counts the daily prize or items from other sources", () => {
+    const progress = albumProgress(
+      [box],
+      inv([
+        entry({ itemId: "vulpix", itemType: "pokemon", sourceType: "daily_reward" }),
+        entry({ itemId: "revive", sourceType: "daily_reward" }),
+      ]),
+    )
+    expect(progress.found).toBe(0)
+    expect(progress.total).toBe(4)
+  })
+
+  it("is empty-handed without an inventory", () => {
+    expect(albumProgress([box], undefined)).toEqual({
+      boxes: [{ boxId: "trainer_box", found: 0, total: 4 }],
+      found: 0,
+      total: 4,
+    })
   })
 })
