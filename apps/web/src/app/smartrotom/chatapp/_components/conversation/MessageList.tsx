@@ -35,6 +35,7 @@ export function MessageList({
   highlight,
   outOfGame,
   onReact,
+  onAnswer,
   onDelete,
   onReply,
   onEdit,
@@ -59,6 +60,7 @@ export function MessageList({
   highlight: string | null;
   outOfGame: boolean;
   onReact: (row: MsgVM, emoji: string) => void;
+  onAnswer: (row: MsgVM, answer: "yes" | "no") => void;
   onDelete: (row: MsgVM) => void;
   onReply: (row: MsgVM) => void;
   onEdit: (row: MsgVM) => void;
@@ -167,6 +169,7 @@ export function MessageList({
                     seen={seen}
                     outOfGame={outOfGame}
                     onReact={onReact}
+                    onAnswer={onAnswer}
                     onDelete={onDelete}
                     onReply={onReply}
                     onEdit={onEdit}

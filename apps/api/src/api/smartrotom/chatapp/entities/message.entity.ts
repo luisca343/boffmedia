@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { MessageReaction, ReplyQuote } from './chat.entity';
+import { MeetAnswers, MessageReaction, ReplyQuote } from './chat.entity';
 
 export class RotomMessage {
   @ApiProperty({
@@ -72,6 +72,24 @@ export class RotomMessage {
     example: [],
   })
   readBy?: string[];
+
+  @ApiProperty({
+    type: () => MeetAnswers,
+    description: 'Answers of a Quedada (type meet) message; absent otherwise',
+    required: false,
+  })
+  answers?: MeetAnswers;
+}
+
+export class MeetAnswerResponse {
+  @ApiProperty({ example: 123, description: 'The Quedada message ID' })
+  messageId: number;
+
+  @ApiProperty({
+    type: () => MeetAnswers,
+    description: "Everyone's answers after this change",
+  })
+  answers: MeetAnswers;
 }
 
 export class MessageDetails {

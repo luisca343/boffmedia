@@ -2,6 +2,7 @@ import type { ChatVM, MsgVM } from "../_types/view";
 import { CHAT_TYPE } from "../_types/view";
 import { chatTitle } from "./chat";
 import { isMegafonia, parseAnnouncement } from "./megafonia";
+import { parseMeet } from "./meet";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "./messageContent";
 
 export type SearchKind = "all" | "capturas" | "lugares" | "notas" | "enlaces";
@@ -59,6 +60,10 @@ function textOf(m: MsgVM): string | null {
       const w = parseWaypoint(m.content);
       return w ? `${w.name} X ${w.x} Y ${w.y} Z ${w.z}` : null;
     }
+    case "meet": {
+      const e = parseMeet(m.content);
+      return e ? `${e.title} · ${e.place.name}` : null;
+    }
     case "document":
       return parseDocument(m.content)?.title ?? null;
     case "announcement":
@@ -74,7 +79,7 @@ function textOf(m: MsgVM): string | null {
 
 const KIND_OF: Record<Exclude<SearchKind, "all">, (m: MsgVM) => boolean> = {
   capturas: (m) => m.type === "image",
-  lugares: (m) => m.type === "waypoint",
+  lugares: (m) => m.type === "waypoint" || m.type === "meet",
   notas: (m) => m.type === "document",
   enlaces: (m) => m.type === "video" || ((m.type === "text" || m.type === "chat") && URL_RE.test(m.content)),
 };

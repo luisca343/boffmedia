@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { MeetAnswers } from './MeetAnswers';
 import type { MessageReaction } from './MessageReaction';
 import type { ReplyQuote } from './ReplyQuote';
 export type ChatMessage = {
@@ -45,6 +46,10 @@ export type ChatMessage = {
      * UUIDs of the other members who have read this message
      */
     readBy?: Array<string>;
+    /**
+     * Answers of a Quedada (type meet) message; absent otherwise
+     */
+    answers?: MeetAnswers;
 };
 export namespace ChatMessage {
     /**

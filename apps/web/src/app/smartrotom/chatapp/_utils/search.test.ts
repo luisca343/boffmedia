@@ -105,5 +105,13 @@ describe("search", () => {
     expect(search({ ...base, query: "zzzz", kind: "all" }).none).toBe(true);
   });
 
+  it("matches a Quedada by title and place name, never raw JSON", () => {
+    const meet = msg(2, "meet", JSON.stringify({ title: "Subida al atardecer", startsAt: "2026-12-16T20:00:00.000Z", place: { name: "Mirador norte", x: 1, y: 2, z: 3, dimension: "minecraft:overworld" } }), "kam");
+    const rowsOf = (c: ChatVM) => (c.id === 2 ? [meet] : []);
+    expect(search({ ...base, query: "atardecer", kind: "all", rowsOf }).messages[0].text).toBe("Subida al atardecer · Mirador norte");
+    expect(search({ ...base, query: "mirador", kind: "lugares", rowsOf }).messages).toHaveLength(1);
+    expect(search({ ...base, query: "startsAt", kind: "all", rowsOf }).messages).toHaveLength(0);
+  });
+
   it("norm strips accents", () => expect(norm("Megafonía")).toBe("megafonia"));
 });

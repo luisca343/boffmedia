@@ -6,7 +6,9 @@ import {
   IsInt,
   IsOptional,
   IsEnum,
+  IsIn,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export enum MessageType {
@@ -23,11 +25,13 @@ export enum MessageType {
   CHAT = 'chat',
   // Written by the server only (Megafonía); never in CLIENT_MESSAGE_TYPES.
   ANNOUNCEMENT = 'announcement',
+  // Quedada card: clients may post it, the server validates the content JSON.
+  MEET = 'meet',
 }
 
 /**
  * Kinds a client may post. call, system, chat and announcement are written by
- * the server only; later slices append meet/poke here.
+ * the server only; later slices append poke here.
  */
 export const CLIENT_MESSAGE_TYPES = [
   'text',
@@ -37,6 +41,7 @@ export const CLIENT_MESSAGE_TYPES = [
   'waypoint',
   'document',
   'video',
+  'meet',
 ] as const;
 
 export class CreateMessageDto extends BaseDto {
@@ -163,4 +168,17 @@ export class MarkMessageReadDto extends BaseDto {
   @IsNotEmpty()
   @IsString()
   uuid: string;
+}
+
+export class SetMeetAnswerDto extends BaseDto {
+  @ApiProperty({
+    description:
+      'The player answer to a Quedada: yes, no, or null to clear their answer',
+    enum: ['yes', 'no'],
+    nullable: true,
+    example: 'yes',
+  })
+  @ValidateIf((_o, value) => value !== null)
+  @IsIn(['yes', 'no'])
+  answer: 'yes' | 'no' | null;
 }

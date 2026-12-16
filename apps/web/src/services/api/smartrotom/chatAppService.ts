@@ -25,6 +25,8 @@ import type {
   InitiateCallDto,
   EndCallDto,
   ReactMessageDto,
+  SetMeetAnswerDto,
+  MeetAnswerResponse,
   SetChatPinnedDto,
   SetChatMutedDto,
   ReportMessageDto,
@@ -111,6 +113,13 @@ export class ChatAppService {
    */
   static reactToMessage(messageId: number, data: ReactMessageDto) {
     return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/message/${messageId}/react`, data);
+  }
+
+  /**
+   * Answer a Quedada: yes, no, or null to clear
+   */
+  static answerMeet(messageId: number, data: SetMeetAnswerDto) {
+    return rotomAuthedPUTOrThrow<MeetAnswerResponse>(`/chatapp/message/${messageId}/answer`, data);
   }
 
   /**

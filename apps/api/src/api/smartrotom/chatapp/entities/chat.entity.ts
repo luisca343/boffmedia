@@ -35,6 +35,21 @@ export class MessageReaction {
   by: string[];
 }
 
+/** Who is going to a Quedada and who is not (player UUIDs). */
+export class MeetAnswers {
+  @ApiProperty({
+    type: [String],
+    description: 'UUIDs of the players who said they come',
+  })
+  yes: string[];
+
+  @ApiProperty({
+    type: [String],
+    description: 'UUIDs of the players who said they cannot come',
+  })
+  no: string[];
+}
+
 /** The quoted original of a reply; `deleted` when the original no longer exists. */
 export class ReplyQuote {
   @ApiProperty({ example: 120, description: 'ID of the quoted message' })
@@ -143,6 +158,13 @@ export class ChatMessage {
     example: [],
   })
   readBy?: string[];
+
+  @ApiProperty({
+    type: () => MeetAnswers,
+    description: 'Answers of a Quedada (type meet) message; absent otherwise',
+    required: false,
+  })
+  answers?: MeetAnswers;
 }
 
 export class Chat {

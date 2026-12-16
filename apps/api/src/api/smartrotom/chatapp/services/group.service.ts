@@ -11,11 +11,14 @@ import {
   CHAT_MEMBER_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
   CHAT_USER_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 import { IChatRepository } from '../repositories/interfaces/chat.repository.interface';
 import { IMemberRepository } from '../repositories/interfaces/chat-member.repository.interface';
 import { IMessageRepository } from '../repositories/interfaces/chat-message.repository.interface';
 import { IUserRepository } from '../repositories/interfaces/chat-user.repository.interface';
+import { IMeetRepository } from '../repositories/interfaces/chat-meet.repository.interface';
+import { MeetAnswers } from '../entities/chat.entity';
 import { Group } from '../entities/group.entity';
 import { BlockService } from './block.service';
 import { ChatMemberRole, RotomChat } from '@/_db/schema/SmartRotomChat';
@@ -56,6 +59,8 @@ export class GroupService {
     private readonly chatUserRepository: IUserRepository,
     private readonly presence: PresenceService,
     private readonly blockService: BlockService,
+    @Inject(CHAT_MEET_REPOSITORY_TOKEN)
+    private readonly meetRepository: IMeetRepository,
   ) {}
 
   async getUserGroups(uuid: string): Promise<Group[]> {
@@ -401,13 +406,19 @@ export class GroupService {
       reactions: { emoji: string; by: string[] }[];
       status: 'sent' | 'delivered' | 'read';
       readBy: string[];
+      answers?: MeetAnswers;
     })[]
   > {
     const messageIds = rows.map((m) => m.id);
-    const [reactionRows, readRows, chatMembers] = await Promise.all([
+    // One query for the whole page, and only when it holds a Quedada.
+    const meetIds = rows
+      .filter((m) => (m as { type?: string | null }).type === 'meet')
+      .map((m) => m.id);
+    const [reactionRows, readRows, chatMembers, meetRows] = await Promise.all([
       this.chatMessageRepository.findReactionsForMessages(messageIds),
       this.chatMessageRepository.findReadsForMessages(messageIds),
       members ?? this.chatMemberRepository.findChatMembers(chatId),
+      this.meetRepository.findAnswersForMessages(meetIds),
     ]);
 
     const reactionsByMsg = new Map<number, Map<string, string[]>>();
@@ -422,6 +433,12 @@ export class GroupService {
       if (!readsByMsg.has(rd.messageId))
         readsByMsg.set(rd.messageId, new Set());
       readsByMsg.get(rd.messageId)!.add(rd.uuid);
+    }
+    const meetByMsg = new Map<number, MeetAnswers>();
+    for (const r of meetRows) {
+      const entry = meetByMsg.get(r.messageId) ?? { yes: [], no: [] };
+      entry[r.answer].push(r.uuid);
+      meetByMsg.set(r.messageId, entry);
     }
     const memberUuids = chatMembers.map((m) => m.uuid);
 
@@ -441,7 +458,16 @@ export class GroupService {
           ? 'delivered'
           : 'sent';
       const readBy = others.filter((u) => readSet?.has(u));
-      return { ...m, reactions, status, readBy };
+      const isMeet = (m as { type?: string | null }).type === 'meet';
+      return {
+        ...m,
+        reactions,
+        status,
+        readBy,
+        ...(isMeet
+          ? { answers: meetByMsg.get(m.id) ?? { yes: [], no: [] } }
+          : {}),
+      };
     });
   }
 

@@ -27,7 +27,7 @@ export function parseDocument(content: string): DocumentMessageData | null {
 export const parseWaypoint = (content: string) => tryJson<WaypointMessageData>(content);
 
 /** Message kinds the thread can render. Anything else is shown as unsupported, never as raw text. */
-export const KNOWN_KINDS = ["text", "emoji", "chat", "system", "sticker", "image", "waypoint", "document", "video", "call"] as const;
+export const KNOWN_KINDS = ["text", "emoji", "chat", "system", "sticker", "image", "waypoint", "document", "video", "call", "meet"] as const;
 export const isKnownKind = (type: string) => (KNOWN_KINDS as readonly string[]).includes(type);
 
 /** Call payloads are either a bare duration (secs) or a JSON `{ duration, participants }`. */

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
+import { SetMeetAnswerDto } from "@boffmedia/shared";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { apiErrorCodeFrom, orThrow } from "@/services/boffAPI";
 import useSocketStore from "@/stores/useSocketStore";
@@ -12,6 +13,7 @@ import { EMPTY_THREAD, useThreadsStore, visibleRows } from "../_stores/useThread
 import type { Outgoing } from "../_utils/payloads";
 import { PAGE_SIZE, dayGroups, keyOf, lastSeen, newClientKey, runs, tempId, toMsg, toggleReaction, type RawMessage } from "../_utils/thread";
 import { JUMP_MAX_PAGES, loadUntil, quoteOf } from "../_utils/quote";
+import { myAnswer, nextAnswer, withAnswer, type MeetAnswer } from "../_utils/meet";
 import { markChatRead, patchChat, recordMessage } from "./useChatList";
 import { useUndo } from "./useUndo";
 
@@ -201,6 +203,32 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
   );
 
   /**
+   * «Voy» / «No puedo» on a Quedada: shown at once, restored with a toast when the server refuses.
+   * Pressing the answer already given clears it.
+   */
+  const answer = useCallback(
+    (row: MsgVM, pressed: MeetAnswer) => {
+      const me = latest.current.myUuid;
+      if (row.id == null || !me) return;
+      const id = row.id;
+      const chatId = row.chatId;
+      const before = row.answers;
+      const next = nextAnswer(myAnswer(before, me), pressed);
+      const store = useThreadsStore.getState();
+      store.patch(chatId, id, (m) => ({ ...m, answers: withAnswer(m.answers, me, next) }));
+      ChatAppService.answerMeet(id, { answer: next === null ? null : next === "yes" ? SetMeetAnswerDto.answer.YES : SetMeetAnswerDto.answer.NO })
+        .then((saved) => {
+          if (saved.answers) useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, answers: saved.answers }));
+        })
+        .catch(() => {
+          useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, answers: before }));
+          toast.error(t("toast.answerFailed"));
+        });
+    },
+    [t],
+  );
+
+  /**
    * "Eliminar para todos": hidden now, DELETE after the undo window. Returns the key to pass to
    * undoDelete from the Flash's Deshacer, or null when there was nothing to delete remotely.
    */
@@ -310,6 +338,7 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     discard,
     react,
     edit,
+    answer,
     jumpTo,
     deleteForAll,
     undoDelete,

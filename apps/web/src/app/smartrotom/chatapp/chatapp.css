@@ -258,6 +258,15 @@
 .ca .plot .pinm{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-22px 0 0 -14px;color:var(--boya)}
 .ca .plot .pinm .ic{width:28px;height:28px;fill:color-mix(in oklab,var(--boya) 22%,var(--panel))}
 .ca .plot .cd{position:absolute;right:8px;bottom:6px;font:400 11px/1 var(--fm);color:var(--txt3)}
+.ca .going{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--txt2);min-height:20px}
+.ca .going .hs{display:flex;gap:3px}
+.ca .rsvp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ca .rsvp .btn[aria-pressed="true"]{background:var(--ink);border-color:transparent;color:#fff}
+.ca .rsvp .btn:disabled{opacity:.5}
+.ca .field input[type="date"],.ca .field input[type="time"]{font:inherit;color-scheme:inherit}
+.ca .meetwhen{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.ca .meetwhen .field{height:36px;width:auto}
+.ca .tfoot .reason{flex:1;min-width:0;margin:0}
 .ca .coords{font:500 13px/1.3 var(--fm);color:var(--txt);letter-spacing:-.01em}
 .ca .vthumb{position:relative;aspect-ratio:16/9;background:#101a27;display:flex;align-items:center;justify-content:center;color:#fff}
 .ca .vthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}

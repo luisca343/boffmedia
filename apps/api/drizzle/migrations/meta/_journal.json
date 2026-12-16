@@ -344,6 +344,13 @@
       "when": 1797418143758,
       "tag": "0048_chat_member_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "5",
+      "when": 1797433462378,
+      "tag": "0049_chat_meet_answers",
+      "breakpoints": true
     }
   ]
 }

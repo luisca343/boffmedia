@@ -1,5 +1,5 @@
 import type { PresenceStatus } from "../_components/ui";
-import type { Chat, ChatMember, ChatMessage, MessageReaction, ReplyQuote } from "@boffmedia/shared";
+import type { Chat, ChatMember, ChatMessage, MeetAnswers, MessageReaction, ReplyQuote } from "@boffmedia/shared";
 
 /** Chat type discriminator as stored by the API. */
 export const CHAT_TYPE = { PUBLIC: 0, SAVED: 1, DIRECT: 2, GROUP: 3 } as const;
@@ -34,6 +34,8 @@ export interface MsgVM {
   editedAt?: string | null;
   /** The quoted message: its excerpt, or `{ id, deleted: true }`, or null. */
   replyTo?: ReplyQuote | null;
+  /** Quedada rows only: who goes and who cannot. Absent until the server answers. */
+  answers?: MeetAnswers;
 }
 
 export interface ChatMessageVM extends Omit<ChatMessage, "type" | "status" | "uuid"> {

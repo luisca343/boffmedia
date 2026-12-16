@@ -1,5 +1,6 @@
 import type { MsgVM } from "../_types/view";
 import type { ImageMessageData } from "../_types/Chat";
+import { parseMeet } from "./meet";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "./messageContent";
 
 export interface SharedPlace {
@@ -68,6 +69,9 @@ export function sharedIn(rows: MsgVM[]): Shared {
     if (m.type === "waypoint") {
       const w = parseWaypoint(m.content);
       if (w) rawPlaces.push({ key, n: rawPlaces.length + 1, name: w.name, x: w.x, y: w.y, z: w.z, dimension: w.dimension });
+    } else if (m.type === "meet") {
+      const e = parseMeet(m.content);
+      if (e) rawPlaces.push({ key, n: rawPlaces.length + 1, name: e.place.name, x: e.place.x, y: e.place.y, z: e.place.z, dimension: e.place.dimension });
     } else if (m.type === "image") {
       const data = parseImage(m.content);
       if (data) captures.push({ key, messageId: m.id, data });

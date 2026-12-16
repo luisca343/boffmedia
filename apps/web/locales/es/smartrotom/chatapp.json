@@ -51,7 +51,10 @@
         "note": "Nota",
         "noteSub": "De tu cuaderno de Notas",
         "place": "Lugar",
-        "placeSub": "Un punto del mapa o tu posición"
+        "placeSub": "Un punto del mapa o tu posición",
+        "meet": "Quedada",
+        "meetSub": "Lugar, hora y quién va",
+        "meetBlocked": "Necesita a alguien más en el chat"
       },
       "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
       "hintEnter": "Enter envía · Mayús + Enter salta de línea",
@@ -75,6 +78,7 @@
       "muteFailed": "No se pudo cambiar el aviso del chat.",
       "pinFailed": "No se pudo fijar el chat.",
       "reactFailed": "No se pudo enviar la reacción.",
+      "answerFailed": "No se pudo guardar tu respuesta.",
       "editFailed": "No se pudo editar el mensaje.",
       "originalNotFound": "No se encontró el mensaje original.",
       "blockedSend": "No puedes escribir a este jugador"
@@ -128,6 +132,8 @@
     },
     "preview": {
       "noMessages": "No hay mensajes",
+      "meet": "Quedada: {title}",
+      "meetBare": "Quedada",
       "photo": "Foto",
       "sticker": "Sticker",
       "document": "Documento",
@@ -139,6 +145,25 @@
       "you": "Tú",
       "callDuration": "Llamada · {min} min",
       "unsupported": "Mensaje no compatible"
+    },
+    "meet": {
+      "kind": "Quedada",
+      "tomorrow": "Mañana",
+      "going": "{count, plural, one {# va} other {# van}}",
+      "cannot": "{count, plural, one {# no puede} other {# no pueden}}",
+      "nobody": "Aún no ha respondido nadie",
+      "yourAnswer": "Tu respuesta",
+      "yes": "Voy",
+      "no": "No puedo",
+      "plan": "Plan",
+      "planPlaceholder": "¿Qué vais a hacer?",
+      "when": "Cuándo",
+      "day": "Día",
+      "dateInput": "Fecha",
+      "timeInput": "Hora",
+      "where": "Dónde",
+      "needs": "Escribe el plan y elige un lugar.",
+      "propose": "Proponer quedada"
     },
     "format": {
       "today": "Hoy",
@@ -414,7 +439,8 @@
         "emoji": "Emojis y stickers",
         "captura": "Compartir una captura",
         "lugar": "Compartir un lugar",
-        "nota": "Compartir una nota"
+        "nota": "Compartir una nota",
+        "quedada": "Proponer una quedada"
       }
     },
     "viewer": {

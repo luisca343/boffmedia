@@ -176,6 +176,7 @@ describe('block enforcement', () => {
       {} as never,
       {} as never,
       new BlockService(fakeBlockRepo([pair]), { findUserByUuid: jest.fn() }),
+      {} as never,
     );
     await expect(groups.addMemberToGroup(5, C, A)).rejects.toMatchObject({
       response: { code: ApiErrorCode.CHAT_BLOCKED },

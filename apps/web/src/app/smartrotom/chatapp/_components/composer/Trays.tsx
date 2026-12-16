@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@boffmedia/ui/locale";
 import { useGetNotes } from "@/hooks/documents/useGetNotes";
 import { getWaypoints, readPlayerPosition, type PlayerPosition, type Waypoint } from "@/services/mcef/mcefApi";
 import { useCameraGalleryStore, type Screenshot } from "@/stores/cameraGalleryStore";
 import { EMOJI_SET, STICKERS } from "../../_data/pickers";
+import { MEET_TEXT_MAX, buildMeet, dayOffset, dayOptions, localDate, type MeetPlace } from "../../_utils/meet";
 import { buildDocument, buildImage, buildSticker, buildWaypoint, type Outgoing } from "../../_utils/payloads";
 import { Ic } from "../ui";
 import { coordsText } from "../conversation/cards";
@@ -107,8 +109,8 @@ export function CapturaTray({ onSend }: { onSend: (out: Outgoing) => void }) {
 
 // ---- place ----------------------------------------------------------------------------------------
 
-export function LugarTray({ inGame, onSend }: { inGame: boolean; onSend: (out: Outgoing) => void }) {
-  const t = useTranslations("chatapp");
+/** The player's position and saved map points, read in the game only (shared by Lugar and Quedada). */
+function usePlaceSources(inGame: boolean) {
   const [here, setHere] = useState<PlayerPosition | null>(null);
   const [points, setPoints] = useState<Waypoint[] | null>(null);
 
@@ -121,6 +123,12 @@ export function LugarTray({ inGame, onSend }: { inGame: boolean; onSend: (out: O
       live = false;
     };
   }, [inGame]);
+  return { here, points };
+}
+
+export function LugarTray({ inGame, onSend }: { inGame: boolean; onSend: (out: Outgoing) => void }) {
+  const t = useTranslations("chatapp");
+  const { here, points } = usePlaceSources(inGame);
 
   return (
     <>
@@ -159,6 +167,106 @@ export function LugarTray({ inGame, onSend }: { inGame: boolean; onSend: (out: O
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+// ---- quedada --------------------------------------------------------------------------------------
+
+const DAY_PILLS = 5;
+const DEFAULT_TIME = "21:00";
+
+/** Plan, day and hour (pills + native inputs), place from the player's points or position. The hint holds its space. */
+export function QuedadaTray({ inGame, onSend }: { inGame: boolean; onSend: (out: Outgoing) => void }) {
+  const t = useTranslations("chatapp");
+  const locale = intlLocale(useLocale());
+  const { here, points } = usePlaceSources(inGame);
+  const days = useMemo(() => dayOptions(new Date(), DAY_PILLS), []);
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(days[0]);
+  const [time, setTime] = useState(DEFAULT_TIME);
+  const [place, setPlace] = useState<(MeetPlace & { id: string }) | null>(null);
+
+  const pillLabel = (d: string) => {
+    const [y, m, day] = d.split("-").map(Number);
+    const at = new Date(y, m - 1, day);
+    const off = dayOffset(at, new Date());
+    return off === 0 ? t("format.today") : off === 1 ? t("meet.tomorrow") : at.toLocaleDateString(locale, { weekday: "short", day: "numeric" });
+  };
+  const choose = (id: string, p: { name: string; x: number; y: number; z: number; dimension?: string }) =>
+    setPlace({ id, name: p.name, x: p.x, y: p.y, z: p.z, dimension: p.dimension || "minecraft:overworld" });
+
+  const out = buildMeet({ title, date, time, place });
+
+  return (
+    <>
+      <label>
+        <span className="lbl">{t("meet.plan")}</span>
+        <span className="field">
+          <input type="text" maxLength={MEET_TEXT_MAX} placeholder={t("meet.planPlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </span>
+      </label>
+      <div>
+        <span className="lbl">{t("meet.when")}</span>
+        <div className="meetwhen">
+          <div className="segs" role="group" aria-label={t("meet.day")}>
+            {days.map((d) => (
+              <button key={d} type="button" aria-pressed={date === d} onClick={() => setDate(d)}>
+                {pillLabel(d)}
+              </button>
+            ))}
+          </div>
+          <label className="field">
+            <span className="sr">{t("meet.dateInput")}</span>
+            <input type="date" min={localDate(new Date())} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="sr">{t("meet.timeInput")}</span>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+        </div>
+      </div>
+      <div>
+        <span className="lbl">{t("meet.where")}</span>
+        <div className="pgrid">
+          <button
+            type="button"
+            className="pick"
+            aria-pressed={place?.id === "here"}
+            disabled={!inGame || !here}
+            onClick={() => here && choose("here", { name: t("tray.herePlace"), ...here })}
+          >
+            <Ic name="compass" />
+            <span className="tx">
+              <b>{t("tray.here")}</b>
+              <span>{!inGame ? t("tray.onlyInGame") : here ? coordsText(here) : t("tray.locating")}</span>
+            </span>
+          </button>
+          {inGame &&
+            points?.map((p) => {
+              const id = `${p.name}-${p.x}-${p.z}`;
+              return (
+                <button key={id} type="button" className="pick" aria-pressed={place?.id === id} onClick={() => choose(id, p)}>
+                  <Ic name="mappin" />
+                  <span className="tx">
+                    <b>{p.name}</b>
+                    <span className="mono">{coordsText(p)}</span>
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+        {!inGame && <p className="note" style={{ marginTop: 6 }}>{t("tray.mapPointsInGame")}</p>}
+        {inGame && points && points.length === 0 && <p className="note" style={{ marginTop: 6 }}>{t("tray.noMapPoints")}</p>}
+      </div>
+      <div className="frow tfoot" style={{ justifyContent: "flex-end", alignItems: "center" }}>
+        <p className="reason" aria-hidden={!!out} style={{ visibility: out ? "hidden" : "visible" }}>
+          {t("meet.needs")}
+        </p>
+        <button type="button" className="btn pri" disabled={!out} onClick={() => out && onSend(out)}>
+          {t("meet.propose")}
+        </button>
+      </div>
     </>
   );
 }

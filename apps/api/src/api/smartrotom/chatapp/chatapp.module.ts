@@ -9,6 +9,7 @@ import { ChatMemberRepository } from './repositories/chat-member.repository';
 import { ChatMessageRepository } from './repositories/chat-message.repository';
 import { ChatUserRepository } from './repositories/chat-user.repository';
 import { ChatBlockRepository } from './repositories/chat-block.repository';
+import { ChatMeetRepository } from './repositories/chat-meet.repository';
 // Import tokens
 import {
   CHAT_REPOSITORY_TOKEN,
@@ -16,6 +17,7 @@ import {
   CHAT_MESSAGE_REPOSITORY_TOKEN,
   CHAT_USER_REPOSITORY_TOKEN,
   CHAT_BLOCK_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 
 // Import domain services
@@ -69,6 +71,10 @@ import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
       provide: CHAT_BLOCK_REPOSITORY_TOKEN,
       useClass: ChatBlockRepository,
     },
+    {
+      provide: CHAT_MEET_REPOSITORY_TOKEN,
+      useClass: ChatMeetRepository,
+    },
     // Domain services
     ChatService,
     MessageService,
@@ -93,6 +99,7 @@ import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
     CHAT_MESSAGE_REPOSITORY_TOKEN,
     CHAT_USER_REPOSITORY_TOKEN,
     CHAT_BLOCK_REPOSITORY_TOKEN,
+    CHAT_MEET_REPOSITORY_TOKEN,
   ],
 })
 export class ChatappModule {}

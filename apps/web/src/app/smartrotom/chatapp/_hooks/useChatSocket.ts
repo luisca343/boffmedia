@@ -5,6 +5,7 @@ import { create } from "zustand";
 import useSocketStore from "@/stores/useSocketStore";
 import { isMinecraft } from "@/services/mcef/mcefHelper";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
+import type { MeetAnswers } from "@boffmedia/shared";
 import type { Reaction } from "../_types/view";
 import type { PresenceStatus } from "../_stores/usePresenceStore";
 import { usePresenceStore } from "../_stores/usePresenceStore";
@@ -91,6 +92,7 @@ interface MessagePayload {
   uuid?: string;
   editedAt?: string | null;
   replyTo?: RawMessage["replyTo"];
+  answers?: MeetAnswers;
 }
 
 // ---- the hook -----------------------------------------------------------------------------------
@@ -176,6 +178,11 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
       patchCachedMessages(qc, d.chatId, (m) => (m.id === d.id ? { ...m, content: d.content, editedAt: d.editedAt } : m));
     };
 
+    const onAnswered = (d: { chatId: number; messageId: number; answers: MeetAnswers }) => {
+      useThreadsStore.getState().patch(d.chatId, d.messageId, (m) => ({ ...m, answers: d.answers }));
+      patchCachedMessages(qc, d.chatId, (m) => (m.id === d.messageId ? { ...m, answers: d.answers } : m));
+    };
+
     const onPresenceList = (list: { uuid: string; status: PresenceStatus }[]) => usePresenceStore.getState().setList(list);
     const onPresence = (d: { uuid: string; status: PresenceStatus }) => usePresenceStore.getState().update(d.uuid, d.status);
 
@@ -187,6 +194,7 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
     socket.on("chat:read:bulk", onReadBulk);
     socket.on("chat:message:deleted", onDeleted);
     socket.on("chat:message:edited", onEdited);
+    socket.on("chat:message:answered", onAnswered);
     socket.on("presence:list", onPresenceList);
     socket.on("presence:update", onPresence);
     return () => {
@@ -198,6 +206,7 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
       socket.off("chat:read:bulk", onReadBulk);
       socket.off("chat:message:deleted", onDeleted);
       socket.off("chat:message:edited", onEdited);
+      socket.off("chat:message:answered", onAnswered);
       socket.off("presence:list", onPresenceList);
       socket.off("presence:update", onPresence);
     };

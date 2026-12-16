@@ -11,6 +11,7 @@ import {
   CHAT_MEMBER_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
   CHAT_USER_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 import { PresenceService } from '@api/_utils/sockets/presence.service';
 
@@ -91,6 +92,10 @@ describe('GroupService', () => {
         { provide: CHAT_MESSAGE_REPOSITORY_TOKEN, useValue: mockMessageRepo },
         { provide: CHAT_USER_REPOSITORY_TOKEN, useValue: mockUserRepo },
         { provide: PresenceService, useValue: mockPresence },
+        {
+          provide: CHAT_MEET_REPOSITORY_TOKEN,
+          useValue: { findAnswersForMessages: jest.fn().mockResolvedValue([]) },
+        },
         { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
       ],
     }).compile();

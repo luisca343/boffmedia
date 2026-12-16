@@ -187,3 +187,42 @@ export const rotomChatBlocks = mysqlTable(
 );
 
 export type RotomChatBlock = typeof rotomChatBlocks.$inferSelect;
+
+// SL6: one answer per (Quedada message, player). A row is written when a member
+// presses Voy or No puedo; pressing the same answer again deletes it. The
+// proposer is stored as 'yes' when the card is posted.
+export const MEET_ANSWERS = ['yes', 'no'] as const;
+export type MeetAnswer = (typeof MEET_ANSWERS)[number];
+
+export const rotomChatMeetAnswers = mysqlTable(
+  'rotom_chat_meet_answers',
+  {
+    messageId: int('message_id').notNull(),
+    uuid: char('uuid', { length: 36 }).notNull(),
+    answer: mysqlEnum('answer', MEET_ANSWERS).notNull(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow().onUpdateNow(),
+  },
+  // Constraint names are explicit: the generated ones exceed MySQL's 64-char limit.
+  (table) => ({
+    pk: primaryKey({
+      name: 'rcma_pk',
+      columns: [table.messageId, table.uuid],
+    }),
+    messageFk: foreignKey({
+      name: 'rcma_message_fk',
+      columns: [table.messageId],
+      foreignColumns: [rotomChatMessages.id],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    uuidFk: foreignKey({
+      name: 'rcma_uuid_fk',
+      columns: [table.uuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+  }),
+);
+
+export type RotomChatMeetAnswer = typeof rotomChatMeetAnswers.$inferSelect;

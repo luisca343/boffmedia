@@ -44,6 +44,7 @@ import {
   MarkMessageReadDto,
   MarkChatReadDto,
   ReactMessageDto,
+  SetMeetAnswerDto,
 } from './dto/message.dto';
 import {
   AddMemberDto,
@@ -62,6 +63,7 @@ import {
 import { Chat, CreateChatResponse } from './entities/chat.entity';
 import {
   RotomMessage,
+  MeetAnswerResponse,
   CreateMessageResponse,
   MessageResponse,
   MarkChatReadResponse,
@@ -393,6 +395,36 @@ export class ChatappController {
     const id = parseInt(messageId, 10);
     if (isNaN(id)) throw new BadRequestException('Mensaje inválido');
     return await this.chatappFacadeService.toggleReaction(id, uuid, dto.emoji);
+  }
+
+  @Put('message/:messageId/answer')
+  @ApiOperation({
+    summary: 'Answer a Quedada (yes or no), or clear the answer with null',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: MeetAnswerResponse })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'The message is not a Quedada.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Not a member of the chat.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Message not found.',
+  })
+  @ApiParam({ name: 'messageId', description: 'Message ID' })
+  @ApiBody({ type: SetMeetAnswerDto })
+  async answerMeet(
+    @Param('messageId') messageId: string,
+    @Body() dto: SetMeetAnswerDto,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<MeetAnswerResponse> {
+    const id = parseInt(messageId, 10);
+    if (isNaN(id)) throw new BadRequestException('Mensaje inválido');
+    // The actor is the session; the body only carries the answer.
+    return await this.chatappFacadeService.answerMeet(id, uuid, dto.answer);
   }
 
   @Post('chat/:chatId/pin')

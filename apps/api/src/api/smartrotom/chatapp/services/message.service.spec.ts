@@ -1,11 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { MessageService } from './message.service';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 
 jest.mock('fs', () => ({
@@ -31,6 +36,12 @@ const mockMessageRepo = {
   findMessageChatId: jest.fn(),
 };
 
+const mockMeetRepo = {
+  upsertAnswer: jest.fn(),
+  deleteAnswer: jest.fn(),
+  findAnswersForMessages: jest.fn(),
+};
+
 const mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
 
 const makeDbMsg = (id: number, uuid = 'player-uuid', content = 'hello') =>
@@ -53,6 +64,7 @@ describe('MessageService', () => {
         { provide: Logger, useValue: mockLogger },
         { provide: CHAT_REPOSITORY_TOKEN, useValue: mockChatRepo },
         { provide: CHAT_MESSAGE_REPOSITORY_TOKEN, useValue: mockMessageRepo },
+        { provide: CHAT_MEET_REPOSITORY_TOKEN, useValue: mockMeetRepo },
       ],
     }).compile();
 
@@ -79,6 +91,111 @@ describe('MessageService', () => {
         text: 'Hello world',
         uuid: 'uuid-A',
       });
+    });
+  });
+
+  // ─── meet (Quedada) ───────────────────────────────────────────────────────────
+
+  describe('meet messages', () => {
+    const meet = {
+      title: '  Raid de Mewtwo ',
+      startsAt: '2026-12-20T18:30:00.000Z',
+      place: { name: 'Spawn', x: 10, y: 64.5, z: -3, dimension: 'overworld' },
+    };
+    const post = (content: unknown) =>
+      service.createMessage(1, {
+        message:
+          typeof content === 'string' ? content : JSON.stringify(content),
+        uuid: 'proposer',
+        type: 'meet',
+      });
+
+    beforeEach(() => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.createMessage.mockResolvedValue({ insertId: 77 });
+    });
+
+    it('stores the trimmed payload without unknown keys and the proposer as yes', async () => {
+      const result = await post({
+        ...meet,
+        extra: 'x',
+        place: { ...meet.place, w: 1 },
+      });
+
+      expect(
+        JSON.parse(mockMessageRepo.createMessage.mock.calls[0][0].content),
+      ).toEqual({ ...meet, title: 'Raid de Mewtwo' });
+      expect(mockMeetRepo.upsertAnswer).toHaveBeenCalledWith(
+        77,
+        'proposer',
+        'yes',
+      );
+      expect(result.message.answers).toEqual({ yes: ['proposer'], no: [] });
+    });
+
+    it.each([
+      ['not JSON', 'hola'],
+      ['an array', []],
+      ['no place', { title: 't', startsAt: meet.startsAt }],
+      ['empty title', { ...meet, title: '   ' }],
+      ['title over 80', { ...meet, title: 'x'.repeat(81) }],
+      ['bad date', { ...meet, startsAt: 'mañana' }],
+      ['non-ISO date', { ...meet, startsAt: '12/20/2026' }],
+      ['string coordinate', { ...meet, place: { ...meet.place, x: '10' } }],
+      [
+        'missing dimension',
+        { ...meet, place: { ...meet.place, dimension: undefined } },
+      ],
+    ])('refuses %s with 400 and writes nothing', async (_n, content) => {
+      await expect(post(content)).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+      expect(mockMeetRepo.upsertAnswer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setMeetAnswer()', () => {
+    it('upserts yes/no and returns everyone folded', async () => {
+      mockMessageRepo.findMessageById.mockResolvedValue({
+        id: 5,
+        type: 'meet',
+      });
+      mockMeetRepo.findAnswersForMessages.mockResolvedValue([
+        { messageId: 5, uuid: 'a', answer: 'yes' },
+        { messageId: 5, uuid: 'b', answer: 'no' },
+      ]);
+
+      const answers = await service.setMeetAnswer(5, 'b', 'no');
+
+      expect(mockMeetRepo.upsertAnswer).toHaveBeenCalledWith(5, 'b', 'no');
+      expect(answers).toEqual({ yes: ['a'], no: ['b'] });
+    });
+
+    it('null deletes the answer', async () => {
+      mockMessageRepo.findMessageById.mockResolvedValue({
+        id: 5,
+        type: 'meet',
+      });
+      mockMeetRepo.findAnswersForMessages.mockResolvedValue([]);
+
+      await service.setMeetAnswer(5, 'b', null);
+
+      expect(mockMeetRepo.deleteAnswer).toHaveBeenCalledWith(5, 'b');
+      expect(mockMeetRepo.upsertAnswer).not.toHaveBeenCalled();
+    });
+
+    it('400 on a message that is not a meet, 404 when missing', async () => {
+      mockMessageRepo.findMessageById.mockResolvedValue({
+        id: 5,
+        type: 'text',
+      });
+      await expect(service.setMeetAnswer(5, 'b', 'yes')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      mockMessageRepo.findMessageById.mockResolvedValue(null);
+      await expect(service.setMeetAnswer(5, 'b', 'yes')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockMeetRepo.upsertAnswer).not.toHaveBeenCalled();
     });
   });
 

@@ -51,7 +51,10 @@
         "note": "Note",
         "noteSub": "From your Notes notebook",
         "place": "Place",
-        "placeSub": "A map point or your position"
+        "placeSub": "A map point or your position",
+        "meet": "Meetup",
+        "meetSub": "Place, time and who is coming",
+        "meetBlocked": "Needs someone else in the chat"
       },
       "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
       "hintEnter": "Enter sends · Shift + Enter adds a line",
@@ -75,6 +78,7 @@
       "muteFailed": "Couldn't change the chat alerts.",
       "pinFailed": "Couldn't pin the chat.",
       "reactFailed": "Couldn't send the reaction.",
+      "answerFailed": "Couldn't save your answer.",
       "editFailed": "The message could not be edited.",
       "originalNotFound": "The original message could not be found.",
       "blockedSend": "You can't message this player"
@@ -128,6 +132,8 @@
     },
     "preview": {
       "noMessages": "No messages",
+      "meet": "Meetup: {title}",
+      "meetBare": "Meetup",
       "photo": "Photo",
       "sticker": "Sticker",
       "document": "Document",
@@ -139,6 +145,25 @@
       "you": "You",
       "callDuration": "Call · {min} min",
       "unsupported": "Unsupported message"
+    },
+    "meet": {
+      "kind": "Meetup",
+      "tomorrow": "Tomorrow",
+      "going": "{count, plural, one {# is going} other {# are going}}",
+      "cannot": "{count, plural, one {# can't make it} other {# can't make it}}",
+      "nobody": "Nobody has answered yet",
+      "yourAnswer": "Your answer",
+      "yes": "I'm in",
+      "no": "Can't make it",
+      "plan": "Plan",
+      "planPlaceholder": "What are you up to?",
+      "when": "When",
+      "day": "Day",
+      "dateInput": "Date",
+      "timeInput": "Time",
+      "where": "Where",
+      "needs": "Write the plan and pick a place.",
+      "propose": "Propose meetup"
     },
     "format": {
       "today": "Today",
@@ -414,7 +439,8 @@
         "emoji": "Emojis and stickers",
         "captura": "Share a capture",
         "lugar": "Share a place",
-        "nota": "Share a note"
+        "nota": "Share a note",
+        "quedada": "Propose a meetup"
       }
     },
     "viewer": {

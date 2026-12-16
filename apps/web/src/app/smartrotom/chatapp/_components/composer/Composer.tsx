@@ -2,16 +2,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
-import type { ChatVM, MsgVM } from "../../_types/view";
+import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import { useTyping } from "../../_hooks/useTyping";
 import { useChatSettings } from "../../_stores/useChatSettings";
 import { memberName } from "../../_utils/chat";
 import { buildText, type Outgoing } from "../../_utils/payloads";
 import { quoteText } from "../../_utils/quote";
 import { Ic, Menu, MenuItem } from "../ui";
-import { CapturaTray, EmojiTray, LugarTray, NotaTray, TrayPanel } from "./Trays";
+import { CapturaTray, EmojiTray, LugarTray, NotaTray, QuedadaTray, TrayPanel } from "./Trays";
 
-type Tray = "emoji" | "captura" | "lugar" | "nota";
+type Tray = "emoji" | "captura" | "lugar" | "nota" | "quedada";
 
 /** Unsent text per chat, kept for the session (module scope: it outlives a chat switch). */
 const drafts = new Map<number, string>();
@@ -129,6 +129,8 @@ export function Composer({
   const rows = Math.min(5, Math.max(1, draft.split("\n").length + (draft.length > 90 ? 1 : 0)));
   const form = tray !== null && tray !== "emoji";
   const title = tray ? t(`tray.title.${tray}`) : "";
+  /** A plan needs someone else to answer it: not in Mensajes guardados, not in the read-only Megafonía. */
+  const meetBlocked = chat.type === CHAT_TYPE.SAVED || chat.type === CHAT_TYPE.PUBLIC;
   const open = (k: Tray) => () => {
     setAttach(false);
     setTray(k);
@@ -155,6 +157,7 @@ export function Composer({
           {tray === "captura" && <CapturaTray onSend={emit} />}
           {tray === "lugar" && <LugarTray inGame={inGame} onSend={emit} />}
           {tray === "nota" && <NotaTray onSend={emit} />}
+          {tray === "quedada" && <QuedadaTray inGame={inGame} onSend={emit} />}
         </TrayPanel>
       )}
       <div className="dockin">
@@ -195,6 +198,15 @@ export function Composer({
               </MenuItem>
               <MenuItem big icon="note" sub={t("composer.attachment.noteSub")} onClick={open("nota")}>
                 {t("composer.attachment.note")}
+              </MenuItem>
+              <MenuItem
+                big
+                icon="calendar"
+                disabled={meetBlocked}
+                sub={meetBlocked ? t("composer.attachment.meetBlocked") : t("composer.attachment.meetSub")}
+                onClick={open("quedada")}
+              >
+                {t("composer.attachment.meet")}
               </MenuItem>
             </Menu>
           )}

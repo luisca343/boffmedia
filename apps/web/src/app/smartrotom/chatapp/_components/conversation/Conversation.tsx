@@ -353,6 +353,7 @@ export function Conversation({
         highlight={jumpKey ?? highlight}
         outOfGame={outOfGame}
         onReact={thread.react}
+        onAnswer={thread.answer}
         onDelete={remove}
         onReply={(row) => {
           setEditing(null);

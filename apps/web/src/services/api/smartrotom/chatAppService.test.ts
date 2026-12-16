@@ -79,3 +79,12 @@ it("sends setMemberRole as PATCH on the member", async () => {
   expect(init.method).toBe("PATCH")
   expect(JSON.parse(init.body)).toMatchObject({ role: "admin" })
 })
+
+it("sends answerMeet as PUT with the answer in the body", async () => {
+  const fetch = stubFetch(Response.json({ success: true, messageId: 9, answers: { yes: ["u"], no: [] } }))
+  await ChatAppService.answerMeet(9, { answer: "yes" } as never)
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe("http://localhost:34301/smartrotom/chatapp/message/9/answer")
+  expect(init.method).toBe("PUT")
+  expect(JSON.parse(init.body)).toMatchObject({ answer: "yes" })
+})

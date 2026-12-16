@@ -10,14 +10,76 @@ import * as path from 'path';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 import { IChatRepository } from '../repositories/interfaces/chat.repository.interface';
 import { IMessageRepository } from '../repositories/interfaces/chat-message.repository.interface';
+import { IMeetRepository } from '../repositories/interfaces/chat-meet.repository.interface';
 import { RotomMessage } from '../entities/message.entity';
+import { MeetAnswers } from '../entities/chat.entity';
+import type { MeetAnswer } from '@/_db/schema/SmartRotomChat';
 import { Logger } from 'nestjs-pino';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { ASSET, joinAssetPath } from '@boffmedia/asset-paths';
 import { uploadsPath } from '@/config/paths';
+
+const MEET_TEXT_MAX = 80;
+
+/**
+ * Strict check of a Quedada payload. Returns the content re-serialized with the
+ * known fields only, so unknown keys never reach the database.
+ */
+export function normalizeMeetContent(raw: string): string {
+  const invalid = () => new BadRequestException('Invalid meet');
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw invalid();
+  }
+  const isObject = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  const text = (v: unknown, max: number): string => {
+    if (typeof v !== 'string') throw invalid();
+    const t = v.trim();
+    if (t.length < 1 || t.length > max) throw invalid();
+    return t;
+  };
+  const num = (v: unknown): number => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw invalid();
+    return v;
+  };
+  if (!isObject(data) || !isObject(data.place)) throw invalid();
+  const startsAt = data.startsAt;
+  if (
+    typeof startsAt !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T/.test(startsAt) ||
+    Number.isNaN(Date.parse(startsAt))
+  ) {
+    throw invalid();
+  }
+  const place = data.place;
+  return JSON.stringify({
+    title: text(data.title, MEET_TEXT_MAX),
+    startsAt,
+    place: {
+      name: text(place.name, MEET_TEXT_MAX),
+      x: num(place.x),
+      y: num(place.y),
+      z: num(place.z),
+      dimension: text(place.dimension, 100),
+    },
+  });
+}
+
+/** Folds answer rows into the yes/no lists of one message. */
+export function foldMeetAnswers(
+  rows: { uuid: string; answer: MeetAnswer }[],
+): MeetAnswers {
+  const answers: MeetAnswers = { yes: [], no: [] };
+  for (const r of rows) answers[r.answer].push(r.uuid);
+  return answers;
+}
 
 @Injectable()
 export class MessageService {
@@ -28,6 +90,8 @@ export class MessageService {
     private readonly chatRepository: IChatRepository,
     @Inject(CHAT_MESSAGE_REPOSITORY_TOKEN)
     private readonly chatMessageRepository: IMessageRepository,
+    @Inject(CHAT_MEET_REPOSITORY_TOKEN)
+    private readonly meetRepository: IMeetRepository,
   ) {}
 
   async getMessages(
@@ -78,8 +142,15 @@ export class MessageService {
       }
     }
 
+    // A Quedada is stored in its validated, re-serialized form.
+    const isMeet = createMessageRequest.type === 'meet';
+    let normalizedMeet: string | null = null;
+    if (isMeet) {
+      normalizedMeet = normalizeMeetContent(createMessageRequest.message);
+    }
+
     // If message is an image payload, parse it and save the decoded image to disk
-    let contentToStore = createMessageRequest.message;
+    let contentToStore = normalizedMeet ?? createMessageRequest.message;
     if (createMessageRequest.type === 'image') {
       try {
         const parsed = JSON.parse(createMessageRequest.message);
@@ -150,6 +221,15 @@ export class MessageService {
       replyToId,
     });
 
+    // The proposer comes to their own Quedada.
+    if (isMeet) {
+      await this.meetRepository.upsertAnswer(
+        result.insertId,
+        createMessageRequest.uuid,
+        'yes',
+      );
+    }
+
     // The quote comes from the server join, never from the client.
     const replyTo =
       replyToId === null
@@ -165,6 +245,9 @@ export class MessageService {
       uuid: createMessageRequest.uuid,
       editedAt: null,
       replyTo,
+      ...(isMeet
+        ? { answers: { yes: [createMessageRequest.uuid], no: [] } }
+        : {}),
     };
 
     return {
@@ -277,6 +360,32 @@ export class MessageService {
     );
     await this.chatMessageRepository.markMessagesAsRead(messageIds, uuid);
     return messageIds;
+  }
+
+  /**
+   * yes/no upserts the player's answer, null clears it; returns everyone's.
+   * The message must exist (404) and be a Quedada (400); the caller has
+   * already checked membership.
+   */
+  async setMeetAnswer(
+    messageId: number,
+    uuid: string,
+    answer: MeetAnswer | null,
+  ): Promise<MeetAnswers> {
+    const message = await this.chatMessageRepository.findMessageById(messageId);
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+    if (message.type !== 'meet') {
+      throw new BadRequestException('Only a Quedada can be answered');
+    }
+    if (answer === null) {
+      await this.meetRepository.deleteAnswer(messageId, uuid);
+    } else {
+      await this.meetRepository.upsertAnswer(messageId, uuid, answer);
+    }
+    const rows = await this.meetRepository.findAnswersForMessages([messageId]);
+    return foldMeetAnswers(rows);
   }
 
   /** Toggle a reaction on/off, returning the message's chat + the fresh set. */

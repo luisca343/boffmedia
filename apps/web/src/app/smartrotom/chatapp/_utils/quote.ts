@@ -1,4 +1,5 @@
 import type { MsgVM } from "../_types/view";
+import { parseMeet } from "./meet";
 import { isKnownKind, parseDocument, parseImage, parseWaypoint } from "./messageContent";
 
 type T = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -30,6 +31,10 @@ export function quoteText({ type, excerpt = "" }: QuoteSource, t: T): string {
   if (!isKnownKind(kind)) return t("preview.unsupported");
   if (kind === "image") return parseImage(excerpt)?.meta?.caption || t(LABELS.image);
   if (kind === "waypoint") return parseWaypoint(excerpt)?.name || t(LABELS.waypoint);
+  if (kind === "meet") {
+    const title = parseMeet(excerpt)?.title;
+    return title ? t("preview.meet", { title }) : t("preview.meetBare");
+  }
   if (kind === "document") return parseDocument(excerpt)?.title || t(LABELS.document);
   return t(LABELS[kind] ?? "preview.message");
 }

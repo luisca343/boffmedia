@@ -1,10 +1,13 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
+import { intlLocale } from "@boffmedia/ui/locale";
 import { addWaypoint } from "@/services/mcef/mcefApi";
 import type { DocumentMessageData, ImageMessageData, VideoMessageData, WaypointMessageData } from "../../_types/Chat";
 import { cn } from "@/lib/utils";
+import { countParts, dayOffset, myAnswer, type MeetAnswer, type MeetAnswers, type MeetData } from "../../_utils/meet";
 import { isGovernmentSpeaker, parseAnnouncement } from "../../_utils/megafonia";
 import { Ic } from "../ui";
 
@@ -131,6 +134,90 @@ export function PlaceCard({
             {t("card.mapOnlyInGame")}
           </p>
         )}
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- quedada ------------------------------------------------------------------------------------
+
+const HEADS_SHOWN = 6;
+
+/** A proposed plan: when, where, who goes, and the viewer's Voy / No puedo (aria-pressed, same size in every state). */
+export function MeetCard({
+  data,
+  answers,
+  myUuid,
+  nameOf,
+  canAnswer,
+  foot,
+  onAnswer,
+}: {
+  data: MeetData;
+  answers: MeetAnswers;
+  myUuid: string;
+  nameOf: (uuid: string) => string;
+  /** False while the row has no server id yet. */
+  canAnswer: boolean;
+  foot: ReactNode;
+  onAnswer: (answer: MeetAnswer) => void;
+}) {
+  const t = useTranslations("chatapp");
+  const locale = intlLocale(useLocale());
+  const at = new Date(data.startsAt);
+  const off = dayOffset(at, new Date());
+  const day =
+    off === 0
+      ? t("format.today")
+      : off === 1
+        ? t("meet.tomorrow")
+        : at.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+  const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const mine = myAnswer(answers, myUuid);
+  const { yes, no } = countParts(answers);
+  const count = [yes > 0 && t("meet.going", { count: yes }), no > 0 && t("meet.cannot", { count: no })].filter(Boolean).join(" · ");
+  const heads = answers.yes.slice(0, HEADS_SHOWN);
+
+  return (
+    <div className="card">
+      <div className="pad">
+        <span className="kind">
+          <Ic name="calendar" className="xs" />
+          {t("meet.kind")}
+        </span>
+        <span className="ttl">{data.title}</span>
+        <span className="kv">
+          <Ic name="clock" className="s" />
+          <span>
+            {day}, {time}
+          </span>
+        </span>
+        <span className="kv">
+          <Ic name="mappin" className="s" />
+          <span>
+            {data.place.name} · <span className="mono">{coordsText(data.place)}</span>
+          </span>
+        </span>
+        <div className="going">
+          <span className="hs">
+            {heads.map((u) => (
+              <span key={u} className="av s20">
+                <img src={minecraftAvatarUrl(u)} alt={nameOf(u)} />
+              </span>
+            ))}
+          </span>
+          <span>{count || t("meet.nobody")}</span>
+        </div>
+        <div className="rsvp" role="group" aria-label={t("meet.yourAnswer")}>
+          <button type="button" className="btn sm" aria-pressed={mine === "yes"} disabled={!canAnswer} onClick={() => onAnswer("yes")}>
+            <Ic name="check" className="s" />
+            {t("meet.yes")}
+          </button>
+          <button type="button" className="btn sm" aria-pressed={mine === "no"} disabled={!canAnswer} onClick={() => onAnswer("no")}>
+            {t("meet.no")}
+          </button>
+        </div>
       </div>
       <div className="foot">{foot}</div>
     </div>

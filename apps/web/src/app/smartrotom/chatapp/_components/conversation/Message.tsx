@@ -8,10 +8,11 @@ import { REACTION_SET } from "../../_data/pickers";
 import { memberName } from "../../_utils/chat";
 import { timeOf } from "../../_utils/format";
 import { quoteText } from "../../_utils/quote";
+import { parseMeet } from "../../_utils/meet";
 import { parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic, Menu, MenuItem, type IconName } from "../ui";
-import { CallCard, CaptureCard, NoteCard, PlaceCard, VideoCard } from "./cards";
+import { CallCard, CaptureCard, MeetCard, NoteCard, PlaceCard, VideoCard } from "./cards";
 
 const TEXT_KINDS = new Set(["text", "chat"]);
 
@@ -74,6 +75,7 @@ export function Message({
   seen,
   outOfGame,
   onReact,
+  onAnswer,
   onDelete,
   onReply,
   onEdit,
@@ -93,6 +95,7 @@ export function Message({
   seen: SeenInfo | null;
   outOfGame: boolean;
   onReact: (row: MsgVM, emoji: string) => void;
+  onAnswer: (row: MsgVM, answer: "yes" | "no") => void;
   onDelete: (row: MsgVM) => void;
   onReply: (row: MsgVM) => void;
   onEdit: (row: MsgVM) => void;
@@ -161,6 +164,21 @@ export function Message({
     case "waypoint": {
       const d = parseWaypoint(row.content);
       body = d ? <PlaceCard data={d} foot={foot} outOfGame={outOfGame} onFlash={onFlash} /> : null;
+      break;
+    }
+    case "meet": {
+      const d = parseMeet(row.content);
+      body = d ? (
+        <MeetCard
+          data={d}
+          answers={row.answers ?? { yes: [row.uuid], no: [] }}
+          myUuid={myUuid}
+          nameOf={(uuid) => (uuid === myUuid ? t("search.you") : memberName(chat, uuid))}
+          canAnswer={settled}
+          foot={foot}
+          onAnswer={(a) => onAnswer(row, a)}
+        />
+      ) : null;
       break;
     }
     case "document": {

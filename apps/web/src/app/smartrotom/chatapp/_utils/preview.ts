@@ -2,6 +2,7 @@ import type { IconName } from "../_components/ui";
 import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
 import { callMinutes, isKnownKind } from "./messageContent";
+import { parseMeet } from "./meet";
 import { isGovernmentSpeaker, parseAnnouncement } from "./megafonia";
 import { systemLineText } from "./systemLine";
 
@@ -17,6 +18,7 @@ const TYPE_ICONS: Record<string, IconName> = {
   waypoint: "mappin",
   video: "play",
   audio: "volume",
+  meet: "calendar",
 };
 
 const TYPE_KEYS: Record<string, string> = {
@@ -50,6 +52,10 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
   if (m.type === "call") {
     const min = callMinutes(m.content);
     return { icon: "phone", text: min > 0 ? t("preview.callDuration", { min }) : t("preview.callMissed") };
+  }
+  if (m.type === "meet") {
+    const title = parseMeet(m.content)?.title;
+    return { icon: "calendar", text: prefix + (title ? t("preview.meet", { title }) : t("preview.meetBare")) };
   }
   if (!isKnownKind(m.type)) return { text: prefix + t("preview.unsupported") };
   const key = TYPE_KEYS[m.type];

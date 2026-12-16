@@ -4,6 +4,7 @@ import {
   forwardRef,
   HttpException,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { ChatService, CreateChatRequest } from './services/chat.service';
@@ -11,7 +12,7 @@ import { MessageService } from './services/message.service';
 import { GroupService, SystemLine } from './services/group.service';
 import { CallService, CallSession } from './services/call.service';
 import { SocketsGateway } from '../../_utils/sockets/sockets.gateway';
-import { RotomMessage } from './entities/message.entity';
+import { MeetAnswerResponse, RotomMessage } from './entities/message.entity';
 import { Group } from './entities/group.entity';
 import { ChatMemberRole } from '@/_db/schema/SmartRotomChat';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
@@ -197,6 +198,15 @@ export class ChatappFacadeService {
         chatId,
         createMessageRequest.uuid,
       );
+      // A Quedada needs someone else to meet: Mensajes guardados (type 1) is
+      // a chat of one. Same 403 family as the other chat-type refusals.
+      if (createMessageRequest.type === 'meet' && chat.type === 1) {
+        throw new ForbiddenException({
+          message: 'A Quedada cannot be posted in a personal chat',
+          code: ApiErrorCode.CHAT_MEMBERSHIP_FIXED,
+          userMessage: 'Necesita a alguien más en el chat.',
+        });
+      }
       // A DM is closed by a block from either side. Group messages are not:
       // a block stops DMs and group adds only (plan Q6).
       if (chat.type === 2) {
@@ -446,6 +456,38 @@ export class ChatappFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to toggle reaction: ${error.message}`);
+    }
+  }
+
+  /**
+   * Answer (yes/no) or clear (null) the actor's place in a Quedada. Members
+   * only; the answers go to the chat's members and nobody else.
+   */
+  async answerMeet(
+    messageId: number,
+    actor: string,
+    answer: 'yes' | 'no' | null,
+  ): Promise<MeetAnswerResponse> {
+    try {
+      const chatId = await this.resolveMessageChatId(messageId);
+      await this.chatService.assertCanWrite(chatId, actor);
+      const answers = await this.messageService.setMeetAnswer(
+        messageId,
+        actor,
+        answer,
+      );
+      await this.emitToChatMembers(chatId, 'chat:message:answered', {
+        chatId,
+        messageId,
+        answers,
+      });
+      return { messageId, answers };
+    } catch (error: any) {
+      this.logger.error(`Error answering meet ${messageId}:`, error);
+      // A typed HTTP error (404/403/409…) has to reach the client as itself;
+      // wrapping it in a bare Error turned all of them into 500s.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to answer meet: ${error.message}`);
     }
   }
 
@@ -762,6 +804,7 @@ export class ChatappFacadeService {
             uuid: createMessageRequest.uuid,
             editedAt: null,
             replyTo: message.replyTo ?? null,
+            ...(message.answers ? { answers: message.answers } : {}),
           });
 
           if (member.uuid === createMessageRequest.uuid) {

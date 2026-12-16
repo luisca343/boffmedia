@@ -9,6 +9,7 @@ import {
   CHAT_MEMBER_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
   CHAT_USER_REPOSITORY_TOKEN,
+  CHAT_MEET_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 import { PresenceService } from '@api/_utils/sockets/presence.service';
 import { SocketsGateway } from '@api/_utils/sockets/sockets.gateway';
@@ -29,15 +30,22 @@ const STRANGER = 'cccccccc-3333-4333-8333-cccccccccccc';
 
 const GROUP = 10; // type 3, members A and B
 const DM = 11; // type 2, members A and B
+const SAVED = 12; // type 1, member A only
 const PUBLIC = 1; // type 0, no member rows
 const MSG_GROUP = 100; // message in GROUP
 const MSG_PUBLIC = 101; // message in PUBLIC
 
-const CHAT_TYPES: Record<number, number> = { [GROUP]: 3, [DM]: 2, [PUBLIC]: 0 };
+const CHAT_TYPES: Record<number, number> = {
+  [GROUP]: 3,
+  [DM]: 2,
+  [PUBLIC]: 0,
+  [SAVED]: 1,
+};
 const MEMBERS: Record<number, string[]> = {
   [GROUP]: [PLAYER_A, PLAYER_B],
   [DM]: [PLAYER_A, PLAYER_B],
   [PUBLIC]: [],
+  [SAVED]: [PLAYER_A],
 };
 const MESSAGE_CHAT: Record<number, number> = {
   [MSG_GROUP]: GROUP,
@@ -81,6 +89,12 @@ const messageRepo = {
   deleteMessage: jest.fn(),
 };
 
+const meetRepo = {
+  upsertAnswer: jest.fn(),
+  deleteAnswer: jest.fn(),
+  findAnswersForMessages: jest.fn(),
+};
+
 const gateway = {
   emitToUuid: jest.fn(),
   users: new Map(),
@@ -116,6 +130,7 @@ describe('ChatappController — ownership (PF1)', () => {
         { provide: CHAT_MEMBER_REPOSITORY_TOKEN, useValue: memberRepo },
         { provide: CHAT_MESSAGE_REPOSITORY_TOKEN, useValue: messageRepo },
         { provide: CHAT_USER_REPOSITORY_TOKEN, useValue: {} },
+        { provide: CHAT_MEET_REPOSITORY_TOKEN, useValue: meetRepo },
         { provide: PresenceService, useValue: {} },
         { provide: SocketsGateway, useValue: gateway },
         { provide: WingullFacadeService, useValue: { globalchat: jest.fn() } },
@@ -179,6 +194,7 @@ describe('ChatappController — ownership (PF1)', () => {
       { emoji: '🔥', uuid: PLAYER_B },
     ]);
     gateway.users = new Map();
+    meetRepo.findAnswersForMessages.mockResolvedValue([]);
   });
 
   const as = (uuid: string) => ({ 'x-player': uuid });
@@ -604,6 +620,134 @@ describe('ChatappController — ownership (PF1)', () => {
           server: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
         });
       expect(res.status).not.toBe(400);
+    });
+  });
+
+  describe('SL6 Quedada', () => {
+    const meet = JSON.stringify({
+      title: 'Raid',
+      startsAt: '2026-12-20T18:30:00.000Z',
+      place: { name: 'Spawn', x: 1, y: 64, z: 2, dimension: 'overworld' },
+    });
+    const answerUrl = `/smartrotom/chatapp/message/${MSG_GROUP}/answer`;
+
+    it('POST meet in Mensajes guardados (type 1) is refused with no write', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/messages/${SAVED}`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, message: meet, type: 'meet' })
+        .expect(403);
+      noWrites();
+      expect(meetRepo.upsertAnswer).not.toHaveBeenCalled();
+    });
+
+    it('POST meet in a group stores the proposer as yes; a bad payload is 400', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/messages/${GROUP}`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, message: meet, type: 'meet' })
+        .expect(201);
+      expect(meetRepo.upsertAnswer).toHaveBeenCalledWith(500, PLAYER_A, 'yes');
+      jest.clearAllMocks();
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/messages/${GROUP}`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, message: '{"title":"x"}', type: 'meet' })
+        .expect(400);
+      noWrites();
+    });
+
+    describe('PUT answer', () => {
+      beforeEach(() => {
+        messageRepo.findMessageById.mockResolvedValue({
+          id: MSG_GROUP,
+          uuid: PLAYER_A,
+          type: 'meet',
+        });
+        meetRepo.findAnswersForMessages.mockResolvedValue([
+          { messageId: MSG_GROUP, uuid: PLAYER_A, answer: 'yes' },
+          { messageId: MSG_GROUP, uuid: PLAYER_B, answer: 'no' },
+        ]);
+      });
+
+      it('a member answers (body carries server), gets the answers, only members are told', async () => {
+        const res = await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(PLAYER_B))
+          .send({
+            answer: 'no',
+            server: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
+          })
+          .expect(200);
+        expect(meetRepo.upsertAnswer).toHaveBeenCalledWith(
+          MSG_GROUP,
+          PLAYER_B,
+          'no',
+        );
+        expect(res.body).toEqual({
+          messageId: MSG_GROUP,
+          answers: { yes: [PLAYER_A], no: [PLAYER_B] },
+        });
+        expect(gateway.emitToUuid).toHaveBeenCalledWith(
+          PLAYER_A,
+          'chat:message:answered',
+          { chatId: GROUP, messageId: MSG_GROUP, answers: res.body.answers },
+        );
+        expect(onlyMemberEmits(GROUP)).toBe(true);
+      });
+
+      it('null clears the answer', async () => {
+        await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(PLAYER_B))
+          .send({ answer: null })
+          .expect(200);
+        expect(meetRepo.deleteAnswer).toHaveBeenCalledWith(MSG_GROUP, PLAYER_B);
+        expect(meetRepo.upsertAnswer).not.toHaveBeenCalled();
+      });
+
+      it('a non-member gets 403 and nothing changes or is emitted', async () => {
+        await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(STRANGER))
+          .send({ answer: 'yes' })
+          .expect(403);
+        expect(meetRepo.upsertAnswer).not.toHaveBeenCalled();
+        expect(gateway.emitToUuid).not.toHaveBeenCalled();
+      });
+
+      it('answering a message that is not a meet is 400', async () => {
+        messageRepo.findMessageById.mockResolvedValue({
+          id: MSG_GROUP,
+          uuid: PLAYER_A,
+          type: 'text',
+        });
+        await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(PLAYER_A))
+          .send({ answer: 'yes' })
+          .expect(400);
+        expect(meetRepo.upsertAnswer).not.toHaveBeenCalled();
+      });
+
+      it('an unknown message is 404; a missing or odd answer is 400', async () => {
+        await request(app.getHttpServer())
+          .put('/smartrotom/chatapp/message/9999/answer')
+          .set(as(PLAYER_A))
+          .send({ answer: 'yes' })
+          .expect(404);
+        await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(PLAYER_A))
+          .send({})
+          .expect(400);
+        await request(app.getHttpServer())
+          .put(answerUrl)
+          .set(as(PLAYER_A))
+          .send({ answer: 'maybe' })
+          .expect(400);
+        expect(meetRepo.upsertAnswer).not.toHaveBeenCalled();
+      });
     });
   });
 });

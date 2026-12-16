@@ -1,4 +1,4 @@
-import type { ReplyQuote } from "@boffmedia/shared";
+import type { MeetAnswers, ReplyQuote } from "@boffmedia/shared";
 import type { MessageStatus, MsgVM, Reaction } from "../_types/view";
 import { dayKey } from "./format";
 
@@ -30,6 +30,7 @@ export interface RawMessage {
   readBy?: string[];
   editedAt?: string | null;
   replyTo?: ReplyQuote | null;
+  answers?: MeetAnswers;
 }
 
 export function toMsg(chatId: number, raw: RawMessage): MsgVM {
@@ -46,6 +47,8 @@ export function toMsg(chatId: number, raw: RawMessage): MsgVM {
     status: raw.status ?? "sent",
     editedAt: raw.editedAt ?? null,
     replyTo: raw.replyTo ?? null,
+    // Only when present: a merge must not wipe the answers a row already has.
+    ...(raw.answers ? { answers: raw.answers } : {}),
   };
 }
 

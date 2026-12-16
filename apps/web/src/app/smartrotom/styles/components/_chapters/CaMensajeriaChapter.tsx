@@ -132,6 +132,7 @@ function Thread({ items }: { items: MsgVM[] }) {
               seen={null}
               outOfGame={false}
               onReact={noop}
+              onAnswer={noop}
               onDelete={noop}
               onReply={noop}
               onEdit={noop}
