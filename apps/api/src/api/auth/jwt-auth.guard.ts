@@ -1,3 +1,5 @@
+import { PATH_METADATA } from '@nestjs/common/constants';
+import { ROTOM_ROLES } from './rotom-roles';
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
@@ -54,9 +56,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       IS_OPTIONAL_AUTH_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (isOptional) {
-      return (user ?? undefined) as TUser;
-    }
-    return super.handleRequest(err, user, info, context, status);
+    const principal = isOptional
+      ? ((user ?? undefined) as TUser)
+      : super.handleRequest<TUser>(err, user, info, context, status);
+    const roles = (principal as { [ROTOM_ROLES]?: string[] } | undefined)?.[ROTOM_ROLES];
+    if (!roles?.length) return principal;
+
+    // Use trusted controller metadata, never a client URL or header.
+    const path = this.reflector.get<string>(PATH_METADATA, context.getClass());
+    return typeof path === 'string' && /^smartrotom(?:\/|$)/.test(path)
+      ? { ...principal, roles }
+      : principal;
   }
 }

@@ -64,7 +64,8 @@ export default function AppWrapper({
   }
   const rotomUuid = useRotomUuid()
   const [datosUsuario, setDatosUsuario] = useState<Object | null>(null)
-  const [isMC, setIsMC] = useState(false)
+  // Wait for MCEF detection before deciding whether web sign-in applies.
+  const [isMC, setIsMC] = useState<boolean | null>(null)
   const t = useTranslations("smartrotom")
   const router = useRouter()
   const pathname = usePathname()
@@ -78,7 +79,7 @@ export default function AppWrapper({
   // a login form: `/entrar` is the single entry point, and it comes back here.
   // In game this branch never runs — MinecraftAuthForm handles the Mojang
   // handshake below.
-  const needsWebSignIn = status === "unauthenticated" && !isMC && !isPublicSmartRotomRoute
+  const needsWebSignIn = status === "unauthenticated" && isMC === false && !isPublicSmartRotomRoute
   useEffect(() => {
     if (!needsWebSignIn) return
     router.replace(`/entrar?redirect=${encodeURIComponent(pathname || "/smartrotom")}`)
@@ -162,7 +163,7 @@ export default function AppWrapper({
     fetchDatosUsuario()
   }, [])
 
-  if (status === "loading") {
+  if (isMC === null || status === "loading") {
     return (
       <AuthScreen>
         <LoadingScreen />

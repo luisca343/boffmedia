@@ -1,9 +1,11 @@
+import { ROTOM_ROLES, rotomRoles } from './rotom-roles';
 import { BoffMediaUsersFacadeService } from '@api/boffmedia/users/users.facade.service';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import {
+  TOKEN_TYPE,
   TokenType,
   WEBSITE_TOKEN_TYPES,
   tokenTypeOf,
@@ -46,11 +48,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
+    const inGame = tokenType === TOKEN_TYPE.INGAME;
     return {
       userId: payload.sub,
       username: payload.username,
       email: payload.email,
-      roles: payload.roles,
+      roles: inGame ? [] : payload.roles,
+      ...(inGame && payload.mcUuid
+        ? { [ROTOM_ROLES]: rotomRoles(payload.rotomRoles) }
+        : {}),
       tokenType,
       // Minecraft account uuid — the key StarBank/SmartRotom accounts are owned
       // by. Needed for money-route ownership checks (a user may only move their

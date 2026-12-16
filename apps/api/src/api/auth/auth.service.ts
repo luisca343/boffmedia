@@ -1,3 +1,4 @@
+import { rotomRoles } from './rotom-roles';
 import { BoffMediaUsersFacadeService } from '@api/boffmedia/users/users.facade.service';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -108,9 +109,7 @@ export class AuthService {
   ): Promise<AuthLoginResult> {
     const user = fullUser.sessionUser || fullUser;
 
-    // In-game sessions are exempt: they carry no roles at all (see below), so
-    // there is no admin power behind them to protect — and there is no way to
-    // type a six-digit code inside the MCEF webview mid-handshake.
+    // Only website sessions can obtain website privileges through this gate.
     if (!scope && holdsAdminRole(user.roles)) {
       return {
         two_factor: {
@@ -158,12 +157,10 @@ export class AuthService {
   private async mintSession(
     fullUser: any,
     scope?: typeof TOKEN_TYPE.INGAME,
+    provenMinecraft = false,
   ): Promise<AuthSessionResult> {
     const user = fullUser.sessionUser || fullUser;
-    // An in-game token proves only a public UUID, so it must never carry admin
-    // roles: RolesGuard reads roles straight off the JWT, and a hijacked ingame
-    // session belonging to an admin would otherwise reach the admin API. Website
-    // (unscoped) sessions keep their real roles.
+    // Only the Mojang handshake can start a scoped SmartRotom role grant.
     const isIngame = scope === TOKEN_TYPE.INGAME;
 
     // JwtStrategy checks both website and in-game access tokens.
@@ -175,6 +172,9 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       roles: isIngame ? [] : user.roles,
+      ...(isIngame && provenMinecraft && user.mcUuid
+        ? { rotomRoles: rotomRoles(user.roles) }
+        : {}),
       mcUuid: user.mcUuid,
       sv: sessionVersion,
     };
@@ -194,7 +194,7 @@ export class AuthService {
         id: user.id,
         username: user.name,
         email: user.email,
-        roles: user.roles,
+        roles: isIngame ? (payload.rotomRoles ?? []) : user.roles,
         mcUuid: user.mcUuid,
         smartRotomUser: user.smartRotomUser || {},
       },
@@ -256,7 +256,7 @@ export class AuthService {
       return { error: 'User not found in BoffMedia system' };
     }
 
-    return this.login(
+    return this.mintSession(
       {
         sessionUser: {
           id: user.boffMediaUser.id,
@@ -268,6 +268,7 @@ export class AuthService {
         },
       },
       TOKEN_TYPE.INGAME,
+      true,
     );
   }
 
@@ -342,8 +343,7 @@ export class AuthService {
       // it: the refresh token itself is proof of whatever gate applied at
       // sign-in, and that gate did not include 2FA yet. Refusing here sends them
       // back through /auth/login, which walks them into enrolment. Ingame
-      // sessions are exempt for the same reason as in login(): they carry no
-      // roles at all.
+      // sessions cannot acquire website privileges.
       if (
         !scope &&
         holdsAdminRole(roles) &&
@@ -360,12 +360,18 @@ export class AuthService {
       const sessionVersion =
         (await this.usersRepository.getSessionVersion(user.id)) ?? 0;
 
+      // Only a signed grant from the handshake may survive rotation. A
+      // changed link requires a fresh handshake, never a transfer of identity.
+      const provenMinecraft = scope && Array.isArray(payload.rotomRoles);
+      if (provenMinecraft && (!user.uuid || payload.mcUuid !== user.uuid)) {
+        throw new UnauthorizedException('Minecraft link changed');
+      }
+
       const newPayload = {
         username: user.username,
         sub: user.id,
         email: user.email,
-        // Ingame sessions never carry roles (see login()); re-minting must not
-        // reintroduce them from the DB.
+        ...(provenMinecraft ? { rotomRoles: rotomRoles(roles) } : {}),
         roles: scope === TOKEN_TYPE.INGAME ? [] : roles,
         mcUuid: user.uuid,
         sv: sessionVersion,
@@ -384,7 +390,7 @@ export class AuthService {
           id: user.id,
           name: user.username,
           email: user.email,
-          roles,
+          roles: scope ? (newPayload.rotomRoles ?? []) : roles,
           image: user.profilePicture || null,
           smartRotomUser: smartRotomUser
             ? {

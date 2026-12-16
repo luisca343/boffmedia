@@ -1,3 +1,4 @@
+import { PoblacionRepository } from '../poblacion/poblacion.repository';
 import { Injectable } from '@nestjs/common';
 import type { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import {
@@ -32,6 +33,7 @@ export class MeService {
     private readonly haciendaRepository: HaciendaRepository,
     private readonly seguridadRepository: SeguridadRepository,
     private readonly justiciaRepository: JusticiaRepository,
+    private readonly population: PoblacionRepository,
   ) {}
 
   async me(user: AuthPrincipal): Promise<GobiernoMeEntity> {
@@ -43,12 +45,19 @@ export class MeService {
         ? canDo(user.roles, key)
         : { ok: false, why: LINK_WHY };
     }
+    // The principal's username belongs to the website, not to the Minecraft skin.
+    const [player, balance] = uuid
+      ? await Promise.all([
+          this.population.findUserByUuid(uuid),
+          this.treasuryService.playerBalance(uuid),
+        ])
+      : [null, 0] as const;
     return {
       uuid,
-      username: user.username ?? null,
+      username: player?.username ?? null,
       rank: rankOf(user.roles),
       isAdmin: isGobAdmin(user.roles),
-      balance: uuid ? await this.treasuryService.playerBalance(uuid) : 0,
+      balance,
       actions,
     };
   }

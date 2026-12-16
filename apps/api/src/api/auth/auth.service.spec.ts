@@ -298,6 +298,32 @@ describe('AuthService', () => {
       expect(refresh).toMatchObject({ sv: 3 });
     });
 
+    it('grants only SmartRotom roles after proof and reloads them on rotation', async () => {
+      const account = { ...mockUserWithIntegrations, roles: ['ROTOM_ADMIN', 'BOFF_ADMIN'] };
+      usersService.getUserWithIntegrations.mockResolvedValue(account as any);
+      const session = await service.loginProvenMinecraft('abc-123');
+      expect(session).toMatchObject({ user: { roles: ['ROTOM_ADMIN'] } });
+      const [access] = jwtService.sign.mock.calls[0];
+      const [refresh] = jwtService.sign.mock.calls[1];
+      expect(access).toMatchObject({ roles: [], rotomRoles: ['ROTOM_ADMIN'] });
+      refreshTokens.findByJti.mockResolvedValue({ userId: 1, familyId: 'rotom' } as any);
+      jwtService.verify.mockReturnValue(refresh);
+      account.roles = ['GOBIERNO'];
+      const rotated = await service.refreshToken('rotation');
+      expect(rotated.user.roles).toEqual(['GOBIERNO']);
+      expect(jwtService.sign.mock.calls[2][0]).toMatchObject({
+        typ: 'ingame', roles: [], rotomRoles: ['GOBIERNO'],
+      });
+    });
+
+    it('rejects a changed Minecraft link on rotation', async () => {
+      usersService.getUserWithIntegrations.mockResolvedValue(mockUserWithIntegrations as any);
+      jwtService.verify.mockReturnValue({
+        sub: 1, typ: 'refresh', scope: 'ingame', mcUuid: 'old', rotomRoles: [],
+      });
+      await expect(service.refreshToken('old')).rejects.toThrow(UnauthorizedException);
+    });
+
     it('uses the current version when refreshing a narrowed in-game session', async () => {
       jwtService.verify.mockReturnValue({
         sub: 1,
@@ -315,6 +341,7 @@ describe('AuthService', () => {
       const [access] = jwtService.sign.mock.calls[0];
       const [refresh] = jwtService.sign.mock.calls[1];
       expect(access).toMatchObject({ typ: 'ingame', sv: 3, roles: [] });
+      expect(access).not.toHaveProperty('rotomRoles');
       expect(refresh).toMatchObject({ typ: 'refresh', scope: 'ingame', sv: 3 });
     });
 
@@ -548,8 +575,7 @@ describe('AuthService', () => {
     });
 
     it('does not challenge an in-game session', async () => {
-      // Ingame tokens carry no roles at all, and there is no way to type a code
-      // inside the MCEF webview mid-handshake.
+      // Website privileges are never available in game.
       const result = asSession(await service.login(adminUser, 'ingame'));
 
       expect(result.access_token).toBe('mock-token');

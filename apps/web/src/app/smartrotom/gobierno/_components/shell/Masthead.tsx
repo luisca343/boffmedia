@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
-import { useBoffSession } from "@/services/useBoffSession"
+import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid"
 import { intlLocale } from "@boffmedia/ui/locale"
 import { useGobMe } from "../../_hooks/useGobMe"
 import { ADMIN_ITEMS, areaHref, areaOf, type Area } from "../../_utils/boletinNav"
@@ -22,7 +22,7 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
   const tr = useTranslations("boletin.ranks")
   const locale = useLocale()
   const pathname = usePathname()
-  const { session } = useBoffSession()
+  const linkedName = useRotomUsername()
   const { rank, isAdmin, username } = useGobMe()
   const [date, setDate] = useState<string | null>(null)
 
@@ -35,7 +35,7 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
   // Administración is offered only once it has screens to land on.
   const areas: Area[] = ["sede", ...(rank >= 1 ? (["despacho"] as const) : []), ...(isAdmin && ADMIN_ITEMS.length > 0 ? (["administracion"] as const) : [])]
   const rankLabel = rank >= 3 ? tr("alcalde") : rank === 2 ? tr("inspector") : rank === 1 ? tr("agente") : tr("citizen")
-  const name = username ?? session?.user?.username ?? t("noIdentityName")
+  const name = username ?? linkedName
 
   return (
     <header className="mast">
@@ -69,9 +69,9 @@ export function Masthead({ onSearch }: { onSearch: () => void }) {
       </button>
       <BellPanel />
       <div className="me">
-        <Head name={username} size={32} />
+        <Head key={name} name={name} size={32} />
         <span className="who2">
-          <span className="gb-b">{name}</span>
+          <span className="gb-b">{name ?? t("noIdentityName")}</span>
           <span className="mono mut" style={{ fontSize: 11 }}>
             {rankLabel}
           </span>

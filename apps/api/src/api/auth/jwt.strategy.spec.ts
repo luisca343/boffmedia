@@ -1,3 +1,6 @@
+import { Controller, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { JwtAuthGuard } from './jwt-auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtStrategy } from './jwt.strategy';
@@ -42,6 +45,27 @@ describe('JwtStrategy', () => {
   });
 
   describe('validate()', () => {
+    it('exposes signed game roles only on SmartRotom controllers', async () => {
+      usersRepository.getSessionVersion.mockResolvedValue(0);
+      const guard = new JwtAuthGuard(new Reflector());
+      const principal = await strategy.validate({
+        sub: 1, typ: 'ingame', mcUuid: 'abc', roles: ['BOFF_ADMIN'],
+        rotomRoles: ['ROTOM_ADMIN', 'BOFF_ADMIN'],
+      });
+      const resolve = (path: string) => {
+        @Controller(path)
+        class TestController {}
+        return guard.handleRequest(null, principal, null, {
+          getHandler: () => resolve,
+          getClass: () => TestController,
+        } as unknown as ExecutionContext).roles;
+      };
+      expect(resolve('smartrotom/gobierno/me')).toEqual(['ROTOM_ADMIN']);
+      expect(resolve('smartrotom/gobierno/administracion')).toEqual(['ROTOM_ADMIN']);
+      expect(resolve('smartrotom-other')).toEqual([]);
+      expect(resolve('boffmedia/admin')).toEqual([]);
+    });
+
     it('accepts a token with matching session version', async () => {
       usersRepository.getSessionVersion.mockResolvedValue(2);
 

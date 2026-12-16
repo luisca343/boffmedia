@@ -24,13 +24,15 @@ function build(over: { fines?: any[]; reports?: any[]; appeals?: any[] } = {}) {
     ),
   };
   const treasury = { playerBalance: jest.fn().mockResolvedValue(1234) };
+  const population = { findUserByUuid: jest.fn().mockResolvedValue({ uuid: UUID, username: 'Ash343' }) };
   const service = new MeService(
     treasury as any,
     hacienda as any,
     seguridad as any,
     justicia as any,
+    population as any,
   );
-  return { service, hacienda, seguridad, treasury };
+  return { service, hacienda, seguridad, treasury, population };
 }
 
 const user = (roles: string[], mcUuid: string | null = UUID) => ({
@@ -41,12 +43,27 @@ const user = (roles: string[], mcUuid: string | null = UUID) => ({
 });
 
 describe('MeService.me', () => {
+  it('resolves the Minecraft name by UUID without promoting an in-game session', async () => {
+    const { service, population } = build();
+    const me = await service.me({ ...user([]), tokenType: 'ingame' });
+    expect(population.findUserByUuid).toHaveBeenCalledWith(UUID);
+    expect(me).toMatchObject({ username: 'Ash343', isAdmin: false, rank: 0 });
+  });
+
+  it('never sends the website name as a skin when the player is missing or unlinked', async () => {
+    const { service, population } = build();
+    population.findUserByUuid.mockResolvedValue(null);
+    expect((await service.me(user([]))).username).toBeNull();
+    expect((await service.me(user([], null))).username).toBeNull();
+    expect(population.findUserByUuid).toHaveBeenCalledTimes(1);
+  });
+
   it('a citizen: rank 0, every action off with its reason, balance read', async () => {
     const { service, treasury } = build();
     const me = await service.me(user([]));
     expect(me).toMatchObject({
       uuid: UUID,
-      username: 'Ash',
+      username: 'Ash343',
       rank: 0,
       isAdmin: false,
       balance: 1234,

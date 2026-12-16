@@ -4,6 +4,18 @@ import { getPlayerPositionPlaceholder, getSpawnsPlaceholder } from './mcefPlaceh
 import { CallData } from '@/components/smartrotom/types/call';
 import { UserQuestData } from '@/types/misiones';
 
+export type RoadNode = { cell: { x: number; z: number }; label: string; group: string; code: string; road: string; advertised: boolean };
+export type RoadLink = { a: number; b: number; length: number; closed: boolean; broken: boolean; path: number[] };
+export type RoadView = { version: string; nodes: RoadNode[]; links: RoadLink[] };
+export type RoadEdit = { version: string; index: number; enabled: boolean } & (
+    { action: 'link' } | { action: 'node'; label: string; code: string; road: string }
+);
+
+export async function roadNetwork(edit?: RoadEdit): Promise<QueryResult<RoadView>> {
+    if (!isMinecraft()) return { status: 503 };
+    return edit ? mcefQuery<RoadView>('ROAD_MAP_APPLY', { edit }) : mcefQuery<RoadView>('ROAD_MAP_GET');
+}
+
 export type McUserData = {
     username: string;
     uuid: string;

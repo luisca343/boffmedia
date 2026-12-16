@@ -1,5 +1,7 @@
 "use client"
 
+import { RoadNetwork } from "./RoadNetwork"
+import { Tabs } from "../boletin"
 import { useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -43,6 +45,23 @@ export function Senalizacion() {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
+  const tab = params.get("tab") === "red" ? "red" : "signs"
+  const tabs = <Tabs idBase="gb-roads" label={t("title")} value={tab}
+    items={[{ id: "signs", label: t("roads.signs") }, { id: "red", label: t("roads.tab") }]}
+    onChange={(next) => {
+      const query = new URLSearchParams(params.toString())
+      if (next === "red") query.set("tab", "red")
+      else query.delete("tab")
+      router.push(query.size ? pathname + "?" + query : pathname, { scroll: false })
+    }} />
+  return tab === "red" ? <RoadNetwork tabs={tabs} /> : <SavedSigns tabs={tabs} />
+}
+
+function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
+  const t = useTranslations("boletin.admin.senal")
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
   const carteles = useCarteles()
   const id = params.get("id")
   const list = carteles.data ?? []
@@ -56,6 +75,7 @@ export function Senalizacion() {
       header={
         <>
           <h1 className="h1">{t("title")}</h1>
+          {tabs}
           <p className="sub">{t("sub")}</p>
           <div className="hstack" style={{ marginTop: 12, justifyContent: "space-between" }}>
             <span className="hint">{t("count", { count: list.length })}</span>
@@ -65,7 +85,7 @@ export function Senalizacion() {
           </div>
         </>
       }
-      list={
+      list={<div role="tabpanel" id="gb-roads-panel" aria-labelledby="gb-roads-signs">{
         carteles.isLoading ? (
           <Skeleton />
         ) : carteles.isError ? (
@@ -94,7 +114,7 @@ export function Senalizacion() {
             ))}
           </div>
         )
-      }
+      }</div>}
       detail={
         open ? (
           <Builder key={open === NEW ? NEW : open.id} cartel={open === NEW ? null : open} onBack={() => go(null)} onSaved={(next) => go(String(next))} onRemoved={() => go(null)} />
