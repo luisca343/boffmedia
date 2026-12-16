@@ -199,6 +199,12 @@
       "savedSub": "Only you · your notes, places and links"
     },
     "ctx": {
+      "add": "Add",
+      "addDone": "You added {name}",
+      "addFailed": "Couldn't add {name}.",
+      "addNobody": "There is nobody else to add.",
+      "adminBadge": "Admin",
+      "adminOnly": "Only admins can change the name and the members.",
       "callReason": "Calls use the in-game voice chat. Join the server to call.",
       "close": "Close panel",
       "closeScrim": "Close context panel",
@@ -208,12 +214,25 @@
       "leaveFailed": "Couldn't leave the group.",
       "leaveNote": "You will stop receiving its messages. Press again to confirm.",
       "left": "You left “{name}”",
+      "makeAdmin": "Make admin",
+      "memberOptions": "Options for {name}",
+      "memberRemoveFailed": "Couldn't remove {name}.",
+      "memberRemoved": "{name} is no longer in the group",
       "members": "Members",
       "mute": "Mute",
       "muted": "Muted",
+      "nameAdminFirst": "Name another admin before leaving.",
       "pin": "Pin",
       "pinned": "Pinned",
-      "saved": "Saved"
+      "removeAdmin": "Remove as admin",
+      "removeMember": "Remove from group",
+      "renameEdit": "Change the group name",
+      "renameFailed": "Couldn't change the name.",
+      "renameField": "Group name",
+      "renameSave": "Save",
+      "roleFailed": "Couldn't change {name}'s role.",
+      "saved": "Saved",
+      "write": "Message"
     },
     "inbox": {
       "chip": {
@@ -428,6 +447,37 @@
       "failed": "Couldn't send the report.",
       "player": "Report player",
       "noMessage": "This player hasn't written here yet: there is no message to report."
+    },
+    "system": {
+      "added": {
+        "me": "You added {target}.",
+        "other": "{actor} added {target}.",
+        "you": "{actor} added you to the group."
+      },
+      "demoted": {
+        "me": "You removed {target} as admin.",
+        "other": "{actor} removed {target} as admin.",
+        "you": "{actor} removed you as admin."
+      },
+      "left": {
+        "me": "You left the group.",
+        "other": "{actor} left the group."
+      },
+      "promoted": {
+        "me": "You made {target} an admin.",
+        "other": "{actor} made {target} an admin.",
+        "you": "{actor} made you an admin."
+      },
+      "removed": {
+        "me": "You removed {target} from the group.",
+        "other": "{actor} removed {target} from the group.",
+        "you": "{actor} removed you from the group."
+      },
+      "renamed": {
+        "me": "You changed the group name to «{name}».",
+        "other": "{actor} changed the group name to «{name}»."
+      },
+      "someone": "a player"
     }
   }
 }

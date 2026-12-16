@@ -2,6 +2,7 @@ import type { IconName } from "../_components/ui";
 import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
 import { callMinutes, isKnownKind } from "./messageContent";
+import { systemLineText } from "./systemLine";
 
 export interface Preview {
   icon?: IconName;
@@ -35,7 +36,11 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
   const prefix = mine ? `${t("preview.you")}: ` : isGroupLike(chat.type) && m.type !== "system" ? `${memberName(chat, m.uuid)}: ` : "";
 
   if (m.type === "text" || m.type === "chat" || m.type === "emoji") return { text: prefix + m.content };
-  if (m.type === "system") return { text: m.content };
+  if (m.type === "system") {
+    const name = (uuid: string) => (uuid === myUuid ? t("info.you") : chat.members.find((x) => x.uuid === uuid)?.username || t("system.someone"));
+    const line = systemLineText(m.content, myUuid, name);
+    return { text: line ? t(`system.${line.key}`, line.values) : m.content };
+  }
   if (m.type === "call") {
     const min = callMinutes(m.content);
     return { icon: "phone", text: min > 0 ? t("preview.callDuration", { min }) : t("preview.callMissed") };

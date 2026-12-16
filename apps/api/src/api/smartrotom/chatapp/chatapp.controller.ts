@@ -5,6 +5,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Delete,
@@ -44,7 +45,12 @@ import {
   MarkChatReadDto,
   ReactMessageDto,
 } from './dto/message.dto';
-import { AddMemberDto, RemoveMemberDto } from './dto/group.dto';
+import {
+  AddMemberDto,
+  RemoveMemberDto,
+  RenameGroupDto,
+  SetMemberRoleDto,
+} from './dto/group.dto';
 import { InitiateCallDto, EndCallDto } from './dto/call.dto';
 import {
   BlockedPlayer,
@@ -93,6 +99,36 @@ export class ChatappController {
       name: createChatDto.name ?? '',
     };
     return await this.chatappFacadeService.createChat(createChatRequest);
+  }
+
+  // ownership-ok: the actor is @CurrentMcUuid(); :chatId is the group being renamed and group.service.ts requires the actor to be its admin (403).
+  @Patch('chat/:chatId')
+  @ApiOperation({ summary: 'Rename a group (admins only)' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Group renamed successfully.',
+    type: MessageResponse,
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Only group admins can rename the group.',
+  })
+  @ApiParam({ name: 'chatId', description: 'Group ID' })
+  @ApiBody({ type: RenameGroupDto })
+  async renameGroup(
+    @Param('chatId') chatId: string,
+    @Body() dto: RenameGroupDto,
+    @CurrentMcUuid() requesterUuid: string,
+  ): Promise<MessageResponse> {
+    const chatIdNum = parseInt(chatId, 10);
+    if (isNaN(chatIdNum)) {
+      throw new BadRequestException('Invalid chat ID');
+    }
+    return await this.chatappFacadeService.renameGroup(
+      chatIdNum,
+      dto.name,
+      requesterUuid,
+    );
   }
 
   // ownership-ok: handler is getChats(@CurrentMcUuid() uuid); the path param is never bound.
@@ -508,7 +544,7 @@ export class ChatappController {
     );
   }
 
-  // ownership-ok: self only until admins; group.service.ts refuses removing another uuid (403).
+  // ownership-ok: actor is the token's uuid; the path :uuid is the target. group.service.ts lets a member remove only themself and refuses anyone else unless the actor is an admin (403).
   @Delete('group/:groupId/member/:uuid')
   @ApiOperation({ summary: 'Remove a member from a group' })
   @ApiResponse({
@@ -532,6 +568,39 @@ export class ChatappController {
     return await this.chatappFacadeService.removeMemberFromGroup(
       groupIdNum,
       uuid,
+      requesterUuid,
+    );
+  }
+
+  // ownership-ok: the actor is @CurrentMcUuid(); :uuid is the member whose role changes and group.service.ts requires the actor to be an admin of :groupId (403).
+  @Patch('group/:groupId/member/:uuid')
+  @ApiOperation({ summary: 'Promote or demote a group member (admins only)' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Role updated successfully.',
+    type: MessageResponse,
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'The last admin cannot step down.',
+  })
+  @ApiParam({ name: 'groupId', description: 'Group ID' })
+  @ApiParam({ name: 'uuid', description: 'Member UUID' })
+  @ApiBody({ type: SetMemberRoleDto })
+  async setMemberRole(
+    @Param('groupId') groupId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: SetMemberRoleDto,
+    @CurrentMcUuid() requesterUuid: string,
+  ): Promise<MessageResponse> {
+    const groupIdNum = parseInt(groupId, 10);
+    if (isNaN(groupIdNum)) {
+      throw new BadRequestException('Invalid group ID');
+    }
+    return await this.chatappFacadeService.setMemberRole(
+      groupIdNum,
+      uuid,
+      dto.role,
       requesterUuid,
     );
   }

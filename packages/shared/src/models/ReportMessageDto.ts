@@ -3,6 +3,10 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ReportMessageDto = {
+    /**
+     * Server UUID (automatically added by middleware)
+     */
+    server?: string;
     reason: ReportMessageDto.reason;
 };
 export namespace ReportMessageDto {

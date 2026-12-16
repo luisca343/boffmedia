@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   int,
+  mysqlEnum,
   mysqlTable,
   primaryKey,
   text,
@@ -24,6 +25,10 @@ export const rotomChats = mysqlTable('rotom_chats', {
 
 export type RotomChat = typeof rotomChats.$inferSelect;
 
+/** Roles inside a chat; only type-3 groups use 'admin' (the creator, then whoever an admin promotes). */
+export const CHAT_MEMBER_ROLES = ['member', 'admin'] as const;
+export type ChatMemberRole = (typeof CHAT_MEMBER_ROLES)[number];
+
 export const rotomChatMembers = mysqlTable(
   'rotom_chat_members',
   {
@@ -41,6 +46,7 @@ export const rotomChatMembers = mysqlTable(
       }),
     pinned: boolean('pinned').notNull().default(false),
     muted: boolean('muted').notNull().default(false),
+    role: mysqlEnum('role', CHAT_MEMBER_ROLES).notNull().default('member'),
   },
   // One membership row per (chat, user) — same discipline the message reads got
   // in 0033, which this table shipped without (migration 0036).

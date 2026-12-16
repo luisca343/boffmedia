@@ -78,7 +78,11 @@ describe('ChatService', () => {
 
         expect(result).toBe(10);
         expect(mockChatRepo.createChat).toHaveBeenCalled();
-        expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(10, 'uuid-A');
+        expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(
+          10,
+          'uuid-A',
+          'member',
+        );
       });
     });
 
@@ -111,6 +115,7 @@ describe('ChatService', () => {
         expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(
           20,
           expect.any(String),
+          'member',
         );
       });
     });
@@ -131,6 +136,32 @@ describe('ChatService', () => {
         );
         // All 3 members added
         expect(mockMemberRepo.addChatMember).toHaveBeenCalledTimes(3);
+      });
+
+      it('makes the creator the only admin of a new group', async () => {
+        mockChatRepo.createChat.mockResolvedValue({ insertId: 31 });
+
+        await service.createChat({
+          player: 'uuid-A',
+          users: ['uuid-B', 'uuid-C'],
+          name: 'My Group',
+        });
+
+        expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(
+          31,
+          'uuid-A',
+          'admin',
+        );
+        expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(
+          31,
+          'uuid-B',
+          'member',
+        );
+        expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(
+          31,
+          'uuid-C',
+          'member',
+        );
       });
     });
   });

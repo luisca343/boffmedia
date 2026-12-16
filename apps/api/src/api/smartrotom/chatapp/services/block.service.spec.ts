@@ -166,7 +166,8 @@ describe('block enforcement', () => {
   ])('addMemberToGroup refuses when the %s', async (_n, pair) => {
     chatRepo.findChatById.mockResolvedValue({ id: 5, type: 3 });
     memberRepo.findUserInChat.mockImplementation(
-      async (_c: number, u: string) => (u === A ? { uuid: A } : null),
+      async (_c: number, u: string) =>
+        u === A ? { uuid: A, role: 'admin' } : null,
     );
     const groups = new GroupService(
       chatRepo as never,

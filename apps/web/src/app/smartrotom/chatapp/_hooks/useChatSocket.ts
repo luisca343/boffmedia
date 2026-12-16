@@ -120,6 +120,8 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
       if (d.uuid) useTypingStore.getState().stop(d.chatId, d.uuid);
 
       if (!recordMessage(qc, msg, !mine && d.chatId !== activeChatId)) void qc.invalidateQueries({ queryKey: CHATS_KEY });
+      // A group change (rename, members, roles) arrives as a system line: names, members and roles come with the list.
+      else if (d.type === "system") void qc.invalidateQueries({ queryKey: CHATS_KEY });
       if (useThreadsStore.getState().byChat[d.chatId]?.seeded) useThreadsStore.getState().mergeServer(d.chatId, [msg]);
 
       if (mine) return;

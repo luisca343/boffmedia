@@ -79,7 +79,12 @@ export class ChatService {
     });
 
     for (const uuid of uuids) {
-      await this.chatMemberRepository.addChatMember(newChat.insertId, uuid);
+      // The creator of a group is its first admin; everyone else is a member.
+      await this.chatMemberRepository.addChatMember(
+        newChat.insertId,
+        uuid,
+        chatType === 3 && uuid === player ? 'admin' : 'member',
+      );
     }
 
     this.logger.log(

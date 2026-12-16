@@ -7,6 +7,7 @@ import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import type { Typer } from "../../_hooks/useChatSocket";
 import { dayKey, dayLabel } from "../../_utils/format";
 import { chatTitle, memberName } from "../../_utils/chat";
+import { systemLineText } from "../../_utils/systemLine";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic } from "../ui";
 import { CallRow, Message } from "./Message";
@@ -113,6 +114,12 @@ export function MessageList({
     el?.scrollIntoView({ block: "center" });
   }, [highlight, rows.length]);
 
+  const nameOf = (uuid: string) => (uuid === myUuid ? t("info.you") : chat.members.find((m) => m.uuid === uuid)?.username || t("system.someone"));
+  const sysText = (content: string) => {
+    const line = systemLineText(content, myUuid, nameOf);
+    return line ? t(`system.${line.key}`, line.values) : content;
+  };
+
   const emptyChat = rows.length === 0;
   const typingHead = typers[0];
 
@@ -143,7 +150,7 @@ export function MessageList({
                   </div>
                 )}
                 {row.type === "system" ? (
-                  <div className="sys">{row.content}</div>
+                  <div className="sys">{sysText(row.content)}</div>
                 ) : row.type === "call" ? (
                   <CallRow row={row} myUuid={myUuid} outOfGame={outOfGame} onCall={onCall} />
                 ) : (

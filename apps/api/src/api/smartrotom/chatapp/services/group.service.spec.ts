@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { GroupService } from './group.service';
 import { BlockService } from './block.service';
 import {
@@ -13,6 +17,7 @@ import { PresenceService } from '@api/_utils/sockets/presence.service';
 const mockChatRepo = {
   findUserChats: jest.fn(),
   findChatById: jest.fn(),
+  updateChat: jest.fn(),
 };
 
 const mockMemberRepo = {
@@ -21,6 +26,8 @@ const mockMemberRepo = {
   addChatMember: jest.fn(),
   removeChatMember: jest.fn(),
   findMemberFlags: jest.fn(),
+  countAdmins: jest.fn(),
+  setRole: jest.fn(),
 };
 
 const mockMessageRepo = {
@@ -28,6 +35,7 @@ const mockMessageRepo = {
   findReactionsForMessages: jest.fn(),
   findReadsForMessages: jest.fn(),
   countUnreadMessages: jest.fn(),
+  createMessage: jest.fn(),
 };
 
 const mockUserRepo = {
@@ -50,8 +58,11 @@ const makeChat = (id: number, type: number, name = 'chat') =>
     updatedAt: new Date(),
   }) as any;
 
-const makeMember = (uuid: string, username = 'Player') =>
-  ({ uuid, username }) as any;
+const makeMember = (
+  uuid: string,
+  role: 'member' | 'admin' = 'member',
+  username = 'Player',
+) => ({ uuid, username, role }) as any;
 
 const UUID = 'player-uuid';
 
@@ -66,6 +77,7 @@ describe('GroupService', () => {
     mockMessageRepo.findReactionsForMessages.mockResolvedValue([]);
     mockMessageRepo.findReadsForMessages.mockResolvedValue([]);
     mockMessageRepo.countUnreadMessages.mockResolvedValue(0);
+    mockMessageRepo.createMessage.mockResolvedValue({ insertId: 900 });
     mockMemberRepo.findMemberFlags.mockResolvedValue({
       pinned: false,
       muted: false,
@@ -257,18 +269,40 @@ describe('GroupService', () => {
     });
   });
 
+  const lastRow = () => mockMessageRepo.createMessage.mock.calls[0][0];
+
   describe('addMemberToGroup()', () => {
-    it('adds member when requester is in the group', async () => {
+    it('lets an admin add a member and writes an "added" system row', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
       mockMemberRepo.findUserInChat
-        .mockResolvedValueOnce(makeMember(UUID)) // requester is member
+        .mockResolvedValueOnce(makeMember(UUID, 'admin')) // requester
         .mockResolvedValueOnce(null); // new user is not yet member
-      mockMemberRepo.addChatMember.mockResolvedValue(undefined);
+
+      const line = await service.addMemberToGroup(1, 'new-uuid', UUID);
+
+      expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(1, 'new-uuid');
+      expect(lastRow()).toMatchObject({
+        chatId: 1,
+        type: 'system',
+        senderUUID: UUID,
+      });
+      expect(JSON.parse(lastRow().content)).toEqual({
+        event: 'added',
+        actor: UUID,
+        target: 'new-uuid',
+      });
+      expect(line).toMatchObject({ id: 900, chatId: 1, uuid: UUID });
+    });
+
+    it('refuses a non-admin member with 403 and writes nothing', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID));
 
       await expect(
         service.addMemberToGroup(1, 'new-uuid', UUID),
-      ).resolves.toBeUndefined();
-      expect(mockMemberRepo.addChatMember).toHaveBeenCalledWith(1, 'new-uuid');
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockMemberRepo.addChatMember).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
     });
 
     it('throws when group not found', async () => {
@@ -281,60 +315,129 @@ describe('GroupService', () => {
 
     it('throws when requester is not in the group', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
-      mockMemberRepo.findUserInChat.mockResolvedValue(null); // requester not a member
+      mockMemberRepo.findUserInChat.mockResolvedValue(null);
 
       await expect(
         service.addMemberToGroup(1, 'new-uuid', UUID),
-      ).rejects.toThrow('does not have permission');
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('throws when new user is already a member', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
       mockMemberRepo.findUserInChat
-        .mockResolvedValueOnce(makeMember(UUID)) // requester is member
-        .mockResolvedValueOnce(makeMember('new-uuid')); // new user already member
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(makeMember('new-uuid'));
 
       await expect(
         service.addMemberToGroup(1, 'new-uuid', UUID),
       ).rejects.toThrow('already a member');
     });
 
-    it('throws when adding member to public chat (type=0)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 0)); // public chat
+    it.each([0, 1, 2])(
+      'throws when adding a member to a chat of type %s',
+      async (type) => {
+        mockChatRepo.findChatById.mockResolvedValue(makeChat(1, type));
 
-      await expect(
-        service.addMemberToGroup(1, 'new-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
-    });
-
-    it('throws when adding member to saved messages (type=1)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 1)); // saved messages
-
-      await expect(
-        service.addMemberToGroup(1, 'new-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
-    });
-
-    it('throws when adding member to direct message (type=2)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 2)); // DM
-
-      await expect(
-        service.addMemberToGroup(1, 'new-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
-    });
+        await expect(
+          service.addMemberToGroup(1, 'new-uuid', UUID),
+        ).rejects.toThrow('fixed membership');
+      },
+    );
   });
 
   // ─── removeMemberFromGroup ────────────────────────────────────────────────────
 
   describe('removeMemberFromGroup()', () => {
-    it('allows user to remove themselves from group chat', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3)); // group
+    it('lets a plain member leave and writes a "left" row', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
       mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID));
-      mockMemberRepo.removeChatMember.mockResolvedValue(undefined);
+
+      await service.removeMemberFromGroup(1, UUID, UUID);
+
+      expect(mockMemberRepo.removeChatMember).toHaveBeenCalledWith(1, UUID);
+      expect(JSON.parse(lastRow().content)).toEqual({
+        event: 'left',
+        actor: UUID,
+      });
+    });
+
+    it('lets an admin remove another member and writes a "removed" row', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin')) // requester
+        .mockResolvedValueOnce(makeMember('other-uuid')); // target
+
+      await service.removeMemberFromGroup(1, 'other-uuid', UUID);
+
+      expect(mockMemberRepo.removeChatMember).toHaveBeenCalledWith(
+        1,
+        'other-uuid',
+      );
+      expect(JSON.parse(lastRow().content)).toEqual({
+        event: 'removed',
+        actor: UUID,
+        target: 'other-uuid',
+      });
+    });
+
+    it('refuses a non-admin removing another member (403, nothing removed)', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID));
 
       await expect(
-        service.removeMemberFromGroup(1, UUID, UUID),
-      ).resolves.toBeUndefined();
+        service.removeMemberFromGroup(1, 'other-uuid', UUID),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockMemberRepo.removeChatMember).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it('refuses the last admin leaving while others remain (409, nothing removed)', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(
+        makeMember(UUID, 'admin'),
+      );
+      mockMemberRepo.countAdmins.mockResolvedValue(1);
+      mockMemberRepo.findChatMembers.mockResolvedValue([
+        makeMember(UUID, 'admin'),
+        makeMember('other-uuid'),
+      ]);
+
+      const err = await service
+        .removeMemberFromGroup(1, UUID, UUID)
+        .catch((e) => e);
+
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(err.getResponse().userMessage).toBe(
+        'Nombra a otro admin antes de salir.',
+      );
+      expect(mockMemberRepo.removeChatMember).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it('lets an admin leave when another admin exists', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(
+        makeMember(UUID, 'admin'),
+      );
+      mockMemberRepo.countAdmins.mockResolvedValue(2);
+
+      await service.removeMemberFromGroup(1, UUID, UUID);
+
+      expect(mockMemberRepo.removeChatMember).toHaveBeenCalledWith(1, UUID);
+    });
+
+    it('lets the last admin leave when they are alone in the group', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(
+        makeMember(UUID, 'admin'),
+      );
+      mockMemberRepo.countAdmins.mockResolvedValue(1);
+      mockMemberRepo.findChatMembers.mockResolvedValue([
+        makeMember(UUID, 'admin'),
+      ]);
+
+      await service.removeMemberFromGroup(1, UUID, UUID);
+
       expect(mockMemberRepo.removeChatMember).toHaveBeenCalledWith(1, UUID);
     });
 
@@ -347,46 +450,182 @@ describe('GroupService', () => {
       ).rejects.toThrow('not a member');
     });
 
-    it('refuses to remove another member from a group (403, nothing removed)', async () => {
+    it.each([0, 1, 2])(
+      'throws when removing from a chat of type %s',
+      async (type) => {
+        mockChatRepo.findChatById.mockResolvedValue(makeChat(1, type));
+
+        await expect(
+          service.removeMemberFromGroup(1, 'other-uuid', UUID),
+        ).rejects.toThrow('fixed membership');
+      },
+    );
+  });
+
+  // ─── setMemberRole ────────────────────────────────────────────────────────────
+
+  describe('setMemberRole()', () => {
+    it('lets an admin promote a member and writes a "promoted" row', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(makeMember('other-uuid'));
+
+      const line = await service.setMemberRole(1, 'other-uuid', 'admin', UUID);
+
+      expect(mockMemberRepo.setRole).toHaveBeenCalledWith(
+        1,
+        'other-uuid',
+        'admin',
+      );
+      expect(JSON.parse(lastRow().content)).toEqual({
+        event: 'promoted',
+        actor: UUID,
+        target: 'other-uuid',
+      });
+      expect(line).not.toBeNull();
+    });
+
+    it('refuses a non-admin with 403 and changes nothing', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID));
 
       await expect(
-        service.removeMemberFromGroup(1, 'other-uuid', UUID),
+        service.setMemberRole(1, 'other-uuid', 'admin', UUID),
       ).rejects.toThrow(ForbiddenException);
-      expect(mockMemberRepo.removeChatMember).not.toHaveBeenCalled();
+      expect(mockMemberRepo.setRole).not.toHaveBeenCalled();
     });
 
-    it('throws when removing another user from public chat (type=0)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 0)); // public
+    it('refuses demoting the last admin (409)', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'));
+      mockMemberRepo.countAdmins.mockResolvedValue(1);
 
       await expect(
-        service.removeMemberFromGroup(1, 'other-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
+        service.setMemberRole(1, UUID, 'member', UUID),
+      ).rejects.toThrow(ConflictException);
+      expect(mockMemberRepo.setRole).not.toHaveBeenCalled();
     });
 
-    it('throws when removing another user from saved messages (type=1)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 1)); // saved messages
+    it('lets an admin step down when another admin exists', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'));
+      mockMemberRepo.countAdmins.mockResolvedValue(2);
 
-      await expect(
-        service.removeMemberFromGroup(1, 'other-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
+      await service.setMemberRole(1, UUID, 'member', UUID);
+
+      expect(mockMemberRepo.setRole).toHaveBeenCalledWith(1, UUID, 'member');
+      expect(JSON.parse(lastRow().content).event).toBe('demoted');
     });
 
-    it('throws when removing another user from direct message (type=2)', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 2)); // DM
+    it('does nothing and writes no row when the role is already set', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(makeMember('other-uuid', 'admin'));
 
       await expect(
-        service.removeMemberFromGroup(1, 'other-uuid', UUID),
-      ).rejects.toThrow('fixed membership');
+        service.setMemberRole(1, 'other-uuid', 'admin', UUID),
+      ).resolves.toBeNull();
+      expect(mockMemberRepo.setRole).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
     });
 
-    it('throws when user tries to remove themselves from non-group chat', async () => {
-      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 2)); // DM
-      mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID)); // exists
+    it('404s a target who is not in the group', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat
+        .mockResolvedValueOnce(makeMember(UUID, 'admin'))
+        .mockResolvedValueOnce(null);
 
       await expect(
-        service.removeMemberFromGroup(1, UUID, UUID),
+        service.setMemberRole(1, 'ghost', 'admin', UUID),
+      ).rejects.toThrow('not a member');
+    });
+
+    it.each([0, 1, 2])('refuses a chat of type %s', async (type) => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, type));
+
+      await expect(
+        service.setMemberRole(1, 'other-uuid', 'admin', UUID),
       ).rejects.toThrow('fixed membership');
+    });
+  });
+
+  // ─── renameGroup ──────────────────────────────────────────────────────────────
+
+  describe('renameGroup()', () => {
+    it('lets an admin rename, trims the name and writes a "renamed" row', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(
+        makeMember(UUID, 'admin'),
+      );
+
+      await service.renameGroup(1, '  Equipo VGC  ', UUID);
+
+      expect(mockChatRepo.updateChat).toHaveBeenCalledWith(1, {
+        name: 'Equipo VGC',
+      });
+      expect(JSON.parse(lastRow().content)).toEqual({
+        event: 'renamed',
+        actor: UUID,
+        name: 'Equipo VGC',
+      });
+    });
+
+    it('refuses a non-admin with 403 and changes nothing', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(makeMember(UUID));
+
+      await expect(service.renameGroup(1, 'Nuevo', UUID)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockChatRepo.updateChat).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it('refuses a non-member with 403', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(null);
+
+      await expect(service.renameGroup(1, 'Nuevo', UUID)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('rejects an empty or 61-character name with 400', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));
+      mockMemberRepo.findUserInChat.mockResolvedValue(
+        makeMember(UUID, 'admin'),
+      );
+
+      await expect(service.renameGroup(1, '   ', UUID)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(
+        service.renameGroup(1, 'x'.repeat(61), UUID),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockChatRepo.updateChat).not.toHaveBeenCalled();
+    });
+
+    it.each([0, 1, 2])('refuses a chat of type %s', async (type) => {
+      mockChatRepo.findChatById.mockResolvedValue(makeChat(1, type));
+
+      await expect(service.renameGroup(1, 'Nuevo', UUID)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockChatRepo.updateChat).not.toHaveBeenCalled();
+    });
+
+    it('404s a missing group', async () => {
+      mockChatRepo.findChatById.mockResolvedValue(null);
+
+      await expect(service.renameGroup(9, 'Nuevo', UUID)).rejects.toThrow(
+        'Group not found',
+      );
     });
   });
 });

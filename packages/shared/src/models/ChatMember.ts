@@ -11,5 +11,18 @@ export type ChatMember = {
      * Member username
      */
     username?: string;
+    /**
+     * Role in the chat; only groups (type 3) have admins
+     */
+    role?: ChatMember.role;
 };
+export namespace ChatMember {
+    /**
+     * Role in the chat; only groups (type 3) have admins
+     */
+    export enum role {
+        MEMBER = 'member',
+        ADMIN = 'admin',
+    }
+}
 

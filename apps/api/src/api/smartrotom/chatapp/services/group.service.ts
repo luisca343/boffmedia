@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
@@ -17,13 +18,30 @@ import { IMessageRepository } from '../repositories/interfaces/chat-message.repo
 import { IUserRepository } from '../repositories/interfaces/chat-user.repository.interface';
 import { Group } from '../entities/group.entity';
 import { BlockService } from './block.service';
-import { RotomChat } from '@/_db/schema/SmartRotomChat';
+import { ChatMemberRole, RotomChat } from '@/_db/schema/SmartRotomChat';
 import {
   PresenceService,
   PresenceStatus,
 } from '@api/_utils/sockets/presence.service';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { ASSET, minecraftAvatarUrl } from '@boffmedia/asset-paths';
+
+/** What a group's system row says, stored as JSON in the row's content. */
+export interface SystemLineContent {
+  event: 'renamed' | 'added' | 'removed' | 'left' | 'promoted' | 'demoted';
+  actor: string;
+  target?: string;
+  name?: string;
+}
+
+/** A system row just written, ready for the facade to emit as chat:message. */
+export interface SystemLine {
+  id: number;
+  chatId: number;
+  content: string;
+  createdAt: Date;
+  uuid: string;
+}
 
 @Injectable()
 export class GroupService {
@@ -88,22 +106,18 @@ export class GroupService {
     return this.buildGroupFromChat(chat, requestingUserUuid);
   }
 
+  /**
+   * Adds a member (admins only). Returns the system line the caller emits.
+   */
   async addMemberToGroup(
     groupId: number,
     uuid: string,
     requestingUserUuid: string,
-  ): Promise<void> {
-    const chat = await this.chatRepository.findChatById(groupId);
-    if (!chat) {
-      throw new NotFoundException({
-        message: 'Group not found',
-        code: ApiErrorCode.CHAT_NOT_FOUND,
-        userMessage: 'No se encontró el chat.',
-      });
-    }
+  ): Promise<SystemLine> {
+    const chat = await this.findChatOr404(groupId);
 
     this.assertMembershipIsMutable(chat);
-    await this.assertRequesterIsMember(groupId, requestingUserUuid);
+    await this.assertRequesterIsAdmin(groupId, requestingUserUuid);
 
     // Check if user is already a member
     const existingMember = await this.chatMemberRepository.findUserInChat(
@@ -122,32 +136,30 @@ export class GroupService {
     await this.blockService.assertNotBlocked(requestingUserUuid, [uuid]);
 
     await this.chatMemberRepository.addChatMember(groupId, uuid);
+    return this.writeSystemLine(groupId, requestingUserUuid, {
+      event: 'added',
+      actor: requestingUserUuid,
+      target: uuid,
+    });
   }
 
+  /**
+   * Leaving (uuid is the requester, any member) or removing someone else
+   * (admins only). The last admin cannot leave while others remain.
+   */
   async removeMemberFromGroup(
     groupId: number,
     uuid: string,
     requestingUserUuid: string,
-  ): Promise<void> {
-    const chat = await this.chatRepository.findChatById(groupId);
-    if (!chat) {
-      throw new NotFoundException({
-        message: 'Group not found',
-        code: ApiErrorCode.CHAT_NOT_FOUND,
-        userMessage: 'No se encontró el chat.',
-      });
-    }
+  ): Promise<SystemLine> {
+    const chat = await this.findChatOr404(groupId);
 
     // Both leaving and removing someone else are membership changes, so the
     // same rule covers them: only a group has a roster to change at all.
     this.assertMembershipIsMutable(chat);
-    // Self only until group admins exist (SL4): nobody removes someone else.
-    if (uuid !== requestingUserUuid) {
-      throw new ForbiddenException({
-        message: 'Only the member themself can leave a group',
-        code: ApiErrorCode.CHAT_GROUP_NO_ACCESS,
-        userMessage: 'No tienes acceso a este grupo.',
-      });
+    const leaving = uuid === requestingUserUuid;
+    if (!leaving) {
+      await this.assertRequesterIsAdmin(groupId, requestingUserUuid);
     }
 
     const existingMember = await this.chatMemberRepository.findUserInChat(
@@ -162,7 +174,145 @@ export class GroupService {
       });
     }
 
+    // A group never loses its last admin while other people remain in it.
+    if (existingMember.role === 'admin') {
+      await this.assertNotLastAdmin(groupId, 'leave');
+    }
+
     await this.chatMemberRepository.removeChatMember(groupId, uuid);
+    return this.writeSystemLine(
+      groupId,
+      requestingUserUuid,
+      leaving
+        ? { event: 'left', actor: requestingUserUuid }
+        : { event: 'removed', actor: requestingUserUuid, target: uuid },
+    );
+  }
+
+  /**
+   * Promote or demote a member (admins only). Returns null when the member
+   * already has that role (nothing changed, no line).
+   */
+  async setMemberRole(
+    groupId: number,
+    uuid: string,
+    role: ChatMemberRole,
+    requestingUserUuid: string,
+  ): Promise<SystemLine | null> {
+    const chat = await this.findChatOr404(groupId);
+    this.assertMembershipIsMutable(chat);
+    await this.assertRequesterIsAdmin(groupId, requestingUserUuid);
+
+    const target = await this.chatMemberRepository.findUserInChat(
+      groupId,
+      uuid,
+    );
+    if (!target) {
+      throw new NotFoundException({
+        message: 'User is not a member of this group',
+        code: ApiErrorCode.CHAT_NOT_MEMBER,
+        userMessage: 'Esta persona no está en el grupo.',
+      });
+    }
+    if (target.role === role) return null;
+
+    if (role === 'member') {
+      await this.assertNotLastAdmin(groupId, 'demote');
+    }
+
+    await this.chatMemberRepository.setRole(groupId, uuid, role);
+    return this.writeSystemLine(groupId, requestingUserUuid, {
+      event: role === 'admin' ? 'promoted' : 'demoted',
+      actor: requestingUserUuid,
+      target: uuid,
+    });
+  }
+
+  /** Renames a group (admins only). */
+  async renameGroup(
+    groupId: number,
+    name: string,
+    requestingUserUuid: string,
+  ): Promise<SystemLine> {
+    const chat = await this.findChatOr404(groupId);
+    if (chat.type !== 3) {
+      throw new ForbiddenException({
+        message: `Chat type ${chat.type} cannot be renamed`,
+        code: ApiErrorCode.CHAT_MEMBERSHIP_FIXED,
+        userMessage: 'Solo los grupos se pueden renombrar.',
+      });
+    }
+    await this.assertRequesterIsAdmin(groupId, requestingUserUuid);
+
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 60) {
+      throw new BadRequestException('Group name must be 1 to 60 characters');
+    }
+
+    await this.chatRepository.updateChat(groupId, { name: trimmed });
+    return this.writeSystemLine(groupId, requestingUserUuid, {
+      event: 'renamed',
+      actor: requestingUserUuid,
+      name: trimmed,
+    });
+  }
+
+  private async findChatOr404(groupId: number): Promise<RotomChat> {
+    const chat = await this.chatRepository.findChatById(groupId);
+    if (!chat) {
+      throw new NotFoundException({
+        message: 'Group not found',
+        code: ApiErrorCode.CHAT_NOT_FOUND,
+        userMessage: 'No se encontró el chat.',
+      });
+    }
+    return chat;
+  }
+
+  /**
+   * A system row: sender = the actor, content = JSON {event, actor, target?,
+   * name?}. Written by the server only (clients cannot post type 'system').
+   */
+  private async writeSystemLine(
+    chatId: number,
+    actor: string,
+    content: SystemLineContent,
+  ): Promise<SystemLine> {
+    const json = JSON.stringify(content);
+    const { insertId } = await this.chatMessageRepository.createMessage({
+      chatId,
+      content: json,
+      senderUUID: actor,
+      type: 'system',
+    });
+    return {
+      id: insertId,
+      chatId,
+      content: json,
+      createdAt: new Date(),
+      uuid: actor,
+    };
+  }
+
+  /**
+   * 409 when the member about to stop being admin (leaving, or demoted) is the
+   * only admin and, for leaving, someone else would remain. A demotion of the
+   * last admin is always refused.
+   */
+  private async assertNotLastAdmin(
+    groupId: number,
+    action: 'leave' | 'demote',
+  ): Promise<void> {
+    const admins = await this.chatMemberRepository.countAdmins(groupId);
+    if (admins > 1) return;
+    if (action === 'leave') {
+      const members = await this.chatMemberRepository.findChatMembers(groupId);
+      if (members.length <= 1) return;
+    }
+    throw new ConflictException({
+      message: 'The last admin cannot leave or step down while others remain',
+      userMessage: 'Nombra a otro admin antes de salir.',
+    });
   }
 
   /**
@@ -184,20 +334,20 @@ export class GroupService {
     }
   }
 
-  /** Only someone already in the group may change who else is in it. */
-  private async assertRequesterIsMember(
+  /** Only a group admin may rename the group or change who is in it. */
+  private async assertRequesterIsAdmin(
     groupId: number,
     requestingUserUuid: string,
   ): Promise<void> {
-    const requestingUserInChat = await this.chatMemberRepository.findUserInChat(
+    const requester = await this.chatMemberRepository.findUserInChat(
       groupId,
       requestingUserUuid,
     );
-    if (!requestingUserInChat) {
+    if (!requester || requester.role !== 'admin') {
       throw new ForbiddenException({
-        message: 'User does not have permission to manage this group',
+        message: 'Only group admins can manage this group',
         code: ApiErrorCode.CHAT_GROUP_NO_ACCESS,
-        userMessage: 'No tienes acceso a este grupo.',
+        userMessage: 'Solo los administradores pueden hacer esto.',
       });
     }
   }

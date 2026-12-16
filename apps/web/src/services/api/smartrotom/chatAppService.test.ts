@@ -61,3 +61,21 @@ it("resolves createMessage with the stored row", async () => {
   stubFetch(Response.json({ success: true, data: { id: 7, type: "text", text: "hi", date: "2026-01-01T00:00:00.000Z", uuid: "u" } }))
   await expect(ChatAppService.createMessage(3, { message: "hi", uuid: "u", type: "text" } as never)).resolves.toMatchObject({ id: 7 })
 })
+
+it("sends renameGroup as PATCH on the chat", async () => {
+  const fetch = stubFetch(Response.json({ success: true, message: "ok" }))
+  await ChatAppService.renameGroup(4, { name: "Gremio" })
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe("http://localhost:34301/smartrotom/chatapp/chat/4")
+  expect(init.method).toBe("PATCH")
+  expect(JSON.parse(init.body)).toMatchObject({ name: "Gremio" })
+})
+
+it("sends setMemberRole as PATCH on the member", async () => {
+  const fetch = stubFetch(Response.json({ success: true, message: "ok" }))
+  await ChatAppService.setMemberRole(4, "abc", { role: "admin" as never })
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe("http://localhost:34301/smartrotom/chatapp/group/4/member/abc")
+  expect(init.method).toBe("PATCH")
+  expect(JSON.parse(init.body)).toMatchObject({ role: "admin" })
+})

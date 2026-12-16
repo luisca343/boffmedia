@@ -1,8 +1,15 @@
+import { ChatMemberRole } from '@/_db/schema/SmartRotomChat';
 import { ChatMember } from '../chatapp.repository';
 
 export interface IMemberRepository {
   findChatMembers(chatId: number): Promise<ChatMember[]>;
-  addChatMember(chatId: number, uuid: string): Promise<{ insertId: number }>;
+  addChatMember(
+    chatId: number,
+    uuid: string,
+    role?: ChatMemberRole,
+  ): Promise<{ insertId: number }>;
+  countAdmins(chatId: number): Promise<number>;
+  setRole(chatId: number, uuid: string, role: ChatMemberRole): Promise<void>;
   removeChatMember(chatId: number, uuid: string): Promise<void>;
   findUserInChat(chatId: number, uuid: string): Promise<ChatMember | null>;
   findMemberFlags(

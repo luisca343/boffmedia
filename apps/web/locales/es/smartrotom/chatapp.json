@@ -199,6 +199,12 @@
       "savedSub": "Solo tú · tus notas, lugares y enlaces"
     },
     "ctx": {
+      "add": "Añadir",
+      "addDone": "Has añadido a {name}",
+      "addFailed": "No se pudo añadir a {name}.",
+      "addNobody": "No hay nadie más a quien añadir.",
+      "adminBadge": "Admin",
+      "adminOnly": "Solo los administradores cambian el nombre y los miembros.",
       "callReason": "Las llamadas usan el chat de voz del juego. Entra al servidor para llamar.",
       "close": "Cerrar panel",
       "closeScrim": "Cerrar panel de contexto",
@@ -208,12 +214,25 @@
       "leaveFailed": "No se pudo salir del grupo.",
       "leaveNote": "Dejarás de recibir sus mensajes. Pulsa otra vez para confirmar.",
       "left": "Has salido de «{name}»",
+      "makeAdmin": "Hacer admin",
+      "memberOptions": "Opciones de {name}",
+      "memberRemoveFailed": "No se pudo quitar a {name}.",
+      "memberRemoved": "{name} ya no está en el grupo",
       "members": "Miembros",
       "mute": "Silenciar",
       "muted": "Silenciado",
+      "nameAdminFirst": "Nombra a otro admin antes de salir.",
       "pin": "Fijar",
       "pinned": "Fijado",
-      "saved": "Guardados"
+      "removeAdmin": "Quitar como admin",
+      "removeMember": "Quitar del grupo",
+      "renameEdit": "Cambiar el nombre del grupo",
+      "renameFailed": "No se pudo cambiar el nombre.",
+      "renameField": "Nombre del grupo",
+      "renameSave": "Guardar",
+      "roleFailed": "No se pudo cambiar el rol de {name}.",
+      "saved": "Guardados",
+      "write": "Escribirle"
     },
     "inbox": {
       "chip": {
@@ -428,6 +447,37 @@
       "failed": "No se pudo enviar la denuncia.",
       "player": "Denunciar jugador",
       "noMessage": "Este jugador aún no ha escrito aquí: no hay ningún mensaje que denunciar."
+    },
+    "system": {
+      "added": {
+        "me": "Añadiste a {target}.",
+        "other": "{actor} añadió a {target}.",
+        "you": "{actor} te añadió al grupo."
+      },
+      "demoted": {
+        "me": "Quitaste a {target} como admin.",
+        "other": "{actor} quitó a {target} como admin.",
+        "you": "{actor} te quitó como admin."
+      },
+      "left": {
+        "me": "Has salido del grupo.",
+        "other": "{actor} salió del grupo."
+      },
+      "promoted": {
+        "me": "Nombraste admin a {target}.",
+        "other": "{actor} nombró admin a {target}.",
+        "you": "{actor} te nombró admin."
+      },
+      "removed": {
+        "me": "Quitaste a {target} del grupo.",
+        "other": "{actor} quitó a {target} del grupo.",
+        "you": "{actor} te quitó del grupo."
+      },
+      "renamed": {
+        "me": "Cambiaste el nombre del grupo a «{name}».",
+        "other": "{actor} cambió el nombre del grupo a «{name}»."
+      },
+      "someone": "un jugador"
     }
   }
 }

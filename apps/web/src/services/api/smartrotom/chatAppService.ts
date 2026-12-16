@@ -5,6 +5,7 @@ import {
   rotomAuthedPOSTOrThrow,
   rotomAuthedPUTOrThrow,
   rotomAuthedDELETEOrThrow,
+  rotomAuthedPATCHOrThrow,
 } from '@/services/boffAPI';
 
 // Chat is private data: every call carries the session Bearer, and the API takes
@@ -19,6 +20,8 @@ import type {
   MarkChatReadDto,
   AddMemberDto,
   RemoveMemberDto,
+  RenameGroupDto,
+  SetMemberRoleDto,
   InitiateCallDto,
   EndCallDto,
   ReactMessageDto,
@@ -136,6 +139,20 @@ export class ChatAppService {
    */
   static removeMemberFromGroup(groupId: number, uuid: string, data: RemoveMemberDto) {
     return rotomAuthedDELETEOrThrow<MessageResponse>(`/chatapp/group/${groupId}/member/${encodeURIComponent(uuid)}`, data);
+  }
+
+  /**
+   * Rename a group (admins only; 1 to 60 characters)
+   */
+  static renameGroup(chatId: number, data: RenameGroupDto) {
+    return rotomAuthedPATCHOrThrow<MessageResponse>(`/chatapp/chat/${chatId}`, data);
+  }
+
+  /**
+   * Make a member an admin or take it away (admins only; the last admin cannot step down)
+   */
+  static setMemberRole(groupId: number, uuid: string, data: SetMemberRoleDto) {
+    return rotomAuthedPATCHOrThrow<MessageResponse>(`/chatapp/group/${groupId}/member/${encodeURIComponent(uuid)}`, data);
   }
 
   /**

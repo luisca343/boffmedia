@@ -1,10 +1,10 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
-import { rotomChatMembers } from '@/_db/schema/SmartRotomChat';
+import { rotomChatMembers, ChatMemberRole } from '@/_db/schema/SmartRotomChat';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { IMemberRepository } from './interfaces/chat-member.repository.interface';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { ChatMember } from '../entities/chat.entity';
 
 @Injectable()
@@ -19,6 +19,7 @@ export class ChatMemberRepository implements IMemberRepository {
         .select({
           uuid: rotomChatMembers.uuid,
           username: rotomUsers.username,
+          role: rotomChatMembers.role,
         })
         .from(rotomChatMembers)
         .leftJoin(
@@ -31,6 +32,7 @@ export class ChatMemberRepository implements IMemberRepository {
       .select({
         uuid: rotomChatMembers.uuid,
         username: rotomUsers.username,
+        role: rotomChatMembers.role,
       })
       .from(rotomChatMembers)
       .leftJoin(rotomUsers, eq(rotomChatMembers.uuid, rotomUsers.uuid))
@@ -40,10 +42,12 @@ export class ChatMemberRepository implements IMemberRepository {
   async addChatMember(
     chatId: number,
     uuid: string,
+    role: ChatMemberRole = 'member',
   ): Promise<{ insertId: number }> {
     const result = await this.db.insert(rotomChatMembers).values({
       chatId,
       uuid,
+      role,
     });
     return { insertId: result[0].insertId };
   }
@@ -64,7 +68,7 @@ export class ChatMemberRepository implements IMemberRepository {
     uuid: string,
   ): Promise<ChatMember | null> {
     const result = await this.db
-      .select({ uuid: rotomChatMembers.uuid })
+      .select({ uuid: rotomChatMembers.uuid, role: rotomChatMembers.role })
       .from(rotomChatMembers)
       .where(
         and(
@@ -74,6 +78,35 @@ export class ChatMemberRepository implements IMemberRepository {
       )
       .limit(1);
     return result[0] || null;
+  }
+
+  async countAdmins(chatId: number): Promise<number> {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(rotomChatMembers)
+      .where(
+        and(
+          eq(rotomChatMembers.chatId, chatId),
+          eq(rotomChatMembers.role, 'admin'),
+        ),
+      );
+    return Number(row?.n ?? 0);
+  }
+
+  async setRole(
+    chatId: number,
+    uuid: string,
+    role: ChatMemberRole,
+  ): Promise<void> {
+    await this.db
+      .update(rotomChatMembers)
+      .set({ role })
+      .where(
+        and(
+          eq(rotomChatMembers.chatId, chatId),
+          eq(rotomChatMembers.uuid, uuid),
+        ),
+      );
   }
 
   async findMemberFlags(

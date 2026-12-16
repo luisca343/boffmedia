@@ -8,11 +8,12 @@ import {
 } from '@nestjs/common';
 import { ChatService, CreateChatRequest } from './services/chat.service';
 import { MessageService } from './services/message.service';
-import { GroupService } from './services/group.service';
+import { GroupService, SystemLine } from './services/group.service';
 import { CallService, CallSession } from './services/call.service';
 import { SocketsGateway } from '../../_utils/sockets/sockets.gateway';
 import { RotomMessage } from './entities/message.entity';
 import { Group } from './entities/group.entity';
+import { ChatMemberRole } from '@/_db/schema/SmartRotomChat';
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { Logger } from 'nestjs-pino';
 import {
@@ -504,11 +505,12 @@ export class ChatappFacadeService {
     requestingUserUuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      await this.groupService.addMemberToGroup(
+      const line = await this.groupService.addMemberToGroup(
         groupId,
         uuid,
         requestingUserUuid,
       );
+      await this.emitSystemLine(line);
       return {
         success: true,
         message: 'Member added to group successfully',
@@ -528,11 +530,12 @@ export class ChatappFacadeService {
     requestingUserUuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      await this.groupService.removeMemberFromGroup(
+      const line = await this.groupService.removeMemberFromGroup(
         groupId,
         uuid,
         requestingUserUuid,
       );
+      await this.emitSystemLine(line);
       return {
         success: true,
         message: 'Member removed from group successfully',
@@ -543,6 +546,48 @@ export class ChatappFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to remove member from group: ${error.message}`);
+    }
+  }
+
+  async renameGroup(
+    groupId: number,
+    name: string,
+    requestingUserUuid: string,
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const line = await this.groupService.renameGroup(
+        groupId,
+        name,
+        requestingUserUuid,
+      );
+      await this.emitSystemLine(line);
+      return { success: true, message: 'Group renamed successfully' };
+    } catch (error: any) {
+      this.logger.error(`Error renaming group ${groupId}:`, error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to rename group: ${error.message}`);
+    }
+  }
+
+  async setMemberRole(
+    groupId: number,
+    uuid: string,
+    role: ChatMemberRole,
+    requestingUserUuid: string,
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      const line = await this.groupService.setMemberRole(
+        groupId,
+        uuid,
+        role,
+        requestingUserUuid,
+      );
+      if (line) await this.emitSystemLine(line);
+      return { success: true, message: 'Member role updated successfully' };
+    } catch (error: any) {
+      this.logger.error(`Error setting role in group ${groupId}:`, error);
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to set member role: ${error.message}`);
     }
   }
 
@@ -627,6 +672,23 @@ export class ChatappFacadeService {
       this.logger.error(`Error emitting ${event} to chat ${chatId}:`, error);
       // Already persisted; a failed fan-out must not fail the request.
     }
+  }
+
+  /**
+   * A system row is a message like any other for the clients: chat:message to
+   * every current member, so open lists refetch the chat (no extra event).
+   */
+  private async emitSystemLine(line: SystemLine): Promise<void> {
+    await this.emitToChatMembers(line.chatId, 'chat:message', {
+      chatId: line.chatId,
+      id: line.id,
+      type: 'system',
+      content: line.content,
+      createdAt: line.createdAt,
+      uuid: line.uuid,
+      editedAt: null,
+      replyTo: null,
+    });
   }
 
   private async emitMessageToChat(

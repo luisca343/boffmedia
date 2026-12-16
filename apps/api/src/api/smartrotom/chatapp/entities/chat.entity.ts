@@ -13,6 +13,14 @@ export class ChatMember {
     required: false,
   })
   username?: string;
+
+  @ApiProperty({
+    example: 'member',
+    description: 'Role in the chat; only groups (type 3) have admins',
+    enum: ['member', 'admin'],
+    required: false,
+  })
+  role?: 'member' | 'admin';
 }
 
 export class MessageReaction {

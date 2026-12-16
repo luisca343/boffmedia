@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid";
 import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
+import { ApiError } from "@/services/boffAPI";
 import { useBoffSession } from "@/services/useBoffSession";
 import useSocketStore from "@/stores/useSocketStore";
 import type { SmartRotomUser } from "@/types";
@@ -23,6 +24,7 @@ import { BlockDialog, ReportDialog } from "./dialogs";
 import { Conversation, useCall } from "./conversation/Conversation";
 import { Flash, useFlash } from "./Flash";
 import { Inbox, type InboxTab, type LoadState } from "./inbox/Inbox";
+import { useChatCreator } from "./inbox/People";
 import { ConvSkeleton, ErrorBoard, NoChatBoard, NoSessionBoard, NotFoundBoard } from "./states";
 import { Viewer } from "./Viewer";
 
@@ -116,6 +118,8 @@ export function ChatApp() {
     [url, wide, jump],
   );
 
+  const { openDirect } = useChatCreator(me, list.chats, list.refetch, openChat);
+
   const toTab = (next: InboxTab) => {
     setTab(next);
     setListOn(true);
@@ -156,7 +160,7 @@ export function ChatApp() {
           await ChatAppService.removeMemberFromGroup(chat.id, me, { groupId: chat.id, uuid: me, requestingUserUuid: me });
           void qc.invalidateQueries({ queryKey: CHATS_KEY });
         } catch (e) {
-          toast.error(t("ctx.leaveFailed"));
+          toast.error(e instanceof ApiError && e.statusCode === 409 ? t("ctx.nameAdminFirst") : t("ctx.leaveFailed"));
           throw e;
         }
       },
@@ -257,6 +261,8 @@ export function ChatApp() {
           }}
           onViewCapture={setViewerKey}
           onFlash={show}
+          undo={undo}
+          onWrite={(uuid, username) => openDirect({ uuid, username })}
           onLeave={() => leaveGroup(active)}
           onBlock={askBlock}
           onReport={askReport}
