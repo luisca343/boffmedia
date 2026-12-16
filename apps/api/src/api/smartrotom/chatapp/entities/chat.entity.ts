@@ -75,6 +75,14 @@ export class ChatMessage {
     required: false,
   })
   status?: 'sent' | 'delivered' | 'read';
+
+  @ApiProperty({
+    type: [String],
+    description: 'UUIDs of the other members who have read this message',
+    required: false,
+    example: [],
+  })
+  readBy?: string[];
 }
 
 export class Chat {

@@ -209,6 +209,65 @@ export class GroupService {
     await this.chatMemberRepository.setMuted(chatId, uuid, muted);
   }
 
+  /**
+   * Adds reactions, delivery status and readBy (other members who read it) to
+   * message rows. Shared by the chat builder (last 50) and the history pages so
+   * both carry the same fields. `members` may be passed to save a query.
+   */
+  async enrichMessages<T extends { id: number; uuid?: string | null }>(
+    chatId: number,
+    rows: T[],
+    _requester: string,
+    members?: { uuid: string }[],
+  ): Promise<
+    (T & {
+      reactions: { emoji: string; by: string[] }[];
+      status: 'sent' | 'delivered' | 'read';
+      readBy: string[];
+    })[]
+  > {
+    const messageIds = rows.map((m) => m.id);
+    const [reactionRows, readRows, chatMembers] = await Promise.all([
+      this.chatMessageRepository.findReactionsForMessages(messageIds),
+      this.chatMessageRepository.findReadsForMessages(messageIds),
+      members ?? this.chatMemberRepository.findChatMembers(chatId),
+    ]);
+
+    const reactionsByMsg = new Map<number, Map<string, string[]>>();
+    for (const r of reactionRows) {
+      if (!reactionsByMsg.has(r.messageId))
+        reactionsByMsg.set(r.messageId, new Map());
+      const em = reactionsByMsg.get(r.messageId)!;
+      em.set(r.emoji, [...(em.get(r.emoji) ?? []), r.uuid]);
+    }
+    const readsByMsg = new Map<number, Set<string>>();
+    for (const rd of readRows) {
+      if (!readsByMsg.has(rd.messageId))
+        readsByMsg.set(rd.messageId, new Set());
+      readsByMsg.get(rd.messageId)!.add(rd.uuid);
+    }
+    const memberUuids = chatMembers.map((m) => m.uuid);
+
+    return rows.map((m) => {
+      const emojiMap = reactionsByMsg.get(m.id);
+      const reactions = emojiMap
+        ? Array.from(emojiMap.entries()).map(([emoji, by]) => ({ emoji, by }))
+        : [];
+      const others = memberUuids.filter((u) => u !== m.uuid);
+      const readSet = readsByMsg.get(m.id);
+      const readByAll =
+        others.length > 0 && others.every((u) => readSet?.has(u));
+      const deliveredToAny = others.some((u) => this.presence.isOnline(u));
+      const status: 'sent' | 'delivered' | 'read' = readByAll
+        ? 'read'
+        : deliveredToAny
+          ? 'delivered'
+          : 'sent';
+      const readBy = others.filter((u) => readSet?.has(u));
+      return { ...m, reactions, status, readBy };
+    });
+  }
+
   private async buildGroupFromChat(
     chat: RotomChat,
     requestingUserUuid: string,
@@ -251,10 +310,8 @@ export class GroupService {
     }
 
     // ── Enrichment: reactions, read receipts / status, unread, presence, flags ──
-    const messageIds = messages.map((m) => m.id);
-    const [reactionRows, readRows, flags, unread] = await Promise.all([
-      this.chatMessageRepository.findReactionsForMessages(messageIds),
-      this.chatMessageRepository.findReadsForMessages(messageIds),
+    const [enrichedMessages, flags, unread] = await Promise.all([
+      this.enrichMessages(chat.id, messages, requestingUserUuid, members),
       this.chatMemberRepository.findMemberFlags(chat.id, requestingUserUuid),
       // Counted over the chat's whole history, not just the 50 loaded above.
       this.chatMessageRepository.countUnreadMessages(
@@ -262,39 +319,7 @@ export class GroupService {
         requestingUserUuid,
       ),
     ]);
-
-    const reactionsByMsg = new Map<number, Map<string, string[]>>();
-    for (const r of reactionRows) {
-      if (!reactionsByMsg.has(r.messageId))
-        reactionsByMsg.set(r.messageId, new Map());
-      const em = reactionsByMsg.get(r.messageId)!;
-      em.set(r.emoji, [...(em.get(r.emoji) ?? []), r.uuid]);
-    }
-    const readsByMsg = new Map<number, Set<string>>();
-    for (const rd of readRows) {
-      if (!readsByMsg.has(rd.messageId))
-        readsByMsg.set(rd.messageId, new Set());
-      readsByMsg.get(rd.messageId)!.add(rd.uuid);
-    }
     const memberUuids = members.map((m) => m.uuid);
-
-    const enrichedMessages = messages.map((m) => {
-      const emojiMap = reactionsByMsg.get(m.id);
-      const reactions = emojiMap
-        ? Array.from(emojiMap.entries()).map(([emoji, by]) => ({ emoji, by }))
-        : [];
-      const others = memberUuids.filter((u) => u !== m.uuid);
-      const readSet = readsByMsg.get(m.id);
-      const readByAll =
-        others.length > 0 && others.every((u) => readSet?.has(u));
-      const deliveredToAny = others.some((u) => this.presence.isOnline(u));
-      const status: 'sent' | 'delivered' | 'read' = readByAll
-        ? 'read'
-        : deliveredToAny
-          ? 'delivered'
-          : 'sent';
-      return { ...m, reactions, status };
-    });
 
     let presence: PresenceStatus | undefined;
     if (chat.type === 2) {

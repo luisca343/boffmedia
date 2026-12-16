@@ -15,7 +15,6 @@ import { SbBasesChapter } from "./_chapters/SbBasesChapter"
 import { SbPrimitivasChapter } from "./_chapters/SbPrimitivasChapter"
 import { SbDatosChapter } from "./_chapters/SbDatosChapter"
 import { CaBasesChapter } from "./_chapters/CaBasesChapter"
-import { CaPrimitivasChapter } from "./_chapters/CaPrimitivasChapter"
 import { CaMensajeriaChapter } from "./_chapters/CaMensajeriaChapter"
 import { NtBasesChapter } from "./_chapters/NtBasesChapter"
 import { NtPrimitivasChapter } from "./_chapters/NtPrimitivasChapter"
@@ -53,7 +52,6 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Starbank/Primitivas": SbPrimitivasChapter,
   "Starbank/Datos": SbDatosChapter,
   "ChatApp/Bases": CaBasesChapter,
-  "ChatApp/Primitivas": CaPrimitivasChapter,
   "ChatApp/Mensajería": CaMensajeriaChapter,
   "Notas/Bases": NtBasesChapter,
   "Notas/Primitivas": NtPrimitivasChapter,

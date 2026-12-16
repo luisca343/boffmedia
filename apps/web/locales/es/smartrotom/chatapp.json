@@ -2,35 +2,22 @@
   "chatapp": {
     "common": {
       "close": "Cerrar",
-      "back": "Volver",
       "cancel": "Cancelar",
       "search": "Buscar",
       "loading": "Cargando…",
       "retry": "Reintentar",
       "newChat": "Nuevo chat",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "undo": "Deshacer"
     },
     "sidebar": {
       "title": "ChatApp",
-      "subtitle": "SmartRotom",
       "searchPlaceholder": "Buscar chats y mensajes",
-      "clearSearch": "Limpiar",
-      "noResults": "No se encontraron chats",
-      "categories": {
-        "all": "Todos",
-        "unread": "No leídos",
-        "direct": "Directos",
-        "groups": "Grupos",
-        "favorites": "Favoritos"
-      },
       "pinned": "Fijados",
       "allChats": "Todos los chats"
     },
     "empty": {
-      "title": "Aún no tienes chats",
-      "body": "Empieza una conversación con alguien de tu servidor o crea un grupo para tu equipo.",
-      "noConversation": "Tus conversaciones",
-      "noConversationBody": "Selecciona un chat para empezar a hablar, compartir waypoints, capturas y notas con tu equipo."
+      "noConversation": "Tus conversaciones"
     },
     "error": {
       "title": "Sin conexión con SmartRotom",
@@ -39,179 +26,89 @@
     "info": {
       "groupInfo": "Info del grupo",
       "contactInfo": "Info del contacto",
-      "members": "Miembros · {count}",
-      "sharedMedia": "Multimedia compartida",
-      "sharedWaypoints": "Waypoints compartidos",
-      "privacy": "Privacidad",
-      "e2eEncryption": "Cifrado de extremo a extremo",
-      "muteNotifications": "Silenciar notificaciones",
-      "pinChat": "Fijar chat",
-      "clearChat": "Vaciar chat",
       "you": "Tú"
     },
     "actions": {
-      "call": "Llamar",
-      "video": "Vídeo",
-      "mute": "Silenc.",
-      "unmute": "Sonido"
+      "call": "Llamar"
     },
     "status": {
       "members": "{count} miembros",
       "onlyYou": "Solo tú · tus notas y enlaces",
-      "playing": "Jugando ahora",
-      "online": "En línea",
-      "offline": "Desconectado",
       "typing": "escribiendo…"
     },
     "composer": {
       "placeholder": "Escribe un mensaje…",
-      "replyingTo": "Respondiendo a {user}",
-      "yourself": "ti mismo",
       "attach": "Adjuntar",
       "emoji": "Emoji y stickers",
-      "voiceNote": "Nota de voz",
-      "voiceNoteSoon": "Notas de voz: próximamente",
       "send": "Enviar",
-      "cancelReply": "Cancelar",
       "tabs": {
         "emoji": "Emojis",
         "sticker": "Stickers"
       },
       "attachment": {
-        "photos": "Fotos y vídeos",
-        "photosSub": "Galería de capturas",
-        "camera": "Cámara",
-        "cameraSub": "Captura del juego",
-        "document": "Documento",
-        "documentSub": "Tus notas",
-        "location": "Ubicación",
-        "locationSub": "Compartir waypoint"
-      }
-    },
-    "media": {
-      "title": "Multimedia y archivos",
-      "tabs": {
-        "photos": "Fotos",
-        "videos": "Vídeos",
-        "waypoints": "Waypoints",
-        "documents": "Documentos"
+        "capture": "Captura",
+        "captureSub": "De tu galería de Cámara",
+        "note": "Nota",
+        "noteSub": "De tu cuaderno de Notas",
+        "place": "Lugar",
+        "placeSub": "Un punto del mapa o tu posición"
       },
-      "emptyPhotos": "Aún no hay fotos compartidas.",
-      "emptyVideos": "Aún no hay vídeos compartidos.",
-      "emptyWaypoints": "Aún no hay waypoints compartidos.",
-      "emptyDocuments": "Aún no hay documentos compartidos.",
-      "viewAll": "Ver todo",
-      "youtubeVideo": "Vídeo de YouTube"
-    },
-    "searchModal": {
-      "title": "Buscar en todos los chats",
-      "placeholder": "Mensajes, personas, waypoints…",
-      "emptyHint": "Busca por palabra, persona o coordenadas.",
-      "noResults": "Sin resultados.",
-      "filters": {
-        "all": "Todo",
-        "photos": "Fotos",
-        "links": "Enlaces",
-        "docs": "Documentos",
-        "wp": "Waypoints"
-      }
-    },
-    "settingsModal": {
-      "title": "Ajustes",
-      "connected": "Conectado · multi-dispositivo",
-      "appearance": "Apariencia",
-      "accentHint": "El modo claro/oscuro se elige en los ajustes de SmartRotom, en «Temas».",
-      "privacy": "Privacidad",
-      "readReceipts": "Confirmaciones de lectura",
-      "readReceiptsDesc": "Mostrar el doble check azul",
-      "lastSeen": "Última conexión",
-      "notifPreview": "Vista previa en notificaciones",
-      "notifications": "Notificaciones",
-      "sounds": "Sonidos",
-      "focusMode": "Modo concentración",
-      "focusModeDesc": "Silencia chats no fijados mientras juegas",
-      "chat": "Chat",
-      "enterToSend": "Enter para enviar",
-      "accentColor": "Color de acento {color}"
-    },
-    "createGroup": {
-      "title": "Nuevo chat",
-      "createChat": "Crear chat",
-      "groupName": "Nombre del grupo",
-      "savedMessages": "Mensajes guardados",
-      "searchPlayers": "Buscar jugadores…",
-      "noPlayers": "No hay jugadores.",
-      "remove": "Quitar",
-      "createFailed": "No se pudo crear el chat"
+      "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
+      "hintEnter": "Enter envía · Mayús + Enter salta de línea",
+      "message": "Mensaje",
+      "videoTitle": "Vídeo de YouTube"
     },
     "toast": {
-      "messageSent": "Mensaje enviado.",
       "sendFailed": "No se pudo enviar el mensaje.",
       "sendVideoFailed": "No se pudo enviar el vídeo",
       "sendWaypointFailed": "No se pudo enviar el waypoint",
       "sendDocumentFailed": "No se pudo enviar el documento",
-      "sendImageFailed": "No se pudo enviar la imagen"
+      "sendImageFailed": "No se pudo enviar la imagen",
+      "deleteFailed": "No se pudo eliminar el mensaje.",
+      "loadOlderFailed": "No se pudieron cargar los mensajes anteriores.",
+      "markReadFailed": "No se pudo marcar como leído.",
+      "muteFailed": "No se pudo cambiar el aviso del chat.",
+      "pinFailed": "No se pudo fijar el chat.",
+      "reactFailed": "No se pudo enviar la reacción."
     },
     "gallery": {
-      "title": "Compartir captura",
-      "chooseOther": "Elegir otra",
-      "send": "Enviar",
-      "noCaptures": "Aún no tienes capturas en tu galería.",
       "addComment": "Añade un comentario…",
       "selectCapture": "Seleccionar captura"
     },
     "notePicker": {
-      "title": "Compartir nota",
-      "searchPlaceholder": "Buscar notas…",
       "loading": "Cargando notas…",
-      "noResults": "No se encontraron notas.",
       "untitled": "Sin título"
     },
-    "locationPicker": {
-      "title": "Compartir ubicación",
-      "loading": "Cargando waypoints…",
-      "currentLocation": "Ubicación actual",
-      "noWaypoints": "No hay waypoints guardados.",
-      "outdated": "No en el juego",
-      "outdatedDesc": "Los puntos de ruta y datos de posición se actualizan solo en el juego."
-    },
     "conversation": {
-      "summaryTitle": "Resumen de SmartRotom",
-      "searchChat": "Buscar en el chat",
-      "videoCall": "Videollamada",
-      "viewInfo": "Ver info",
-      "attached": "Adjunto"
+      "searchChat": "Buscar en el chat"
     },
     "message": {
       "react": "Reaccionar",
-      "reply": "Responder",
       "more": "Más",
-      "copy": "Copiar",
-      "addWaypoint": "Añadir waypoint",
-      "notes": "Notas",
-      "openNote": "Abrir nota",
       "saveToGallery": "Guardar en galería",
-      "goToLocation": "Ir a la ubicación",
-      "coordinatesCopied": "Coordenadas copiadas",
-      "imageSaved": "Imagen guardada en la galería",
-      "imageSaveError": "Error al guardar la imagen",
-      "waypointAdded": "Waypoint \"{name}\" añadido",
-      "waypointError": "Error al añadir waypoint",
-      "waypointNotAvailable": "Los waypoints solo se pueden añadir en el juego",
-      "openingNote": "Abriendo nota…",
-      "scanned": "ESCANEADO",
-      "scanDetails": "Detalles del escaneo · {count}",
-      "lookingAt": "mirando a {block}",
-      "call": {
-        "missed": "Llamada perdida",
-        "outgoing": "Llamada saliente",
-        "incoming": "Llamada entrante",
-        "noAnswer": "Sin respuesta",
-        "duration": "Duración {time}"
-      },
       "youtubeTitle": "Vídeo de YouTube",
       "stickerAlt": "Sticker",
-      "openImage": "Abrir imagen"
+      "openImage": "Abrir imagen",
+      "copied": "Texto copiado",
+      "copyText": "Copiar texto",
+      "deleteForAll": "Eliminar para todos",
+      "deleted": "Mensaje eliminado",
+      "discard": "Descartar",
+      "failed": "No enviado",
+      "reactWith": "Reaccionar con {emoji}",
+      "reactionAdd": "{emoji}, {count}, reaccionar igual",
+      "reactionRemove": "{emoji}, {count}, quitar tu reacción",
+      "reactions": "Reacciones",
+      "seen": "Visto",
+      "seenBy": "Visto por {count}",
+      "unsupported": "Mensaje no compatible",
+      "status": {
+        "delivered": "Entregado",
+        "pending": "Pendiente: se enviará al volver la conexión",
+        "seen": "Visto",
+        "sending": "Enviando",
+        "sent": "Enviado"
+      }
     },
     "preview": {
       "noMessages": "No hay mensajes",
@@ -222,9 +119,10 @@
       "video": "Vídeo",
       "voiceNote": "Nota de voz",
       "message": "Mensaje",
-      "call": "Llamada",
       "callMissed": "Llamada perdida",
-      "you": "Tú"
+      "you": "Tú",
+      "callDuration": "Llamada · {min} min",
+      "unsupported": "Mensaje no compatible"
     },
     "format": {
       "today": "Hoy",
@@ -238,6 +136,256 @@
         "5": "Viernes",
         "6": "Sábado"
       }
+    },
+    "call": {
+      "failed": "No se pudo iniciar la llamada.",
+      "outOfGame": "Las llamadas solo funcionan dentro del juego",
+      "title": "Llamar por el chat de voz del juego"
+    },
+    "card": {
+      "addToMap": "Añadir al mapa",
+      "addToMapFailed": "No se pudo añadir al mapa.",
+      "addedToMap": "«{name}» añadido a tu mapa",
+      "alreadyOnMap": "Ya está en tu mapa",
+      "call": "Llamar",
+      "callBack": "Devolver",
+      "callIncoming": "Llamada entrante",
+      "callMissed": "Llamada perdida",
+      "callNoAnswer": "Llamada sin respuesta",
+      "callOutgoing": "Llamada saliente",
+      "coordsCopied": "Coordenadas copiadas",
+      "copy": "Copiar",
+      "dimEnd": "El End",
+      "dimNether": "Nether",
+      "dimOverworld": "Mundo principal",
+      "durationMinSec": "{min} min {sec} s",
+      "durationSec": "{sec} s",
+      "lookingAt": "Mirando a {block}",
+      "mapOnlyInGame": "El mapa solo se cambia dentro del juego.",
+      "note": "Nota",
+      "openNote": "Abrir en Notas",
+      "openVideo": "Abrir el vídeo en YouTube",
+      "place": "Lugar",
+      "scanDetails": "Detalles del escaneo · {count}",
+      "scanned": "Escaneado",
+      "untitled": "Sin título",
+      "video": "Vídeo"
+    },
+    "conv": {
+      "backToInbox": "Volver a la bandeja",
+      "contextPanel": "Panel de contexto",
+      "findClose": "Cerrar búsqueda",
+      "findCount": "{n} de {total}",
+      "findLabel": "Buscar en este chat",
+      "findNext": "Resultado siguiente",
+      "findNone": "Sin resultados",
+      "findPrev": "Resultado anterior",
+      "groupSub": "{members} miembros · {playing} jugando ahora",
+      "moreOptions": "Más opciones",
+      "offline": "Sin conexión. Lo que escribas se enviará al volver.",
+      "openContext": "Abrir el contexto de {name}",
+      "savedSub": "Solo tú · tus notas, lugares y enlaces"
+    },
+    "ctx": {
+      "callReason": "Las llamadas usan el chat de voz del juego. Entra al servidor para llamar.",
+      "close": "Cerrar panel",
+      "closeScrim": "Cerrar panel de contexto",
+      "label": "Contexto del chat",
+      "leave": "Salir del grupo",
+      "leaveConfirm": "Confirmar: salir del grupo",
+      "leaveFailed": "No se pudo salir del grupo.",
+      "leaveNote": "Dejarás de recibir sus mensajes. Pulsa otra vez para confirmar.",
+      "left": "Has salido de «{name}»",
+      "members": "Miembros",
+      "mute": "Silenciar",
+      "muted": "Silenciado",
+      "pin": "Fijar",
+      "pinned": "Fijado",
+      "saved": "Guardados"
+    },
+    "inbox": {
+      "chip": {
+        "all": "Todos",
+        "unread": "No leídos",
+        "direct": "Directos",
+        "groups": "Grupos"
+      },
+      "clearSearch": "Limpiar búsqueda",
+      "downBody": "No hemos podido sincronizar tu bandeja.",
+      "downTitle": "Sin chats que mostrar",
+      "emptyFilter": "Nada en este filtro",
+      "emptyFilterBody": "Cambia de filtro para ver el resto de tus chats.",
+      "emptyNone": "Aún no tienes chats",
+      "emptyNoneBody": "Mira quién está jugando ahora y escríbele, o crea un grupo para tu equipo.",
+      "emptyRead": "Todo leído",
+      "emptyReadBody": "No te queda ningún mensaje por leer.",
+      "filters": "Filtros",
+      "findPeople": "Buscar gente",
+      "label": "Bandeja",
+      "noSessionBody": "Tus chats aparecerán aquí al entrar.",
+      "noSessionTitle": "Sin sesión",
+      "offline": "Sin conexión. Reintentando…",
+      "playing": "{count} jugando",
+      "sections": "Secciones",
+      "tabChats": "Chats",
+      "tabPeople": "Gente",
+      "unreadTotal": "{count, plural, one {# mensaje sin leer} other {# mensajes sin leer}}"
+    },
+    "people": {
+      "createFailed": "No se pudo crear el chat.",
+      "createGroup": "Crear grupo",
+      "group": {
+        "ingame": "Jugando ahora",
+        "online": "En línea",
+        "offline": "Desconectados"
+      },
+      "groupName": "Nombre del grupo",
+      "groupNamePlaceholder": "Por ejemplo, Ruta del faro",
+      "groupNeedsName": "Ponle un nombre al grupo.",
+      "groupNeedsPeople": "Un grupo necesita al menos dos jugadores más. Para uno solo, escríbele directamente.",
+      "newGroup": "Nuevo grupo",
+      "noneBody": "Revisa cómo se escribe su nombre de jugador.",
+      "noneTitle": "Nadie con ese nombre",
+      "pickHint": "Marca en la lista a quién quieres añadir.",
+      "remove": "Quitar a {name}",
+      "search": "Buscar jugadores",
+      "status": {
+        "ingame": "Jugando ahora",
+        "online": "En línea",
+        "offline": "Desconectado"
+      }
+    },
+    "row": {
+      "markRead": "Marcar como leído",
+      "more": "Opciones de {name}",
+      "mute": "Silenciar",
+      "muted": "Silenciado",
+      "pin": "Fijar arriba",
+      "pinned": "Fijado",
+      "unmute": "Activar avisos",
+      "unpin": "Desfijar",
+      "unread": "{count} sin leer"
+    },
+    "search": {
+      "chats": "Chats",
+      "kind": {
+        "all": "Todo",
+        "capturas": "Capturas",
+        "lugares": "Lugares",
+        "notas": "Notas",
+        "enlaces": "Enlaces"
+      },
+      "loadOlder": "Cargar anteriores",
+      "loadedOnly": "Busca en los mensajes ya cargados.",
+      "messages": "Mensajes",
+      "noneBody": "Prueba con otra palabra, un nombre o unas coordenadas.",
+      "noneTitle": "Sin resultados",
+      "people": "Gente",
+      "you": "Tú"
+    },
+    "settings": {
+      "back": "Volver a Chats",
+      "deviceNote": "Estos dos ajustes se guardan en este dispositivo.",
+      "enter": "Enter para enviar",
+      "enterOff": "Enter salta de línea y Ctrl + Enter envía.",
+      "enterOn": "Mayús + Enter salta de línea.",
+      "ink": "Tinta",
+      "inkLabel": "Tinta de tus mensajes",
+      "inkName": {
+        "verde": "Verde",
+        "cobalto": "Cobalto",
+        "marea": "Marea",
+        "granate": "Granate",
+        "anochecer": "Anochecer",
+        "pizarra": "Pizarra"
+      },
+      "inkNote": "El color de tus mensajes y de lo que tienes seleccionado.",
+      "skin": {
+        "clasico": {
+          "name": "Clásico",
+          "desc": "Burbujas con cola, fondo de papel y verde de siempre."
+        },
+        "puerto": {
+          "name": "Puerto",
+          "desc": "Carta náutica, tinta sólida y cabezas cuadradas."
+        }
+      },
+      "sounds": "Sonidos",
+      "soundsNote": "Un tono al recibir un mensaje en un chat sin silenciar.",
+      "style": "Estilo",
+      "styleLabel": "Estilo de ChatApp",
+      "theme": "Tema",
+      "themeDay": "Día",
+      "themeNight": "Noche",
+      "themeNote": "Sigue el tema de SmartRotom. Se cambia en Ajustes de SmartRotom, en «Temas».",
+      "writing": "Escritura y avisos"
+    },
+    "shared": {
+      "capture": "Captura",
+      "chart": "Carta de lugares compartidos",
+      "kindLink": "Enlace",
+      "kindNote": "Nota",
+      "noNotes": "Aún no hay notas ni enlaces compartidos.",
+      "noPlaces": "Aún no se ha compartido ningún lugar. Los que enviéis aparecerán en una carta.",
+      "noShots": "Aún no hay capturas compartidas.",
+      "notes": "Notas y enlaces",
+      "places": "Lugares",
+      "scale": "{count} bloques",
+      "shots": "Capturas",
+      "title": "Compartido en este chat",
+      "viewMessage": "Ver mensaje"
+    },
+    "states": {
+      "loadingChat": "Cargando conversación",
+      "loadingChats": "Cargando chats",
+      "noChatBody": "Elige un chat de la bandeja o busca a alguien en Gente para escribirle.",
+      "noSessionBody": "ChatApp necesita tu sesión de SmartRotom para saber quién eres.",
+      "noSessionTitle": "Entra con tu cuenta",
+      "notFoundBody": "Elige otro chat de la bandeja o busca a alguien en Gente.",
+      "notFoundTitle": "Ese chat ya no existe o no es tuyo",
+      "seePlaying": "Ver quién está jugando",
+      "signIn": "Iniciar sesión"
+    },
+    "thread": {
+      "emptyChat": "Aún no os habéis escrito. Di hola a {name}.",
+      "groupCreated": "Grupo creado el {date}",
+      "loadOlder": "Cargar mensajes anteriores",
+      "newMessages": "Mensajes nuevos",
+      "newPill": "Nuevos mensajes",
+      "start": "Aquí empieza el chat.",
+      "typing": "{name} está escribiendo"
+    },
+    "tray": {
+      "captureNote": "Capturas de tu galería de Cámara. Las escaneadas llevan la posición y los Pokémon que salían.",
+      "captureScanned": "Captura escaneada",
+      "comment": "Comentario",
+      "here": "Mi posición actual",
+      "herePlace": "Mi posición",
+      "insert": "Insertar {emoji}",
+      "locating": "Buscando tu posición…",
+      "mapPoints": "Tus puntos del mapa",
+      "mapPointsInGame": "Tus puntos del mapa solo se leen dentro del juego.",
+      "noCaptures": "Aún no tienes capturas en tu galería.",
+      "noMapPoints": "No tienes puntos en el mapa.",
+      "noNotes": "Aún no tienes notas.",
+      "notesNote": "Notas de tu cuaderno en la app Notas.",
+      "onlyInGame": "Solo disponible dentro del juego",
+      "sendCapture": "Enviar captura",
+      "sendSticker": "Enviar sticker {name}",
+      "title": {
+        "emoji": "Emojis y stickers",
+        "captura": "Compartir una captura",
+        "lugar": "Compartir un lugar",
+        "nota": "Compartir una nota"
+      }
+    },
+    "viewer": {
+      "copyCoords": "Copiar coordenadas",
+      "inChat": "Ver en el chat",
+      "label": "Captura",
+      "next": "Captura siguiente",
+      "prev": "Captura anterior",
+      "saved": "Guardada en tu galería de Cámara"
     }
   }
 }

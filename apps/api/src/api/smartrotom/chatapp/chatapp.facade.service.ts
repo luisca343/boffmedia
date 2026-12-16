@@ -99,7 +99,8 @@ export class ChatappFacadeService {
   ): Promise<RotomMessage[]> {
     try {
       await this.chatService.assertCanRead(chatId, actor);
-      return await this.messageService.getMessages(chatId, limit, before);
+      const page = await this.messageService.getMessages(chatId, limit, before);
+      return await this.groupService.enrichMessages(chatId, page, actor);
     } catch (error: any) {
       this.logger.error(`Error getting messages for chat ${chatId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
@@ -214,7 +215,16 @@ export class ChatappFacadeService {
     senderUuid: string,
   ): Promise<{ success: boolean; message: string }> {
     try {
-      await this.messageService.deleteMessage(messageId, senderUuid);
+      const chatId = await this.messageService.deleteMessage(
+        messageId,
+        senderUuid,
+      );
+      if (chatId !== null) {
+        await this.emitToChatMembers(chatId, 'chat:message:deleted', {
+          chatId,
+          messageId,
+        });
+      }
       return {
         success: true,
         message: 'Message deleted successfully',

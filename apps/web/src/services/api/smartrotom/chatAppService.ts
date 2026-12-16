@@ -1,7 +1,9 @@
 import {
   rotomAuthedGET,
   rotomAuthedPOST,
-  rotomAuthedPUT,
+  rotomAuthedPOSTOrThrow,
+  rotomAuthedPUTOrThrow,
+  rotomAuthedDELETEOrThrow,
 } from '@/services/boffAPI';
 
 // Chat is private data: every call carries the session Bearer, and the API takes
@@ -24,7 +26,6 @@ import type {
   Chat,
   RotomMessage,
   CreateChatResponse,
-  CreateMessageResponse,
   MessageResponse,
   MarkChatReadResponse,
   CallResponse
@@ -32,7 +33,7 @@ import type {
 
 export class ChatAppService {
   /**
-   * Create a new chat
+   * Create a new chat. Still resolves the envelope (CreateGroupModal, AskSellerModal read `.success`).
    */
   static createChat(data: CreateChatDto) {
     return rotomAuthedPOST<CreateChatResponse>('/chatapp/chat', data);
@@ -55,92 +56,95 @@ export class ChatAppService {
   /**
    * Get messages for a chat
    */
-  static getMessages(chatId: number, limit?: number) {
-    const url = limit ? `/chatapp/messages/${chatId}?limit=${limit}` : `/chatapp/messages/${chatId}`;
-    return rotomAuthedGET<RotomMessage[]>(url);
+  static getMessages(chatId: number, opts: { limit?: number; before?: number } = {}) {
+    const q = new URLSearchParams();
+    if (opts.limit) q.set('limit', String(opts.limit));
+    if (opts.before) q.set('before', String(opts.before));
+    const qs = q.toString();
+    return rotomAuthedGET<RotomMessage[]>(`/chatapp/messages/${chatId}${qs ? `?${qs}` : ''}`);
   }
 
   /**
-   * Create a new message in a chat
+   * Create a new message in a chat. Resolves the stored row; rejects on any HTTP failure.
    */
   static createMessage(chatId: number, data: CreateMessageDto) {
-    return rotomAuthedPOST<CreateMessageResponse>(`/chatapp/messages/${chatId}`, data);
+    return rotomAuthedPOSTOrThrow<RotomMessage>(`/chatapp/messages/${chatId}`, data);
   }
 
   /**
    * Update an existing message
    */
   static updateMessage(messageId: number, data: UpdateMessageDto) {
-    return rotomAuthedPUT<RotomMessage>(`/chatapp/message/${messageId}`, data);
+    return rotomAuthedPUTOrThrow<RotomMessage>(`/chatapp/message/${messageId}`, data);
   }
 
   /**
    * Delete a message
    */
   static deleteMessage(messageId: number, data: DeleteMessageDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/message/${messageId}`, data);
+    return rotomAuthedDELETEOrThrow<MessageResponse>(`/chatapp/message/${messageId}`, data);
   }
 
   /**
    * Mark a message as read
    */
   static markMessageAsRead(messageId: number, data: MarkMessageReadDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/message/${messageId}/read`, data);
+    return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/message/${messageId}/read`, data);
   }
 
   /**
    * Mark every unread message in a chat as read, in one request
    */
   static markChatAsRead(chatId: number, data: MarkChatReadDto) {
-    return rotomAuthedPOST<MarkChatReadResponse>(`/chatapp/chat/${chatId}/read`, data);
+    return rotomAuthedPOSTOrThrow<MarkChatReadResponse>(`/chatapp/chat/${chatId}/read`, data);
   }
 
   /**
    * Toggle an emoji reaction on a message
    */
   static reactToMessage(messageId: number, data: ReactMessageDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/message/${messageId}/react`, data);
+    return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/message/${messageId}/react`, data);
   }
 
   /**
    * Pin or unpin a chat for a user
    */
   static setChatPinned(chatId: number, data: SetChatPinnedDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/chat/${chatId}/pin`, data);
+    return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/chat/${chatId}/pin`, data);
   }
 
   /**
    * Mute or unmute a chat for a user
    */
   static setChatMuted(chatId: number, data: SetChatMutedDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/chat/${chatId}/mute`, data);
+    return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/chat/${chatId}/mute`, data);
   }
 
   /**
    * Add a member to a group chat
    */
   static addMemberToGroup(groupId: number, data: AddMemberDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/group/${groupId}/member`, data);
+    return rotomAuthedPOSTOrThrow<MessageResponse>(`/chatapp/group/${groupId}/member`, data);
   }
 
   /**
    * Remove a member from a group chat
    */
   static removeMemberFromGroup(groupId: number, uuid: string, data: RemoveMemberDto) {
-    return rotomAuthedPOST<MessageResponse>(`/chatapp/group/${groupId}/member/${uuid}`, data);
+    return rotomAuthedDELETEOrThrow<MessageResponse>(`/chatapp/group/${groupId}/member/${encodeURIComponent(uuid)}`, data);
   }
 
   /**
    * Initiate a call in a chat
    */
   static initiateCall(chatId: number, data: InitiateCallDto) {
-    return rotomAuthedPOST<CallResponse>(`/chatapp/call/${chatId}`, data);
+    return rotomAuthedPOSTOrThrow<CallResponse>(`/chatapp/call/${chatId}`, data);
   }
 
   /**
    * End a call in a chat
    */
   static endCall(chatId: number, data: EndCallDto) {
-    return rotomAuthedPOST<RotomMessage>(`/chatapp/call/${chatId}/end`, data);
+    return rotomAuthedPOSTOrThrow<RotomMessage>(`/chatapp/call/${chatId}/end`, data);
   }
 }

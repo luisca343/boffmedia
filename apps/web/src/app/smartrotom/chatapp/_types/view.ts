@@ -10,8 +10,32 @@ export type MessageStatus = "sent" | "delivered" | "read";
 
 export type ChatMemberVM = ChatMember;
 
+/** Client-side send state of a row that has no server id yet (or is being retried). */
+export type SendState = "sending" | "failed" | "queued";
+
+/**
+ * The thread view model (useThreadsStore / useThread). `id` is null until the server answers a send;
+ * `clientKey` ('tmp:<n>') is minted for own sends and kept after reconciliation so React keys stay stable.
+ */
+export interface MsgVM {
+  id: number | null;
+  clientKey?: string;
+  chatId: number;
+  uuid: string;
+  type: string;
+  content: string;
+  createdAt: string;
+  reactions: Reaction[];
+  /** Other members who read it (sender excluded). */
+  readBy: string[];
+  status: MessageStatus;
+  send?: SendState;
+}
+
 export interface ChatMessageVM extends Omit<ChatMessage, "type" | "status" | "uuid"> {
   uuid: string;
+  /** Present on an optimistic row from useSendMessage; absent on server rows. */
+  clientKey?: string;
   chatId: number;
   // The entity declares `type?: string | null`, but NestJS/swagger can't reflect a
   // union design:type and falls back to `object`, so the generated model widens it
@@ -19,7 +43,6 @@ export interface ChatMessageVM extends Omit<ChatMessage, "type" | "status" | "uu
   type: string;
   // Optional until the API returns them
   status?: MessageStatus;
-  replyTo?: number | null; // [deferred] no reply API yet
 }
 
 export interface ChatVM extends Omit<Chat, "description" | "createdAt" | "updatedAt" | "messages" | "members"> {
@@ -32,6 +55,4 @@ export interface ChatVM extends Omit<Chat, "description" | "createdAt" | "update
   presence?: PresenceStatus;
   pinned?: boolean;
   muted?: boolean;
-  typing?: boolean;
-  summary?: string; // [deferred] no AI-summary API yet
 }

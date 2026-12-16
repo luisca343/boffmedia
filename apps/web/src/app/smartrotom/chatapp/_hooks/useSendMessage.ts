@@ -1,108 +1,75 @@
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
-import { CreateMessageDto } from "@boffmedia/shared";
+import type { RotomMessage } from "@boffmedia/shared";
 import { getSmartRotomUser } from "@/lib/utils";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import type { Screenshot } from "@/stores/cameraGalleryStore";
 import type { ChatMessageVM } from "../_types/view";
+import { newClientKey, tempId } from "../_utils/thread";
+import { buildDocument, buildImage, buildSticker, buildText, buildWaypoint, type Outgoing } from "../_utils/payloads";
 
-const EMOJI_RE = /\p{Emoji_Presentation}|\p{Extended_Pictographic}/gu;
-
-function isEmojiOnly(text: string): boolean {
-  const t = text.trim();
-  if (!t) return false;
-  const emojis = t.match(EMOJI_RE);
-  if (!emojis?.length) return false;
-  return t.replace(EMOJI_RE, "").replace(/[‍️\s]/g, "").trim().length === 0;
-}
-
-function youTubeId(url: string): string | null {
-  const patterns = [/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/, /youtube\.com\/shorts\/([^&\n?#]+)/];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m?.[1]) return m[1];
-  }
-  return null;
-}
-
-const isYouTube = (t: string) => /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)/.test(t.trim());
-
-/** Centralised, real send handlers (optimistic + `createMessage`). */
-export function useSendMessage(chatId: number, session: unknown, onSent: (m: ChatMessageVM) => void) {
+/**
+ * Send handlers shared by Notas' SendToChat and today's Conversation: an optimistic row (`onSent`)
+ * followed by `createMessage`. The ChatApp thread itself sends through useThread instead.
+ * `onSettled(clientKey, saved)` receives the stored row once the server accepted it.
+ */
+export function useSendMessage(
+  chatId: number,
+  session: unknown,
+  onSent: (m: ChatMessageVM) => void,
+  onSettled?: (clientKey: string, saved: RotomMessage) => void,
+) {
   const t = useTranslations("chatapp");
   const uuid = getSmartRotomUser(session).uuid;
 
   // The send is awaited (not fire-and-forget) so the guard can keep a second
   // Enter/click from posting the same message twice while the first is in flight.
-  const { submit, isPending: isSending } = useGuardedSubmit(
-    async (content: string, type: string, apiType: CreateMessageDto.type, apiMessage: string, fail: string) => {
-      onSent({ id: Date.now(), content, createdAt: new Date().toISOString(), uuid, chatId, type, status: "sent" });
-      try {
-        const res = await ChatAppService.createMessage(chatId, { message: apiMessage, uuid, type: apiType });
-        // The service answers a failed request with success:false instead of throwing; callers that
-        // await the result (Notas) need to tell it apart. Other callers ignore the return value.
-        return (res as { success?: boolean } | undefined)?.success !== false;
-      } catch (e) {
-        console.error(fail, e);
-        toast.error(fail);
-        return false;
-      }
-    },
-  );
+  const { submit, isPending: isSending } = useGuardedSubmit(async (out: Outgoing, fail: string) => {
+    const clientKey = newClientKey();
+    onSent({ id: tempId(clientKey), clientKey, content: out.content, createdAt: new Date().toISOString(), uuid, chatId, type: out.type, status: "sent" });
+    try {
+      // Mutations reject on any HTTP failure, so reaching the next line means the server stored it.
+      const saved = await ChatAppService.createMessage(chatId, { message: out.message, uuid, type: out.apiType });
+      onSettled?.(clientKey, saved);
+      return true;
+    } catch (e) {
+      console.error(fail, e);
+      toast.error(fail);
+      return false;
+    }
+  });
 
-  const push = useCallback(
-    (content: string, type: string, apiType: CreateMessageDto.type, apiMessage = content, fail = t("toast.sendFailed")) => {
-      // Resolves true once the server accepted it, false when it failed, undefined when ignored (in flight).
-      return submit(content, type, apiType, apiMessage, fail);
-    },
-    [submit, t],
-  );
+  // Resolves true once the server accepted it, false when it failed, undefined when ignored (in flight).
+  const push = useCallback((out: Outgoing, fail = t("toast.sendFailed")) => submit(out, fail), [submit, t]);
 
   const sendText = useCallback(
     (raw: string) => {
-      const text = raw.trim();
-      if (!text) return;
-      if (isYouTube(text)) {
-        const id = youTubeId(text);
-        if (id) {
-          const data = JSON.stringify({ videoId: id, url: text, title: t("message.youtubeTitle") });
-          return push(data, "video", CreateMessageDto.type.VIDEO, data, t("toast.sendVideoFailed"));
-        }
-      }
-      const emoji = isEmojiOnly(text);
-      push(text, emoji ? "emoji" : "text", emoji ? CreateMessageDto.type.EMOJI : CreateMessageDto.type.TEXT);
+      const out = buildText(raw, t("message.youtubeTitle"));
+      if (!out) return;
+      return push(out, out.type === "video" ? t("toast.sendVideoFailed") : undefined);
     },
     [push, t],
   );
 
-  const sendSticker = useCallback((path: string) => push(path, "sticker", CreateMessageDto.type.STICKER), [push]);
+  const sendSticker = useCallback((path: string) => push(buildSticker(path)), [push]);
 
   const sendWaypoint = useCallback(
     (w: { name: string; x: number; y: number; z: number; dimension?: string; color?: string }) => {
-      const data = JSON.stringify(w);
-      push(data, "waypoint", CreateMessageDto.type.WAYPOINT, data, t("toast.sendWaypointFailed"));
+      push(buildWaypoint(w), t("toast.sendWaypointFailed"));
     },
     [push, t],
   );
 
   const sendDocument = useCallback(
-    (d: { id: string; title: string; content: string }) => {
-      const data = JSON.stringify({ documentId: parseInt(d.id, 10), title: d.title, content: d.content });
-      return push(data, "document", CreateMessageDto.type.DOCUMENT, data, t("toast.sendDocumentFailed"));
-    },
+    (d: { id: string; title: string; content: string }) => push(buildDocument(d), t("toast.sendDocumentFailed")),
     [push, t],
   );
 
   const sendImage = useCallback(
     (screenshot: Screenshot, caption?: string) => {
-      const optimistic = JSON.stringify({
-        imageUrl: screenshot.image,
-        meta: { id: screenshot.id, timestamp: screenshot.timestamp, location: screenshot.location, entities: screenshot.entities, ...(caption ? { caption } : {}) },
-      });
-      const backend = JSON.stringify({ caption, screenshot });
-      push(optimistic, "image", CreateMessageDto.type.IMAGE, backend, t("toast.sendImageFailed"));
+      push(buildImage(screenshot, caption), t("toast.sendImageFailed"));
     },
     [push, t],
   );

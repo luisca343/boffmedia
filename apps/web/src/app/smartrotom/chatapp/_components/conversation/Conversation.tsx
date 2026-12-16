@@ -1,0 +1,294 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "react-toastify";
+import { useTranslations } from "next-intl";
+import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
+import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
+import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
+import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
+import type { useChatList } from "../../_hooks/useChatList";
+import { useTypers } from "../../_hooks/useChatSocket";
+import type { useThread } from "../../_hooks/useThread";
+import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
+import { chatTitle } from "../../_utils/chat";
+import { parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
+import { norm } from "../../_utils/search";
+import { keyOf } from "../../_utils/thread";
+import { ChatAv, Ic, Menu, MenuItem } from "../ui";
+import { Composer } from "../composer/Composer";
+import { MessageList } from "./MessageList";
+
+type Thread = ReturnType<typeof useThread>;
+type ChatList = ReturnType<typeof useChatList>;
+
+/** The text a find-in-chat query matches on (what the row shows). */
+function rowText(m: MsgVM): string {
+  switch (m.type) {
+    case "system":
+    case "call":
+    case "sticker":
+      return "";
+    case "image":
+      return parseImage(m.content)?.meta?.caption ?? "";
+    case "waypoint":
+      return parseWaypoint(m.content)?.name ?? "";
+    case "document":
+      return parseDocument(m.content)?.title ?? "";
+    case "video": {
+      const v = parseVideo(m.content);
+      return v ? `${v.title ?? ""} ${v.url}` : "";
+    }
+    default:
+      return m.content;
+  }
+}
+
+/**
+ * «Llamar»: POSTs the call (CallStatus takes over from the socket); a failure is shown. The same
+ * action serves the header, the context panel and the call cards.
+ */
+export function useCall(chat: ChatVM | null, myUuid: string) {
+  const t = useTranslations("chatapp");
+  const inGame = useIsMinecraft();
+  const guarded = useGuardedSubmit(
+    async () => {
+      if (chat) await ChatAppService.initiateCall(chat.id, { chatId: chat.id, uuid: myUuid });
+    },
+    { onError: () => toast.error(t("call.failed")) },
+  );
+  return { call: () => void guarded.submit(), pending: guarded.isPending, outOfGame: !inGame };
+}
+
+/**
+ * The conversation pane: header (back on small windows, who, sub line, Llamar, Buscar, Panel, ⋯),
+ * find bar, offline strip, the thread and the dock.
+ */
+export function Conversation({
+  chat,
+  myUuid,
+  username,
+  thread,
+  list,
+  call,
+  ctxOpen,
+  onToggleCtx,
+  onBack,
+  inSearch,
+  onToggleFind,
+  highlight,
+  onHighlight,
+  offline,
+  onReconnect,
+  onViewCapture,
+  onFlash,
+}: {
+  chat: ChatVM;
+  myUuid: string;
+  username: string | null;
+  thread: Thread;
+  list: ChatList;
+  call: ReturnType<typeof useCall>;
+  ctxOpen: boolean;
+  onToggleCtx: () => void;
+  onBack: () => void;
+  inSearch: boolean;
+  onToggleFind: () => void;
+  highlight: string | null;
+  onHighlight: (key: string | null) => void;
+  offline: boolean;
+  onReconnect: () => void;
+  onViewCapture: (key: string) => void;
+  onFlash: (text: string, undo?: () => void) => void;
+}) {
+  const t = useTranslations("chatapp");
+  const outOfGame = call.outOfGame;
+  const isDm = chat.type === CHAT_TYPE.DIRECT;
+  const isGroup = chat.type === CHAT_TYPE.GROUP;
+  const name = chatTitle(chat, myUuid);
+  const peer = isDm ? chat.members.find((m) => m.uuid !== myUuid) : undefined;
+  const peerPresence = usePresenceStore(selectPresence(peer?.uuid));
+  const presence = usePresenceStore((s) => s.byUuid);
+  const typers = useTypers(chat.id, myUuid);
+  const [menu, setMenu] = useState(false);
+  const [q, setQ] = useState("");
+  const [idx, setIdx] = useState(0);
+
+  const playing = isGroup ? chat.members.filter((m) => m.uuid !== myUuid && presence[m.uuid] === "ingame").length : 0;
+  const typingDm = isDm && typers.length > 0;
+  const sub = typingDm
+    ? t("status.typing")
+    : isDm
+      ? t(`people.status.${peerPresence}`)
+      : isGroup
+        ? t("conv.groupSub", { members: chat.members.length, playing })
+        : t("conv.savedSub");
+  const canCall = isDm || isGroup;
+
+  // ---- find in chat
+  const hits = useMemo(() => {
+    const f = norm(q.trim());
+    return f ? thread.rows.filter((r) => norm(rowText(r)).includes(f)).map(keyOf) : [];
+  }, [q, thread.rows]);
+  const at = hits.length ? Math.min(idx, hits.length - 1) : 0;
+
+  useEffect(() => {
+    if (!inSearch) {
+      setQ("");
+      setIdx(0);
+    }
+  }, [inSearch]);
+
+  const goTo = (i: number) => {
+    if (!hits.length) return;
+    const n = (i + hits.length) % hits.length;
+    setIdx(n);
+    onHighlight(hits[n]);
+  };
+
+  const remove = (row: MsgVM) => {
+    const key = thread.deleteForAll(row);
+    if (key) onFlash(t("message.deleted"), () => thread.undoDelete(key));
+  };
+
+  const findCount = !q.trim() ? "" : hits.length ? t("conv.findCount", { n: at + 1, total: hits.length }) : t("conv.findNone");
+
+  return (
+    <>
+      <header className="cv-top">
+        <button type="button" className="ibtn back" aria-label={t("conv.backToInbox")} onClick={onBack}>
+          <Ic name="back" />
+        </button>
+        <button type="button" className="who" aria-label={t("conv.openContext", { name })} onClick={onToggleCtx}>
+          <ChatAv chat={chat} myUuid={myUuid} size="s36" />
+          <span style={{ minWidth: 0 }}>
+            <span
+              role="heading"
+              aria-level={2}
+              style={{ display: "block", font: "700 16.5px/1.2 var(--fd)", letterSpacing: "-.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+            >
+              {name}
+            </span>
+            <span className={`sub${typingDm ? " typing" : ""}`}>{sub}</span>
+          </span>
+        </button>
+        <div className="acts">
+          {canCall && (
+            <button
+              type="button"
+              className="ibtn"
+              aria-label={t("actions.call")}
+              title={outOfGame ? t("call.outOfGame") : t("call.title")}
+              disabled={outOfGame || call.pending}
+              onClick={call.call}
+            >
+              <Ic name="phone" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="ibtn hide-s"
+            aria-label={t("conversation.searchChat")}
+            title={t("conversation.searchChat")}
+            aria-pressed={inSearch}
+            onClick={onToggleFind}
+          >
+            <Ic name="search" />
+          </button>
+          <button type="button" className="ibtn" aria-label={t("conv.contextPanel")} title={t("conv.contextPanel")} aria-pressed={ctxOpen} onClick={onToggleCtx}>
+            <Ic name="panel" />
+          </button>
+          <button type="button" className="ibtn" aria-label={t("conv.moreOptions")} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+            <Ic name="more" />
+          </button>
+          {menu && (
+            <Menu onClose={() => setMenu(false)}>
+              <MenuItem
+                icon="pin"
+                onClick={() => {
+                  setMenu(false);
+                  list.togglePin(chat.id, !chat.pinned);
+                }}
+              >
+                {chat.pinned ? t("row.unpin") : t("row.pin")}
+              </MenuItem>
+              <MenuItem
+                icon={chat.muted ? "bell" : "belloff"}
+                onClick={() => {
+                  setMenu(false);
+                  list.toggleMute(chat.id, !chat.muted);
+                }}
+              >
+                {chat.muted ? t("row.unmute") : t("row.mute")}
+              </MenuItem>
+            </Menu>
+          )}
+        </div>
+      </header>
+      {inSearch && (
+        <div className="findbar">
+          <label className="field">
+            <Ic name="search" className="s" />
+            <span className="sr">{t("conv.findLabel")}</span>
+            <input
+              type="search"
+              autoFocus
+              placeholder={t("conv.findLabel")}
+              value={q}
+              onChange={(e) => {
+                const v = e.target.value;
+                setQ(v);
+                const f = norm(v.trim());
+                const keys = f ? thread.rows.filter((r) => norm(rowText(r)).includes(f)).map(keyOf) : [];
+                setIdx(Math.max(0, keys.length - 1));
+                onHighlight(keys.length ? keys[keys.length - 1] : null);
+              }}
+            />
+          </label>
+          <span className="n" role="status">
+            {findCount}
+          </span>
+          <button type="button" className="ibtn sm" aria-label={t("conv.findPrev")} disabled={hits.length === 0} onClick={() => goTo(at - 1)}>
+            <Ic name="up" className="s" />
+          </button>
+          <button type="button" className="ibtn sm" aria-label={t("conv.findNext")} disabled={hits.length === 0} onClick={() => goTo(at + 1)}>
+            <Ic name="down" className="s" />
+          </button>
+          <button type="button" className="ibtn sm" aria-label={t("conv.findClose")} onClick={onToggleFind}>
+            <Ic name="x" className="s" />
+          </button>
+        </div>
+      )}
+      {offline && (
+        <div className="strip" role="status">
+          <Ic name="wifioff" className="s" />
+          <span>{t("conv.offline")}</span>
+          <button type="button" className="btn sm" onClick={onReconnect}>
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+      <MessageList
+        chat={chat}
+        myUuid={myUuid}
+        rows={thread.rows}
+        positions={thread.positions}
+        firstUnreadKey={thread.firstUnreadKey}
+        seen={thread.seen}
+        atStart={thread.atStart}
+        loadingOlder={thread.loadingOlder}
+        onLoadOlder={() => void thread.loadOlder()}
+        typers={typers}
+        highlight={highlight}
+        outOfGame={outOfGame}
+        onReact={thread.react}
+        onDelete={remove}
+        onRetry={thread.retry}
+        onDiscard={thread.discard}
+        onViewCapture={onViewCapture}
+        onCall={call.call}
+        onFlash={(text) => onFlash(text)}
+      />
+      <Composer key={chat.id} chat={chat} myUuid={myUuid} username={username} onSend={thread.send} />
+    </>
+  );
+}

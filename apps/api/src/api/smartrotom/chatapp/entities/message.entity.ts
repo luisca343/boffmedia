@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { MessageReaction } from './chat.entity';
 
 export class RotomMessage {
   @ApiProperty({
@@ -30,6 +31,30 @@ export class RotomMessage {
     description: 'Message type',
   })
   type?: string;
+
+  @ApiProperty({
+    type: [MessageReaction],
+    description: 'Reactions on this message (history pages)',
+    required: false,
+    example: [],
+  })
+  reactions?: MessageReaction[];
+
+  @ApiProperty({
+    example: 'read',
+    description: 'Delivery status of the message (for the sender)',
+    enum: ['sent', 'delivered', 'read'],
+    required: false,
+  })
+  status?: 'sent' | 'delivered' | 'read';
+
+  @ApiProperty({
+    type: [String],
+    description: 'UUIDs of the other members who have read this message',
+    required: false,
+    example: [],
+  })
+  readBy?: string[];
 }
 
 export class MessageDetails {

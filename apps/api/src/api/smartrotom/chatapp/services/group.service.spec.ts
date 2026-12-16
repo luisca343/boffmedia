@@ -189,6 +189,72 @@ describe('GroupService', () => {
 
   // ─── addMemberToGroup ─────────────────────────────────────────────────────────
 
+  describe('enrichMessages()', () => {
+    it('adds reactions, status and readBy (other members only) to history rows', async () => {
+      mockMemberRepo.findChatMembers.mockResolvedValue([
+        makeMember(UUID),
+        makeMember('b-uuid'),
+        makeMember('c-uuid'),
+      ]);
+      mockMessageRepo.findReactionsForMessages.mockResolvedValue([
+        { messageId: 1, emoji: '🔥', uuid: 'b-uuid' },
+      ]);
+      mockMessageRepo.findReadsForMessages.mockResolvedValue([
+        { messageId: 1, uuid: 'b-uuid' },
+        { messageId: 1, uuid: UUID },
+      ]);
+      mockPresence.isOnline.mockReturnValue(false);
+
+      const [m1, m2] = await service.enrichMessages(
+        5,
+        [
+          { id: 1, uuid: UUID, text: 'a' },
+          { id: 2, uuid: 'b-uuid', text: 'b' },
+        ],
+        UUID,
+      );
+
+      expect(m1.reactions).toEqual([{ emoji: '🔥', by: ['b-uuid'] }]);
+      expect(m1.readBy).toEqual(['b-uuid']);
+      expect(m1.status).toBe('sent');
+      expect(m2.reactions).toEqual([]);
+      expect(m2.readBy).toEqual([]);
+    });
+
+    it('reports read when every other member has read it', async () => {
+      mockMemberRepo.findChatMembers.mockResolvedValue([
+        makeMember(UUID),
+        makeMember('b-uuid'),
+      ]);
+      mockMessageRepo.findReadsForMessages.mockResolvedValue([
+        { messageId: 1, uuid: 'b-uuid' },
+      ]);
+      const [m] = await service.enrichMessages(
+        5,
+        [{ id: 1, uuid: UUID }],
+        UUID,
+      );
+      expect(m.status).toBe('read');
+      expect(m.readBy).toEqual(['b-uuid']);
+    });
+
+    it('getUserGroups carries readBy on the embedded messages', async () => {
+      mockChatRepo.findUserChats.mockResolvedValue([makeChat(1, 3)]);
+      mockMemberRepo.findChatMembers.mockResolvedValue([
+        makeMember(UUID),
+        makeMember('b-uuid'),
+      ]);
+      mockMessageRepo.findChatMessages.mockResolvedValue([
+        { id: 9, uuid: UUID, content: 'x', createdAt: new Date() },
+      ]);
+      mockMessageRepo.findReadsForMessages.mockResolvedValue([
+        { messageId: 9, uuid: 'b-uuid' },
+      ]);
+      const [group] = await service.getUserGroups(UUID);
+      expect(group.messages[0].readBy).toEqual(['b-uuid']);
+    });
+  });
+
   describe('addMemberToGroup()', () => {
     it('adds member when requester is in the group', async () => {
       mockChatRepo.findChatById.mockResolvedValue(makeChat(1, 3));

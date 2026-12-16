@@ -69,6 +69,8 @@ const messageRepo = {
   addReaction: jest.fn(),
   removeReaction: jest.fn(),
   findReactionsForMessages: jest.fn(),
+  findReadsForMessages: jest.fn(),
+  deleteMessage: jest.fn(),
 };
 
 const gateway = {
@@ -158,6 +160,7 @@ describe('ChatappController — ownership (PF1)', () => {
       uuid: PLAYER_A,
     }));
     messageRepo.findChatMessagesAscending.mockResolvedValue([]);
+    messageRepo.findReadsForMessages.mockResolvedValue([]);
     messageRepo.createMessage.mockResolvedValue({ insertId: 500 });
     messageRepo.hasRead.mockResolvedValue(false);
     messageRepo.findUnreadMessageIds.mockResolvedValue([7, 8]);
@@ -345,6 +348,53 @@ describe('ChatappController — ownership (PF1)', () => {
         .send({ groupId: GROUP, uuid: PLAYER_A, requestingUserUuid: PLAYER_A })
         .expect(200);
       expect(memberRepo.removeChatMember).toHaveBeenCalledWith(GROUP, PLAYER_A);
+    });
+  });
+
+  describe('SL1 message response and delete event', () => {
+    it('POST messages returns the saved message with its type', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/messages/${GROUP}`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, message: 'hi', type: 'sticker' })
+        .expect(201);
+      expect(res.body).toEqual(
+        expect.objectContaining({
+          id: 500,
+          type: 'sticker',
+          text: 'hi',
+          uuid: PLAYER_A,
+        }),
+      );
+    });
+
+    it('deleting a message emits chat:message:deleted to the members only, after the delete', async () => {
+      await request(app.getHttpServer())
+        .delete(`/smartrotom/chatapp/message/${MSG_GROUP}`)
+        .set(as(PLAYER_A))
+        .send({ messageId: MSG_GROUP, uuid: PLAYER_A })
+        .expect(200);
+      expect(messageRepo.deleteMessage).toHaveBeenCalledWith(MSG_GROUP);
+      expect(onlyMemberEmits(GROUP)).toBe(true);
+      expect(gateway.emitToUuid).toHaveBeenCalledWith(
+        PLAYER_B,
+        'chat:message:deleted',
+        { chatId: GROUP, messageId: MSG_GROUP },
+      );
+      expect(gateway.server.emit).not.toHaveBeenCalled();
+      expect(
+        messageRepo.deleteMessage.mock.invocationCallOrder[0],
+      ).toBeLessThan(gateway.emitToUuid.mock.invocationCallOrder[0]);
+    });
+
+    it('a failed delete (not the author) emits nothing', async () => {
+      await request(app.getHttpServer())
+        .delete(`/smartrotom/chatapp/message/${MSG_GROUP}`)
+        .set(as(PLAYER_B))
+        .send({ messageId: MSG_GROUP, uuid: PLAYER_B })
+        .expect(403);
+      expect(messageRepo.deleteMessage).not.toHaveBeenCalled();
+      expect(gateway.emitToUuid).not.toHaveBeenCalled();
     });
   });
 

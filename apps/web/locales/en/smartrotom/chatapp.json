@@ -2,35 +2,22 @@
   "chatapp": {
     "common": {
       "close": "Close",
-      "back": "Back",
       "cancel": "Cancel",
       "search": "Search",
       "loading": "Loading…",
       "retry": "Retry",
       "newChat": "New chat",
-      "settings": "Settings"
+      "settings": "Settings",
+      "undo": "Undo"
     },
     "sidebar": {
       "title": "ChatApp",
-      "subtitle": "SmartRotom",
       "searchPlaceholder": "Search chats and messages",
-      "clearSearch": "Clear",
-      "noResults": "No chats found",
-      "categories": {
-        "all": "All",
-        "unread": "Unread",
-        "direct": "Direct",
-        "groups": "Groups",
-        "favorites": "Favorites"
-      },
       "pinned": "Pinned",
       "allChats": "All chats"
     },
     "empty": {
-      "title": "You don't have any chats yet",
-      "body": "Start a conversation with someone from your server or create a group for your team.",
-      "noConversation": "Your conversations",
-      "noConversationBody": "Select a chat to start talking, share waypoints, screenshots and notes with your team."
+      "noConversation": "Your conversations"
     },
     "error": {
       "title": "No connection to SmartRotom",
@@ -39,179 +26,89 @@
     "info": {
       "groupInfo": "Group info",
       "contactInfo": "Contact info",
-      "members": "Members · {count}",
-      "sharedMedia": "Shared media",
-      "sharedWaypoints": "Shared waypoints",
-      "privacy": "Privacy",
-      "e2eEncryption": "End-to-end encryption",
-      "muteNotifications": "Mute notifications",
-      "pinChat": "Pin chat",
-      "clearChat": "Clear chat",
       "you": "You"
     },
     "actions": {
-      "call": "Call",
-      "video": "Video",
-      "mute": "Mute",
-      "unmute": "Sound"
+      "call": "Call"
     },
     "status": {
       "members": "{count} members",
       "onlyYou": "Only you · your notes and links",
-      "playing": "Playing now",
-      "online": "Online",
-      "offline": "Disconnected",
       "typing": "typing…"
     },
     "composer": {
       "placeholder": "Write a message…",
-      "replyingTo": "Replying to {user}",
-      "yourself": "yourself",
       "attach": "Attach",
       "emoji": "Emoji and stickers",
-      "voiceNote": "Voice note",
-      "voiceNoteSoon": "Voice notes: coming soon",
       "send": "Send",
-      "cancelReply": "Cancel",
       "tabs": {
         "emoji": "Emojis",
         "sticker": "Stickers"
       },
       "attachment": {
-        "photos": "Photos and videos",
-        "photosSub": "Screenshot gallery",
-        "camera": "Camera",
-        "cameraSub": "Game capture",
-        "document": "Document",
-        "documentSub": "Your notes",
-        "location": "Location",
-        "locationSub": "Share waypoint"
-      }
-    },
-    "media": {
-      "title": "Media and files",
-      "tabs": {
-        "photos": "Photos",
-        "videos": "Videos",
-        "waypoints": "Waypoints",
-        "documents": "Documents"
+        "capture": "Capture",
+        "captureSub": "From your Camera gallery",
+        "note": "Note",
+        "noteSub": "From your Notes notebook",
+        "place": "Place",
+        "placeSub": "A map point or your position"
       },
-      "emptyPhotos": "No photos shared yet.",
-      "emptyVideos": "No videos shared yet.",
-      "emptyWaypoints": "No waypoints shared yet.",
-      "emptyDocuments": "No documents shared yet.",
-      "viewAll": "View all",
-      "youtubeVideo": "YouTube video"
-    },
-    "searchModal": {
-      "title": "Search all chats",
-      "placeholder": "Messages, people, waypoints…",
-      "emptyHint": "Search by word, person or coordinates.",
-      "noResults": "No results.",
-      "filters": {
-        "all": "All",
-        "photos": "Photos",
-        "links": "Links",
-        "docs": "Documents",
-        "wp": "Waypoints"
-      }
-    },
-    "settingsModal": {
-      "title": "Settings",
-      "connected": "Connected · multi-device",
-      "appearance": "Appearance",
-      "accentHint": "Light/dark mode is chosen in SmartRotom settings, under «Themes».",
-      "privacy": "Privacy",
-      "readReceipts": "Read receipts",
-      "readReceiptsDesc": "Show the blue double check",
-      "lastSeen": "Last seen",
-      "notifPreview": "Notification preview",
-      "notifications": "Notifications",
-      "sounds": "Sounds",
-      "focusMode": "Focus mode",
-      "focusModeDesc": "Mutes non-pinned chats while gaming",
-      "chat": "Chat",
-      "enterToSend": "Enter to send",
-      "accentColor": "Accent color {color}"
-    },
-    "createGroup": {
-      "title": "New chat",
-      "createChat": "Create chat",
-      "groupName": "Group name",
-      "savedMessages": "Saved messages",
-      "searchPlayers": "Search players…",
-      "noPlayers": "No players found.",
-      "remove": "Remove",
-      "createFailed": "Could not create the chat"
+      "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
+      "hintEnter": "Enter sends · Shift + Enter adds a line",
+      "message": "Message",
+      "videoTitle": "YouTube video"
     },
     "toast": {
-      "messageSent": "Message sent.",
       "sendFailed": "Could not send message.",
       "sendVideoFailed": "Couldn't send the video",
       "sendWaypointFailed": "Couldn't send the waypoint",
       "sendDocumentFailed": "Couldn't send the document",
-      "sendImageFailed": "Couldn't send the image"
+      "sendImageFailed": "Couldn't send the image",
+      "deleteFailed": "Couldn't delete the message.",
+      "loadOlderFailed": "Couldn't load the earlier messages.",
+      "markReadFailed": "Couldn't mark it as read.",
+      "muteFailed": "Couldn't change the chat alerts.",
+      "pinFailed": "Couldn't pin the chat.",
+      "reactFailed": "Couldn't send the reaction."
     },
     "gallery": {
-      "title": "Share capture",
-      "chooseOther": "Choose another",
-      "send": "Send",
-      "noCaptures": "You don't have any captures in your gallery yet.",
       "addComment": "Add a comment…",
       "selectCapture": "Select capture"
     },
     "notePicker": {
-      "title": "Share note",
-      "searchPlaceholder": "Search notes…",
       "loading": "Loading notes…",
-      "noResults": "No notes found.",
       "untitled": "Untitled"
     },
-    "locationPicker": {
-      "title": "Share location",
-      "loading": "Loading waypoints…",
-      "currentLocation": "Current location",
-      "noWaypoints": "No saved waypoints.",
-      "outdated": "Not in-game",
-      "outdatedDesc": "Waypoints and position data update only in-game."
-    },
     "conversation": {
-      "summaryTitle": "SmartRotom summary",
-      "searchChat": "Search in chat",
-      "videoCall": "Video call",
-      "viewInfo": "View info",
-      "attached": "Attachment"
+      "searchChat": "Search in chat"
     },
     "message": {
       "react": "React",
-      "reply": "Reply",
       "more": "More",
-      "copy": "Copy",
-      "addWaypoint": "Add waypoint",
-      "notes": "Notes",
-      "openNote": "Open note",
       "saveToGallery": "Save to gallery",
-      "goToLocation": "Go to location",
-      "coordinatesCopied": "Coordinates copied",
-      "imageSaved": "Image saved to gallery",
-      "imageSaveError": "Error saving image",
-      "waypointAdded": "Waypoint \"{name}\" added",
-      "waypointError": "Error adding waypoint",
-      "waypointNotAvailable": "Waypoints can only be added in-game",
-      "openingNote": "Opening note…",
-      "scanned": "SCANNED",
-      "scanDetails": "Scan details · {count}",
-      "lookingAt": "looking at {block}",
-      "call": {
-        "missed": "Missed call",
-        "outgoing": "Outgoing call",
-        "incoming": "Incoming call",
-        "noAnswer": "No answer",
-        "duration": "Duration {time}"
-      },
       "youtubeTitle": "YouTube video",
       "stickerAlt": "Sticker",
-      "openImage": "Open image"
+      "openImage": "Open image",
+      "copied": "Text copied",
+      "copyText": "Copy text",
+      "deleteForAll": "Delete for everyone",
+      "deleted": "Message deleted",
+      "discard": "Discard",
+      "failed": "Not sent",
+      "reactWith": "React with {emoji}",
+      "reactionAdd": "{emoji}, {count}, react the same",
+      "reactionRemove": "{emoji}, {count}, remove your reaction",
+      "reactions": "Reactions",
+      "seen": "Seen",
+      "seenBy": "Seen by {count}",
+      "unsupported": "Unsupported message",
+      "status": {
+        "delivered": "Delivered",
+        "pending": "Pending: it will be sent when the connection is back",
+        "seen": "Seen",
+        "sending": "Sending",
+        "sent": "Sent"
+      }
     },
     "preview": {
       "noMessages": "No messages",
@@ -222,9 +119,10 @@
       "video": "Video",
       "voiceNote": "Voice note",
       "message": "Message",
-      "call": "Call",
       "callMissed": "Missed call",
-      "you": "You"
+      "you": "You",
+      "callDuration": "Call · {min} min",
+      "unsupported": "Unsupported message"
     },
     "format": {
       "today": "Today",
@@ -238,6 +136,256 @@
         "5": "Friday",
         "6": "Saturday"
       }
+    },
+    "call": {
+      "failed": "Couldn't start the call.",
+      "outOfGame": "Calls only work in the game",
+      "title": "Call through the in-game voice chat"
+    },
+    "card": {
+      "addToMap": "Add to map",
+      "addToMapFailed": "Couldn't add it to your map.",
+      "addedToMap": "“{name}” added to your map",
+      "alreadyOnMap": "Already on your map",
+      "call": "Call",
+      "callBack": "Call back",
+      "callIncoming": "Incoming call",
+      "callMissed": "Missed call",
+      "callNoAnswer": "Call not answered",
+      "callOutgoing": "Outgoing call",
+      "coordsCopied": "Coordinates copied",
+      "copy": "Copy",
+      "dimEnd": "The End",
+      "dimNether": "Nether",
+      "dimOverworld": "Overworld",
+      "durationMinSec": "{min} min {sec} s",
+      "durationSec": "{sec} s",
+      "lookingAt": "Looking at {block}",
+      "mapOnlyInGame": "The map can only be changed in the game.",
+      "note": "Note",
+      "openNote": "Open in Notes",
+      "openVideo": "Open the video on YouTube",
+      "place": "Place",
+      "scanDetails": "Scan details · {count}",
+      "scanned": "Scanned",
+      "untitled": "Untitled",
+      "video": "Video"
+    },
+    "conv": {
+      "backToInbox": "Back to the inbox",
+      "contextPanel": "Context panel",
+      "findClose": "Close search",
+      "findCount": "{n} of {total}",
+      "findLabel": "Search this chat",
+      "findNext": "Next result",
+      "findNone": "No results",
+      "findPrev": "Previous result",
+      "groupSub": "{members} members · {playing} playing now",
+      "moreOptions": "More options",
+      "offline": "No connection. What you write will be sent when it is back.",
+      "openContext": "Open the context of {name}",
+      "savedSub": "Only you · your notes, places and links"
+    },
+    "ctx": {
+      "callReason": "Calls use the in-game voice chat. Join the server to call.",
+      "close": "Close panel",
+      "closeScrim": "Close context panel",
+      "label": "Chat context",
+      "leave": "Leave group",
+      "leaveConfirm": "Confirm: leave group",
+      "leaveFailed": "Couldn't leave the group.",
+      "leaveNote": "You will stop receiving its messages. Press again to confirm.",
+      "left": "You left “{name}”",
+      "members": "Members",
+      "mute": "Mute",
+      "muted": "Muted",
+      "pin": "Pin",
+      "pinned": "Pinned",
+      "saved": "Saved"
+    },
+    "inbox": {
+      "chip": {
+        "all": "All",
+        "unread": "Unread",
+        "direct": "Direct",
+        "groups": "Groups"
+      },
+      "clearSearch": "Clear search",
+      "downBody": "We couldn't sync your inbox.",
+      "downTitle": "No chats to show",
+      "emptyFilter": "Nothing in this filter",
+      "emptyFilterBody": "Change the filter to see the rest of your chats.",
+      "emptyNone": "You have no chats yet",
+      "emptyNoneBody": "See who is playing right now and write to them, or create a group for your team.",
+      "emptyRead": "All read",
+      "emptyReadBody": "You have no messages left to read.",
+      "filters": "Filters",
+      "findPeople": "Find people",
+      "label": "Inbox",
+      "noSessionBody": "Your chats will show up here once you sign in.",
+      "noSessionTitle": "Not signed in",
+      "offline": "No connection. Retrying…",
+      "playing": "{count} playing",
+      "sections": "Sections",
+      "tabChats": "Chats",
+      "tabPeople": "People",
+      "unreadTotal": "{count, plural, one {# unread message} other {# unread messages}}"
+    },
+    "people": {
+      "createFailed": "Couldn't create the chat.",
+      "createGroup": "Create group",
+      "group": {
+        "ingame": "Playing now",
+        "online": "Online",
+        "offline": "Offline"
+      },
+      "groupName": "Group name",
+      "groupNamePlaceholder": "For example, Lighthouse route",
+      "groupNeedsName": "Give the group a name.",
+      "groupNeedsPeople": "A group needs at least two more players. For just one, write to them directly.",
+      "newGroup": "New group",
+      "noneBody": "Check how the player name is spelled.",
+      "noneTitle": "Nobody with that name",
+      "pickHint": "Tick in the list who you want to add.",
+      "remove": "Remove {name}",
+      "search": "Search players",
+      "status": {
+        "ingame": "Playing now",
+        "online": "Online",
+        "offline": "Offline"
+      }
+    },
+    "row": {
+      "markRead": "Mark as read",
+      "more": "Options for {name}",
+      "mute": "Mute",
+      "muted": "Muted",
+      "pin": "Pin to top",
+      "pinned": "Pinned",
+      "unmute": "Turn alerts on",
+      "unpin": "Unpin",
+      "unread": "{count} unread"
+    },
+    "search": {
+      "chats": "Chats",
+      "kind": {
+        "all": "All",
+        "capturas": "Captures",
+        "lugares": "Places",
+        "notas": "Notes",
+        "enlaces": "Links"
+      },
+      "loadOlder": "Load earlier",
+      "loadedOnly": "Searches the messages already loaded.",
+      "messages": "Messages",
+      "noneBody": "Try another word, a name or some coordinates.",
+      "noneTitle": "No results",
+      "people": "People",
+      "you": "You"
+    },
+    "settings": {
+      "back": "Back to Chats",
+      "deviceNote": "These two settings are saved on this device.",
+      "enter": "Enter to send",
+      "enterOff": "Enter adds a line and Ctrl + Enter sends.",
+      "enterOn": "Shift + Enter adds a line.",
+      "ink": "Ink",
+      "inkLabel": "Ink of your messages",
+      "inkName": {
+        "verde": "Green",
+        "cobalto": "Cobalt",
+        "marea": "Tide",
+        "granate": "Garnet",
+        "anochecer": "Dusk",
+        "pizarra": "Slate"
+      },
+      "inkNote": "The colour of your messages and of what you have selected.",
+      "skin": {
+        "clasico": {
+          "name": "Classic",
+          "desc": "Tailed bubbles, a paper backdrop and the familiar green."
+        },
+        "puerto": {
+          "name": "Harbour",
+          "desc": "Nautical chart, solid ink and square heads."
+        }
+      },
+      "sounds": "Sounds",
+      "soundsNote": "A tone when a message arrives in a chat that is not muted.",
+      "style": "Style",
+      "styleLabel": "ChatApp style",
+      "theme": "Theme",
+      "themeDay": "Day",
+      "themeNight": "Night",
+      "themeNote": "Follows the SmartRotom theme. Change it in SmartRotom Settings, under “Themes”.",
+      "writing": "Writing and alerts"
+    },
+    "shared": {
+      "capture": "Capture",
+      "chart": "Chart of the shared places",
+      "kindLink": "Link",
+      "kindNote": "Note",
+      "noNotes": "No notes or links have been shared yet.",
+      "noPlaces": "No place has been shared yet. The ones you send will appear on a chart.",
+      "noShots": "No captures have been shared yet.",
+      "notes": "Notes and links",
+      "places": "Places",
+      "scale": "{count} blocks",
+      "shots": "Captures",
+      "title": "Shared in this chat",
+      "viewMessage": "View message"
+    },
+    "states": {
+      "loadingChat": "Loading conversation",
+      "loadingChats": "Loading chats",
+      "noChatBody": "Pick a chat from the inbox or look someone up in People to write to them.",
+      "noSessionBody": "ChatApp needs your SmartRotom session to know who you are.",
+      "noSessionTitle": "Sign in",
+      "notFoundBody": "Pick another chat from the inbox or look someone up in People.",
+      "notFoundTitle": "That chat no longer exists or is not yours",
+      "seePlaying": "See who is playing",
+      "signIn": "Sign in"
+    },
+    "thread": {
+      "emptyChat": "You haven't written to each other yet. Say hi to {name}.",
+      "groupCreated": "Group created on {date}",
+      "loadOlder": "Load earlier messages",
+      "newMessages": "New messages",
+      "newPill": "New messages",
+      "start": "This is where the chat begins.",
+      "typing": "{name} is typing"
+    },
+    "tray": {
+      "captureNote": "Captures from your Camera gallery. Scanned ones carry the position and the Pokémon that were in view.",
+      "captureScanned": "Scanned capture",
+      "comment": "Comment",
+      "here": "My current position",
+      "herePlace": "My position",
+      "insert": "Insert {emoji}",
+      "locating": "Finding your position…",
+      "mapPoints": "Your map points",
+      "mapPointsInGame": "Your map points can only be read in the game.",
+      "noCaptures": "You have no captures in your gallery yet.",
+      "noMapPoints": "You have no points on the map.",
+      "noNotes": "You have no notes yet.",
+      "notesNote": "Notes from your notebook in the Notes app.",
+      "onlyInGame": "Only available in the game",
+      "sendCapture": "Send capture",
+      "sendSticker": "Send sticker {name}",
+      "title": {
+        "emoji": "Emojis and stickers",
+        "captura": "Share a capture",
+        "lugar": "Share a place",
+        "nota": "Share a note"
+      }
+    },
+    "viewer": {
+      "copyCoords": "Copy coordinates",
+      "inChat": "View in the chat",
+      "label": "Capture",
+      "next": "Next capture",
+      "prev": "Previous capture",
+      "saved": "Saved to your Camera gallery"
     }
   }
 }

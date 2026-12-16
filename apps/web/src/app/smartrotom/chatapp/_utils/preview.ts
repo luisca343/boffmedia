@@ -1,6 +1,7 @@
 import type { IconName } from "../_components/ui";
 import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
+import { callMinutes, isKnownKind } from "./messageContent";
 
 export interface Preview {
   icon?: IconName;
@@ -36,14 +37,10 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
   if (m.type === "text" || m.type === "chat" || m.type === "emoji") return { text: prefix + m.content };
   if (m.type === "system") return { text: m.content };
   if (m.type === "call") {
-    let missed = false;
-    try {
-      missed = !!JSON.parse(m.content)?.missed;
-    } catch {
-      /* legacy call payloads are plain values */
-    }
-    return { icon: "phone", text: missed ? t("preview.callMissed") : t("preview.call") };
+    const min = callMinutes(m.content);
+    return { icon: "phone", text: min > 0 ? t("preview.callDuration", { min }) : t("preview.callMissed") };
   }
+  if (!isKnownKind(m.type)) return { text: prefix + t("preview.unsupported") };
   const key = TYPE_KEYS[m.type];
   const icon = TYPE_ICONS[m.type];
   if (key) return { icon, text: prefix + t(key) };

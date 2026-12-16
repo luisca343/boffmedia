@@ -172,7 +172,7 @@ export class ChatappController {
   @ApiResponse({
     status: HttpStatus.CREATED,
     description: 'Message created successfully.',
-    type: CreateMessageResponse,
+    type: RotomMessage,
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,

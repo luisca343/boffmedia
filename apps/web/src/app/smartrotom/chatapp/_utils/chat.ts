@@ -9,8 +9,8 @@ export function chatKind(type: number): ChatKind {
   return "group";
 }
 
-/** Public + group chats show sender names/avatars; direct + saved do not. */
-export const isGroupLike = (type: number) => type === CHAT_TYPE.PUBLIC || type === CHAT_TYPE.GROUP;
+/** Group chats show sender names/avatars; direct + saved do not. The public type (Megafonía) is not one. */
+export const isGroupLike = (type: number) => type === CHAT_TYPE.GROUP;
 export const isDirect = (type: number) => type === CHAT_TYPE.DIRECT;
 export const isSaved = (type: number) => type === CHAT_TYPE.SAVED;
 
@@ -21,4 +21,13 @@ export const lastMessage = (chat: ChatVM): ChatMessageVM | undefined => chat.mes
 export function memberName(chat: ChatVM, uuid: string): string {
   const m = chat.members.find((x) => x.uuid === uuid);
   return m?.username || uuid.slice(0, 8);
+}
+
+/** Title of a chat for the viewer: the peer's name in a direct chat, the stored name otherwise. */
+export function chatTitle(chat: Pick<ChatVM, "type" | "name" | "members">, myUuid: string): string {
+  if (chat.type === CHAT_TYPE.DIRECT) {
+    const other = chat.members.find((m) => m.uuid !== myUuid);
+    if (other?.username) return other.username;
+  }
+  return chat.name;
 }

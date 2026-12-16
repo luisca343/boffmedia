@@ -1,12 +1,13 @@
 /** Curated quick-emoji set for the composer picker. */
 export const EMOJI_SET = [
-  "😀", "😂", "🥹", "😍", "😎", "🤩", "😱", "🥳", "😴", "🤔",
-  "👍", "👎", "🙏", "💪", "👏", "🙌", "🔥", "✨", "⚡", "💧",
-  "🌿", "❤️", "💜", "💙", "🎉", "🎮", "🏆", "⭐", "🐉", "💎",
+  "😀", "😂", "🥹", "😍", "😎", "🤔", "😴", "😭",
+  "😡", "👍", "👎", "👏", "🙌", "🙏", "💪", "👀",
+  "❤️", "🔥", "✨", "🎉", "⚡", "🌊", "🌙", "⭐",
+  "📸", "🗺️", "🧭", "⚓", "🎣", "🍓", "🏆", "✅",
 ];
 
 /** Emoji offered in the one-tap message reaction bar. */
-export const REACTION_SET = ["❤️", "😂", "😮", "😢", "🔥", "👍", "🎉", "✨"];
+export const REACTION_SET = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "✨"];
 
 const STICKER_DIR = "/smartrotom/img/apps/chatapp/stickers";
 

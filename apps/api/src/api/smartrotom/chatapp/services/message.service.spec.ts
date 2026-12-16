@@ -26,6 +26,7 @@ const mockMessageRepo = {
   markMessageAsRead: jest.fn(),
   markMessagesAsRead: jest.fn(),
   findUnreadMessageIds: jest.fn(),
+  findMessageChatId: jest.fn(),
 };
 
 const mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
@@ -94,6 +95,7 @@ describe('MessageService', () => {
 
       expect(result.messageId).toBe(42);
       expect(result.message.text).toBe('Hello!');
+      expect(result.message.type).toBe('text');
       expect(mockMessageRepo.createMessage).toHaveBeenCalledWith(
         expect.objectContaining({ chatId: 1, content: 'Hello!', type: 'text' }),
       );
@@ -196,11 +198,10 @@ describe('MessageService', () => {
       mockMessageRepo.findMessageById.mockResolvedValue(
         makeDbMsg(1, 'player-uuid'),
       );
+      mockMessageRepo.findMessageChatId.mockResolvedValue(7);
       mockMessageRepo.deleteMessage.mockResolvedValue(undefined);
 
-      await expect(
-        service.deleteMessage(1, 'player-uuid'),
-      ).resolves.toBeUndefined();
+      await expect(service.deleteMessage(1, 'player-uuid')).resolves.toBe(7);
       expect(mockMessageRepo.deleteMessage).toHaveBeenCalledWith(1);
     });
 

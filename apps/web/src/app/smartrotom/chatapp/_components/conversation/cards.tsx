@@ -1,0 +1,222 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { addWaypoint } from "@/services/mcef/mcefApi";
+import type { DocumentMessageData, ImageMessageData, VideoMessageData, WaypointMessageData } from "../../_types/Chat";
+import { Ic } from "../ui";
+
+const MINUS = "\u2212";
+const num = (n: number) => (n < 0 ? MINUS + Math.abs(Math.round(n)) : String(Math.round(n)));
+
+/** «X −118 · Y 71 · Z 402». */
+export const coordsText = (p: { x: number; y: number; z: number }) => `X ${num(p.x)} · Y ${num(p.y)} · Z ${num(p.z)}`;
+
+const SPRITE = (dex: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`;
+
+/** Seconds as «3 min 4 s» / «45 s» through the translator's two keys. */
+export function durationText(secs: number, t: (k: string, v?: Record<string, number>) => string) {
+  return secs >= 60 ? t("card.durationMinSec", { min: Math.floor(secs / 60), sec: secs % 60 }) : t("card.durationSec", { sec: secs });
+}
+
+// ---- capture ------------------------------------------------------------------------------------
+
+export function CaptureCard({ data, foot, onOpen }: { data: ImageMessageData; foot: ReactNode; onOpen: () => void }) {
+  const t = useTranslations("chatapp");
+  const [open, setOpen] = useState(false);
+  const meta = data.meta;
+  const entities = meta?.entities ?? [];
+  const scanned = !!meta?.location || entities.length > 0;
+  const caption = meta?.caption ?? "";
+  const block = meta?.location?.lookingAt?.block?.replace("minecraft:", "").replace(/_/g, " ");
+
+  return (
+    <div className="card">
+      <button type="button" className="shot" aria-label={t("message.openImage")} onClick={onOpen}>
+        <img src={data.imageUrl} alt={caption} />
+        {scanned && (
+          <span className="tag">
+            <Ic name="scan" className="xs" />
+            {t("card.scanned")}
+          </span>
+        )}
+      </button>
+      <div className="pad">
+        {caption && <span>{caption}</span>}
+        {scanned && (
+          <button type="button" className="kv" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            <Ic name="cube" className="s" />
+            <span style={{ flex: 1 }}>{t("card.scanDetails", { count: entities.length })}</span>
+            <Ic name={open ? "up" : "down"} className="s" />
+          </button>
+        )}
+      </div>
+      {open && scanned && (
+        <div className="scan">
+          {meta?.location && <span className="mono">{coordsText(meta.location.playerPosition)}</span>}
+          {block && <span>{t("card.lookingAt", { block })}</span>}
+          {entities.map((e, i) => (
+            <div key={i} className="ent">
+              {e.type === "pokemon" ? <img src={SPRITE(e.dex)} alt="" /> : <Ic name="user" />}
+              <b>{e.type === "pokemon" ? e.species : e.name}</b>
+              <span className="mono">{Math.round(e.distance)} m</span>
+              <span className="mono">{Math.round(e.coverage)} %</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- place --------------------------------------------------------------------------------------
+
+function dimensionLabel(dim: string | undefined, t: (k: string) => string) {
+  if (!dim || dim === "minecraft:overworld") return t("card.dimOverworld");
+  if (dim === "minecraft:the_nether") return t("card.dimNether");
+  if (dim === "minecraft:the_end") return t("card.dimEnd");
+  return dim.replace("minecraft:", "");
+}
+
+export function PlaceCard({
+  data,
+  foot,
+  outOfGame,
+  onFlash,
+}: {
+  data: WaypointMessageData;
+  foot: ReactNode;
+  outOfGame: boolean;
+  onFlash: (text: string) => void;
+}) {
+  const t = useTranslations("chatapp");
+  const copy = () => {
+    void navigator.clipboard?.writeText(`${Math.round(data.x)} ${Math.round(data.y)} ${Math.round(data.z)}`);
+    onFlash(t("card.coordsCopied"));
+  };
+  const addToMap = async () => {
+    const r = await addWaypoint({ name: data.name, x: data.x, y: data.y, z: data.z, color: data.color, dimension: data.dimension });
+    onFlash(r.success ? (r.exists ? t("card.alreadyOnMap") : t("card.addedToMap", { name: data.name })) : t("card.addToMapFailed"));
+  };
+  return (
+    <div className="card">
+      <div className="plot">
+        <span className="pinm">
+          <Ic name="mappin" />
+        </span>
+        <span className="cd">{dimensionLabel(data.dimension, t)}</span>
+      </div>
+      <div className="pad">
+        <span className="kind">
+          <Ic name="mappin" className="xs" />
+          {t("card.place")}
+        </span>
+        <span className="ttl">{data.name}</span>
+        <span className="coords">{coordsText(data)}</span>
+        <div className="acts">
+          <button type="button" className="btn sm" onClick={copy}>
+            <Ic name="copy" className="s" />
+            {t("card.copy")}
+          </button>
+          <button type="button" className="btn sm" disabled={outOfGame} onClick={() => void addToMap()}>
+            <Ic name="plus" className="s" />
+            {t("card.addToMap")}
+          </button>
+        </div>
+        {outOfGame && (
+          <p className="reason" style={{ margin: 0 }}>
+            {t("card.mapOnlyInGame")}
+          </p>
+        )}
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- note ---------------------------------------------------------------------------------------
+
+export function NoteCard({ data, foot }: { data: DocumentMessageData; foot: ReactNode }) {
+  const t = useTranslations("chatapp");
+  const excerpt = (data.content ?? "").slice(0, 160);
+  return (
+    <div className="card">
+      <div className="pad">
+        <span className="kind">
+          <Ic name="note" className="xs" />
+          {t("card.note")}
+        </span>
+        <span className="ttl">{data.title || t("card.untitled")}</span>
+        {excerpt && <span style={{ color: "var(--txt2)" }}>{excerpt}</span>}
+        <div className="acts">
+          <Link className="btn sm" href={`/smartrotom/notas?nota=${data.documentId}`}>
+            <Ic name="link" className="s" />
+            {t("card.openNote")}
+          </Link>
+        </div>
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- video --------------------------------------------------------------------------------------
+
+export function VideoCard({ data, foot }: { data: VideoMessageData; foot: ReactNode }) {
+  const t = useTranslations("chatapp");
+  return (
+    <div className="card">
+      <a className="vthumb" href={data.url} target="_blank" rel="noopener noreferrer" aria-label={t("card.openVideo")}>
+        <img src={`https://i.ytimg.com/vi/${data.videoId}/hqdefault.jpg`} alt="" />
+        <span className="pl">
+          <Ic name="play" />
+        </span>
+      </a>
+      <div className="pad">
+        <span className="ttl">{data.title || t("card.video")}</span>
+        <span className="kv">
+          <Ic name="link" className="s" />
+          YouTube
+        </span>
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- call ---------------------------------------------------------------------------------------
+
+export function CallCard({
+  id,
+  mine,
+  secs,
+  time,
+  outOfGame,
+  onCall,
+}: {
+  id: string;
+  mine: boolean;
+  secs: number;
+  time: string;
+  outOfGame: boolean;
+  onCall: () => void;
+}) {
+  const t = useTranslations("chatapp");
+  const missed = secs <= 0;
+  const title = missed ? (mine ? t("card.callNoAnswer") : t("card.callMissed")) : mine ? t("card.callOutgoing") : t("card.callIncoming");
+  return (
+    <div className={`card callc${missed ? " missed" : ""}`} style={{ alignSelf: "center", margin: "6px 0" }} data-mid={id}>
+      <span className="gl">
+        <Ic name="phone" />
+      </span>
+      <span className="tx">
+        <b>{title}</b>
+        <span>{missed ? time : `${durationText(secs, t)} · ${time}`}</span>
+      </span>
+      <button type="button" className="btn sm" disabled={outOfGame} title={outOfGame ? t("call.outOfGame") : t("call.title")} onClick={onCall}>
+        {missed && !mine ? t("card.callBack") : t("card.call")}
+      </button>
+    </div>
+  );
+}

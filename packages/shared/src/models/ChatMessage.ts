@@ -32,6 +32,10 @@ export type ChatMessage = {
      * Delivery status of the message (for the sender)
      */
     status?: ChatMessage.status;
+    /**
+     * UUIDs of the other members who have read this message
+     */
+    readBy?: Array<string>;
 };
 export namespace ChatMessage {
     /**

@@ -153,23 +153,18 @@ export const CHAPTERS: Chapter[] = [
     dom: "ChatApp",
     app: "ca",
     sections: [
-      { id: "ca-color", label: "Color y temas" },
-      { id: "ca-acento", label: "Acento" },
+      { id: "ca-estilos", label: "Estilos y temas" },
+      { id: "ca-tintas", label: "Tintas" },
+      { id: "ca-primitivas", label: "Piezas base" },
     ],
-  },
-  {
-    name: "Primitivas",
-    dom: "ChatApp",
-    app: "ca",
-    sections: primSections("ca"),
   },
   {
     name: "Mensajería",
     dom: "ChatApp",
     app: "ca",
     sections: [
-      { id: "ca-burbujas", label: "Burbujas y recibos" },
-      { id: "ca-contactos", label: "Fila de contacto" },
+      { id: "ca-burbujas", label: "Mensajes" },
+      { id: "ca-contactos", label: "Fila de chat" },
       { id: "ca-redactor", label: "Redactor" },
     ],
   },

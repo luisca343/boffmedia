@@ -132,6 +132,7 @@ export class MessageService {
 
     const rotomMessage: RotomMessage = {
       id: result.insertId,
+      type: createMessageRequest.type ?? 'text',
       text: contentToStore,
       date: new Date(),
       uuid: createMessageRequest.uuid,
@@ -183,7 +184,11 @@ export class MessageService {
     };
   }
 
-  async deleteMessage(messageId: number, senderUuid: string): Promise<void> {
+  /** Hard-deletes the author's message and returns the chat it belonged to. */
+  async deleteMessage(
+    messageId: number,
+    senderUuid: string,
+  ): Promise<number | null> {
     const existingMessage =
       await this.chatMessageRepository.findMessageById(messageId);
     if (!existingMessage) {
@@ -199,7 +204,10 @@ export class MessageService {
       });
     }
 
+    const chatId =
+      await this.chatMessageRepository.findMessageChatId(messageId);
     await this.chatMessageRepository.deleteMessage(messageId);
+    return chatId;
   }
 
   async markMessageAsRead(messageId: number, uuid: string): Promise<void> {
