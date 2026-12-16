@@ -408,13 +408,48 @@ describe('ChatappController — ownership (PF1)', () => {
       expect(memberRepo.setMuted).toHaveBeenCalledWith(PUBLIC, PLAYER_A, true);
     });
 
-    it('pin on a group never creates a row', async () => {
+    it('pin on a group by a non-member is 403 and never creates a row', async () => {
       await request(app.getHttpServer())
         .post(`/smartrotom/chatapp/chat/${GROUP}/pin`)
         .set(as(STRANGER))
         .send({ uuid: STRANGER, pinned: true })
-        .expect(201);
+        .expect(403);
       expect(memberRepo.addChatMember).not.toHaveBeenCalled();
+      expect(memberRepo.setPinned).not.toHaveBeenCalled();
+    });
+
+    it('mute on a group by a non-member is 403 and writes nothing', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${GROUP}/mute`)
+        .set(as(STRANGER))
+        .send({ uuid: STRANGER, muted: true })
+        .expect(403);
+      expect(memberRepo.addChatMember).not.toHaveBeenCalled();
+      expect(memberRepo.setMuted).not.toHaveBeenCalled();
+    });
+
+    it('a member can still pin and mute a group', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${GROUP}/pin`)
+        .set(as(PLAYER_B))
+        .send({ uuid: PLAYER_B, pinned: true })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${GROUP}/mute`)
+        .set(as(PLAYER_B))
+        .send({ uuid: PLAYER_B, muted: true })
+        .expect(201);
+      expect(memberRepo.setPinned).toHaveBeenCalledWith(GROUP, PLAYER_B, true);
+      expect(memberRepo.setMuted).toHaveBeenCalledWith(GROUP, PLAYER_B, true);
+    });
+
+    it('pin on an unknown chat is 404', async () => {
+      await request(app.getHttpServer())
+        .post('/smartrotom/chatapp/chat/999/pin')
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, pinned: true })
+        .expect(404);
+      expect(memberRepo.setPinned).not.toHaveBeenCalled();
     });
 
     it('having pinned does not let the player write into the public chat', async () => {
@@ -624,6 +659,17 @@ describe('ChatappController — ownership (PF1)', () => {
           server: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
         });
       expect(res.status).not.toBe(400);
+    });
+
+    it('a Megafonía announcement (type 0) cannot be reported: 403, nothing filed', async () => {
+      const moderation = app.get(ModerationService);
+      const res = await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/message/${MSG_PUBLIC}/report`)
+        .set(as(PLAYER_B))
+        .send({ reason: 'spam' })
+        .expect(403);
+      expect(res.body.code).toBe('CHAT_NOT_MEMBER');
+      expect(moderation.report).not.toHaveBeenCalled();
     });
   });
 

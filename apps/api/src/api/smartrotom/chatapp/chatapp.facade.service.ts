@@ -661,6 +661,9 @@ export class ChatappFacadeService {
     uuid: string,
     pinned: boolean,
   ): Promise<{ success: boolean; message: string }> {
+    // A non-member has no row, so the write below would touch nothing and
+    // still report success. Type 0 passes and gets its row created.
+    await this.chatService.assertCanRead(chatId, uuid);
     await this.groupService.setPinned(chatId, uuid, pinned);
     return { success: true, message: pinned ? 'Chat pinned' : 'Chat unpinned' };
   }
@@ -670,6 +673,7 @@ export class ChatappFacadeService {
     uuid: string,
     muted: boolean,
   ): Promise<{ success: boolean; message: string }> {
+    await this.chatService.assertCanRead(chatId, uuid);
     await this.groupService.setMuted(chatId, uuid, muted);
     return { success: true, message: muted ? 'Chat muted' : 'Chat unmuted' };
   }
@@ -700,7 +704,8 @@ export class ChatappFacadeService {
    * Files a moderation report for one message. The reader must belong to the
    * chat and cannot report their own message. The report keeps a copy of the
    * text (reason label + excerpt) in `detail`, so moderators still have it if
-   * the author deletes the message (plan C1).
+   * the author deletes the message (plan C1). Megafonía (type 0) carries
+   * only Gobierno's announcements, read-only for players, so it is refused.
    */
   async reportMessage(
     messageId: number,
@@ -709,7 +714,14 @@ export class ChatappFacadeService {
     reason: MessageReportReason,
   ): Promise<ReportMessageResult> {
     const chatId = await this.resolveMessageChatId(messageId);
-    await this.chatService.assertCanRead(chatId, reporterUuid);
+    const chat = await this.chatService.assertCanRead(chatId, reporterUuid);
+    if (chat.type === 0) {
+      throw new ForbiddenException({
+        message: `Chat ${chatId} announcements cannot be reported`,
+        code: ApiErrorCode.CHAT_NOT_MEMBER,
+        userMessage: 'Los avisos de Megafonía no se pueden denunciar.',
+      });
+    }
     const message = await this.chatMessageRepository.findMessageById(messageId);
     if (!message) {
       throw new NotFoundException({
