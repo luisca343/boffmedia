@@ -135,6 +135,7 @@ function Thread({ items }: { items: MsgVM[] }) {
               onDelete={noop}
               onReply={noop}
               onEdit={noop}
+              onReport={noop}
               onJump={noop}
               onRetry={noop}
               onDiscard={noop}

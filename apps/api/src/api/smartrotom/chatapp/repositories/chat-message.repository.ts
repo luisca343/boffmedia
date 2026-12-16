@@ -8,6 +8,7 @@ import {
   rotomChatMessageReads,
   rotomChatMessageReactions,
 } from '@/_db/schema/SmartRotomChat';
+import { notHidden } from '@api/boffmedia/moderation/content-registry';
 import { ChatMessage } from './interfaces/chat-message.repository.interface';
 
 /** Longest slice of the original shown in a reply's quote. */
@@ -93,7 +94,12 @@ export class ChatMessageRepository {
       .select(messageColumns)
       .from(rotomChatMessages)
       .leftJoin(replyOriginal, replyJoin)
-      .where(eq(rotomChatMessages.chatId, chatId))
+      .where(
+        and(
+          eq(rotomChatMessages.chatId, chatId),
+          notHidden(rotomChatMessages.id),
+        ),
+      )
       .orderBy(desc(rotomChatMessages.createdAt))
       .limit(limit);
     return rows.map(toChatMessage);
@@ -116,9 +122,13 @@ export class ChatMessageRepository {
         before
           ? and(
               eq(rotomChatMessages.chatId, chatId),
+              notHidden(rotomChatMessages.id),
               sql`${rotomChatMessages.id} < ${before}`,
             )
-          : eq(rotomChatMessages.chatId, chatId),
+          : and(
+              eq(rotomChatMessages.chatId, chatId),
+              notHidden(rotomChatMessages.id),
+            ),
       )
       .orderBy(desc(rotomChatMessages.id))
       .limit(actualLimit);
@@ -202,6 +212,7 @@ export class ChatMessageRepository {
           eq(rotomChatMessages.chatId, chatId),
           ne(rotomChatMessages.senderUUID, uuid),
           isNull(rotomChatMessageReads.messageId),
+          notHidden(rotomChatMessages.id),
         ),
       );
     return rows.map((r) => r.id);
@@ -224,6 +235,7 @@ export class ChatMessageRepository {
           eq(rotomChatMessages.chatId, chatId),
           ne(rotomChatMessages.senderUUID, uuid),
           isNull(rotomChatMessageReads.messageId),
+          notHidden(rotomChatMessages.id),
         ),
       );
     return Number(rows[0]?.total ?? 0);

@@ -23,6 +23,69 @@ import { IMemberRepository } from './repositories/interfaces/chat-member.reposit
 import { IMessageRepository } from './repositories/interfaces/chat-message.repository.interface';
 import { CLIENT_MESSAGE_TYPES } from './dto/message.dto';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
+import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
+import {
+  REPORT_REASON,
+  REPORTABLE_CONTENT,
+  ReportReason,
+} from '@/_db/schema/BoffMediaModeration';
+import { BlockService } from './services/block.service';
+import {
+  BlockedPlayer,
+  MessageReportReason,
+  ReportMessageResult,
+} from './dto/block.dto';
+
+/** Longest slice of a message copied into a report's detail (plan C1). */
+const REPORT_EXCERPT_LENGTH = 400;
+
+/** Reason as the player sees it, and the moderation reason it files under. */
+const REPORT_REASONS: Record<
+  MessageReportReason,
+  { label: string; reason: ReportReason }
+> = {
+  spam: { label: 'Spam o publicidad', reason: REPORT_REASON.SPAM },
+  harassment: { label: 'Acoso o insultos', reason: REPORT_REASON.HARASSMENT },
+  inappropriate: {
+    label: 'Contenido inapropiado',
+    reason: REPORT_REASON.OTHER,
+  },
+  impersonation: {
+    label: 'Se hace pasar por otra persona',
+    reason: REPORT_REASON.OTHER,
+  },
+};
+
+/** What moderators read for a message kind that has no text of its own. */
+const KIND_LABELS: Record<string, string> = {
+  image: '[Foto]',
+  sticker: '[Sticker]',
+  document: '[Documento]',
+  waypoint: '[Ubicación]',
+  video: '[Vídeo]',
+  call: '[Llamada]',
+  system: '[Mensaje del sistema]',
+};
+
+/**
+ * The text of a message as moderators should read it: the content for text-like
+ * kinds, a plain label for every other kind (never the raw payload), cut to 400
+ * characters.
+ */
+export function reportExcerpt(
+  type: string | null | undefined,
+  content: string,
+): string {
+  const kind = type ?? 'text';
+  const text =
+    kind === 'text' || kind === 'emoji' || kind === 'chat'
+      ? content.replace(/\s+/g, ' ').trim()
+      : (KIND_LABELS[kind] ?? '[Mensaje no compatible]');
+  const chars = Array.from(text);
+  return chars.length > REPORT_EXCERPT_LENGTH
+    ? `${chars.slice(0, REPORT_EXCERPT_LENGTH - 1).join('')}…`
+    : text;
+}
 
 export interface CreateChatMessageRequest {
   uuid: string;
@@ -40,6 +103,8 @@ export class ChatappFacadeService {
     private readonly messageService: MessageService,
     private readonly groupService: GroupService,
     private readonly callService: CallService,
+    private readonly blockService: BlockService,
+    private readonly moderation: ModerationService,
     @Inject(forwardRef(() => SocketsGateway))
     private readonly socketGateway: SocketsGateway,
     private readonly wingullFacadeService: WingullFacadeService,
@@ -127,7 +192,19 @@ export class ChatappFacadeService {
       ) {
         throw new BadRequestException('Invalid message type');
       }
-      await this.chatService.assertCanWrite(chatId, createMessageRequest.uuid);
+      const chat = await this.chatService.assertCanWrite(
+        chatId,
+        createMessageRequest.uuid,
+      );
+      // A DM is closed by a block from either side. Group messages are not:
+      // a block stops DMs and group adds only (plan Q6).
+      if (chat.type === 2) {
+        const members = await this.chatMemberRepository.findChatMembers(chatId);
+        await this.blockService.assertNotBlocked(
+          createMessageRequest.uuid,
+          members.map((m) => m.uuid),
+        );
+      }
 
       const { messageId, message } = await this.messageService.createMessage(
         chatId,
@@ -349,6 +426,74 @@ export class ChatappFacadeService {
   ): Promise<{ success: boolean; message: string }> {
     await this.groupService.setMuted(chatId, uuid, muted);
     return { success: true, message: muted ? 'Chat muted' : 'Chat unmuted' };
+  }
+
+  // ==================== BLOCKS AND REPORTS ====================
+
+  async getBlocks(blocker: string): Promise<BlockedPlayer[]> {
+    return this.blockService.list(blocker);
+  }
+
+  async blockPlayer(
+    blocker: string,
+    target: string,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.blockService.block(blocker, target);
+    return { success: true, message: 'Player blocked' };
+  }
+
+  async unblockPlayer(
+    blocker: string,
+    target: string,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.blockService.unblock(blocker, target);
+    return { success: true, message: 'Player unblocked' };
+  }
+
+  /**
+   * Files a moderation report for one message. The reader must belong to the
+   * chat and cannot report their own message. The report keeps a copy of the
+   * text (reason label + excerpt) in `detail`, so moderators still have it if
+   * the author deletes the message (plan C1).
+   */
+  async reportMessage(
+    messageId: number,
+    reporterUserId: number,
+    reporterUuid: string,
+    reason: MessageReportReason,
+  ): Promise<ReportMessageResult> {
+    const chatId = await this.resolveMessageChatId(messageId);
+    await this.chatService.assertCanRead(chatId, reporterUuid);
+    const message = await this.chatMessageRepository.findMessageById(messageId);
+    if (!message) {
+      throw new NotFoundException({
+        message: `Message ${messageId} not found`,
+        code: ApiErrorCode.CHAT_NOT_FOUND,
+        userMessage: 'Este chat no existe.',
+      });
+    }
+    if (message.uuid === reporterUuid) {
+      throw new BadRequestException('You cannot report your own message');
+    }
+
+    const mapped = REPORT_REASONS[reason];
+    const ack = await this.moderation.report(
+      reporterUserId,
+      {
+        contentType: REPORTABLE_CONTENT.CHAT_MESSAGE,
+        contentId: String(messageId),
+        reason: mapped.reason,
+        detail: `${mapped.label} · «${reportExcerpt(message.type, message.content)}»`,
+      },
+      { dedicatedEntry: true },
+    );
+    if (ack.reportId == null) {
+      // Filed, but the read-back found nothing: a made-up id would hide that.
+      throw new Error(
+        `Report for message ${messageId} was filed but its id could not be read back.`,
+      );
+    }
+    return { reportId: ack.reportId, duplicate: ack.duplicate };
   }
 
   // ==================== GROUP MANAGEMENT ====================

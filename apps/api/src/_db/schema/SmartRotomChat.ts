@@ -145,3 +145,39 @@ export const rotomChatMessageReactions = mysqlTable(
 
 export type RotomChatMessageReaction =
   typeof rotomChatMessageReactions.$inferSelect;
+
+// SL3: one row per (blocker, blocked). The block stops the blocked player from
+// opening a DM with the blocker, writing in an existing DM and adding the
+// blocker to a group; it does NOT hide presence or group messages (plan Q6).
+export const rotomChatBlocks = mysqlTable(
+  'rotom_chat_blocks',
+  {
+    blockerUuid: char('blocker_uuid', { length: 36 }).notNull(),
+    blockedUuid: char('blocked_uuid', { length: 36 }).notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  // Constraint names are explicit: the generated ones exceed MySQL's 64-char limit.
+  (table) => ({
+    pk: primaryKey({
+      name: 'rcb_pk',
+      columns: [table.blockerUuid, table.blockedUuid],
+    }),
+    blockerFk: foreignKey({
+      name: 'rcb_blocker_fk',
+      columns: [table.blockerUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    blockedFk: foreignKey({
+      name: 'rcb_blocked_fk',
+      columns: [table.blockedUuid],
+      foreignColumns: [rotomUsers.uuid],
+    })
+      .onDelete('cascade')
+      .onUpdate('cascade'),
+    blockedIdx: index('rcb_blocked_idx').on(table.blockedUuid),
+  }),
+);
+
+export type RotomChatBlock = typeof rotomChatBlocks.$inferSelect;

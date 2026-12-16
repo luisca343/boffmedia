@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ForbiddenException,
   Controller,
   Get,
   Param,
@@ -10,7 +11,11 @@ import {
   HttpStatus,
   Query,
 } from '@nestjs/common';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import {
+  AuthPrincipal,
+  CurrentMcUuid,
+  CurrentUser,
+} from '@api/_utils/decorators/current-user.decorator';
 import {
   ApiTags,
   ApiOperation,
@@ -41,6 +46,11 @@ import {
 } from './dto/message.dto';
 import { AddMemberDto, RemoveMemberDto } from './dto/group.dto';
 import { InitiateCallDto, EndCallDto } from './dto/call.dto';
+import {
+  BlockedPlayer,
+  ReportMessageDto,
+  ReportMessageResult,
+} from './dto/block.dto';
 
 // Import Entities
 import { Chat, CreateChatResponse } from './entities/chat.entity';
@@ -377,6 +387,97 @@ export class ChatappController {
     const id = parseInt(chatId, 10);
     if (isNaN(id)) throw new BadRequestException('Chat inválido');
     return await this.chatappFacadeService.setChatMuted(id, uuid, dto.muted);
+  }
+
+  // ==================== BLOCKS AND REPORTS ====================
+
+  @Get('blocks')
+  @ApiOperation({ summary: 'List the players I have blocked' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Blocked players, newest first.',
+    type: [BlockedPlayer],
+  })
+  async getBlocks(@CurrentMcUuid() uuid: string): Promise<BlockedPlayer[]> {
+    return await this.chatappFacadeService.getBlocks(uuid);
+  }
+
+  // ownership-ok: the path uuid is the TARGET being blocked; the owner of the block is the caller (@CurrentMcUuid, from the token).
+  @Put('blocks/:uuid')
+  @ApiOperation({ summary: 'Block a player (idempotent)' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Player blocked.',
+    type: MessageResponse,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'You cannot block yourself.',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Player not found.',
+  })
+  @ApiParam({ name: 'uuid', description: 'UUID of the player to block' })
+  async blockPlayer(
+    @Param('uuid') target: string,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<MessageResponse> {
+    return await this.chatappFacadeService.blockPlayer(uuid, target);
+  }
+
+  // ownership-ok: the path uuid is the TARGET being unblocked; the owner of the block is the caller (@CurrentMcUuid, from the token).
+  @Delete('blocks/:uuid')
+  @ApiOperation({ summary: 'Unblock a player (idempotent)' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Player unblocked.',
+    type: MessageResponse,
+  })
+  @ApiParam({ name: 'uuid', description: 'UUID of the player to unblock' })
+  async unblockPlayer(
+    @Param('uuid') target: string,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<MessageResponse> {
+    return await this.chatappFacadeService.unblockPlayer(uuid, target);
+  }
+
+  // ownership-ok: the facade checks the caller belongs to the message's chat (403) and is not its author (400).
+  @Post('message/:messageId/report')
+  @ApiOperation({ summary: 'Report a chat message to moderation' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The stored report; duplicate is true on a repeat.',
+    type: ReportMessageResult,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Your own message cannot be reported.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'You are not a member of this chat.',
+  })
+  @ApiParam({ name: 'messageId', description: 'Message ID' })
+  @ApiBody({ type: ReportMessageDto })
+  async reportMessage(
+    @Param('messageId') messageId: string,
+    @Body() dto: ReportMessageDto,
+    @CurrentUser() principal: AuthPrincipal,
+  ): Promise<ReportMessageResult> {
+    const id = parseInt(messageId, 10);
+    if (isNaN(id)) throw new BadRequestException('Mensaje inválido');
+    if (!principal?.mcUuid) {
+      throw new ForbiddenException(
+        'Esta cuenta no tiene una identidad de Minecraft vinculada',
+      );
+    }
+    return await this.chatappFacadeService.reportMessage(
+      id,
+      principal.userId,
+      principal.mcUuid,
+      dto.reason,
+    );
   }
 
   // ==================== GROUP MANAGEMENT ENDPOINTS ====================

@@ -36,6 +36,7 @@ export function MessageList({
   onDelete,
   onReply,
   onEdit,
+  onReport,
   onJump,
   onRetry,
   onDiscard,
@@ -59,6 +60,7 @@ export function MessageList({
   onDelete: (row: MsgVM) => void;
   onReply: (row: MsgVM) => void;
   onEdit: (row: MsgVM) => void;
+  onReport: (row: MsgVM) => void;
   onJump: (messageId: number) => void;
   onRetry: (row: MsgVM) => void;
   onDiscard: (row: MsgVM) => void;
@@ -158,6 +160,7 @@ export function MessageList({
                     onDelete={onDelete}
                     onReply={onReply}
                     onEdit={onEdit}
+                    onReport={onReport}
                     onJump={onJump}
                     onRetry={onRetry}
                     onDiscard={onDiscard}

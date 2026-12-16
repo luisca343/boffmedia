@@ -75,7 +75,8 @@
       "pinFailed": "Couldn't pin the chat.",
       "reactFailed": "Couldn't send the reaction.",
       "editFailed": "The message could not be edited.",
-      "originalNotFound": "The original message could not be found."
+      "originalNotFound": "The original message could not be found.",
+      "blockedSend": "You can't message this player"
     },
     "gallery": {
       "addComment": "Add a comment…",
@@ -118,7 +119,8 @@
       "reply": "Reply",
       "edit": "Edit",
       "edited": "edited",
-      "jumpToOriginal": "Go to the original message"
+      "jumpToOriginal": "Go to the original message",
+      "report": "Report"
     },
     "preview": {
       "noMessages": "No messages",
@@ -328,7 +330,9 @@
       "themeDay": "Day",
       "themeNight": "Night",
       "themeNote": "Follows the SmartRotom theme. Change it in SmartRotom Settings, under “Themes”.",
-      "writing": "Writing and alerts"
+      "writing": "Writing and alerts",
+      "blocked": "Blocked players",
+      "blockedNone": "You haven't blocked anyone."
     },
     "shared": {
       "capture": "Capture",
@@ -396,6 +400,34 @@
       "next": "Next capture",
       "prev": "Previous capture",
       "saved": "Saved to your Camera gallery"
+    },
+    "block": {
+      "title": "Block {name}?",
+      "body": "They won't be able to message you or add you to groups. They are not told. You can unblock them in Settings.",
+      "confirm": "Block",
+      "block": "Block",
+      "unblock": "Unblock",
+      "done": "You blocked {name}",
+      "undone": "You unblocked {name}",
+      "failed": "Couldn't block the player.",
+      "undoFailed": "Couldn't unblock the player.",
+      "strip": "You blocked {name}. You don't get their messages and yours don't reach them."
+    },
+    "report": {
+      "title": "Report {name}",
+      "body": "Teras moderation will review only the reported message. {name} won't know who reported.",
+      "reasonLabel": "Reason",
+      "reason": {
+        "spam": "Spam or advertising",
+        "harassment": "Harassment or insults",
+        "inappropriate": "Inappropriate content",
+        "impersonation": "Pretending to be someone else"
+      },
+      "confirm": "Send report",
+      "sent": "Report sent to moderation",
+      "failed": "Couldn't send the report.",
+      "player": "Report player",
+      "noMessage": "This player hasn't written here yet: there is no message to report."
     }
   }
 }

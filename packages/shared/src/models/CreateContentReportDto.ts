@@ -18,6 +18,7 @@ export namespace CreateContentReportDto {
         ROOKER_POST = 'rooker_post',
         USER_PROFILE = 'user_profile',
         STARBANK_MOVEMENT = 'starbank_movement',
+        CHAT_MESSAGE = 'chat_message',
     }
     export enum reason {
         SPAM = 'spam',

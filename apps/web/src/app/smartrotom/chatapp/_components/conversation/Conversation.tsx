@@ -6,10 +6,12 @@ import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSub
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
+import { useBlocks } from "../../_hooks/useBlocks";
 import type { useChatList } from "../../_hooks/useChatList";
 import { useTypers } from "../../_hooks/useChatSocket";
 import type { useThread } from "../../_hooks/useThread";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
+import { latestFrom } from "../../_utils/blocks";
 import { chatTitle } from "../../_utils/chat";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { norm } from "../../_utils/search";
@@ -81,6 +83,8 @@ export function Conversation({
   onReconnect,
   onViewCapture,
   onFlash,
+  onBlock,
+  onReport,
 }: {
   chat: ChatVM;
   myUuid: string;
@@ -99,6 +103,8 @@ export function Conversation({
   onReconnect: () => void;
   onViewCapture: (key: string) => void;
   onFlash: (text: string, undo?: () => void) => void;
+  onBlock: (uuid: string, name: string) => void;
+  onReport: (row: MsgVM) => void;
 }) {
   const t = useTranslations("chatapp");
   const outOfGame = call.outOfGame;
@@ -109,6 +115,9 @@ export function Conversation({
   const peerPresence = usePresenceStore(selectPresence(peer?.uuid));
   const presence = usePresenceStore((s) => s.byUuid);
   const typers = useTypers(chat.id, myUuid);
+  const blocks = useBlocks();
+  const peerBlocked = blocks.isBlocked(peer?.uuid);
+  const reportable = peer ? latestFrom(thread.rows, peer.uuid) : null;
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
@@ -243,6 +252,32 @@ export function Conversation({
               >
                 {chat.muted ? t("row.unmute") : t("row.mute")}
               </MenuItem>
+              {isDm && peer && (
+                <>
+                  <MenuItem
+                    icon="block"
+                    className={peerBlocked ? undefined : "bad"}
+                    onClick={() => {
+                      setMenu(false);
+                      if (peerBlocked) void blocks.unblock(peer.uuid, name);
+                      else onBlock(peer.uuid, name);
+                    }}
+                  >
+                    {peerBlocked ? t("block.unblock") : t("block.block")}
+                  </MenuItem>
+                  <MenuItem
+                    icon="flag"
+                    disabled={!reportable}
+                    title={reportable ? undefined : t("report.noMessage")}
+                    onClick={() => {
+                      setMenu(false);
+                      if (reportable) onReport(reportable);
+                    }}
+                  >
+                    {t("report.player")}
+                  </MenuItem>
+                </>
+              )}
             </Menu>
           )}
         </div>
@@ -313,6 +348,7 @@ export function Conversation({
           setReply(null);
           setEditing(row);
         }}
+        onReport={onReport}
         onJump={(id) => void jumpToQuoted(id)}
         onRetry={thread.retry}
         onDiscard={thread.discard}
@@ -320,18 +356,32 @@ export function Conversation({
         onCall={call.call}
         onFlash={(text) => onFlash(text)}
       />
-      <Composer
-        key={chat.id}
-        chat={chat}
-        myUuid={myUuid}
-        username={username}
-        onSend={thread.send}
-        reply={reply}
-        onCancelReply={() => setReply(null)}
-        editing={editing}
-        onCancelEdit={() => setEditing(null)}
-        onEdit={thread.edit}
-      />
+      {peerBlocked ? (
+        <div className="dock">
+          <div className="dockin">
+            <div className="ro">
+              <Ic name="block" />
+              <span>{t("block.strip", { name })}</span>
+              <button type="button" className="btn sm" disabled={blocks.pending} onClick={() => peer && void blocks.unblock(peer.uuid, name)}>
+                {t("block.unblock")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Composer
+          key={chat.id}
+          chat={chat}
+          myUuid={myUuid}
+          username={username}
+          onSend={thread.send}
+          reply={reply}
+          onCancelReply={() => setReply(null)}
+          editing={editing}
+          onCancelEdit={() => setEditing(null)}
+          onEdit={thread.edit}
+        />
+      )}
     </>
   );
 }

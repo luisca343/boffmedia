@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import { ChatService } from './chat.service';
+import { BlockService } from './block.service';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MEMBER_REPOSITORY_TOKEN,
@@ -35,6 +36,7 @@ describe('ChatService', () => {
         { provide: Logger, useValue: mockLogger },
         { provide: CHAT_REPOSITORY_TOKEN, useValue: mockChatRepo },
         { provide: CHAT_MEMBER_REPOSITORY_TOKEN, useValue: mockMemberRepo },
+        { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
       ],
     }).compile();
 

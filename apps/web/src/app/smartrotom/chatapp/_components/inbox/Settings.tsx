@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme";
+import { useBlocks } from "../../_hooks/useBlocks";
 import { useChatSettings } from "../../_stores/useChatSettings";
 import { DEFAULT_INK_ID, INKS, type ChatSkin } from "../../_utils/inks";
-import { Ic } from "../ui";
+import { Ic, PlayerAv } from "../ui";
 
 const SKINS: ChatSkin[] = ["clasico", "puerto"];
 
@@ -13,6 +14,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const mode = useRotomMode();
   const { skin, inkId, enterToSend, sounds, setSkin, setInk, setEnterToSend, setSounds } = useChatSettings();
   const activeInk = inkId ?? DEFAULT_INK_ID[skin];
+  const { blocked, unblock, pending } = useBlocks();
 
   return (
     <>
@@ -81,6 +83,21 @@ export function Settings({ onBack }: { onBack: () => void }) {
               <button type="button" className="sw" role="switch" aria-checked={sounds} aria-label={t("settings.sounds")} onClick={() => setSounds(!sounds)} />
             </div>
             <p className="note">{t("settings.deviceNote")}</p>
+          </section>
+          <section>
+            <h4>{t("settings.blocked")}</h4>
+            {blocked.map((b) => (
+              <div key={b.uuid} className="line">
+                <PlayerAv uuid={b.uuid} size="s36" />
+                <span className="tx">
+                  <b>{b.username}</b>
+                </span>
+                <button type="button" className="btn sm" disabled={pending} onClick={() => void unblock(b.uuid, b.username)}>
+                  {t("block.unblock")}
+                </button>
+              </div>
+            ))}
+            {blocked.length === 0 && <p className="note">{t("settings.blockedNone")}</p>}
           </section>
         </div>
       </div>

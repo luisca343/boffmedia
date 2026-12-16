@@ -16,6 +16,7 @@ import { IMemberRepository } from '../repositories/interfaces/chat-member.reposi
 import { IMessageRepository } from '../repositories/interfaces/chat-message.repository.interface';
 import { IUserRepository } from '../repositories/interfaces/chat-user.repository.interface';
 import { Group } from '../entities/group.entity';
+import { BlockService } from './block.service';
 import { RotomChat } from '@/_db/schema/SmartRotomChat';
 import {
   PresenceService,
@@ -36,6 +37,7 @@ export class GroupService {
     @Inject(CHAT_USER_REPOSITORY_TOKEN)
     private readonly chatUserRepository: IUserRepository,
     private readonly presence: PresenceService,
+    private readonly blockService: BlockService,
   ) {}
 
   async getUserGroups(uuid: string): Promise<Group[]> {
@@ -115,6 +117,9 @@ export class GroupService {
         userMessage: 'Esta persona ya está en el grupo.',
       });
     }
+
+    // Whoever adds must not be blocked either way with the person added.
+    await this.blockService.assertNotBlocked(requestingUserUuid, [uuid]);
 
     await this.chatMemberRepository.addChatMember(groupId, uuid);
   }

@@ -75,7 +75,8 @@
       "pinFailed": "No se pudo fijar el chat.",
       "reactFailed": "No se pudo enviar la reacción.",
       "editFailed": "No se pudo editar el mensaje.",
-      "originalNotFound": "No se encontró el mensaje original."
+      "originalNotFound": "No se encontró el mensaje original.",
+      "blockedSend": "No puedes escribir a este jugador"
     },
     "gallery": {
       "addComment": "Añade un comentario…",
@@ -118,7 +119,8 @@
       "reply": "Responder",
       "edit": "Editar",
       "edited": "editado",
-      "jumpToOriginal": "Ir al mensaje original"
+      "jumpToOriginal": "Ir al mensaje original",
+      "report": "Denunciar"
     },
     "preview": {
       "noMessages": "No hay mensajes",
@@ -328,7 +330,9 @@
       "themeDay": "Día",
       "themeNight": "Noche",
       "themeNote": "Sigue el tema de SmartRotom. Se cambia en Ajustes de SmartRotom, en «Temas».",
-      "writing": "Escritura y avisos"
+      "writing": "Escritura y avisos",
+      "blocked": "Jugadores bloqueados",
+      "blockedNone": "No has bloqueado a nadie."
     },
     "shared": {
       "capture": "Captura",
@@ -396,6 +400,34 @@
       "next": "Captura siguiente",
       "prev": "Captura anterior",
       "saved": "Guardada en tu galería de Cámara"
+    },
+    "block": {
+      "title": "¿Bloquear a {name}?",
+      "body": "No podrá escribirte ni añadirte a grupos. No se le avisa. Puedes desbloquearle en Ajustes.",
+      "confirm": "Bloquear",
+      "block": "Bloquear",
+      "unblock": "Desbloquear",
+      "done": "Has bloqueado a {name}",
+      "undone": "Has desbloqueado a {name}",
+      "failed": "No se pudo bloquear al jugador.",
+      "undoFailed": "No se pudo desbloquear al jugador.",
+      "strip": "Has bloqueado a {name}. No recibes sus mensajes ni le llegan los tuyos."
+    },
+    "report": {
+      "title": "Denunciar a {name}",
+      "body": "La moderación de Teras revisará solo el mensaje denunciado. {name} no sabrá quién ha denunciado.",
+      "reasonLabel": "Motivo",
+      "reason": {
+        "spam": "Spam o publicidad",
+        "harassment": "Acoso o insultos",
+        "inappropriate": "Contenido inapropiado",
+        "impersonation": "Se hace pasar por otra persona"
+      },
+      "confirm": "Enviar denuncia",
+      "sent": "Denuncia enviada a moderación",
+      "failed": "No se pudo enviar la denuncia.",
+      "player": "Denunciar jugador",
+      "noMessage": "Este jugador aún no ha escrito aquí: no hay ningún mensaje que denunciar."
     }
   }
 }

@@ -201,6 +201,10 @@
       "es": "No se pudo completar la transferencia.",
       "where": "smartrotom/starbank"
     },
+    "CHAT_BLOCKED": {
+      "es": "No puedes escribir a este jugador.",
+      "where": "smartrotom/chatapp/services/block.service.ts"
+    },
     "CHAT_CALL_NO_PARTICIPANTS": {
       "es": "No hay nadie más en el chat para llamar.",
       "where": "smartrotom/chatapp/services/call.service.ts"

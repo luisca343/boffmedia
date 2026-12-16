@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { GroupService } from './group.service';
+import { BlockService } from './block.service';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MEMBER_REPOSITORY_TOKEN,
@@ -78,6 +79,7 @@ describe('GroupService', () => {
         { provide: CHAT_MESSAGE_REPOSITORY_TOKEN, useValue: mockMessageRepo },
         { provide: CHAT_USER_REPOSITORY_TOKEN, useValue: mockUserRepo },
         { provide: PresenceService, useValue: mockPresence },
+        { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
       ],
     }).compile();
 

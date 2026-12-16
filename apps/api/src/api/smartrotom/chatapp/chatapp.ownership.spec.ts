@@ -20,6 +20,8 @@ import { ChatService } from './services/chat.service';
 import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
+import { BlockService } from './services/block.service';
+import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
 
 const PLAYER_A = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const PLAYER_B = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
@@ -112,6 +114,8 @@ describe('ChatappController — ownership (PF1)', () => {
         { provide: SocketsGateway, useValue: gateway },
         { provide: WingullFacadeService, useValue: { globalchat: jest.fn() } },
         { provide: Reflector, useValue: new Reflector() },
+        { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
+        { provide: ModerationService, useValue: { report: jest.fn() } },
       ],
     }).compile();
 
@@ -476,6 +480,18 @@ describe('ChatappController — ownership (PF1)', () => {
 
       expect(to).not.toHaveBeenCalledWith('sock-stranger');
       gateway.users = new Map() as never;
+    });
+  });
+  describe('SL3 report body', () => {
+    it('accepts the server field every web helper adds', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/message/${MSG_GROUP}/report`)
+        .set(as(PLAYER_B))
+        .send({
+          reason: 'spam',
+          server: '1ee7e5f6-8e50-4b49-9ee6-b26cc1b5f365',
+        });
+      expect(res.status).not.toBe(400);
     });
   });
 });

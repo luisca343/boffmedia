@@ -35,8 +35,15 @@ describe('content registry', () => {
     // The varchar column is only as closed as this check. If it ever returns a
     // surface for an unregistered string, the "closed set in code" argument in
     // the schema comment stops being true.
+    // Chat messages are reportable now (SL3), under their own content type; the
+    // TABLE name still is not one, which is what the closed set is about.
     expect(findSurface('rotom_chat_messages')).toBeUndefined();
     expect(isReportableContentType('rotom_chat_messages')).toBe(false);
+    expect(isReportableContentType(REPORTABLE_CONTENT.CHAT_MESSAGE)).toBe(true);
+    const chat = findSurface(REPORTABLE_CONTENT.CHAT_MESSAGE);
+    expect(getTableConfig(chat!.table).name).toBe('rotom_chat_messages');
+    expect(chat!.dedicatedReportEntry).toBe(true);
+    expect(chat!.hide).toBe('ledger');
     expect(isReportableContentType(REPORTABLE_CONTENT.FORUM_THREAD)).toBe(true);
   });
 

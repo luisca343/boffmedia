@@ -77,6 +77,7 @@ export function Message({
   onDelete,
   onReply,
   onEdit,
+  onReport,
   onJump,
   onRetry,
   onDiscard,
@@ -95,6 +96,7 @@ export function Message({
   onDelete: (row: MsgVM) => void;
   onReply: (row: MsgVM) => void;
   onEdit: (row: MsgVM) => void;
+  onReport: (row: MsgVM) => void;
   onJump: (messageId: number) => void;
   onRetry: (row: MsgVM) => void;
   onDiscard: (row: MsgVM) => void;
@@ -304,6 +306,18 @@ export function Message({
                   }}
                 >
                   {t("message.deleteForAll")}
+                </MenuItem>
+              )}
+              {!mine && (
+                <MenuItem
+                  icon="flag"
+                  className="bad"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onReport(row);
+                  }}
+                >
+                  {t("message.report")}
                 </MenuItem>
               )}
             </Menu>

@@ -15,9 +15,11 @@ import { useChatUrl } from "../_hooks/useChatUrl";
 import { useThread } from "../_hooks/useThread";
 import { useUndo } from "../_hooks/useUndo";
 import { useChatSettings } from "../_stores/useChatSettings";
-import type { ChatVM } from "../_types/view";
+import type { ChatVM, MsgVM } from "../_types/view";
+import { memberName } from "../_utils/chat";
 import { resolveInk } from "../_utils/inks";
 import { ContextPanel } from "./context/ContextPanel";
+import { BlockDialog, ReportDialog } from "./dialogs";
 import { Conversation, useCall } from "./conversation/Conversation";
 import { Flash, useFlash } from "./Flash";
 import { Inbox, type InboxTab, type LoadState } from "./inbox/Inbox";
@@ -26,6 +28,9 @@ import { Viewer } from "./Viewer";
 
 const WIDE = 1280;
 const HL_MS = 2200;
+
+/** The open modal: confirm a block, or pick a reason to report one message. */
+type Dlg = { kind: "block"; uuid: string; name: string } | { kind: "report"; messageId: number; name: string };
 
 /**
  * The ChatApp root (`.ca`): skin, theme and ink on the element, the inbox, the conversation, the context
@@ -61,6 +66,7 @@ export function ChatApp() {
   const [inSearch, setInSearch] = useState(false);
   const [hl, setHl] = useState<string | null>(null);
   const [viewerKey, setViewerKey] = useState<string | null>(null);
+  const [dlg, setDlg] = useState<Dlg | null>(null);
   const root = useRef<HTMLDivElement>(null);
   // An explicit close while docked sticks for the session; narrowing turns the dock into a closed sheet.
   const wasWide = useRef(false);
@@ -132,6 +138,12 @@ export function ChatApp() {
   const connectionState = useSocketStore((s) => s.connectionState);
   const connecting = useSocketStore((s) => s.isConnecting);
 
+  const askBlock = (uuid: string, name: string) => setDlg({ kind: "block", uuid, name });
+  const askReport = (row: MsgVM) => {
+    if (row.id == null || !active) return;
+    setDlg({ kind: "report", messageId: row.id, name: memberName(active, row.uuid) });
+  };
+
   const leaveGroup = (chat: ChatVM) => {
     const before = qc.getQueryData<ChatVM[]>(CHATS_KEY);
     const key = `leave:${chat.id}`;
@@ -195,6 +207,8 @@ export function ChatApp() {
         onReconnect={reconnect}
         onViewCapture={setViewerKey}
         onFlash={show}
+        onBlock={askBlock}
+        onReport={askReport}
       />
     );
 
@@ -244,8 +258,12 @@ export function ChatApp() {
           onViewCapture={setViewerKey}
           onFlash={show}
           onLeave={() => leaveGroup(active)}
+          onBlock={askBlock}
+          onReport={askReport}
         />
       )}
+      {dlg?.kind === "block" && <BlockDialog uuid={dlg.uuid} name={dlg.name} onClose={() => setDlg(null)} />}
+      {dlg?.kind === "report" && <ReportDialog messageId={dlg.messageId} name={dlg.name} onClose={() => setDlg(null)} />}
       <Flash flash={flash} onDismiss={dismiss} />
       {active && viewerKey && (
         <Viewer

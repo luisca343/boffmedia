@@ -7,6 +7,7 @@ import {
 import { boffMediaUsers } from '@/_db/schema/BoffMedia';
 import { rookerPosts } from '@/_db/schema/SmartRotomRooker';
 import { starBankTransactions } from '@/_db/schema/SmartRotomStarBank';
+import { rotomChatMessages } from '@/_db/schema/SmartRotomChat';
 import {
   REPORTABLE_CONTENT,
   ReportableContentType,
@@ -85,9 +86,13 @@ export interface ContentSurface {
  *   not a visibility flag, so hiding through it would corrupt the sale state
  *   and unhiding would restore the wrong one. It needs a `ledger` hide and the
  *   in-game read paths to consult it — a registration, once someone wants it.
- * * **Chat, FicusAI, notes, tournament match messages.** Private or
- *   two-party; there is no audience to protect, and a queue full of private
- *   messages is a privacy problem of its own.
+ * * **FicusAI, notes, tournament match messages.** Private or two-party;
+ *   there is no audience to protect, and a queue full of private messages is a
+ *   privacy problem of its own.
+ * * **ChatApp chats** are the exception, registered below as `chat_message`:
+ *   a player reports ONE message and moderation reads only that message (plan
+ *   Q6), never the conversation. It is `dedicatedReportEntry`, so only the
+ *   ChatApp route (which checks the reporter belongs to the chat) can file it.
  * * **Sharex images, Discord quotes.** Neither is written through a signed-in
  *   website session, so neither has a reporter to key on today.
  */
@@ -150,6 +155,20 @@ export const CONTENT_SURFACES: readonly ContentSurface[] = [
     // A ledger row can never be hidden or deleted. The ledger hide here only
     // records staff's decision: no Starbank read path consults notHidden(), so
     // the movement stays visible. Staff close the report with dismiss / act.
+    hide: 'ledger',
+    dedicatedReportEntry: true,
+  },
+  {
+    contentType: REPORTABLE_CONTENT.CHAT_MESSAGE,
+    table: rotomChatMessages,
+    idColumn: rotomChatMessages.id,
+    parseId: parseIntId,
+    // In-game identity only: a chat author may have no website account.
+    authorUuidColumn: rotomChatMessages.senderUUID,
+    excerptColumns: [rotomChatMessages.content, rotomChatMessages.type],
+    createdAtColumn: rotomChatMessages.createdAt,
+    // The message is hidden through the ledger; the ChatApp read paths consult
+    // notHidden() (chat-message.repository.ts).
     hide: 'ledger',
     dedicatedReportEntry: true,
   },

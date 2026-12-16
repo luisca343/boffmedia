@@ -1,6 +1,7 @@
 import {
   rotomAuthedGET,
   rotomAuthedPOST,
+  rotomAuthedGETOrThrow,
   rotomAuthedPOSTOrThrow,
   rotomAuthedPUTOrThrow,
   rotomAuthedDELETEOrThrow,
@@ -23,6 +24,9 @@ import type {
   ReactMessageDto,
   SetChatPinnedDto,
   SetChatMutedDto,
+  ReportMessageDto,
+  ReportMessageResult,
+  BlockedPlayer,
   Chat,
   RotomMessage,
   CreateChatResponse,
@@ -146,5 +150,33 @@ export class ChatAppService {
    */
   static endCall(chatId: number, data: EndCallDto) {
     return rotomAuthedPOSTOrThrow<RotomMessage>(`/chatapp/call/${chatId}/end`, data);
+  }
+
+  /**
+   * The players I blocked, newest first. The actor comes from the token.
+   */
+  static getBlocks() {
+    return rotomAuthedGETOrThrow<BlockedPlayer[]>('/chatapp/blocks');
+  }
+
+  /**
+   * Block a player (idempotent). Self is refused with 400, an unknown player with 404.
+   */
+  static blockPlayer(uuid: string) {
+    return rotomAuthedPUTOrThrow<MessageResponse>(`/chatapp/blocks/${encodeURIComponent(uuid)}`, {});
+  }
+
+  /**
+   * Unblock a player (idempotent).
+   */
+  static unblockPlayer(uuid: string) {
+    return rotomAuthedDELETEOrThrow<MessageResponse>(`/chatapp/blocks/${encodeURIComponent(uuid)}`);
+  }
+
+  /**
+   * Report another player's message to moderation. Reporting the same message twice is accepted once.
+   */
+  static reportMessage(messageId: number, data: ReportMessageDto) {
+    return rotomAuthedPOSTOrThrow<ReportMessageResult>(`/chatapp/message/${messageId}/report`, data);
   }
 }

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
+import { useBlocks } from "../../_hooks/useBlocks";
+import { latestFrom } from "../../_utils/blocks";
 import { chatTitle, memberName } from "../../_utils/chat";
 import { ChatAv, Ic, PlayerAv } from "../ui";
 import { SharedInChat } from "./SharedInChat";
@@ -43,6 +45,8 @@ export function ContextPanel({
   onViewCapture,
   onFlash,
   onLeave,
+  onBlock,
+  onReport,
 }: {
   chat: ChatVM;
   myUuid: string;
@@ -59,6 +63,8 @@ export function ContextPanel({
   onViewCapture: (key: string) => void;
   onFlash: (text: string) => void;
   onLeave: () => void;
+  onBlock: (uuid: string, name: string) => void;
+  onReport: (row: MsgVM) => void;
 }) {
   const t = useTranslations("chatapp");
   const isDm = chat.type === CHAT_TYPE.DIRECT;
@@ -67,6 +73,9 @@ export function ContextPanel({
   const peer = isDm ? chat.members.find((m) => m.uuid !== myUuid) : undefined;
   const peerPresence = usePresenceStore(selectPresence(peer?.uuid));
   const [armed, setArmed] = useState(false);
+  const blocks = useBlocks();
+  const peerBlocked = blocks.isBlocked(peer?.uuid);
+  const reportable = peer ? latestFrom(rows, peer.uuid) : null;
   const canCall = isDm || isGroup;
   const title = isDm ? t("info.contactInfo") : isGroup ? t("info.groupInfo") : t("ctx.saved");
   const sub = isDm ? t(`people.status.${peerPresence}`) : isGroup ? t("status.members", { count: chat.members.length }) : t("status.onlyYou");
@@ -147,6 +156,25 @@ export function ContextPanel({
           )}
 
           <SharedInChat chat={chat} myUuid={myUuid} rows={rows} onJump={onJump} onViewCapture={onViewCapture} onFlash={onFlash} />
+
+          {isDm && peer && (
+            <div className="danger">
+              <button
+                type="button"
+                className="btn bad wide"
+                disabled={blocks.pending}
+                onClick={() => (peerBlocked ? void blocks.unblock(peer.uuid, name) : onBlock(peer.uuid, name))}
+              >
+                <Ic name="block" className="s" />
+                {peerBlocked ? t("block.unblock") : t("block.block")}
+              </button>
+              <button type="button" className="btn wide" disabled={!reportable} onClick={() => reportable && onReport(reportable)}>
+                <Ic name="flag" className="s" />
+                {t("report.player")}
+              </button>
+              {!reportable && <p className="note">{t("report.noMessage")}</p>}
+            </div>
+          )}
 
           {isGroup && (
             <div className="danger">

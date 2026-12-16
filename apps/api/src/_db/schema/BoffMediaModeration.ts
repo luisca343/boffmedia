@@ -45,6 +45,9 @@ export const REPORTABLE_CONTENT = {
   // A Starbank ledger row. Reported only through the Starbank report route (a
   // party to the movement), never through the generic moderation endpoint.
   STARBANK_MOVEMENT: 'starbank_movement',
+  // A ChatApp message. Reported only through the ChatApp report route (the reader
+  // must be a member of the chat), never through the generic moderation endpoint.
+  CHAT_MESSAGE: 'chat_message',
 } as const;
 
 export type ReportableContentType =

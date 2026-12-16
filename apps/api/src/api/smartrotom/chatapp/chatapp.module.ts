@@ -8,12 +8,14 @@ import { ChatRepository } from './repositories/chat.repository';
 import { ChatMemberRepository } from './repositories/chat-member.repository';
 import { ChatMessageRepository } from './repositories/chat-message.repository';
 import { ChatUserRepository } from './repositories/chat-user.repository';
+import { ChatBlockRepository } from './repositories/chat-block.repository';
 // Import tokens
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MEMBER_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
   CHAT_USER_REPOSITORY_TOKEN,
+  CHAT_BLOCK_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 
 // Import domain services
@@ -21,6 +23,7 @@ import { ChatService } from './services/chat.service';
 import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
+import { BlockService } from './services/block.service';
 
 // Import facade service
 import { ChatappFacadeService } from './chatapp.facade.service';
@@ -30,6 +33,7 @@ import { ChatappController } from './chatapp.controller';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
 import { PresenceModule } from '@api/_utils/sockets/presence.module';
 import { WingullModule } from '../wingull/wingull.module';
+import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
 
 @Module({
   imports: [
@@ -39,6 +43,8 @@ import { WingullModule } from '../wingull/wingull.module';
     DrizzleModule,
     WingullModule,
     PresenceModule,
+    // Reports of chat messages go through the moderation registry.
+    ModerationModule,
   ],
   controllers: [ChatappController],
   providers: [
@@ -59,11 +65,16 @@ import { WingullModule } from '../wingull/wingull.module';
       provide: CHAT_USER_REPOSITORY_TOKEN,
       useClass: ChatUserRepository,
     },
+    {
+      provide: CHAT_BLOCK_REPOSITORY_TOKEN,
+      useClass: ChatBlockRepository,
+    },
     // Domain services
     ChatService,
     MessageService,
     GroupService,
     CallService,
+    BlockService,
     // Facade service
     ChatappFacadeService,
   ],
@@ -75,11 +86,13 @@ import { WingullModule } from '../wingull/wingull.module';
     MessageService,
     GroupService,
     CallService,
+    BlockService,
     // Export tokens for DI in other modules
     CHAT_REPOSITORY_TOKEN,
     CHAT_MEMBER_REPOSITORY_TOKEN,
     CHAT_MESSAGE_REPOSITORY_TOKEN,
     CHAT_USER_REPOSITORY_TOKEN,
+    CHAT_BLOCK_REPOSITORY_TOKEN,
   ],
 })
 export class ChatappModule {}

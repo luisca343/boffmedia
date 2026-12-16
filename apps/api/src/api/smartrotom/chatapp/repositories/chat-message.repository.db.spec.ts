@@ -8,6 +8,10 @@ import {
 } from '@/_testing/integration-harness';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import { rotomChats, rotomChatMessages } from '@/_db/schema/SmartRotomChat';
+import {
+  boffMediaContentModeration,
+  REPORTABLE_CONTENT,
+} from '@/_db/schema/BoffMediaModeration';
 import { ChatMessageRepository } from './chat-message.repository';
 
 const U1 = '00000000-0000-4000-8000-0000000c0001';
@@ -155,5 +159,61 @@ describeIntegration('ChatMessageRepository reply and edit (MySQL)', () => {
       expect(plain.replyTo).toBeNull();
       expect(plain.editedAt).toBeNull();
     }
+  });
+  describe('moderator hide (ledger)', () => {
+    const hide = (messageId: number) =>
+      db.insert(boffMediaContentModeration).values({
+        contentType: REPORTABLE_CONTENT.CHAT_MESSAGE,
+        contentId: String(messageId),
+        hiddenAt: new Date(),
+        hiddenReason: 'chat-fx test',
+      });
+
+    afterEach(async () => {
+      await db
+        .delete(boffMediaContentModeration)
+        .where(
+          eq(
+            boffMediaContentModeration.contentType,
+            REPORTABLE_CONTENT.CHAT_MESSAGE,
+          ),
+        );
+    });
+
+    it('a hidden message is absent from the last-50 list and the history page', async () => {
+      const keep = await send(chatA, U1, 'visible');
+      const gone = await send(chatA, U1, 'hidden by a moderator');
+      await hide(gone);
+
+      const recent = await repository.findChatMessages(chatA, 50);
+      const page = await repository.findChatMessagesAscending(chatA, 50);
+      const older = await repository.findChatMessagesAscending(
+        chatA,
+        50,
+        gone + 1,
+      );
+
+      for (const rows of [recent, page, older]) {
+        expect(rows.map((r) => r.id)).toEqual([keep]);
+      }
+    });
+
+    it('a hidden message does not count as unread nor appear in the unread ids', async () => {
+      await send(chatA, U1, 'visible');
+      const gone = await send(chatA, U1, 'hidden by a moderator');
+      await hide(gone);
+
+      expect(await repository.countUnreadMessages(chatA, U2)).toBe(1);
+      const ids = await repository.findUnreadMessageIds(chatA, U2);
+      expect(ids).toHaveLength(1);
+      expect(ids).not.toContain(gone);
+    });
+
+    it('findMessageById still returns it, so a report can be filed or reviewed', async () => {
+      const gone = await send(chatA, U1, 'hidden by a moderator');
+      await hide(gone);
+
+      expect((await repository.findMessageById(gone))?.id).toBe(gone);
+    });
   });
 });

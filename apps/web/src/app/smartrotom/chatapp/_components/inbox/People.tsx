@@ -1,14 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
+import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { CHAT_TYPE, type ChatVM } from "../../_types/view";
+import { useBlocks } from "../../_hooks/useBlocks";
 import { usePeople, type Person } from "../../_hooks/usePeople";
+import { withoutBlocked } from "../../_utils/blocks";
 import { Ic, PlayerAv } from "../ui";
 
-type CreateEnvelope = { success?: boolean; userMessage?: string; data?: { chatId?: number; id?: number }; chatId?: number };
+type CreateEnvelope = { success?: boolean; code?: string; userMessage?: string; data?: { chatId?: number; id?: number }; chatId?: number };
 
 /**
  * Opens the direct chat that exists with a player, or creates it (the server dedupes), and creates
@@ -26,7 +29,7 @@ export function useChatCreator(
       const res = (await ChatAppService.createChat({ player: myUuid, users: users.map((u) => u.uuid), name })) as CreateEnvelope;
       const id = res.success ? (res.data?.chatId ?? res.data?.id ?? res.chatId) : undefined;
       if (id == null) {
-        toast.error(res.userMessage ?? t("people.createFailed"));
+        toast.error(res.code === ApiErrorCode.CHAT_BLOCKED ? t("toast.blockedSend") : (res.userMessage ?? t("people.createFailed")));
         return;
       }
       await refetchChats();
@@ -67,7 +70,10 @@ export function People({
   const [grouping, setGrouping] = useState(false);
   const [picked, setPicked] = useState<Person[]>([]);
   const [gName, setGName] = useState("");
-  const { groups, total, isLoading } = usePeople(myUuid, pq);
+  const { groups: everyone, isLoading } = usePeople(myUuid, pq);
+  const { blockedSet } = useBlocks();
+  const groups = useMemo(() => withoutBlocked(everyone, blockedSet), [everyone, blockedSet]);
+  const total = groups.reduce((n, g) => n + g.count, 0);
 
   const { openDirect, createGroup, pending } = useChatCreator(myUuid, chats, refetchChats, onOpenChat);
   const openDm = (p: Person) => openDirect(p);

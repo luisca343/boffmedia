@@ -10,6 +10,7 @@ import {
 } from '@api/_utils/repositories/interfaces/chatapp.repository.token';
 import { IChatRepository } from '../repositories/interfaces/chat.repository.interface';
 import { IMemberRepository } from '../repositories/interfaces/chat-member.repository.interface';
+import { BlockService } from './block.service';
 import { ChatDetails } from '../repositories/chatapp.repository';
 import { Logger } from 'nestjs-pino';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
@@ -29,6 +30,7 @@ export class ChatService {
     private readonly chatRepository: IChatRepository,
     @Inject(CHAT_MEMBER_REPOSITORY_TOKEN)
     private readonly chatMemberRepository: IMemberRepository,
+    private readonly blockService: BlockService,
   ) {}
 
   async createChat(createChatRequest: CreateChatRequest): Promise<number> {
@@ -36,6 +38,13 @@ export class ChatService {
     const chatUsers = new Set(users);
     chatUsers.add(player);
     const uuids = Array.from(chatUsers);
+
+    // A new DM or group may not include anyone blocked either way with its
+    // creator. Checked before the existing-DM lookup so a block also closes a
+    // DM that already exists.
+    if (uuids.length > 1) {
+      await this.blockService.assertNotBlocked(player, uuids);
+    }
 
     let chatName = name;
     let chatType = 1;
