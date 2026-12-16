@@ -13,11 +13,12 @@ import type { useThread } from "../../_hooks/useThread";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
 import { latestFrom } from "../../_utils/blocks";
 import { chatTitle } from "../../_utils/chat";
+import { isMegafonia, parseAnnouncement } from "../../_utils/megafonia";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { norm } from "../../_utils/search";
 import { keyOf } from "../../_utils/thread";
 import { ChatAv, Ic, Menu, MenuItem } from "../ui";
-import { Composer } from "../composer/Composer";
+import { Composer, ReadOnlyStrip } from "../composer/Composer";
 import { MessageList } from "./MessageList";
 
 type Thread = ReturnType<typeof useThread>;
@@ -30,6 +31,8 @@ function rowText(m: MsgVM): string {
     case "call":
     case "sticker":
       return "";
+    case "announcement":
+      return parseAnnouncement(m.content).text;
     case "image":
       return parseImage(m.content)?.meta?.caption ?? "";
     case "waypoint":
@@ -110,6 +113,7 @@ export function Conversation({
   const outOfGame = call.outOfGame;
   const isDm = chat.type === CHAT_TYPE.DIRECT;
   const isGroup = chat.type === CHAT_TYPE.GROUP;
+  const isMega = isMegafonia(chat);
   const name = chatTitle(chat, myUuid);
   const peer = isDm ? chat.members.find((m) => m.uuid !== myUuid) : undefined;
   const peerPresence = usePresenceStore(selectPresence(peer?.uuid));
@@ -134,7 +138,9 @@ export function Conversation({
       ? t(`people.status.${peerPresence}`)
       : isGroup
         ? t("conv.groupSub", { members: chat.members.length, playing })
-        : t("conv.savedSub");
+        : isMega
+          ? t("conv.megafoniaSub")
+          : t("conv.savedSub");
   const canCall = isDm || isGroup;
 
   // ---- find in chat
@@ -190,7 +196,13 @@ export function Conversation({
         <button type="button" className="ibtn back" aria-label={t("conv.backToInbox")} onClick={onBack}>
           <Ic name="back" />
         </button>
-        <button type="button" className="who" aria-label={t("conv.openContext", { name })} onClick={onToggleCtx}>
+        <button
+          type="button"
+          className="who"
+          aria-label={isMega ? name : t("conv.openContext", { name })}
+          tabIndex={isMega ? -1 : undefined}
+          onClick={isMega ? undefined : onToggleCtx}
+        >
           <ChatAv chat={chat} myUuid={myUuid} size="s36" />
           <span style={{ minWidth: 0 }}>
             <span
@@ -226,9 +238,11 @@ export function Conversation({
           >
             <Ic name="search" />
           </button>
-          <button type="button" className="ibtn" aria-label={t("conv.contextPanel")} title={t("conv.contextPanel")} aria-pressed={ctxOpen} onClick={onToggleCtx}>
-            <Ic name="panel" />
-          </button>
+          {!isMega && (
+            <button type="button" className="ibtn" aria-label={t("conv.contextPanel")} title={t("conv.contextPanel")} aria-pressed={ctxOpen} onClick={onToggleCtx}>
+              <Ic name="panel" />
+            </button>
+          )}
           <button type="button" className="ibtn" aria-label={t("conv.moreOptions")} aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
             <Ic name="more" />
           </button>
@@ -356,7 +370,9 @@ export function Conversation({
         onCall={call.call}
         onFlash={(text) => onFlash(text)}
       />
-      {peerBlocked ? (
+      {isMega ? (
+        <ReadOnlyStrip chat={chat} onToggleMute={() => list.toggleMute(chat.id, !chat.muted)} />
+      ) : peerBlocked ? (
         <div className="dock">
           <div className="dockin">
             <div className="ro">

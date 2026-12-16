@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
 import { NotificationsModule } from '@api/boffmedia/notifications/notifications.module';
@@ -8,6 +8,7 @@ import {
   STARBANK_TRANSACTION_REPOSITORY_TOKEN,
 } from '@api/_utils/repositories/interfaces/repository.token';
 import { WingullModule } from '../wingull/wingull.module';
+import { ChatappModule } from '../chatapp/chatapp.module';
 import { AuditService } from '@api/_repositories/audit.service';
 import { StarbankAccountRepository } from '../starbank/repositories/starbank-account.repository';
 import { StarbankTransactionRepository } from '../starbank/repositories/starbank-transaction.repository';
@@ -88,6 +89,8 @@ import { AdministracionController } from './administracion/administracion.contro
   imports: [
     DrizzleModule,
     WingullModule,
+    // Megafonia also lands in the read-only ChatApp channel.
+    forwardRef(() => ChatappModule),
     SocketsModule,
     NotificationsModule,
     RotomNotificationsModule,

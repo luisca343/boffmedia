@@ -357,11 +357,33 @@ export class GroupService {
     uuid: string,
     pinned: boolean,
   ): Promise<void> {
+    await this.ensurePublicChatMember(chatId, uuid);
     await this.chatMemberRepository.setPinned(chatId, uuid, pinned);
   }
 
   async setMuted(chatId: number, uuid: string, muted: boolean): Promise<void> {
+    await this.ensurePublicChatMember(chatId, uuid);
     await this.chatMemberRepository.setMuted(chatId, uuid, muted);
+  }
+
+  /**
+   * A public (type 0) chat has no member rows, so pin/mute would update
+   * nothing. The caller's row is created on first use; writing stays refused
+   * by type, so a row there never lets a player post.
+   */
+  private async ensurePublicChatMember(
+    chatId: number,
+    uuid: string,
+  ): Promise<void> {
+    const chat = await this.chatRepository.findChatById(chatId);
+    if (!chat || chat.type !== 0) return;
+    const existing = await this.chatMemberRepository.findUserInChat(
+      chatId,
+      uuid,
+    );
+    if (!existing) {
+      await this.chatMemberRepository.addChatMember(chatId, uuid, 'member');
+    }
   }
 
   /**

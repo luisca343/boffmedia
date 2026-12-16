@@ -8,6 +8,7 @@ import { useTypingChatIds } from "../../_hooks/useChatSocket";
 import { usePresenceStore } from "../../_stores/usePresenceStore";
 import { useThreadsStore } from "../../_stores/useThreadsStore";
 import { chatTitle } from "../../_utils/chat";
+import { isMegafonia } from "../../_utils/megafonia";
 import { SEARCH_KINDS, search, type MessageHit, type SearchKind } from "../../_utils/search";
 import { toMsg, type RawMessage } from "../../_utils/thread";
 import { Ic } from "../ui";
@@ -50,7 +51,7 @@ export function Inbox({
   older: { can: boolean; loading: boolean; load: () => void };
 }) {
   const t = useTranslations("chatapp");
-  const { myUuid, chats, sections, chips, filter, setFilter, unreadTotal, togglePin, toggleMute, markRead } = list;
+  const { myUuid, chats, megafonia, showMegafonia, sections, chips, filter, setFilter, unreadTotal, togglePin, toggleMute, markRead } = list;
   const me = myUuid ?? "";
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<SearchKind>("all");
@@ -87,7 +88,7 @@ export function Inbox({
   );
   const ready = state === "ready";
   const down = state === "error" || state === "nosession";
-  const noChats = chats.length === 0;
+  const noChats = !chats.some((c) => !isMegafonia(c));
 
   const chipLabels = hasQ
     ? SEARCH_KINDS.map((id) => ({ id, label: t(`search.kind.${id}`), n: undefined as number | undefined, on: kind === id, pick: () => setKind(kind === id ? "all" : id) }))
@@ -185,6 +186,18 @@ export function Inbox({
           <div className="list scroll">
             {!hasQ && (
               <>
+                {showMegafonia && megafonia && (
+                  <ChatRow
+                    chat={megafonia}
+                    myUuid={me}
+                    active={megafonia.id === activeId}
+                    typing={false}
+                    onOpen={() => onOpenChat(megafonia.id)}
+                    onTogglePin={() => togglePin(megafonia.id, !megafonia.pinned)}
+                    onToggleMute={() => toggleMute(megafonia.id, !megafonia.muted)}
+                    onMarkRead={() => void markRead(megafonia.id)}
+                  />
+                )}
                 {sections.map((s) => (
                   <div key={s.id}>
                     {(s.id === "pinned" || sections.length > 1) && <div className="sec">{s.id === "pinned" ? t("sidebar.pinned") : t("sidebar.allChats")}</div>}
@@ -203,7 +216,7 @@ export function Inbox({
                     ))}
                   </div>
                 ))}
-                {sections.length === 0 && (
+                {sections.length === 0 && (!showMegafonia || noChats) && (
                   <div className="empty">
                     <span className="glyph">
                       <Ic name="message" />

@@ -21,11 +21,13 @@ export enum MessageType {
   WAYPOINT = 'waypoint',
   // From the Pixelmon Chat
   CHAT = 'chat',
+  // Written by the server only (Megafonía); never in CLIENT_MESSAGE_TYPES.
+  ANNOUNCEMENT = 'announcement',
 }
 
 /**
- * Kinds a client may post. call, system and chat are written by the server
- * only; later slices append meet/poke here.
+ * Kinds a client may post. call, system, chat and announcement are written by
+ * the server only; later slices append meet/poke here.
  */
 export const CLIENT_MESSAGE_TYPES = [
   'text',

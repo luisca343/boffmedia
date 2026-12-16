@@ -3,6 +3,7 @@ import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { cn } from "@/lib/utils";
 import { CHAT_TYPE, type ChatVM } from "../../_types/view";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
+import { isMegafonia } from "../../_utils/megafonia";
 import { Ic, type IconName } from "./Icon";
 
 export type PresenceStatus = "online" | "ingame" | "offline";
@@ -108,11 +109,12 @@ export function flagBackground(seed: number): string {
   ][(n >> 1) % 6];
 }
 
-/** The avatar of a chat: the peer's head (DM), a flag (group) or a pin tile (saved messages). */
-export function ChatAv({ chat, myUuid, size }: { chat: Pick<ChatVM, "id" | "type" | "name" | "members">; myUuid: string; size?: AvSize }) {
+/** The avatar of a chat: the peer's head (DM), a flag (group), a pin tile (saved messages) or a megaphone tile (Megafonía). */
+export function ChatAv({ chat, myUuid, size }: { chat: Pick<ChatVM, "id" | "type" | "name" | "members" | "description">; myUuid: string; size?: AvSize }) {
   const peer = chat.type === CHAT_TYPE.DIRECT ? chat.members.find((m) => m.uuid !== myUuid) : undefined;
   const presence = usePresenceStore(selectPresence(peer?.uuid));
   if (chat.type === CHAT_TYPE.DIRECT && peer) return <Av size={size} head={minecraftAvatarUrl(peer.uuid)} presence={presence} />;
   if (chat.type === CHAT_TYPE.SAVED) return <Av size={size} tile="pin" />;
+  if (isMegafonia(chat)) return <Av size={size} tile="megaphone" />;
   return <Av size={size} flag={flagBackground(chat.id)} />;
 }

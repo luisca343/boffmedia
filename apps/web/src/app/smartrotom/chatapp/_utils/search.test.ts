@@ -39,6 +39,22 @@ const rows: Record<number, MsgVM[]> = {
 };
 const base = { myUuid: ME, chats: all, people: [{ uuid: ME, username: "Yo" }, { uuid: "ham", username: "Hammer" }, { uuid: "kam", username: "SrKamina" }, { uuid: "fic", username: "ProfesorFicus" }], rowsOf: (c: ChatVM) => rows[c.id] ?? [] };
 
+describe("search announcements", () => {
+  const ann = { ...chat(5, 0, "Megafonía", []), description: "megafonia" } as ChatVM;
+  const post = msg(5, "announcement", JSON.stringify({ speaker: "Gobierno de Teras", text: "Evento en el faro" }), "gob");
+  const bad = msg(5, "announcement", "{roto", "gob", 1);
+  const run = (query: string) => search({ ...base, chats: [...all, ann], rowsOf: (c) => (c.id === 5 ? [post, bad] : (rows[c.id] ?? [])), query, kind: "all" });
+
+  it("matches the text of an announcement, never its JSON", () => {
+    const hits = run("evento").messages;
+    expect(hits.map((h) => h.text)).toEqual(["Evento en el faro"]);
+    expect(run("speaker").messages).toHaveLength(0);
+  });
+  it("finds the Megafonía chat by title", () => {
+    expect(run("megafon").chats.map((c) => c.id)).toEqual([5]);
+  });
+});
+
 describe("search", () => {
   it("is empty for a blank query", () => {
     expect(search({ ...base, query: "  ", kind: "all" }).none).toBe(false);

@@ -8,7 +8,7 @@ import type { MessageHit, SearchResults as Results } from "../../_utils/search";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
 import { ChatAv, Ic, PlayerAv, type IconName } from "../ui";
 
-const HIT_ICON: Record<string, IconName> = { image: "image", waypoint: "mappin", document: "note", video: "play" };
+const HIT_ICON: Record<string, IconName> = { image: "image", waypoint: "mappin", document: "note", video: "play", announcement: "megaphone" };
 
 function PersonHit({ uuid, name, onOpen }: { uuid: string; name: string; onOpen: () => void }) {
   const t = useTranslations("chatapp");
@@ -52,6 +52,7 @@ export function SearchResults({
   const t = useTranslations("chatapp");
   const locale = useLocale();
   const whoOf = (h: MessageHit) => {
+    if (h.type === "announcement") return t("announcement.from");
     if (h.mine) return t("search.you");
     const chat = chats.find((c) => c.id === h.chatId);
     return chat ? memberName(chat, h.uuid) : "";

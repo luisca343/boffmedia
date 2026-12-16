@@ -23,9 +23,11 @@ function build() {
     }),
     updateCartel: jest.fn().mockResolvedValue(undefined),
     deleteCartel: jest.fn().mockResolvedValue(undefined),
+    findVoiceName: jest.fn().mockResolvedValue(null),
   };
   const wingull = { globalchat: jest.fn().mockResolvedValue(undefined) };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
+  const chatapp = { postAnnouncement: jest.fn().mockResolvedValue(undefined) };
   const service = new AdministracionService(
     { log: jest.fn(), warn: jest.fn(), error: jest.fn() } as any,
     repo as any,
@@ -33,8 +35,9 @@ function build() {
     { create: jest.fn().mockResolvedValue(undefined) } as any,
     { findUsernames: jest.fn().mockResolvedValue(new Map()) } as any,
     audit as any,
+    chatapp as any,
   );
-  return { service, repo, wingull, audit };
+  return { service, repo, wingull, audit, chatapp };
 }
 
 describe('AdministracionService — identity comes from the session', () => {
@@ -55,6 +58,48 @@ describe('AdministracionService — identity comes from the session', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ actorUuid: SESSION }),
     );
+  });
+
+  it('sendMegafonia: also posts the announcement to ChatApp as the session', async () => {
+    const { service, chatapp } = build();
+    await service.sendMegafonia(
+      { speaker: 'Alcaldía', text: 'hola', byUuid: FORGED },
+      SESSION,
+    );
+    expect(chatapp.postAnnouncement).toHaveBeenCalledWith(
+      SESSION,
+      'Alcaldía',
+      'hola',
+    );
+  });
+
+  it('sendMegafonia: the ChatApp card carries the voice name, not its key', async () => {
+    const { service, repo, chatapp } = build();
+    repo.findVoiceName.mockResolvedValue('Gobierno de Teras');
+    await service.sendMegafonia(
+      { speaker: 'gobierno_de_teras', text: 'hola', byUuid: FORGED },
+      SESSION,
+    );
+    expect(repo.findVoiceName).toHaveBeenCalledWith('gobierno_de_teras');
+    expect(chatapp.postAnnouncement).toHaveBeenCalledWith(
+      SESSION,
+      'Gobierno de Teras',
+      'hola',
+    );
+  });
+
+  it('sendMegafonia: still completes when the ChatApp insert throws', async () => {
+    const { service, repo, wingull, audit, chatapp } = build();
+    chatapp.postAnnouncement.mockRejectedValue(new Error('fk violation'));
+    await expect(
+      service.sendMegafonia(
+        { speaker: 'Alcaldía', text: 'hola', byUuid: FORGED },
+        SESSION,
+      ),
+    ).resolves.toEqual([]);
+    expect(wingull.globalchat).toHaveBeenCalled();
+    expect(repo.recordMegafonia).toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalled();
   });
 
   it('createNpcSkin: audit actor is the session, never dto.actorUuid', async () => {

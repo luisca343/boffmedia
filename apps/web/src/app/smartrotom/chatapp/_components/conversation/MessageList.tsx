@@ -5,11 +5,12 @@ import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { intlLocale } from "@boffmedia/ui/locale";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import type { Typer } from "../../_hooks/useChatSocket";
-import { dayKey, dayLabel } from "../../_utils/format";
+import { dayKey, dayLabel, timeOf } from "../../_utils/format";
 import { chatTitle, memberName } from "../../_utils/chat";
 import { systemLineText } from "../../_utils/systemLine";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic } from "../ui";
+import { AnnouncementCard } from "./cards";
 import { CallRow, Message } from "./Message";
 
 /** Column-reverse scrolls from the bottom: this far up (px) the list is no longer «at the bottom». */
@@ -151,6 +152,8 @@ export function MessageList({
                 )}
                 {row.type === "system" ? (
                   <div className="sys">{sysText(row.content)}</div>
+                ) : row.type === "announcement" ? (
+                  <AnnouncementCard id={key} content={row.content} time={timeOf(row.createdAt)} highlighted={highlight === key} />
                 ) : row.type === "call" ? (
                   <CallRow row={row} myUuid={myUuid} outOfGame={outOfGame} onCall={onCall} />
                 ) : (

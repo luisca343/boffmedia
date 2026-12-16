@@ -56,6 +56,7 @@
       "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
       "hintEnter": "Enter sends · Shift + Enter adds a line",
       "message": "Message",
+      "readOnlyMegafonia": "Read-only channel. The Teras Government publishes here.",
       "videoTitle": "YouTube video",
       "editing": "Editing your message",
       "replyingTo": "Replying to {name}",
@@ -121,6 +122,9 @@
       "edited": "edited",
       "jumpToOriginal": "Go to the original message",
       "report": "Report"
+    },
+    "announcement": {
+      "from": "Teras Government"
     },
     "preview": {
       "noMessages": "No messages",
@@ -196,7 +200,8 @@
       "moreOptions": "More options",
       "offline": "No connection. What you write will be sent when it is back.",
       "openContext": "Open the context of {name}",
-      "savedSub": "Only you · your notes, places and links"
+      "savedSub": "Only you · your notes, places and links",
+      "megafoniaSub": "Official announcements from the government"
     },
     "ctx": {
       "add": "Add",

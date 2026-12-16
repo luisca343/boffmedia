@@ -5,12 +5,13 @@ import { cn } from "@/lib/utils";
 import type { ChatVM } from "../../_types/view";
 import { CHAT_TYPE } from "../../_types/view";
 import { chatTitle, lastMessage } from "../../_utils/chat";
+import { isMegafonia } from "../../_utils/megafonia";
 import { listStamp } from "../../_utils/format";
 import { previewOf } from "../../_utils/preview";
 import { ChatAv, Ic, Menu, MenuItem } from "../ui";
 
 /**
- * One inbox row: avatar with presence, name, time, kind-icon preview or «escribiendo…», mute and
+ * One inbox row (Megafonía wears a megaphone tile and sits above the sections): avatar with presence, name, time, kind-icon preview or «escribiendo…», mute and
  * pin glyphs, unread badge; the ⋯ menu (Fijar, Silenciar, Marcar como leído) sits beside it.
  */
 export function ChatRow({
@@ -38,6 +39,7 @@ export function ChatRow({
   const name = chatTitle(chat, myUuid);
   const last = lastMessage(chat);
   const pv = previewOf(chat, myUuid, t);
+  const mega = isMegafonia(chat);
   const showTyping = typing && chat.type === CHAT_TYPE.DIRECT;
   const run = (fn: () => void) => () => {
     setMenu(false);
@@ -45,10 +47,10 @@ export function ChatRow({
   };
 
   return (
-    <div className="rowwrap">
+    <div className={cn("rowwrap", mega && "mega")}>
       <button
         type="button"
-        className={cn("row", chat.unread > 0 && "unread")}
+        className={cn("row", chat.unread > 0 && "unread", mega && "mega")}
         aria-current={active ? "true" : undefined}
         onClick={onOpen}
       >

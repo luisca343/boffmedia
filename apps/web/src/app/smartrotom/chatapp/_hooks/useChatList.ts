@@ -8,6 +8,7 @@ import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../_types/view";
 import { useThreadsStore } from "../_stores/useThreadsStore";
+import { isMegafonia } from "../_utils/megafonia";
 
 /** The chat list lives in react-query under this key; sockets and sends patch it with setQueryData. */
 export const CHATS_KEY = ["chatapp", "chats"] as const;
@@ -88,9 +89,9 @@ export function useChatList() {
     queryFn: async () => (await orThrow(ChatAppService.getChats(uuid!))) as unknown as ChatVM[],
   });
 
-  // The public channel (type 0) stays out until Megafonía has its own row (E4).
+  // Of the public chats (type 0) only Megafonía has a place in the app; it is in `chats` but never in the sections.
   const sorted = useMemo(() => {
-    const list = (query.data ?? []).filter((c) => c.type !== CHAT_TYPE.PUBLIC);
+    const list = (query.data ?? []).filter((c) => c.type !== CHAT_TYPE.PUBLIC || isMegafonia(c));
     return [...list].sort((a, b) => activityOf(b, byChat[b.id]?.rows) - activityOf(a, byChat[a.id]?.rows));
   }, [query.data, byChat]);
 
@@ -102,9 +103,14 @@ export function useChatList() {
     [unreadChats],
   );
 
+  const megafonia = useMemo(() => sorted.find(isMegafonia) ?? null, [sorted]);
+  /** The Megafonía row sits above the sections: Todos always, No leídos only while it has unread, never under Directos or Grupos. */
+  const showMegafonia = !!megafonia && (filter === "all" || (filter === "unread" && megafonia.unread > 0));
+
   const visible = useMemo(
     () =>
       sorted.filter((c) => {
+        if (isMegafonia(c)) return false;
         if (filter === "unread") return c.unread > 0;
         if (filter === "direct") return c.type === CHAT_TYPE.DIRECT;
         if (filter === "groups") return c.type === CHAT_TYPE.GROUP;
@@ -147,9 +153,13 @@ export function useChatList() {
 
   return {
     myUuid: uuid,
-    /** Every chat, newest activity first, public channel excluded. */
+    /** Every chat, newest activity first, Megafonía included (no other public chat). */
     chats: sorted,
-    /** After the filter chip. */
+    /** Megafonía, when the server has created it. */
+    megafonia,
+    /** Whether its row shows under the current filter. */
+    showMegafonia,
+    /** After the filter chip; Megafonía is not part of it. */
     visible,
     /** Fijados + Todos (a section is omitted when empty). */
     sections,

@@ -4,6 +4,10 @@ export interface IChatRepository {
   findUserChats(uuid: string): Promise<RotomChat[]>;
   findChatById(chatId: number): Promise<RotomChat | null>;
   findChatByName(name: string): Promise<RotomChat | null>;
+  findChatByTypeAndDescription(
+    type: number,
+    description: string,
+  ): Promise<RotomChat | null>;
   createChat(chatData: {
     type: number;
     name: string;

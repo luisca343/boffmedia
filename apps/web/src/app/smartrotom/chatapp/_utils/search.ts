@@ -1,6 +1,7 @@
 import type { ChatVM, MsgVM } from "../_types/view";
 import { CHAT_TYPE } from "../_types/view";
 import { chatTitle } from "./chat";
+import { isMegafonia, parseAnnouncement } from "./megafonia";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "./messageContent";
 
 export type SearchKind = "all" | "capturas" | "lugares" | "notas" | "enlaces";
@@ -60,6 +61,8 @@ function textOf(m: MsgVM): string | null {
     }
     case "document":
       return parseDocument(m.content)?.title ?? null;
+    case "announcement":
+      return parseAnnouncement(m.content).text || null;
     case "video": {
       const v = parseVideo(m.content);
       return v ? `${v.title ?? ""} ${v.url}`.trim() : null;
@@ -92,7 +95,7 @@ export function search({ query, kind, myUuid, chats, people, rowsOf }: SearchInp
   const q = norm(query.trim());
   if (!q) return { chats: [], people: [], messages: [], messageTotal: 0, none: false };
 
-  const matchedChats = kind === "all" ? chats.filter((c) => c.type !== CHAT_TYPE.PUBLIC && norm(chatTitle(c, myUuid)).includes(q)) : [];
+  const matchedChats = kind === "all" ? chats.filter((c) => (c.type !== CHAT_TYPE.PUBLIC || isMegafonia(c)) && norm(chatTitle(c, myUuid)).includes(q)) : [];
 
   const withDm = new Set<string>();
   for (const c of chats) if (c.type === CHAT_TYPE.DIRECT) for (const m of c.members) withDm.add(m.uuid);
@@ -101,7 +104,7 @@ export function search({ query, kind, myUuid, chats, people, rowsOf }: SearchInp
 
   const hits: MessageHit[] = [];
   for (const c of chats) {
-    if (c.type === CHAT_TYPE.PUBLIC) continue;
+    if (c.type === CHAT_TYPE.PUBLIC && !isMegafonia(c)) continue;
     const title = chatTitle(c, myUuid);
     for (const m of rowsOf(c)) {
       if (kind !== "all" && !KIND_OF[kind](m)) continue;

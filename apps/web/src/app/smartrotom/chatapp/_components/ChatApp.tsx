@@ -19,6 +19,7 @@ import { useChatSettings } from "../_stores/useChatSettings";
 import type { ChatVM, MsgVM } from "../_types/view";
 import { memberName } from "../_utils/chat";
 import { resolveInk } from "../_utils/inks";
+import { isMegafonia } from "../_utils/megafonia";
 import { ContextPanel } from "./context/ContextPanel";
 import { BlockDialog, ReportDialog } from "./dialogs";
 import { Conversation, useCall } from "./conversation/Conversation";
@@ -237,7 +238,7 @@ export function ChatApp() {
         older={{ can: !!active && !thread.atStart, loading: thread.loadingOlder, load: () => void thread.loadOlder() }}
       />
       <main className="conv">{convBody}</main>
-      {state === "ready" && active && ctxOpen && (
+      {state === "ready" && active && ctxOpen && !isMegafonia(active) && (
         <ContextPanel
           chat={active}
           myUuid={me}

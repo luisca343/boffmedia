@@ -51,12 +51,18 @@ const mockLogger = {
   debug: jest.fn(),
 };
 
-const chatRepo = { findChatById: jest.fn() };
+const chatRepo = {
+  findChatById: jest.fn(),
+  findChatByTypeAndDescription: jest.fn(),
+  createChat: jest.fn(),
+};
 const memberRepo = {
   findUserInChat: jest.fn(),
   findChatMembers: jest.fn(),
   removeChatMember: jest.fn(),
   addChatMember: jest.fn(),
+  setPinned: jest.fn(),
+  setMuted: jest.fn(),
 };
 const messageRepo = {
   findChatMessagesAscending: jest.fn(),
@@ -251,13 +257,30 @@ describe('ChatappController — ownership (PF1)', () => {
       noWrites();
     });
 
-    it('message read on a public-chat message is refused (403)', async () => {
+    it('message read in a public chat (Megafonía) is allowed and emits no receipt', async () => {
       await request(app.getHttpServer())
         .post(`/smartrotom/chatapp/message/${MSG_PUBLIC}/read`)
         .set(as(PLAYER_A))
         .send({ messageId: MSG_PUBLIC, uuid: PLAYER_A })
-        .expect(403);
-      noWrites();
+        .expect(201);
+      expect(messageRepo.markMessageAsRead).toHaveBeenCalledWith(
+        MSG_PUBLIC,
+        PLAYER_A,
+      );
+      expect(gateway.emitToUuid).not.toHaveBeenCalled();
+    });
+
+    it('chat read in a public chat (Megafonía) is allowed and emits no receipt', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${PUBLIC}/read`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A })
+        .expect(201);
+      expect(messageRepo.markMessagesAsRead).toHaveBeenCalledWith(
+        [7, 8],
+        PLAYER_A,
+      );
+      expect(gateway.emitToUuid).not.toHaveBeenCalled();
     });
 
     it('chat read: member 201, non-member 403 with no write', async () => {
@@ -310,7 +333,7 @@ describe('ChatappController — ownership (PF1)', () => {
   });
 
   describe('RF-P2 forged kinds', () => {
-    it.each(['system', 'call', 'chat', 'nonsense'])(
+    it.each(['system', 'call', 'chat', 'announcement', 'nonsense'])(
       'a member posting type %s gets 400 and nothing is written',
       async (type) => {
         const res = await request(app.getHttpServer())
@@ -333,6 +356,95 @@ describe('ChatappController — ownership (PF1)', () => {
           .expect(201);
       },
     );
+  });
+
+  describe('SL5 Megafonía pin and mute', () => {
+    it('pin on a public chat creates the caller row first', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${PUBLIC}/pin`)
+        .set(as(PLAYER_A))
+        .send({ uuid: PLAYER_A, pinned: true })
+        .expect(201);
+      expect(memberRepo.addChatMember).toHaveBeenCalledWith(
+        PUBLIC,
+        PLAYER_A,
+        'member',
+      );
+      expect(memberRepo.setPinned).toHaveBeenCalledWith(PUBLIC, PLAYER_A, true);
+    });
+
+    it('mute on a public chat keeps an existing row and does not duplicate it', async () => {
+      MEMBERS[PUBLIC] = [PLAYER_A];
+      try {
+        await request(app.getHttpServer())
+          .post(`/smartrotom/chatapp/chat/${PUBLIC}/mute`)
+          .set(as(PLAYER_A))
+          .send({ uuid: PLAYER_A, muted: true })
+          .expect(201);
+      } finally {
+        MEMBERS[PUBLIC] = [];
+      }
+      expect(memberRepo.addChatMember).not.toHaveBeenCalled();
+      expect(memberRepo.setMuted).toHaveBeenCalledWith(PUBLIC, PLAYER_A, true);
+    });
+
+    it('pin on a group never creates a row', async () => {
+      await request(app.getHttpServer())
+        .post(`/smartrotom/chatapp/chat/${GROUP}/pin`)
+        .set(as(STRANGER))
+        .send({ uuid: STRANGER, pinned: true })
+        .expect(201);
+      expect(memberRepo.addChatMember).not.toHaveBeenCalled();
+    });
+
+    it('having pinned does not let the player write into the public chat', async () => {
+      MEMBERS[PUBLIC] = [PLAYER_A];
+      try {
+        await request(app.getHttpServer())
+          .post(`/smartrotom/chatapp/messages/${PUBLIC}`)
+          .set(as(PLAYER_A))
+          .send({ uuid: PLAYER_A, message: 'hi', type: 'text' })
+          .expect(403);
+      } finally {
+        MEMBERS[PUBLIC] = [];
+      }
+      noWrites();
+    });
+  });
+
+  describe('SL5 postAnnouncement', () => {
+    it('inserts an announcement row and emits chat:message to every connected player', async () => {
+      chatRepo.findChatByTypeAndDescription.mockResolvedValue({
+        id: PUBLIC,
+        type: 0,
+      });
+      gateway.users = new Map([
+        [PLAYER_A, { uuid: PLAYER_A, socketId: 's1' }],
+        [STRANGER, { uuid: STRANGER, socketId: 's2' }],
+      ]);
+      const facade = app.get(ChatappFacadeService);
+      await facade.postAnnouncement(PLAYER_B, 'Alcaldía', 'hola');
+      expect(messageRepo.createMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chatId: PUBLIC,
+          type: 'announcement',
+          senderUUID: PLAYER_B,
+          content: JSON.stringify({ speaker: 'Alcaldía', text: 'hola' }),
+        }),
+      );
+      const targets = gateway.emitToUuid.mock.calls.map((c) => c[0]).sort();
+      expect(targets).toEqual([PLAYER_A, STRANGER].sort());
+      expect(gateway.emitToUuid.mock.calls[0][1]).toBe('chat:message');
+      expect(gateway.emitToUuid.mock.calls[0][2]).toEqual(
+        expect.objectContaining({
+          chatId: PUBLIC,
+          type: 'announcement',
+          uuid: PLAYER_B,
+          editedAt: null,
+          replyTo: null,
+        }),
+      );
+    });
   });
 
   describe('RF-P3 group kick', () => {

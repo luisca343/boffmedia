@@ -15,6 +15,10 @@ import { ChatDetails } from '../repositories/chatapp.repository';
 import { Logger } from 'nestjs-pino';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 
+/** Description that marks the one type-0 chat Gobierno announces in. */
+export const MEGAFONIA_KEY = 'megafonia';
+const MEGAFONIA_NAME = 'Megafon\u00eda';
+
 export interface CreateChatRequest {
   player: string;
   users: string[];
@@ -91,6 +95,36 @@ export class ChatService {
       `Created new chat "${chatName}" (ID: ${newChat.insertId}) for user(s): ${uuids.join(', ')}`,
     );
     return newChat.insertId;
+  }
+
+  private megafoniaLookup: Promise<number> | null = null;
+
+  /**
+   * Id of the Megafonia chat (type 0, description 'megafonia'), created on the
+   * first call. Concurrent first calls share one lookup so only one row exists.
+   */
+  async getOrCreateMegafoniaChat(): Promise<number> {
+    if (!this.megafoniaLookup) {
+      this.megafoniaLookup = this.resolveMegafoniaChat().finally(() => {
+        this.megafoniaLookup = null;
+      });
+    }
+    return this.megafoniaLookup;
+  }
+
+  private async resolveMegafoniaChat(): Promise<number> {
+    const existing = await this.chatRepository.findChatByTypeAndDescription(
+      0,
+      MEGAFONIA_KEY,
+    );
+    if (existing) return existing.id;
+    const created = await this.chatRepository.createChat({
+      type: 0,
+      name: MEGAFONIA_NAME,
+      description: MEGAFONIA_KEY,
+    });
+    this.logger.log(`Created Megafonia chat (ID: ${created.insertId})`);
+    return created.insertId;
   }
 
   async getChatById(chatId: number): Promise<ChatDetails> {

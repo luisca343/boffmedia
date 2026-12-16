@@ -232,3 +232,25 @@ export function Composer({
     </div>
   );
 }
+
+/**
+ * Megafonía is read-only: this strip takes the dock's place. The one action toggles the chat's alerts
+ * (the same mute the list and the menus use); its width and the strip's height do not change with the state.
+ */
+export function ReadOnlyStrip({ chat, onToggleMute }: { chat: ChatVM; onToggleMute: () => void }) {
+  const t = useTranslations("chatapp");
+  return (
+    <div className="dock">
+      <div className="dockin">
+        <div className="ro mega">
+          <Ic name="megaphone" />
+          <span>{t("composer.readOnlyMegafonia")}</span>
+          <button type="button" className="btn sm" aria-pressed={!!chat.muted} onClick={onToggleMute}>
+            <Ic name={chat.muted ? "bell" : "belloff"} className="s" />
+            {chat.muted ? t("row.unmute") : t("row.mute")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

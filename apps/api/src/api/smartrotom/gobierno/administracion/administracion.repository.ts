@@ -9,6 +9,7 @@ import {
   GobiernoNpcSkin,
   GobiernoCartel,
 } from '@/_db/schema/SmartRotomGobierno';
+import { rotomArceuSpeak } from '@/_db/schema/SmartRotom';
 import {
   CreateNpcSkinDto,
   SendMegafoniaDto,
@@ -92,6 +93,16 @@ export class AdministracionRepository {
       text: data.text,
       byUuid,
     });
+  }
+
+  /** Display name of a Megafonía voice, looked up by the key the form sends. */
+  async findVoiceName(value: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ name: rotomArceuSpeak.name })
+      .from(rotomArceuSpeak)
+      .where(eq(rotomArceuSpeak.value, value))
+      .limit(1);
+    return row?.name ?? null;
   }
 
   // ==================== CARTELES ====================

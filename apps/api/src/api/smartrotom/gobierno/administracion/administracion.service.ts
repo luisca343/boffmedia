@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
+import { ChatappFacadeService } from '../../chatapp/chatapp.facade.service';
 import { NotificationsService } from '@api/boffmedia/notifications/notifications.service';
 import { PeopleRepository } from '../_shared/people.repository';
 import { AuditoriaService } from '../_shared/auditoria.service';
@@ -32,6 +33,7 @@ export class AdministracionService {
     private readonly notificationsService: NotificationsService,
     private readonly peopleRepository: PeopleRepository,
     private readonly auditoriaService: AuditoriaService,
+    private readonly chatappFacade: ChatappFacadeService,
   ) {}
 
   // ==================== NPC SKINS ====================
@@ -157,6 +159,17 @@ export class AdministracionService {
       target: `megafonía como "${dto.speaker}"`,
       dep: 'administracion',
     });
+
+    // Last step, so a ChatApp failure can never break the broadcast above.
+    // The form sends the voice's key; the ChatApp card shows its name.
+    try {
+      const speaker =
+        (await this.administracionRepository.findVoiceName(dto.speaker)) ??
+        dto.speaker;
+      await this.chatappFacade.postAnnouncement(byUuid, speaker, dto.text);
+    } catch (error) {
+      this.logger.error('Megafonía: could not post to ChatApp', error);
+    }
     return this.listMegafonia(50);
   }
 

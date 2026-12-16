@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { addWaypoint } from "@/services/mcef/mcefApi";
 import type { DocumentMessageData, ImageMessageData, VideoMessageData, WaypointMessageData } from "../../_types/Chat";
+import { cn } from "@/lib/utils";
+import { isGovernmentSpeaker, parseAnnouncement } from "../../_utils/megafonia";
 import { Ic } from "../ui";
 
 const MINUS = "\u2212";
@@ -218,5 +220,26 @@ export function CallCard({
         {missed && !mine ? t("card.callBack") : t("card.call")}
       </button>
     </div>
+  );
+}
+
+// ---- announcement (Megafonía) -------------------------------------------------------------------
+
+/** Gobierno's announcement: «Gobierno de Teras» unless another speaker signed it, the text, the time. Read-only, no tools. */
+export function AnnouncementCard({ id, content, time, highlighted }: { id: string; content: string; time: string; highlighted?: boolean }) {
+  const t = useTranslations("chatapp");
+  const { speaker, text } = parseAnnouncement(content);
+  const from = speaker && !isGovernmentSpeaker(speaker) ? speaker : t("announcement.from");
+  return (
+    <article className={cn("card annc", highlighted && "hl")} data-mid={id}>
+      <div className="hd">
+        <span className="gl">
+          <Ic name="megaphone" />
+        </span>
+        <b>{from}</b>
+        <span className="tm">{time}</span>
+      </div>
+      <p className="tx">{text || t("message.unsupported")}</p>
+    </article>
   );
 }

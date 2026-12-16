@@ -7,7 +7,7 @@ import {
   rotomChatMembers,
 } from '@/_db/schema/SmartRotomChat';
 import { IChatRepository } from './interfaces/chat.repository.interface';
-import { eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 @Injectable()
 export class ChatRepository implements IChatRepository {
@@ -69,6 +69,30 @@ export class ChatRepository implements IChatRepository {
       })
       .from(rotomChats)
       .where(eq(rotomChats.name, name))
+      .limit(1);
+
+    return result[0] || null;
+  }
+
+  async findChatByTypeAndDescription(
+    type: number,
+    description: string,
+  ): Promise<RotomChat | null> {
+    const result = await this.db
+      .select({
+        id: rotomChats.id,
+        name: rotomChats.name,
+        type: rotomChats.type,
+        description: rotomChats.description,
+        image: rotomChats.image,
+        createdAt: rotomChats.createdAt,
+        updatedAt: rotomChats.updatedAt,
+      })
+      .from(rotomChats)
+      .where(
+        and(eq(rotomChats.type, type), eq(rotomChats.description, description)),
+      )
+      .orderBy(asc(rotomChats.id))
       .limit(1);
 
     return result[0] || null;

@@ -56,6 +56,7 @@
       "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
       "hintEnter": "Enter envía · Mayús + Enter salta de línea",
       "message": "Mensaje",
+      "readOnlyMegafonia": "Canal de solo lectura. Aquí publica el Gobierno de Teras.",
       "videoTitle": "Vídeo de YouTube",
       "editing": "Editando tu mensaje",
       "replyingTo": "Respondiendo a {name}",
@@ -121,6 +122,9 @@
       "edited": "editado",
       "jumpToOriginal": "Ir al mensaje original",
       "report": "Denunciar"
+    },
+    "announcement": {
+      "from": "Gobierno de Teras"
     },
     "preview": {
       "noMessages": "No hay mensajes",
@@ -196,7 +200,8 @@
       "moreOptions": "Más opciones",
       "offline": "Sin conexión. Lo que escribas se enviará al volver.",
       "openContext": "Abrir el contexto de {name}",
-      "savedSub": "Solo tú · tus notas, lugares y enlaces"
+      "savedSub": "Solo tú · tus notas, lugares y enlaces",
+      "megafoniaSub": "Avisos oficiales del Gobierno"
     },
     "ctx": {
       "add": "Añadir",

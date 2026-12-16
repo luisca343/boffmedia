@@ -10,6 +10,7 @@ import {
 const mockChatRepo = {
   findUserChats: jest.fn(),
   findChatByName: jest.fn(),
+  findChatByTypeAndDescription: jest.fn(),
   findChatById: jest.fn(),
   createChat: jest.fn(),
   updateChat: jest.fn(),
@@ -214,6 +215,50 @@ describe('ChatService', () => {
       mockChatRepo.findChatById.mockResolvedValue(null);
 
       await expect(service.validateChatExists(99)).resolves.toBe(false);
+    });
+  });
+
+  // ─── getOrCreateMegafoniaChat ────────────────────────────────────────────────
+
+  describe('getOrCreateMegafoniaChat()', () => {
+    it('returns the existing type-0 megafonia chat without creating one', async () => {
+      mockChatRepo.findChatByTypeAndDescription.mockResolvedValue(
+        makeChat(42, 'Megafonía', 0),
+      );
+      await expect(service.getOrCreateMegafoniaChat()).resolves.toBe(42);
+      expect(mockChatRepo.findChatByTypeAndDescription).toHaveBeenCalledWith(
+        0,
+        'megafonia',
+      );
+      expect(mockChatRepo.createChat).not.toHaveBeenCalled();
+    });
+
+    it('creates it once, as type 0 named Megafonía, when missing', async () => {
+      mockChatRepo.findChatByTypeAndDescription.mockResolvedValue(null);
+      mockChatRepo.createChat.mockResolvedValue({ insertId: 7 });
+      await expect(service.getOrCreateMegafoniaChat()).resolves.toBe(7);
+      expect(mockChatRepo.createChat).toHaveBeenCalledWith({
+        type: 0,
+        name: 'Megafonía',
+        description: 'megafonia',
+      });
+    });
+
+    it('is idempotent under concurrent first calls', async () => {
+      let created = false;
+      mockChatRepo.findChatByTypeAndDescription.mockImplementation(async () =>
+        created ? makeChat(7, 'Megafonía', 0) : null,
+      );
+      mockChatRepo.createChat.mockImplementation(async () => {
+        created = true;
+        return { insertId: 7 };
+      });
+      const ids = await Promise.all([
+        service.getOrCreateMegafoniaChat(),
+        service.getOrCreateMegafoniaChat(),
+      ]);
+      expect(ids).toEqual([7, 7]);
+      expect(mockChatRepo.createChat).toHaveBeenCalledTimes(1);
     });
   });
 });

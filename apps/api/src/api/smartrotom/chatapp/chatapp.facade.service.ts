@@ -246,6 +246,40 @@ export class ChatappFacadeService {
     }
   }
 
+  /**
+   * Official announcement from Gobierno, written by the server into the
+   * Megafonia chat (type 0). The channel is public, so the live event goes to
+   * every connected socket. Throws on failure; the caller decides to log.
+   */
+  async postAnnouncement(
+    byUuid: string,
+    speaker: string,
+    text: string,
+  ): Promise<RotomMessage> {
+    const chatId = await this.chatService.getOrCreateMegafoniaChat();
+    const { messageId, message } = await this.messageService.createMessage(
+      chatId,
+      {
+        uuid: byUuid,
+        type: 'announcement',
+        message: JSON.stringify({ speaker, text }),
+      },
+    );
+    for (const socketData of this.socketGateway.users.values()) {
+      this.socketGateway.emitToUuid(socketData.uuid, 'chat:message', {
+        chatId,
+        id: messageId,
+        type: 'announcement',
+        content: message.text,
+        createdAt: message.date,
+        uuid: byUuid,
+        editedAt: null,
+        replyTo: null,
+      });
+    }
+    return message;
+  }
+
   async createGlobalMessage(
     createMessageRequest: CreateChatMessageRequest,
   ): Promise<RotomMessage> {
@@ -334,13 +368,16 @@ export class ChatappFacadeService {
   ): Promise<{ success: boolean; message: string }> {
     try {
       const chatId = await this.resolveMessageChatId(messageId);
-      await this.chatService.assertCanWrite(chatId, uuid);
+      // Reading is allowed in the public Megafonia chat, where writing is not.
+      const chat = await this.chatService.assertCanRead(chatId, uuid);
       await this.messageService.markMessageAsRead(messageId, uuid);
-      await this.emitToChatMembers(chatId, 'chat:read', {
-        chatId,
-        messageId,
-        uuid,
-      });
+      if (chat.type !== 0) {
+        await this.emitToChatMembers(chatId, 'chat:read', {
+          chatId,
+          messageId,
+          uuid,
+        });
+      }
       return {
         success: true,
         message: 'Message marked as read',
@@ -359,9 +396,10 @@ export class ChatappFacadeService {
     uuid: string,
   ): Promise<{ success: boolean; message: string; marked: number }> {
     try {
-      await this.chatService.assertCanWrite(chatId, uuid);
+      // Reading is allowed in the public Megafonia chat, where writing is not.
+      const chat = await this.chatService.assertCanRead(chatId, uuid);
       const messageIds = await this.messageService.markChatAsRead(chatId, uuid);
-      if (messageIds.length > 0) {
+      if (messageIds.length > 0 && chat.type !== 0) {
         await this.emitToChatMembers(chatId, 'chat:read:bulk', {
           chatId,
           messageIds,

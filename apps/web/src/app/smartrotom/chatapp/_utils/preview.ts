@@ -2,6 +2,7 @@ import type { IconName } from "../_components/ui";
 import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
 import { callMinutes, isKnownKind } from "./messageContent";
+import { isGovernmentSpeaker, parseAnnouncement } from "./megafonia";
 import { systemLineText } from "./systemLine";
 
 export interface Preview {
@@ -40,6 +41,11 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
     const name = (uuid: string) => (uuid === myUuid ? t("info.you") : chat.members.find((x) => x.uuid === uuid)?.username || t("system.someone"));
     const line = systemLineText(m.content, myUuid, name);
     return { text: line ? t(`system.${line.key}`, line.values) : m.content };
+  }
+  if (m.type === "announcement") {
+    const a = parseAnnouncement(m.content);
+    if (!a.text) return { icon: "megaphone", text: t("preview.unsupported") };
+    return { icon: "megaphone", text: a.speaker && !isGovernmentSpeaker(a.speaker) ? `${a.speaker}: ${a.text}` : a.text };
   }
   if (m.type === "call") {
     const min = callMinutes(m.content);

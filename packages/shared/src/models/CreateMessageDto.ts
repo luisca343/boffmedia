@@ -39,6 +39,7 @@ export namespace CreateMessageDto {
         DOCUMENT = 'document',
         WAYPOINT = 'waypoint',
         CHAT = 'chat',
+        ANNOUNCEMENT = 'announcement',
     }
 }
 

@@ -122,6 +122,7 @@
 .ca .rowwrap:hover .rowmore,.ca .rowmore:focus-visible,.ca .rowmore[aria-expanded="true"]{opacity:1}
 .ca .rowwrap .menu{right:8px;top:42px}
 .ca .row.mega .av .tile{background:var(--txt);color:var(--panel)}
+.ca .rowwrap.mega{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .ca .banner{display:flex;align-items:center;gap:10px;margin:0 12px 8px;padding:9px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:500}
 .ca .banner .btn{margin-left:auto}
 .ca .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 28px;color:var(--txt2)}
@@ -264,6 +265,13 @@
 .callc{display:flex;align-items:center;gap:12px;padding:10px 12px;width:300px}
 .callc .tx b{white-space:nowrap}
 .callc .gl{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--panel2);color:var(--game)}
+.annc{width:min(560px,100%);align-self:center;margin:8px 0;padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.annc .hd{display:flex;align-items:center;gap:10px;min-width:0}
+.annc .hd b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.annc .hd .tm{font:400 11.5px/1 var(--fm);color:var(--txt3);flex:none}
+.annc .gl{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--panel2);color:var(--game)}
+.annc .tx{margin:0;font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.annc.hl{box-shadow:0 0 0 3px color-mix(in oklab,var(--boya) 55%,transparent)}
 .callc.missed .gl{color:var(--bad);background:var(--bad-bg)}
 .callc .tx{flex:1;min-width:0}
 .callc .tx b{display:block}
@@ -308,6 +316,9 @@
 .ca .cmp .menu{bottom:48px;left:0;width:272px}
 .ca .ro{display:flex;align-items:center;gap:12px;color:var(--txt2);font-size:13.5px;min-height:40px}
 .ca .ro .btn{margin-left:auto;flex:none}
+.ca .ro.mega{min-height:44px}
+.ca .ro.mega>span{flex:1;min-width:0;line-height:1.3}
+.ca .ro.mega .btn{min-width:136px;justify-content:center;white-space:nowrap}
 .ca .tray{border-bottom:1px solid var(--line);max-height:min(360px,58cqh);display:flex;flex-direction:column}
 .ca .tray>*{flex:none}
 .ca .tfoot{position:sticky;bottom:0;z-index:1;background:var(--panel);padding:8px 0 12px;margin:0 0 -12px}
