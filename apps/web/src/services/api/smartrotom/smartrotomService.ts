@@ -1,4 +1,4 @@
-import { ApiResponse, rotomGET, rotomPOST } from "@/services/boffAPI"
+import { ApiResponse, rotomAuthedPOST, rotomGET } from "@/services/boffAPI"
 import { ArceuSpeakEntity, TaxiStop, TeleportPlayerDto } from "@boffmedia/shared"
 
 /** @deprecated use ArceuSpeakEntity from @boffmedia/shared */
@@ -17,6 +17,6 @@ export class SmartrotomService {
    * Post new ArceuSpeak message
    */
   static postArceuSpeak({name, value, format}: ArceuSpeakEntity) {
-    return rotomPOST<ApiResponse>('/arceuspeak', {name, value, format});
+    return rotomAuthedPOST<ApiResponse>('/arceuspeak', {name, value, format});
   }
 }
