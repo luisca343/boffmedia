@@ -11,7 +11,13 @@ import type {
 } from "@boffmedia/shared"
 import { PasaporteService } from "@/services/api/smartrotom/pasaporteService"
 import { type MinecraftStats } from "@/services/api/smartrotom/playerService"
-import { ApiError, rotomAuthedGETOrThrow, rotomPOSTOrThrow, wingullPOSTOrThrow } from "@/services/boffAPI"
+import {
+  ApiError,
+  rotomAuthedGETOrThrow,
+  rotomAuthedPOSTOrThrow,
+  rotomPOSTOrThrow,
+  wingullPOSTOrThrow,
+} from "@/services/boffAPI"
 import type { Passport, Season } from "../_types"
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid"
 import { useMyTrips } from "@/app/smartrotom/taxi/_hooks/queries"
@@ -80,15 +86,16 @@ export function usePlayerStats(uuid?: string | null, enabled = true) {
 }
 
 /**
- * The party. The owner keeps `/wingull/team`; a visitor reads the public `POST /player/team`, which
- * posts the same `{uuid}` to the same upstream and answers the same payload.
+ * The party. The owner keeps `/wingull/team`; a visitor reads `POST /player/team`, which posts the
+ * same `{uuid}` to the same upstream and answers the same payload. That route needs a session (any
+ * signed-in trainer, not only the owner), so the visitor read carries the Bearer.
  */
 export function usePlayerTeam(uuid?: string | null, visitor = false, enabled = true) {
   return useQuery({
     queryKey: pasaporteKeys.team(uuid ?? ""),
     queryFn: () =>
       visitor
-        ? rotomPOSTOrThrow<PokemonW[]>("/player/team", { uuid: uuid! })
+        ? rotomAuthedPOSTOrThrow<PokemonW[]>("/player/team", { uuid: uuid! })
         : wingullPOSTOrThrow<PokemonW[]>("/team", { uuid: uuid! }),
     enabled: !!uuid && enabled,
   })
@@ -200,7 +207,7 @@ function gated<T>(query: UseQueryResult<T>, profile: UseQueryResult<unknown>): S
 /**
  * Every query of the passport, bundled, with the SAME query keys. The owner keeps the session-refresh
  * retry on the profile. A `visitor` reads someone else's book: the profile has no retry, the team
- * comes from the public route, the Taxi trips are never read (they are owner-scoped), and every
+ * comes from `POST /player/team` (any signed-in trainer), the Taxi trips are never read (they are owner-scoped), and every
  * other read waits for the profile to succeed, so an unissued uuid costs one request.
  */
 export function usePassportData(

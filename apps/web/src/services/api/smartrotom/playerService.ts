@@ -1,4 +1,4 @@
-import { rotomPOST, ApiResponse } from "@/services/boffAPI"
+import { rotomPOST, rotomAuthedPOST, ApiResponse } from "@/services/boffAPI"
 import { PokemonW } from "@boffmedia/shared"
 
 export type MinecraftStats = {
@@ -69,7 +69,7 @@ export class PlayerService {
    * Get player's Pokemon team
    */
   static getTeam(uuid: string) {
-    return rotomPOST<PokemonW[]>("/player/team", { uuid });
+    return rotomAuthedPOST<PokemonW[]>("/player/team", { uuid });
   }
 }
 

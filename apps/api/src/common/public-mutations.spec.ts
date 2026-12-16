@@ -63,8 +63,6 @@ const ALLOWED_ANONYMOUS_MUTATIONS: Record<string, string> = {
     'POST-shaped read of public player stats',
   'api/smartrotom/player/player.controller.ts#getStats':
     'POST-shaped read of public player stats',
-  'api/smartrotom/player/player.controller.ts#getTeam':
-    'POST-shaped read of public player stats',
 };
 
 const VERB = /@(Post|Patch|Put|Delete)\(/;
