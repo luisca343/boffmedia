@@ -144,7 +144,7 @@
       "meetBare": "Quedada",
       "photo": "Foto",
       "sticker": "Sticker",
-      "document": "Documento",
+      "document": "Nota",
       "location": "Ubicación",
       "video": "Vídeo",
       "voiceNote": "Nota de voz",
@@ -337,8 +337,6 @@
         "groups": "Grupos"
       },
       "clearSearch": "Limpiar búsqueda",
-      "downBody": "No hemos podido sincronizar tu bandeja.",
-      "downTitle": "Sin chats que mostrar",
       "emptyFilter": "Nada en este filtro",
       "emptyFilterBody": "Cambia de filtro para ver el resto de tus chats.",
       "emptyNone": "Aún no tienes chats",

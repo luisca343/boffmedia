@@ -144,7 +144,7 @@
       "meetBare": "Meetup",
       "photo": "Photo",
       "sticker": "Sticker",
-      "document": "Document",
+      "document": "Note",
       "location": "Location",
       "video": "Video",
       "voiceNote": "Voice note",
@@ -337,8 +337,6 @@
         "groups": "Groups"
       },
       "clearSearch": "Clear search",
-      "downBody": "We couldn't sync your inbox.",
-      "downTitle": "No chats to show",
       "emptyFilter": "Nothing in this filter",
       "emptyFilterBody": "Change the filter to see the rest of your chats.",
       "emptyNone": "You have no chats yet",

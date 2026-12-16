@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
@@ -57,14 +56,14 @@ function rowText(m: MsgVM): string {
  * «Llamar»: POSTs the call (CallStatus takes over from the socket); a failure is shown. The same
  * action serves the header, the context panel and the call cards.
  */
-export function useCall(chat: ChatVM | null, myUuid: string) {
+export function useCall(chat: ChatVM | null, myUuid: string, notify: (text: string) => void) {
   const t = useTranslations("chatapp");
   const inGame = useIsMinecraft();
   const guarded = useGuardedSubmit(
     async () => {
       if (chat) await ChatAppService.initiateCall(chat.id, { chatId: chat.id, uuid: myUuid });
     },
-    { onError: () => toast.error(t("call.failed")) },
+    { onError: () => notify(t("call.failed")) },
   );
   return { call: () => void guarded.submit(), pending: guarded.isPending, outOfGame: !inGame };
 }
@@ -124,7 +123,7 @@ export function Conversation({
   const peerPresence = usePresenceStore(selectPresence(peer?.uuid));
   const presence = usePresenceStore((s) => s.byUuid);
   const typers = useTypers(chat.id, myUuid);
-  const blocks = useBlocks();
+  const blocks = useBlocks(onFlash);
   const peerBlocked = blocks.isBlocked(peer?.uuid);
   const reportable = peer ? latestFrom(thread.rows, peer.uuid) : null;
   const [menu, setMenu] = useState(false);

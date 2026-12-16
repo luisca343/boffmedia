@@ -601,8 +601,9 @@ export function MoneyTray({ chatId, myUuid, peerName, onSent }: { chatId: number
             {after != null ? t("money.after", { balance: formatYen(after, locale) }) : null} {t("money.irreversible")}
           </span>
         </div>
-        <p className="reason" role="alert" style={{ margin: 0, minHeight: "1.4em", visibility: fail ? "visible" : "hidden" }}>
-          {fail ? failText(fail) : ""}
+        <p className="reason fail" role="alert" style={{ visibility: fail ? "visible" : "hidden" }}>
+          <Ic name="warning" className="s" />
+          <span>{fail ? failText(fail) : ""}</span>
         </p>
         <div className="frow tfoot" style={{ justifyContent: "flex-end" }}>
           <button type="button" className="btn" style={btn} disabled={pending} onClick={() => setStep("edit")}>

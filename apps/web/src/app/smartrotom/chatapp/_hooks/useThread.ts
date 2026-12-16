@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { SetMeetAnswerDto, type RotomMessage } from "@boffmedia/shared";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { apiErrorCodeFrom, orThrow, userMessageFrom } from "@/services/boffAPI";
@@ -79,7 +78,7 @@ async function flushQueued(qc: QueryClient) {
  * Reintentar / queued while offline), reactions and delete-for-everyone with an undo window.
  * Strings: toast.loadOlderFailed, toast.reactFailed, toast.deleteFailed, toast.editFailed, toast.originalNotFound.
  */
-export function useThread(chat: ChatVM | null, myUuid: string | null) {
+export function useThread(chat: ChatVM | null, myUuid: string | null, notify: (text: string) => void) {
   const t = useTranslations("chatapp");
   const qc = useQueryClient();
   const undo = useUndo();
@@ -111,14 +110,14 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
   // CHAT_BLOCKED never says who blocked whom: one plain notice (the row stays «No enviado»).
   useEffect(() => {
     onRefused = (e, type) => {
-      if (apiErrorCodeFrom(e) === ApiErrorCode.CHAT_BLOCKED) toast.error(t("toast.blockedSend"));
+      if (apiErrorCodeFrom(e) === ApiErrorCode.CHAT_BLOCKED) notify(t("toast.blockedSend"));
       // A ficha the server could not read (gone from the team or PC, or the game offline): its own Spanish reason.
-      else if (type === "poke") toast.error(userMessageFrom(e, t("toast.sendFailed")));
+      else if (type === "poke") notify(userMessageFrom(e, t("toast.sendFailed")));
     };
     return () => {
       onRefused = null;
     };
-  }, [t]);
+  }, [t, notify]);
 
   // Back online: the messages written meanwhile go out in order.
   useEffect(() => {
@@ -138,10 +137,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
       return true;
     } catch {
       store.setLoadingOlder(chatId, false);
-      toast.error(t("toast.loadOlderFailed"));
+      notify(t("toast.loadOlderFailed"));
       return false;
     }
-  }, [chatId, t]);
+  }, [chatId, t, notify]);
 
   /**
    * Optimistic row now; POST right away, or queued (clock) while the socket is down. `reply` is the
@@ -211,10 +210,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
       store.patch(row.chatId, row.id, (m) => ({ ...m, reactions: toggleReaction(m.reactions, emoji, me) }));
       ChatAppService.reactToMessage(row.id, { uuid: me, emoji }).catch(() => {
         store.patch(row.chatId, row.id!, (m) => ({ ...m, reactions: before }));
-        toast.error(t("toast.reactFailed"));
+        notify(t("toast.reactFailed"));
       });
     },
-    [t],
+    [t, notify],
   );
 
   /**
@@ -237,10 +236,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
         })
         .catch(() => {
           useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, answers: before }));
-          toast.error(t("toast.answerFailed"));
+          notify(t("toast.answerFailed"));
         });
     },
-    [t],
+    [t, notify],
   );
 
   /**
@@ -265,7 +264,7 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
             await ChatAppService.deleteMessage(id, { messageId: id, uuid: me });
             useThreadsStore.getState().removeById(row.chatId, id);
           } catch (e) {
-            toast.error(t("toast.deleteFailed"));
+            notify(t("toast.deleteFailed"));
             throw e;
           }
         },
@@ -273,7 +272,7 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
       });
       return key;
     },
-    [undo, discard, t],
+    [undo, discard, t, notify],
   );
 
   /** «Editar» on my own text message: shown at once, restored with a toast when the server refuses. */
@@ -294,10 +293,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
         })
         .catch(() => {
           useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, ...before }));
-          toast.error(t("toast.editFailed"));
+          notify(t("toast.editFailed"));
         });
     },
-    [qc, t],
+    [qc, t, notify],
   );
 
   /**
@@ -318,10 +317,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
         const row = find();
         return row ? keyOf(row) : null;
       }
-      if (res !== "failed") toast.error(t("toast.originalNotFound"));
+      if (res !== "failed") notify(t("toast.originalNotFound"));
       return null;
     },
-    [chatId, loadOlder, t],
+    [chatId, loadOlder, t, notify],
   );
 
   const undoDelete = useCallback((key: string) => undo.cancel(`del:${key}`), [undo]);

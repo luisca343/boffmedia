@@ -2,7 +2,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { orThrow } from "@/services/boffAPI";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { useRotomUuid } from "@/components/smartrotom/behavior/useRotomUuid";
@@ -76,7 +75,7 @@ function activityOf(c: ChatVM, threadRows: MsgVM[] | undefined): number {
   return Math.max(cached, open, timeOf(c.createdAt));
 }
 
-export function useChatList() {
+export function useChatList(notify: (text: string) => void) {
   const t = useTranslations("chatapp");
   const qc = useQueryClient();
   const uuid = useRotomUuid();
@@ -134,10 +133,10 @@ export function useChatList() {
       const call = field === "pinned" ? ChatAppService.setChatPinned(chatId, { uuid: uuid!, pinned: value }) : ChatAppService.setChatMuted(chatId, { uuid: uuid!, muted: value });
       call.catch(() => {
         patchChat(qc, chatId, (c) => ({ ...c, [field]: prev }));
-        toast.error(t(field === "pinned" ? "toast.pinFailed" : "toast.muteFailed"));
+        notify(t(field === "pinned" ? "toast.pinFailed" : "toast.muteFailed"));
       });
     },
-    [qc, uuid, t],
+    [qc, uuid, t, notify],
   );
 
   const togglePin = useCallback((chatId: number, pinned: boolean) => flag(chatId, "pinned", pinned), [flag]);
@@ -146,9 +145,9 @@ export function useChatList() {
   const markRead = useCallback(
     async (chatId: number) => {
       if (!uuid) return;
-      if (!(await markChatRead(qc, chatId, uuid))) toast.error(t("toast.markReadFailed"));
+      if (!(await markChatRead(qc, chatId, uuid))) notify(t("toast.markReadFailed"));
     },
-    [qc, uuid, t],
+    [qc, uuid, t, notify],
   );
 
   return {

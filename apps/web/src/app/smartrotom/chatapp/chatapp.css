@@ -49,6 +49,8 @@
 .ca .field input::placeholder,.ca textarea::placeholder{color:var(--txt3);opacity:1}
 .ca .lbl{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin:0 0 6px}
 .ca .reason{font-size:12px;color:var(--txt3);margin:6px 0 0}
+.ca .reason.fail{display:flex;align-items:center;gap:6px;margin:0;font-size:13.5px;font-weight:600;line-height:1.4;color:var(--bad)}
+.ca .reason.fail .ic{flex:none}
 .ca .sw{width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;flex:none;transition:background .15s}
 .ca .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
 .ca .sw[aria-checked="true"]{background:var(--ink)}
@@ -118,8 +120,9 @@
 .ca .row.unread .pv{color:var(--txt);font-weight:500}
 .ca .row .typing{color:var(--ink-t);font-weight:600}
 .ca .row .st{color:var(--txt3);display:flex;gap:4px;flex:none}
-.ca .rowmore{position:absolute;right:8px;top:8px;opacity:0;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+.ca .rowwrap .rowmore{position:absolute;right:8px;top:auto;bottom:4px;width:24px;height:24px;opacity:0;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
 .ca .rowwrap:hover .rowmore,.ca .rowmore:focus-visible,.ca .rowmore[aria-expanded="true"]{opacity:1}
+.ca .rowwrap:hover .row .st,.ca .rowwrap:hover .row .count{visibility:hidden}
 .ca .rowwrap .menu{right:8px;top:42px}
 .ca .row.mega .av .tile{background:var(--txt);color:var(--panel)}
 .ca .rowwrap.mega{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
@@ -227,13 +230,22 @@
 .ca .seen{display:flex;align-items:center;gap:4px;margin:4px 2px 0;font-size:11.5px;color:var(--txt3)}
 .ca .tools{display:flex;gap:2px;align-self:center;opacity:0;position:relative;flex:none}
 .ca .m:hover .tools,.ca .m:focus-within .tools,.ca .tools.on{opacity:1}
-@media(hover:none){
-  .ca .tools{opacity:1}
-  }
 .ca .tools .ibtn{width:30px;height:30px;border-radius:8px;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
 .ca .tools .menu{top:34px;left:0}
 .ca .m.me .tools .menu{left:auto;right:0}
 .ca .tools .menu.up{top:auto;bottom:34px}
+.ca .menu .only-touch{display:none}
+/* touch: no tools beside the bubbles (a long-press opens the menu as a sheet); a focused tool still shows for keyboards */
+@media(hover:none){
+  .ca .tools{opacity:1;width:0}
+  .ca .tools>.ibtn{position:absolute;opacity:0;pointer-events:none}
+  .ca .tools>.ibtn:focus-visible{opacity:1;pointer-events:auto}
+  .ca .m .b,.ca .row{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .ca .m .tools .menu,.ca .m.me .tools .menu,.ca .tools .menu.up,.ca .rowwrap .menu{position:fixed;left:12px;right:12px;top:auto;bottom:12px;min-width:0}
+  .ca .menu .only-touch{display:flex}
+  .ca .rowwrap .rowmore{display:none}
+  .ca .quick{justify-content:space-between}
+  }
 .ca .quick{display:flex;gap:2px;padding:4px;min-width:0}
 .ca .quick button{width:34px;height:34px;min-height:0;padding:0;justify-content:center;font-size:19px}
 /* cards */
@@ -454,9 +466,9 @@
   .ca .tabs{padding:0 8px}
   .ca .tabs button{height:36px;padding:0 8px}
   .ca .ib-tools{padding:8px 8px 6px;gap:8px}
-  .ca .chips{flex-wrap:nowrap;gap:4px}
-  .ca .chip{height:28px;padding:0 8px;font-size:12.5px}
-  .ca .chip[data-id="all"]{display:none}
+  .ca .chips{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;margin-right:-8px;padding-right:8px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}
+  .ca .chips::-webkit-scrollbar{display:none}
+  .ca .chip{height:28px;padding:0 8px;font-size:12.5px;flex:none}
   .ca .list{padding:0 4px 8px}
   .ca .row{padding:6px 8px;gap:9px;min-height:50px}
   .ca .row .av{width:36px;height:36px}
@@ -471,6 +483,10 @@
   .callc{width:260px}
   .ca .viewer .side{width:250px}
   }
+/* With both panes on screen the conversation pane carries the down board; one is enough. */
+@container app (min-width:700px){
+  .ca .inbox .ib-down{display:none}
+  }
 @container app (max-width:699px){
   .ca .inbox{width:100%;border-right:0}
   .ca[data-pane="conv"] .inbox{display:none}
@@ -482,14 +498,12 @@
   .ca .tabs{padding:0 12px}
   .ca .tabs button{height:44px;padding:0 10px}
   .ca .ib-tools{padding:12px 12px 8px}
-  .ca .chips{flex-wrap:wrap;gap:6px}
+  .ca .chips{flex-wrap:wrap;gap:6px;overflow:visible;margin-right:0;padding-right:0;-webkit-mask-image:none;mask-image:none}
   .ca .chip{height:32px;padding:0 12px;font-size:13px}
-  .ca .chip[data-id="all"]{display:inline-flex}
   .ca .row{padding:9px 10px;gap:12px;min-height:64px}
   .ca .row .av{width:44px;height:44px}
   .ca .row .nm{font-size:15px}
   .ca .row .l2{font-size:13.5px}
-  .ca .rowmore{display:none}
   .ca .prow{min-height:56px}
   .ca .prow .go{opacity:1}
   .ca .ctx{left:0;width:auto}

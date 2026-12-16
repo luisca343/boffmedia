@@ -36,6 +36,7 @@ export function Inbox({
   onOpenChat,
   offline,
   onReconnect,
+  onFlash,
   older,
 }: {
   tab: InboxTab;
@@ -47,6 +48,7 @@ export function Inbox({
   onOpenChat: (chatId: number, hl?: string) => void;
   offline: boolean;
   onReconnect: () => void;
+  onFlash: (text: string) => void;
   /** The open chat's older-page loader, for «Cargar anteriores» in the search. */
   older: { can: boolean; loading: boolean; load: () => void };
 }) {
@@ -85,6 +87,7 @@ export function Inbox({
       setQ("");
       onOpenChat(id);
     },
+    onFlash,
   );
   const ready = state === "ready";
   const down = state === "error" || state === "nosession";
@@ -135,12 +138,18 @@ export function Inbox({
 
       {state === "loading" && <InboxSkeleton />}
       {down && (
-        <div className="empty">
+        <div className="empty ib-down">
           <span className="glyph">
             <Ic name="wifioff" />
           </span>
-          <h3>{state === "error" ? t("inbox.downTitle") : t("inbox.noSessionTitle")}</h3>
-          <p>{state === "error" ? t("inbox.downBody") : t("inbox.noSessionBody")}</p>
+          <h3>{state === "error" ? t("error.title") : t("inbox.noSessionTitle")}</h3>
+          <p>{state === "error" ? t("error.body") : t("inbox.noSessionBody")}</p>
+          {state === "error" && (
+            <button type="button" className="btn pri" onClick={() => void list.refetch()}>
+              <Ic name="refresh" className="s" />
+              {t("common.retry")}
+            </button>
+          )}
         </div>
       )}
 
@@ -259,13 +268,14 @@ export function Inbox({
           myUuid={me}
           chats={chats.filter((c) => c.type === CHAT_TYPE.DIRECT)}
           refetchChats={list.refetch}
+          onFlash={onFlash}
           onOpenChat={(id) => {
             onTab("chats");
             onOpenChat(id);
           }}
         />
       )}
-      {ready && tab === "ajustes" && <Settings onBack={() => onTab("chats")} />}
+      {ready && tab === "ajustes" && <Settings onBack={() => onTab("chats")} onFlash={onFlash} />}
     </aside>
   );
 }

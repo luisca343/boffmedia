@@ -2,7 +2,6 @@
 import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import type { BlockedPlayer } from "@boffmedia/shared";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 
@@ -11,10 +10,10 @@ export const BLOCKS_KEY = ["chatapp", "blocks"] as const;
 
 /**
  * The block list plus «Bloquear» / «Desbloquear». Both resolve true when the server accepted it and
- * toast the outcome (the failure toast keeps the dialog or strip where it was). Every component that
+ * flash the outcome (the failure flash keeps the dialog or strip where it was). Every component that
  * calls it shares one cached list.
  */
-export function useBlocks() {
+export function useBlocks(notify?: (text: string) => void) {
   const t = useTranslations("chatapp");
   const qc = useQueryClient();
   const query = useQuery({ queryKey: BLOCKS_KEY, queryFn: () => ChatAppService.getBlocks(), staleTime: 60_000 });
@@ -29,14 +28,14 @@ export function useBlocks() {
       try {
         await blockM.mutateAsync(uuid);
         await qc.invalidateQueries({ queryKey: BLOCKS_KEY });
-        toast.success(t("block.done", { name }));
+        notify?.(t("block.done", { name }));
         return true;
       } catch {
-        toast.error(t("block.failed"));
+        notify?.(t("block.failed"));
         return false;
       }
     },
-    [blockM, qc, t],
+    [blockM, qc, t, notify],
   );
 
   const unblock = useCallback(
@@ -44,14 +43,14 @@ export function useBlocks() {
       try {
         await unblockM.mutateAsync(uuid);
         await qc.invalidateQueries({ queryKey: BLOCKS_KEY });
-        toast.success(t("block.undone", { name }));
+        notify?.(t("block.undone", { name }));
         return true;
       } catch {
-        toast.error(t("block.undoFailed"));
+        notify?.(t("block.undoFailed"));
         return false;
       }
     },
-    [unblockM, qc, t],
+    [unblockM, qc, t, notify],
   );
 
   return {

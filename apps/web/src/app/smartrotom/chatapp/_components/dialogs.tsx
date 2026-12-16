@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { ReportMessageDto } from "@boffmedia/shared";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { useBlocks } from "../_hooks/useBlocks";
@@ -44,9 +43,9 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
 }
 
 /** «¿Bloquear a <nombre>?»: no writing to me, no group adds, no notice. It does not hide anything in shared groups. */
-export function BlockDialog({ uuid, name, onClose }: { uuid: string; name: string; onClose: () => void }) {
+export function BlockDialog({ uuid, name, onClose, onFlash }: { uuid: string; name: string; onClose: () => void; onFlash: (text: string) => void }) {
   const t = useTranslations("chatapp");
-  const { block, pending } = useBlocks();
+  const { block, pending } = useBlocks(onFlash);
   return (
     <Dialog title={t("block.title", { name })} onClose={onClose}>
       <p>{t("block.body")}</p>
@@ -68,16 +67,16 @@ export function BlockDialog({ uuid, name, onClose }: { uuid: string; name: strin
 }
 
 /** «Denunciar a <nombre>»: one reason out of four, then the reported message goes to moderation. */
-export function ReportDialog({ messageId, name, onClose }: { messageId: number; name: string; onClose: () => void }) {
+export function ReportDialog({ messageId, name, onClose, onFlash }: { messageId: number; name: string; onClose: () => void; onFlash: (text: string) => void }) {
   const t = useTranslations("chatapp");
   const [reason, setReason] = useState<ReportMessageDto.reason | null>(null);
   const send = useMutation({
     mutationFn: (r: ReportMessageDto.reason) => ChatAppService.reportMessage(messageId, { reason: r }),
     onSuccess: () => {
-      toast.success(t("report.sent"));
+      onFlash(t("report.sent"));
       onClose();
     },
-    onError: () => toast.error(t("report.failed")),
+    onError: () => onFlash(t("report.failed")),
   });
 
   return (

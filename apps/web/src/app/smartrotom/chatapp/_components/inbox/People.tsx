@@ -1,7 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
@@ -22,6 +21,7 @@ export function useChatCreator(
   chats: ChatVM[],
   refetchChats: () => Promise<unknown>,
   onOpenChat: (chatId: number) => void,
+  notify: (text: string) => void,
 ) {
   const t = useTranslations("chatapp");
   const create = useGuardedSubmit(
@@ -29,14 +29,14 @@ export function useChatCreator(
       const res = (await ChatAppService.createChat({ player: myUuid, users: users.map((u) => u.uuid), name })) as CreateEnvelope;
       const id = res.success ? (res.data?.chatId ?? res.data?.id ?? res.chatId) : undefined;
       if (id == null) {
-        toast.error(res.code === ApiErrorCode.CHAT_BLOCKED ? t("toast.blockedSend") : (res.userMessage ?? t("people.createFailed")));
+        notify(res.code === ApiErrorCode.CHAT_BLOCKED ? t("toast.blockedSend") : (res.userMessage ?? t("people.createFailed")));
         return;
       }
       await refetchChats();
       onDone?.();
       onOpenChat(id);
     },
-    { onError: () => toast.error(t("people.createFailed")) },
+    { onError: () => notify(t("people.createFailed")) },
   );
 
   const openDirect = (p: Pick<Person, "uuid" | "username">) => {
@@ -58,12 +58,14 @@ export function People({
   chats,
   onOpenChat,
   refetchChats,
+  onFlash,
 }: {
   myUuid: string;
   chats: ChatVM[];
   /** Switches to Chats and opens the chat. */
   onOpenChat: (chatId: number) => void;
   refetchChats: () => Promise<unknown>;
+  onFlash: (text: string) => void;
 }) {
   const t = useTranslations("chatapp");
   const [pq, setPq] = useState("");
@@ -75,7 +77,7 @@ export function People({
   const groups = useMemo(() => withoutBlocked(everyone, blockedSet), [everyone, blockedSet]);
   const total = groups.reduce((n, g) => n + g.count, 0);
 
-  const { openDirect, createGroup, pending } = useChatCreator(myUuid, chats, refetchChats, onOpenChat);
+  const { openDirect, createGroup, pending } = useChatCreator(myUuid, chats, refetchChats, onOpenChat, onFlash);
   const openDm = (p: Person) => openDirect(p);
 
   const toggle = (p: Person) => setPicked((s) => (s.some((x) => x.uuid === p.uuid) ? s.filter((x) => x.uuid !== p.uuid) : [...s, p]));

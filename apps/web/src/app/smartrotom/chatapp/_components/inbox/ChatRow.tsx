@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@boffmedia/ui/locale";
 import { cn } from "@/lib/utils";
+import { useLongPress } from "../../_hooks/useLongPress";
 import type { ChatVM } from "../../_types/view";
 import { CHAT_TYPE } from "../../_types/view";
 import { chatTitle, lastMessage } from "../../_utils/chat";
@@ -13,7 +14,7 @@ import { ChatAv, Ic, Menu, MenuItem } from "../ui";
 
 /**
  * One inbox row (Megafonía wears a megaphone tile and sits above the sections): avatar with presence, name, time, kind-icon preview or «escribiendo…», mute and
- * pin glyphs, unread badge; the ⋯ menu (Fijar, Silenciar, Marcar como leído) sits beside it.
+ * pin glyphs, unread badge; the ⋯ menu (Fijar, Silenciar, Marcar como leído) sits in the row's lower corner, and a touch long-press opens the same menu.
  */
 export function ChatRow({
   chat,
@@ -37,6 +38,7 @@ export function ChatRow({
   const t = useTranslations("chatapp");
   const locale = useLocale();
   const [menu, setMenu] = useState(false);
+  const lp = useLongPress(() => setMenu(true));
   const name = chatTitle(chat, myUuid);
   const last = lastMessage(chat);
   const pv = previewOf(chat, myUuid, t, intlLocale(locale));
@@ -53,7 +55,10 @@ export function ChatRow({
         type="button"
         className={cn("row", chat.unread > 0 && "unread", mega && "mega")}
         aria-current={active ? "true" : undefined}
-        onClick={onOpen}
+        {...lp.handlers}
+        onClick={() => {
+          if (!lp.consumeClick()) onOpen();
+        }}
       >
         <ChatAv chat={chat} myUuid={myUuid} />
         <span className="mid">

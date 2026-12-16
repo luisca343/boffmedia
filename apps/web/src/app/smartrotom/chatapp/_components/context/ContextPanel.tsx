@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { SetMemberRoleDto } from "@boffmedia/shared";
 import { ApiError } from "@/services/boffAPI";
@@ -178,7 +177,7 @@ export function ContextPanel({
   const [adding, setAdding] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const blocks = useBlocks();
+  const blocks = useBlocks(onFlash);
   const amAdmin = isGroup && isAdminOf(chat, myUuid);
   const peerBlocked = blocks.isBlocked(peer?.uuid);
   const reportable = peer ? latestFrom(rows, peer.uuid) : null;
@@ -223,7 +222,7 @@ export function ContextPanel({
       void refresh();
       setRenaming(false);
     } catch (e) {
-      toast.error(failText(e, t("ctx.renameFailed")));
+      onFlash(failText(e, t("ctx.renameFailed")));
     } finally {
       setBusy(false);
     }
@@ -236,7 +235,7 @@ export function ContextPanel({
       await refresh();
       onFlash(t("ctx.addDone", { name: p.username }));
     } catch (e) {
-      toast.error(failText(e, t("ctx.addFailed", { name: p.username })));
+      onFlash(failText(e, t("ctx.addFailed", { name: p.username })));
     } finally {
       setBusy(false);
     }
@@ -248,7 +247,7 @@ export function ContextPanel({
       await ChatAppService.setMemberRole(chat.id, m.uuid, { role });
       await refresh();
     } catch (e) {
-      toast.error(e instanceof ApiError && e.statusCode === 409 && e.userMessage ? e.userMessage : failText(e, t("ctx.roleFailed", { name })));
+      onFlash(e instanceof ApiError && e.statusCode === 409 && e.userMessage ? e.userMessage : failText(e, t("ctx.roleFailed", { name })));
     }
   };
 
@@ -263,7 +262,7 @@ export function ContextPanel({
           await ChatAppService.removeMemberFromGroup(chat.id, uuid, { groupId: chat.id, uuid, requestingUserUuid: myUuid });
           void refresh();
         } catch (e) {
-          toast.error(failText(e, t("ctx.memberRemoveFailed", { name })));
+          onFlash(failText(e, t("ctx.memberRemoveFailed", { name })));
           throw e;
         }
       },

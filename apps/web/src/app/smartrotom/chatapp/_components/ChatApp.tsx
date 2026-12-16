@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { toast } from "react-toastify";
 import { useRotomUsername } from "@/components/smartrotom/behavior/useRotomUuid";
 import { useRotomMode } from "@/components/smartrotom/theme/useRotomTheme";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
@@ -49,7 +48,8 @@ export function ChatApp() {
   const inkId = useChatSettings((s) => s.inkId);
   const { session, status } = useBoffSession();
   const username = useRotomUsername();
-  const list = useChatList();
+  const { flash, show, dismiss } = useFlash();
+  const list = useChatList(show);
   const { myUuid } = list;
   const me = myUuid ?? "";
 
@@ -57,10 +57,9 @@ export function ChatApp() {
   const url = useChatUrl(chatIds);
   const active = useMemo(() => list.chats.find((c) => c.id === url.chatId) ?? null, [list.chats, url.chatId]);
   useChatSocket(myUuid, active?.id ?? null);
-  const thread = useThread(active, myUuid);
-  const call = useCall(active, me);
+  const thread = useThread(active, myUuid, show);
+  const call = useCall(active, me, show);
   const undo = useUndo();
-  const { flash, show, dismiss } = useFlash();
 
   const [tab, setTab] = useState<InboxTab>("chats");
   const [listOn, setListOn] = useState(false);
@@ -119,7 +118,7 @@ export function ChatApp() {
     [url, wide, jump],
   );
 
-  const { openDirect } = useChatCreator(me, list.chats, list.refetch, openChat);
+  const { openDirect } = useChatCreator(me, list.chats, list.refetch, openChat, show);
 
   const toTab = (next: InboxTab) => {
     setTab(next);
@@ -161,7 +160,7 @@ export function ChatApp() {
           await ChatAppService.removeMemberFromGroup(chat.id, me, { groupId: chat.id, uuid: me, requestingUserUuid: me });
           void qc.invalidateQueries({ queryKey: CHATS_KEY });
         } catch (e) {
-          toast.error(e instanceof ApiError && e.statusCode === 409 ? t("ctx.nameAdminFirst") : t("ctx.leaveFailed"));
+          show(e instanceof ApiError && e.statusCode === 409 ? t("ctx.nameAdminFirst") : t("ctx.leaveFailed"));
           throw e;
         }
       },
@@ -235,6 +234,7 @@ export function ChatApp() {
         onOpenChat={openChat}
         offline={offline}
         onReconnect={reconnect}
+        onFlash={show}
         older={{ can: !!active && !thread.atStart, loading: thread.loadingOlder, load: () => void thread.loadOlder() }}
       />
       <main className="conv">{convBody}</main>
@@ -269,8 +269,8 @@ export function ChatApp() {
           onReport={askReport}
         />
       )}
-      {dlg?.kind === "block" && <BlockDialog uuid={dlg.uuid} name={dlg.name} onClose={() => setDlg(null)} />}
-      {dlg?.kind === "report" && <ReportDialog messageId={dlg.messageId} name={dlg.name} onClose={() => setDlg(null)} />}
+      {dlg?.kind === "block" && <BlockDialog uuid={dlg.uuid} name={dlg.name} onClose={() => setDlg(null)} onFlash={show} />}
+      {dlg?.kind === "report" && <ReportDialog messageId={dlg.messageId} name={dlg.name} onClose={() => setDlg(null)} onFlash={show} />}
       <Flash flash={flash} onDismiss={dismiss} />
       {active && viewerKey && (
         <Viewer

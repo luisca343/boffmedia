@@ -13,6 +13,7 @@ import { parseMeet } from "../../_utils/meet";
 import { parseMoney } from "../../_utils/money";
 import { isPokePending, parsePoke } from "../../_utils/poke";
 import { parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
+import { useLongPress } from "../../_hooks/useLongPress";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic, Menu, MenuItem, type IconName } from "../ui";
 import { CallCard, CaptureCard, MeetCard, MoneyCard, NoteCard, PlaceCard, PokeCard, PokePendingCard, VideoCard } from "./cards";
@@ -113,6 +114,10 @@ export function Message({
   const t = useTranslations("chatapp");
   const [rxOpen, setRxOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const lp = useLongPress(() => {
+    setRxOpen(false);
+    setMenuOpen(true);
+  });
   const mine = row.uuid === myUuid;
   const isGroup = chat.type === CHAT_TYPE.GROUP;
   const key = keyOf(row);
@@ -225,7 +230,15 @@ export function Message({
   }
 
   return (
-    <div className={cn("m", mine && "me", first && "gap", `p-${pos}`, highlighted && "hl")} data-mid={key}>
+    <div className={cn("m", mine && "me", first && "gap", `p-${pos}`, highlighted && "hl")} data-mid={key}
+      {...(settled ? lp.handlers : {})}
+      onClickCapture={(e) => {
+        if (lp.consumeClick()) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       {showHead && (
         <span className="av s28">
           <img src={minecraftAvatarUrl(row.uuid)} alt="" />
@@ -308,6 +321,16 @@ export function Message({
           )}
           {menuOpen && (
             <Menu className={cn(menuUp && "up")} onClose={() => setMenuOpen(false)}>
+              <MenuItem
+                icon="smile"
+                className="only-touch"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setRxOpen(true);
+                }}
+              >
+                {t("message.react")}
+              </MenuItem>
               <MenuItem
                 icon="reply"
                 onClick={() => {

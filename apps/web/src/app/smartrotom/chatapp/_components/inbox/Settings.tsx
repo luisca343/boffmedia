@@ -9,12 +9,12 @@ import { Ic, PlayerAv } from "../ui";
 const SKINS: ChatSkin[] = ["clasico", "puerto"];
 
 /** Ajustes: Estilo, Tinta, Tema (read only: it follows SmartRotom), Enter para enviar and Sonidos. */
-export function Settings({ onBack }: { onBack: () => void }) {
+export function Settings({ onBack, onFlash }: { onBack: () => void; onFlash: (text: string) => void }) {
   const t = useTranslations("chatapp");
   const mode = useRotomMode();
   const { skin, inkId, enterToSend, sounds, setSkin, setInk, setEnterToSend, setSounds } = useChatSettings();
   const activeInk = inkId ?? DEFAULT_INK_ID[skin];
-  const { blocked, unblock, pending } = useBlocks();
+  const { blocked, unblock, pending } = useBlocks(onFlash);
 
   return (
     <>
