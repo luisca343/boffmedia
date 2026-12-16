@@ -448,6 +448,16 @@ export class ChatappFacadeService {
   async createGlobalMessage(
     createMessageRequest: CreateChatMessageRequest,
   ): Promise<RotomMessage> {
+    // Same whitelist as createMessage: a global row is broadcast to every socket,
+    // so a forged money card, announcement or system line must never get in.
+    if (
+      createMessageRequest.type !== undefined &&
+      !(CLIENT_MESSAGE_TYPES as readonly string[]).includes(
+        createMessageRequest.type,
+      )
+    ) {
+      throw new BadRequestException('Invalid message type');
+    }
     try {
       this.logger.log('Creating global message:', createMessageRequest);
       const { messageId, message } =
