@@ -3,6 +3,7 @@ import { CHAT_TYPE } from "../_types/view";
 import { chatTitle } from "./chat";
 import { isMegafonia, parseAnnouncement } from "./megafonia";
 import { parseMeet } from "./meet";
+import { parsePoke, pokeName } from "./poke";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "./messageContent";
 
 export type SearchKind = "all" | "capturas" | "lugares" | "notas" | "enlaces";
@@ -63,6 +64,10 @@ function textOf(m: MsgVM): string | null {
     case "meet": {
       const e = parseMeet(m.content);
       return e ? `${e.title} · ${e.place.name}` : null;
+    }
+    case "poke": {
+      const p = parsePoke(m.content);
+      return p ? `${pokeName(p)} ${p.species}` : null;
     }
     case "document":
       return parseDocument(m.content)?.title ?? null;

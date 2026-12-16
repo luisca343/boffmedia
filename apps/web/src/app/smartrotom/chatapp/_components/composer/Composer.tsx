@@ -9,9 +9,9 @@ import { memberName } from "../../_utils/chat";
 import { buildText, type Outgoing } from "../../_utils/payloads";
 import { quoteText } from "../../_utils/quote";
 import { Ic, Menu, MenuItem } from "../ui";
-import { CapturaTray, EmojiTray, LugarTray, NotaTray, QuedadaTray, TrayPanel } from "./Trays";
+import { CapturaTray, EmojiTray, LugarTray, NotaTray, PokemonTray, QuedadaTray, TrayPanel } from "./Trays";
 
-type Tray = "emoji" | "captura" | "lugar" | "nota" | "quedada";
+type Tray = "emoji" | "captura" | "lugar" | "nota" | "quedada" | "poke";
 
 /** Unsent text per chat, kept for the session (module scope: it outlives a chat switch). */
 const drafts = new Map<number, string>();
@@ -158,6 +158,7 @@ export function Composer({
           {tray === "lugar" && <LugarTray inGame={inGame} onSend={emit} />}
           {tray === "nota" && <NotaTray onSend={emit} />}
           {tray === "quedada" && <QuedadaTray inGame={inGame} onSend={emit} />}
+          {tray === "poke" && <PokemonTray myUuid={myUuid} onSend={emit} />}
         </TrayPanel>
       )}
       <div className="dockin">
@@ -207,6 +208,9 @@ export function Composer({
                 onClick={open("quedada")}
               >
                 {t("composer.attachment.meet")}
+              </MenuItem>
+              <MenuItem big icon="pokeball" sub={t("composer.attachment.pokeSub")} onClick={open("poke")}>
+                {t("composer.attachment.poke")}
               </MenuItem>
             </Menu>
           )}

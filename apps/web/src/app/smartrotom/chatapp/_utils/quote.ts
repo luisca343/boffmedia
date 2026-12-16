@@ -1,5 +1,6 @@
 import type { MsgVM } from "../_types/view";
 import { parseMeet } from "./meet";
+import { parsePoke, pokeName } from "./poke";
 import { isKnownKind, parseDocument, parseImage, parseWaypoint } from "./messageContent";
 
 type T = (key: string, values?: Record<string, string | number | Date>) => string;
@@ -34,6 +35,10 @@ export function quoteText({ type, excerpt = "" }: QuoteSource, t: T): string {
   if (kind === "meet") {
     const title = parseMeet(excerpt)?.title;
     return title ? t("preview.meet", { title }) : t("preview.meetBare");
+  }
+  if (kind === "poke") {
+    const d = parsePoke(excerpt);
+    return d ? t("preview.poke", { name: pokeName(d) }) : t("preview.pokeBare");
   }
   if (kind === "document") return parseDocument(excerpt)?.title || t(LABELS.document);
   return t(LABELS[kind] ?? "preview.message");

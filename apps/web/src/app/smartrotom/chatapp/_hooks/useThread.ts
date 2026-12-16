@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { SetMeetAnswerDto } from "@boffmedia/shared";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
-import { apiErrorCodeFrom, orThrow } from "@/services/boffAPI";
+import { apiErrorCodeFrom, orThrow, userMessageFrom } from "@/services/boffAPI";
 import useSocketStore from "@/stores/useSocketStore";
 import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../_types/view";
@@ -29,7 +29,7 @@ interface OutboxEntry {
 const outbox = new Map<string, OutboxEntry>();
 let flushing = false;
 /** Set by the mounted hook: tells the player when the server refused a send because of a block. */
-let onRefused: ((e: unknown) => void) | null = null;
+let onRefused: ((e: unknown, type: string) => void) | null = null;
 
 /** POSTs one outbox entry and settles its row. Resolves true when the server stored it. */
 async function post(qc: QueryClient, clientKey: string): Promise<boolean> {
@@ -52,7 +52,7 @@ async function post(qc: QueryClient, clientKey: string): Promise<boolean> {
     return true;
   } catch (e) {
     store.failTemp(entry.chatId, clientKey);
-    onRefused?.(e);
+    onRefused?.(e, entry.out.type);
     return false;
   }
 }
@@ -110,8 +110,10 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
 
   // CHAT_BLOCKED never says who blocked whom: one plain notice (the row stays «No enviado»).
   useEffect(() => {
-    onRefused = (e) => {
+    onRefused = (e, type) => {
       if (apiErrorCodeFrom(e) === ApiErrorCode.CHAT_BLOCKED) toast.error(t("toast.blockedSend"));
+      // A ficha the server could not read (gone from the team or PC, or the game offline): its own Spanish reason.
+      else if (type === "poke") toast.error(userMessageFrom(e, t("toast.sendFailed")));
     };
     return () => {
       onRefused = null;

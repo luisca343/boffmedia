@@ -9,10 +9,11 @@ import { memberName } from "../../_utils/chat";
 import { timeOf } from "../../_utils/format";
 import { quoteText } from "../../_utils/quote";
 import { parseMeet } from "../../_utils/meet";
+import { isPokePending, parsePoke } from "../../_utils/poke";
 import { parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic, Menu, MenuItem, type IconName } from "../ui";
-import { CallCard, CaptureCard, MeetCard, NoteCard, PlaceCard, VideoCard } from "./cards";
+import { CallCard, CaptureCard, MeetCard, NoteCard, PlaceCard, PokeCard, PokePendingCard, VideoCard } from "./cards";
 
 const TEXT_KINDS = new Set(["text", "chat"]);
 
@@ -178,6 +179,15 @@ export function Message({
           foot={foot}
           onAnswer={(a) => onAnswer(row, a)}
         />
+      ) : null;
+      break;
+    }
+    case "poke": {
+      const d = parsePoke(row.content);
+      body = d ? (
+        <PokeCard data={d} myUuid={myUuid} ownerName={memberName(chat, d.ownerUuid)} foot={foot} />
+      ) : isPokePending(row.content) ? (
+        <PokePendingCard foot={foot} />
       ) : null;
       break;
     }

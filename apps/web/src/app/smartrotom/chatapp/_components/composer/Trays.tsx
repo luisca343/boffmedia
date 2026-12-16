@@ -1,15 +1,30 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@boffmedia/ui/locale";
 import { useGetNotes } from "@/hooks/documents/useGetNotes";
 import { getWaypoints, readPlayerPosition, type PlayerPosition, type Waypoint } from "@/services/mcef/mcefApi";
+import { WingullService } from "@/services/api/smartrotom/wingullService";
+import { orThrow, userMessageFrom } from "@/services/boffAPI";
 import { useCameraGalleryStore, type Screenshot } from "@/stores/cameraGalleryStore";
 import { EMOJI_SET, STICKERS } from "../../_data/pickers";
 import { MEET_TEXT_MAX, buildMeet, dayOffset, dayOptions, localDate, type MeetPlace } from "../../_utils/meet";
+import {
+  activeBox,
+  boxEntries,
+  buildPoke,
+  filledBoxes,
+  pokeName,
+  stepBox,
+  teamSlots,
+  type PcEntry,
+  type PokePick,
+  type TrayMon,
+} from "../../_utils/poke";
 import { buildDocument, buildImage, buildSticker, buildWaypoint, type Outgoing } from "../../_utils/payloads";
 import { Ic } from "../ui";
-import { coordsText } from "../conversation/cards";
+import { PokeSprite, coordsText, usePokeAssets } from "../conversation/cards";
 
 /** The tray shell inside the dock: title, close, body. It never resizes the controls under it. */
 export function TrayPanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -265,6 +280,161 @@ export function QuedadaTray({ inGame, onSend }: { inGame: boolean; onSend: (out:
         </p>
         <button type="button" className="btn pri" disabled={!out} onClick={() => out && onSend(out)}>
           {t("meet.propose")}
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ---- pokémon --------------------------------------------------------------------------------------
+
+type PokeSource = "team" | "pc";
+
+/** The player's own team and PC, read through the self-only routes (never the public team route). */
+function usePokeLists(uuid: string, source: PokeSource) {
+  const team = useQuery({
+    queryKey: ["chatapp", "poke", "team", uuid],
+    queryFn: () => orThrow(WingullService.getTeam(uuid)),
+    enabled: !!uuid && source === "team",
+    retry: 1,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const pc = useQuery({
+    queryKey: ["chatapp", "poke", "pc", uuid],
+    queryFn: () => orThrow(WingullService.getPC(uuid)),
+    enabled: !!uuid && source === "pc",
+    retry: 1,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return source === "team" ? team : pc;
+}
+
+/** Equipo / PC: pick one Pokémon of your own and share its ficha. The server reads and stores the snapshot. */
+export function PokemonTray({ myUuid, onSend }: { myUuid: string; onSend: (out: Outgoing) => void }) {
+  const t = useTranslations("chatapp");
+  usePokeAssets();
+  const [source, setSource] = useState<PokeSource>("team");
+  const [box, setBox] = useState<number | null>(null);
+  const [pick, setPick] = useState<PokePick | null>(null);
+  const q = usePokeLists(myUuid, source);
+
+  const slots = useMemo(() => (source === "team" ? teamSlots(q.data as TrayMon[] | undefined) : []), [source, q.data]);
+  const entries = useMemo(() => (source === "pc" ? ((q.data as PcEntry[] | undefined) ?? []) : []), [source, q.data]);
+  const boxes = useMemo(() => filledBoxes(entries), [entries]);
+  const shownBox = activeBox(boxes, box);
+  const shown = shownBox == null ? [] : boxEntries(entries, shownBox);
+
+  const loading = !q.data && !q.isError;
+  const pickable = source === "team" ? slots.some(Boolean) : shown.length > 0;
+  const isPicked = (p: PokePick) => JSON.stringify(pick) === JSON.stringify(p);
+
+  const reason = loading
+    ? t("poke.loading")
+    : q.isError
+      ? t("poke.unavailableShort")
+      : !pickable
+        ? source === "team"
+          ? t("poke.emptyTeam")
+          : t("poke.emptyPc")
+        : !pick
+          ? t("poke.pickOne")
+          : null;
+
+  const switchTo = (s: PokeSource) => {
+    setSource(s);
+    setPick(null);
+  };
+  const monLine = (m: TrayMon) => t("poke.level", { level: m.level });
+
+  return (
+    <>
+      <div className="segs" role="group" aria-label={t("poke.source")}>
+        <button type="button" aria-pressed={source === "team"} onClick={() => switchTo("team")}>
+          {t("poke.team")}
+        </button>
+        <button type="button" aria-pressed={source === "pc"} onClick={() => switchTo("pc")}>
+          {t("poke.pc")}
+        </button>
+      </div>
+      {loading && <p className="note">{t("poke.loading")}</p>}
+      {q.isError && (
+        <div className="frow" style={{ alignItems: "center" }}>
+          <p className="note grow" style={{ margin: 0 }}>
+            {userMessageFrom(q.error, t("poke.unavailable"))}
+          </p>
+          <button type="button" className="btn sm" onClick={() => void q.refetch()}>
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {source === "team" && q.data && (
+        <div className="pgrid">
+          {slots.map((m, i) => {
+            const p: PokePick = { source: "team", slot: i };
+            return m ? (
+              <button key={i} type="button" className="pick" aria-pressed={isPicked(p)} onClick={() => setPick(p)}>
+                <PokeSprite dex={m.dex} form={m.form} palette={m.palette} />
+                <span className="tx">
+                  <b>{pokeName(m)}</b>
+                  <span>{monLine(m)}</span>
+                </span>
+              </button>
+            ) : (
+              <button key={i} type="button" className="pick" disabled>
+                <span className="spf" aria-hidden="true">
+                  <Ic name="pokeball" />
+                </span>
+                <span className="tx">
+                  <b>{t("poke.emptySlot")}</b>
+                  <span>{t("poke.slot", { n: i + 1 })}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {source === "pc" && q.data && boxes.length > 0 && shownBox != null && (
+        <>
+          <div className="frow" style={{ alignItems: "center", justifyContent: "space-between" }}>
+            <button type="button" className="ibtn sm" aria-label={t("poke.prevBox")} disabled={boxes.length < 2} onClick={() => { setBox(stepBox(boxes, shownBox, -1)); setPick(null); }}>
+              <Ic name="back" className="s" />
+            </button>
+            <span className="lbl" style={{ margin: 0 }} aria-live="polite">
+              {t("poke.box", { n: shownBox + 1 })}
+            </span>
+            <button type="button" className="ibtn sm" aria-label={t("poke.nextBox")} disabled={boxes.length < 2} onClick={() => { setBox(stepBox(boxes, shownBox, 1)); setPick(null); }}>
+              <Ic name="next" className="s" />
+            </button>
+          </div>
+          <div className="pgrid">
+            {shown.map((e) => {
+              const m = e.pokemon!;
+              const p: PokePick = { source: "pc", slot: e.index, box: e.box };
+              return (
+                <button key={`${e.box}-${e.index}`} type="button" className="pick" aria-pressed={isPicked(p)} onClick={() => setPick(p)}>
+                  <PokeSprite dex={m.dex} form={m.form} palette={m.palette} />
+                  <span className="tx">
+                    <b>{pokeName(m)}</b>
+                    <span>{monLine(m)}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {source === "pc" && q.data && boxes.length === 0 && <p className="note">{t("poke.emptyPc")}</p>}
+      <p className="reason" style={{ margin: 0 }}>
+        {t("poke.readOnly")}
+      </p>
+      <div className="frow tfoot" style={{ justifyContent: "flex-end", alignItems: "center" }}>
+        <p className="reason" aria-hidden={!reason} style={{ visibility: reason ? "visible" : "hidden" }}>
+          {reason ?? t("poke.pickOne")}
+        </p>
+        <button type="button" className="btn pri" disabled={!pick || !pickable} onClick={() => pick && onSend(buildPoke(pick))}>
+          {t("poke.share")}
         </button>
       </div>
     </>

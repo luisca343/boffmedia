@@ -1,14 +1,18 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { intlLocale } from "@boffmedia/ui/locale";
 import { addWaypoint } from "@/services/mcef/mcefApi";
+import { usePokemonStore } from "@/stores/pokemonStore";
+import { useSpriteManifestStore } from "@/stores/spriteManifestStore";
+import { getSpriteUrl } from "@/utils/spriteUtils";
 import type { DocumentMessageData, ImageMessageData, VideoMessageData, WaypointMessageData } from "../../_types/Chat";
 import { cn } from "@/lib/utils";
 import { countParts, dayOffset, myAnswer, type MeetAnswer, type MeetAnswers, type MeetData } from "../../_utils/meet";
 import { isGovernmentSpeaker, parseAnnouncement } from "../../_utils/megafonia";
+import { isShinyPalette, pokeName, typesFor, type PokeData } from "../../_utils/poke";
 import { Ic } from "../ui";
 
 const MINUS = "\u2212";
@@ -217,6 +221,135 @@ export function MeetCard({
           <button type="button" className="btn sm" aria-pressed={mine === "no"} disabled={!canAnswer} onClick={() => onAnswer("no")}>
             {t("meet.no")}
           </button>
+        </div>
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- ficha (Pokémon) ----------------------------------------------------------------------------
+
+let assetsAsked = false;
+
+/** The sprite manifest and the species table the ficha reads; fetched once, the first time one is on screen. */
+export function usePokeAssets() {
+  const manifest = useSpriteManifestStore((s) => s.manifest);
+  const fetchManifest = useSpriteManifestStore((s) => s.fetchManifest);
+  const loaded = usePokemonStore((s) => s.allPokemon.length > 0);
+  const fetchAllPokemon = usePokemonStore((s) => s.fetchAllPokemon);
+  useEffect(() => {
+    if (assetsAsked) return;
+    assetsAsked = true;
+    if (!manifest) void fetchManifest();
+    if (!loaded) void fetchAllPokemon();
+  }, [manifest, loaded, fetchManifest, fetchAllPokemon]);
+}
+
+/** A Pokémon sprite from the manifest (re-read when it lands); a pokeball while there is none. */
+export function PokeSprite({ dex, form, palette }: { dex: number; form?: string; palette?: string }) {
+  const manifest = useSpriteManifestStore((s) => s.manifest);
+  const [failed, setFailed] = useState(false);
+  const src = manifest ? getSpriteUrl({ id: dex, form: form || "base", palette: palette || "none" }) : null;
+  if (!src || failed) {
+    return (
+      <span className="spf" aria-hidden="true">
+        <Ic name="pokeball" />
+      </span>
+    );
+  }
+  return <img className="sp" src={src} alt="" onError={() => setFailed(true)} />;
+}
+
+/** One type, translated through the shared type names. */
+function TypeChip({ type }: { type: string }) {
+  const tp = useTranslations("pokedex");
+  const key = `type_${type}`;
+  return <span className="tag">{tp.has(key) ? tp(key) : type}</span>;
+}
+
+/** A Pokémon the sender shared: the snapshot taken when it was sent, read-only. «Ver en el PC» is the owner's. */
+export function PokeCard({ data, myUuid, ownerName, foot }: { data: PokeData; myUuid: string; ownerName: string; foot: ReactNode }) {
+  const t = useTranslations("chatapp");
+  const tp = useTranslations("pokedex");
+  usePokeAssets();
+  const speciesByDex = usePokemonStore((s) => s.pokemonByDex);
+  const mine = data.ownerUuid === myUuid;
+  const types = typesFor(data, speciesByDex);
+  const natureKey = `nature_${data.nature.toLowerCase()}`;
+  const nature = data.nature && tp.has(natureKey) ? tp(natureKey) : data.nature;
+  const shiny = isShinyPalette(data.palette);
+
+  return (
+    <div className="card">
+      <div className="pad">
+        <span className="kind">
+          <Ic name="pokeball" className="xs" />
+          {mine ? t("poke.kindMine") : t("poke.kindOf", { name: ownerName })}
+        </span>
+        <div className="pk">
+          <PokeSprite dex={data.dex} form={data.form} palette={data.palette} />
+          <span style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
+            <span className="ttl">
+              {pokeName(data)}
+              {shiny && (
+                <>
+                  {" "}
+                  <Ic name="sparkles" className="xs" />
+                  <span className="sr">{t("poke.shiny")}</span>
+                </>
+              )}
+            </span>
+            <span className="kv">{nature ? t("poke.levelNature", { level: data.level, nature }) : t("poke.level", { level: data.level })}</span>
+            {types.length > 0 && (
+              <span className="types">
+                {types.map((ty) => (
+                  <TypeChip key={ty} type={ty} />
+                ))}
+              </span>
+            )}
+          </span>
+        </div>
+        {data.ability && <span className="kv">{t("poke.ability", { ability: data.ability })}</span>}
+        {data.moves.length > 0 && (
+          <div className="moves">
+            {data.moves.map((m, i) => (
+              <span key={`${m}-${i}`}>{m}</span>
+            ))}
+          </div>
+        )}
+        <p className="reason" style={{ margin: 0 }}>
+          {t("poke.readOnly")}
+        </p>
+        {mine && (
+          <div className="acts">
+            <Link className="btn sm" href="/smartrotom/pc">
+              <Ic name="link" className="s" />
+              {t("poke.openPc")}
+            </Link>
+          </div>
+        )}
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+/** The own row of a ficha until the server's snapshot replaces it (or while it is being resent). */
+export function PokePendingCard({ foot }: { foot: ReactNode }) {
+  const t = useTranslations("chatapp");
+  return (
+    <div className="card">
+      <div className="pad">
+        <span className="kind">
+          <Ic name="pokeball" className="xs" />
+          {t("poke.kindMine")}
+        </span>
+        <div className="pk">
+          <span className="spf" aria-hidden="true">
+            <Ic name="pokeball" />
+          </span>
+          <span className="kv">{t("poke.pending")}</span>
         </div>
       </div>
       <div className="foot">{foot}</div>

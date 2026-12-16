@@ -3,6 +3,7 @@ import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
 import { callMinutes, isKnownKind } from "./messageContent";
 import { parseMeet } from "./meet";
+import { parsePoke, pokeName } from "./poke";
 import { isGovernmentSpeaker, parseAnnouncement } from "./megafonia";
 import { systemLineText } from "./systemLine";
 
@@ -19,6 +20,7 @@ const TYPE_ICONS: Record<string, IconName> = {
   video: "play",
   audio: "volume",
   meet: "calendar",
+  poke: "pokeball",
 };
 
 const TYPE_KEYS: Record<string, string> = {
@@ -56,6 +58,10 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
   if (m.type === "meet") {
     const title = parseMeet(m.content)?.title;
     return { icon: "calendar", text: prefix + (title ? t("preview.meet", { title }) : t("preview.meetBare")) };
+  }
+  if (m.type === "poke") {
+    const d = parsePoke(m.content);
+    return { icon: "pokeball", text: prefix + (d ? t("preview.poke", { name: pokeName(d) }) : t("preview.pokeBare")) };
   }
   if (!isKnownKind(m.type)) return { text: prefix + t("preview.unsupported") };
   const key = TYPE_KEYS[m.type];

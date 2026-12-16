@@ -4,7 +4,10 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
+  HttpException,
 } from '@nestjs/common';
+import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { promises as fs } from 'fs';
 import * as path from 'path';
 import {
@@ -72,6 +75,50 @@ export function normalizeMeetContent(raw: string): string {
   });
 }
 
+/** What a client may say about a poke: which Pokémon, never what it is. */
+export type PokeRef =
+  | { source: 'team'; slot: number }
+  | { source: 'pc'; slot: number; box: number };
+
+/**
+ * Strict check of a poke body. Only source/slot/box are read; every other
+ * key (a forged species, level, snapshot...) is dropped. Slots are 0-based,
+ * like the PC screens: team index 0..n-1, box 0..n-1 and index inside the box.
+ */
+export function parsePokeRef(raw: string): PokeRef {
+  const invalid = () => new BadRequestException('Invalid poke');
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw invalid();
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    throw invalid();
+  }
+  const d = data as Record<string, unknown>;
+  const idx = (v: unknown): number => {
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 9999) {
+      throw invalid();
+    }
+    return v;
+  };
+  if (d.source === 'team') return { source: 'team', slot: idx(d.slot) };
+  if (d.source === 'pc') {
+    return { source: 'pc', slot: idx(d.slot), box: idx(d.box) };
+  }
+  throw invalid();
+}
+
+const POKE_GONE = {
+  message: 'Pokemon slot is empty or missing',
+  userMessage: 'Ese Pokémon ya no está ahí.',
+};
+const POKE_UNREACHABLE = {
+  message: 'Game server unreachable',
+  userMessage: 'No se pudo leer tu equipo ahora mismo. Inténtalo de nuevo.',
+};
+
 /** Folds answer rows into the yes/no lists of one message. */
 export function foldMeetAnswers(
   rows: { uuid: string; answer: MeetAnswer }[],
@@ -92,7 +139,55 @@ export class MessageService {
     private readonly chatMessageRepository: IMessageRepository,
     @Inject(CHAT_MEET_REPOSITORY_TOKEN)
     private readonly meetRepository: IMeetRepository,
+    private readonly wingullFacadeService: WingullFacadeService,
   ) {}
+
+  /**
+   * Builds the ficha snapshot from the actor's own team/PC, read through the
+   * facade for the session uuid (never the public player routes). The stored
+   * content is a frozen copy: it does not follow the Pokémon later.
+   */
+  private async buildPokeSnapshot(
+    actorUuid: string,
+    raw: string,
+  ): Promise<string> {
+    const ref = parsePokeRef(raw);
+    let found: any;
+    try {
+      if (ref.source === 'team') {
+        const team = await this.wingullFacadeService.getTeam(actorUuid);
+        found = Array.isArray(team) ? team[ref.slot] : null;
+      } else {
+        const pc = await this.wingullFacadeService.getPC(actorUuid);
+        found = Array.isArray(pc)
+          ? pc.find((e: any) => e?.box === ref.box && e?.index === ref.slot)
+              ?.pokemon
+          : null;
+      }
+    } catch (error: any) {
+      this.logger.error(`Could not read ${ref.source} of ${actorUuid}:`, error);
+      if (error instanceof HttpException && error.getStatus() < 500) {
+        throw error;
+      }
+      throw new ServiceUnavailableException(POKE_UNREACHABLE);
+    }
+    if (!found || typeof found !== 'object') {
+      throw new NotFoundException(POKE_GONE);
+    }
+    return JSON.stringify({
+      dex: found.dex,
+      species: found.species,
+      form: found.form ?? '',
+      palette: found.palette ?? '',
+      name: found.name,
+      level: found.level,
+      nature: found.nature,
+      ability: found.ability,
+      item: found.item,
+      moves: Array.isArray(found.moves) ? found.moves.slice(0, 4) : [],
+      ownerUuid: actorUuid,
+    });
+  }
 
   async getMessages(
     chatId: number,
@@ -144,13 +239,21 @@ export class MessageService {
 
     // A Quedada is stored in its validated, re-serialized form.
     const isMeet = createMessageRequest.type === 'meet';
-    let normalizedMeet: string | null = null;
+    let normalizedContent: string | null = null;
     if (isMeet) {
-      normalizedMeet = normalizeMeetContent(createMessageRequest.message);
+      normalizedContent = normalizeMeetContent(createMessageRequest.message);
+    }
+
+    // A ficha is built from the actor's own Pokémon, never from the body.
+    if (createMessageRequest.type === 'poke') {
+      normalizedContent = await this.buildPokeSnapshot(
+        createMessageRequest.uuid,
+        createMessageRequest.message,
+      );
     }
 
     // If message is an image payload, parse it and save the decoded image to disk
-    let contentToStore = normalizedMeet ?? createMessageRequest.message;
+    let contentToStore = normalizedContent ?? createMessageRequest.message;
     if (createMessageRequest.type === 'image') {
       try {
         const parsed = JSON.parse(createMessageRequest.message);

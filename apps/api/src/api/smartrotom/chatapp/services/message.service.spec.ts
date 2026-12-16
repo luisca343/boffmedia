@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { MessageService } from './message.service';
+import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import {
   CHAT_REPOSITORY_TOKEN,
   CHAT_MESSAGE_REPOSITORY_TOKEN,
@@ -42,6 +43,8 @@ const mockMeetRepo = {
   findAnswersForMessages: jest.fn(),
 };
 
+const mockWingull = { getTeam: jest.fn(), getPC: jest.fn() };
+
 const mockLogger = { log: jest.fn(), error: jest.fn(), warn: jest.fn() };
 
 const makeDbMsg = (id: number, uuid = 'player-uuid', content = 'hello') =>
@@ -65,6 +68,7 @@ describe('MessageService', () => {
         { provide: CHAT_REPOSITORY_TOKEN, useValue: mockChatRepo },
         { provide: CHAT_MESSAGE_REPOSITORY_TOKEN, useValue: mockMessageRepo },
         { provide: CHAT_MEET_REPOSITORY_TOKEN, useValue: mockMeetRepo },
+        { provide: WingullFacadeService, useValue: mockWingull },
       ],
     }).compile();
 
@@ -537,6 +541,123 @@ describe('MessageService', () => {
         'not found',
       );
       expect(mockMessageRepo.markMessagesAsRead).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── poke ficha ───────────────────────────────────────────────────────────────
+
+  describe('createMessage() poke', () => {
+    const mon = {
+      dex: 25,
+      species: 'Pikachu',
+      form: '',
+      palette: 'none',
+      name: 'Rayo',
+      level: 50,
+      nature: 'Timid',
+      ability: 'Static',
+      item: 'item.minecraft.air',
+      moves: ['A', 'B', 'C', 'D', 'E'],
+      ivs: [1, 1, 1, 1, 1, 1],
+      evs: [0, 0, 0, 0, 0, 0],
+      stats: [1, 1, 1, 1, 1, 1],
+    };
+    const send = (body: unknown, uuid = 'actor-uuid') =>
+      service.createMessage(1, {
+        message: JSON.stringify(body),
+        uuid,
+        type: 'poke',
+      });
+
+    beforeEach(() => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.createMessage.mockResolvedValue({ insertId: 9 });
+      mockWingull.getTeam.mockResolvedValue([mon, null]);
+      mockWingull.getPC.mockResolvedValue([
+        { pokemon: { ...mon, name: 'Caja' }, box: 2, index: 5 },
+      ]);
+    });
+
+    it('stores the snapshot read from the team, ignoring forged fields', async () => {
+      const { message } = await send({
+        source: 'team',
+        slot: 0,
+        species: 'Mewtwo',
+        level: 100,
+        snapshot: { species: 'Mew' },
+        ownerUuid: 'someone-else',
+      });
+      const stored = JSON.parse(
+        mockMessageRepo.createMessage.mock.calls[0][0].content,
+      );
+      expect(stored).toEqual({
+        dex: 25,
+        species: 'Pikachu',
+        form: '',
+        palette: 'none',
+        name: 'Rayo',
+        level: 50,
+        nature: 'Timid',
+        ability: 'Static',
+        item: 'item.minecraft.air',
+        moves: ['A', 'B', 'C', 'D'],
+        ownerUuid: 'actor-uuid',
+      });
+      expect(message.text).toBe(
+        mockMessageRepo.createMessage.mock.calls[0][0].content,
+      );
+    });
+
+    it('reads the PC by box and index', async () => {
+      await send({ source: 'pc', slot: 5, box: 2 });
+      const stored = JSON.parse(
+        mockMessageRepo.createMessage.mock.calls[0][0].content,
+      );
+      expect(stored.name).toBe('Caja');
+    });
+
+    it('calls only getTeam/getPC with the actor uuid', async () => {
+      await send({ source: 'team', slot: 0, uuid: 'victim-uuid' });
+      expect(mockWingull.getTeam).toHaveBeenCalledWith('actor-uuid');
+      expect(mockWingull.getTeam).toHaveBeenCalledTimes(1);
+      expect(mockWingull.getPC).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ source: 'team', slot: 1 }],
+      [{ source: 'team', slot: 6 }],
+      [{ source: 'pc', slot: 4, box: 2 }],
+    ])('answers 404 for a missing or empty slot %j', async (body) => {
+      await expect(send(body)).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ source: 'pc', slot: 1 }],
+      [{ source: 'team' }],
+      [{ source: 'team', slot: -1 }],
+      [{ source: 'team', slot: 1.5 }],
+      [{ source: 'box', slot: 0 }],
+      [[]],
+    ])('answers 400 for a bad body %j', async (body) => {
+      await expect(send(body)).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockWingull.getTeam).not.toHaveBeenCalled();
+      expect(mockWingull.getPC).not.toHaveBeenCalled();
+    });
+
+    it('answers 400 for non-JSON content', async () => {
+      await expect(
+        service.createMessage(1, { message: 'x', uuid: 'a', type: 'poke' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('maps a Wingull failure to 503 with a Spanish message', async () => {
+      mockWingull.getTeam.mockRejectedValue(new Error('ECONNREFUSED'));
+      await expect(send({ source: 'team', slot: 0 })).rejects.toMatchObject({
+        status: 503,
+        response: { userMessage: expect.any(String) },
+      });
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
     });
   });
 });

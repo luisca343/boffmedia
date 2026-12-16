@@ -27,11 +27,13 @@ export enum MessageType {
   ANNOUNCEMENT = 'announcement',
   // Quedada card: clients may post it, the server validates the content JSON.
   MEET = 'meet',
+  // Pokémon ficha: the client names the slot, the server builds the snapshot.
+  POKE = 'poke',
 }
 
 /**
  * Kinds a client may post. call, system, chat and announcement are written by
- * the server only; later slices append poke here.
+ * the server only; poke is resolved server-side from the actor's own team/PC.
  */
 export const CLIENT_MESSAGE_TYPES = [
   'text',
@@ -42,6 +44,7 @@ export const CLIENT_MESSAGE_TYPES = [
   'document',
   'video',
   'meet',
+  'poke',
 ] as const;
 
 export class CreateMessageDto extends BaseDto {

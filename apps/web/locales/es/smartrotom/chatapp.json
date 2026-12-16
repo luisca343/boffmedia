@@ -54,7 +54,9 @@
         "placeSub": "Un punto del mapa o tu posición",
         "meet": "Quedada",
         "meetSub": "Lugar, hora y quién va",
-        "meetBlocked": "Necesita a alguien más en el chat"
+        "meetBlocked": "Necesita a alguien más en el chat",
+        "poke": "Pokémon",
+        "pokeSub": "Una ficha de tu equipo o tu PC"
       },
       "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
       "hintEnter": "Enter envía · Mayús + Enter salta de línea",
@@ -131,6 +133,8 @@
       "from": "Gobierno de Teras"
     },
     "preview": {
+      "poke": "Pokémon: {name}",
+      "pokeBare": "Pokémon",
       "noMessages": "No hay mensajes",
       "meet": "Quedada: {title}",
       "meetBare": "Quedada",
@@ -146,6 +150,7 @@
       "callDuration": "Llamada · {min} min",
       "unsupported": "Mensaje no compatible"
     },
+
     "meet": {
       "kind": "Quedada",
       "tomorrow": "Mañana",
@@ -164,6 +169,32 @@
       "where": "Dónde",
       "needs": "Escribe el plan y elige un lugar.",
       "propose": "Proponer quedada"
+    },
+    "poke": {
+      "kindMine": "Tu Pokémon",
+      "kindOf": "Pokémon de {name}",
+      "pending": "Preparando la ficha…",
+      "shiny": "Variocolor",
+      "level": "Nv. {level}",
+      "levelNature": "Nv. {level} · Naturaleza {nature}",
+      "ability": "Habilidad: {ability}",
+      "readOnly": "Se comparte una ficha de solo lectura. Los intercambios siguen haciéndose en el juego.",
+      "openPc": "Ver en el PC",
+      "source": "Origen",
+      "team": "Equipo",
+      "pc": "PC",
+      "loading": "Cargando tus Pokémon…",
+      "unavailable": "No se pudo leer tu equipo ahora mismo. Inténtalo de nuevo.",
+      "unavailableShort": "No se pudo leer tu equipo ahora mismo.",
+      "emptyTeam": "No tienes ningún Pokémon en el equipo.",
+      "emptyPc": "No tienes ningún Pokémon en el PC.",
+      "pickOne": "Elige un Pokémon.",
+      "emptySlot": "Hueco vacío",
+      "slot": "Hueco {n}",
+      "box": "Caja {n}",
+      "prevBox": "Caja anterior",
+      "nextBox": "Caja siguiente",
+      "share": "Compartir"
     },
     "format": {
       "today": "Hoy",
@@ -440,7 +471,8 @@
         "captura": "Compartir una captura",
         "lugar": "Compartir un lugar",
         "nota": "Compartir una nota",
-        "quedada": "Proponer una quedada"
+        "quedada": "Proponer una quedada",
+        "poke": "Compartir un Pokémon"
       }
     },
     "viewer": {

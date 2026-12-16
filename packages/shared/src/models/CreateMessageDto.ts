@@ -41,6 +41,7 @@ export namespace CreateMessageDto {
         CHAT = 'chat',
         ANNOUNCEMENT = 'announcement',
         MEET = 'meet',
+        POKE = 'poke',
     }
 }
 

@@ -54,7 +54,9 @@
         "placeSub": "A map point or your position",
         "meet": "Meetup",
         "meetSub": "Place, time and who is coming",
-        "meetBlocked": "Needs someone else in the chat"
+        "meetBlocked": "Needs someone else in the chat",
+        "poke": "Pokémon",
+        "pokeSub": "A card of your team or your PC"
       },
       "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
       "hintEnter": "Enter sends · Shift + Enter adds a line",
@@ -131,6 +133,8 @@
       "from": "Teras Government"
     },
     "preview": {
+      "poke": "Pokémon: {name}",
+      "pokeBare": "Pokémon",
       "noMessages": "No messages",
       "meet": "Meetup: {title}",
       "meetBare": "Meetup",
@@ -146,6 +150,7 @@
       "callDuration": "Call · {min} min",
       "unsupported": "Unsupported message"
     },
+
     "meet": {
       "kind": "Meetup",
       "tomorrow": "Tomorrow",
@@ -164,6 +169,32 @@
       "where": "Where",
       "needs": "Write the plan and pick a place.",
       "propose": "Propose meetup"
+    },
+    "poke": {
+      "kindMine": "Your Pokémon",
+      "kindOf": "{name}'s Pokémon",
+      "pending": "Preparing the card…",
+      "shiny": "Shiny",
+      "level": "Lv. {level}",
+      "levelNature": "Lv. {level} · {nature} nature",
+      "ability": "Ability: {ability}",
+      "readOnly": "A read-only card is shared. Trades are still made in the game.",
+      "openPc": "View in the PC",
+      "source": "Source",
+      "team": "Team",
+      "pc": "PC",
+      "loading": "Loading your Pokémon…",
+      "unavailable": "Your team can't be read right now. Try again.",
+      "unavailableShort": "Your team can't be read right now.",
+      "emptyTeam": "You have no Pokémon in your team.",
+      "emptyPc": "You have no Pokémon in your PC.",
+      "pickOne": "Pick a Pokémon.",
+      "emptySlot": "Empty slot",
+      "slot": "Slot {n}",
+      "box": "Box {n}",
+      "prevBox": "Previous box",
+      "nextBox": "Next box",
+      "share": "Share"
     },
     "format": {
       "today": "Today",
@@ -440,7 +471,8 @@
         "captura": "Share a capture",
         "lugar": "Share a place",
         "nota": "Share a note",
-        "quedada": "Propose a meetup"
+        "quedada": "Propose a meetup",
+        "poke": "Share a Pokémon"
       }
     },
     "viewer": {

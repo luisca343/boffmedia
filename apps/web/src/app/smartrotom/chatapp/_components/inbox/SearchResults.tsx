@@ -8,7 +8,7 @@ import type { MessageHit, SearchResults as Results } from "../../_utils/search";
 import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore";
 import { ChatAv, Ic, PlayerAv, type IconName } from "../ui";
 
-const HIT_ICON: Record<string, IconName> = { image: "image", waypoint: "mappin", meet: "calendar", document: "note", video: "play", announcement: "megaphone" };
+const HIT_ICON: Record<string, IconName> = { image: "image", waypoint: "mappin", meet: "calendar", poke: "pokeball", document: "note", video: "play", announcement: "megaphone" };
 
 function PersonHit({ uuid, name, onOpen }: { uuid: string; name: string; onOpen: () => void }) {
   const t = useTranslations("chatapp");
