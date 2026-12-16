@@ -28,6 +28,10 @@ export type WigglypopOrderEntity = {
      * The incident opened on this order, or null when there is none. Only an order that has one can be resolved by an admin.
      */
     incident?: WigglypopOrderIncidentEntity | null;
+    /**
+     * Uuids of the sellers on this order that its BUYER has already reviewed (hides «Valorar»)
+     */
+    reviewedSellers: Array<string>;
     createdAt: string;
     updatedAt: string;
 };

@@ -13,7 +13,7 @@ export type CreateListingDto = {
     kind: CreateListingDto.kind;
     format?: CreateListingDto.format;
     /**
-     * Defaults to the species name / item name when omitted
+     * Defaults to the species name / item name when omitted. A Lote (kind=bundle) needs one of 3-60 characters.
      */
     title?: string;
     note?: string;
