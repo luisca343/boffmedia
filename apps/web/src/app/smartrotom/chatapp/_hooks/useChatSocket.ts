@@ -10,7 +10,7 @@ import type { PresenceStatus } from "../_stores/usePresenceStore";
 import { usePresenceStore } from "../_stores/usePresenceStore";
 import { useChatSettings } from "../_stores/useChatSettings";
 import { useThreadsStore } from "../_stores/useThreadsStore";
-import { addReader, toMsg } from "../_utils/thread";
+import { addReader, toMsg, type RawMessage } from "../_utils/thread";
 import { playTone } from "../_utils/tone";
 import { CHATS_KEY, patchChat, recordMessage } from "./useChatList";
 import type { ChatVM } from "../_types/view";
@@ -89,6 +89,8 @@ interface MessagePayload {
   content?: string;
   createdAt?: string;
   uuid?: string;
+  editedAt?: string | null;
+  replyTo?: RawMessage["replyTo"];
 }
 
 // ---- the hook -----------------------------------------------------------------------------------
@@ -167,6 +169,11 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
       patchChat(qc, d.chatId, (c) => ({ ...c, messages: c.messages.filter((m) => m.id !== d.messageId) }));
     };
 
+    const onEdited = (d: { chatId: number; id: number; content: string; editedAt: string }) => {
+      useThreadsStore.getState().patch(d.chatId, d.id, (m) => ({ ...m, content: d.content, editedAt: d.editedAt }));
+      patchCachedMessages(qc, d.chatId, (m) => (m.id === d.id ? { ...m, content: d.content, editedAt: d.editedAt } : m));
+    };
+
     const onPresenceList = (list: { uuid: string; status: PresenceStatus }[]) => usePresenceStore.getState().setList(list);
     const onPresence = (d: { uuid: string; status: PresenceStatus }) => usePresenceStore.getState().update(d.uuid, d.status);
 
@@ -177,6 +184,7 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
     socket.on("chat:read", onRead);
     socket.on("chat:read:bulk", onReadBulk);
     socket.on("chat:message:deleted", onDeleted);
+    socket.on("chat:message:edited", onEdited);
     socket.on("presence:list", onPresenceList);
     socket.on("presence:update", onPresence);
     return () => {
@@ -187,6 +195,7 @@ export function useChatSocket(myUuid: string | null | undefined, activeChatId: n
       socket.off("chat:read", onRead);
       socket.off("chat:read:bulk", onReadBulk);
       socket.off("chat:message:deleted", onDeleted);
+      socket.off("chat:message:edited", onEdited);
       socket.off("presence:list", onPresenceList);
       socket.off("presence:update", onPresence);
     };

@@ -9,8 +9,9 @@ import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../_types/view";
 import { EMPTY_THREAD, useThreadsStore, visibleRows } from "../_stores/useThreadsStore";
 import type { Outgoing } from "../_utils/payloads";
-import { PAGE_SIZE, dayGroups, lastSeen, newClientKey, runs, tempId, toMsg, toggleReaction, type RawMessage } from "../_utils/thread";
-import { markChatRead, recordMessage } from "./useChatList";
+import { PAGE_SIZE, dayGroups, keyOf, lastSeen, newClientKey, runs, tempId, toMsg, toggleReaction, type RawMessage } from "../_utils/thread";
+import { JUMP_MAX_PAGES, loadUntil, quoteOf } from "../_utils/quote";
+import { markChatRead, patchChat, recordMessage } from "./useChatList";
 import { useUndo } from "./useUndo";
 
 // ---- sending: module level, so a queued or failed message outlives the open chat -----------------
@@ -19,6 +20,7 @@ interface OutboxEntry {
   chatId: number;
   uuid: string;
   out: Outgoing;
+  replyToId?: number;
 }
 /** clientKey -> what to POST. Entries leave when the server accepts them, or when discarded. */
 const outbox = new Map<string, OutboxEntry>();
@@ -31,7 +33,7 @@ async function post(qc: QueryClient, clientKey: string): Promise<boolean> {
   const store = useThreadsStore.getState();
   store.sendingTemp(entry.chatId, clientKey);
   try {
-    const saved = await ChatAppService.createMessage(entry.chatId, { message: entry.out.message, uuid: entry.uuid, type: entry.out.apiType });
+    const saved = await ChatAppService.createMessage(entry.chatId, { message: entry.out.message, uuid: entry.uuid, type: entry.out.apiType, ...(entry.replyToId ? { replyToId: entry.replyToId } : {}) });
     // Images are stored as { imageUrl, meta }: the server row replaces the optimistic content.
     const server = toMsg(entry.chatId, {
       ...(saved as RawMessage),
@@ -69,7 +71,7 @@ async function flushQueued(qc: QueryClient) {
 /**
  * Everything an open chat needs: the merged thread, older pages, sending (Enviando / No enviado +
  * Reintentar / queued while offline), reactions and delete-for-everyone with an undo window.
- * Strings: toast.loadOlderFailed, toast.reactFailed, toast.deleteFailed.
+ * Strings: toast.loadOlderFailed, toast.reactFailed, toast.deleteFailed, toast.editFailed, toast.originalNotFound.
  */
 export function useThread(chat: ChatVM | null, myUuid: string | null) {
   const t = useTranslations("chatapp");
@@ -105,29 +107,36 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     if (connected) void flushQueued(qc);
   }, [connected, qc]);
 
-  const loadOlder = useCallback(async () => {
-    if (chatId == null) return;
+  /** Resolves true when a page was loaded. */
+  const loadOlder = useCallback(async (): Promise<boolean> => {
+    if (chatId == null) return false;
     const store = useThreadsStore.getState();
     const s = store.byChat[chatId];
-    if (!s || s.loadingOlder || s.atStart || s.oldestId == null) return;
+    if (!s || s.loadingOlder || s.atStart || s.oldestId == null) return false;
     store.setLoadingOlder(chatId, true);
     try {
       const page = await orThrow(ChatAppService.getMessages(chatId, { limit: PAGE_SIZE, before: s.oldestId }));
       store.olderLoaded(chatId, page.map((m) => toMsg(chatId, m as unknown as RawMessage)), PAGE_SIZE);
+      return true;
     } catch {
       store.setLoadingOlder(chatId, false);
       toast.error(t("toast.loadOlderFailed"));
+      return false;
     }
   }, [chatId, t]);
 
-  /** Optimistic row now; POST right away, or queued (clock) while the socket is down. */
+  /**
+   * Optimistic row now; POST right away, or queued (clock) while the socket is down. `reply` is the
+   * message being answered: the temp row shows its quote until the server row replaces it.
+   */
   const send = useCallback(
-    (out: Outgoing) => {
+    (out: Outgoing, reply?: MsgVM | null) => {
       const { chat: c, myUuid: me } = latest.current;
       if (!c || !me) return;
       const clientKey = newClientKey();
       const online = useSocketStore.getState().connectionState === "connected";
-      outbox.set(clientKey, { chatId: c.id, uuid: me, out });
+      const replyToId = reply?.id ?? undefined;
+      outbox.set(clientKey, { chatId: c.id, uuid: me, out, replyToId });
       useThreadsStore.getState().addTemp(c.id, {
         id: null,
         clientKey,
@@ -140,6 +149,7 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
         readBy: [],
         status: "sent",
         send: online ? "sending" : "queued",
+        replyTo: reply && replyToId ? quoteOf(reply) : null,
       });
       if (online) void post(qc, clientKey);
     },
@@ -209,6 +219,54 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     [undo, discard, t],
   );
 
+  /** «Editar» on my own text message: shown at once, restored with a toast when the server refuses. */
+  const edit = useCallback(
+    (row: MsgVM, content: string) => {
+      const me = latest.current.myUuid;
+      if (row.id == null || !me || content === row.content) return;
+      const id = row.id;
+      const chatId = row.chatId;
+      const before = { content: row.content, editedAt: row.editedAt ?? null };
+      const store = useThreadsStore.getState();
+      store.patch(chatId, id, (m) => ({ ...m, content, editedAt: new Date().toISOString() }));
+      ChatAppService.updateMessage(id, { messageId: id, content, uuid: me })
+        .then((saved) => {
+          const editedAt = saved.editedAt ?? new Date().toISOString();
+          useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, editedAt }));
+          patchChat(qc, chatId, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === id ? { ...m, content, editedAt } : m)) }));
+        })
+        .catch(() => {
+          useThreadsStore.getState().patch(chatId, id, (m) => ({ ...m, ...before }));
+          toast.error(t("toast.editFailed"));
+        });
+    },
+    [qc, t],
+  );
+
+  /**
+   * Scrolls to a quoted message: loads older pages until it is there (10 at most). Resolves the row key
+   * to highlight, or null after a toast.
+   */
+  const jumpTo = useCallback(
+    async (messageId: number): Promise<string | null> => {
+      if (chatId == null) return null;
+      const find = () => useThreadsStore.getState().byChat[chatId]?.rows.find((r) => r.id === messageId);
+      const res = await loadUntil(
+        () => !!find(),
+        loadOlder,
+        () => !!useThreadsStore.getState().byChat[chatId]?.atStart,
+        JUMP_MAX_PAGES,
+      );
+      if (res === "found") {
+        const row = find();
+        return row ? keyOf(row) : null;
+      }
+      if (res !== "failed") toast.error(t("toast.originalNotFound"));
+      return null;
+    },
+    [chatId, loadOlder, t],
+  );
+
   const undoDelete = useCallback((key: string) => undo.cancel(`del:${key}`), [undo]);
 
   const rows = useMemo(() => visibleRows(thread), [thread]);
@@ -237,6 +295,8 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     retry,
     discard,
     react,
+    edit,
+    jumpTo,
     deleteForAll,
     undoDelete,
   };

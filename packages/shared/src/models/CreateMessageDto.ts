@@ -19,6 +19,10 @@ export type CreateMessageDto = {
      * Type of message
      */
     type?: CreateMessageDto.type;
+    /**
+     * ID of the message this one replies to; it must belong to the same chat
+     */
+    replyToId?: number;
 };
 export namespace CreateMessageDto {
     /**

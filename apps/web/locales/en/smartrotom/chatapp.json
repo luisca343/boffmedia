@@ -56,7 +56,11 @@
       "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
       "hintEnter": "Enter sends · Shift + Enter adds a line",
       "message": "Message",
-      "videoTitle": "YouTube video"
+      "videoTitle": "YouTube video",
+      "editing": "Editing your message",
+      "replyingTo": "Replying to {name}",
+      "you": "you",
+      "cancelContext": "Cancel"
     },
     "toast": {
       "sendFailed": "Could not send message.",
@@ -69,7 +73,9 @@
       "markReadFailed": "Couldn't mark it as read.",
       "muteFailed": "Couldn't change the chat alerts.",
       "pinFailed": "Couldn't pin the chat.",
-      "reactFailed": "Couldn't send the reaction."
+      "reactFailed": "Couldn't send the reaction.",
+      "editFailed": "The message could not be edited.",
+      "originalNotFound": "The original message could not be found."
     },
     "gallery": {
       "addComment": "Add a comment…",
@@ -108,7 +114,11 @@
         "seen": "Seen",
         "sending": "Sending",
         "sent": "Sent"
-      }
+      },
+      "reply": "Reply",
+      "edit": "Edit",
+      "edited": "edited",
+      "jumpToOriginal": "Go to the original message"
     },
     "preview": {
       "noMessages": "No messages",

@@ -70,6 +70,15 @@ export const rotomChatMessages = mysqlTable(
     content: text('content').notNull(),
     type: varchar('type', { length: 255 }).default('text'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
+    // Reply pointer to another message of the same chat. Deliberately NO foreign
+    // key (db-naming exception, plan C2): a self-FK would have to be SET NULL on
+    // delete, after which the reply could no longer tell it was a reply. A
+    // dangling id is harmless: the LEFT JOIN finds nothing and the quote reads
+    // «Mensaje eliminado». Same-chat membership is checked in MessageService.
+    replyToId: int('reply_to_id'),
+    // Set only by an edit; null = never edited. Not onUpdateNow, so it cannot
+    // move for any other reason.
+    editedAt: timestamp('edited_at'),
   },
   // Keyset pagination reads one chat newest-first (`WHERE chat_id = ?
   // AND id < ? ORDER BY id DESC LIMIT n`). With only the chat_id foreign-key
@@ -78,6 +87,7 @@ export const rotomChatMessages = mysqlTable(
   // stop after `n` rows.
   (table) => ({
     chatMessageKeysetIdx: index('rcm_chat_id_idx').on(table.chatId, table.id),
+    replyToIdx: index('rcm_reply_to_idx').on(table.replyToId),
   }),
 );
 

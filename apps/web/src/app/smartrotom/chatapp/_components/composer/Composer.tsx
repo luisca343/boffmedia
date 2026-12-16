@@ -1,11 +1,13 @@
 "use client";
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
-import type { ChatVM } from "../../_types/view";
+import type { ChatVM, MsgVM } from "../../_types/view";
 import { useTyping } from "../../_hooks/useTyping";
 import { useChatSettings } from "../../_stores/useChatSettings";
+import { memberName } from "../../_utils/chat";
 import { buildText, type Outgoing } from "../../_utils/payloads";
+import { quoteText } from "../../_utils/quote";
 import { Ic, Menu, MenuItem } from "../ui";
 import { CapturaTray, EmojiTray, LugarTray, NotaTray, TrayPanel } from "./Trays";
 
@@ -17,18 +19,29 @@ const drafts = new Map<number, string>();
 /**
  * The dock: textarea (1 to 5 rows), + menu (Captura, Lugar, Nota), the emoji/sticker tray, send.
  * Trays open inside the dock, above the field, and never push the controls around. Mount it with
- * `key={chat.id}` so the draft and the tray belong to one chat.
+ * `key={chat.id}` so the draft and the tray belong to one chat. «Responder» and «Editar» put a bar
+ * above the field (Escape or × cancels); editing fills the field with the message and Enter saves it.
  */
 export function Composer({
   chat,
   myUuid,
   username,
   onSend,
+  reply,
+  onCancelReply,
+  editing,
+  onCancelEdit,
+  onEdit,
 }: {
   chat: ChatVM;
   myUuid: string;
   username: string | null;
-  onSend: (out: Outgoing) => void;
+  onSend: (out: Outgoing, reply?: MsgVM | null) => void;
+  reply: MsgVM | null;
+  onCancelReply: () => void;
+  editing: MsgVM | null;
+  onCancelEdit: () => void;
+  onEdit: (row: MsgVM, content: string) => void;
 }) {
   const t = useTranslations("chatapp");
   const inGame = useIsMinecraft();
@@ -40,19 +53,55 @@ export function Composer({
   const me = useMemo(() => (myUuid && username ? { uuid: myUuid, username } : null), [myUuid, username]);
   const typing = useTyping(chat.id, me);
 
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
+  /** The unsent draft while an edit borrows the field. */
+  const stash = useRef("");
+
   const change = (value: string) => {
     setDraft(value);
-    if (value) drafts.set(chat.id, value);
-    else drafts.delete(chat.id);
+    if (!editing) {
+      if (value) drafts.set(chat.id, value);
+      else drafts.delete(chat.id);
+    }
     if (value.trim()) typing.notifyInput();
   };
 
+  // «Editar»: the field takes the message; «Responder»: focus the field.
+  const editingId = editing?.id ?? null;
+  useEffect(() => {
+    if (!editing) return;
+    stash.current = draftNow.current;
+    setTray(null);
+    setAttach(false);
+    setDraft(editing.content);
+    field.current?.focus();
+  }, [editingId]);
+  const replyId = reply?.id ?? null;
+  useEffect(() => {
+    if (reply) field.current?.focus();
+  }, [replyId]);
+
+  const cancelEdit = () => {
+    setDraft(stash.current);
+    onCancelEdit();
+    field.current?.focus();
+  };
+
   const emit = (out: Outgoing) => {
-    onSend(out);
+    onSend(out, reply);
+    if (reply) onCancelReply();
     setTray(null);
   };
 
   const send = () => {
+    if (editing) {
+      const text = draft.trim();
+      if (!text) return;
+      onEdit(editing, text);
+      cancelEdit();
+      return;
+    }
     const out = buildText(draft, t("composer.videoTitle"));
     if (!out) return;
     change("");
@@ -63,8 +112,11 @@ export function Composer({
 
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Escape") {
-      setTray(null);
-      setAttach(false);
+      if (tray || attach) {
+        setTray(null);
+        setAttach(false);
+        e.stopPropagation();
+      }
       return;
     }
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
@@ -84,9 +136,16 @@ export function Composer({
 
   return (
     <div className="dock" data-form={form ? "true" : "false"} onKeyDown={(e) => {
-        if (e.key === "Escape" && tray) {
+        if (e.key !== "Escape") return;
+        if (tray) {
           e.stopPropagation();
           setTray(null);
+        } else if (editing) {
+          e.stopPropagation();
+          cancelEdit();
+        } else if (reply) {
+          e.stopPropagation();
+          onCancelReply();
         }
       }}
     >
@@ -99,6 +158,18 @@ export function Composer({
         </TrayPanel>
       )}
       <div className="dockin">
+        {(editing || reply) && (
+          <div className="ctxbar">
+            <Ic name={editing ? "edit" : "reply"} className="s" />
+            <span className="tx">
+              <b>{editing ? t("composer.editing") : t("composer.replyingTo", { name: reply!.uuid === myUuid ? t("composer.you") : memberName(chat, reply!.uuid) })}</b>
+              <span>{editing ? editing.content : quoteText({ type: reply!.type, excerpt: reply!.content }, t)}</span>
+            </span>
+            <button type="button" className="ibtn sm" aria-label={t("composer.cancelContext")} onClick={editing ? cancelEdit : onCancelReply}>
+              <Ic name="x" className="s" />
+            </button>
+          </div>
+        )}
         <div className="cmp" style={{ position: "relative" }}>
           <button
             type="button"
@@ -106,6 +177,7 @@ export function Composer({
             aria-label={t("composer.attach")}
             title={t("composer.attach")}
             aria-expanded={attach}
+            disabled={!!editing}
             onClick={() => {
               setTray(null);
               setAttach((v) => !v);

@@ -27,6 +27,41 @@ export class MessageReaction {
   by: string[];
 }
 
+/** The quoted original of a reply; `deleted` when the original no longer exists. */
+export class ReplyQuote {
+  @ApiProperty({ example: 120, description: 'ID of the quoted message' })
+  id: number;
+
+  @ApiProperty({
+    example: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
+    description: 'Sender UUID of the quoted message',
+    required: false,
+  })
+  senderUuid?: string;
+
+  @ApiProperty({
+    example: 'text',
+    description: 'Type of the quoted message',
+    required: false,
+    nullable: true,
+  })
+  type?: string | null;
+
+  @ApiProperty({
+    example: 'Hello everyone!',
+    description: 'First 300 characters of the quoted content',
+    required: false,
+  })
+  excerpt?: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'True when the quoted message was deleted',
+    required: false,
+  })
+  deleted?: boolean;
+}
+
 export class ChatMessage {
   @ApiProperty({
     example: 123,
@@ -59,6 +94,23 @@ export class ChatMessage {
     required: false,
   })
   type?: string | null;
+
+  @ApiProperty({
+    example: '2025-06-13T23:10:00.000Z',
+    description: 'When the author last edited the message; null if never',
+    required: false,
+    nullable: true,
+    type: Date,
+  })
+  editedAt?: Date | null;
+
+  @ApiProperty({
+    description: 'Quoted original when this message is a reply; null otherwise',
+    required: false,
+    nullable: true,
+    type: () => ReplyQuote,
+  })
+  replyTo?: ReplyQuote | null;
 
   @ApiProperty({
     type: [MessageReaction],

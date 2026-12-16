@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useGuardedSubmit } from "@/components/smartrotom/behavior/useGuardedSubmit";
@@ -112,6 +112,10 @@ export function Conversation({
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
+  const [reply, setReply] = useState<MsgVM | null>(null);
+  const [editing, setEditing] = useState<MsgVM | null>(null);
+  const [jumpKey, setJumpKey] = useState<string | null>(null);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const playing = isGroup ? chat.members.filter((m) => m.uuid !== myUuid && presence[m.uuid] === "ingame").length : 0;
   const typingDm = isDm && typers.length > 0;
@@ -143,6 +147,25 @@ export function Conversation({
     const n = (i + hits.length) % hits.length;
     setIdx(n);
     onHighlight(hits[n]);
+  };
+
+  // A reply or an edit belongs to the chat it was started in.
+  useEffect(() => {
+    setReply(null);
+    setEditing(null);
+    setJumpKey(null);
+  }, [chat.id]);
+  useEffect(() => () => {
+    if (jumpTimer.current) clearTimeout(jumpTimer.current);
+  }, []);
+
+  /** A quote was tapped: scroll to the original (loading older pages if needed) and highlight it. */
+  const jumpToQuoted = async (messageId: number) => {
+    const key = await thread.jumpTo(messageId);
+    if (!key) return;
+    if (jumpTimer.current) clearTimeout(jumpTimer.current);
+    setJumpKey(key);
+    jumpTimer.current = setTimeout(() => setJumpKey(null), 2200);
   };
 
   const remove = (row: MsgVM) => {
@@ -278,17 +301,37 @@ export function Conversation({
         loadingOlder={thread.loadingOlder}
         onLoadOlder={() => void thread.loadOlder()}
         typers={typers}
-        highlight={highlight}
+        highlight={jumpKey ?? highlight}
         outOfGame={outOfGame}
         onReact={thread.react}
         onDelete={remove}
+        onReply={(row) => {
+          setEditing(null);
+          setReply(row);
+        }}
+        onEdit={(row) => {
+          setReply(null);
+          setEditing(row);
+        }}
+        onJump={(id) => void jumpToQuoted(id)}
         onRetry={thread.retry}
         onDiscard={thread.discard}
         onViewCapture={onViewCapture}
         onCall={call.call}
         onFlash={(text) => onFlash(text)}
       />
-      <Composer key={chat.id} chat={chat} myUuid={myUuid} username={username} onSend={thread.send} />
+      <Composer
+        key={chat.id}
+        chat={chat}
+        myUuid={myUuid}
+        username={username}
+        onSend={thread.send}
+        reply={reply}
+        onCancelReply={() => setReply(null)}
+        editing={editing}
+        onCancelEdit={() => setEditing(null)}
+        onEdit={thread.edit}
+      />
     </>
   );
 }

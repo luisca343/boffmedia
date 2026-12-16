@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import { MessageService } from './message.service';
 import {
   CHAT_REPOSITORY_TOKEN,
@@ -157,6 +159,127 @@ describe('MessageService', () => {
     });
   });
 
+  // ─── reply ────────────────────────────────────────────────────────────────────
+
+  describe('createMessage() with replyToId', () => {
+    const quote = {
+      id: 7,
+      senderUuid: 'uuid-A',
+      type: 'text',
+      excerpt: 'the original',
+    };
+
+    it('stores the pointer and returns the server-joined quote', async () => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.findMessageChatId.mockResolvedValue(1);
+      mockMessageRepo.createMessage.mockResolvedValue({ insertId: 42 });
+      mockMessageRepo.findMessageById.mockResolvedValue({
+        ...makeDbMsg(42),
+        replyTo: quote,
+      });
+
+      const result = await service.createMessage(1, {
+        message: 'agreed',
+        uuid: 'player-uuid',
+        type: 'text',
+        replyToId: 7,
+      });
+
+      expect(mockMessageRepo.createMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ chatId: 1, replyToId: 7 }),
+      );
+      expect(result.message.replyTo).toEqual(quote);
+      expect(result.message.editedAt).toBeNull();
+    });
+
+    it('answers 400 when the original belongs to another chat', async () => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.findMessageChatId.mockResolvedValue(2);
+
+      await expect(
+        service.createMessage(1, {
+          message: 'x',
+          uuid: 'player-uuid',
+          type: 'text',
+          replyToId: 7,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it('answers the same 400 when the original does not exist', async () => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.findMessageChatId.mockResolvedValue(null);
+
+      await expect(
+        service.createMessage(1, {
+          message: 'x',
+          uuid: 'player-uuid',
+          type: 'text',
+          replyToId: 7,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockMessageRepo.createMessage).not.toHaveBeenCalled();
+    });
+
+    it('a plain message has no replyTo and skips the extra read', async () => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.createMessage.mockResolvedValue({ insertId: 43 });
+
+      const result = await service.createMessage(1, {
+        message: 'hi',
+        uuid: 'player-uuid',
+        type: 'text',
+      });
+
+      expect(result.message.replyTo).toBeNull();
+      expect(mockMessageRepo.findMessageById).not.toHaveBeenCalled();
+      expect(mockMessageRepo.createMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ replyToId: null }),
+      );
+    });
+
+    it('carries a deleted original through as {id, deleted:true}', async () => {
+      mockChatRepo.findChatById.mockResolvedValue({ id: 1 });
+      mockMessageRepo.findMessageChatId.mockResolvedValue(1);
+      mockMessageRepo.createMessage.mockResolvedValue({ insertId: 44 });
+      mockMessageRepo.findMessageById.mockResolvedValue({
+        ...makeDbMsg(44),
+        replyTo: { id: 7, deleted: true },
+      });
+
+      const result = await service.createMessage(1, {
+        message: 'x',
+        uuid: 'player-uuid',
+        type: 'text',
+        replyToId: 7,
+      });
+
+      expect(result.message.replyTo).toEqual({ id: 7, deleted: true });
+    });
+  });
+
+  describe('getMessages() reply and edit fields', () => {
+    it('carries replyTo and editedAt on every row of the page', async () => {
+      const editedAt = new Date('2026-01-02');
+      mockMessageRepo.findChatMessagesAscending.mockResolvedValue([
+        {
+          ...makeDbMsg(1),
+          editedAt,
+          replyTo: { id: 7, deleted: true },
+        },
+        makeDbMsg(2),
+      ]);
+
+      const result = await service.getMessages(1);
+
+      expect(result[0].editedAt).toEqual(editedAt);
+      expect(result[0].replyTo).toEqual({ id: 7, deleted: true });
+      expect(result[1].editedAt).toBeNull();
+      expect(result[1].replyTo).toBeNull();
+    });
+  });
+
   // ─── updateMessage ────────────────────────────────────────────────────────────
 
   describe('updateMessage()', () => {
@@ -171,6 +294,50 @@ describe('MessageService', () => {
 
       expect(result.text).toBe('Updated');
     });
+
+    it('returns the edited_at the repository wrote', async () => {
+      const editedAt = new Date('2026-02-02');
+      const msg = makeDbMsg(1, 'player-uuid');
+      mockMessageRepo.findMessageById
+        .mockResolvedValueOnce(msg)
+        .mockResolvedValueOnce({ ...msg, content: 'Updated', editedAt });
+
+      const result = await service.updateMessage(1, 'Updated', 'player-uuid');
+
+      expect(mockMessageRepo.updateMessage).toHaveBeenCalledWith(1, 'Updated');
+      expect(result.editedAt).toEqual(editedAt);
+    });
+
+    it('refuses a non-author with the existing 403 code and writes nothing', async () => {
+      mockMessageRepo.findMessageById.mockResolvedValue(
+        makeDbMsg(1, 'owner-uuid'),
+      );
+
+      const err = await service
+        .updateMessage(1, 'Hack', 'other-uuid')
+        .catch((e) => e);
+
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(err.getResponse().code).toBe(
+        ApiErrorCode.CHAT_MESSAGE_NOT_EDITABLE,
+      );
+      expect(mockMessageRepo.updateMessage).not.toHaveBeenCalled();
+    });
+
+    it.each(['image', 'sticker', 'call', 'system', 'waypoint'])(
+      'refuses to edit a %s message with 400 and writes nothing',
+      async (type) => {
+        mockMessageRepo.findMessageById.mockResolvedValue({
+          ...makeDbMsg(1, 'player-uuid'),
+          type,
+        });
+
+        await expect(
+          service.updateMessage(1, 'x', 'player-uuid'),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(mockMessageRepo.updateMessage).not.toHaveBeenCalled();
+      },
+    );
 
     it('throws when message not found', async () => {
       mockMessageRepo.findMessageById.mockResolvedValue(null);

@@ -676,6 +676,7 @@ export type { RelationDto } from './models/RelationDto';
 export type { RemoveMemberDto } from './models/RemoveMemberDto';
 export type { RenameNoteTemplateDto } from './models/RenameNoteTemplateDto';
 export type { Replay } from './models/Replay';
+export type { ReplyQuote } from './models/ReplyQuote';
 export type { ReportAcknowledgementEntity } from './models/ReportAcknowledgementEntity';
 export type { ReporterEntity } from './models/ReporterEntity';
 export type { ReportMatchDto } from './models/ReportMatchDto';
@@ -740,7 +741,7 @@ export type { RookerVitrinaEntryEntity } from './models/RookerVitrinaEntryEntity
 export type { RosterMember } from './models/RosterMember';
 export type { RosterMemberDto } from './models/RosterMemberDto';
 export type { RotomApp } from './models/RotomApp';
-export type { RotomMessage } from './models/RotomMessage';
+export { RotomMessage } from './models/RotomMessage';
 export type { RotomUser } from './models/RotomUser';
 export type { SaveAnatomyOverrideDto } from './models/SaveAnatomyOverrideDto';
 export type { SaveDocumentResponse } from './models/SaveDocumentResponse';

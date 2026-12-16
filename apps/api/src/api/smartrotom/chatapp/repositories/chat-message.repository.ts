@@ -1,14 +1,83 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { eq, desc, and, inArray, ne, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   rotomChatMessages,
   rotomChatMessageReads,
   rotomChatMessageReactions,
-  RotomChatMessage,
 } from '@/_db/schema/SmartRotomChat';
-import { ChatMessage } from '../entities/chat.entity';
+import { ChatMessage } from './interfaces/chat-message.repository.interface';
+
+/** Longest slice of the original shown in a reply's quote. */
+const REPLY_EXCERPT_LENGTH = 300;
+
+// The quoted original, joined from the same table. It must sit in the same chat
+// as the reply, so a forged pointer can never leak another chat's text.
+const replyOriginal = alias(rotomChatMessages, 'rcm_reply');
+
+// Columns of one message row plus its quoted original. replyOriginalId is null
+// when the original is gone; replyToId stays set, which is how a deleted
+// original is told apart from a message that never was a reply.
+const messageColumns = {
+  id: rotomChatMessages.id,
+  content: rotomChatMessages.content,
+  createdAt: rotomChatMessages.createdAt,
+  uuid: rotomChatMessages.senderUUID,
+  type: rotomChatMessages.type,
+  editedAt: rotomChatMessages.editedAt,
+  replyToId: rotomChatMessages.replyToId,
+  replyOriginalId: replyOriginal.id,
+  replyOriginalSender: replyOriginal.senderUUID,
+  replyOriginalType: replyOriginal.type,
+  replyOriginalExcerpt: sql<
+    string | null
+  >`left(${replyOriginal.content}, ${REPLY_EXCERPT_LENGTH})`,
+};
+
+type MessageRow = {
+  id: number;
+  content: string;
+  createdAt: Date;
+  uuid: string;
+  type: string | null;
+  editedAt: Date | null;
+  replyToId: number | null;
+  replyOriginalId: number | null;
+  replyOriginalSender: string | null;
+  replyOriginalType: string | null;
+  replyOriginalExcerpt: string | null;
+};
+
+const replyJoin = and(
+  eq(replyOriginal.id, rotomChatMessages.replyToId),
+  eq(replyOriginal.chatId, rotomChatMessages.chatId),
+);
+
+function toChatMessage(row: MessageRow): ChatMessage {
+  let replyTo: ChatMessage['replyTo'] = null;
+  if (row.replyToId !== null) {
+    replyTo =
+      row.replyOriginalId === null
+        ? { id: row.replyToId, deleted: true }
+        : {
+            id: row.replyOriginalId,
+            senderUuid: row.replyOriginalSender ?? undefined,
+            type: row.replyOriginalType,
+            excerpt: row.replyOriginalExcerpt ?? '',
+          };
+  }
+  return {
+    id: row.id,
+    content: row.content,
+    createdAt: row.createdAt,
+    uuid: row.uuid,
+    type: row.type,
+    editedAt: row.editedAt,
+    replyTo,
+  };
+}
 
 @Injectable()
 export class ChatMessageRepository {
@@ -20,18 +89,14 @@ export class ChatMessageRepository {
     chatId: number,
     limit: number = 50,
   ): Promise<ChatMessage[]> {
-    return this.db
-      .select({
-        id: rotomChatMessages.id,
-        content: rotomChatMessages.content,
-        createdAt: rotomChatMessages.createdAt,
-        uuid: rotomChatMessages.senderUUID,
-        type: rotomChatMessages.type,
-      })
+    const rows = await this.db
+      .select(messageColumns)
       .from(rotomChatMessages)
+      .leftJoin(replyOriginal, replyJoin)
       .where(eq(rotomChatMessages.chatId, chatId))
       .orderBy(desc(rotomChatMessages.createdAt))
       .limit(limit);
+    return rows.map(toChatMessage);
   }
 
   async findChatMessagesAscending(
@@ -44,14 +109,9 @@ export class ChatMessageRepository {
     // Hard limit: 100 messages per page.
     const actualLimit = Math.min(Math.max(1, limit), 100);
     const query = this.db
-      .select({
-        id: rotomChatMessages.id,
-        content: rotomChatMessages.content,
-        createdAt: rotomChatMessages.createdAt,
-        uuid: rotomChatMessages.senderUUID,
-        type: rotomChatMessages.type,
-      })
+      .select(messageColumns)
       .from(rotomChatMessages)
+      .leftJoin(replyOriginal, replyJoin)
       .where(
         before
           ? and(
@@ -65,7 +125,7 @@ export class ChatMessageRepository {
 
     const results = await query;
     // Reverse to match ascending order (caller expects newest messages last).
-    return results.reverse();
+    return results.map(toChatMessage).reverse();
   }
 
   async createMessage(messageData: {
@@ -73,37 +133,30 @@ export class ChatMessageRepository {
     content: string;
     senderUUID: string;
     type: string;
+    replyToId?: number | null;
   }): Promise<{ insertId: number }> {
     const result = await this.db.insert(rotomChatMessages).values({
       ...messageData,
+      replyToId: messageData.replyToId ?? null,
       createdAt: new Date(),
-      updatedAt: new Date(),
-    } as any);
+    });
     return { insertId: result[0].insertId };
   }
 
   async findMessageById(messageId: number): Promise<ChatMessage | null> {
     const result = await this.db
-      .select({
-        id: rotomChatMessages.id,
-        content: rotomChatMessages.content,
-        createdAt: rotomChatMessages.createdAt,
-        uuid: rotomChatMessages.senderUUID,
-        type: rotomChatMessages.type,
-      })
+      .select(messageColumns)
       .from(rotomChatMessages)
+      .leftJoin(replyOriginal, replyJoin)
       .where(eq(rotomChatMessages.id, messageId))
       .limit(1);
-    return result[0] || null;
+    return result[0] ? toChatMessage(result[0]) : null;
   }
 
   async updateMessage(messageId: number, content: string): Promise<void> {
     await this.db
       .update(rotomChatMessages)
-      .set({
-        content,
-        updatedAt: new Date(),
-      } as Partial<RotomChatMessage>)
+      .set({ content, editedAt: new Date() })
       .where(eq(rotomChatMessages.id, messageId));
   }
 

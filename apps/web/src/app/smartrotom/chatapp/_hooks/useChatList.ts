@@ -41,7 +41,7 @@ export function recordMessage(qc: QueryClient, m: MsgVM, countUnread: boolean): 
   if (!list?.some((c) => c.id === m.chatId)) return false;
   patchChat(qc, m.chatId, (c) => {
     if (m.id != null && c.messages.some((x) => x.id === m.id)) return c;
-    const row = { id: m.id ?? 0, content: m.content, createdAt: m.createdAt, uuid: m.uuid, type: m.type, reactions: m.reactions, readBy: m.readBy, status: m.status };
+    const row = { id: m.id ?? 0, content: m.content, createdAt: m.createdAt, uuid: m.uuid, type: m.type, reactions: m.reactions, readBy: m.readBy, status: m.status, editedAt: m.editedAt ?? null, replyTo: m.replyTo ?? null };
     return { ...c, messages: [row as ChatVM["messages"][number], ...c.messages], unread: countUnread ? c.unread + 1 : c.unread };
   });
   return true;

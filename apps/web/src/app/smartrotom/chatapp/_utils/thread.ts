@@ -1,3 +1,4 @@
+import type { ReplyQuote } from "@boffmedia/shared";
 import type { MessageStatus, MsgVM, Reaction } from "../_types/view";
 import { dayKey } from "./format";
 
@@ -27,6 +28,8 @@ export interface RawMessage {
   reactions?: Reaction[];
   status?: MessageStatus;
   readBy?: string[];
+  editedAt?: string | null;
+  replyTo?: ReplyQuote | null;
 }
 
 export function toMsg(chatId: number, raw: RawMessage): MsgVM {
@@ -41,6 +44,8 @@ export function toMsg(chatId: number, raw: RawMessage): MsgVM {
     reactions: raw.reactions ?? [],
     readBy: raw.readBy ?? [],
     status: raw.status ?? "sent",
+    editedAt: raw.editedAt ?? null,
+    replyTo: raw.replyTo ?? null,
   };
 }
 
@@ -83,7 +88,7 @@ export function reconcile(rows: MsgVM[], clientKey: string, server: MsgVM): MsgV
   if (!temp) return mergeById(rows, [server]);
   const twin = rows.find((r) => r.id === server.id);
   if (twin) return mergeById(rows.filter((r) => r !== temp), [server]);
-  return sortRows(rows.map((r) => (r === temp ? { ...server, clientKey, send: undefined } : r)));
+  return sortRows(rows.map((r) => (r === temp ? { ...server, clientKey, send: undefined, replyTo: server.replyTo ?? temp.replyTo } : r)));
 }
 
 /** Kinds that render as a bubble; system lines and call cards break a run. */

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -42,21 +43,39 @@ export class MessageService {
 
     return messages.map((message) => ({
       id: message.id,
-      type: message.type,
+      type: message.type ?? 'text',
       text: message.content,
       date: message.createdAt,
       uuid: message.uuid,
+      editedAt: message.editedAt ?? null,
+      replyTo: message.replyTo ?? null,
     }));
   }
 
   async createMessage(
     chatId: number,
-    createMessageRequest: { message: string; uuid: string; type: string },
+    createMessageRequest: {
+      message: string;
+      uuid: string;
+      type: string;
+      replyToId?: number | null;
+    },
   ): Promise<{ messageId: number; message: RotomMessage }> {
     // Validate chat exists
     const chat = await this.chatRepository.findChatById(chatId);
     if (!chat) {
       throw new Error('Chat not found');
+    }
+
+    // A reply may only point at a message of this same chat. One generic 400
+    // for "missing" and "other chat" alike, so ids of other chats are not probed.
+    const replyToId = createMessageRequest.replyToId ?? null;
+    if (replyToId !== null) {
+      const originalChatId =
+        await this.chatMessageRepository.findMessageChatId(replyToId);
+      if (originalChatId !== chatId) {
+        throw new BadRequestException('Invalid reply target');
+      }
     }
 
     // If message is an image payload, parse it and save the decoded image to disk
@@ -128,7 +147,15 @@ export class MessageService {
       content: contentToStore,
       senderUUID: createMessageRequest.uuid,
       type: createMessageRequest.type,
+      replyToId,
     });
+
+    // The quote comes from the server join, never from the client.
+    const replyTo =
+      replyToId === null
+        ? null
+        : ((await this.chatMessageRepository.findMessageById(result.insertId))
+            ?.replyTo ?? null);
 
     const rotomMessage: RotomMessage = {
       id: result.insertId,
@@ -136,6 +163,8 @@ export class MessageService {
       text: contentToStore,
       date: new Date(),
       uuid: createMessageRequest.uuid,
+      editedAt: null,
+      replyTo,
     };
 
     return {
@@ -172,15 +201,24 @@ export class MessageService {
       });
     }
 
+    // Only plain text is editable; images, stickers, calls and the rest keep
+    // the payload they were sent with.
+    if ((existingMessage.type ?? 'text') !== 'text') {
+      throw new BadRequestException('Only text messages can be edited');
+    }
+
     await this.chatMessageRepository.updateMessage(messageId, content);
 
     const updatedMessage =
       await this.chatMessageRepository.findMessageById(messageId);
     return {
       id: updatedMessage!.id,
+      type: updatedMessage!.type ?? 'text',
       text: updatedMessage!.content,
       date: updatedMessage!.createdAt,
       uuid: updatedMessage!.uuid,
+      editedAt: updatedMessage!.editedAt ?? null,
+      replyTo: updatedMessage!.replyTo ?? null,
     };
   }
 

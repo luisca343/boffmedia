@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { MessageReaction } from './chat.entity';
+import { MessageReaction, ReplyQuote } from './chat.entity';
 
 export class RotomMessage {
   @ApiProperty({
@@ -31,6 +31,23 @@ export class RotomMessage {
     description: 'Message type',
   })
   type?: string;
+
+  @ApiProperty({
+    example: '2025-06-13T23:10:00.000Z',
+    description: 'When the author last edited the message; null if never',
+    required: false,
+    nullable: true,
+    type: Date,
+  })
+  editedAt?: Date | null;
+
+  @ApiProperty({
+    description: 'Quoted original when this message is a reply; null otherwise',
+    required: false,
+    nullable: true,
+    type: () => ReplyQuote,
+  })
+  replyTo?: ReplyQuote | null;
 
   @ApiProperty({
     type: [MessageReaction],

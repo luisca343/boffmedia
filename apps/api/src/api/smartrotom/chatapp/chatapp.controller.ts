@@ -195,6 +195,7 @@ export class ChatappController {
       uuid,
       message: createMessageDto.message,
       type: createMessageDto.type!,
+      replyToId: createMessageDto.replyToId,
     };
 
     return await this.chatappFacadeService.createMessage(

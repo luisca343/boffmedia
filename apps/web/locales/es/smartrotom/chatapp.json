@@ -56,7 +56,11 @@
       "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
       "hintEnter": "Enter envía · Mayús + Enter salta de línea",
       "message": "Mensaje",
-      "videoTitle": "Vídeo de YouTube"
+      "videoTitle": "Vídeo de YouTube",
+      "editing": "Editando tu mensaje",
+      "replyingTo": "Respondiendo a {name}",
+      "you": "ti",
+      "cancelContext": "Cancelar"
     },
     "toast": {
       "sendFailed": "No se pudo enviar el mensaje.",
@@ -69,7 +73,9 @@
       "markReadFailed": "No se pudo marcar como leído.",
       "muteFailed": "No se pudo cambiar el aviso del chat.",
       "pinFailed": "No se pudo fijar el chat.",
-      "reactFailed": "No se pudo enviar la reacción."
+      "reactFailed": "No se pudo enviar la reacción.",
+      "editFailed": "No se pudo editar el mensaje.",
+      "originalNotFound": "No se encontró el mensaje original."
     },
     "gallery": {
       "addComment": "Añade un comentario…",
@@ -108,7 +114,11 @@
         "seen": "Visto",
         "sending": "Enviando",
         "sent": "Enviado"
-      }
+      },
+      "reply": "Responder",
+      "edit": "Editar",
+      "edited": "editado",
+      "jumpToOriginal": "Ir al mensaje original"
     },
     "preview": {
       "noMessages": "No hay mensajes",

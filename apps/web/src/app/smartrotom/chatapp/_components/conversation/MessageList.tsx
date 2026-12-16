@@ -34,6 +34,9 @@ export function MessageList({
   outOfGame,
   onReact,
   onDelete,
+  onReply,
+  onEdit,
+  onJump,
   onRetry,
   onDiscard,
   onViewCapture,
@@ -54,6 +57,9 @@ export function MessageList({
   outOfGame: boolean;
   onReact: (row: MsgVM, emoji: string) => void;
   onDelete: (row: MsgVM) => void;
+  onReply: (row: MsgVM) => void;
+  onEdit: (row: MsgVM) => void;
+  onJump: (messageId: number) => void;
   onRetry: (row: MsgVM) => void;
   onDiscard: (row: MsgVM) => void;
   onViewCapture: (key: string) => void;
@@ -145,11 +151,14 @@ export function MessageList({
                     chat={chat}
                     myUuid={myUuid}
                     highlighted={highlight === key}
-                    menuUp={i >= rows.length - 4 && rows.length > 5}
+                    menuUp={i >= rows.length - 4}
                     seen={seen}
                     outOfGame={outOfGame}
                     onReact={onReact}
                     onDelete={onDelete}
+                    onReply={onReply}
+                    onEdit={onEdit}
+                    onJump={onJump}
                     onRetry={onRetry}
                     onDiscard={onDiscard}
                     onViewCapture={onViewCapture}

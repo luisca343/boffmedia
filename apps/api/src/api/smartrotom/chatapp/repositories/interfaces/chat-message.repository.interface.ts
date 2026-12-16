@@ -1,4 +1,7 @@
-import { ChatMessage } from '../chatapp.repository';
+import { ChatMessage as ChatMessageEntity } from '../../entities/chat.entity';
+
+/** A stored message row: the entity with its sender always present. */
+export type ChatMessage = Omit<ChatMessageEntity, 'uuid'> & { uuid: string };
 
 export interface IMessageRepository {
   findChatMessages(chatId: number, limit?: number): Promise<ChatMessage[]>;
@@ -12,6 +15,7 @@ export interface IMessageRepository {
     content: string;
     senderUUID: string;
     type: string;
+    replyToId?: number | null;
   }): Promise<{ insertId: number }>;
   findMessageById(messageId: number): Promise<ChatMessage | null>;
   updateMessage(messageId: number, content: string): Promise<void>;

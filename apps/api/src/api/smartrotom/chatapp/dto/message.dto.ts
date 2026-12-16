@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsEnum,
+  Min,
 } from 'class-validator';
 
 export enum MessageType {
@@ -62,6 +63,17 @@ export class CreateMessageDto extends BaseDto {
   @IsOptional()
   @IsEnum(MessageType)
   type?: MessageType;
+
+  @ApiProperty({
+    description:
+      'ID of the message this one replies to; it must belong to the same chat',
+    example: 120,
+    required: false,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  replyToId?: number;
 }
 
 export class UpdateMessageDto extends BaseDto {

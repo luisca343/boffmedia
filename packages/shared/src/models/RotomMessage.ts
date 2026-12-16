@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { MessageReaction } from './MessageReaction';
+import type { ReplyQuote } from './ReplyQuote';
 export type RotomMessage = {
     /**
      * Message ID
@@ -24,6 +25,14 @@ export type RotomMessage = {
      * Message type
      */
     type: string;
+    /**
+     * When the author last edited the message; null if never
+     */
+    editedAt?: string | null;
+    /**
+     * Quoted original when this message is a reply; null otherwise
+     */
+    replyTo?: ReplyQuote | null;
     /**
      * Reactions on this message (history pages)
      */

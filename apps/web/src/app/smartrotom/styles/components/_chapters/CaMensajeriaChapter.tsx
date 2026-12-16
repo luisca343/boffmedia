@@ -133,6 +133,9 @@ function Thread({ items }: { items: MsgVM[] }) {
               outOfGame={false}
               onReact={noop}
               onDelete={noop}
+              onReply={noop}
+              onEdit={noop}
+              onJump={noop}
               onRetry={noop}
               onDiscard={noop}
               onViewCapture={noop}
@@ -235,7 +238,7 @@ export function CaMensajeriaChapter() {
             render={() => (
               <div className="conv w-full">
                 <div style={{ height: "10rem" }} />
-                <Composer chat={GROUP} myUuid={ME} username="Luisca" onSend={noop} />
+                <Composer chat={GROUP} myUuid={ME} username="Luisca" onSend={noop} reply={null} onCancelReply={noop} editing={null} onCancelEdit={noop} onEdit={noop} />
               </div>
             )}
           />

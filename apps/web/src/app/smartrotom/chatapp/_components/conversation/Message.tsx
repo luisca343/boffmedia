@@ -7,6 +7,7 @@ import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import { REACTION_SET } from "../../_data/pickers";
 import { memberName } from "../../_utils/chat";
 import { timeOf } from "../../_utils/format";
+import { quoteText } from "../../_utils/quote";
 import { parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic, Menu, MenuItem, type IconName } from "../ui";
@@ -27,6 +28,7 @@ function Meta({ row, mine, out }: { row: MsgVM; mine: boolean; out?: boolean }) 
   }
   return (
     <span className={cn("meta", out && "out")}>
+      {row.editedAt && <span>{t("message.edited")} ·</span>}
       <span>{timeOf(row.createdAt)}</span>
       {status && (
         <>
@@ -37,6 +39,27 @@ function Meta({ row, mine, out }: { row: MsgVM; mine: boolean; out?: boolean }) 
         </>
       )}
     </span>
+  );
+}
+
+/** The quoted message of a reply: a tap jumps to the original; a deleted original reads «Mensaje eliminado». */
+function Quote({ row, chat, myUuid, onJump }: { row: MsgVM; chat: ChatVM; myUuid: string; onJump: (messageId: number) => void }) {
+  const t = useTranslations("chatapp");
+  const q = row.replyTo;
+  if (!q) return null;
+  if (q.deleted) {
+    return (
+      <div className="q">
+        <span>{t("message.deleted")}</span>
+      </div>
+    );
+  }
+  const who = q.senderUuid === myUuid ? t("preview.you") : q.senderUuid ? memberName(chat, q.senderUuid) : "";
+  return (
+    <button type="button" className="q" aria-label={t("message.jumpToOriginal")} onClick={() => onJump(q.id)}>
+      <b>{who}</b>
+      <span>{quoteText(q, t)}</span>
+    </button>
   );
 }
 
@@ -52,6 +75,9 @@ export function Message({
   outOfGame,
   onReact,
   onDelete,
+  onReply,
+  onEdit,
+  onJump,
   onRetry,
   onDiscard,
   onViewCapture,
@@ -67,6 +93,9 @@ export function Message({
   outOfGame: boolean;
   onReact: (row: MsgVM, emoji: string) => void;
   onDelete: (row: MsgVM) => void;
+  onReply: (row: MsgVM) => void;
+  onEdit: (row: MsgVM) => void;
+  onJump: (messageId: number) => void;
   onRetry: (row: MsgVM) => void;
   onDiscard: (row: MsgVM) => void;
   onViewCapture: (key: string) => void;
@@ -85,6 +114,8 @@ export function Message({
   const foot = <Meta row={row} mine={mine} />;
   const settled = row.id != null && !row.send;
   const canCopy = TEXT_KINDS.has(row.type) || row.type === "emoji";
+  const canEdit = mine && row.type === "text";
+  const quote = row.replyTo ? <Quote row={row} chat={chat} myUuid={myUuid} onJump={onJump} /> : null;
 
   const copy = () => {
     setMenuOpen(false);
@@ -98,6 +129,7 @@ export function Message({
     case "chat":
       body = (
         <div className="b">
+          {quote}
           <span className="txt">{row.content}</span>
           <Meta row={row} mine={mine} />
         </div>
@@ -163,6 +195,7 @@ export function Message({
       {isGroup && !mine && !showHead && <span className="hgap" />}
       <div className="stack">
         {isGroup && !mine && first && <span className="who">{name}</span>}
+        {!TEXT_KINDS.has(row.type) && quote}
         {body}
         {row.reactions.length > 0 && (
           <div className="rx">
@@ -208,14 +241,15 @@ export function Message({
       </div>
       {settled && (
         <div className={cn("tools", (rxOpen || menuOpen) && "on")}>
+          <button type="button" className="ibtn" aria-label={t("message.reply")} title={t("message.reply")} onClick={() => { setRxOpen(false); setMenuOpen(false); onReply(row); }}>
+            <Ic name="reply" className="s" />
+          </button>
           <button type="button" className="ibtn" aria-label={t("message.react")} aria-expanded={rxOpen} onClick={() => { setMenuOpen(false); setRxOpen((v) => !v); }}>
             <Ic name="smile" className="s" />
           </button>
-          {(canCopy || mine) && (
-            <button type="button" className="ibtn" aria-label={t("message.more")} aria-expanded={menuOpen} onClick={() => { setRxOpen(false); setMenuOpen((v) => !v); }}>
-              <Ic name="more" className="s" />
-            </button>
-          )}
+          <button type="button" className="ibtn" aria-label={t("message.more")} aria-expanded={menuOpen} onClick={() => { setRxOpen(false); setMenuOpen((v) => !v); }}>
+            <Ic name="more" className="s" />
+          </button>
           {rxOpen && (
             <Menu role="group" label={t("message.reactions")} className={cn("quick", menuUp && "up")} onClose={() => setRxOpen(false)}>
               {REACTION_SET.map((e) => (
@@ -235,6 +269,26 @@ export function Message({
           )}
           {menuOpen && (
             <Menu className={cn(menuUp && "up")} onClose={() => setMenuOpen(false)}>
+              <MenuItem
+                icon="reply"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onReply(row);
+                }}
+              >
+                {t("message.reply")}
+              </MenuItem>
+              {canEdit && (
+                <MenuItem
+                  icon="edit"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEdit(row);
+                  }}
+                >
+                  {t("message.edit")}
+                </MenuItem>
+              )}
               {canCopy && (
                 <MenuItem icon="copy" onClick={copy}>
                   {t("message.copyText")}

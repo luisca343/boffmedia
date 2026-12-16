@@ -28,6 +28,7 @@ export interface CreateChatMessageRequest {
   uuid: string;
   message: string;
   type: string;
+  replyToId?: number | null;
 }
 
 @Injectable()
@@ -196,11 +197,22 @@ export class ChatappFacadeService {
     senderUuid: string,
   ): Promise<RotomMessage> {
     try {
-      return await this.messageService.updateMessage(
+      // Same gate as every other message write: the caller must still be a
+      // member of the chat the message lives in.
+      const chatId = await this.resolveMessageChatId(messageId);
+      await this.chatService.assertCanWrite(chatId, senderUuid);
+      const updated = await this.messageService.updateMessage(
         messageId,
         content,
         senderUuid,
       );
+      await this.emitToChatMembers(chatId, 'chat:message:edited', {
+        chatId,
+        id: messageId,
+        content: updated.text,
+        editedAt: updated.editedAt,
+      });
+      return updated;
     } catch (error: any) {
       this.logger.error(`Error updating message ${messageId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
@@ -480,13 +492,12 @@ export class ChatappFacadeService {
   ): Promise<void> {
     try {
       // Get chat members for targeted message sending
-      const chatMembers =
-        chatId === 1
-          ? Array.from(this.socketGateway.users.values())
-          : await this.getChatMembersForSocket(
-              chatId,
-              createMessageRequest.uuid,
-            );
+      // Members only. A legacy branch fanned chat id 1 out to every socket, but id 1 is an
+      // ordinary chat (on dev it is a player's «Mensajes guardados»), so it leaked (PF1 RF-P4).
+      const chatMembers = await this.getChatMembersForSocket(
+        chatId,
+        createMessageRequest.uuid,
+      );
 
       let sentToSelf = true;
 
@@ -504,6 +515,8 @@ export class ChatappFacadeService {
             content: message.text,
             createdAt: new Date(),
             uuid: createMessageRequest.uuid,
+            editedAt: null,
+            replyTo: message.replyTo ?? null,
           });
 
           if (member.uuid === createMessageRequest.uuid) {

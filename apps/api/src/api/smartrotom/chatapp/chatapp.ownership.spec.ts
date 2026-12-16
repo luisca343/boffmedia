@@ -449,4 +449,33 @@ describe('ChatappController — ownership (PF1)', () => {
       expect(gateway.server.emit).not.toHaveBeenCalled();
     });
   });
+  describe('RF-P4 chat id 1 is an ordinary chat', () => {
+    it('a message to chat 1 reaches its members only, never every online socket', async () => {
+      const facade = app.get(ChatappFacadeService);
+      const groups = app.get(GroupService);
+      jest
+        .spyOn(groups, 'getGroupById')
+        .mockResolvedValue({ members: [{ uuid: PLAYER_A }] } as never);
+      const to = jest.fn(() => ({ emit: jest.fn() }));
+      gateway.server.to = to as never;
+      gateway.users = new Map([
+        [PLAYER_A, { uuid: PLAYER_A, socketId: 'sock-a' }],
+        [STRANGER, { uuid: STRANGER, socketId: 'sock-stranger' }],
+      ]) as never;
+
+      await (
+        facade as unknown as {
+          emitMessageToChat: (...args: unknown[]) => Promise<void>;
+        }
+      ).emitMessageToChat(
+        1,
+        500,
+        { text: 'nota privada' },
+        { uuid: PLAYER_A, type: 'text' },
+      );
+
+      expect(to).not.toHaveBeenCalledWith('sock-stranger');
+      gateway.users = new Map() as never;
+    });
+  });
 });
