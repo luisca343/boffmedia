@@ -143,6 +143,13 @@ export const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((v) => v === 'true'),
+    // Kill switch for the ChatApp direct-message notice: when true, a DM sent to a player who is
+    // in game (and has not muted the chat nor blocked the sender) shows one line there, at most
+    // once per sender and recipient every 5 minutes. Off by default; never carries message text.
+    CHATAPP_DM_INGAME_NOTICE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     // How long an atomic order may sit mid-delivery before the saga sweeper calls
     // it crashed. It MUST outlast the outbox's own retry ladder (1s + 5s + 30s +
     // 5m + 1h ≈ 65 min), or the sweeper escalates orders the dispatcher is still

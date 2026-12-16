@@ -109,6 +109,7 @@ function setup(blockedPairs: string[] = []) {
     msgRepo as never,
     memberRepo as never,
     { get: jest.fn(() => starbank) } as never,
+    { notify: jest.fn() } as never,
   );
   return { facade, rows, msgRepo, starbank, gateway };
 }

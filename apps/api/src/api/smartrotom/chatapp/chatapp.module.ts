@@ -26,6 +26,7 @@ import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
 import { BlockService } from './services/block.service';
+import { DmNoticeService } from './services/dm-notice.service';
 
 // Import facade service
 import { ChatappFacadeService } from './chatapp.facade.service';
@@ -81,6 +82,7 @@ import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
     GroupService,
     CallService,
     BlockService,
+    DmNoticeService,
     // Facade service
     ChatappFacadeService,
   ],

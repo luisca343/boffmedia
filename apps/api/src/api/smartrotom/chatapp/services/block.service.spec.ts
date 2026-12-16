@@ -208,6 +208,7 @@ describe('ChatappFacadeService messages and reports', () => {
       msgRepo as never,
       memberRepo as never,
       {} as never,
+      { notify: jest.fn() } as never,
     );
 
   beforeEach(() => {

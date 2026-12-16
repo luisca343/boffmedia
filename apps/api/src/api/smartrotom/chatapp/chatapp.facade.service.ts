@@ -32,6 +32,7 @@ import {
   ReportReason,
 } from '@/_db/schema/BoffMediaModeration';
 import { BlockService } from './services/block.service';
+import { DmNoticeService } from './services/dm-notice.service';
 import { ModuleRef } from '@nestjs/core';
 import type { StarbankFacadeService } from '../starbank/starbank.facade.service';
 import { MoneyMessageDto } from './dto/money.dto';
@@ -118,6 +119,7 @@ export class ChatappFacadeService {
     @Inject(CHAT_MEMBER_REPOSITORY_TOKEN)
     private readonly chatMemberRepository: IMemberRepository,
     private readonly moduleRef: ModuleRef,
+    private readonly dmNotice: DmNoticeService,
   ) {}
 
   private starbankFacade?: StarbankFacadeService;
@@ -231,8 +233,12 @@ export class ChatappFacadeService {
       }
       // A DM is closed by a block from either side. Group messages are not:
       // a block stops DMs and group adds only (plan Q6).
+      let dmPeers: string[] = [];
       if (chat.type === 2) {
         const members = await this.chatMemberRepository.findChatMembers(chatId);
+        dmPeers = members
+          .map((m) => m.uuid)
+          .filter((u) => u !== createMessageRequest.uuid);
         await this.blockService.assertNotBlocked(
           createMessageRequest.uuid,
           members.map((m) => m.uuid),
@@ -251,6 +257,12 @@ export class ChatappFacadeService {
         message,
         createMessageRequest,
       );
+
+      // DM only: one in-game line for the other player. Fire and forget, never
+      // awaited, and it swallows its own failures (RF-91).
+      if (chat.type === 2) {
+        void this.dmNotice.notify(chatId, createMessageRequest.uuid, dmPeers);
+      }
 
       // If this is a text message sent to global chat (chatId -1), broadcast to Minecraft
       if (chatId === -1 && createMessageRequest.type === 'text') {
@@ -389,6 +401,7 @@ export class ChatappFacadeService {
         editedAt: null,
         replyTo: null,
       });
+      void this.dmNotice.notify(chatId, actor, [peer]);
       return message;
     } catch (error: any) {
       this.logger.error(`Error sending money in chat ${chatId}:`, error);

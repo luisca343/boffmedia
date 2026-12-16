@@ -22,6 +22,7 @@ import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
 import { BlockService } from './services/block.service';
+import { DmNoticeService } from './services/dm-notice.service';
 import { ModuleRef } from '@nestjs/core';
 import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
 
@@ -139,6 +140,7 @@ describe('ChatappController — ownership (PF1)', () => {
         { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
         { provide: ModerationService, useValue: { report: jest.fn() } },
         { provide: ModuleRef, useValue: { get: jest.fn() } },
+        { provide: DmNoticeService, useValue: { notify: jest.fn() } },
       ],
     }).compile();
 
