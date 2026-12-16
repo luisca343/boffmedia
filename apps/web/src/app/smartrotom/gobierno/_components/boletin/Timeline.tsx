@@ -1,3 +1,5 @@
+"use client"
+
 import { useState, type ReactNode } from "react"
 import { AreaField } from "./fields"
 import { Dialog } from "./Dialog"
