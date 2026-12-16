@@ -163,6 +163,29 @@ export class ChatMessageRepository {
     return result[0] ? toChatMessage(result[0]) : null;
   }
 
+  async findMoneyMessageByKey(
+    chatId: number,
+    senderUuid: string,
+    idempotencyKey: string,
+  ): Promise<ChatMessage | null> {
+    // The card JSON is written by the server with no spaces; `_` is a LIKE wildcard, so escape it.
+    const needle = `%"idempotencyKey":"${idempotencyKey.replace(/[\\%_]/g, '\\$&')}"%`;
+    const result = await this.db
+      .select(messageColumns)
+      .from(rotomChatMessages)
+      .leftJoin(replyOriginal, replyJoin)
+      .where(
+        and(
+          eq(rotomChatMessages.chatId, chatId),
+          eq(rotomChatMessages.type, 'money'),
+          eq(rotomChatMessages.senderUUID, senderUuid),
+          sql`${rotomChatMessages.content} like ${needle}`,
+        ),
+      )
+      .limit(1);
+    return result[0] ? toChatMessage(result[0]) : null;
+  }
+
   async updateMessage(messageId: number, content: string): Promise<void> {
     await this.db
       .update(rotomChatMessages)

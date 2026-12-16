@@ -42,6 +42,7 @@ export namespace CreateMessageDto {
         ANNOUNCEMENT = 'announcement',
         MEET = 'meet',
         POKE = 'poke',
+        MONEY = 'money',
     }
 }
 

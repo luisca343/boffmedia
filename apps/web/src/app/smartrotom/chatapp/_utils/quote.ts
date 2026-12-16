@@ -1,5 +1,6 @@
 import type { MsgVM } from "../_types/view";
 import { parseMeet } from "./meet";
+import { formatYen, parseMoney } from "./money";
 import { parsePoke, pokeName } from "./poke";
 import { isKnownKind, parseDocument, parseImage, parseWaypoint } from "./messageContent";
 
@@ -26,7 +27,7 @@ const LABELS: Record<string, string> = {
  * place or note shows its caption, name or title when the JSON still parses (the excerpt is cut at 300
  * characters) and the kind's label otherwise. Unknown kinds never show raw content.
  */
-export function quoteText({ type, excerpt = "" }: QuoteSource, t: T): string {
+export function quoteText({ type, excerpt = "" }: QuoteSource, t: T, locale = "es"): string {
   const kind = type || "text";
   if (kind === "text" || kind === "chat" || kind === "emoji" || kind === "system") return excerpt;
   if (!isKnownKind(kind)) return t("preview.unsupported");
@@ -35,6 +36,10 @@ export function quoteText({ type, excerpt = "" }: QuoteSource, t: T): string {
   if (kind === "meet") {
     const title = parseMeet(excerpt)?.title;
     return title ? t("preview.meet", { title }) : t("preview.meetBare");
+  }
+  if (kind === "money") {
+    const d = parseMoney(excerpt);
+    return d ? formatYen(d.amount, locale) : t("preview.moneyBare");
   }
   if (kind === "poke") {
     const d = parsePoke(excerpt);

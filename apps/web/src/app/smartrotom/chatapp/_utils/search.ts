@@ -3,6 +3,7 @@ import { CHAT_TYPE } from "../_types/view";
 import { chatTitle } from "./chat";
 import { isMegafonia, parseAnnouncement } from "./megafonia";
 import { parseMeet } from "./meet";
+import { parseMoney } from "./money";
 import { parsePoke, pokeName } from "./poke";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "./messageContent";
 
@@ -64,6 +65,10 @@ function textOf(m: MsgVM): string | null {
     case "meet": {
       const e = parseMeet(m.content);
       return e ? `${e.title} · ${e.place.name}` : null;
+    }
+    case "money": {
+      const d = parseMoney(m.content);
+      return d ? `${d.amount} ${d.concept}`.trim() : null;
     }
     case "poke": {
       const p = parsePoke(m.content);

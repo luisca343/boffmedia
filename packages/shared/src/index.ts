@@ -502,6 +502,7 @@ export { ModProjectEntity } from './models/ModProjectEntity';
 export { ModrinthSourceDto } from './models/ModrinthSourceDto';
 export { ModSearchHitEntity } from './models/ModSearchHitEntity';
 export type { ModSearchPageEntity } from './models/ModSearchPageEntity';
+export type { MoneyMessageDto } from './models/MoneyMessageDto';
 export type { MonsterEntity } from './models/MonsterEntity';
 export type { MoveCount } from './models/MoveCount';
 export type { MoveEffect } from './models/MoveEffect';

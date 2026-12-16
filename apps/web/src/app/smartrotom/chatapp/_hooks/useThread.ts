@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
-import { SetMeetAnswerDto } from "@boffmedia/shared";
+import { SetMeetAnswerDto, type RotomMessage } from "@boffmedia/shared";
 import { ApiErrorCode } from "@boffmedia/shared/error-codes";
 import { apiErrorCodeFrom, orThrow, userMessageFrom } from "@/services/boffAPI";
 import useSocketStore from "@/stores/useSocketStore";
@@ -174,6 +174,19 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     [qc],
   );
 
+  /**
+   * A row the server stored outside the outbox (a money card from its own route): put it in the
+   * thread of `chatId` (the chat it was sent from, even if another is open now) and the list. The socket echo of the same id merges into it.
+   */
+  const receive = useCallback(
+    (chatId: number, saved: RotomMessage) => {
+      const row = toMsg(chatId, saved as unknown as RawMessage);
+      useThreadsStore.getState().mergeServer(chatId, [row]);
+      recordMessage(qc, row, false);
+    },
+    [qc],
+  );
+
   /** "Reintentar" on a failed row. */
   const retry = useCallback(
     (row: MsgVM) => {
@@ -336,6 +349,7 @@ export function useThread(chat: ChatVM | null, myUuid: string | null) {
     connected,
     loadOlder,
     send,
+    receive,
     retry,
     discard,
     react,

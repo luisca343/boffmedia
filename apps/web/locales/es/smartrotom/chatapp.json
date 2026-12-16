@@ -56,7 +56,10 @@
         "meetSub": "Lugar, hora y quién va",
         "meetBlocked": "Necesita a alguien más en el chat",
         "poke": "Pokémon",
-        "pokeSub": "Una ficha de tu equipo o tu PC"
+        "pokeSub": "Una ficha de tu equipo o tu PC",
+        "money": "Dinero",
+        "moneySub": "Enviar ¥ por Starbank",
+        "moneyBlocked": "Solo en chats directos"
       },
       "hintCtrl": "Ctrl + Enter envía · Enter salta de línea",
       "hintEnter": "Enter envía · Mayús + Enter salta de línea",
@@ -135,6 +138,7 @@
     "preview": {
       "poke": "Pokémon: {name}",
       "pokeBare": "Pokémon",
+      "moneyBare": "Envío por Starbank",
       "noMessages": "No hay mensajes",
       "meet": "Quedada: {title}",
       "meetBare": "Quedada",
@@ -151,6 +155,36 @@
       "unsupported": "Mensaje no compatible"
     },
 
+    "money": {
+      "kind": "Envío por Starbank",
+      "from": "De",
+      "to": "Para",
+      "concept": "Concepto",
+      "state": "Estado",
+      "done": "Completado · {time}",
+      "noConcept": "Sin concepto",
+      "openBank": "Ver en Starbank",
+      "amount": "Importe",
+      "conceptPlaceholder": "Por ejemplo, Bayas Aranja",
+      "fromAccount": "Desde tu cuenta personal · saldo",
+      "review": "Revisar envío",
+      "needsAmount": "Escribe cuánto quieres enviar.",
+      "amountInvalid": "El importe tiene que ser mayor que 0.",
+      "balanceLoading": "Leyendo tu saldo…",
+      "balanceFailed": "No se pudo leer tu saldo. Cierra y vuelve a abrir.",
+      "noAccount": "No tienes una cuenta personal en Starbank.",
+      "over": "Supera tu saldo disponible ({balance}).",
+      "youSend": "Vas a enviar",
+      "toPrefix": "a",
+      "after": "Saldo después: {balance}.",
+      "irreversible": "Un envío no se puede deshacer.",
+      "change": "Cambiar",
+      "confirm": "Confirmar envío",
+      "sending": "Enviando…",
+      "errFunds": "No hay saldo suficiente",
+      "errOffline": "Sin conexión: el pago no se ha hecho",
+      "errOther": "No se pudo completar el envío."
+    },
     "meet": {
       "kind": "Quedada",
       "tomorrow": "Mañana",
@@ -472,7 +506,8 @@
         "lugar": "Compartir un lugar",
         "nota": "Compartir una nota",
         "quedada": "Proponer una quedada",
-        "poke": "Compartir un Pokémon"
+        "poke": "Compartir un Pokémon",
+        "dinero": "Enviar dinero"
       }
     },
     "viewer": {

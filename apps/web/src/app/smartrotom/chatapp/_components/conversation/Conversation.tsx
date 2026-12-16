@@ -14,6 +14,7 @@ import { selectPresence, usePresenceStore } from "../../_stores/usePresenceStore
 import { latestFrom } from "../../_utils/blocks";
 import { chatTitle } from "../../_utils/chat";
 import { isMegafonia, parseAnnouncement } from "../../_utils/megafonia";
+import { parseMoney } from "../../_utils/money";
 import { parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { norm } from "../../_utils/search";
 import { keyOf } from "../../_utils/thread";
@@ -37,6 +38,10 @@ function rowText(m: MsgVM): string {
       return parseImage(m.content)?.meta?.caption ?? "";
     case "waypoint":
       return parseWaypoint(m.content)?.name ?? "";
+    case "money": {
+      const d = parseMoney(m.content);
+      return d ? `${d.amount} ${d.concept}`.trim() : "";
+    }
     case "document":
       return parseDocument(m.content)?.title ?? "";
     case "video": {
@@ -397,6 +402,7 @@ export function Conversation({
           editing={editing}
           onCancelEdit={() => setEditing(null)}
           onEdit={thread.edit}
+          onMoneySent={(row) => thread.receive(chat.id, row)}
         />
       )}
     </>

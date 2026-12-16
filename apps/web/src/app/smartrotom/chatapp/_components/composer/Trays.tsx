@@ -1,14 +1,29 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@boffmedia/ui/locale";
 import { useGetNotes } from "@/hooks/documents/useGetNotes";
 import { getWaypoints, readPlayerPosition, type PlayerPosition, type Waypoint } from "@/services/mcef/mcefApi";
+import type { RotomMessage } from "@boffmedia/shared";
+import { ChatAppService } from "@/services/api/smartrotom/chatAppService";
 import { WingullService } from "@/services/api/smartrotom/wingullService";
 import { orThrow, userMessageFrom } from "@/services/boffAPI";
 import { useCameraGalleryStore, type Screenshot } from "@/stores/cameraGalleryStore";
 import { EMOJI_SET, STICKERS } from "../../_data/pickers";
+import { MONEY_BALANCE_KEY, useMoneyBalance } from "../../_hooks/useMoneyBalance";
+import {
+  MONEY_CONCEPT_MAX,
+  amountBlocker,
+  cleanAmountInput,
+  cleanConcept,
+  formatYen,
+  moneyFailure,
+  parseAmount,
+  settleTicket,
+  ticketFor,
+  type MoneyFailure,
+} from "../../_utils/money";
 import { MEET_TEXT_MAX, buildMeet, dayOffset, dayOptions, localDate, type MeetPlace } from "../../_utils/meet";
 import {
   activeBox,
@@ -473,6 +488,162 @@ export function NotaTray({ onSend }: { onSend: (out: Outgoing) => void }) {
       )}
       <p className="reason" style={{ margin: 0 }}>
         {t("tray.notesNote")}
+      </p>
+    </>
+  );
+}
+
+// ---- money ----------------------------------------------------------------------------------------
+
+type MoneyFail = { kind: MoneyFailure; message: string };
+
+/**
+ * Dinero, in two steps. 1: amount and concept against the player's personal balance. 2: the summary
+ * and «Confirmar envío». One Idempotency-Key belongs to one ticket (same amount and concept): a retry
+ * after a timeout sends the same key, so the server never moves the money twice. The card is NOT
+ * written here: it arrives only from the server's answer (`onSent`), once the money moved.
+ */
+export function MoneyTray({ chatId, myUuid, peerName, onSent }: { chatId: number; myUuid: string; peerName: string; onSent: (row: RotomMessage) => void }) {
+  const t = useTranslations("chatapp");
+  const locale = intlLocale(useLocale());
+  const qc = useQueryClient();
+  const balance = useMoneyBalance(myUuid);
+  const [step, setStep] = useState<"edit" | "review">("edit");
+  const [amountRaw, setAmountRaw] = useState("");
+  const [concept, setConcept] = useState("");
+  const [pending, setPending] = useState(false);
+  const [fail, setFail] = useState<MoneyFail | null>(null);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const bal = balance.isError ? null : balance.data;
+  const amount = parseAmount(amountRaw);
+  const blocker = amountBlocker(amountRaw, bal);
+  const sent = cleanConcept(concept);
+  const after = amount != null && typeof bal === "number" ? bal - amount : null;
+
+  const reasonOf = () => {
+    switch (blocker) {
+      case "empty":
+        return t("money.needsAmount");
+      case "zero":
+        return t("money.amountInvalid");
+      case "balanceLoading":
+        return t("money.balanceLoading");
+      case "balanceUnknown":
+        return balance.isError ? t("money.balanceFailed") : t("money.noAccount");
+      case "over":
+        return t("money.over", { balance: formatYen(bal as number, locale) });
+      default:
+        return null;
+    }
+  };
+  const reason = reasonOf();
+
+  const review = () => {
+    if (blocker || amount == null) return;
+    ticketFor(chatId, amount, sent);
+    setFail(null);
+    setStep("review");
+  };
+
+  const confirm = async () => {
+    if (inFlight.current || blocker || amount == null) return;
+    inFlight.current = true;
+    setPending(true);
+    setFail(null);
+    const ticket = ticketFor(chatId, amount, sent);
+    try {
+      const saved = await ChatAppService.sendMoney(chatId, { amount, ...(sent ? { concept: sent } : {}) }, ticket.key);
+      settleTicket(chatId);
+      void qc.invalidateQueries({ queryKey: MONEY_BALANCE_KEY });
+      void qc.invalidateQueries({ queryKey: ["starbank"] });
+      onSent(saved);
+    } catch (e) {
+      const kind = moneyFailure(e);
+      // A refusal means nothing moved: the next try is a new ticket. An unanswered request keeps its key.
+      if (kind === "funds" || kind === "blocked") settleTicket(chatId);
+      if (kind === "funds") void qc.invalidateQueries({ queryKey: MONEY_BALANCE_KEY });
+      if (mounted.current) setFail({ kind, message: userMessageFrom(e, "") });
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setPending(false);
+    }
+  };
+
+  const failText = (f: MoneyFail) =>
+    f.kind === "funds"
+      ? t("money.errFunds")
+      : f.kind === "blocked"
+        ? t("toast.blockedSend")
+        : f.kind === "offline"
+          ? t("money.errOffline")
+          : f.message || t("money.errOther");
+  const canRetry = fail?.kind === "offline" || fail?.kind === "other";
+  const btn = { minWidth: 148 } as const;
+
+  if (step === "review" && amount != null) {
+    return (
+      <>
+        <div className="sum">
+          <span>{t("money.youSend")}</span>
+          <span className="amt">{formatYen(amount, locale)}</span>
+          <span>
+            {t("money.toPrefix")} <b>{peerName}</b> · {sent || t("money.noConcept")}
+          </span>
+          <span style={{ color: "var(--txt3)", fontSize: 12.5 }}>
+            {after != null ? t("money.after", { balance: formatYen(after, locale) }) : null} {t("money.irreversible")}
+          </span>
+        </div>
+        <p className="reason" role="alert" style={{ margin: 0, minHeight: "1.4em", visibility: fail ? "visible" : "hidden" }}>
+          {fail ? failText(fail) : ""}
+        </p>
+        <div className="frow tfoot" style={{ justifyContent: "flex-end" }}>
+          <button type="button" className="btn" style={btn} disabled={pending} onClick={() => setStep("edit")}>
+            {t("money.change")}
+          </button>
+          <button type="button" className="btn pri" style={btn} disabled={pending || !!blocker} onClick={() => void confirm()}>
+            {pending && <span className="spin" aria-hidden="true" />}
+            {pending ? t("money.sending") : canRetry ? t("common.retry") : t("money.confirm")}
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="frow">
+        <label style={{ width: 150 }}>
+          <span className="lbl">{t("money.amount")}</span>
+          <span className="field">
+            <input type="text" inputMode="numeric" autoComplete="off" placeholder="0" value={amountRaw} onChange={(e) => setAmountRaw(cleanAmountInput(e.target.value))} />
+            <span className="mono">¥</span>
+          </span>
+        </label>
+        <label className="grow">
+          <span className="lbl">{t("money.concept")}</span>
+          <span className="field">
+            <input type="text" maxLength={MONEY_CONCEPT_MAX} placeholder={t("money.conceptPlaceholder")} value={concept} onChange={(e) => setConcept(e.target.value)} />
+          </span>
+        </label>
+      </div>
+      <div className="frow tfoot" style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <span className="kv" style={{ fontSize: 13, color: "var(--txt2)" }}>
+          {t("money.fromAccount")} <span className="mono">{typeof bal === "number" ? formatYen(bal, locale) : "…"}</span>
+        </span>
+        <button type="button" className="btn pri" style={btn} disabled={!!blocker} onClick={review}>
+          {t("money.review")}
+        </button>
+      </div>
+      <p className="reason" style={{ margin: 0, minHeight: "1.4em", visibility: reason ? "visible" : "hidden" }}>
+        {reason ?? t("money.needsAmount")}
       </p>
     </>
   );

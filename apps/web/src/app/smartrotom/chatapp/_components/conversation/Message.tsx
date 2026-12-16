@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@boffmedia/ui/locale";
 import { minecraftAvatarUrl } from "@boffmedia/asset-paths";
 import { cn } from "@/lib/utils";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
@@ -9,11 +10,12 @@ import { memberName } from "../../_utils/chat";
 import { timeOf } from "../../_utils/format";
 import { quoteText } from "../../_utils/quote";
 import { parseMeet } from "../../_utils/meet";
+import { parseMoney } from "../../_utils/money";
 import { isPokePending, parsePoke } from "../../_utils/poke";
 import { parseCall, parseDocument, parseImage, parseVideo, parseWaypoint } from "../../_utils/messageContent";
 import { keyOf, type RunPos, type SeenInfo } from "../../_utils/thread";
 import { Ic, Menu, MenuItem, type IconName } from "../ui";
-import { CallCard, CaptureCard, MeetCard, NoteCard, PlaceCard, PokeCard, PokePendingCard, VideoCard } from "./cards";
+import { CallCard, CaptureCard, MeetCard, MoneyCard, NoteCard, PlaceCard, PokeCard, PokePendingCard, VideoCard } from "./cards";
 
 const TEXT_KINDS = new Set(["text", "chat"]);
 
@@ -47,6 +49,7 @@ function Meta({ row, mine, out }: { row: MsgVM; mine: boolean; out?: boolean }) 
 /** The quoted message of a reply: a tap jumps to the original; a deleted original reads «Mensaje eliminado». */
 function Quote({ row, chat, myUuid, onJump }: { row: MsgVM; chat: ChatVM; myUuid: string; onJump: (messageId: number) => void }) {
   const t = useTranslations("chatapp");
+  const locale = intlLocale(useLocale());
   const q = row.replyTo;
   if (!q) return null;
   if (q.deleted) {
@@ -60,7 +63,7 @@ function Quote({ row, chat, myUuid, onJump }: { row: MsgVM; chat: ChatVM; myUuid
   return (
     <button type="button" className="q" aria-label={t("message.jumpToOriginal")} onClick={() => onJump(q.id)}>
       <b>{who}</b>
-      <span>{quoteText(q, t)}</span>
+      <span>{quoteText(q, t, locale)}</span>
     </button>
   );
 }
@@ -180,6 +183,12 @@ export function Message({
           onAnswer={(a) => onAnswer(row, a)}
         />
       ) : null;
+      break;
+    }
+    case "money": {
+      const d = parseMoney(row.content);
+      const who = (uuid: string) => (uuid === myUuid ? t("search.you") : memberName(chat, uuid));
+      body = d ? <MoneyCard data={d} fromName={who(d.fromUuid)} toName={who(d.toUuid)} at={row.createdAt} foot={foot} /> : null;
       break;
     }
     case "poke": {

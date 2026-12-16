@@ -11,6 +11,7 @@ import { getSpriteUrl } from "@/utils/spriteUtils";
 import type { DocumentMessageData, ImageMessageData, VideoMessageData, WaypointMessageData } from "../../_types/Chat";
 import { cn } from "@/lib/utils";
 import { countParts, dayOffset, myAnswer, type MeetAnswer, type MeetAnswers, type MeetData } from "../../_utils/meet";
+import { formatYen, type MoneyData } from "../../_utils/money";
 import { isGovernmentSpeaker, parseAnnouncement } from "../../_utils/megafonia";
 import { isShinyPalette, pokeName, typesFor, type PokeData } from "../../_utils/poke";
 import { Ic } from "../ui";
@@ -221,6 +222,51 @@ export function MeetCard({
           <button type="button" className="btn sm" aria-pressed={mine === "no"} disabled={!canAnswer} onClick={() => onAnswer("no")}>
             {t("meet.no")}
           </button>
+        </div>
+      </div>
+      <div className="foot">{foot}</div>
+    </div>
+  );
+}
+
+// ---- money --------------------------------------------------------------------------------------
+
+/** The receipt of a Starbank transfer, the same for both players. The server writes it once the money moved. */
+export function MoneyCard({ data, fromName, toName, at, foot }: { data: MoneyData; fromName: string; toName: string; at: string; foot: ReactNode }) {
+  const t = useTranslations("chatapp");
+  const locale = intlLocale(useLocale());
+  const time = new Date(at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="card">
+      <div className="rcpt">
+        <span className="kind">
+          <Ic name="coin" className="xs" />
+          {t("money.kind")}
+        </span>
+        <span className="amt">{formatYen(data.amount, locale)}</span>
+        <span className="rw">
+          <span>{t("money.from")}</span>
+          <b>{fromName}</b>
+        </span>
+        <span className="rw">
+          <span>{t("money.to")}</span>
+          <b>{toName}</b>
+        </span>
+        <span className="rw">
+          <span>{t("money.concept")}</span>
+          <b>{data.concept || t("money.noConcept")}</b>
+        </span>
+        <span className="rw">
+          <span>{t("money.state")}</span>
+          <b>{t("money.done", { time })}</b>
+        </span>
+      </div>
+      <div className="pad">
+        <div className="acts">
+          <Link className="btn sm" href="/smartrotom/starbank/transacciones">
+            <Ic name="link" className="s" />
+            {t("money.openBank")}
+          </Link>
         </div>
       </div>
       <div className="foot">{foot}</div>

@@ -32,6 +32,9 @@ import {
   ReportReason,
 } from '@/_db/schema/BoffMediaModeration';
 import { BlockService } from './services/block.service';
+import { ModuleRef } from '@nestjs/core';
+import type { StarbankFacadeService } from '../starbank/starbank.facade.service';
+import { MoneyMessageDto } from './dto/money.dto';
 import {
   BlockedPlayer,
   MessageReportReason,
@@ -114,7 +117,26 @@ export class ChatappFacadeService {
     private readonly chatMessageRepository: IMessageRepository,
     @Inject(CHAT_MEMBER_REPOSITORY_TOKEN)
     private readonly chatMemberRepository: IMemberRepository,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  private starbankFacade?: StarbankFacadeService;
+
+  /**
+   * Starbank is reached lazily, at send time, on purpose. A module import closes
+   * Starbank -> Notifications -> Sockets -> Chatapp, and even a top-level file import
+   * of the facade closes notifications.service -> sockets.gateway -> this file ->
+   * starbank.facade -> payment-request.service -> notifications.service, which leaves
+   * a constructor dependency undefined at boot. Keep both out of this file's top level.
+   */
+  private async starbank(): Promise<StarbankFacadeService> {
+    if (!this.starbankFacade) {
+      const { StarbankFacadeService: token } =
+        await import('../starbank/starbank.facade.service');
+      this.starbankFacade = this.moduleRef.get(token, { strict: false });
+    }
+    return this.starbankFacade;
+  }
 
   // ==================== CHAT MANAGEMENT ====================
 
@@ -253,6 +275,126 @@ export class ChatappFacadeService {
       // wrapping it in a bare Error turned all of them into 500s.
       if (error instanceof HttpException) throw error;
       throw new Error(`Failed to create message: ${error.message}`);
+    }
+  }
+
+  /**
+   * Pay the other player of a DM from the caller's MAIN account to theirs, then post the
+   * `money` card. The card is written only after the transfer resolved. The transfer runs
+   * under `chat_<clientKey>` (Starbank replays a repeated key and returns the original
+   * transaction id), and an existing card for that key is returned untouched, so a retry
+   * after any failure never moves money twice nor posts the card twice.
+   */
+  async sendMoney(
+    chatId: number,
+    actor: string,
+    dto: Pick<MoneyMessageDto, 'amount' | 'concept'>,
+    clientKey: string,
+  ): Promise<RotomMessage> {
+    try {
+      // 404 unknown chat, 403 type 0 or not a member.
+      const chat = await this.chatService.assertCanWrite(chatId, actor);
+      if (chat.type !== 2) {
+        throw new BadRequestException({
+          message: 'Money can only be sent in a direct chat',
+          userMessage: 'Solo en chats directos.',
+        });
+      }
+      const members = await this.chatMemberRepository.findChatMembers(chatId);
+      const peer = members.find((m) => m.uuid !== actor)?.uuid;
+      if (!peer) {
+        throw new BadRequestException({
+          message: 'Direct chat without a second player',
+          userMessage: 'Solo en chats directos.',
+        });
+      }
+      await this.blockService.assertNotBlocked(actor, [peer]);
+
+      const serverKey = `chat_${clientKey}`;
+      const existing = await this.chatMessageRepository.findMoneyMessageByKey(
+        chatId,
+        actor,
+        serverKey,
+      );
+      if (existing) {
+        return {
+          id: existing.id,
+          type: 'money',
+          text: existing.content,
+          date: existing.createdAt,
+          uuid: actor,
+          editedAt: existing.editedAt ?? null,
+          replyTo: null,
+        };
+      }
+
+      const starbank = await this.starbank();
+      const fromMain = await starbank.getMainAccount(actor);
+      if (!fromMain) {
+        throw new NotFoundException({
+          message: 'Sender has no MAIN account',
+          userMessage: 'No tienes una cuenta personal en Starbank.',
+        });
+      }
+      const toMain = await starbank.getMainAccount(peer);
+      if (!toMain) {
+        throw new NotFoundException({
+          message: 'Recipient has no MAIN account',
+          userMessage: 'Este jugador no tiene una cuenta personal en Starbank.',
+        });
+      }
+
+      const concept = dto.concept?.trim() || 'Envío por chat';
+      const { transactionId } = await starbank.transfer(
+        fromMain.id,
+        toMain.id,
+        dto.amount,
+        concept,
+        { serverAuthed: false, mcUuid: actor },
+        serverKey,
+      );
+
+      const content = JSON.stringify({
+        amount: dto.amount,
+        concept,
+        fromUuid: actor,
+        toUuid: peer,
+        transactionId,
+        idempotencyKey: serverKey,
+      });
+      const { insertId } = await this.chatMessageRepository.createMessage({
+        chatId,
+        content,
+        senderUUID: actor,
+        type: 'money',
+        replyToId: null,
+      });
+      const createdAt = new Date();
+      const message: RotomMessage = {
+        id: insertId,
+        type: 'money',
+        text: content,
+        date: createdAt,
+        uuid: actor,
+        editedAt: null,
+        replyTo: null,
+      };
+      await this.emitToChatMembers(chatId, 'chat:message', {
+        chatId,
+        id: insertId,
+        type: 'money',
+        content,
+        createdAt,
+        uuid: actor,
+        editedAt: null,
+        replyTo: null,
+      });
+      return message;
+    } catch (error: any) {
+      this.logger.error(`Error sending money in chat ${chatId}:`, error);
+      // BANK_* and CHAT_* errors have to reach the client as themselves.
+      if (error instanceof HttpException) throw error;
+      throw new Error(`Failed to send money: ${error.message}`);
     }
   }
 

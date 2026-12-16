@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@boffmedia/ui/locale";
 import { useIsMinecraft } from "@/components/smartrotom/behavior/useIsMinecraft";
+import type { RotomMessage } from "@boffmedia/shared";
 import { CHAT_TYPE, type ChatVM, type MsgVM } from "../../_types/view";
 import { useTyping } from "../../_hooks/useTyping";
 import { useChatSettings } from "../../_stores/useChatSettings";
@@ -9,9 +11,9 @@ import { memberName } from "../../_utils/chat";
 import { buildText, type Outgoing } from "../../_utils/payloads";
 import { quoteText } from "../../_utils/quote";
 import { Ic, Menu, MenuItem } from "../ui";
-import { CapturaTray, EmojiTray, LugarTray, NotaTray, PokemonTray, QuedadaTray, TrayPanel } from "./Trays";
+import { CapturaTray, EmojiTray, LugarTray, MoneyTray, NotaTray, PokemonTray, QuedadaTray, TrayPanel } from "./Trays";
 
-type Tray = "emoji" | "captura" | "lugar" | "nota" | "quedada" | "poke";
+type Tray = "emoji" | "captura" | "lugar" | "nota" | "quedada" | "poke" | "dinero";
 
 /** Unsent text per chat, kept for the session (module scope: it outlives a chat switch). */
 const drafts = new Map<number, string>();
@@ -32,6 +34,7 @@ export function Composer({
   editing,
   onCancelEdit,
   onEdit,
+  onMoneySent,
 }: {
   chat: ChatVM;
   myUuid: string;
@@ -42,8 +45,11 @@ export function Composer({
   editing: MsgVM | null;
   onCancelEdit: () => void;
   onEdit: (row: MsgVM, content: string) => void;
+  /** The server stored a money card: put it in the thread. */
+  onMoneySent: (row: RotomMessage) => void;
 }) {
   const t = useTranslations("chatapp");
+  const locale = useLocale();
   const inGame = useIsMinecraft();
   const enterToSend = useChatSettings((s) => s.enterToSend);
   const [draft, setDraft] = useState(() => drafts.get(chat.id) ?? "");
@@ -131,6 +137,8 @@ export function Composer({
   const title = tray ? t(`tray.title.${tray}`) : "";
   /** A plan needs someone else to answer it: not in Mensajes guardados, not in the read-only Megafonía. */
   const meetBlocked = chat.type === CHAT_TYPE.SAVED || chat.type === CHAT_TYPE.PUBLIC;
+  /** Money goes between two players: direct chats only (the blocked pair never reaches the dock). */
+  const peer = chat.type === CHAT_TYPE.DIRECT ? chat.members.find((m) => m.uuid !== myUuid) : undefined;
   const open = (k: Tray) => () => {
     setAttach(false);
     setTray(k);
@@ -159,6 +167,17 @@ export function Composer({
           {tray === "nota" && <NotaTray onSend={emit} />}
           {tray === "quedada" && <QuedadaTray inGame={inGame} onSend={emit} />}
           {tray === "poke" && <PokemonTray myUuid={myUuid} onSend={emit} />}
+          {tray === "dinero" && peer && (
+            <MoneyTray
+              chatId={chat.id}
+              myUuid={myUuid}
+              peerName={memberName(chat, peer.uuid)}
+              onSent={(row) => {
+                onMoneySent(row);
+                setTray(null);
+              }}
+            />
+          )}
         </TrayPanel>
       )}
       <div className="dockin">
@@ -167,7 +186,7 @@ export function Composer({
             <Ic name={editing ? "edit" : "reply"} className="s" />
             <span className="tx">
               <b>{editing ? t("composer.editing") : t("composer.replyingTo", { name: reply!.uuid === myUuid ? t("composer.you") : memberName(chat, reply!.uuid) })}</b>
-              <span>{editing ? editing.content : quoteText({ type: reply!.type, excerpt: reply!.content }, t)}</span>
+              <span>{editing ? editing.content : quoteText({ type: reply!.type, excerpt: reply!.content }, t, intlLocale(locale))}</span>
             </span>
             <button type="button" className="ibtn sm" aria-label={t("composer.cancelContext")} onClick={editing ? cancelEdit : onCancelReply}>
               <Ic name="x" className="s" />
@@ -211,6 +230,15 @@ export function Composer({
               </MenuItem>
               <MenuItem big icon="pokeball" sub={t("composer.attachment.pokeSub")} onClick={open("poke")}>
                 {t("composer.attachment.poke")}
+              </MenuItem>
+              <MenuItem
+                big
+                icon="coin"
+                disabled={!peer}
+                sub={peer ? t("composer.attachment.moneySub") : t("composer.attachment.moneyBlocked")}
+                onClick={open("dinero")}
+              >
+                {t("composer.attachment.money")}
               </MenuItem>
             </Menu>
           )}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@boffmedia/ui/locale";
 import { cn } from "@/lib/utils";
 import type { ChatVM } from "../../_types/view";
 import { CHAT_TYPE } from "../../_types/view";
@@ -38,7 +39,7 @@ export function ChatRow({
   const [menu, setMenu] = useState(false);
   const name = chatTitle(chat, myUuid);
   const last = lastMessage(chat);
-  const pv = previewOf(chat, myUuid, t);
+  const pv = previewOf(chat, myUuid, t, intlLocale(locale));
   const mega = isMegafonia(chat);
   const showTyping = typing && chat.type === CHAT_TYPE.DIRECT;
   const run = (fn: () => void) => () => {

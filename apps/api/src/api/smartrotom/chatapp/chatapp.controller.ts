@@ -10,6 +10,7 @@ import {
   Put,
   Delete,
   HttpStatus,
+  Headers,
   Query,
 } from '@nestjs/common';
 import {
@@ -24,12 +25,16 @@ import {
   ApiParam,
   ApiQuery,
   ApiBody,
+  ApiHeader,
 } from '@nestjs/swagger';
 import {
   ChatappFacadeService,
   CreateChatMessageRequest,
 } from './chatapp.facade.service';
 import { CreateChatRequest } from './services/chat.service';
+import { MoneyMessageDto } from './dto/money.dto';
+import { isClientIdempotencyKey } from '../starbank/starbank-actor';
+import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 
 // Import DTOs
 import {
@@ -249,6 +254,60 @@ export class ChatappController {
     return await this.chatappFacadeService.createMessage(
       chatIdNum,
       createMessageRequest,
+    );
+  }
+
+  @Post('messages/:chatId/money')
+  @ApiOperation({
+    summary: 'Send money to the other player of a direct chat',
+    description:
+      'Pays from the caller MAIN account to the peer MAIN account through Starbank, then posts a ' +
+      '`money` card. A retry with the same Idempotency-Key returns the existing card and never ' +
+      'moves money twice.',
+  })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: '8-64 chars of [A-Za-z0-9_-], one per payment attempt',
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'The money card (new, or the existing one for this key).',
+    type: RotomMessage,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description:
+      'Invalid body or key, not a direct chat, or BANK_INSUFFICIENT_FUNDS.',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Not a member, or CHAT_BLOCKED.',
+  })
+  @ApiParam({ name: 'chatId', description: 'Chat ID' })
+  @ApiBody({ type: MoneyMessageDto })
+  async sendMoney(
+    @Param('chatId') chatId: string,
+    @Body() dto: MoneyMessageDto,
+    @Headers('idempotency-key') key: string | string[] | undefined,
+    @CurrentMcUuid() uuid: string,
+  ): Promise<RotomMessage> {
+    const chatIdNum = parseInt(chatId, 10);
+    if (isNaN(chatIdNum)) {
+      throw new BadRequestException('Invalid chat ID');
+    }
+    const clientKey = typeof key === 'string' ? key.trim() : '';
+    if (!isClientIdempotencyKey(clientKey)) {
+      throw new BadRequestException({
+        message: 'Idempotency-Key header missing or invalid',
+        code: ApiErrorCode.BANK_IDEMPOTENCY_KEY_INVALID,
+      });
+    }
+    return await this.chatappFacadeService.sendMoney(
+      chatIdNum,
+      uuid,
+      dto,
+      clientKey,
     );
   }
 

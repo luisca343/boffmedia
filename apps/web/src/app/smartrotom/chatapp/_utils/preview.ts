@@ -3,6 +3,7 @@ import type { ChatVM } from "../_types/view";
 import { isGroupLike, lastMessage, memberName } from "./chat";
 import { callMinutes, isKnownKind } from "./messageContent";
 import { parseMeet } from "./meet";
+import { formatYen, parseMoney } from "./money";
 import { parsePoke, pokeName } from "./poke";
 import { isGovernmentSpeaker, parseAnnouncement } from "./megafonia";
 import { systemLineText } from "./systemLine";
@@ -21,6 +22,7 @@ const TYPE_ICONS: Record<string, IconName> = {
   audio: "volume",
   meet: "calendar",
   poke: "pokeball",
+  money: "coin",
 };
 
 const TYPE_KEYS: Record<string, string> = {
@@ -33,7 +35,7 @@ const TYPE_KEYS: Record<string, string> = {
 };
 
 /** One-line inbox preview of a chat's most recent message. */
-export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?: Record<string, string | number | Date>) => string): Preview {
+export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?: Record<string, string | number | Date>) => string, locale = "es"): Preview {
   const m = lastMessage(chat);
   if (!m) return { text: t("preview.noMessages") };
 
@@ -58,6 +60,10 @@ export function previewOf(chat: ChatVM, myUuid: string, t: (key: string, values?
   if (m.type === "meet") {
     const title = parseMeet(m.content)?.title;
     return { icon: "calendar", text: prefix + (title ? t("preview.meet", { title }) : t("preview.meetBare")) };
+  }
+  if (m.type === "money") {
+    const d = parseMoney(m.content);
+    return { icon: "coin", text: prefix + (d ? formatYen(d.amount, locale) : t("preview.moneyBare")) };
   }
   if (m.type === "poke") {
     const d = parsePoke(m.content);

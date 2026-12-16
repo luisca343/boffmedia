@@ -88,3 +88,14 @@ it("sends answerMeet as PUT with the answer in the body", async () => {
   expect(init.method).toBe("PUT")
   expect(JSON.parse(init.body)).toMatchObject({ answer: "yes" })
 })
+
+it("sends sendMoney to the money route with the Idempotency-Key header and the Bearer", async () => {
+  const fetch = stubFetch(Response.json({ success: true, data: { id: 5, type: "money", text: "{}", uuid: "u" } }, { status: 201 }))
+  const row = await ChatAppService.sendMoney(7, { amount: 250, concept: "Bayas" }, "key-0123456789")
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe("http://localhost:34301/smartrotom/chatapp/messages/7/money")
+  expect(init.method).toBe("POST")
+  expect(init.headers).toMatchObject({ "Idempotency-Key": "key-0123456789", Authorization: "Bearer test-token" })
+  expect(JSON.parse(init.body)).toMatchObject({ amount: 250, concept: "Bayas" })
+  expect(row).toMatchObject({ id: 5, type: "money" })
+})

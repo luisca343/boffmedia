@@ -18,6 +18,15 @@ export interface IMessageRepository {
     replyToId?: number | null;
   }): Promise<{ insertId: number }>;
   findMessageById(messageId: number): Promise<ChatMessage | null>;
+  /**
+   * The `money` card `senderUuid` already posted in this chat under that server
+   * idempotency key, or null. The key is only ever [A-Za-z0-9_-].
+   */
+  findMoneyMessageByKey(
+    chatId: number,
+    senderUuid: string,
+    idempotencyKey: string,
+  ): Promise<ChatMessage | null>;
   updateMessage(messageId: number, content: string): Promise<void>;
   deleteMessage(messageId: number): Promise<void>;
   markMessageAsRead(

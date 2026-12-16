@@ -240,7 +240,7 @@ export function CaMensajeriaChapter() {
             render={() => (
               <div className="conv w-full">
                 <div style={{ height: "10rem" }} />
-                <Composer chat={GROUP} myUuid={ME} username="Luisca" onSend={noop} reply={null} onCancelReply={noop} editing={null} onCancelEdit={noop} onEdit={noop} />
+                <Composer chat={GROUP} myUuid={ME} username="Luisca" onSend={noop} reply={null} onCancelReply={noop} editing={null} onCancelEdit={noop} onEdit={noop} onMoneySent={noop} />
               </div>
             )}
           />

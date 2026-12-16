@@ -29,6 +29,8 @@ export enum MessageType {
   MEET = 'meet',
   // Pokémon ficha: the client names the slot, the server builds the snapshot.
   POKE = 'poke',
+  // Written by the server only (POST messages/:chatId/money, after the Starbank transfer).
+  MONEY = 'money',
 }
 
 /**

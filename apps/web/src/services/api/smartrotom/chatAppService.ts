@@ -27,6 +27,7 @@ import type {
   ReactMessageDto,
   SetMeetAnswerDto,
   MeetAnswerResponse,
+  MoneyMessageDto,
   SetChatPinnedDto,
   SetChatMutedDto,
   ReportMessageDto,
@@ -78,6 +79,15 @@ export class ChatAppService {
    */
   static createMessage(chatId: number, data: CreateMessageDto) {
     return rotomAuthedPOSTOrThrow<RotomMessage>(`/chatapp/messages/${chatId}`, data);
+  }
+
+  /**
+   * Send money to the other player of a direct chat. The server moves it between the two personal
+   * Starbank accounts and stores the card itself. The same `idempotencyKey` never moves money twice:
+   * it answers with the card that already exists.
+   */
+  static sendMoney(chatId: number, data: MoneyMessageDto, idempotencyKey: string) {
+    return rotomAuthedPOSTOrThrow<RotomMessage>(`/chatapp/messages/${chatId}/money`, data, { 'Idempotency-Key': idempotencyKey });
   }
 
   /**

@@ -22,6 +22,7 @@ import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
 import { BlockService } from './services/block.service';
+import { ModuleRef } from '@nestjs/core';
 import { ModerationService } from '@api/boffmedia/moderation/moderation.service';
 
 const PLAYER_A = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
@@ -137,6 +138,7 @@ describe('ChatappController — ownership (PF1)', () => {
         { provide: Reflector, useValue: new Reflector() },
         { provide: BlockService, useValue: { assertNotBlocked: jest.fn() } },
         { provide: ModerationService, useValue: { report: jest.fn() } },
+        { provide: ModuleRef, useValue: { get: jest.fn() } },
       ],
     }).compile();
 

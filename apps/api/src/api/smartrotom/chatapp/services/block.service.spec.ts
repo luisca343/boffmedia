@@ -207,6 +207,7 @@ describe('ChatappFacadeService messages and reports', () => {
       {} as never,
       msgRepo as never,
       memberRepo as never,
+      {} as never,
     );
 
   beforeEach(() => {

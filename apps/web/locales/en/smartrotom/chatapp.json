@@ -56,7 +56,10 @@
         "meetSub": "Place, time and who is coming",
         "meetBlocked": "Needs someone else in the chat",
         "poke": "Pokémon",
-        "pokeSub": "A card of your team or your PC"
+        "pokeSub": "A card of your team or your PC",
+        "money": "Money",
+        "moneySub": "Send ¥ through Starbank",
+        "moneyBlocked": "Direct chats only"
       },
       "hintCtrl": "Ctrl + Enter sends · Enter adds a line",
       "hintEnter": "Enter sends · Shift + Enter adds a line",
@@ -135,6 +138,7 @@
     "preview": {
       "poke": "Pokémon: {name}",
       "pokeBare": "Pokémon",
+      "moneyBare": "Starbank transfer",
       "noMessages": "No messages",
       "meet": "Meetup: {title}",
       "meetBare": "Meetup",
@@ -151,6 +155,36 @@
       "unsupported": "Unsupported message"
     },
 
+    "money": {
+      "kind": "Starbank transfer",
+      "from": "From",
+      "to": "To",
+      "concept": "Note",
+      "state": "Status",
+      "done": "Completed · {time}",
+      "noConcept": "No note",
+      "openBank": "View in Starbank",
+      "amount": "Amount",
+      "conceptPlaceholder": "For example, Aranja berries",
+      "fromAccount": "From your personal account · balance",
+      "review": "Review transfer",
+      "needsAmount": "Enter how much you want to send.",
+      "amountInvalid": "The amount has to be more than 0.",
+      "balanceLoading": "Reading your balance…",
+      "balanceFailed": "Could not read your balance. Close and open it again.",
+      "noAccount": "You do not have a personal account in Starbank.",
+      "over": "More than your available balance ({balance}).",
+      "youSend": "You are about to send",
+      "toPrefix": "to",
+      "after": "Balance after: {balance}.",
+      "irreversible": "A transfer cannot be undone.",
+      "change": "Change",
+      "confirm": "Confirm transfer",
+      "sending": "Sending…",
+      "errFunds": "Not enough balance",
+      "errOffline": "No connection: the payment was not made",
+      "errOther": "The transfer could not be completed."
+    },
     "meet": {
       "kind": "Meetup",
       "tomorrow": "Tomorrow",
@@ -472,7 +506,8 @@
         "lugar": "Share a place",
         "nota": "Share a note",
         "quedada": "Propose a meetup",
-        "poke": "Share a Pokémon"
+        "poke": "Share a Pokémon",
+        "dinero": "Send money"
       }
     },
     "viewer": {
