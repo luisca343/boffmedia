@@ -1,0 +1,93 @@
+{
+  "gps": {
+    "title": "GPS",
+    "backGarage": "My garage",
+    "checking": "Preparing GPS…",
+    "unsupported": {
+      "title": "Update Teras to use GPS",
+      "body": "This version of the mod does not have SmartRotom navigation. Go back to the garage meanwhile."
+    },
+    "destinations": {
+      "title": "Destinations",
+      "list": "Destinations",
+      "myVehicle": "My vehicle",
+      "loading": "Loading the road network…",
+      "noMatches": "No destination matches the search.",
+      "show": "Show list"
+    },
+    "search": {
+      "label": "Search destination",
+      "placeholder": "Search destination",
+      "clear": "Clear search"
+    },
+    "map": {
+      "label": "Road map",
+      "origin": "You",
+      "destination": "Destination",
+      "cut": "Cut road",
+      "closed": "Closed road",
+      "north": "North",
+      "show": "Show map"
+    },
+    "position": {
+      "missing": "We cannot read your position in the game. Open SmartRotom inside the game."
+    },
+    "network": {
+      "retry": "Retry"
+    },
+    "route": {
+      "destination": "Destination",
+      "calculating": "Calculating the route…",
+      "noRoute": "There is no route to this destination with the current network.",
+      "distance": "Distance",
+      "blocks": "{count} blocks",
+      "walk": "Continue on foot {count} m",
+      "time": "Time",
+      "from": "From",
+      "start": "Start route",
+      "starting": "Starting…",
+      "close": "Close summary"
+    },
+    "active": {
+      "title": "Active route",
+      "stop": "End route",
+      "stopping": "Ending…"
+    },
+    "guide": {
+      "ready": "Follow the route",
+      "waiting": "Waiting for the network…",
+      "arrived": "You have arrived",
+      "offRoad": "Off the road",
+      "closed": "Guide closed",
+      "noRoute": "No active route",
+      "walk": "Continue on foot {distance} m",
+      "ahead": "In {distance} m: {maneuver}",
+      "road": "On {road}",
+      "distance": "{distance} m",
+      "remaining": "{distance} m left",
+      "maneuvers": {
+        "straight": "Go straight",
+        "left": "Turn left",
+        "right": "Turn right",
+        "turnAround": "Turn around",
+        "roundabout": "At the roundabout",
+        "roundaboutExit": "At the roundabout, take exit {exit}",
+        "arrive": "You reach the destination"
+      }
+    },
+    "errors": {
+      "phoneClosed": "Open SmartRotom in the game to use navigation.",
+      "noClient": "Open SmartRotom in the game.",
+      "noNetwork": "The road network is not available right now.",
+      "staleNetwork": "The network has changed. Choose the destination again.",
+      "offRoad": "You are far from any road. Get closer to a road.",
+      "unreachable": "There is no path to that destination with the current network.",
+      "noAccess": "That vehicle has no road access nearby.",
+      "stalePreview": "The route has changed. Choose the destination again.",
+      "unknownVehicle": "That vehicle is no longer in your garage.",
+      "notOverworld": "Return to the overworld to use GPS.",
+      "generic": "Something went wrong. Try again."
+    },
+    "brand": "Wingull"
+  }
+}

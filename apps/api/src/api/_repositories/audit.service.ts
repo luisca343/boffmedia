@@ -119,6 +119,7 @@ export class AuditService {
             target: opts.target,
             dep: opts.dep,
             source: opts.source || 'gobierno',
+            metadata: opts.metadata ?? null,
           });
           break;
 

@@ -1,0 +1,66 @@
+{
+  "garaje": {
+    "title": "Garage",
+    "openGps": "Open GPS",
+    "classic": "Open classic garage",
+    "checking": "Preparing your garage…",
+    "unsupported": {
+      "title": "Update Teras to use the Garage",
+      "body": "This version of the mod does not have the SmartRotom garage. You can open the classic garage meanwhile."
+    },
+    "workshop": {
+      "sign": "GARAGE",
+      "emptyTitle": "No vehicle in the bay",
+      "emptyBody": "Pick a plot to see its ticket."
+    },
+    "sheet": {
+      "none": "Pick a plot to see its ticket.",
+      "plot": "Plot {plot}",
+      "pinned": "Active marker",
+      "placeUnnamed": "Unnamed location",
+      "distance": "{blocks} blocks away in a straight line",
+      "kicker": "My vehicle",
+      "stamp": "No. {plot}",
+      "note": "Your vehicle's location on the map"
+    },
+    "status": {
+      "live": "Located",
+      "lastSeen": "Last known location",
+      "driving": "You are driving this car"
+    },
+    "actions": {
+      "route": "Directions",
+      "mark": "Mark",
+      "unmark": "Remove",
+      "marking": "Marking…",
+      "unmarking": "Removing…",
+      "markLabel": "Mark {model}",
+      "unmarkLabel": "Remove {model} from My marks"
+    },
+    "rail": {
+      "markedFilter": "My marks · {count}",
+      "truncated": "{count} shown (limited batch)",
+      "syncing": "Checking your vehicles…",
+      "noMarksTitle": "No marks yet",
+      "noMarksBody": "Mark a car to see it here.",
+      "noVehiclesTitle": "You have no vehicles registered here",
+      "noVehiclesBody": "Get a car and it will appear in your garage.",
+      "label": "Vehicles",
+      "markedLabel": "Marked",
+      "title": "My vehicles · {count}"
+    },
+    "notices": {
+      "noMarker": "Without JourneyMap there is no marker on the map; the guide still works."
+    },
+    "errors": {
+      "loadTitle": "We could not load your garage",
+      "retry": "Retry",
+      "phoneClosed": "Open SmartRotom in the game to use the garage.",
+      "noClient": "Open SmartRotom in the game.",
+      "unknownVehicle": "That vehicle is no longer in your garage.",
+      "stale": "Your garage has changed. Try again.",
+      "network": "No connection to the game. Retry when it is back.",
+      "generic": "Something went wrong. Try again."
+    }
+  }
+}

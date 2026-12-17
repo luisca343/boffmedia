@@ -1,5 +1,6 @@
 "use client"
 
+import { directDistance, maneuver, placeName, roundaboutExit, travelSeconds } from "../../_utils/roadGuide"
 import { shortestRoute, type Itinerary } from "../../_utils/roadRoute"
 import { useCallback, useMemo, useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
@@ -13,8 +14,10 @@ function Plan({
   selected,
   pick,
   route,
+  draftPath,
   alternative,
 }: {
+  draftPath?: number[]
   route?: Itinerary | null
   alternative?: Itinerary | null
   view: RoadView
@@ -38,10 +41,21 @@ function Plan({
   const [zoom, setZoom] = useState(1)
   return (
     <>
-      <div style={{ overflow: "auto", maxHeight: "42vh", background: "#102636", borderRadius: 12 }}>
+      <div
+        style={{
+          overflow: "auto",
+          maxHeight: "42vh",
+          background: "#102636",
+          borderRadius: 12,
+        }}
+      >
         <svg
           aria-hidden="true"
-          style={{ width: zoom * 100 + "%", height: 39 * zoom + "vh", display: "block" }}
+          style={{
+            width: zoom * 100 + "%",
+            height: 39 * zoom + "vh",
+            display: "block",
+          }}
           viewBox={[left - pad, top - pad, right - left + pad * 2, bottom - top + pad * 2].join(" ")}
         >
           <defs>
@@ -89,6 +103,16 @@ function Plan({
               </g>
             )
           })}
+          {draftPath && (
+            <polyline
+              points={draftPath.join(" ")}
+              fill="none"
+              stroke="#f8d571"
+              strokeWidth={(3 * unit) / zoom}
+              strokeDasharray={(6 * unit) / zoom}
+              pointerEvents="none"
+            />
+          )}
           {view.nodes.map((n, index) => (
             <circle
               key={index}
@@ -150,16 +174,26 @@ function Plan({
 export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
   const title = useTranslations("boletin.admin.senal")
   const t = useTranslations("boletin.admin.senal.roads")
+  const turnText = (turn: ReturnType<typeof maneuver>, exit: number | null) =>
+    turn === "roundabout" ? t("roundabout", { exit: exit ?? "" }) : t(turn)
   const [view, setView] = useState<RoadView>()
   const [selected, setSelected] = useState<Selection | null>(null)
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState("")
   const [pair, setPair] = useState<[number, number] | null>(null)
   const [confirm, setConfirm] = useState(false)
-  const [draft, setDraft] = useState({ label: "", road: "", code: "", enabled: true })
+  const [draft, setDraft] = useState({
+    label: "",
+    road: "",
+    code: "",
+    enabled: true,
+  })
+  const [speed, setSpeed] = useState("40")
+  const [sketch, setSketch] = useState(false)
   const serial = useRef(0)
   function pick(s: Selection | null) {
     if (busy) return
+    setSketch(false)
     setSelected(s)
     if (view && s?.action === "link") {
       const edge = view.links[s.index]
@@ -169,7 +203,12 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
     setMessage("")
     if (view && s?.action === "node") {
       const n = view.nodes[s.index]
-      setDraft({ label: n.label, road: n.road, code: n.code, enabled: n.advertised })
+      setDraft({
+        label: n.label,
+        road: n.road,
+        code: n.code,
+        enabled: n.advertised,
+      })
     }
   }
   const load = useCallback(
@@ -193,7 +232,12 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
         setMessage(t("saved"))
         if (edit.action === "node") {
           const n = result.data.nodes[edit.index]
-          setDraft({ label: n.label, road: n.road, code: n.code, enabled: n.advertised })
+          setDraft({
+            label: n.label,
+            road: n.road,
+            code: n.code,
+            enabled: n.advertised,
+          })
         }
       }
     },
@@ -217,12 +261,21 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
     () => !!view && !!link && omit >= 0 && !shortestRoute(view, link.a, link.b, omit),
     [view, link, omit],
   )
+  const ends = pair && view && pair[0] !== pair[1] ? pair.map((i) => view.nodes[i].cell) : null
   const choices =
-    view?.nodes.map((n, i) => ({ value: String(i), label: n.label + (n.code ? " · " + n.code : "") })) ?? []
+    view?.nodes.map((n, i) => ({
+      value: String(i),
+      label: n.label + (n.code ? " · " + n.code : ""),
+    })) ?? []
   function result(path: Itinerary | null, preview: boolean) {
     if (!view) return null
     return (
-      <div style={{ borderLeft: "4px solid " + (preview ? "#179876" : "#3583bd"), padding: "6px 12px" }}>
+      <div
+        style={{
+          borderLeft: "4px solid " + (preview ? "#179876" : "#3583bd"),
+          padding: "6px 12px",
+        }}
+      >
         <strong>
           {t(preview ? "detour" : "current")}　{path ? t("distance", { value: path.distance }) : t("none")}
         </strong>
@@ -259,7 +312,12 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
       {t("reload")}
     </Button>
   )
-  const row = { width: "100%", display: "block", textAlign: "left", padding: "12px 22px" } as const
+  const row = {
+    width: "100%",
+    display: "block",
+    textAlign: "left",
+    padding: "12px 22px",
+  } as const
   return (
     <Split
       open={!!selected || !!pair}
@@ -328,7 +386,14 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
                   {view.nodes.length} {t("nodes")}　·　{view.links.length} {t("links")}
                 </span>
               </div>
-              <Plan view={view} selected={selected} pick={pick} route={route} alternative={alternative} />
+              <Plan
+                view={view}
+                selected={selected}
+                pick={pick}
+                route={route}
+                alternative={alternative}
+                draftPath={sketch && ends ? ends.flatMap((p) => [p.x, p.z]) : undefined}
+              />
               {!node &&
                 choices.length > 1 &&
                 (pair ? (
@@ -374,12 +439,84 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
                         </>
                       )}
                     </div>
+                    {ends && (
+                      <details
+                        style={{ marginTop: 12 }}
+                        onToggle={(e) => {
+                          if (!e.currentTarget.open) setSketch(false)
+                        }}
+                      >
+                        <summary style={{ cursor: "pointer" }}>{t("roadTest")}</summary>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "end",
+                            gap: 12,
+                            margin: "10px 0",
+                          }}
+                        >
+                          <SelectField
+                            label={t("testSpeed")}
+                            value={speed}
+                            onChange={setSpeed}
+                            options={[20, 30, 40, 50, 60, 80, 90, 120].map((v) => ({
+                              label: v + " km/h",
+                              value: String(v),
+                            }))}
+                          />
+                          <Button size="sm" onClick={() => setSketch(!sketch)}>
+                            {t(sketch ? "hideDraft" : "showDraft")}
+                          </Button>
+                        </div>
+                        {sketch && (
+                          <p className="hint">
+                            {t("draftInfo", {
+                              distance: directDistance(ends[0], ends[1]),
+                            })}
+                          </p>
+                        )}
+                        {route && (
+                          <p>
+                            {t("estimate", {
+                              seconds: travelSeconds(route.distance, Number(speed)),
+                            })}
+                          </p>
+                        )}
+                        {alternative && (
+                          <p>
+                            {t("detourTime", {
+                              seconds: travelSeconds(alternative.distance, Number(speed)),
+                            })}
+                          </p>
+                        )}
+                        {route && (
+                          <ol>
+                            {route.links.map((id, i) => (
+                              <li key={id}>
+                                {t("step", {
+                                  distance: view.links[id].length,
+                                  next: placeName(view, route, i + 1),
+                                  turn: turnText(maneuver(view, route, i + 1), roundaboutExit(view, route, i + 1)),
+                                })}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </details>
+                    )}
                   </fieldset>
                 ) : null)}
             </>
           )}
           {selected && (
-            <div role="status" style={{ color: message === t("saved") ? "var(--ok)" : "inherit", marginBottom: 12 }}>
+            <div
+              role="status"
+              style={{
+                color: message === t("saved") ? "var(--ok)" : "inherit",
+                marginBottom: 12,
+              }}
+            >
               {busy ? t("load") : message}
             </div>
           )}
@@ -457,7 +594,14 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
                 style={{ order: 2 }}
                 tone="pri"
                 disabled={!draft.label.trim() || Boolean(node.group && !(draft.code + draft.road).trim())}
-                onClick={() => void load({ version: view.version, action: "node", index: selected.index, ...draft })}
+                onClick={() =>
+                  void load({
+                    version: view.version,
+                    action: "node",
+                    index: selected.index,
+                    ...draft,
+                  })
+                }
               >
                 {t("save")}
               </Button>
@@ -482,7 +626,12 @@ export function RoadNetwork({ tabs }: { tabs: ReactNode }) {
                 disabled={busy}
                 onClick={() =>
                   link.closed || confirm
-                    ? void load({ version: view.version, action: "link", index: selected.index, enabled: link.closed })
+                    ? void load({
+                        version: view.version,
+                        action: "link",
+                        index: selected.index,
+                        enabled: link.closed,
+                      })
                     : setConfirm(true)
                 }
               >

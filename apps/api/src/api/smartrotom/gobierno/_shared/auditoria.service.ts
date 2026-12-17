@@ -84,8 +84,18 @@ export class AuditoriaService {
     return {
       items: items.map((row) =>
         hidden.has(row.id)
-          ? { ...row, actorUuid: RESERVED_UUID, actor: RESERVED_PERSON }
-          : { ...row, actor: toPersonRef(row.actorUuid, names) },
+          ? {
+              ...row,
+              actorUuid: RESERVED_UUID,
+              actor: RESERVED_PERSON,
+              metadata: null,
+            }
+          : {
+              ...row,
+              actor: toPersonRef(row.actorUuid, names),
+              metadata:
+                (row.metadata as Record<string, unknown> | null) ?? null,
+            },
       ),
       total: rawTotal,
       page,

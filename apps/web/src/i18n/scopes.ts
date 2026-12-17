@@ -40,6 +40,8 @@ export const SCOPED_NAMESPACES = [
   { prefix: "/smartrotom/wigglypop", namespaces: ["smartrotom/wigglypop.json"] },
   { prefix: "/smartrotom/starbank", namespaces: ["smartrotom/starbank.json"] },
   { prefix: "/smartrotom/pasaporte", namespaces: ["smartrotom/pasaporte.json"] },
+  { prefix: "/smartrotom/garaje", namespaces: ["smartrotom/garaje.json"] },
+  { prefix: "/smartrotom/gps", namespaces: ["smartrotom/gps.json"] },
   { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/boletin.json"] },
   { prefix: "/smartrotom/furrettoday", namespaces: ["smartrotom/furrettoday.json"] },
   // The styles showcase renders the Rooker, Wigglypop, Starbank, Pasaporte and
@@ -54,6 +56,10 @@ export const SCOPED_NAMESPACES = [
       "smartrotom/starbank.json",
       "smartrotom/pasaporte.json",
       "smartrotom/furrettoday.json",
+      "smartrotom/garaje.json",
+      "smartrotom/gps.json",
+      // The Gobierno kit (Dialog, Tag, Tabs…) and the road components call useTranslations("boletin.*").
+      "smartrotom/boletin.json",
     ],
   },
   // misiones stays CORE: the styles showcase chapters (MsPrimitivasChapter,

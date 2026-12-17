@@ -32,7 +32,7 @@ export const sideLink = cn(
 // app's layout — the same classes, so a primitive looks here exactly as it does in
 // the app. `sr` is deliberately a no-op: the chrome has no scope root, it's global.
 export type AppKey =
-  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "ms" | "ar" | "ft" | "pc" | "rk" | "wp" | "ps"
+  | "sr" | "sb" | "ca" | "nt" | "pk" | "mtb" | "mtw" | "ms" | "ar" | "ft" | "pc" | "rk" | "wp" | "ps" | "gj" | "gp" | "gb"
 
 // The scope CLASS is what makes an app's tokens resolve: `ca`/`nt` are CSS-var
 // backed and their vars are declared on `.ca-app`/`.nt-app` base layers, so
@@ -55,6 +55,11 @@ const SCOPE_VARS: Record<AppKey, string> = {
   rk: "rk-app [container-type:normal]",
   wp: "wp-app",
   ps: "ps-app",
+  gj: "gj-app",
+  gp: "gp-app",
+  // The tokens live on `.gb-app`. The canvas is a separate skin class (below), and the container is
+  // inline-size: the shell's `.gb-screen` is the full-window size container, which a sample must not be.
+  gb: "gb-app [container-type:inline-size]",
 }
 
 // The SKIN is the app's canvas + fonts + ink, lifted from its real layout root. Kept
@@ -89,6 +94,11 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   // type and chrome ink. The app's OTHER material, the cream page, is not a canvas: it is
   // a surface INSIDE this one, and a paper specimen must be laid on a `<Leaf>` (below).
   ps: "font-ps text-ps-chrome-fg antialiased",
+  // Garaje's canvas is the cream paper of the workshop sheet; GPS is the same paper with its own ink.
+  gj: "bg-gj-paper font-gj text-gj-ink antialiased",
+  gp: "bg-gp-paper font-gp text-gp-ink antialiased",
+  // Gobierno's canvas is the warm gazette paper, the same `.gb-canvas` the Boletín shell paints.
+  gb: "gb-canvas antialiased",
 }
 
 export function Scope({

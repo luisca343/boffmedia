@@ -1,0 +1,14 @@
+{
+  "signs": [
+    {
+      "id": "sg1",
+      "name": "Salida de Tulipán",
+      "roadCode": "W-34",
+      "rows": [{ "destination": "Villa Oeste", "distance": 780, "direction": "straight" }]
+    }
+  ],
+  "assets": [
+    { "id": "a1", "kind": "gantry", "segmentId": "s0", "at": 60, "facing": "ab", "state": "operational", "signId": "sg1" },
+    { "id": "a2", "kind": "signal", "segmentId": "s1", "at": 40, "facing": "ab", "state": "operational", "signId": null }
+  ]
+}

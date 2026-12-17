@@ -2,6 +2,7 @@ import {
   boolean,
   char,
   bigint,
+  datetime,
   decimal,
   foreignKey,
   index,
@@ -15,6 +16,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core';
+import { sql } from 'drizzle-orm';
 import { starBankTransactions } from './SmartRotomStarBank';
 
 // Plots live in the WorldGuard database (WINGULL_DB), reached over raw SQL — a different
@@ -593,6 +595,9 @@ export const gobiernoAuditoria = mysqlTable(
     target: varchar('target', { length: 255 }).notNull(),
     dep: varchar('dep', { length: 32 }).notNull(),
     source: varchar('source', { length: 16 }).notNull().default('gobierno'),
+    // Optional before/after of the change (red viaria). NULL for every older row and for
+    // actions that carry no field diff.
+    metadata: json('metadata'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (t) => ({
@@ -806,3 +811,240 @@ export const gobiernoServicio = mysqlTable('rotom_gobierno_servicio', {
 
 export type GobiernoServicio = typeof gobiernoServicio.$inferSelect;
 export type NewGobiernoServicio = typeof gobiernoServicio.$inferInsert;
+
+// ─── Red viaria (SL3) ────────────────────────────────────────────────────────
+// Administrative data of the road network: the road catalogue and the inventory of physical
+// assets. The network itself (nodes, segments, causes) lives in Roads; these tables hold what
+// Roads does not: category, owner, requested speed and the inventory. Rows are never hard
+// deleted: `deleted_at` is the logical withdrawal. `updated_at` (ms precision) is the revision
+// the client echoes back on every write; a mismatch is a 409.
+
+export const GOB_VIA_CATEGORIES = [
+  'referencia',
+  'autopista',
+  'nacional',
+  'comarcal',
+  'rural',
+  'urbana',
+] as const;
+export const GOB_VIA_OWNERSHIPS = [
+  'gobierno',
+  'municipio',
+  'concesion',
+] as const;
+
+export const gobiernoVias = mysqlTable(
+  'rotom_gobierno_vias',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    // Normalised code, unique in the whole network. A withdrawn road keeps its code reserved.
+    code: varchar('code', { length: 10 }).notNull(),
+    name: varchar('name', { length: 32 }).notNull(),
+    category: mysqlEnum('category', GOB_VIA_CATEGORIES).notNull(),
+    ownership: mysqlEnum('ownership', GOB_VIA_OWNERSHIPS).notNull(),
+    // km/h the administration asks for. Informative: Roads does not apply it to routes yet.
+    requestedSpeed: int('requested_speed'),
+    createdByUuid: playerUuid('created_by_uuid').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    // Revision token: ms precision, set explicitly by the service on every write (a conditional
+    // UPDATE on this value is the optimistic lock). Not ON UPDATE: second precision would make
+    // two writes in the same second indistinguishable.
+    updatedAt: timestamp('updated_at', { fsp: 3 })
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP(3))`),
+    deletedAt: timestamp('deleted_at'),
+  },
+  (t) => ({
+    codeUq: uniqueIndex('gob_vias_code_uq').on(t.code),
+  }),
+);
+
+export type GobiernoVia = typeof gobiernoVias.$inferSelect;
+
+// The twelve asset kinds of the red viaria spec. Same identifiers as the web domain model.
+export const GOB_ACTIVO_TYPES = [
+  'gantry',
+  'speedLimit',
+  'yield',
+  'guardrail',
+  'lighting',
+  'crossing',
+  'signal',
+  'directionSign',
+  'bridge',
+  'tunnel',
+  'pavement',
+  'beacon',
+] as const;
+export const GOB_ACTIVO_STATES = [
+  'operativo',
+  'danado',
+  'ausente',
+  'retirado',
+] as const;
+export const GOB_ACTIVO_DIRECTIONS = ['ab', 'ba'] as const;
+
+export const gobiernoActivos = mysqlTable(
+  'rotom_gobierno_activos',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    type: mysqlEnum('type', GOB_ACTIVO_TYPES).notNull(),
+    // Roads link key of the segment the asset stands on.
+    segmentKey: varchar('segment_key', { length: 128 }).notNull(),
+    // Position along the segment from its A end, 0-100 percent.
+    positionPercent: int('position_percent').notNull(),
+    direction: mysqlEnum('direction', GOB_ACTIVO_DIRECTIONS).notNull(),
+    state: mysqlEnum('state', GOB_ACTIVO_STATES).notNull().default('operativo'),
+    // Optional sign this asset carries (gantries, direction signs).
+    signId: int('sign_id'),
+    createdByUuid: playerUuid('created_by_uuid').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    // Revision token: ms precision, set explicitly by the service on every write (a conditional
+    // UPDATE on this value is the optimistic lock). Not ON UPDATE: second precision would make
+    // two writes in the same second indistinguishable.
+    updatedAt: timestamp('updated_at', { fsp: 3 })
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP(3))`),
+    deletedAt: timestamp('deleted_at'),
+  },
+  (t) => ({
+    segmentIdx: index('gob_activos_segment_idx').on(t.segmentKey),
+    signFk: foreignKey({
+      name: 'gob_activos_sign_fk',
+      columns: [t.signId],
+      foreignColumns: [gobiernoCarteles.id],
+    }).onDelete('set null'),
+  }),
+);
+
+export type GobiernoActivo = typeof gobiernoActivos.$inferSelect;
+
+// ─── Red viaria · incidencias y obras (SL4) ──────────────────────────────────
+// Expedientes de infraestructura. They change no road: a closure or a cut is only recorded as
+// «pendiente de aplicar» until Roads can apply it (SL5+). Not related to `rotom_gobierno_expedientes`,
+// which is for people (subject and department).
+
+export const GOB_INCIDENCIA_PRIORITIES = ['urgente', 'alta', 'normal'] as const;
+export const GOB_INCIDENCIA_STATES = [
+  'pendiente',
+  'en_revision',
+  'resuelta',
+] as const;
+export const GOB_INCIDENCIA_ANOMALIES = ['danado', 'ausente'] as const;
+
+export const gobiernoIncidencias = mysqlTable(
+  'rotom_gobierno_incidencias',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    title: varchar('title', { length: 120 }).notNull(),
+    priority: mysqlEnum('priority', GOB_INCIDENCIA_PRIORITIES)
+      .notNull()
+      .default('normal'),
+    segmentKey: varchar('segment_key', { length: 128 }).notNull(),
+    assetId: int('asset_id'),
+    // Anomaly of the asset this report is about. Only with an asset.
+    anomaly: mysqlEnum('anomaly', GOB_INCIDENCIA_ANOMALIES),
+    description: text('description').notNull(),
+    evidenceText: varchar('evidence_text', { length: 500 }),
+    evidenceUrl: varchar('evidence_url', { length: 512 }),
+    // Physical cut confirmed by an inspector. Recorded only; it does not close the road (SL5).
+    cutConfirmed: boolean('cut_confirmed').notNull().default(false),
+    state: mysqlEnum('state', GOB_INCIDENCIA_STATES)
+      .notNull()
+      .default('pendiente'),
+    // Dedupe key `${assetId}:${anomaly}`, set while the report is open and NULL once resolved.
+    // UNIQUE: at most one open report per asset anomaly.
+    openKey: varchar('open_key', { length: 64 }),
+    createdByUuid: playerUuid('created_by_uuid').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { fsp: 3 })
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP(3))`),
+  },
+  (t) => ({
+    openKeyUq: uniqueIndex('gob_incidencias_open_uq').on(t.openKey),
+    segmentIdx: index('gob_incidencias_segment_idx').on(t.segmentKey),
+    assetFk: foreignKey({
+      name: 'gob_incidencias_asset_fk',
+      columns: [t.assetId],
+      foreignColumns: [gobiernoActivos.id],
+    }).onDelete('set null'),
+  }),
+);
+
+export type GobiernoIncidencia = typeof gobiernoIncidencias.$inferSelect;
+
+export const GOB_OBRA_ORIGINS = ['manual', 'issue'] as const;
+export const GOB_OBRA_STATES = [
+  'programada',
+  'en_curso',
+  'en_pausa',
+  'finalizada',
+  'cancelada',
+] as const;
+export const GOB_OBRA_CLOSURE_DIRECTIONS = ['both', 'ab', 'ba'] as const;
+
+export const gobiernoObras = mysqlTable(
+  'rotom_gobierno_obras',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    action: varchar('action', { length: 120 }).notNull(),
+    segmentKey: varchar('segment_key', { length: 128 }).notNull(),
+    origin: mysqlEnum('origin', GOB_OBRA_ORIGINS).notNull(),
+    // Linked incident, when origin is `issue`.
+    incidentId: int('incident_id'),
+    plannedStart: datetime('planned_start', { mode: 'date' }).notNull(),
+    plannedEnd: datetime('planned_end', { mode: 'date' }).notNull(),
+    reason: varchar('reason', { length: 500 }).notNull(),
+    // Temporary closure while the work is in progress or paused. Recorded only (SL4).
+    closesRoad: boolean('closes_road').notNull().default(false),
+    closureDirection: mysqlEnum(
+      'closure_direction',
+      GOB_OBRA_CLOSURE_DIRECTIONS,
+    ),
+    state: mysqlEnum('state', GOB_OBRA_STATES).notNull().default('programada'),
+    // `issue:${incidentId}` while the work is non-terminal, NULL when finished or cancelled.
+    // UNIQUE: no second active work for the same incident.
+    openIssueKey: varchar('open_issue_key', { length: 32 }),
+    createdByUuid: playerUuid('created_by_uuid').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { fsp: 3 })
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP(3))`),
+  },
+  (t) => ({
+    openIssueUq: uniqueIndex('gob_obras_open_issue_uq').on(t.openIssueKey),
+    segmentIdx: index('gob_obras_segment_idx').on(t.segmentKey),
+    incidentFk: foreignKey({
+      name: 'gob_obras_incident_fk',
+      columns: [t.incidentId],
+      foreignColumns: [gobiernoIncidencias.id],
+    }).onDelete('set null'),
+  }),
+);
+
+export type GobiernoObra = typeof gobiernoObras.$inferSelect;
+
+// Append-only log of every work state change: who, when, from, to, reason.
+export const gobiernoObraHistorial = mysqlTable(
+  'rotom_gobierno_obra_historial',
+  {
+    id: int('id').primaryKey().autoincrement(),
+    workId: int('work_id').notNull(),
+    actorUuid: playerUuid('actor_uuid').notNull(),
+    fromState: mysqlEnum('from_state', GOB_OBRA_STATES),
+    toState: mysqlEnum('to_state', GOB_OBRA_STATES).notNull(),
+    reason: varchar('reason', { length: 500 }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => ({
+    workIdx: index('gob_obra_hist_work_idx').on(t.workId),
+    workFk: foreignKey({
+      name: 'gob_obra_hist_work_fk',
+      columns: [t.workId],
+      foreignColumns: [gobiernoObras.id],
+    }).onDelete('cascade'),
+  }),
+);
+
+export type GobiernoObraHistorial = typeof gobiernoObraHistorial.$inferSelect;

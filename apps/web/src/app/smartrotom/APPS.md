@@ -140,6 +140,22 @@ News and daily events feed, themed around Furret. Shows server news, event annou
 
 ---
 
+### Garaje
+**Route:** `/smartrotom/garaje`  
+**Status:** Built (dev83 T3), in-game only — DB registration pending by the owner  
+Private garage of the player's vehicles, served by the Teras contract v1 (`ROAD_CAPABILITIES`, `ROAD_GARAGE_GET`, `ROAD_MARK_SET`). Shows the holder's set only: «Localizado» or «Última ubicación conocida», never a relative time, never a place name. «Marcar» keeps several local marks («Mis marcas» filter); one JourneyMap marker is active at a time. «Cómo llegar» hands the vehicle to GPS through an in-memory value (no URL, no storage); «Abrir GPS» opens GPS without a destination. Without MCEF it shows the in-game notice; an old Teras shows «Actualiza Teras» with the classic garage button (`openGarage()`).
+**Registration:** no tile in the home screen (owner decision A). The owner adds the `rotom_apps` row with url `garaje`; no migration or seed was added by the code.
+
+---
+
+### GPS
+**Route:** `/smartrotom/gps`  
+**Status:** Built (dev83 T3), in-game only — no tile, no `rotom_apps` row  
+Route planner over the public Wingull network (`roadNetwork()`, read only: never `ROAD_MAP_APPLY`) with the real player position (`readPlayerPosition()`, never the placeholder). Destinations are advertised, labelled nodes plus the holder's private vehicle rows (pending from Garaje and marked vehicles). Preview and start use `ROAD_ROUTE_PREVIEW`, `ROAD_ROUTE_START`, `ROAD_ROUTE_STATE` and `ROAD_ROUTE_STOP`; when the car is off road the preview ends with an on-foot leg («Continúa a pie»). Active trips show the live guide and «Terminar ruta»; a new trip replaces the old one only when the server accepts it. Reached from Garaje («Abrir GPS», «Cómo llegar») and by its URL.
+**Registration:** no tile by decision — GPS is reached from Garaje and by URL only.
+
+---
+
 ### Guías ⭐ New
 **Route:** `/smartrotom/guias`  
 **Status:** Stub, and now unreachable — hidden by default since 2026-09-04 (`_config/hidden-apps.ts`, reason `archived`). Nothing was deleted.  

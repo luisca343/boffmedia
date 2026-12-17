@@ -1,0 +1,42 @@
+{
+  "version": 17,
+  "roads": [
+    { "id": "costa", "code": "W-34", "name": "Costa de Teras", "category": "autopista", "owner": "teras", "requestedSpeed": 60 },
+    { "id": "sierra", "code": "W-21", "name": "Sierra del Mirador", "category": "comarcal", "owner": "teras", "requestedSpeed": 40 },
+    { "id": "puerto", "code": "W-08", "name": "Camino del Puerto", "category": "rural", "owner": "municipio", "requestedSpeed": 30 }
+  ],
+  "nodes": [
+    { "id": "tulipan", "name": "Tulipán", "code": "W-34", "roadId": "costa", "at": { "x": 120, "z": 354 }, "advertised": true, "roundabout": false },
+    { "id": "rotonda", "name": "Rotonda Sur", "code": "W-34", "roadId": "costa", "at": { "x": 365, "z": 309 }, "advertised": false, "roundabout": true },
+    { "id": "villa", "name": "Villa Oeste", "code": "W-34", "roadId": "costa", "at": { "x": 370, "z": 104 }, "advertised": true, "roundabout": false },
+    { "id": "puente", "name": "Puente", "code": "W-21", "roadId": "sierra", "at": { "x": 612, "z": 332 }, "advertised": true, "roundabout": false },
+    { "id": "mirador", "name": "Mirador", "code": "W-21", "roadId": "sierra", "at": { "x": 685, "z": 123 }, "advertised": true, "roundabout": false },
+    { "id": "puerto", "name": "Puerto", "code": "W-08", "roadId": "puerto", "at": { "x": 842, "z": 393 }, "advertised": true, "roundabout": false },
+    { "id": "faro", "name": "Faro", "code": "W-08", "roadId": "puerto", "at": { "x": 860, "z": 183 }, "advertised": true, "roundabout": false }
+  ],
+  "segments": [
+    { "id": "s0", "roadId": "costa", "from": "tulipan", "to": "rotonda", "length": 420, "samples": [{ "x": 120, "z": 354 }, { "x": 365, "z": 309 }] },
+    { "id": "s1", "roadId": "costa", "from": "rotonda", "to": "villa", "length": 360, "samples": [{ "x": 365, "z": 309 }, { "x": 370, "z": 104 }] },
+    { "id": "s2", "roadId": "sierra", "from": "rotonda", "to": "puente", "length": 300, "samples": [{ "x": 365, "z": 309 }, { "x": 612, "z": 332 }] },
+    { "id": "s3", "roadId": "sierra", "from": "puente", "to": "mirador", "length": 270, "samples": [{ "x": 612, "z": 332 }, { "x": 685, "z": 123 }] },
+    { "id": "s4", "roadId": "costa", "from": "mirador", "to": "villa", "length": 410, "samples": [{ "x": 685, "z": 123 }, { "x": 370, "z": 104 }] },
+    { "id": "s5", "roadId": "puerto", "from": "puente", "to": "puerto", "length": 390, "samples": [{ "x": 612, "z": 332 }, { "x": 842, "z": 393 }] },
+    { "id": "s6", "roadId": "puerto", "from": "mirador", "to": "faro", "length": 240, "samples": [{ "x": 685, "z": 123 }, { "x": 860, "z": 183 }] },
+    { "id": "s7", "roadId": "puerto", "from": "faro", "to": "puerto", "length": 310, "samples": [{ "x": 860, "z": 183 }, { "x": 842, "z": 393 }] }
+  ],
+  "causes": [
+    { "id": "mc-1", "kind": "manual", "segmentId": "s6", "direction": "both", "reason": "Control de acceso", "by": "Administración · demo", "sourceId": null },
+    { "id": "cc-1", "kind": "cut", "segmentId": "s7", "direction": "both", "reason": "Hundimiento de la calzada", "by": "Inspección · demo", "sourceId": "is-1" }
+  ],
+  "assets": [],
+  "signs": [],
+  "roundabouts": [],
+  "issues": [
+    { "id": "is-1", "title": "Hundimiento de la calzada", "priority": "urgent", "segmentId": "s7", "assetId": null, "state": "review", "cutConfirmed": true, "detail": "Paso interrumpido." },
+    { "id": "is-2", "title": "Señal desaparecida", "priority": "normal", "segmentId": "s4", "assetId": null, "state": "pending", "cutConfirmed": false, "detail": "" }
+  ],
+  "works": [
+    { "id": "w-1", "title": "Renovación del firme", "segmentId": "s1", "issueId": null, "closes": true, "state": "scheduled", "startDate": "2026-12-18", "endDate": "2026-12-20", "reason": "Sustituir el pavimento junto a la rotonda." }
+  ],
+  "audit": []
+}

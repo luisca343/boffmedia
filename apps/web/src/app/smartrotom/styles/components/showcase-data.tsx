@@ -426,6 +426,145 @@ export const CHAPTERS: Chapter[] = [
       { id: "ps-acento", label: "Acento en ejecución" },
     ],
   },
+
+  // ── Garaje · gj-* ──────────────────────────────────────────────────────────
+  {
+    name: "Bases",
+    dom: "Garaje",
+    app: "gj",
+    sections: [
+      { id: "gj-color", label: "Color" },
+      { id: "gj-tipografia", label: "Tipografía" },
+      { id: "gj-geometria", label: "Geometría" },
+    ],
+  },
+  {
+    name: "Primitivas",
+    dom: "Garaje",
+    app: "gj",
+    sections: primSections("gj"),
+  },
+  {
+    name: "Taller",
+    dom: "Garaje",
+    app: "gj",
+    sections: [
+      { id: "gj-taller-activo", label: "Vehículo activo" },
+      { id: "gj-taller-ultimo", label: "Última ubicación" },
+      { id: "gj-taller-vacio", label: "Taller vacío" },
+    ],
+  },
+
+  // ── GPS · gp-* ─────────────────────────────────────────────────────────────
+  {
+    name: "Bases",
+    dom: "GPS",
+    app: "gp",
+    sections: [
+      { id: "gp-color", label: "Color" },
+      { id: "gp-tipografia", label: "Tipografía" },
+      { id: "gp-geometria", label: "Geometría" },
+    ],
+  },
+  {
+    name: "Primitivas",
+    dom: "GPS",
+    app: "gp",
+    sections: primSections("gp"),
+  },
+  {
+    name: "Itinerario",
+    dom: "GPS",
+    app: "gp",
+    sections: [
+      { id: "gp-mapa", label: "Red de ensayo" },
+      { id: "gp-corte", label: "Corte y desvío" },
+      { id: "gp-sinruta", label: "Sin ruta" },
+    ],
+  },
+
+  // ── Gobierno · gb-* ────────────────────────────────────────────────────────
+  {
+    name: "Bases",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-papel", label: "Papel y tinta" },
+      { id: "gb-sello", label: "Sello y jerarquía" },
+      { id: "gb-escalas", label: "Escalas" },
+      { id: "gb-tramas", label: "Tramas" },
+      { id: "gb-densidad", label: "Densidad" },
+      { id: "gb-foco", label: "Foco" },
+    ],
+  },
+  {
+    name: "Primitivas",
+    dom: "Gobierno",
+    app: "gb",
+    sections: primSections("gb"),
+  },
+  {
+    name: "Red viaria",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-red-plano", label: "Plano y leyenda" },
+      { id: "gb-red-carreteras", label: "Selector de carretera" },
+      { id: "gb-red-indice", label: "Índice" },
+      { id: "gb-red-conexiones", label: "Conexiones" },
+      { id: "gb-red-tramo", label: "Tramo" },
+      { id: "gb-red-nodo", label: "Nodo" },
+      { id: "gb-red-cierre", label: "Cierre" },
+      { id: "gb-red-desvio", label: "Desvío" },
+      { id: "gb-red-aislamiento", label: "Aislamiento" },
+      { id: "gb-red-vista-plano", label: "Vista completa · Plano" },
+      { id: "gb-red-vista-carreteras", label: "Vista completa · Carreteras" },
+    ],
+  },
+  {
+    name: "Señalización",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-sen-inventario", label: "Inventario" },
+      { id: "gb-sen-cartel-1", label: "Cartel de una fila" },
+      { id: "gb-sen-cartel-4", label: "Cartel de cuatro filas" },
+      { id: "gb-sen-vinculo", label: "Vínculo perdido" },
+      { id: "gb-sen-rotonda", label: "Diagrama de rotonda" },
+      { id: "gb-sen-brazo", label: "Brazo cerrado" },
+      { id: "gb-sen-vista-inventario", label: "Vista completa · Inventario" },
+      { id: "gb-sen-vista-carteles", label: "Vista completa · Carteles" },
+      { id: "gb-sen-vista-rotondas", label: "Vista completa · Rotondas" },
+    ],
+  },
+  {
+    name: "Conservación",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-cons-incidencia", label: "Incidencia" },
+      { id: "gb-cons-obra", label: "Obra" },
+      { id: "gb-cons-finalizacion", label: "Finalización con corte" },
+      { id: "gb-cons-vista-incidencias", label: "Vista completa · Incidencias" },
+      { id: "gb-cons-vista-obras", label: "Vista completa · Obras" },
+      { id: "gb-cons-recorrido", label: "Vista completa · Recorrido" },
+    ],
+  },
+  {
+    name: "Supervisión",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-sup-guia", label: "Guía pública" },
+      { id: "gb-sup-sin-ruta", label: "Sin ruta" },
+      { id: "gb-sup-historico", label: "Histórico" },
+      { id: "gb-sup-detalle", label: "Detalle" },
+      { id: "gb-sup-conflicto", label: "Conflicto de versión" },
+      { id: "gb-sup-exportacion", label: "Exportación de ejemplo" },
+      { id: "gb-sup-vista-gps", label: "Vista completa · Vista GPS" },
+      { id: "gb-sup-vista-historial", label: "Vista completa · Historial" },
+    ],
+  },
 ]
 
 export const DOMAIN_ORDER = [
@@ -443,6 +582,9 @@ export const DOMAIN_ORDER = [
   "Rooker",
   "Wigglypop",
   "Pasaporte",
+  "Garaje",
+  "GPS",
+  "Gobierno",
 ]
 
 // Chapter names repeat across domains ("Bases" exists once per system), so a chapter's
@@ -536,6 +678,16 @@ export const COVERAGE: Record<AppKey, Partial<Record<JobId, Coverage>>> = {
     progreso: { c: "MewTube/Kit", s: "mtb-reproductor" },
     vacio: { c: "MewTube/Kit", s: "mtb-estados" },
   },
+  gj: {
+    campos: "solo existe la selección de plaza: Garaje no tiene campos de texto",
+    dialogo: "marcar y quitar son reversibles y no piden confirmación",
+    progreso: "no hay progreso medible: la lista de vehículos es carga indeterminada",
+  },
+  gp: {
+    dialogo: "un cambio de ruta sustituye a la anterior sin preguntar: no hay diálogo de confirmación",
+    progreso: "solo hay carga indeterminada: no se inventa porcentaje",
+  },
+  gb: {},
   mtw: {
     variantes: { c: "MewTwitch/Kit", s: "mtw-botones" },
     tamanos: { c: "MewTwitch/Kit", s: "mtw-botones" },
@@ -584,5 +736,8 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   PC: { ns: "pc-*", note: "Consola de almacenamiento · pizarra y cristal, oscuro" },
   Rooker: { ns: "rk-*", note: "El nido social · tres lienzos, seis acentos" },
   Wigglypop: { ns: "wp-*", note: "Mercado burbuja · rosa globo y verde azulado dinero, claro" },
+  Garaje: { ns: "gj-*", note: "Taller de pueblo · papel crema y tinta azul noche, amarillo de acción" },
+  GPS: { ns: "gp-*", note: "Plano de carreteras · papel y tinta azul petróleo, violeta de ruta" },
+  Gobierno: { ns: "gb-*", note: "Boletín oficial · papel cálido, tinta y sello institucional" },
   Pasaporte: { ns: "ps-*", note: "Documento de estado · lienzo fijo: azul noche y papel crema en una raíz" },
 }

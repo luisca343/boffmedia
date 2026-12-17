@@ -703,6 +703,12 @@ const config: Config = {
         // (Spline Sans Mono) is the OCR voice — the MRZ strip, record codes,
         // dates, captions. Setting a value in the wrong one is the fastest way to
         // make the document read like an app instead of a passport.
+        // Wingull Garaje and GPS. Archivo is the UI voice; Luckiest Guy only on the Garaje sign.
+        gj: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
+        "gj-display": ["Luckiest Guy", "Archivo Black", "sans-serif"],
+        "gj-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
+        gp: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
+        "gp-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
         ps: ["Public Sans", "ui-sans-serif", "system-ui", "sans-serif"],
         "ps-display": ["Cinzel", "Playfair Display", "serif"],
         "ps-ceremony": ["Marcellus", "Cormorant Garamond", "serif"],
@@ -1926,6 +1932,25 @@ const config: Config = {
         //
         // Never put desk ink on paper or paper ink on the desk: `text-ps-ink` on
         // the topbar is invisible, `text-ps-chrome-fg` on a page is invisible.
+        // Garaje (Wingull, SmartRotom) — `.gj-app`. Colours are declared in the app's base layer.
+        gj: {
+          ink: "rgb(var(--gj-ink) / <alpha-value>)",
+          paper: "rgb(var(--gj-paper) / <alpha-value>)",
+          "paper-2": "rgb(var(--gj-paper-2) / <alpha-value>)",
+          yellow: "rgb(var(--gj-yellow) / <alpha-value>)",
+          coral: "rgb(var(--gj-coral) / <alpha-value>)",
+          available: "rgb(var(--gj-available) / <alpha-value>)",
+          last: "rgb(var(--gj-last) / <alpha-value>)",
+        },
+        // GPS (Wingull, SmartRotom) — `.gp-app`.
+        gp: {
+          ink: "rgb(var(--gp-ink) / <alpha-value>)",
+          paper: "rgb(var(--gp-paper) / <alpha-value>)",
+          route: "rgb(var(--gp-route) / <alpha-value>)",
+          "route-dk": "rgb(var(--gp-route-dk) / <alpha-value>)",
+          water: "rgb(var(--gp-water) / <alpha-value>)",
+          green: "rgb(var(--gp-green) / <alpha-value>)",
+        },
         ps: {
           // ── The desk ──────────────────────────────────────────────────────
           desk: {
@@ -2731,6 +2756,39 @@ const config: Config = {
     },
   },
   plugins: [
+    // WINGULL (SmartRotom) — `.gj-app` (Garaje) and `.gp-app` (GPS). Scope roots only: the
+    // catalogue and the pages put the class on a root and every token resolves beneath it.
+    plugin(({ addBase }) => {
+      addBase({
+        ".gj-app": {
+          "--gj-ink": "25 28 57",
+          "--gj-paper": "255 245 218",
+          "--gj-paper-2": "244 232 198",
+          "--gj-yellow": "255 220 73",
+          "--gj-coral": "214 58 55",
+          "--gj-available": "16 100 83",
+          "--gj-last": "158 63 11",
+        },
+        ".gp-app": {
+          "--gp-ink": "24 55 74",
+          "--gp-paper": "255 254 247",
+          "--gp-route": "97 52 207",
+          "--gp-route-dk": "62 30 140",
+          "--gp-water": "117 206 230",
+          "--gp-green": "182 221 160",
+        },
+        ".gj-app :focus-visible, .gp-app :focus-visible": {
+          outline: "3px solid rgb(var(--gj-ink))",
+          outlineOffset: "2px",
+        },
+        "@media (prefers-reduced-motion: reduce)": {
+          ".gj-app *, .gj-app *::before, .gj-app *::after, .gp-app *, .gp-app *::before, .gp-app *::after": {
+            animation: "none !important",
+            transition: "none !important",
+          },
+        },
+      })
+    }),
     plugin(({ addVariant, addBase }) => {
       addVariant("mtb-short", "@media (min-height: 320px) and (max-height: 560px)")
       addVariant("mtw-short", "@media (min-height: 320px) and (max-height: 560px)")
@@ -8721,7 +8779,9 @@ const config: Config = {
         { "@keyframes gb-pop": { "from": { transform: "translateY(8px)", opacity: "0" } } },
         ])
         addComponents([
-        { ".gb-app": { "--g": "#F3F0E6", "--p": "#FFFDF7", "--i": "#1A1814", "--m": "#57523F", "--h": "#CFC8B4", "--h2": "#E4DECB", "--hv": "#E9E4D4", "--ok": "#1D6B47", "--bad": "#A8322E", "--pend": "#855608", "--live": "#2B5599", "--gold": "#7D6220", "--neu": "#57523F", "--dep-seguridad": "#2B5599", "--dep-justicia": "#862F4E", "--dep-urbanismo": "#9A4E27", "--dep-hacienda": "#1D6B47", "--dep-poblacion": "#476579", "--serif": "'Newsreader',Georgia,serif", "--sans": "'Public Sans',system-ui,sans-serif", "--mono": "'IBM Plex Mono',ui-monospace,monospace", "--pad": "28px", "--rowy": "13px", containerType: "size", containerName: "gb", height: "100vh", minHeight: "400px", display: "flex", flexDirection: "column", background: "var(--g)", color: "var(--i)", font: "14px/1.4 var(--sans)", overflow: "hidden", position: "relative" } },
+        { ".gb-app": { "--g": "#F3F0E6", "--p": "#FFFDF7", "--i": "#1A1814", "--m": "#57523F", "--h": "#CFC8B4", "--h2": "#E4DECB", "--hv": "#E9E4D4", "--ok": "#1D6B47", "--bad": "#A8322E", "--pend": "#855608", "--live": "#2B5599", "--gold": "#7D6220", "--neu": "#57523F", "--dep-seguridad": "#2B5599", "--dep-justicia": "#862F4E", "--dep-urbanismo": "#9A4E27", "--dep-hacienda": "#1D6B47", "--dep-poblacion": "#476579", "--serif": "'Newsreader',Georgia,serif", "--sans": "'Public Sans',system-ui,sans-serif", "--mono": "'IBM Plex Mono',ui-monospace,monospace", "--pad": "28px", "--rowy": "13px", containerName: "gb", position: "relative" } },
+        { ".gb-canvas": { background: "var(--g)", color: "var(--i)", font: "14px/1.4 var(--sans)" } },
+        { ".gb-screen": { containerType: "size", height: "100vh", minHeight: "400px", display: "flex", flexDirection: "column", overflow: "hidden" } },
         { ".gb-app *": { boxSizing: "border-box" } },
         { ":where(.gb-app) button": { font: "inherit", color: "inherit", cursor: "pointer", background: "none", border: "0", padding: "0", textAlign: "left" } },
         { ".gb-app button:focus-visible, .gb-app a:focus-visible, .gb-app input:focus-visible, .gb-app select:focus-visible, .gb-app textarea:focus-visible": { outline: "2px solid var(--ok)", outlineOffset: "2px" } },

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PersonRefEntity } from './person-ref.entity';
 
 export class GobiernoAuditoriaEntity {
@@ -42,6 +42,15 @@ export class GobiernoAuditoriaEntity {
 
   @ApiProperty({ example: '2026-07-13T10:00:00.000Z' })
   createdAt: Date;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description:
+      'Before/after of the change, when the writer recorded it (Red viaria). Null on older rows and on rows hidden from the viewer.',
+  })
+  metadata?: Record<string, unknown> | null;
 }
 
 export class GobiernoAuditoriaListEntity {

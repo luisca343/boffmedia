@@ -4,14 +4,31 @@ import { getPlayerPositionPlaceholder, getSpawnsPlaceholder } from './mcefPlaceh
 import { CallData } from '@/components/smartrotom/types/call';
 import { UserQuestData } from '@/types/misiones';
 
-export type RoadNode = { cell: { x: number; z: number }; label: string; group: string; code: string; road: string; advertised: boolean };
-export type RoadLink = { a: number; b: number; length: number; closed: boolean; broken: boolean; path: number[] };
-export type RoadView = { version: string; nodes: RoadNode[]; links: RoadLink[] };
+export async function openGarage(): Promise<QueryResult<{ status: 'ok' }>> {
+    if (typeof window === 'undefined' || !isMinecraft()) return { status: 503 };
+    return mcefQuery<{ status: 'ok' }>('OPEN_GARAGE');
+}
+
+// junctionType: "roundabout", "junction" or "" from Wingull Roads. Absent when the server predates it.
+export type RoadNode = { cell: { x: number; z: number }; label: string; group: string; code: string; road: string; advertised: boolean; junctionType?: string };
+// Wingull Roads SL5 (additive). `causes` is absent on a server that predates it: read `closed` both ways then.
+// `direction` is 'AB' (from link.a to link.b), 'BA' or 'both'. Keys (`x,z/cara>x,z/cara`, or `x,z/cara` for an access)
+// name the link in restriction ops; `key` is absent when the server does not publish it.
+export type RoadCauseKind = 'manual' | 'work' | 'issue' | 'cut' | 'legacy';
+export type RoadCauseDirection = 'both' | 'AB' | 'BA';
+export type RoadCause = { id: string; kind: RoadCauseKind | string; direction: RoadCauseDirection; reason: string; key?: string };
+export type RoadLink = { a: number; b: number; length: number; closed: boolean; broken: boolean; path: number[]; key?: string; causes?: RoadCause[] };
+/** `revision` is the network revision expected by restriction ops; absent on a server that predates SL5. */
+export type RoadView = { version: string; nodes: RoadNode[]; links: RoadLink[]; revision?: number };
 export type RoadEdit = { version: string; index: number; enabled: boolean } & (
     { action: 'link' } | { action: 'node'; label: string; code: string; road: string }
 );
+/** Revision-checked ops. The mod forwards the whole object as the Roads body, so it travels inside `edit`. */
+export type RoadRestrictionEdit =
+    | { action: 'restriction.add'; expectedRevision: number; key: string; cause: { kind: 'manual' | 'work' | 'issue' | 'cut'; direction: RoadCauseDirection; reason: string } }
+    | { action: 'restriction.remove'; expectedRevision: number; key: string; causeId: string };
 
-export async function roadNetwork(edit?: RoadEdit): Promise<QueryResult<RoadView>> {
+export async function roadNetwork(edit?: RoadEdit | RoadRestrictionEdit): Promise<QueryResult<RoadView>> {
     if (!isMinecraft()) return { status: 503 };
     return edit ? mcefQuery<RoadView>('ROAD_MAP_APPLY', { edit }) : mcefQuery<RoadView>('ROAD_MAP_GET');
 }
@@ -646,4 +663,142 @@ export async function getNearbyPlayers(): Promise<McNearbyPlayer[]> {
     return result.data.filter(
         (p) => p && typeof p.name === 'string' && p.name !== '' && typeof p.distance === 'number' && Number.isFinite(p.distance),
     );
+}
+
+
+// ---------------------------------------------------------------------------
+// Garage and GPS contract v1 (Wingull). Source of truth: dev83 CONTRATO.md.
+// Web and Teras must agree on these names; see the contract before changing a type.
+// ---------------------------------------------------------------------------
+
+/** Stable domain codes the mod answers with `cb.failure(409, code)`. Compare these, never the text. */
+export const ROAD_ERROR_CODES = [
+    'phone_closed', 'not_overworld', 'no_network', 'stale_network', 'unknown_vehicle',
+    'stale_revision', 'off_road', 'unreachable', 'no_access', 'stale_preview', 'bad_request',
+] as const;
+export type RoadErrorCode = (typeof ROAD_ERROR_CODES)[number];
+
+/** `unknown` = a failure outside the contract; `no_client` = no MCEF bridge (status 503). */
+export type RoadFailureCode = RoadErrorCode | 'no_client' | 'unknown';
+
+/** Maps a failed `QueryResult` to a stable code. Never inspect the human text. */
+export function roadErrorCode(result: { error?: string; status: number }): RoadFailureCode {
+    if (result.status === 503) return 'no_client';
+    const code = (ROAD_ERROR_CODES as readonly string[]).find((c) => c === result.error);
+    return (code as RoadErrorCode | undefined) ?? 'unknown';
+}
+
+/** Codes Roads puts in front of a restriction failure: `[stale_revision] La red cambió…`. Compare the code, never the text. */
+export const ROAD_RESTRICTION_ERROR_CODES = ['stale_revision', 'bad_request', 'unknown_key', 'cause_not_found'] as const;
+export type RoadRestrictionErrorCode = (typeof ROAD_RESTRICTION_ERROR_CODES)[number];
+
+/** `unknown` = a failure with no recognised code, including old jars that answer without one. */
+export function roadRestrictionErrorCode(error: string | undefined): RoadRestrictionErrorCode | 'unknown' {
+    const match = /^\[([a-z_]+)\]/.exec(error ?? '');
+    const code = (ROAD_RESTRICTION_ERROR_CODES as readonly string[]).find((c) => c === match?.[1]);
+    return (code as RoadRestrictionErrorCode | undefined) ?? 'unknown';
+}
+
+export type RoadCapabilities = { contract: 1; garage: boolean; navigation: boolean; marker: boolean };
+
+export type RoadVehicle = {
+    ref: string;
+    model: string;
+    live: boolean;
+    driving: boolean;
+    marked: boolean;
+    pinned: boolean;
+    /** Owner only (the mod sends it solely for the holder); rounded to the block. */
+    x: number;
+    z: number;
+    /** Blocks in a straight line from the player. */
+    distance: number;
+};
+
+export type RoadGarage = {
+    revision: string;
+    synced: boolean;
+    truncated: boolean;
+    vehicles: RoadVehicle[];
+};
+
+export type RoadDestination = { kind: 'node'; version: string; index: number } | { kind: 'vehicle'; ref: string };
+
+export type RoadPreview = {
+    id: string;
+    version: string;
+    destination: { kind: 'node' | 'vehicle'; label: string };
+    from: string;
+    distance: number;
+    /** X/Z flattened, oriented from the player to the destination. */
+    path: number[];
+    walk?: { x: number; z: number; distance: number };
+};
+
+export type RoadTripRef = { kind: 'node' | 'vehicle'; label: string };
+
+export type RoadGuideState = 'ready' | 'arrived' | 'waiting' | 'offRoad' | 'closed' | 'noRoute' | 'walk';
+export type RoadManeuver = 'straight' | 'left' | 'right' | 'turnAround' | 'roundabout' | 'arrive';
+
+export type RoadGuide = {
+    state: RoadGuideState;
+    maneuver?: RoadManeuver;
+    exit?: number;
+    /** Metres until the manoeuvre. */
+    distance?: number;
+    /** Metres until the destination. */
+    remaining?: number;
+    road?: string;
+    toward?: string;
+};
+
+/**
+ * Contract v1.1 (additive). While a trip runs, `path` is the flattened X/Z of what is left of the route,
+ * oriented from the player to the destination, and `target` is the destination point. Older Teras
+ * omit both; the map then draws only what it drew before.
+ */
+export type RoadRouteState =
+    | { active: false }
+    | { active: true; trip: string; destination: RoadTripRef; guide: RoadGuide; path?: number[]; target?: { x: number; z: number } };
+
+const ROAD_LOOKUP_TIMEOUT_MS = 3000;
+
+/** Resolves `'unsupported'` on any error, missing bridge or 3 s without an answer (old Teras jars). */
+export async function roadCapabilities(): Promise<RoadCapabilities | 'unsupported'> {
+    if (!isMinecraft()) return 'unsupported';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ROAD_LOOKUP_TIMEOUT_MS); });
+    const result = await Promise.race([mcefQuery<RoadCapabilities>('ROAD_CAPABILITIES'), timeout]).finally(() => clearTimeout(timer));
+    if (!result || result.error || !result.data) return 'unsupported';
+    return result.data;
+}
+
+export async function roadGarageGet(): Promise<QueryResult<RoadGarage>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<RoadGarage>('ROAD_GARAGE_GET');
+}
+
+export async function roadMarkSet(input: { ref: string; marked: boolean; revision: string }): Promise<QueryResult<{ ref: string; marked: boolean; pinned: boolean; revision: string }>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<{ ref: string; marked: boolean; pinned: boolean; revision: string }>('ROAD_MARK_SET', { ...input });
+}
+
+export async function roadRoutePreview(destination: RoadDestination): Promise<QueryResult<RoadPreview>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<RoadPreview>('ROAD_ROUTE_PREVIEW', { destination });
+}
+
+export async function roadRouteStart(id: string): Promise<QueryResult<{ trip: string; destination: RoadTripRef }>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<{ trip: string; destination: RoadTripRef }>('ROAD_ROUTE_START', { id });
+}
+
+export async function roadRouteState(): Promise<QueryResult<RoadRouteState>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<RoadRouteState>('ROAD_ROUTE_STATE');
+}
+
+export async function roadRouteStop(trip: string): Promise<QueryResult<{ stopped: boolean }>> {
+    if (!isMinecraft()) return { status: 503 };
+    return mcefQuery<{ stopped: boolean }>('ROAD_ROUTE_STOP', { trip });
 }

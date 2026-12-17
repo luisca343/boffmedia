@@ -85,6 +85,14 @@ import { AdministracionRepository } from './administracion/administracion.reposi
 import { AdministracionService } from './administracion/administracion.service';
 import { AdministracionController } from './administracion/administracion.controller';
 
+// Administracion · Red viaria
+import { ViariaRepository } from './administracion/viaria/viaria.repository';
+import { ViariaService } from './administracion/viaria/viaria.service';
+import { ViariaController } from './administracion/viaria/viaria.controller';
+import { IncidenciasRepository } from './administracion/viaria/incidencias.repository';
+import { IncidenciasService } from './administracion/viaria/incidencias.service';
+import { IncidenciasController } from './administracion/viaria/incidencias.controller';
+
 @Module({
   imports: [
     DrizzleModule,
@@ -104,6 +112,8 @@ import { AdministracionController } from './administracion/administracion.contro
     GeneralController,
     EventosController,
     AdministracionController,
+    ViariaController,
+    IncidenciasController,
     MeController,
     NotasController,
     ConsultasController,
@@ -168,6 +178,11 @@ import { AdministracionController } from './administracion/administracion.contro
 
     AdministracionRepository,
     AdministracionService,
+
+    ViariaRepository,
+    ViariaService,
+    IncidenciasRepository,
+    IncidenciasService,
 
     MeService,
   ],

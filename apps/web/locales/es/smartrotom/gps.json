@@ -1,0 +1,93 @@
+{
+  "gps": {
+    "title": "GPS",
+    "backGarage": "Mi garaje",
+    "checking": "Preparando el GPS…",
+    "unsupported": {
+      "title": "Actualiza Teras para usar GPS",
+      "body": "Esta versión del mod no tiene la navegación de SmartRotom. Vuelve al garaje mientras tanto."
+    },
+    "destinations": {
+      "title": "Destinos",
+      "list": "Destinos",
+      "myVehicle": "Mi vehículo",
+      "loading": "Cargando la red de carreteras…",
+      "noMatches": "Ningún destino coincide con la búsqueda.",
+      "show": "Ver lista"
+    },
+    "search": {
+      "label": "Buscar destino",
+      "placeholder": "Buscar destino",
+      "clear": "Borrar búsqueda"
+    },
+    "map": {
+      "label": "Mapa de carreteras",
+      "origin": "Tú",
+      "destination": "Destino",
+      "cut": "Vía cortada",
+      "closed": "Vía cerrada",
+      "north": "Norte",
+      "show": "Ver mapa"
+    },
+    "position": {
+      "missing": "No podemos leer tu posición en el juego. Abre SmartRotom dentro del juego."
+    },
+    "network": {
+      "retry": "Reintentar"
+    },
+    "route": {
+      "destination": "Destino",
+      "calculating": "Calculando la ruta…",
+      "noRoute": "No hay ruta hasta este destino con la red actual.",
+      "distance": "Distancia",
+      "blocks": "{count} bloques",
+      "walk": "Continúa a pie {count} m",
+      "time": "Tiempo",
+      "from": "Desde",
+      "start": "Iniciar ruta",
+      "starting": "Iniciando…",
+      "close": "Cerrar resumen"
+    },
+    "active": {
+      "title": "Ruta activa",
+      "stop": "Terminar ruta",
+      "stopping": "Terminando…"
+    },
+    "guide": {
+      "ready": "Sigue la ruta",
+      "waiting": "Esperando la red…",
+      "arrived": "Has llegado",
+      "offRoad": "Fuera de la calzada",
+      "closed": "Guía cerrada",
+      "noRoute": "Sin ruta activa",
+      "walk": "Continúa a pie {distance} m",
+      "ahead": "En {distance} m: {maneuver}",
+      "road": "Por {road}",
+      "distance": "{distance} m",
+      "remaining": "Faltan {distance} m",
+      "maneuvers": {
+        "straight": "Sigue recto",
+        "left": "Gira a la izquierda",
+        "right": "Gira a la derecha",
+        "turnAround": "Da la vuelta",
+        "roundabout": "En la rotonda",
+        "roundaboutExit": "En la rotonda, toma la salida {exit}",
+        "arrive": "Llegas al destino"
+      }
+    },
+    "errors": {
+      "phoneClosed": "Abre SmartRotom en el juego para usar la navegación.",
+      "noClient": "Abre SmartRotom en el juego.",
+      "noNetwork": "La red de carreteras no está disponible ahora.",
+      "staleNetwork": "La red ha cambiado. Vuelve a elegir destino.",
+      "offRoad": "Estás lejos de cualquier carretera. Acércate a una vía.",
+      "unreachable": "No hay camino hasta ese destino con la red actual.",
+      "noAccess": "Ese vehículo no tiene un acceso por carretera cercano.",
+      "stalePreview": "La ruta ha cambiado. Vuelve a elegir destino.",
+      "unknownVehicle": "Ese vehículo ya no está en tu garaje.",
+      "notOverworld": "Vuelve al mundo principal para usar el GPS.",
+      "generic": "Algo ha fallado. Vuelve a intentarlo."
+    },
+    "brand": "Wingull"
+  }
+}

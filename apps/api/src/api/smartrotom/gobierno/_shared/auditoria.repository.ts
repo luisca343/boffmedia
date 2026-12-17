@@ -16,6 +16,8 @@ export interface CreateAuditoriaData {
   target: string;
   dep: string;
   source?: string;
+  /** Optional before/after of the change. Stored as JSON, never shown raw to officers. */
+  metadata?: Record<string, unknown> | null;
 }
 
 @Injectable()
@@ -37,6 +39,7 @@ export class AuditoriaRepository {
       target: data.target,
       dep: data.dep,
       source: data.source,
+      metadata: data.metadata,
     });
   }
 

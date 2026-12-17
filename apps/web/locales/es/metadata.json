@@ -278,6 +278,14 @@
       "arcade": {
         "title": "Arcade · SmartRotom",
         "description": "Minijuegos, racha diaria y cajas del servidor de SmartRotom."
+      },
+      "garaje": {
+        "title": "Garaje · SmartRotom",
+        "description": "Tu garaje de Teras: coches, marcas y cómo llegar."
+      },
+      "gps": {
+        "title": "GPS · SmartRotom",
+        "description": "Navegación por las carreteras de Teras desde SmartRotom."
       }
     },
     "app": {

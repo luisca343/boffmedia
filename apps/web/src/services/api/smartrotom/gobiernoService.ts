@@ -32,6 +32,186 @@ const qs = (params?: Record<string, string | number | boolean | undefined | null
 
 type Query = Record<string, string | number | boolean | undefined | null>
 
+// ── Red viaria · DTO locales (SL3/SL4) ────────────────────────────────────────
+// Transcritos de apps/api/src/api/smartrotom/gobierno/administracion/viaria (entities y dto). Los enums viajan en
+// español ASCII; la traducción al dominio vive en _utils/viaria/apiMapper.ts. `revision` es el `updatedAt` de la
+// fila: se devuelve tal cual como `expectedRevision`. No se usa `packages/shared`.
+
+export interface ViariaPerson {
+  uuid: string
+  username?: string | null
+}
+
+export type ViariaCategoriaApi = "referencia" | "autopista" | "nacional" | "comarcal" | "rural" | "urbana"
+export type ViariaTitularidadApi = "gobierno" | "municipio" | "concesion"
+
+export interface ViariaVia {
+  id: number
+  code: string
+  name: string
+  category: ViariaCategoriaApi
+  ownership: ViariaTitularidadApi
+  requestedSpeed: number | null
+  revision: string
+  createdBy: ViariaPerson | null
+  createdAt: string
+}
+
+export interface ViariaViaWrite {
+  code: string
+  name: string
+  category: ViariaCategoriaApi
+  ownership: ViariaTitularidadApi
+  requestedSpeed?: number | null
+}
+
+export type ViariaTipoActivoApi =
+  | "gantry"
+  | "speedLimit"
+  | "yield"
+  | "guardrail"
+  | "lighting"
+  | "crossing"
+  | "signal"
+  | "directionSign"
+  | "bridge"
+  | "tunnel"
+  | "pavement"
+  | "beacon"
+export type ViariaEstadoActivoApi = "operativo" | "danado" | "ausente" | "retirado"
+export type ViariaSentidoApi = "ab" | "ba"
+
+export interface ViariaActivo {
+  id: number
+  type: ViariaTipoActivoApi
+  segmentKey: string
+  positionPercent: number
+  direction: ViariaSentidoApi
+  state: ViariaEstadoActivoApi
+  signId: number | null
+  revision: string
+  createdBy: ViariaPerson | null
+  createdAt: string
+}
+
+export interface ViariaActivoWrite {
+  type: ViariaTipoActivoApi
+  segmentKey: string
+  positionPercent: number
+  direction: ViariaSentidoApi
+  state?: ViariaEstadoActivoApi
+  signId?: number | null
+}
+
+export type ViariaPrioridadApi = "urgente" | "alta" | "normal"
+export type ViariaEstadoIncidenciaApi = "pendiente" | "en_revision" | "resuelta"
+export type ViariaAnomaliaApi = "danado" | "ausente"
+
+export interface ViariaIncidencia {
+  id: number
+  title: string
+  priority: ViariaPrioridadApi
+  segmentKey: string
+  assetId: number | null
+  anomaly: ViariaAnomaliaApi | null
+  description: string
+  evidenceText: string | null
+  evidenceUrl: string | null
+  cutConfirmed: boolean
+  state: ViariaEstadoIncidenciaApi
+  revision: string
+  createdBy: ViariaPerson | null
+  createdAt: string
+}
+
+export interface ViariaIncidenciaWrite {
+  title: string
+  priority?: ViariaPrioridadApi
+  segmentKey: string
+  assetId?: number | null
+  anomaly?: ViariaAnomaliaApi | null
+  description: string
+  evidenceText?: string | null
+  evidenceUrl?: string | null
+  cutConfirmed?: boolean
+}
+
+export interface ViariaIncidenciaPatch {
+  title?: string
+  priority?: ViariaPrioridadApi
+  description?: string
+  evidenceText?: string | null
+  evidenceUrl?: string | null
+  cutConfirmed?: boolean
+  expectedRevision: string
+}
+
+export type ViariaAccionIncidenciaApi = "revisar" | "resolver" | "reabrir"
+export type ViariaAccionObraApi = "iniciar" | "pausar" | "reanudar" | "finalizar" | "cancelar"
+export type ViariaEstadoObraApi = "programada" | "en_curso" | "en_pausa" | "finalizada" | "cancelada"
+export type ViariaSentidoCierreApi = "both" | "ab" | "ba"
+
+export interface ViariaObraHistorial {
+  id: number
+  at: string
+  actor: ViariaPerson | null
+  from: string | null
+  to: string
+  reason: string | null
+}
+
+export interface ViariaObra {
+  id: number
+  action: string
+  segmentKey: string
+  origin: "manual" | "issue"
+  incidentId: number | null
+  plannedStart: string
+  plannedEnd: string
+  reason: string
+  closesRoad: boolean
+  closureDirection: ViariaSentidoCierreApi | null
+  state: ViariaEstadoObraApi
+  /** Solo indica que la obra activa cierra el tramo. No dice si Roads ya lo aplicó: eso lo lee la web de la red. */
+  closureStatus: "pendiente_de_aplicar" | null
+  revision: string
+  createdBy: ViariaPerson | null
+  createdAt: string
+  /** Solo en el detalle, la más antigua primero. */
+  history?: ViariaObraHistorial[]
+}
+
+export interface ViariaObraWrite {
+  action: string
+  segmentKey: string
+  origin: "manual" | "issue"
+  incidentId?: number | null
+  plannedStart: string
+  plannedEnd: string
+  reason: string
+  closesRoad?: boolean
+  closureDirection?: ViariaSentidoCierreApi | null
+}
+
+export interface ViariaAuditoriaRow {
+  id: number
+  actorUuid: string
+  actor: ViariaPerson | null
+  action: string
+  target: string
+  dep: string
+  source: string
+  createdAt: string
+  metadata?: { before?: Record<string, unknown> | null; after?: Record<string, unknown> | null } | null
+}
+
+export interface ViariaAuditoriaPage {
+  items: ViariaAuditoriaRow[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 const rid = (regionId: string) => encodeURIComponent(regionId)
 
 export class GobiernoService {
@@ -200,4 +380,34 @@ export class GobiernoService {
   static createCartel = (body: unknown) => rotomPOST<unknown>(`${ADM}/carteles`, body)
   static updateCartel = (id: number, body: unknown) => rotomPATCH<unknown>(`${ADM}/carteles/${id}`, body)
   static deleteCartel = (id: number) => rotomDELETE<unknown>(`${ADM}/carteles/${id}`)
+
+  // ── Red viaria (administración) · SL3/SL4 ──────────────────────────────────
+  // Lectura y escritura con sesión. Las escrituras llevan `expectedRevision`; un 409 `REVISION_CONFLICT` llega
+  // como ApiError con el código en `envelope.error`. El operador sale de la sesión, nunca del cuerpo.
+  static viariaVias = (q?: Query) => rotomGET<ViariaVia[]>(`${ADM}/viaria/vias${qs(q)}`)
+  static viariaCreateVia = (body: ViariaViaWrite) => rotomPOST<ViariaVia>(`${ADM}/viaria/vias`, body)
+  static viariaUpdateVia = (id: number, body: Partial<ViariaViaWrite> & { expectedRevision: string }) =>
+    rotomPATCH<ViariaVia>(`${ADM}/viaria/vias/${id}`, body)
+  static viariaWithdrawVia = (id: number, expectedRevision: string) =>
+    rotomDELETE<{ success: boolean }>(`${ADM}/viaria/vias/${id}`, { expectedRevision })
+
+  static viariaActivos = (q?: Query) => rotomGET<ViariaActivo[]>(`${ADM}/viaria/activos${qs(q)}`)
+  static viariaCreateActivo = (body: ViariaActivoWrite) => rotomPOST<ViariaActivo>(`${ADM}/viaria/activos`, body)
+  static viariaUpdateActivo = (id: number, body: Partial<ViariaActivoWrite> & { expectedRevision: string }) =>
+    rotomPATCH<ViariaActivo>(`${ADM}/viaria/activos/${id}`, body)
+  static viariaWithdrawActivo = (id: number, expectedRevision: string) =>
+    rotomDELETE<{ success: boolean }>(`${ADM}/viaria/activos/${id}`, { expectedRevision })
+
+  static viariaIncidencias = (q?: Query) => rotomGET<ViariaIncidencia[]>(`${ADM}/viaria/incidencias${qs(q)}`)
+  static viariaCreateIncidencia = (body: ViariaIncidenciaWrite) => rotomPOST<ViariaIncidencia>(`${ADM}/viaria/incidencias`, body)
+  static viariaUpdateIncidencia = (id: number, body: ViariaIncidenciaPatch) =>
+    rotomPATCH<ViariaIncidencia>(`${ADM}/viaria/incidencias/${id}`, body)
+  static viariaTransitionIncidencia = (id: number, body: { action: ViariaAccionIncidenciaApi; expectedRevision: string }) =>
+    rotomPOST<ViariaIncidencia>(`${ADM}/viaria/incidencias/${id}/transiciones`, body)
+
+  static viariaObras = (q?: Query) => rotomGET<ViariaObra[]>(`${ADM}/viaria/obras${qs(q)}`)
+  static viariaObra = (id: number) => rotomGET<ViariaObra>(`${ADM}/viaria/obras/${id}`)
+  static viariaCreateObra = (body: ViariaObraWrite) => rotomPOST<ViariaObra>(`${ADM}/viaria/obras`, body)
+  static viariaTransitionObra = (id: number, body: { action: ViariaAccionObraApi; expectedRevision: string; reason?: string }) =>
+    rotomPOST<ViariaObra>(`${ADM}/viaria/obras/${id}/transiciones`, body)
 }

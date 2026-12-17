@@ -19,7 +19,7 @@ import { Sumario } from "./Sumario"
 export function BoletinShell({ children }: { children: ReactNode }) {
   const { status } = useBoffSession()
   return (
-    <div className="gb-app h-[100dvh]">
+    <div className="gb-app gb-canvas gb-screen h-[100dvh]">
       {status === "authenticated" ? (
         <Shell>{children}</Shell>
       ) : status === "loading" ? (

@@ -1,8 +1,9 @@
 "use client"
 
-import { RoadNetwork } from "./RoadNetwork"
+import { LiveRoad } from "./LiveRoad"
+import { LiveRecords } from "./LiveRecords"
 import { Tabs } from "../boletin"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -13,6 +14,7 @@ import { useCarteles } from "../../_hooks/queries"
 import { useGobMe } from "../../_hooks/useGobMe"
 import type { Cartel } from "../../_types"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
+import { VIARIA_TABS, viariaTabOf } from "../../_utils/viaria/tabs"
 import { BackButton, Button, DetailPane, Dialog, Empty, LoadError, SelectField, Skeleton, Split, TextField, Why } from "../boletin"
 import { citizenLock, useShell } from "../shell/ShellContext"
 import { useAdminLockText } from "../admin/adminApi"
@@ -40,24 +42,88 @@ const BLANK: CartelDestinationInput[] = [{ dest: "", dist: "", dir: "recto" }]
  * itself is the existing `HighwaySign`, untouched; the share link is the cartel image route's own
  * query string. Removing a sign asks first.
  */
+/** Leaving a tab or a sign while a draft holds unsaved text asks first; the browser asks on reload or close. */
+type Guard = (proceed: () => void) => void
+
 export function Senalizacion() {
-  const t = useTranslations("boletin.admin.senal")
+  const tr = useTranslations("boletin.admin.senal.roads")
+  const tv = useTranslations("boletin.viaria")
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
-  const tab = params.get("tab") === "red" ? "red" : "signs"
-  const tabs = <Tabs idBase="gb-roads" label={t("title")} value={tab}
-    items={[{ id: "signs", label: t("roads.signs") }, { id: "red", label: t("roads.tab") }]}
-    onChange={(next) => {
-      const query = new URLSearchParams(params.toString())
-      if (next === "red") query.set("tab", "red")
-      else query.delete("tab")
-      router.push(query.size ? pathname + "?" + query : pathname, { scroll: false })
-    }} />
-  return tab === "red" ? <RoadNetwork tabs={tabs} /> : <SavedSigns tabs={tabs} />
+  const shell = useShell()
+  const tab = viariaTabOf(params.get("tab"))
+  const [dirty, setDirty] = useState(false)
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [dirty])
+
+  const guard: Guard = (proceed) => {
+    if (!dirty) return proceed()
+    shell.openDialog((close) => (
+      <DiscardDialog
+        onKeep={close}
+        onDiscard={() => {
+          setDirty(false)
+          close()
+          proceed()
+        }}
+      />
+    ))
+  }
+
+  // One line, as the 84: the page title and its tabs share the row.
+  const tabs = (
+    <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+      <h1 className="h1" style={{ fontSize: 36, paddingBottom: 6 }}>{tr("tab")}</h1>
+      <Tabs
+        idBase="gb-viaria"
+        label={tr("tab")}
+        value={tab}
+        items={VIARIA_TABS.map((id) => ({ id, label: tv(`tabs.${id}`) }))}
+        onChange={(next) =>
+          guard(() => {
+            router.push(`${pathname}?tab=${next}`, { scroll: false })
+          })
+        }
+      />
+    </div>
+  )
+
+  if (tab === "carteles") return <SavedSigns tabs={tabs} guard={guard} onDirty={setDirty} />
+  if (tab === "red" || tab === "rotondas" || tab === "gps") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="px-5 pt-4">{tabs}</div>
+        <LiveRoad tab={tab} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-5 pt-4">{tabs}</div>
+      <LiveRecords tab={tab} />
+    </div>
+  )
 }
 
-function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
+function DiscardDialog({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  const t = useTranslations("boletin.viaria.guard")
+  return (
+    <Dialog kicker={t("kicker")} title={t("title")} intro={t("body")} okLabel={t("discard")} okTone="dan" onOk={onDiscard} onClose={onKeep}>
+      {null}
+    </Dialog>
+  )
+}
+
+function SavedSigns({ tabs, guard, onDirty }: { tabs: ReactNode; guard: Guard; onDirty: (dirty: boolean) => void }) {
   const t = useTranslations("boletin.admin.senal")
   const router = useRouter()
   const pathname = usePathname()
@@ -66,7 +132,7 @@ function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
   const id = params.get("id")
   const list = carteles.data ?? []
   const open = id === NEW ? NEW : (list.find((c) => String(c.id) === id) ?? null)
-  const go = (next: string | null) => router.push(next ? `${pathname}?id=${next}` : pathname, { scroll: false })
+  const go = (next: string | null) => guard(() => router.push(next ? `${pathname}?id=${next}` : pathname, { scroll: false }))
 
   return (
     <Split
@@ -74,7 +140,6 @@ function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
       listLabel={t("label")}
       header={
         <>
-          <h1 className="h1">{t("title")}</h1>
           {tabs}
           <p className="sub">{t("sub")}</p>
           <div className="hstack" style={{ marginTop: 12, justifyContent: "space-between" }}>
@@ -85,7 +150,7 @@ function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
           </div>
         </>
       }
-      list={<div role="tabpanel" id="gb-roads-panel" aria-labelledby="gb-roads-signs">{
+      list={<div role="tabpanel" id="gb-viaria-panel" aria-labelledby="gb-viaria-carteles">{
         carteles.isLoading ? (
           <Skeleton />
         ) : carteles.isError ? (
@@ -117,7 +182,7 @@ function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
       }</div>}
       detail={
         open ? (
-          <Builder key={open === NEW ? NEW : open.id} cartel={open === NEW ? null : open} onBack={() => go(null)} onSaved={(next) => go(String(next))} onRemoved={() => go(null)} />
+          <Builder key={open === NEW ? NEW : open.id} cartel={open === NEW ? null : open} onBack={() => go(null)} onSaved={(next) => go(String(next))} onRemoved={() => go(null)} onDirty={onDirty} />
         ) : (
           <main className="det">
             <Empty title={id ? t("goneTitle") : t("noneTitle")} body={id ? t("goneBody") : t("noneBody")} />
@@ -128,7 +193,7 @@ function SavedSigns({ tabs }: { tabs: React.ReactNode }) {
   )
 }
 
-function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null; onBack: () => void; onSaved: (id: number) => void; onRemoved: () => void }) {
+function Builder({ cartel, onBack, onSaved, onRemoved, onDirty }: { cartel: Cartel | null; onBack: () => void; onSaved: (id: number) => void; onRemoved: () => void; onDirty: (dirty: boolean) => void }) {
   const t = useTranslations("boletin.admin.senal")
   const shell = useShell()
   const lockText = useAdminLockText()
@@ -138,6 +203,13 @@ function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null
   const [highway, setHighway] = useState(cartel?.highway ?? "")
   const [dests, setDests] = useState<CartelDestinationInput[]>(cartel ? cartel.destinations.map((d) => ({ dest: d.dest, dist: String(d.dist), dir: d.dir })) : BLANK)
   const [errors, setErrors] = useState<{ name?: string; highway?: string }>({})
+  // The draft differs from the saved sign (or from the blank one): leaving it asks first.
+  const savedDests = cartel ? cartel.destinations.map((d) => ({ dest: d.dest, dist: String(d.dist), dir: d.dir })) : BLANK
+  const isDirty = name !== (cartel?.name ?? "") || highway !== (cartel?.highway ?? "") || JSON.stringify(dests) !== JSON.stringify(savedDests)
+  useEffect(() => {
+    onDirty(isDirty)
+  }, [isDirty, onDirty])
+  useEffect(() => () => onDirty(false), [onDirty])
   const lock = citizenLock(me, { offline: shell.offline, money: true })
   const why = lockText(lock)
   const rt = ROAD_TYPES.find((x) => x.value === ROAD_TYPE) ?? ROAD_TYPES[0]
@@ -158,6 +230,7 @@ function Builder({ cartel, onBack, onSaved, onRemoved }: { cartel: Cartel | null
   })
 
   const submit = () => {
+    if (save.isPending) return
     const next = { name: name.trim() ? undefined : t("nameRequired"), highway: highway.trim() ? undefined : t("highwayRequired") }
     setErrors(next)
     if (next.name || next.highway) return

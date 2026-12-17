@@ -1,0 +1,269 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  readPlayerPosition,
+  roadCapabilities,
+  roadErrorCode,
+  roadGarageGet,
+  roadNetwork,
+  roadRoutePreview,
+  roadRouteStart,
+  roadRouteState,
+  roadRouteStop,
+  type PlayerPosition,
+  type RoadFailureCode,
+  type RoadPreview,
+  type RoadRouteState,
+  type RoadVehicle,
+  type RoadView,
+} from "@/services/mcef/mcefApi"
+import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhileVisible"
+import {
+  clearPendingRoadDestination,
+  peekPendingRoadDestination,
+  type PendingRoadDestination,
+} from "@/services/mcef/roads/pendingDestination"
+import { buildDestinations, type DestinationEntry } from "../_utils/destinations"
+import { previewIsStale } from "../_utils/errors"
+import { createRequestGate } from "../_utils/requestGate"
+
+export type GpsCapability = "checking" | "unsupported" | "ready"
+
+const ROUTE_POLL_MS = 3000
+
+/**
+ * GPS's session state. Reads the network, the real player position (never the placeholder) and the
+ * holder's marked vehicles; starts, previews and stops routes through Teras. Each preview answer is
+ * gated by a request token, so a replaced selection never paints over the new one.
+ */
+export function useGps(vehicleMeta: string) {
+  const mounted = useRef(true)
+  const [capability, setCapability] = useState<GpsCapability>("checking")
+  const [network, setNetwork] = useState<RoadView | null>(null)
+  const [networkError, setNetworkError] = useState<RoadFailureCode | null>(null)
+  const [position, setPosition] = useState<PlayerPosition | null>(null)
+  const [positionFailed, setPositionFailed] = useState(false)
+  const [marked, setMarked] = useState<RoadVehicle[]>([])
+  const [pending, setPending] = useState<PendingRoadDestination | null>(() => peekPendingRoadDestination())
+  const [active, setActive] = useState<RoadRouteState | null>(null)
+  const [routeError, setRouteError] = useState<RoadFailureCode | null>(null)
+  const [stopping, setStopping] = useState(false)
+  const stopRef = useRef(false)
+  // Polling pauses once the game has the phone (after a start, or when the poll finds it closed)
+  // and resumes when the page is shown again.
+  const [suspended, setSuspended] = useState(false)
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [preview, setPreview] = useState<{ key: string; data: RoadPreview } | null>(null)
+  const [previewError, setPreviewError] = useState<RoadFailureCode | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState<RoadFailureCode | null>(null)
+  const startRef = useRef(false)
+  const gate = useRef(createRequestGate())
+
+  const loadNetwork = useCallback(async () => {
+    const res = await roadNetwork()
+    if (!mounted.current) return
+    if (res.error || !res.data) {
+      setNetworkError(roadErrorCode(res))
+      return
+    }
+    setNetworkError(null)
+    setNetwork(res.data)
+  }, [])
+
+  const loadPosition = useCallback(async () => {
+    const res = await readPlayerPosition()
+    if (!mounted.current) return
+    // Real position only. A failed read leaves the origin unknown rather than inventing one.
+    setPositionFailed(res.error !== undefined || !res.data)
+    setPosition(res.error || !res.data ? null : res.data)
+  }, [])
+
+  const loadMarked = useCallback(async () => {
+    const res = await roadGarageGet()
+    if (!mounted.current || res.error || !res.data) return
+    setMarked(res.data.vehicles.filter((v) => v.marked))
+  }, [])
+
+  const refreshRoute = useCallback(async () => {
+    const res = await roadRouteState()
+    if (!mounted.current) return
+    if (res.error || !res.data) {
+      // The game has the phone, so the page is not on screen: no error, and no more polls until it is shown.
+      if (roadErrorCode(res) === "phone_closed") {
+        setSuspended(true)
+        return
+      }
+      setRouteError(roadErrorCode(res))
+      return
+    }
+    setRouteError(null)
+    setActive(res.data)
+  }, [])
+
+  useEffect(() => {
+    mounted.current = true
+    let alive = true
+    void roadCapabilities().then((c) => {
+      if (!alive || !mounted.current) return
+      if (c === "unsupported" || !c.navigation) {
+        setCapability("unsupported")
+        return
+      }
+      setCapability("ready")
+    })
+    return () => {
+      alive = false
+      mounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (capability !== "ready") return
+    void loadNetwork()
+    void loadPosition()
+    void loadMarked()
+    void refreshRoute()
+  }, [capability, loadNetwork, loadPosition, loadMarked, refreshRoute])
+
+  usePollWhileVisible(
+    () => {
+      void refreshRoute()
+    },
+    ROUTE_POLL_MS,
+    capability === "ready" && active?.active === true && !suspended,
+  )
+
+  // Back on screen: read the route once and let the poll run again.
+  useEffect(() => {
+    if (!suspended) return
+    const resume = () => {
+      if (document.visibilityState !== "visible") return
+      setSuspended(false)
+      void refreshRoute()
+    }
+    document.addEventListener("visibilitychange", resume)
+    window.addEventListener("focus", resume)
+    window.addEventListener("pageshow", resume)
+    return () => {
+      document.removeEventListener("visibilitychange", resume)
+      window.removeEventListener("focus", resume)
+      window.removeEventListener("pageshow", resume)
+    }
+  }, [suspended, refreshRoute])
+
+  const entries: DestinationEntry[] = useMemo(
+    () =>
+      buildDestinations({
+        network,
+        markedVehicles: marked.map((v) => ({ ref: v.ref, model: v.model })),
+        pending: pending ? { ref: pending.ref, model: pending.label } : null,
+        vehicleMeta,
+      }),
+    [network, marked, pending, vehicleMeta],
+  )
+
+  const choose = useCallback(
+    async (entry: DestinationEntry) => {
+      const token = gate.current.next()
+      setSelectedKey(entry.key)
+      setPreview(null)
+      setPreviewError(null)
+      setStartError(null)
+      setPreviewing(true)
+      void loadPosition()
+      const res = await roadRoutePreview(entry.request)
+      if (!mounted.current || !gate.current.isCurrent(token)) return
+      setPreviewing(false)
+      if (res.error || !res.data) {
+        const code = roadErrorCode(res)
+        setPreviewError(code)
+        if (code === "stale_network") void loadNetwork()
+        return
+      }
+      setPreview({ key: entry.key, data: res.data })
+    },
+    [loadPosition, loadNetwork],
+  )
+
+  // The Garaje hand-off selects its vehicle once, then the pending value is spent.
+  useEffect(() => {
+    if (!pending || capability !== "ready") return
+    const entry = entries.find((e) => e.key === `vehicle:${pending.ref}`)
+    if (!entry) return
+    clearPendingRoadDestination()
+    setPending(null)
+    void choose(entry)
+  }, [pending, entries, capability, choose])
+
+  const clearSelection = useCallback(() => {
+    gate.current.cancel()
+    setSelectedKey(null)
+    setPreview(null)
+    setPreviewError(null)
+    setPreviewing(false)
+    setStartError(null)
+  }, [])
+
+  const start = useCallback(async () => {
+    if (startRef.current || !preview) return
+    startRef.current = true
+    setStarting(true)
+    setStartError(null)
+    const res = await roadRouteStart(preview.data.id)
+    startRef.current = false
+    if (!mounted.current) return
+    setStarting(false)
+    if (res.error || !res.data) {
+      const code = roadErrorCode(res)
+      setStartError(code)
+      if (code === "stale_network") void loadNetwork()
+      if (previewIsStale(code)) setPreview(null)
+      return
+    }
+    // Accepted: the game closes the phone itself. Nothing is polled until the page is shown again,
+    // and the selection is cleared so the same route cannot be started twice.
+    clearSelection()
+    setSuspended(true)
+  }, [preview, loadNetwork, clearSelection])
+
+  const stop = useCallback(async () => {
+    if (stopRef.current || active?.active !== true) return
+    stopRef.current = true
+    setStopping(true)
+    const res = await roadRouteStop(active.trip)
+    stopRef.current = false
+    if (!mounted.current) return
+    setStopping(false)
+    if (res.error && roadErrorCode(res) !== "phone_closed") setRouteError(roadErrorCode(res))
+    await refreshRoute()
+  }, [active, refreshRoute])
+
+  return {
+    capability,
+    network,
+    networkError,
+    reloadNetwork: loadNetwork,
+    position,
+    positionFailed,
+    entries,
+    selectedKey,
+    preview,
+    previewError,
+    previewing,
+    choose,
+    clearSelection,
+    starting,
+    startError,
+    start,
+    active: active?.active === true ? active : null,
+    routeError,
+    stopping,
+    stop,
+  }
+}
+
+export type GpsState = ReturnType<typeof useGps>

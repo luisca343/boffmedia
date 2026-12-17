@@ -1,0 +1,66 @@
+{
+  "garaje": {
+    "title": "Garaje",
+    "openGps": "Abrir GPS",
+    "classic": "Abrir garaje clásico",
+    "checking": "Preparando tu garaje…",
+    "unsupported": {
+      "title": "Actualiza Teras para usar Garaje",
+      "body": "Esta versión del mod no tiene el garaje de SmartRotom. Mientras tanto puedes abrir el garaje clásico."
+    },
+    "workshop": {
+      "sign": "GARAJE",
+      "emptyTitle": "Ningún vehículo en la bahía",
+      "emptyBody": "Elige una plaza para ver su ficha."
+    },
+    "sheet": {
+      "none": "Elige una plaza para ver su ficha.",
+      "plot": "Plaza {plot}",
+      "pinned": "Marcador activo",
+      "placeUnnamed": "Ubicación sin nombre",
+      "distance": "A {blocks} bloques en línea recta",
+      "kicker": "Mi vehículo",
+      "stamp": "N.º {plot}",
+      "note": "Ubicación de tu vehículo en el mapa"
+    },
+    "status": {
+      "live": "Localizado",
+      "lastSeen": "Última ubicación conocida",
+      "driving": "Conduces este coche"
+    },
+    "actions": {
+      "route": "Cómo llegar",
+      "mark": "Marcar",
+      "unmark": "Quitar",
+      "marking": "Marcando…",
+      "unmarking": "Quitando…",
+      "markLabel": "Marcar {model}",
+      "unmarkLabel": "Quitar {model} de Mis marcas"
+    },
+    "rail": {
+      "markedFilter": "Mis marcas · {count}",
+      "truncated": "{count} mostrados (lote limitado)",
+      "syncing": "Consultando tus vehículos…",
+      "noMarksTitle": "Sin marcas todavía",
+      "noMarksBody": "Marca un coche para verlo aquí.",
+      "noVehiclesTitle": "No tienes vehículos registrados aquí",
+      "noVehiclesBody": "Consigue un coche y aparecerá en tu garaje.",
+      "label": "Vehículos",
+      "markedLabel": "Marcado",
+      "title": "Mis vehículos · {count}"
+    },
+    "notices": {
+      "noMarker": "Sin JourneyMap no hay marcador en el mapa; la guía sigue disponible."
+    },
+    "errors": {
+      "loadTitle": "No pudimos cargar tu garaje",
+      "retry": "Reintentar",
+      "phoneClosed": "Abre SmartRotom en el juego para usar el garaje.",
+      "noClient": "Abre SmartRotom en el juego.",
+      "unknownVehicle": "Ese vehículo ya no está en tu garaje.",
+      "stale": "Tu garaje ha cambiado. Vuelve a intentarlo.",
+      "network": "Sin conexión con el juego. Reintenta cuando vuelva.",
+      "generic": "Algo ha fallado. Vuelve a intentarlo."
+    }
+  }
+}
