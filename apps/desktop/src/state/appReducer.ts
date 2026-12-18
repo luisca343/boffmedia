@@ -77,6 +77,7 @@ export type AppState = {
     code?: string;
   } | null;
   view: "packs" | "pack" | "logs" | "settings" | "tools" | "tool" | "changelog";
+  settingsSection?: string;
   selectedPackId: string | null;
   /** Which registry tool the "tool" view is showing. */
   selectedToolId: string | null;
@@ -94,6 +95,7 @@ export type AppState = {
   packsPartial: string | null;
   game: GameState;
   logs: LogLine[];
+  activity: {packId:string; at:number; error?:string}[];
   settings: Settings;
   /** Currently selected system filter. "All" shows all packs, or a specific SystemId. */
   selectedSystem: SystemId | "All";
@@ -154,6 +156,7 @@ export type AppAction =
       packId?: string;
       edit?: boolean;
       toolId?: string;
+      settingsSection?: string;
     }
   | { type: "editIntent/clear" }
   | { type: "install/start"; packId: string }
@@ -170,6 +173,8 @@ export type AppAction =
   | { type: "pack/played"; packId: string; at: string }
   | { type: "game/state"; game: GameState }
   | { type: "log"; line: LogLine }
+  | { type: "logs/restore"; lines: LogLine[] }
+  | { type: "activity"; packId:string; at:number; error?:string }
   | { type: "logs/clear" }
   | { type: "settings"; settings: Settings }
   | { type: "system/select"; system: SystemId | "All" }
@@ -229,7 +234,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         packsError: null,
         packsPartial: null,
         packsLoading: false,
-        logs: [],
+        activity: [],
+    logs: [],
         game: { kind: "idle" },
         // Only a view that the NEW account cannot honour is reset. `pack`
         // pointed at a pack listed for the departing account's entitlements, so
@@ -299,7 +305,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         packsError: null,
         packsPartial: null,
         packsLoading: false,
-        logs: [],
+        activity: [],
+    logs: [],
         game: { kind: "idle" },
         // Play is NOT gated, so signing out does not evict anyone from it:
         // the library still lists this machine's local packs and they are still
@@ -366,7 +373,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     // makes it a one-click action, which is exactly what would have surfaced it.
     case "account/switched":
       return {
-        ...state,
+        ...state, logs: [], game: {kind:"idle"},
         account: action.account,
         // A switch runs the full refresh chain, so reaching this action at all
         // proves the network is back.
@@ -377,7 +384,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       // sub-credential went — so the player's place in the app stays valid,
       // including an open pack. It is still installed and still theirs; the
       // launch button will simply ask for a link again.
-      return { ...state, account: null };
+      return { ...state, account: null, logs: [], game: {kind:"idle"} };
     case "packs/loading":
       return { ...state, packsLoading: true, packsError: null };
     case "packs/load":
@@ -396,6 +403,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         view: action.view,
+        settingsSection: action.settingsSection,
         selectedPackId: action.packId ?? state.selectedPackId,
         selectedToolId: action.toolId ?? state.selectedToolId,
         editIntent: action.edit ?? false,
@@ -461,21 +469,21 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ),
       };
     case "game/state":
+      if (action.game.runId && action.game.kind !== "running" && action.game.runId !== state.game.runId) return state;
+      if (action.game.kind === "preparing") return { ...state,game:{ ...action.game,packId:action.game.packId ?? state.game.packId } };
       return { ...state, game: action.game };
     case "log":
       // Bounded: the game is a firehose and an unbounded array is a slow leak.
       return { ...state, logs: [...state.logs, action.line].slice(-2000) };
+    case "logs/restore":
+      return { ...state, logs: [...action.lines, ...state.logs].slice(-2000) };
+    case "activity":
+      return { ...state, activity:[action, ...state.activity].slice(0,20) };
     case "logs/clear":
       return { ...state, logs: [] };
     case "settings":
       return { ...state, settings: action.settings };
     case "system/select":
-      // Persist selection to localStorage
-      try {
-        localStorage.setItem("app:selectedSystem", action.system);
-      } catch {
-        /* storage error is non-fatal */
-      }
       return { ...state, selectedSystem: action.system };
     case "backend/status":
       return {
@@ -496,6 +504,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "queue/done":
     case "queue/error":
     case "queue/stop":
+    case "queue/remove":
     case "queue/clear":
       return {
         ...state,
@@ -541,6 +550,7 @@ export function createAppInitialState(settings: Settings): AppState {
     packsError: null,
     packsPartial: null,
     game: { kind: "idle" },
+    activity: [],
     logs: [],
     settings,
     selectedSystem: "All",

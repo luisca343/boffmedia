@@ -1,9 +1,11 @@
+import { GameArt } from "../components/GameArt";
+import { instanceVersions, instanceUnpin } from "../runtime";
 import { useEffect, useRef, useState } from "react";
 
 import {
   Badge,
   Button,
-  CatalogIcon,
+  CopyButton,
   DataList,
   Divider,
   Empty,
@@ -14,13 +16,11 @@ import {
   Modal,
   Panel,
   Progress,
-  SectionBar,
   Stats,
   Stepper,
   Tabs,
   Textarea,
   toast,
-  DISPLAY_VOICE,
 } from "@boffmedia/ui";
 import type { MenuItem } from "@boffmedia/ui";
 
@@ -35,6 +35,7 @@ import { BackupsTab } from "../components/pack/BackupsTab";
 import { ContentTab } from "../components/pack/ContentTab";
 import { OptionalEditorPage } from "../components/pack/OptionalEditorPage";
 import { OptionalPanel } from "../components/pack/OptionalPanel";
+import { RepairPackModal } from "../components/pack/RepairPackModal";
 import { PublishDialog } from "../components/pack/PublishDialog";
 import { FilesTab } from "../components/pack/FilesTab";
 import { GalleryTab } from "../components/pack/GalleryTab";
@@ -52,7 +53,6 @@ import {
   instanceReveal,
   localPackDuplicate,
   localPackGet,
-  localPackIcon,
   localPackIconClear,
   localPackIconSet,
   localPackSave,
@@ -316,7 +316,6 @@ type TabKey =
   | "optional"
   | "files"
   | "worlds"
-  | "gallery"
   | "screenshots"
   | "backups"
   | "settings"
@@ -330,6 +329,7 @@ export function PackDetail() {
   const tk = useT("packs");
   // The optional-content strings live in the `content` namespace with the rest
   // of the chooser's, so this panel and the Content tab cannot drift apart.
+  const tp = useT("desktopShell");
   const tc = useT("content");
   const {
     selected,
@@ -359,7 +359,23 @@ export function PackDetail() {
   const [duplicating, setDuplicating] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUninstall, setShowUninstall] = useState(false);
-  const [tab, setTab] = useState<TabKey>("content");
+  const [showRepair, setShowRepair] = useState(false);
+  const pinnedId = selected?.state.kind === "installed" && selected.state.pinned
+    ? selected.state.versionId : undefined;
+  const pinnedSlug = pinnedId ? selected?.pack.slug : undefined;
+  const [retained, setRetained] = useState<Awaited<ReturnType<typeof instanceVersions>>[number]>();
+  useEffect(() => {
+    let cancelled = false;
+    setRetained(undefined);
+    if (pinnedSlug) {
+      void instanceVersions(pinnedSlug).then(versions => {
+        if (!cancelled) setRetained(versions.find(v => v.current && v.versionId === pinnedId));
+      });
+    }
+    return () => { cancelled = true; };
+  }, [pinnedSlug, pinnedId]);
+  const [tab, setTab] = useState<TabKey>("info");
+  useEffect(()=>setTab("info"),[selected?.pack.id]);
   const [browsing, setBrowsing] = useState(false);
   const [editingOptional, setEditingOptional] = useState(false);
   const [contentNonce, setContentNonce] = useState(0);
@@ -435,24 +451,7 @@ export function PackDetail() {
     };
   }, [scanSlug, contentNonce]);
 
-  // A local pack's icon is a file on disk (a data: URL), not the manifest's
-  // iconUrl; resolve it here so the header prefers it. Re-runs when contentNonce
-  // bumps after an icon edit.
-  const [localIcon, setLocalIcon] = useState<string | null>(null);
   const localSlug = selected?.origin === "local" ? selected.pack.slug : null;
-  useEffect(() => {
-    if (!localSlug) {
-      setLocalIcon(null);
-      return;
-    }
-    let alive = true;
-    void localPackIcon(localSlug).then((data) => {
-      if (alive) setLocalIcon(data);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [localSlug, contentNonce]);
 
   // What the pack already holds, for the mod browser: a project id -> the
   // version id of the file in the manifest. Only Modrinth-sourced files can
@@ -611,16 +610,17 @@ export function PackDetail() {
 
   // The tail is where the stack trace ends up; a crash log's first lines are
   // just the JVM banner.
-  const crashLines = logs.filter((line) => line.level === "error").slice(-12);
+  const crashLines = logs.filter((line) => line.level === "error" && line.runId === game.runId && line.packId === pack.id).slice(-12);
   const installing = state.kind === "installing";
   // No published version means nothing to install, whatever the disk says.
   const needsInstall =
     !!latest && (state.kind === "not-installed" || state.kind === "outdated");
-  const running = game.kind === "running";
-  const loader = !latest?.loader
-    ? "Vanilla"
-    : `${LOADER_LABEL[latest.loader] ?? latest.loader} ${latest.loaderVersion ?? ""}`.trim();
-
+  const ownsRun = game.packId === pack.id;
+  const running = ownsRun && game.kind === "running";
+  const effective = pinnedId ? retained : latest;
+  const effectiveLoader = effective?.loader
+    ? [LOADER_LABEL[effective.loader] ?? effective.loader, effective.loaderVersion].filter(Boolean).join(" ")
+    : "Vanilla";
   // "Has files on disk": a broken install still has a directory to open and
   // remove, so Open folder / Delete / Uninstall are all offered on it.
   const hasFiles =
@@ -644,7 +644,32 @@ export function PackDetail() {
     icon: "folder",
     onSelect: () => void instanceReveal(pack.slug, ""),
   };
+  async function unpin(update: boolean) {
+    try {
+      await instanceUnpin(pack.slug);
+      if (update) await install(pack.id);
+    } catch {
+      toast.error(tp("unpinError"));
+    } finally {
+      reloadPacks();
+    }
+  }
+  const pinActions: MenuItem[] = [];
+  if (pinnedId) {
+    const disabled = running || game.kind === "preparing";
+    if (latest && latest.id !== pinnedId) {
+      pinActions.push({
+        label: tp("updateUnpin"), icon: "download", disabled: disabled || offline,
+        onSelect: () => void unpin(true),
+      });
+    }
+    pinActions.push({
+      label: tp("unpin"), icon: "refresh", disabled,
+      onSelect: () => void unpin(false),
+    });
+  }
   const localMenuItems: MenuItem[] = [
+    ...pinActions,
     {
       label: t("editLocalMenu"),
       icon: "edit",
@@ -702,6 +727,7 @@ export function PackDetail() {
     },
   ];
   const managedMenuItems: MenuItem[] = [
+    ...pinActions,
     // Public packs only, matching the API: password and allowlist packs have no
     // public page at all, so offering the link would open a 404 and quietly
     // suggest that a private pack is shareable.
@@ -774,36 +800,36 @@ export function PackDetail() {
     // rather than on this root. Same shape as ToolView, which is the point: one
     // depth-one chassis, whatever the section.
     <div>
-      <SectionBar bordered label={t("libraryBack")} onBack={() => go("packs")} />
-
-      <div className="px-8 py-7">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-4">
-          <CatalogIcon src={localIcon ?? pack.iconUrl ?? undefined} size={64} />
+      <div className="px-6 wlg:px-8">
+      <header className="relative -mx-6 mb-3 flex min-h-[17.5rem] flex-col items-start justify-end gap-4 overflow-hidden border-b border-line px-6 pb-5 pt-14 wlg:-mx-8 wlg:px-8">
+        <div className="slash absolute inset-y-0 right-0 w-[55%] wsm:w-[42%]"><GameArt key={contentNonce} entry={selected}/></div>
+        <button className="absolute left-6 top-4 flex items-center gap-2 text-13 text-txt-muted hover:text-txt wlg:left-8" onClick={()=>go("packs")}><Icon name="arrowLeft" size={14}/>{t("libraryBack")}</button>
+        <div className="relative flex w-[46%] min-w-0 items-start gap-3 wsm:w-[58%]">
+          <div className="mt-1 size-12 shrink-0"><GameArt key={contentNonce} entry={selected} icon /></div>
           <div className="min-w-0">
-            <h1 className={`${DISPLAY_VOICE} text-32 text-txt`}>
-              {pack.name}
-            </h1>
+            {pinnedId && <p className="mb-2 font-bold text-accent">{tp("pinned")} · {retained?.versionName ?? pinnedId}</p>}
+            {state.kind==="outdated" && <p className="mb-2 font-bold text-accent">{t("update")} · {latest?.name}</p>}
+            <h1 className="h-x hero-name" title={pack.name}>{pack.name}</h1>
             {/* The reference's metadata strip: the three facts a player checks
                 before pressing Play, on one line instead of in a panel. Rendered via module.
                 The slug leads it: `name` is a display string that can change between
                 versions, so the slug is the only stable id a player can quote in a
                 report — and it is what the logs, the install dir and the API all use. */}
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-11 text-txt-muted">
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-13 text-txt-muted">
               <span className="flex items-center gap-1.5">
                 <Icon name="code" size={12} /> {pack.slug}
               </span>
               {module.detailTabs?.some((t) => t.value === "content") && (
                 <>
-                  {latest?.minecraft && (
+                  {effective?.minecraft && (
                     <span className="flex items-center gap-1.5">
                       <Icon name="gamepad" size={12} /> Minecraft{" "}
-                      {latest.minecraft}
+                      {effective.minecraft}
                     </span>
                   )}
-                  {latest?.loader && (
+                  {effective?.loader && (
                     <span className="flex items-center gap-1.5">
-                      <Icon name="puzzle" size={12} /> {loader}
+                      <Icon name="puzzle" size={12} /> {effectiveLoader}
                     </span>
                   )}
                 </>
@@ -823,18 +849,10 @@ export function PackDetail() {
               </span>
               {isLocal && <Badge tone="info">Local</Badge>}
             </div>
-            {pack.summary && (
-              <p className="mt-2 max-w-[35rem] text-sm text-txt-muted">
-                {pack.summary}
-              </p>
-            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Exactly one primary action, chosen by the state machine. Never
-              offer Play while an install is in flight — the jars on disk are
-              incomplete. */}
+        <div className="relative flex flex-wrap items-center gap-2">
           {running ? (
             <Button variant="danger" icon="pause" onClick={stop}>
               {t("stop")}
@@ -844,8 +862,9 @@ export function PackDetail() {
               variant="pri"
               size="lg"
               icon="refresh"
-              disabled={!latest}
-              onClick={() => void repair(pack.id)}
+              disabled={!latest || offline}
+              title={offline ? tk("repairOfflineTitle") : undefined}
+              onClick={() => (pack.gameType === "emulator" ? void repair(pack.id) : setShowRepair(true))}
             >
               {t("repair")}
             </Button>
@@ -874,7 +893,7 @@ export function PackDetail() {
               size="lg"
               icon="play"
               loading={game.kind === "preparing"}
-              disabled={hasMissingUserFiles || randomizerBlocked}
+              disabled={game.kind === "running" || game.kind === "preparing" || hasMissingUserFiles || randomizerBlocked}
               title={
                 randomizerBlocked
                   ? t("randomlocke.playBlockedRandomizeFirst")
@@ -884,10 +903,11 @@ export function PackDetail() {
               }
               onClick={() => void play(pack.id)}
             >
-              {t("play")}
+              {pinnedId ? tp("playInstalled") : t("play")}
             </Button>
           )}
 
+          {hasFiles && <Button size="lg" icon="folder" aria-label={tk("openInstanceFolder")} onClick={()=>void instanceReveal(pack.slug,"")}/>}
           {/* RF-10: a managed pack never shows the local-authoring actions
               (edit / duplicate / export) — but it CAN be opened on disk and
               uninstalled once it has files, so it gets its own menu. */}
@@ -945,7 +965,7 @@ export function PackDetail() {
       {/* A crash the player cannot read is a support ticket. The last error
           lines are what actually names the culprit mod, so they go here rather
           than only in the log tab nobody opens. Minecraft-only in Cycle 1. */}
-      {module.supportsCrashDiagnosis && game.kind === "crashed" && (
+      {module.supportsCrashDiagnosis && ownsRun && game.kind === "crashed" && (
         <Panel
           title={t("crashedTitle")}
           aside={
@@ -989,7 +1009,7 @@ export function PackDetail() {
             items={[
               { n: formatDuration(now - game.since), l: t("elapsedTime") },
               { n: game.pid, l: t("pid") },
-              { n: loader, l: t("loader") },
+              { n: game.details?.loader ?? effectiveLoader, l: t("loader") },
             ]}
           />
           <p className="mt-3 text-xs text-txt-dim">{t("appClosable")}</p>
@@ -1075,9 +1095,7 @@ export function PackDetail() {
           other types show only generic tabs. */}
       {(() => {
         const baseTabs = [
-          { value: "gallery", label: t("galleryTab") },
           { value: "logs", label: t("tabs.logs") },
-          { value: "info", label: t("tabs.info") },
         ];
         const module = getModule(pack.gameType);
         const moduleTabs = (module.detailTabs ?? [])
@@ -1093,43 +1111,31 @@ export function PackDetail() {
               (tab.value !== "optional" || isLocal || optionalGroupCount > 0) &&
               (tab.value !== "settings" || module.supportsInstanceSpace),
           );
-        const allTabs = [...moduleTabs, ...baseTabs];
-        const moduleTabValues = moduleTabs.map((t) => t.value);
-        return (
-          <Tabs
-            className="mb-5"
-            value={tab}
-            onChange={(v) => {
-              const newTab = v as TabKey;
-              // If switching to a module-specific tab that's not available, reset to the first available
-              if (
-                !moduleTabValues.includes(newTab) &&
-                moduleTabValues.length === 0 &&
-                [
-                  "content",
-                  "files",
-                  "worlds",
-                  "screenshots",
-                  "backups",
-                  "settings",
-                ].includes(newTab)
-              ) {
-                setTab("gallery");
-              } else {
-                setTab(newTab);
-              }
-            }}
-            tabs={allTabs}
-          />
-        );
+        const groups = [
+          [{value:"info",label:tp("overview")}],
+          moduleTabs.filter(item=>["content","optional","files"].includes(item.value)),
+          moduleTabs.filter(item=>["worlds","backups"].includes(item.value)),
+          moduleTabs.filter(item=>item.value==="screenshots"),
+          [baseTabs[0]!],
+          moduleTabs.filter(item=>item.value==="settings"),
+        ].filter(group=>group.length)
+        const current=groups.find(group=>group.some(item=>item.value===tab)) ?? groups[0]!
+        return <>
+          <Tabs className="scroll-x mb-5 flex-nowrap border-b border-line font-display uppercase"
+            tabs={groups.map(group=>group[0]!)} value={current[0]!.value} onChange={v=>setTab(v as TabKey)} />
+          {current.length>1 && <div className="mb-5 flex h-9 gap-2 text-14">
+            {current.map(item=><button key={item.value} className="section-tab" aria-pressed={tab===item.value} onClick={()=>setTab(item.value as TabKey)}>{item.label}</button>)}
+          </div>}
+        </>
       })()}
 
       {tab === "content" && (
         <ContentTab
+          packPinned={!!pinnedId}
           slug={pack.slug}
           isLocal={isLocal}
-          minecraft={latest?.minecraft ?? ""}
-          loader={latest?.loader ?? null}
+          minecraft={effective?.minecraft ?? ""}
+          loader={effective?.loader ?? null}
           onBrowse={() => setBrowsing(true)}
           onChanged={reloadPacks}
           // A prop, not a `key`: remounting would also throw away the search
@@ -1177,15 +1183,6 @@ export function PackDetail() {
         <WorldsTab slug={pack.slug} isLocal={isLocal} onChanged={reloadPacks} />
       )}
 
-      {tab === "gallery" && (
-        <GalleryTab
-          slug={pack.slug}
-          isLocal={isLocal}
-          managedGallery={pack.gallery}
-          contentNonce={contentNonce}
-        />
-      )}
-
       {tab === "screenshots" && <ScreenshotsTab slug={pack.slug} />}
 
       {/* Available for managed packs too: a backup only ever reads the
@@ -1199,10 +1196,13 @@ export function PackDetail() {
         <RuntimePanel slug={pack.slug} />
       )}
 
-      {tab === "logs" && <LogPanel lines={logs} />}
+      {tab === "logs" && <LogPanel lines={logs.filter(line=>line.packId===pack.id)} />}
 
       {tab === "info" && (
-        <div className="flex flex-col gap-4">
+        <div className="grid gap-8 pb-6 [grid-template-columns:minmax(0,1fr)_minmax(280px,28%)] wsm:grid-cols-1">
+        <div className="flex min-w-0 flex-col gap-5">
+          {latest?.changelog && <div><h2 className="mb-3 font-display text-18 font-bold uppercase">{t("info.changelogLabel")} · {latest.name}</h2><p className="whitespace-pre-wrap">{latest.changelog}</p></div>}
+          {pack.summary && <p className="text-16">{pack.summary}</p>}
           {pack.description && (
             <Panel title={t("descriptionTitle")}>
               <p className="whitespace-pre-wrap text-sm text-txt-muted">
@@ -1217,7 +1217,6 @@ export function PackDetail() {
               being fetched. The Content tab keeps the same switches afterwards,
               so nothing is decided permanently. */}
           {state.kind === "not-installed" && (
-            <Panel title={tc("optionalTitle")}>
               <OptionalPanel
                 slug={pack.slug}
                 packId={pack.id}
@@ -1225,9 +1224,17 @@ export function PackDetail() {
                 preInstall
                 onChanged={reloadPacks}
               />
-            </Panel>
           )}
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))]">
+          {(isLocal || pack.gallery.length>0) && <>
+            <h2 className="font-display text-18 font-bold uppercase">{t("galleryTab")}</h2>
+            <GalleryTab slug={pack.slug} isLocal={isLocal} managedGallery={pack.gallery} contentNonce={contentNonce}/>
+          </>}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {selected.server?.host && <div className="flex items-center justify-between gap-2">
+              <span className="select-text truncate font-mono text-13">{selected.server.host}{selected.server.port?":"+selected.server.port:""}</span>
+              <CopyButton text={selected.server.host+(selected.server.port?":"+selected.server.port:"")}/>
+            </div>}
             <Panel title={t("info.version")}>
               <DataList
                 rows={[
@@ -1242,17 +1249,17 @@ export function PackDetail() {
                   },
                   module.detailTabs?.some((t) => t.value === "content") && {
                     label: t("info.minecraft"),
-                    value: latest?.minecraft ?? "—",
+                    value: effective?.minecraft ?? "—",
                     mono: true,
                   },
                   module.detailTabs?.some((t) => t.value === "content") && {
                     label: t("info.loaderLabel"),
-                    value: loader,
+                    value: effective ? effectiveLoader : "—",
                     mono: true,
                   },
                   {
                     label: t("info.filesLabel"),
-                    value: latest?.fileCount ?? 0,
+                    value: effective?.fileCount ?? "—",
                   },
                   // Only when the pack offers something, for the same reason
                   // the library card omits it: a zero here tells nobody
@@ -1267,19 +1274,11 @@ export function PackDetail() {
                   },
                   state.kind === "outdated" && {
                     label: t("info.installedLabel"),
-                    value: state.versionId,
+                    value: retained?.versionName ?? state.versionId,
                     mono: true,
                   },
                 ]}
               />
-              {latest?.changelog && (
-                <>
-                  <Divider label={t("info.changelogLabel")} className="my-4" />
-                  <p className="whitespace-pre-wrap text-12 leading-[1.45] text-txt-muted">
-                    {latest.changelog}
-                  </p>
-                </>
-              )}
             </Panel>
 
             <Panel title={t("info.accessTitle")}>
@@ -1346,6 +1345,7 @@ export function PackDetail() {
           open={showUninstall}
           slug={pack.slug}
           name={pack.name}
+          gameType={pack.gameType}
           blocked={running}
           onClose={() => setShowUninstall(false)}
           // The pack stays in the library, and this screen stays open — a
@@ -1353,6 +1353,15 @@ export function PackDetail() {
           onDone={reloadPacks}
         />
       )}
+      <RepairPackModal
+        open={showRepair}
+        name={pack.name}
+        onClose={() => setShowRepair(false)}
+        onConfirm={() => {
+          setShowRepair(false);
+          void repair(pack.id);
+        }}
+      />
       </div>
     </div>
   );

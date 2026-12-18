@@ -141,7 +141,7 @@ pub(crate) fn read_manifest(dir: &Path) -> Result<PackManifest, InstallFailure> 
 /// tmp + rename: a crash or a power loss mid-write leaves either the previous
 /// manifest or the new one, never a half-written file. No partial state, the
 /// same rule a failed import follows.
-fn write_manifest_atomic(dir: &Path, manifest: &PackManifest) -> Result<(), InstallFailure> {
+pub(crate) fn write_manifest_atomic(dir: &Path, manifest: &PackManifest) -> Result<(), InstallFailure> {
     std::fs::create_dir_all(dir)
         .map_err(|e| InstallFailure::message(format!("No se pudo crear la carpeta del pack: {e}")))?;
     let raw = serde_json::to_string_pretty(manifest)
@@ -360,7 +360,10 @@ pub async fn local_pack_duplicate(
 }
 
 #[tauri::command]
-pub async fn local_pack_delete(app: tauri::AppHandle, slug: String) -> Result<(), InstallFailure> {
+pub async fn local_pack_delete(
+    manager: tauri::State<'_, crate::install::InstallManager>,
+    app: tauri::AppHandle, slug: String) -> Result<(), InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let dir = safe_local_dir(&app, &slug)?;
     if dir.exists() {
         std::fs::remove_dir_all(&dir)

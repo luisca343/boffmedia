@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101341"/><stop offset=".62" stop-color="#af398e"/><stop offset="1" stop-color="#190e37"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe487"/><stop offset="1" stop-color="#ff5d83"/></linearGradient>
+ <pattern id="stars" width="97" height="65" patternUnits="userSpaceOnUse"><circle cx="34" cy="12" r="1" fill="#fff"/><path stroke="#a49bff" d="M9 42h6m-3-3v6"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h640v300H0z"/><path fill="url(#stars)" d="M0 0h640v175H0z"/>
+<circle cx="320" cy="139" r="100" fill="url(#sun)"/>
+<path fill="#291851" stroke="#ac6aff" stroke-width="2" d="M-5 62l96 74 40-38 103 89 202-12 69-84 50 42 100-77v155H-5z"/>
+<path fill="#181136" d="M0 188h640v112H0z"/>
+<path stroke="#8047b5" stroke-width="2" d="M0 196h640M0 208h640M0 227h640M0 253h640M0 290h640M0 300l240-112M105 300l165-112M216 300l82-112M320 300V188M424 300l-82-112M535 300 370 188M640 300 400 188"/>
+<g transform="translate(320 153) rotate(-12)">
+<rect x="-123" y="-58" width="246" height="134" rx="38" fill="#332858"/>
+<rect x="-123" y="-69" width="246" height="134" rx="38" fill="#dedaf9" stroke="#fff" stroke-width="4"/>
+<rect x="-59" y="-52" width="118" height="96" rx="10" fill="#312e58"/>
+<path fill="#42e4de" d="M-48-42h96v70h-96z"/><path fill="#316394" d="M-48 6l32-25L14 9l21-16L48 7v21h-96z"/><circle cx="23" cy="-23" r="9" fill="#fff5a8"/>
+<path fill="#2a2446" d="M-97-23h14v14h14V5h-14v14h-14V5h-14V-9h14z"/>
+<g fill="#c83272"><circle cx="80" cy="7" r="10"/><circle cx="102" cy="-13" r="10"/></g>
+<path stroke="#645286" stroke-width="5" stroke-linecap="round" d="M-83 40h8m140 0h8"/>
+</g></svg>

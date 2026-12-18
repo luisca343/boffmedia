@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react"
+import scene from "../assets/auth/survival.webp"
 import { useState } from "react"
 
 import { Badge, Banner, Button, Icon, Panel, Spinner, DISPLAY_VOICE } from "@boffmedia/ui"
@@ -43,10 +45,10 @@ export function SignIn() {
   const [offlineTried, setOfflineTried] = useState(false)
 
   return (
-    <div className="grid h-full place-items-center px-8 py-10">
-      <div className="w-full max-w-[32.5rem]">
-        <div className="mb-6 text-center">
-          <h1 className={`${DISPLAY_VOICE} text-36 text-txt`}>
+    <div className="signin-frame" style={{"--scene":"url("+scene+")"} as CSSProperties}>
+      <div className="relative z-10 w-[49%] max-w-[32.5rem] wsm:w-[61%]">
+        <div className="mb-6 text-left">
+          <h1 className={`${DISPLAY_VOICE} text-40 text-txt`}>
             {t("title")}
           </h1>
           <p className="mt-3 text-sm text-txt-muted">
@@ -124,7 +126,7 @@ export function SignIn() {
           <Panel title={t("complete")} aside={<Badge tone="warn">{t("waiting")}</Badge>}>
             <ol className="flex flex-col gap-4">
               <li className="flex gap-3">
-                <span className="cut-seal grid h-6 w-6 shrink-0 place-items-center bg-accent text-12 font-bold text-accent-ink [--cut:5px]">
+                <span className="h-x w-8 shrink-0 text-24 text-accent">
                   1
                 </span>
                 <div className="min-w-0 flex-1">
@@ -141,7 +143,7 @@ export function SignIn() {
                 </div>
               </li>
               <li className="flex gap-3">
-                <span className="cut-seal grid h-6 w-6 shrink-0 place-items-center bg-accent text-12 font-bold text-accent-ink [--cut:5px]">
+                <span className="h-x w-8 shrink-0 text-24 text-accent">
                   2
                 </span>
                 <div className="min-w-0 flex-1">

@@ -1,3 +1,4 @@
+import { DesktopCatalogController } from './desktop-catalog.controller';
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
@@ -45,6 +46,7 @@ import { AuditService } from '@api/_repositories/audit.service';
     PacksController,
     PacksDesktopController,
     LauncherController,
+    DesktopCatalogController,
     DesktopAuthController,
   ],
   providers: [

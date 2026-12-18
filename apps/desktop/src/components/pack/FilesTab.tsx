@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { Button, Empty, Icon, Spinner, toast } from "@boffmedia/ui"
+import { Button, Empty, Icon, Modal, Spinner, toast } from "@boffmedia/ui"
 
 import { useT } from "../../i18n"
 import {
@@ -8,6 +8,7 @@ import {
   instanceBrowse,
   instanceDeletePath,
   instanceModGraph,
+  instancePathSize,
   instanceReveal,
 } from "../../runtime"
 import type { ModGraph } from "../../services/types"
@@ -66,6 +67,28 @@ export function FilesTab({ slug }: { slug: string }) {
    *  screen runs in that direction. */
   const dependentsOf = (path: string): string[] =>
     (graph?.dependents[path] ?? []).map((p) => p.split("/").pop() ?? p)
+
+  // The entry waiting for the player's yes. Deleting from here is permanent, so
+  // the trash button only opens the dialog; `remove` runs on its confirm.
+  const [target, setTarget] = useState<DirEntry | null>(null)
+  // Folder weight for the dialog: undefined = still computing, null = unreadable.
+  const [size, setSize] = useState<number | null | undefined>(undefined)
+
+  useEffect(() => {
+    setSize(undefined)
+    if (!target || !target.isDir) return
+    let live = true
+    void instancePathSize(slug, target.path)
+      .then((bytes) => {
+        if (live) setSize(bytes)
+      })
+      .catch(() => {
+        if (live) setSize(null)
+      })
+    return () => {
+      live = false
+    }
+  }, [slug, target])
 
   const remove = async (entry: DirEntry) => {
     try {
@@ -175,7 +198,7 @@ export function FilesTab({ slug }: { slug: string }) {
                 type="button"
                 aria-label={t("deleteAriaLabel", { name: entry.name })}
                 title={t("deleteTitle")}
-                onClick={() => void remove(entry)}
+                onClick={() => setTarget(entry)}
                 className="shrink-0 p-1 text-txt-dim hover:text-bad"
               >
                 <Icon name="trash" size={15} />
@@ -184,6 +207,43 @@ export function FilesTab({ slug }: { slug: string }) {
           ))}
         </ul>
       )}
+
+      <Modal
+        open={target !== null}
+        onClose={() => setTarget(null)}
+        title={t("deleteConfirmTitle", { name: target?.name ?? "" })}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-txt-muted">
+            {target === null
+              ? null
+              : !target.isDir
+                ? t("deleteConfirmFile", { size: formatBytes(target.size) })
+                : size === undefined
+                  ? t("deleteSizing")
+                  : size === null
+                    ? t("deleteConfirmFolderNoSize")
+                    : t("deleteConfirmFolder", { size: formatBytes(size) })}
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" onClick={() => setTarget(null)}>
+              {t("deleteCancel")}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              icon="trash"
+              onClick={() => {
+                const entry = target
+                setTarget(null)
+                if (entry) void remove(entry)
+              }}
+            >
+              {t("deleteConfirmButton")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

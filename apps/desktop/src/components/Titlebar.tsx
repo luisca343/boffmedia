@@ -4,7 +4,9 @@ import { Icon } from "@boffmedia/ui"
 
 import { useT } from "../i18n"
 import { closeWindow, isMaximized, minimizeWindow, toggleMaximize } from "../runtime"
-import logoUrl from "../../src-tauri/icons/32x32.png"
+import { markUrl } from "../brand"
+import { useApp } from "../state/app"
+import { CommandSearch, Accounts } from "./TitlebarPanels"
 
 /** Tracks whether the native window is maximized. The webview viewport resizes
  *  whenever the window does, so a plain resize listener catches every path
@@ -35,42 +37,60 @@ export function useWindowMaximized(): boolean {
 export function Titlebar() {
   const t = useT("titlebar")
   const maximized = useWindowMaximized()
-
+  const nav = useT("appRail")
+  const { booting, signingIn, boffSigningIn, section, go } = useApp()
+  const chrome = !booting && !signingIn && !boffSigningIn
   return (
-    <div className="flex h-[2.5rem] min-h-[2.5rem] items-center justify-between bg-base-deep" data-tauri-drag-region>
-      {/* Left: drag region + branding. Tauri only starts a window drag when
-          the mousedown TARGET element carries data-tauri-drag-region — the
-          attribute does not cascade — so the branding children are made
-          pointer-transparent to let every press land on this div. */}
-      <div
-        data-tauri-drag-region
-        className="flex flex-1 items-center gap-2 self-stretch px-4"
-        onDoubleClick={() => toggleMaximize()}
+    <div
+      data-theme="dark"
+      className="relative z-local-5 flex h-11 flex-none items-stretch border-b border-line bg-base-deep text-txt"
+      data-tauri-drag-region
+    >
+      <button
+        className="grid w-16 shrink-0 place-items-center"
+        aria-label={nav("play")}
+        disabled={!chrome}
+        onClick={() => go("packs")}
       >
-        <img
-          src={logoUrl}
-          width={20}
-          height={20}
-          alt=""
-          draggable={false}
-          className="pointer-events-none select-none"
-        />
-        {/* L4 — "Boffmedia App", not "Boff Launcher": this stopped being a
-            launcher when Tools became a first-class section. UI STRINGS ONLY —
-            the executable, installer and updater feed keep their current
-            identity until a dedicated release cycle. */}
-        <span className="pointer-events-none select-none font-display text-14/none font-bold uppercase tracking-display text-txt">{t("brandName")}</span>
-        <span className="pointer-events-none select-none font-display text-14/none font-bold uppercase tracking-display text-txt-dim">{t("brandSuffix")}</span>
+        <img src={markUrl} alt="" className="size-6" />
+      </button>
+      {chrome && (
+        <nav className="flex items-stretch font-display text-16 font-bold uppercase">
+          <button
+            className="section-tab px-4 uppercase"
+            aria-pressed={section === "play"}
+            onClick={() => go("packs")}
+          >
+            {nav("play")}
+          </button>
+          {import.meta.env.MODE !== "launcher" && (
+            <button
+              className="section-tab px-4 uppercase"
+              aria-pressed={section === "tools"}
+              onClick={() => go("tools")}
+            >
+              {nav("tools")}
+            </button>
+          )}
+        </nav>
+      )}
+      <div
+        className="flex min-w-0 flex-1 items-center justify-center px-4"
+        data-tauri-drag-region
+        onDoubleClick={(e) => {
+          if (e.currentTarget === e.target) void toggleMaximize()
+        }}
+      >
+        {chrome && <CommandSearch />}
       </div>
-
-      {/* Right: window controls */}
-      <div className="flex items-center gap-1 pr-2">
+      {chrome && <Accounts />}
+      <div className="flex items-center">
         {/* Minimize button */}
         <button
           type="button"
           onClick={() => minimizeWindow()}
           title={t("minimize")}
-          className="flex h-8 w-8 items-center justify-center rounded text-txt hover:bg-surface-bright active:bg-surface-bright/50"
+          className="flex h-11 w-11 items-center justify-center text-txt hover:bg-surface-bright active:bg-surface-bright/50"
           aria-label={t("minimize")}
         >
           <Icon name="minus" size={14} />
@@ -81,7 +101,7 @@ export function Titlebar() {
           type="button"
           onClick={() => toggleMaximize()}
           title={maximized ? t("restore") : t("maximize")}
-          className="flex h-8 w-8 items-center justify-center rounded text-txt hover:bg-surface-bright active:bg-surface-bright/50"
+          className="flex h-11 w-11 items-center justify-center text-txt hover:bg-surface-bright active:bg-surface-bright/50"
           aria-label={maximized ? t("restore") : t("maximize")}
         >
           <Icon name={maximized ? "exitFullscreen" : "fullscreen"} size={14} />
@@ -92,7 +112,7 @@ export function Titlebar() {
           type="button"
           onClick={() => closeWindow()}
           title={t("close")}
-          className="flex h-8 w-8 items-center justify-center rounded text-txt hover:bg-red-500/20 hover:text-red-500 active:bg-red-500/30"
+          className="flex h-11 w-11 items-center justify-center text-txt hover:bg-red-500/20 hover:text-red-500 active:bg-red-500/30"
           aria-label={t("close")}
         >
           <Icon name="x" size={14} />

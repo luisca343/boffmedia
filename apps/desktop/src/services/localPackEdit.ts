@@ -1,9 +1,12 @@
+import { dropsLockedVersion, preference, rememberedMatch, sourceVersion } from "./modVersions";
+import { translate } from "../i18n";
 import type { PackManifest } from "@boffmedia/pack-schema";
 
 import {
   instanceDeletePath,
   instanceInstallFiles,
   localPackGet,
+  localPackReplaceFile,
   localPackSave,
 } from "../runtime";
 
@@ -181,6 +184,7 @@ async function mutate(
    *  removing one. Without it a rename looks like a delete plus an unrelated
    *  add, and the feature that owned the file silently loses it. */
   renames: Map<string, string> = new Map(),
+  save: (manifest: unknown, previousId: string) => Promise<PackManifest> = localPackSave,
 ): Promise<Mutation> {
   const current = await localPackGet(slug);
   if (!current) throw new Error("No se encontró el pack.");
@@ -194,7 +198,10 @@ async function mutate(
   // edit passes through, and it already owns the other invariant of the same
   // kind (every entry has `env`).
   const next = change(files).map(toManifestFile);
-  const manifest = await localPackSave({
+  if (dropsLockedVersion(slug, files, next)) {
+    throw new Error(translate("content", "versionLocked"));
+  }
+  const manifest = await save({
     ...current,
     version: {
       ...current.version,
@@ -206,7 +213,7 @@ async function mutate(
         renames,
       ),
     },
-  });
+  }, current.version.id);
   return { manifest, previousVersionId: current.version?.id ?? null };
 }
 
@@ -215,11 +222,14 @@ async function mutate(
  *  This is the identity that decides whether two files are "the same mod". The
  *  PATH cannot: CreativeCore ships as `CreativeCore_NEOFORGE_v2.12.x.jar` and
  *  `..._v2.13.x.jar`, so a path-keyed check happily puts both in `mods/` and the
- *  loader then refuses to start with a duplicate mod id. An `override` blob or a
- *  hand-dropped jar has no project and is never matched by identity. */
-function projectKeyOf(source: unknown): string | null {
+ *  loader then refuses to start with a duplicate mod id. Identified imports can also match by hash. */
+function projectKeyOf(slug: string, source: unknown, sha512?: string): string | null {
   const src = source as { kind?: string; projectId?: string | number } | null;
   if (!src || typeof src.kind !== "string") return null;
+  const id = sourceVersion(source, sha512);
+  const match = src.kind === "curseforge" ? null : preference(slug,id) ?? rememberedMatch(id);
+  if (match === "local") return null;
+  if (match) return (match.provider ?? "modrinth") + ":" + match.projectId;
   if (src.kind !== "modrinth" && src.kind !== "curseforge") return null;
   return src.projectId === undefined || src.projectId === null
     ? null
@@ -270,33 +280,27 @@ export async function replaceFile(
   slug: string,
   oldPath: string,
   next: { path: string; sha512: string; fileSize: number; source: unknown },
+  expectedVersion?: string,
 ) {
   const { manifest } = await mutate(
     slug,
-    (files) =>
-      files.map((f) =>
+    (files) => {
+      const current = files.find(f => normalise(f.path) === normalise(oldPath));
+      if (!current || (expectedVersion && sourceVersion(current.source, current.sha512) !== expectedVersion) ||
+          files.some(f => f !== current && normalise(f.path) === normalise(next.path))) {
+        throw new Error(translate("content","updateError"));
+      }
+      return files.map((f) =>
         normalise(f.path) === normalise(oldPath)
           ? { ...f, ...next, env: f.env ?? DEFAULT_ENV }
           : f,
-      ),
+      );
+    },
     // An update renames the jar — the version is in the filename — so every
     // feature that owned the old name has to follow it to the new one.
     new Map([[normalise(oldPath), next.path]]),
+    (updated, previousId) => localPackReplaceFile(slug, previousId, oldPath, next.path, updated),
   );
-  // Deliberately NOT fetched in the background the way an add is. A replace
-  // also RETIRES a file, and `instance_install_files` only ever adds: it would
-  // download the new jar, mark the instance complete, and thereby guarantee the
-  // install pass — the only thing that runs the stale sweep — never runs again.
-  // The old jar would sit in mods/ beside the new one, which is a crash, not a
-  // cosmetic leftover. Updates stay on the Install/Play path.
-  //
-  // The retired jar's bytes go NOW rather than waiting for that sweep. Leaving
-  // them is what puts two versions of one mod in `mods/` in the window between
-  // the update and the next launch — and the loader refuses to start on a
-  // duplicate mod id, so "I updated a mod and now it will not boot" is the
-  // symptom. The sweep still runs and is still the backstop for everything else.
-  if (normalise(oldPath) !== normalise(next.path))
-    await deleteBytes(slug, oldPath);
   return manifest;
 }
 
@@ -375,7 +379,7 @@ export async function addFiles(
     // exactly how a pack ends up with two CreativeCores.
     const byProject = new Map<string, string>();
     for (const file of files) {
-      const key = projectKeyOf(file.source);
+      const key = projectKeyOf(slug, file.source, file.sha512);
       if (key) byProject.set(key, normalise(file.path));
     }
 
@@ -385,7 +389,7 @@ export async function addFiles(
       const key = normalise(entry.path);
       if (taken.has(key)) continue;
 
-      const project = projectKeyOf(entry.source);
+      const project = projectKeyOf(slug, entry.source, entry.sha512);
       const existing = project ? byProject.get(project) : undefined;
       // Already at this exact jar under a different name is impossible (the path
       // check above caught it), so a hit here is always a different version.

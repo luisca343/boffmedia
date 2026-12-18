@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { scrubDesktopEvent, setCrashReporting } from "./crashReports"
+import { scrubString, scrubDesktopEvent, setCrashReporting } from "./crashReports"
 
 describe("scrubDesktopEvent", () => {
   it("redacts an email address wherever it sits in the text", () => {
@@ -71,4 +71,12 @@ describe("setCrashReporting", () => {
     expect(() => setCrashReporting(true)).not.toThrow()
     setCrashReporting(false)
   })
+})
+
+it("removes secrets from game output while preserving mod filenames and digests", () => {
+  const digest="ab".repeat(32)
+  const log=scrubString('Authorization: Bearer abc.xyz --accessToken secret --username Player1 C:\\Users\\Some User\\game\\mod.jar host.test:25565 https://host.test/?sig=hidden '+digest)
+  for(const secret of ["abc.xyz","secret","Player1","Some User","host.test:25565","hidden"]) expect(log).not.toContain(secret)
+  expect(log).toContain("mod.jar")
+  expect(log).toContain(digest)
 })

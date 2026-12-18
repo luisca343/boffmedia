@@ -1,11 +1,14 @@
+import { lookupBatches, preference, rememberMatch, rememberedMatch, sourceVersion } from "../../services/modVersions"
 import { useCallback, useEffect, useState } from "react"
 
 import { catalogLoaderOf } from "@boffmedia/ui"
 
-import { useT } from "../../i18n"
 import {
   type ContentFile,
   catalogProjectSummaries,
+  curseforgeIdentify,
+  curseforgeProjects,
+  curseforgeVersions,
   catalogVersions,
   catalogVersionsByHashes,
   catalogVersionsByIds,
@@ -46,6 +49,11 @@ export type ContentRow = {
   manual?: boolean
   projectId?: string
   versionId?: string
+  sha512?: string
+  lockId?: string
+  localOnly?: boolean
+  linkable?: boolean
+  restricted?: boolean
   /** Display name: the project's title when we know it, else the filename. */
   name: string
   iconUrl?: string
@@ -95,7 +103,8 @@ function modrinthIdsOf(url: unknown): { projectId: string; versionId: string } |
 type ManifestFile = {
   path: string
   fileSize: number
-  source: { kind: string; projectId?: unknown; versionId?: unknown; url?: unknown }
+  sha512?: string
+  source: { kind: string; projectId?: unknown; versionId?: unknown; fileId?: number; url?: unknown }
   /** Present only for a jar built for a different loader than the pack's — a
    *  Fabric mod running through Sinytra Connector. */
   loader?: string
@@ -105,15 +114,9 @@ type ManifestFile = {
  *  an install that finishes elsewhere on the page silently invalidates them.
  *  A prop rather than a remount, because the tab now also holds live per-file
  *  download state that a remount would drop mid-download. */
-export function usePackContent(
-  slug: string,
-  isLocal: boolean,
-  active: boolean,
-  refreshKey = 0,
-) {
-  const t = useT("content")
+export function usePackContent(slug: string, isLocal: boolean, active: boolean, refreshKey = 0) {
   const [rows, setRows] = useState<ContentRow[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loadedSlug, setLoadedSlug] = useState<string>()
   const [nonce, setNonce] = useState(0)
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
@@ -121,52 +124,58 @@ export function usePackContent(
   useEffect(() => {
     if (!active) return
     let live = true
-    setLoading(true)
 
     void (async () => {
       // Both reads hit the same instance directory, so there is nothing to
       // serialise them for.
-      const [installed, extras] = await Promise.all([
-        instanceContent(slug),
-        instanceExtraFiles(slug),
-      ])
+      const [installed, extras] = await Promise.all([instanceContent(slug), instanceExtraFiles(slug)])
       const byPath = new Map<string, ContentRow>()
 
       const push = (row: ContentRow) => {
         const key = row.path.toLowerCase()
-        // The marker wins over the manifest: it knows enabled/installed, which
-        // the manifest cannot.
+        // A declared file takes precedence over a matching manual entry.
         if (!byPath.has(key)) byPath.set(key, row)
       }
 
-      for (const file of installed) {
-        push(rowOf(file))
-      }
+      const disk = new Map(
+        installed.map((file) => {
+          const row = rowOf(file)
+          return [row.path.toLowerCase(), row] as const
+        }),
+      )
 
       // A local pack's manifest is the authority on what the pack CONTAINS;
       // without this a freshly built pack shows an empty Content tab until its
       // first install.
-      if (isLocal) {
-        const manifest = await localPackGet(slug).catch(() => null)
+      const manifest = isLocal ? await localPackGet(slug).catch(() => null) : null
+      if (!manifest?.version?.files) {
+        disk.forEach(push)
+      } else {
         for (const raw of (manifest?.version?.files ?? []) as unknown as ManifestFile[]) {
           const path = raw.path.replace(/\\/g, "/")
+          const existing = disk.get(path.toLowerCase())
           const derived = raw.source?.kind === "url" ? modrinthIdsOf(raw.source.url) : null
+          const lockId = sourceVersion(raw.source, raw.sha512)
+          const linkable = raw.source.kind !== "curseforge" && !!lockId?.startsWith("sha512:")
+          const custom = linkable ? preference(slug, lockId) : undefined
+          const match = linkable && custom !== "local" ? custom ?? rememberedMatch(lockId) : undefined
           push({
+            sha512: raw.sha512, lockId, linkable, localOnly: custom === "local", restricted: match?.restricted,
             path,
             fileName: fileNameOf(path),
             size: raw.fileSize ?? 0,
             isMod: path.toLowerCase().startsWith("mods/"),
-            optional: false,
-            enabled: true,
-            installed: false,
-            kind: derived ? "modrinth" : ((raw.source?.kind ?? "url") as ContentRow["kind"]),
+            optional: existing?.optional ?? false,
+            enabled: existing?.enabled ?? true,
+            installed: existing?.installed ?? false,
+            kind: derived || match ? match?.provider ?? "modrinth" : ((raw.source?.kind ?? "url") as ContentRow["kind"]),
             projectId:
               raw.source?.projectId === undefined
-                ? derived?.projectId
+                ? (match?.projectId ?? derived?.projectId)
                 : String(raw.source.projectId),
-            versionId:
+            versionId: raw.source.kind === "curseforge" && raw.source.fileId ? String(raw.source.fileId) :
               raw.source?.versionId === undefined
-                ? derived?.versionId
+                ? (match?.versionId ?? derived?.versionId)
                 : String(raw.source.versionId),
             name: fileNameOf(path),
             loader: raw.loader,
@@ -183,15 +192,9 @@ export function usePackContent(
       // showing a title, an icon and an author, and looks like a defect rather
       // than a feature.
       if (extras.length > 0) {
-        const hashes = extras.map((e) => e.sha512).filter(Boolean) as string[]
-        const byHash = new Map<string, Awaited<ReturnType<typeof catalogVersionsByHashes>>[number]>()
-        for (const version of await catalogVersionsByHashes(hashes)) {
-          if (version.sha512) byHash.set(version.sha512.toLowerCase(), version)
-        }
-
         for (const extra of extras) {
           const path = extra.path.replace(/\\/g, "/")
-          const match = extra.sha512 ? byHash.get(extra.sha512.toLowerCase()) : undefined
+
           push({
             path,
             fileName: fileNameOf(path),
@@ -203,19 +206,39 @@ export function usePackContent(
             installed: true,
             kind: "manual",
             manual: true,
-            // Set when Modrinth recognised the hash. `projectId` is what the
-            // batch below turns into a name, an icon and an author; `kind` stays
-            // "manual" so `findUpdates` skips these — applying an update writes
-            // to the manifest, and a manual file is not in it.
-            projectId: match?.projectId,
-            versionId: match?.fileId,
-            versionLabel: match?.versionNumber,
             name: fileNameOf(path),
           })
         }
       }
 
+      if (!live) return
       let list = [...byPath.values()]
+      // Archive icons and file controls work before the first network response.
+      setRows(previous => {
+        const known = new Map(previous.filter(row => row.projectId && row.name !== row.fileName)
+          .map(row => [row.kind + ":" + row.projectId, row]))
+        return list.map(row => {
+          const meta = row.projectId && known.get(row.kind + ":" + row.projectId)
+          return meta ? { ...row, name: meta.name, iconUrl: meta.iconUrl, author: meta.author } : row
+        })
+      })
+      setLoadedSlug(slug)
+      const hashes = new Map(
+        extras.map((extra) => [extra.path.replace(/\\/g, "/"), extra.sha512?.toLowerCase()]),
+      )
+      const versionsByHash = await lookupBatches(
+        [...hashes.values()].filter((h): h is string => !!h),
+        catalogVersionsByHashes,
+      )
+      const identified = new Map(versionsByHash.map((v) => [v.sha512?.toLowerCase(), v]))
+      list = list.map((row) => {
+        const hash = hashes.get(row.path)
+        const match = row.manual && hash ? identified.get(hash) : undefined
+        return match
+          ? { ...row, projectId: match.projectId, versionId: match.fileId, versionLabel: match.versionNumber }
+          : row
+      })
+      if (!live) return
 
       // The marker records a version id and no project, so resolve the missing
       // project ids in one batch rather than one request per row.
@@ -223,7 +246,7 @@ export function usePackContent(
         .filter((r) => r.kind === "modrinth" && !r.projectId && r.versionId)
         .map((r) => r.versionId as string)
       if (orphanVersions.length > 0) {
-        const versions = await catalogVersionsByIds(orphanVersions)
+        const versions = await lookupBatches(orphanVersions, catalogVersionsByIds)
         const projectOf = new Map<string, string>()
         for (const version of versions) {
           // Only `catalog_versions_by_ids` fills projectId — it is the one
@@ -231,25 +254,64 @@ export function usePackContent(
           if (version.projectId) projectOf.set(version.fileId, version.projectId)
         }
         list = list.map((r) =>
-          r.versionId && projectOf.has(r.versionId)
-            ? { ...r, projectId: projectOf.get(r.versionId) }
-            : r,
+          r.versionId && projectOf.has(r.versionId) ? { ...r, projectId: projectOf.get(r.versionId) } : r,
         )
       }
 
-      const projectIds = [...new Set(list.map((r) => r.projectId).filter(Boolean))] as string[]
+      if (!live) return
+      const projectIds = [
+        ...new Set(
+          list
+            .filter((r) => r.kind !== "curseforge")
+            .map((r) => r.projectId)
+            .filter(Boolean),
+        ),
+      ] as string[]
+      const cfIds = list.flatMap(r => r.kind === "curseforge" && r.projectId ? [r.projectId] : [])
+      if (cfIds.length) {
+        const hits = await lookupBatches(cfIds, curseforgeProjects)
+        list = enrichCurseForge(list, hits)
+      }
       if (projectIds.length > 0) {
-        const summaries = await catalogProjectSummaries(projectIds)
+        const summaries = await lookupBatches(projectIds, catalogProjectSummaries)
         const meta = new Map(summaries.map((s) => [s.projectId, s]))
         list = list.map((r) => {
-          const hit = r.projectId ? meta.get(r.projectId) : undefined
-          return hit ? { ...r, name: hit.name, iconUrl: hit.iconUrl, author: hit.author } : r
+          if (!r.projectId || r.kind === "curseforge") return r
+          const hit = meta.get(r.projectId)
+          const key = "desktop:modrinth-art:" + r.projectId
+          let iconUrl = hit?.iconUrl
+          try {
+            if (iconUrl) localStorage.setItem(key, iconUrl)
+            else if (!hit) {
+              const saved = localStorage.getItem(key)
+              if (saved?.startsWith("https://cdn.modrinth.com/")) iconUrl = saved
+            }
+          } catch {
+            /* Optional metadata cache */
+          }
+          return { ...r, name: hit?.name ?? r.name, iconUrl, author: hit?.author }
         })
       }
 
       if (live) {
-        setRows(list)
-        setLoading(false)
+        // Merge metadata only. Toggles, downloads and update checks may have
+        // completed while these network requests were pending.
+        const enriched = new Map(list.map((row) => [row.path, row]))
+        setRows((current) =>
+          current.map((row) => {
+            const meta = enriched.get(row.path)
+            if (!meta || (row.projectId && row.projectId !== meta.projectId)) return row
+            return {
+              ...row,
+              projectId: meta.projectId ?? row.projectId,
+              versionId: meta.versionId ?? row.versionId,
+              versionLabel: meta.versionLabel ?? row.versionLabel,
+              name: meta.name,
+              iconUrl: meta.iconUrl,
+              author: meta.author,
+            }
+          }),
+        )
       }
     })()
 
@@ -258,7 +320,7 @@ export function usePackContent(
     }
   }, [slug, isLocal, active, nonce, refreshKey])
 
-  return { rows, loading, reload, setRows }
+  return { rows, loading: loadedSlug !== slug, reload, setRows }
 }
 
 function rowOf(file: ContentFile): ContentRow {
@@ -277,64 +339,120 @@ function rowOf(file: ContentFile): ContentRow {
     enabled: file.enabled,
     installed: file.installed,
     kind: derived ? "modrinth" : kind,
-    versionId:
-      file.source.kind === "modrinth" ? file.source.versionId : derived?.versionId,
-    projectId:
-      file.source.kind === "curseforge" ? String(file.source.projectId) : derived?.projectId,
+    versionId: file.source.kind === "modrinth" ? file.source.versionId : derived?.versionId,
+    projectId: file.source.kind === "curseforge" ? String(file.source.projectId) : derived?.projectId,
     name: fileNameOf(path),
   }
 }
 
-/** Check every Modrinth-sourced row for a newer version. Local packs only —
- *  a managed pack's versions are the server's to choose, and offering an
- *  update the player cannot take is noise.
- *
- *  The whole version list is fetched rather than just the newest one, because
- *  "different from what we have" is NOT the same question as "newer than what
- *  we have". `catalog_latest_version` prefers the newest *release*, so a pack
- *  pinned to a beta newer than every release would be offered that release as
- *  an "Actualización" — a silent downgrade, and one that returns every single
- *  time the player checks. Comparing publish dates is what makes the offer
- *  directional. */
-export async function findUpdates(
-  rows: ContentRow[],
-  minecraft: string,
-  loader: string | null,
-): Promise<Map<string, ContentRow["update"]>> {
-  const catalogLoader = catalogLoaderOf(loader ?? "")
-  const out = new Map<string, ContentRow["update"]>()
+export function needsMatch(row: ContentRow) {
+  return !row.localOnly && !row.manual && row.isMod && row.kind !== "curseforge" && !row.projectId &&
+    !!row.lockId?.startsWith("sha512:")
+}
 
-  const candidates = rows.filter((r) => r.kind === "modrinth" && r.projectId && r.versionId)
-  // Sequential on purpose: twenty parallel requests is exactly the burst that
-  // gets a launcher rate-limited by Modrinth.
-  for (const row of candidates) {
-    const versions = await catalogVersions(row.projectId as string, {
-      gameVersion: minecraft,
-      loader: catalogLoader,
-    })
-    if (versions.length === 0) continue
+// Only called following a user-confirmed lookup. Keep the original lockId
+// until the manifest actually changes so locks survive identification.
+function enrichCurseForge(rows: ContentRow[], hits: Awaited<ReturnType<typeof curseforgeProjects>>) {
+  const projects = new Map(hits.map(hit => [String(hit.projectId), hit]))
+  return rows.map(row => {
+    const hit = row.kind === "curseforge" && row.projectId ? projects.get(row.projectId) : undefined
+    return hit ? { ...row, name: hit.name, iconUrl: hit.iconUrl, author: hit.author } : row
+  })
+}
 
-    // Same preference as before: a beta is only offered when the pair has no
-    // release at all, since moving a player onto a prerelease is not an update.
-    const candidate =
-      versions.find((v) => v.releaseType === "release") ?? versions[0]
-    if (!candidate || candidate.fileId === row.versionId) continue
+export async function identifyRows(rows: ContentRow[], slug?: string, fallbackFailed?: () => void) {
+  const hashes = rows.filter(needsMatch).map(row => row.lockId!.slice(7))
+  const files = await lookupBatches(hashes, batch => catalogVersionsByHashes(batch, true), true)
+  const matches = new Map(files.map(file => [file.sha512?.toLowerCase(), file]))
+  const missed = hashes.filter(hash => !matches.get(hash)?.projectId)
+  const other = slug ? await lookupBatches(missed, batch =>
+    curseforgeIdentify(slug, batch).catch(() => { fallbackFailed?.(); return [] })) : []
+  const cf = new Map(other.map(file => [file.sha512, file]))
+  const result = rows.map((row): ContentRow => {
+    if (!needsMatch(row)) return row
+    const hash = row.lockId!.slice(7)
+    const fallback = cf.get(hash)
+    const file = fallback ?? matches.get(hash)
+    if (!file?.projectId || !file.fileId) return row
+    const provider = fallback ? "curseforge" as const : "modrinth" as const
+    const match = { projectId: file.projectId, versionId: file.fileId, provider,
+      restricted: fallback ? !fallback.downloadable : undefined }
+    rememberMatch(row.lockId!, match)
+    return { ...row, projectId: match.projectId, versionId: match.versionId, restricted: match.restricted,
+      kind: provider, versionLabel: fallback?.displayName ?? matches.get(hash)?.versionNumber }
+  })
+  if (!other.length) return result
+  return enrichCurseForge(result, await lookupBatches(other.map(f => f.projectId), curseforgeProjects))
+}
 
-    // The pinned version may be absent from this list — it can be for another
-    // loader, or withdrawn. Then there is no date to compare against and the
-    // offer stands: something is off about that pin either way, and the player
-    // is better off seeing the current file than not.
-    const current = versions.find((v) => v.fileId === row.versionId)
-    if (current && Date.parse(candidate.datePublished) <= Date.parse(current.datePublished)) {
-      continue
+export async function compatibleVersions(row: ContentRow, minecraft: string, loader: string | null) {
+  if (!row.projectId || !minecraft) throw Error("Missing version filters")
+  const target = row.loader || loader || ""
+  const filter = target === "fabric" || target === "quilt" ? target : catalogLoaderOf(target)
+  const versions = row.kind === "curseforge"
+    ? await curseforgeVersions(row.projectId, minecraft, filter)
+    : await catalogVersions(row.projectId, {
+    gameVersion: minecraft,
+    loader: categoryOf(row) === "mod" ? filter : undefined,
+  }, true)
+  return versions
+    .sort((a,b) => Date.parse(b.datePublished) - Date.parse(a.datePublished))
+}
+
+export async function findUpdates(rows: ContentRow[], minecraft: string, loader: string | null,
+  onProgress?: (done: number, total: number) => void) {
+  const found = new Map<string, ContentRow["update"]>()
+  const manualPaths = new Set<string>()
+  const queue = rows.filter(r => !r.manual && !r.localOnly && (r.kind === "modrinth" || r.kind === "curseforge") && r.projectId && r.versionId)
+  const failedPaths = new Set<string>()
+  // Why a lookup failed, when the backend said (e.g. cf_unavailable). Session only:
+  // ContentTab shows it on the row so a check can say "CurseForge is down".
+  const failureCodes = new Map<string, string>()
+  const unavailablePaths = new Set<string>()
+  const total = queue.length
+  let done = 0
+  let checked = 0
+  onProgress?.(0, total)
+  async function worker() {
+    for (let row = queue.shift(); row; row = queue.shift()) {
+      try {
+        const versions = await compatibleVersions(row, minecraft, loader)
+        const current = versions.find(v => v.fileId === row?.versionId)
+        if (!current) {
+          // A missing baseline cannot establish direction. Allow manual selection only.
+          unavailablePaths.add(row.path)
+          continue
+        }
+        checked++
+        const allowed = (v: (typeof versions)[number]) => v.releaseType === "release" ||
+          v.releaseType === current.releaseType ||
+          (current.releaseType === "alpha" && v.releaseType === "beta")
+        const offerOf = (v: (typeof versions)[number]) => ({
+          versionId: v.fileId,
+          label: v.versionNumber ?? v.displayName,
+          fileName: v.fileName,
+          fromLabel: current.versionNumber ?? current.displayName,
+        })
+        const newer = (v: (typeof versions)[number] | undefined) =>
+          !!v && Date.parse(v.datePublished) > Date.parse(current.datePublished)
+        const candidate = versions.find(v => v.downloadable !== false && allowed(v))
+        if (newer(candidate)) {
+          found.set(row.path, offerOf(candidate!))
+          continue
+        }
+        // The newest match is restricted and nothing newer can be downloaded: manual download.
+        const best = versions.find(allowed)
+        if (best && best.downloadable === false && newer(best)) manualPaths.add(row.path)
+      } catch (err) {
+        failedPaths.add(row.path)
+        const code = (err as { code?: unknown } | null | undefined)?.code
+        if (typeof code === "string" && code) failureCodes.set(row.path, code)
+      } finally {
+        onProgress?.(++done, total)
+      }
     }
-
-    out.set(row.path, {
-      versionId: candidate.fileId,
-      label: candidate.versionNumber ?? candidate.displayName,
-      fileName: candidate.fileName,
-      fromLabel: current?.versionNumber ?? current?.displayName,
-    })
   }
-  return out
+  await Promise.all([worker(), worker(), worker()])
+  return { found, manualPaths, checked, failed: failedPaths.size, unavailable: unavailablePaths.size, failedPaths,
+    failureCodes, unavailablePaths }
 }

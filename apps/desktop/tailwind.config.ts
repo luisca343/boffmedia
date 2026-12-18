@@ -1,3 +1,4 @@
+import plugin from "tailwindcss/plugin"
 import type { Config } from "tailwindcss"
 
 import { colors, focus, fontFamily, geometry, scales, toolsContent } from "@boffmedia/tailwind-config/base"
@@ -22,7 +23,11 @@ const config: Config = {
       ...scales,
     },
   },
-  plugins: [geometry, focus],
+  plugins: [geometry, focus, plugin(({ addVariant }) => {
+    addVariant("wsm", "@container app (max-width: 1023px)")
+    addVariant("wlg", "@container app (min-width: 1360px)")
+    addVariant("wxl", "@container app (min-width: 1720px)")
+  })],
 }
 
 export default config

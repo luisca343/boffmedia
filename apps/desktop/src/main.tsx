@@ -6,6 +6,12 @@ import "./i18n"
 import "./index.css"
 import "./tool-host"
 import { revealWindow } from "./runtime"
+import { markUrl } from "./brand"
+
+const favicon = document.createElement("link")
+favicon.rel = "icon"
+favicon.href = markUrl
+document.head.append(favicon)
 
 // Importing "./i18n" for its side effect: it calls configureUi() at module load,
 // wiring @boffmedia/ui's primitives to the launcher's message store. The launcher

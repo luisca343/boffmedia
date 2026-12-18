@@ -85,13 +85,9 @@ pub fn install(prepared: &Prepared, reporter: &Reporter) -> Result<base::Game, I
             } else {
                 forge::Loader::NeoForge
             };
-            let mut installer = forge::Installer::new(loader, version.clone());
-            // Forge version strings are usually "<mc>-<forge>", but manifests
-            // carry the loader version alone; pinning the game version keeps
-            // the two from disagreeing.
-            installer
-                .mojang_mut()
-                .set_version(prepared.plan.minecraft.clone());
+            let coordinate = installer_version(*kind, &prepared.plan.minecraft, version)?;
+            reporter.log("info", &format!("{} · {coordinate}", kind.key()));
+            let mut installer = forge::Installer::new(loader, coordinate);
             configure(installer.mojang_mut().base_mut(), prepared);
             installer
                 .mojang_mut()
@@ -195,12 +191,49 @@ fn describe_fabric(err: fabric::Error, prepared: &Prepared) -> InstallFailure {
     })
 }
 
+/// PortableMC parses the Maven coordinate before it configures its Mojang
+/// installer. Keep the pack's own loader value unchanged for export and pins.
+fn installer_version(
+    kind: LoaderKind,
+    minecraft: &str,
+    version: &str,
+) -> Result<String, InstallFailure> {
+    let version = version.trim();
+    if kind != LoaderKind::Forge {
+        return Ok(version.to_owned());
+    }
+    let minecraft = match minecraft {
+        "1.7.10-pre4" => "1.7.10_pre4",
+        other => other,
+    };
+    let prefix = format!("{minecraft}-");
+    if version.starts_with(&prefix) {
+        return Ok(version.to_owned());
+    }
+    // A fully qualified coordinate for another game must not override the
+    // selected Minecraft version. A bare build may have a legacy branch suffix.
+    if version.split_once('-').is_some_and(|(mc, _)| mc.starts_with("1.")) {
+        return Err(InstallFailure::with_code(
+            format!("Forge {version} no corresponde a Minecraft {minecraft}."),
+            "loader_unavailable",
+        ));
+    }
+    Ok(format!("{prefix}{version}"))
+}
+
 fn describe_forge(err: forge::Error, prepared: &Prepared) -> InstallFailure {
     InstallFailure::message(match &err {
         forge::Error::Mojang(moj::Error::Base(base)) => describe_base(base, prepared),
-        forge::Error::InstallerNotFound { version } => format!(
-            "No existe instalador de Forge/NeoForge para la versión «{version}»."
-        ),
+        forge::Error::InstallerNotFound { version } => {
+            let loader = match &prepared.plan.loader {
+                Some((LoaderKind::Forge, _)) => "Forge",
+                _ => "NeoForge",
+            };
+            return InstallFailure::with_code(
+                format!("No se encontró el instalador de {loader} {version} para Minecraft {}. Comprueba las versiones del pack.", prepared.plan.minecraft),
+                "loader_unavailable",
+            );
+        }
         // The processors are the part that binary-patches the client jar; when
         // they fail the pack is genuinely uninstallable, not merely slow.
         forge::Error::InstallerProcessorFailed { name, .. } => format!(
@@ -209,4 +242,39 @@ fn describe_forge(err: forge::Error, prepared: &Prepared) -> InstallFailure {
         ),
         other => format!("Error instalando Forge/NeoForge: {other}"),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forge_accepts_imported_and_qualified_versions() {
+        for version in ["36.2.34", "1.16.5-36.2.34", " 36.2.34 "] {
+            assert_eq!(
+                installer_version(LoaderKind::Forge, "1.16.5", version).unwrap(),
+                "1.16.5-36.2.34"
+            );
+        }
+        assert_eq!(
+            installer_version(LoaderKind::Forge, "1.7.10", "10.13.4.1614-1.7.10").unwrap(),
+            "1.7.10-10.13.4.1614-1.7.10"
+        );
+    }
+
+    #[test]
+    fn forge_rejects_mismatched_minecraft_without_marking_the_pack_damaged() {
+        let error = installer_version(LoaderKind::Forge, "1.16.5", "1.20.1-47.2.0").unwrap_err();
+        assert_eq!(error.code.as_deref(), Some("loader_unavailable"));
+    }
+
+    #[test]
+    fn neoforge_keeps_its_own_maven_version() {
+        for version in ["21.1.80", "21.1.0-beta", "1.20.1-47.1.82"] {
+            assert_eq!(
+                installer_version(LoaderKind::NeoForge, "1.21.1", version).unwrap(),
+                version
+            );
+        }
+    }
 }

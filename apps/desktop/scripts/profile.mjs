@@ -49,7 +49,7 @@ const envFile = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".env")
 const shellApiUrl = process.env.BOFF_API_URL
 if (existsSync(envFile)) process.loadEnvFile(envFile)
 
-const env = { ...process.env }
+const env = { ...process.env, BOFF_DESKTOP_PROFILE: profileName }
 const profileApiUrl = profile.apiUrls[command]
 
 // Signing failures surface only after the whole Rust compile, so check up front.

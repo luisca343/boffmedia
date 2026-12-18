@@ -2,6 +2,15 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Boffmedia App (dev)",
   "identifier": "es.boffmedia.app.dev",
+  "bundle": {
+    "icon": ["icons/dev.png", "icons/dev.ico"],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/dev.ico",
+        "uninstallerIcon": "icons/dev.ico"
+      }
+    }
+  },
   "plugins": {
     "updater": {
       "endpoints": [

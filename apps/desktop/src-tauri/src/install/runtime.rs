@@ -913,6 +913,7 @@ mod tests {
             ],
             optional_files: vec![],
             optional_groups: vec![],
+            quick_play: None,
             pinned: false,
             game_type: GameType::Minecraft,
             emulator: None,

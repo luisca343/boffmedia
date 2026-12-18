@@ -22,6 +22,7 @@ pub mod auth;
 pub mod backups;
 pub mod browse;
 pub mod catalog;
+mod curseforge;
 pub mod crash_reports;
 pub mod datadir;
 pub mod dialogs;
@@ -205,6 +206,8 @@ pub fn run() {
             api::invite_redeem,
             install::install_pack,
             install::launch_pack,
+            install::cancel_install,
+            install::active_game,
             install::stop_game,
             install::instance_scan,
             install::repair_instance,
@@ -294,13 +297,21 @@ pub fn run() {
             icons::icon_cache,
             catalog::catalog_versions_by_ids,
             catalog::catalog_versions_by_hashes,
+            curseforge::curseforge_identify,
+            curseforge::curseforge_projects,
+            curseforge::curseforge_project,
+            curseforge::curseforge_versions,
+            curseforge::curseforge_resolve,
             install::instance_content,
+            install::content_icon::instance_content_icon,
             install::instance_extra_files,
             install::instance_extra_set_enabled,
             install::instance_extra_delete,
             install::instance_install_files,
+            install::replace::local_pack_replace_file,
             browse::instance_browse,
             browse::instance_delete_path,
+            browse::instance_path_size,
             browse::instance_delete,
             browse::instance_reveal,
             browse::instance_screenshots,

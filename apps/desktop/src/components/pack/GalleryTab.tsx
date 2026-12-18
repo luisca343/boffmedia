@@ -32,12 +32,16 @@ function GalleryThumb({
   onRemove?: () => void
 }) {
   const t = useT("packDetail")
+  const ui = useT("desktopShell")
+  const [failed, setFailed] = useState(false)
   const [src, setSrc] = useState<string | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const node = ref.current
     if (!node) return
+    setFailed(false)
+    setSrc(null)
     let alive = true
     const io = new IntersectionObserver(
       (entries) => {
@@ -45,7 +49,9 @@ function GalleryThumb({
         io.disconnect()
         const load = managed ? iconSrc(source) : localPackGalleryImage(slug, source)
         void load.then((url) => {
-          if (alive && url) setSrc(url)
+          if (!alive) return
+          if (url) setSrc(url)
+          else setFailed(true)
         })
       },
       { rootMargin: "200px" },
@@ -61,13 +67,16 @@ function GalleryThumb({
     <button
       ref={ref}
       type="button"
-      onClick={() => src && onOpen(src)}
+      onClick={() => !failed && src && onOpen(src)}
       className="group relative flex flex-col overflow-hidden border border-solid border-line bg-panel"
     >
       <span className="grid aspect-video w-full place-items-center overflow-hidden bg-base-deep">
-        {src ? (
+        {failed ? (
+          <span className="text-13 text-txt-muted">{ui("imageFailed")}</span>
+        ) : src ? (
           <img
             src={src}
+            onError={() => setFailed(true)}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
@@ -184,9 +193,7 @@ export function GalleryTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-11 text-txt-dim">
-          {t("galleryCount", { count: items.length })}
-        </span>
+        <span className="font-mono text-11 text-txt-dim">{t("galleryCount", { count: items.length })}</span>
         {addButton}
       </div>
 

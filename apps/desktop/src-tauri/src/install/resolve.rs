@@ -158,7 +158,7 @@ pub type InstallPlan = PlannedMinecraft;
 /// Best-effort `major.minor` compare against 1.20. A pack's `minecraft` string
 /// is normally "1.20.1"-shaped; anything that does not parse that way is
 /// treated as pre-1.20 (spec D5).
-fn supports_quick_play(minecraft: &str) -> bool {
+pub(super) fn supports_quick_play(minecraft: &str) -> bool {
     let mut parts = minecraft.split('.');
     let major: u32 = match parts.next().and_then(|s| s.parse().ok()) {
         Some(v) => v,

@@ -104,7 +104,7 @@ export type RomScanResult = {
 /** Where a pack stands on THIS machine. */
 export type InstallState =
   | { kind: "not-installed" }
-  | { kind: "installed"; versionId: string; sizeBytes: number; missingUserFiles?: MissingUserFile[]; randomizerBlocked?: boolean }
+  | { kind: "installed"; pinned?: boolean; versionId: string; sizeBytes: number; missingUserFiles?: MissingUserFile[]; randomizerBlocked?: boolean }
   /** Installed, but the server has a newer version. */
   | { kind: "outdated"; versionId: string; latestVersionId: string; sizeBytes: number; missingUserFiles?: MissingUserFile[]; randomizerBlocked?: boolean }
   | { kind: "installing"; progress: InstallProgress }
@@ -210,7 +210,11 @@ export type CrashDiagnosis = {
   evidence: string[]
 }
 
-export type GameState =
+export type GameState = {
+  packId?: string
+  runId?: string
+  details?: { version: string; minecraft: string; loader: string | null; heap: number; java: string; broken: string[] } | null
+} & (
   | { kind: "idle" }
   | { kind: "preparing" }
   | { kind: "running"; pid: number; since: number }
@@ -218,7 +222,10 @@ export type GameState =
    *  must then say so rather than guess. */
   | { kind: "crashed"; exitCode: number; diagnosis: CrashDiagnosis | null }
 
+)
 export type LogLine = {
+  packId?: string
+  runId?: string
   ts: number
   level: "info" | "warn" | "error" | "debug"
   source: "app" | "game"

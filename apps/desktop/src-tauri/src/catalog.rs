@@ -7,11 +7,8 @@
 // apps/api/src/api/packs/packs-catalog.service.ts and the TypeScript types in
 // packages/ui/src/catalog/types.ts. Change one, change all three.
 //
-// Why NOT CurseForge: its API needs a key, and a key shipped inside a desktop
-// binary is an extracted key, and an extracted key is a revoked key. That is
-// written into the schema itself (FileSource in @boffmedia/pack-schema) and it
-// is why a CurseForge file can only be authored server-side, by the dashboard.
-// Local packs are therefore Modrinth-only, on purpose.
+// The local mod fallback uses the dedicated desktop routes in curseforge.rs.
+// The API key stays on the server.
 //
 // Modrinth asks every client to identify itself in User-Agent; reqwest is not a
 // browser, so unlike the renderer we can actually comply.
@@ -210,7 +207,7 @@ fn json_array(values: &[String]) -> String {
     serde_json::to_string(values).unwrap_or_else(|_| "[]".to_string())
 }
 
-fn encode(value: &str) -> String {
+pub(crate) fn encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len() * 3);
     for byte in value.as_bytes() {
         match byte {

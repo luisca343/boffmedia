@@ -3,13 +3,12 @@ import * as React from "react";
 import { toast } from "@boffmedia/ui";
 
 import { setLocale, translate } from "../i18n";
-import { setCrashReporting } from "../services/crashReports";
+import { setCrashReporting, scrubString } from "../services/crashReports";
 import {
   emitInstallComplete,
   emitGameCrash,
   emitGameLaunch,
   emitToolOpen,
-  crashKindToTelemetryCode,
 } from "../services/telemetry-integration";
 import {
   setToolBackendReachable,
@@ -27,7 +26,6 @@ import {
   type AccountEntry,
   type BoffAccount,
   type BoffAccountEntry,
-  type BoffDeviceCode,
   authAccounts,
   authBegin,
   boffAccounts,
@@ -48,7 +46,7 @@ import {
   installPack,
   applyUiScale,
   getInstallId,
-  instanceModGraph,
+  activeGame, minimizeWindow, restoreWindow,
   instanceScan,
   isDesktop,
   launchPack,
@@ -65,22 +63,16 @@ import {
   settingsGet,
   settingsSet,
   stopGame,
-  type ScannedInstallState,
 } from "../runtime";
 import { sessionBusyReason, type SessionBusyReason } from "./sessionGuard";
 import {
   appReducer,
   createAppInitialState,
   type AppState,
-  type AppAction,
   type BackendStatus,
 } from "./appReducer";
 import { type UpdateQueueState } from "./updateQueue";
 import type {
-  Account,
-  DeviceCode,
-  GameState,
-  InstallPhase,
   LogLine,
   PackEntry,
   Settings,
@@ -180,7 +172,7 @@ type Ctx = AppState & {
   go: (
     view: View,
     packId?: string,
-    opts?: { edit?: boolean; toolId?: string },
+    opts?: { edit?: boolean; toolId?: string; settingsSection?: string },
   ) => void;
   /** True when the pack detail was opened with a request to edit immediately.
    *  Read once, then cleared via {@link clearEditIntent}. */
@@ -202,6 +194,7 @@ type Ctx = AppState & {
   /** Queue multiple packs for sequential update. Only the current install runs at a time. */
   queueUpdates: (packIds: string[]) => Promise<void>;
   /** Stop the queue and prevent further updates. */
+  removeQueued: (packId:string) => void;
   stopUpdateQueue: () => void;
 };
 
@@ -244,7 +237,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Which pack the running game belongs to; `stop_game` is keyed on it and the
   // Stop button has no pack in hand.
   const runningPackId = React.useRef<string | null>(null);
-  const stopping = React.useRef(false);
+  const currentRun = React.useRef<string | undefined>(undefined);
+  const launching = React.useRef(false);
   // Read inside callbacks that must not re-create on every list change.
   const packsRef = React.useRef<PackEntry[]>(state.packs);
   packsRef.current = state.packs;
@@ -760,6 +754,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // In a browser there is no Rust side and nothing to restore; the gate still
     // goes through the same path so dev:renderer shows the real splash.
     if (!isDesktop()) {
+      const scenario = new URLSearchParams(location.search).get("scenario");
+      if (scenario && scenario !== "signedout") {
+        void boffSessionRestore().then(account=>{
+          if (account) dispatch({ type: scenario==="offline" ? "boff/offline" : "boff/done", account });
+          if (scenario==="running") dispatch({type:"game/state",game:{kind:"running",packId:"pk_smp",runId:"mock-pk_smp",pid:4821,since:Date.now()-62000}});
+        }).finally(openGate);
+        return;
+      }
       openGate();
       return;
     }
@@ -994,10 +996,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ),
       onInstallDone(() => {
         log({ level: "info", source: "app", text: "Instalación completada" });
-        // Advance the queue if there are more packs to update
-        if (updateQueueRef.current.current !== null) {
-          dispatch({ type: "queue/done" });
-        }
         // Emit telemetry: install completed successfully (fire and forget)
         void (async () => {
           try {
@@ -1010,15 +1008,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }),
       onGameLog((line) => dispatch({ type: "log", line })),
       onGameState((game) => {
-        // A killed process exits non-zero, so the Rust watcher reports the
-        // player's own "stop" as a crash. Only the renderer knows it was
-        // deliberate.
-        if (game.kind === "crashed" && stopping.current) {
-          stopping.current = false;
-          dispatch({ type: "game/state", game: { kind: "idle" } });
-          return;
+        if (game.kind === "running") {
+          runningPackId.current = game.packId ?? null;
+          currentRun.current = game.runId;
+          if (settingsRef.current.closeOnLaunch) void minimizeWindow();
+          const broken = [...new Set(game.details?.broken ?? [])];
+          if (broken.length) {
+            const title = translate("content", "launchBrokenTitle", { count: broken.length });
+            toast({ tone: "warn", title, msg: broken.join(", ") });
+            dispatch({ type: "log", line: { ts: Date.now(), level: "warn", source: "app", runId: game.runId, packId: game.packId, text: title + " " + broken.join(", ") } });
+          }
+        } else if (game.kind !== "preparing") {
+          if (game.runId && game.runId !== currentRun.current) return;
+          if (currentRun.current && settingsRef.current.closeOnLaunch) void restoreWindow();
+          runningPackId.current = null;
+          currentRun.current = undefined;
         }
-        if (game.kind !== "running") stopping.current = false;
         dispatch({ type: "game/state", game });
         if (game.kind === "crashed") {
           log({
@@ -1047,6 +1052,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Emit telemetry when a tool is opened (view changes to "tool" with a toolId)
   React.useEffect(() => {
     if (state.view === "tool" && state.selectedToolId) {
+      try {
+        const ids = JSON.parse(localStorage.getItem("app:recentTools") ?? "[]");
+        localStorage.setItem("app:recentTools",JSON.stringify([state.selectedToolId,...(Array.isArray(ids)?ids:[]).filter(id=>id!==state.selectedToolId)].slice(0,6)));
+      } catch { /* optional storage */ }
       void (async () => {
         try {
           const installId = await getInstallId();
@@ -1118,16 +1127,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             throw err;
           }
         }
+        dispatch({type:"activity",packId,at:Date.now()});
       } catch (err) {
         const errObj = err as { message?: string; code?: string };
         let message = errObj.message ?? "No se pudo instalar el pack.";
         // Map specific error codes to localized messages (randomizer errors)
-        if (errObj.code === "randomizer_not_patched") {
+        if (errObj.code === "install_stopped") {
+          message = translate("desktopShell","stopped");
+        } else if (errObj.code === "instance_busy") {
+          message = translate("desktopShell","busy");
+        } else if (errObj.code === "randomizer_not_patched") {
           message =
             "Este pack está vinculado a un evento de randomizador que requiere que parches el ROM antes de jugar.";
         } else if (errObj.code === "randomizer_rom_mismatch") {
           message =
             "El ROM no coincide con el esperado. Asegúrate de que has descargado la versión correcta randomizada.";
+        }
+        dispatch({type:"activity",packId,at:Date.now(),error:message});
+        if (["backup_failed","pinned","instance_busy","install_stopped","loader_unavailable"].includes(errObj.code ?? "")) {
+          if (errObj.code !== "install_stopped") toast.error(message);
+          await refreshInstallState(packId);
+          log({ level: "error", source: "app", text: message });
+          return;
         }
         // Broken, not not-installed: files may already be on disk, and hiding
         // that would offer a fresh install over a half-written instance.
@@ -1152,7 +1173,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         busy.current.delete(packId);
       }
     },
-    [log, manifestFor, signIn],
+    [log, manifestFor, signIn, refreshInstallState],
   );
 
   /** Wipe the managed files and install again. One action rather than two
@@ -1177,14 +1198,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         source: "app",
         text: `Reparando ${entry.pack.name}…`,
       });
+      // The Rust side saves a copy of mods/ and config/ before deleting them.
+      if (entry.pack.gameType !== "emulator") {
+        log({
+          level: "info",
+          source: "app",
+          text: "Guardando una copia de los mods y la configuración…",
+        });
+      }
       try {
         const state = await repairInstance(entry.pack.slug);
         dispatch({ type: "install/state", packId, state });
       } catch (err) {
+        const failure = err as { message?: string; code?: string };
         const message =
-          (err as { message?: string })?.message ??
-          "No se pudo reparar el pack.";
-        log({ level: "error", source: "app", text: message });
+          failure.code === "repair_backup_failed"
+            ? translate("packs", "repairBackupFailed")
+            : (failure.message ?? "No se pudo reparar el pack.");
+        toast.error(message);
+        // The log keeps the OS detail the toast leaves out.
+        log({ level: "error", source: "app", text: failure.message ?? message });
         return;
       }
       await install(packId);
@@ -1194,9 +1227,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const play = React.useCallback(
     async (packId: string) => {
-      if (busy.current.has(packId)) return;
+      if (launching.current || runningPackId.current || busy.current.has(packId)) return;
+      launching.current = true;
       busy.current.add(packId);
-      dispatch({ type: "game/state", game: { kind: "preparing" } });
+      dispatch({ type: "game/state", game: { kind: "preparing", packId } });
       log({ level: "info", source: "app", text: "Preparando lanzamiento…" });
       try {
         // A launch re-verifies, so it emits install progress as well; the pack
@@ -1228,40 +1262,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
           manifest = cached;
         }
-        // Warned, never blocked. A pack whose dependency graph looks broken
-        // still launches: the scan is a heuristic over jar metadata, and a false
-        // positive — an unreadable jar, an id spelled oddly — must not be able to
-        // make a pack unplayable. Telling the player before the crash log is the
-        // whole value; deciding for them is not.
-        //
-        // Minecraft only: an emulator pack has no `mods/` and the scan would be
-        // a round trip to learn nothing.
-        {
-          const entry = packsRef.current.find((p) => p.pack.id === packId);
-          if (entry && entry.pack.gameType !== "emulator") {
-            const graph = await instanceModGraph(entry.pack.slug);
-            if (graph.broken.length > 0) {
-              const names = [
-                ...new Set(
-                  graph.broken.map((b) => b.from.split("/").pop() ?? b.from),
-                ),
-              ];
-              toast({
-                tone: "warn",
-                title: translate("content", "launchBrokenTitle", {
-                  count: names.length,
-                }),
-                msg: names.join(", "),
-              });
-              log({
-                level: "warn",
-                source: "app",
-                text: `Dependencias sin resolver antes de lanzar: ${names.join(", ")}`,
-              });
-            }
-          }
-        }
-
         try {
           await launchPack(packId, manifest);
         } catch (err) {
@@ -1276,7 +1276,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             throw err;
           }
         }
-        runningPackId.current = packId;
         dispatch({ type: "pack/played", packId, at: new Date().toISOString() });
         void refreshInstallState(packId);
         // Emit telemetry: game launched (fire and forget)
@@ -1292,7 +1291,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const errObj = err as { message?: string; code?: string };
         let message = errObj.message ?? "No se pudo iniciar el juego.";
         // Map specific error codes to localized messages (randomizer errors)
-        if (errObj.code === "randomizer_not_patched") {
+        if (errObj.code === "install_stopped") {
+          message = translate("desktopShell","stopped");
+        } else if (errObj.code === "instance_busy") {
+          message = translate("desktopShell","busy");
+        } else if (errObj.code === "randomizer_not_patched") {
           message =
             "Este pack está vinculado a un evento de randomizador que requiere que parches el ROM antes de jugar.";
         } else if (errObj.code === "randomizer_rom_mismatch") {
@@ -1300,8 +1303,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             "El ROM no coincide con el esperado. Asegúrate de que has descargado la versión correcta randomizada.";
         }
         dispatch({ type: "game/state", game: { kind: "idle" } });
+        if (errObj.code !== "install_stopped") toast.error(message);
+        void refreshInstallState(packId);
         log({ level: "error", source: "app", text: message });
       } finally {
+        launching.current = false;
         busy.current.delete(packId);
       }
     },
@@ -1370,64 +1376,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const stop = React.useCallback(() => {
     const packId = runningPackId.current;
-    stopping.current = true;
-    log({
-      level: "warn",
-      source: "app",
-      text: "Juego detenido por el usuario",
-    });
-    if (!packId) {
-      dispatch({ type: "game/state", game: { kind: "idle" } });
-      return;
-    }
-    void stopGame(packId)
-      .catch(() => {
-        /* idempotent by contract; the state event still lands */
-      })
-      .finally(() => {
-        runningPackId.current = null;
-      });
-  }, [log]);
-
-  // Re-entrancy guard for the update queue: prevent multiple concurrent queueUpdates calls
-  const startingQueue = React.useRef(false);
-
-  const queueUpdates = React.useCallback(
-    async (packIds: string[]) => {
-      // Prevent re-entrancy: reject if another queueUpdates call is already running
-      if (startingQueue.current) return;
-
-      startingQueue.current = true;
-      try {
-        // Enqueue the packs
-        dispatch({ type: "queue/enqueue", packIds });
-
-        // If nothing is currently being installed, start the first pack
-        if (updateQueueRef.current.current === null) {
-          const packId = updateQueueRef.current.queued[0];
-          if (packId) {
-            dispatch({ type: "queue/start", packId });
-            // install() will be called by the effect below
-          }
-        }
-      } finally {
-        startingQueue.current = false;
-      }
-    },
-    [],
-  );
-
-  const stopUpdateQueue = React.useCallback(() => {
-    dispatch({ type: "queue/stop" });
+    if (!packId || !window.confirm(translate("desktopShell", "confirmStop"))) return;
+    void stopGame(packId, currentRun.current).catch(() => toast.error(translate("desktopShell", "stopFailed")));
   }, []);
 
-  // When the queue current pack changes, install it
+  const queueUpdates = React.useCallback(async (packIds:string[]) => {
+    const eligible = packsRef.current.filter(p => p.state.kind === "outdated" && p.origin === "managed" && !busy.current.has(p.pack.id));
+    dispatch({type:"queue/enqueue",packIds:packIds.filter(id=>eligible.some(p=>p.pack.id===id))});
+  }, []);
+  const stopUpdateQueue = React.useCallback(() => dispatch({type:"queue/stop"}), []);
+  const processing = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (updateQueueRef.current.current !== null && !busy.current.has(updateQueueRef.current.current)) {
-      const packId = updateQueueRef.current.current;
-      void install(packId);
+    const { current, queued } = state.updateQueue;
+    if (!current) {
+      if (queued[0]) dispatch({type:"queue/start",packId:queued[0]});
+      return;
     }
-  }, [state.updateQueue.current, install]);
+    if (processing.current) return;
+    processing.current = current;
+    const run = packsRef.current.some(p=>p.pack.id===current && p.state.kind==="outdated") && !offlineRef.current;
+    void (run ? install(current) : Promise.resolve()).finally(()=>{
+      processing.current = null;
+      if(updateQueueRef.current.current === current) dispatch({type:"queue/done"});
+    });
+  }, [state.updateQueue,install]);
 
   // ── Account switching ───────────────────────────────────────────────────
   //
@@ -1556,6 +1528,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     state.bootSettingsDone &&
     state.bootPacksDone
   );
+  React.useEffect(() => {
+    if (booting) return;
+    let cancelled = false;
+    void activeGame().then(game => {
+      if (cancelled || !game || runningPackId.current || launching.current) return;
+      runningPackId.current = game.packId ?? null;
+      currentRun.current = game.runId;
+      dispatch({ type: "game/state", game });
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [booting]);
+
+  const logKey = !booting && boffAccountId && state.account?.uuid
+    ? "boff:game-log:" + boffAccountId + ":" + state.account.uuid : null;
+  const latestLogs = React.useRef(state.logs);
+  latestLogs.current = state.logs;
+  React.useEffect(() => {
+    if (!state.settings.keepLogs && state.bootSettingsDone) {
+      try {
+        for (let i=localStorage.length-1;i>=0;i--) {
+          const key=localStorage.key(i);
+          if(key?.startsWith("boff:game-log:")) localStorage.removeItem(key);
+        }
+      } catch { /* unavailable */ }
+      return;
+    }
+    if (!logKey) return;
+    try {
+      if (!state.settings.keepLogs) { localStorage.removeItem(logKey); return; }
+      const saved = JSON.parse(localStorage.getItem(logKey) ?? "[]");
+      if (Array.isArray(saved) && saved.every(l => l?.runId && typeof l.text === "string")) {
+        dispatch({ type: "logs/restore", lines: saved.slice(-300) });
+      }
+    } catch { /* optional browser storage */ }
+    let persisted: LogLine[] | undefined;
+    const save = () => {
+      if (latestLogs.current === persisted) return;
+      const lines = latestLogs.current.filter(l => l.runId).slice(-300)
+        .map(l => ({ ...l, text: scrubString(l.text).slice(0, 2048) }));
+      try { localStorage.setItem(logKey, JSON.stringify(lines)); persisted = latestLogs.current; } catch { /* quota */ }
+    };
+    const timer = window.setInterval(save, 5000);
+    window.addEventListener("pagehide", save);
+    return () => { clearInterval(timer); window.removeEventListener("pagehide", save); };
+  }, [logKey, state.settings.keepLogs, state.bootSettingsDone]);
   const hasSession = !!state.boffAccount || state.offline;
 
   // The tools get the same account. Published rather than read, for the same
@@ -1637,6 +1654,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         packId,
         edit: opts?.edit,
         toolId: opts?.toolId,
+        settingsSection: opts?.settingsSection,
       });
     },
     editIntent: state.editIntent,
@@ -1648,10 +1666,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refreshInstallState,
     play,
     stop,
-    clearLogs: () => dispatch({ type: "logs/clear" }),
+    clearLogs: () => { try { if (logKey) localStorage.removeItem(logKey); } catch { /* unavailable */ } dispatch({ type: "logs/clear" }); },
     patchSettings,
     updateQueue: state.updateQueue,
     queueUpdates,
+    removeQueued: packId => dispatch({type:"queue/remove",packId}),
     stopUpdateQueue,
   };
 

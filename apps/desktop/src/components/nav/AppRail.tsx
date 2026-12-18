@@ -1,28 +1,19 @@
-import { Icon, type IconName } from "@boffmedia/ui";
-import { useEffect, useState } from "react";
+import { listTools, useToolAccessView, getToolHost } from "@boffmedia/tool-kit"
+import { Icon, isIconName, type IconName } from "@boffmedia/ui"
+import { useEffect, useState } from "react"
 
-import { useLocale, useT } from "../../i18n";
-import { loadChangelog } from "../../services/changelog";
-import { type Section, useApp } from "../../state/app";
-import { AccountSwitcher } from "../AccountSwitcher";
-import { McAccountSwitcher } from "../McAccountSwitcher";
+import { useLocale, useT } from "../../i18n"
+import { loadChangelog } from "../../services/changelog"
+import { useApp } from "../../state/app"
+import { ToolIcon } from "../ToolIcon"
+import { GameArt } from "../GameArt"
 
-// The rail is the APP SECTION rail, not a pack filter.
-//
-// Do not put a screen's filters here: the game-system block (All/NES/SNES/…)
-// belongs in the Packs screen as chips. Spending the only navigation space the
-// app has on one screen's filter also leaves Packs with no rail entry at all.
-// The space is for first-class sections at the top, utilities at the foot.
-//
-// The highlight is driven by `section`, never by the raw view, so opening a pack
-// or a tool full-screen keeps its section lit instead of going dark at depth.
-
-const BUTTON_SIZE = 56;
-const ITEM_SIZE = BUTTON_SIZE - 16;
+const BUTTON_SIZE = 64
+const ITEM_SIZE = 40
 /** Sections read heavier than utilities on purpose: they are the app's top
  *  level, and same-weight glyphs made Tools look like a sibling of Settings. */
-const SECTION_ICON = 28;
-const UTILITY_ICON = 24;
+
+const UTILITY_ICON = 16
 
 function RailButton({
   active,
@@ -31,69 +22,39 @@ function RailButton({
   label,
   onClick,
   children,
+  tool,
 }: {
-  active: boolean;
-  icon: IconName;
-  size: number;
-  label: string;
-  onClick: () => void;
-  children?: React.ReactNode;
+  active: boolean
+  icon: IconName
+  size: number
+  label: string
+  onClick: () => void
+  children?: React.ReactNode
+  tool?: { id: string; iconSrc?: string }
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative mb-2 flex items-center justify-center rounded transition-colors ${
-        active
-          ? "bg-accent text-white"
-          : "text-txt-muted hover:bg-surface-bright hover:text-txt"
+      className={`relative flex items-center justify-center rounded transition-colors ${
+        active ? "bg-panel text-accent" : "text-txt-muted hover:bg-surface-bright hover:text-txt"
       }`}
       style={{ width: `${ITEM_SIZE}px`, height: `${ITEM_SIZE}px` }}
       title={label}
       aria-label={label}
     >
-      {active && (
-        <div className="absolute inset-y-0 left-0 w-1 rounded-l bg-accent-bright" />
-      )}
+      {active && <div className="absolute inset-y-0 left-0 w-1 rounded-l bg-accent-bright" />}
       <div className="relative">
-        <Icon name={icon} size={size} />
+        {tool ? (
+          <ToolIcon id={tool.id} src={tool.iconSrc} icon={icon} size={size} />
+        ) : (
+          <Icon name={icon} size={size} />
+        )}
         {children}
       </div>
     </button>
-  );
-}
-
-/**
- * The outage's PERMANENT home, once the banner has been dismissed or the player
- * is in Tools. One icon in space the rail already owns, so an offline session
- * costs no content area at all — which is the whole point: the tools work
- * offline, and a player using them should not be paying a banner's height for
- * the privilege of being told so.
- *
- * Clickable, because "retry" is the only thing anyone wants from it, and the
- * tooltip carries the full explanation the one-line banner leaves out.
- */
-function BackendIndicator() {
-  const st = useT("shell");
-  const { backendStatus, retryBackend } = useApp();
-
-  if (backendStatus !== "down" && backendStatus !== "unreachable") return null;
-  const isDown = backendStatus === "down";
-  const title = `${isDown ? st("serverDownTitle") : st("serverUnreachableTitle")} — ${st("retryButton")}`;
-
-  return (
-    <button
-      type="button"
-      onClick={retryBackend}
-      title={title}
-      aria-label={title}
-      className="relative mb-2 flex items-center justify-center rounded text-warn transition-colors hover:bg-surface-bright"
-      style={{ width: `${ITEM_SIZE}px`, height: `${ITEM_SIZE}px` }}
-    >
-      <Icon name="alert" size={UTILITY_ICON} />
-    </button>
-  );
+  )
 }
 
 function ChangelogRailButton({
@@ -103,50 +64,44 @@ function ChangelogRailButton({
   offline,
   accountId,
 }: {
-  active: boolean;
-  go: () => void;
-  hasSession: boolean;
-  offline: boolean;
-  accountId: number | null;
+  active: boolean
+  go: () => void
+  hasSession: boolean
+  offline: boolean
+  accountId: number | null
 }) {
-  const t = useT("shell");
-  const locale = useLocale();
-  const [unreadCount, setUnreadCount] = useState(0);
+  const t = useT("shell")
+  const locale = useLocale()
+  const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
-    let live = true;
+    let live = true
     const refresh = () => {
       if (!hasSession || offline) {
-        setUnreadCount(0);
-        return;
+        setUnreadCount(0)
+        return
       }
       void loadChangelog(locale, accountId).then((result) => {
-        if (live) setUnreadCount(result.data?.unreadCount ?? 0);
-      });
-    };
-    refresh();
-    window.addEventListener("boffmedia:changelog-seen", refresh);
+        if (live) setUnreadCount(result.data?.unreadCount ?? 0)
+      })
+    }
+    refresh()
+    window.addEventListener("boffmedia:changelog-seen", refresh)
     return () => {
-      live = false;
-      window.removeEventListener("boffmedia:changelog-seen", refresh);
-    };
-  }, [accountId, hasSession, offline, locale]);
+      live = false
+      window.removeEventListener("boffmedia:changelog-seen", refresh)
+    }
+  }, [accountId, hasSession, offline, locale])
 
   return (
-    <RailButton
-      active={active}
-      icon="book"
-      size={UTILITY_ICON}
-      label={t("navChangelog")}
-      onClick={go}
-    >
+    <RailButton active={active} icon="book" size={UTILITY_ICON} label={t("navChangelog")} onClick={go}>
       {unreadCount > 0 && (
         <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-10 font-bold text-white">
           {unreadCount > 9 ? "9+" : unreadCount}
         </span>
       )}
     </RailButton>
-  );
+  )
 }
 
 /**
@@ -155,55 +110,79 @@ function ChangelogRailButton({
  * Logs, Settings, a divider and the account chip.
  */
 export function AppRail() {
-  const t = useT("appRail");
-  const st = useT("shell");
-  const { section, view, go, game, logs, hasSession, offline, boffAccount } =
-    useApp();
-
-  const errorCount = logs.filter((l) => l.level === "error").length;
-  const isSection = (s: Section) => section === s;
-
+  const t = useT("appRail")
+  const st = useT("shell")
+  const { view, go, game, logs, hasSession, offline, boffAccount, packs, selectedPackId } = useApp()
+  const { roles, access } = useToolAccessView()
+  const root = useT()
+  const [ids, setIds] = useState<string[]>([])
+  useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem("app:recentTools") ?? "[]")
+      if (Array.isArray(data)) setIds(data.slice(0, 3))
+    } catch {
+      /* optional storage */
+    }
+  }, [view])
+  const tools =
+    import.meta.env.MODE === "launcher"
+      ? []
+      : listTools({ roles, access }).filter(
+          (tool) => tool.requiredCapabilities?.every((c) => c in getToolHost()) ?? true,
+        )
+  const errorCount = logs.filter((l) => l.level === "error").length
+  const recent = packs
+    .filter((p) => p.lastPlayed)
+    .sort((a, b) => b.lastPlayed!.localeCompare(a.lastPlayed!))
+    .slice(0, 5)
   return (
     <nav
-      className="flex h-full shrink-0 flex-col items-center overflow-y-auto bg-base-deep px-2 py-4"
-      style={{ width: `${BUTTON_SIZE}px` }}
+      data-theme="dark"
+      className="flex h-full shrink-0 flex-col items-center overflow-y-auto border-r border-line bg-base-deep py-2"
+      style={{ width: BUTTON_SIZE }}
       aria-label={t("navLabel")}
     >
-      {/* Sections. Play is gated on a session, but it is NOT hidden without one:
-          entering it shows the sign-in panel inside the section (L3), which is
-          the one obvious route to a session from anywhere in the app. */}
-      <RailButton
-        active={isSection("play")}
-        icon="gamepad"
-        size={SECTION_ICON}
-        label={t("play")}
-        onClick={() => go("packs")}
-      />
-      {import.meta.env.MODE !== "launcher" && (
-        <RailButton
-          active={isSection("tools")}
-          icon="wrench"
-          size={SECTION_ICON}
-          label={t("tools")}
-          onClick={() => go("tools")}
-        />
-      )}
-
-      <div className="flex-1" />
-
-      {/* Game-running indicator (only when running) */}
-      {game.kind === "running" && (
-        <div
-          className="relative mb-2 flex items-center justify-center rounded bg-ok/20"
-          style={{ width: `${ITEM_SIZE}px`, height: `${ITEM_SIZE}px` }}
-          title={`${st("running")} · pid ${game.pid}`}
+      {recent.map((entry) => (
+        <button
+          key={entry.pack.id}
+          title={entry.pack.name}
+          aria-label={entry.pack.name}
+          aria-current={view === "pack" && selectedPackId === entry.pack.id ? "page" : undefined}
+          onClick={() => go("pack", entry.pack.id)}
+          className="relative my-1 size-11 shrink-0 hover:brightness-125"
         >
-          <div className="h-2 w-2 animate-pulse rounded-full bg-ok" />
-        </div>
-      )}
-
-      <BackendIndicator />
-
+          <span className="block size-full">
+            <GameArt entry={entry} icon />
+          </span>
+          {selectedPackId === entry.pack.id && view === "pack" && (
+            <span className="absolute inset-y-0 -left-2.5 w-1 bg-accent" />
+          )}
+          {game.kind === "running" && game.packId === entry.pack.id && (
+            <span className="absolute bottom-0 right-0 size-2 bg-ok" />
+          )}
+          {entry.state.kind === "installing" && (
+            <span
+              className="absolute bottom-0 left-0 h-1 bg-accent"
+              style={{ width: entry.state.progress.fraction * 100 + "%" }}
+            />
+          )}
+        </button>
+      ))}
+      {ids.map((id) => {
+        const tool = tools.find((t) => t.id === id)
+        return tool ? (
+          <RailButton
+            key={id}
+            active={false}
+            icon={isIconName(tool.icon) ? tool.icon : "wrench"}
+            tool={tool}
+            size={24}
+            label={root(tool.titleKey)}
+            onClick={() => go("tool", undefined, { toolId: id })}
+          />
+        ) : null
+      })}
+      <div className="min-h-3 flex-1" />
       <ChangelogRailButton
         active={view === "changelog"}
         go={() => go("changelog")}
@@ -235,16 +214,6 @@ export function AppRail() {
         label={st("navSettings")}
         onClick={() => go("settings")}
       />
-
-      <div className="my-2 h-px w-8 bg-line" />
-
-      {/* Two identities, two chips, in the order they depend on each other: the
-          Minecraft link sits under the Boffmedia principal that owns it. Before
-          this, the Boffmedia chip was the only account surface in the rail, so a
-          player who had just linked Minecraft looked at a chip still saying
-          "Inicia sesión" and read it as the link having failed. */}
-      <McAccountSwitcher />
-      <AccountSwitcher />
     </nav>
-  );
+  )
 }

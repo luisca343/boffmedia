@@ -17,6 +17,7 @@
 
 /// Placement is not activation: options.txt and the Iris/Oculus config.
 pub mod activate;
+pub mod content_icon;
 pub mod crash;
 pub mod deps;
 pub mod emulator;
@@ -24,6 +25,7 @@ pub mod files;
 pub mod game;
 pub mod initial;
 pub mod instance;
+pub mod replace;
 pub mod jvm_args;
 /// Optional content: the feature model a player chooses from.
 pub mod optional;
@@ -125,6 +127,8 @@ pub enum InstallStatus {
     NotInstalled,
     #[serde(rename_all = "camelCase")]
     Installed {
+        #[serde(skip_serializing_if = "is_false")]
+        pinned: bool,
         version_id: String,
         size_bytes: u64,
         #[serde(skip_serializing_if = "Vec::is_empty", default)]
@@ -259,6 +263,7 @@ pub fn compute_randomizer_blocked(marker: &Marker) -> bool {
 #[derive(Default)]
 pub struct InstallManager {
     running: Mutex<HashMap<String, RunningGame>>,
+    cancellations: StdMutex<HashMap<String, std::sync::Weak<std::sync::atomic::AtomicBool>>> ,
     /// Serialises installs of the SAME pack. React StrictMode double-invokes
     /// effects in dev and a double-click does the same in production; two
     /// installers writing the same instance would interleave partial files.
@@ -271,7 +276,7 @@ pub struct InstallManager {
 /// Held for the length of an install. Releasing on drop is the point: an
 /// install that fails, is cancelled, or panics must not leave the pack
 /// permanently "already installing" until the app restarts.
-struct InstallGuard {
+pub(crate) struct InstallGuard {
     flags: Arc<StdMutex<HashSet<String>>>,
     pack_id: String,
 }
@@ -283,7 +288,9 @@ impl InstallManager {
     /// with, and swapping it mid-flight re-authenticates their remaining
     /// requests as somebody else (C1).
     pub async fn is_busy(&self) -> bool {
-        if !self.running.lock().await.is_empty() {
+        let mut running = self.running.lock().await;
+        running.retain(|_, game| !game.has_exited());
+        if !running.is_empty() {
             return true;
         }
         !self
@@ -305,15 +312,24 @@ impl InstallManager {
             .is_some_and(|game| !game.has_exited())
     }
 
+    pub(crate) async fn reserve(&self, slug: &str) -> Result<InstallGuard, InstallFailure> {
+        self.running.lock().await.retain(|_, game| !game.has_exited());
+        self.begin_install(&paths::sanitize_slug(slug).to_lowercase())
+    }
+
+    fn track(&self, id: &str, reporter: &Reporter) {
+        let mut flags = self.cancellations.lock().unwrap_or_else(|e| e.into_inner());
+        flags.retain(|_, f| f.strong_count() > 0);
+        flags.insert(id.to_owned(), Arc::downgrade(&reporter.cancelled));
+    }
+
     fn begin_install(&self, pack_id: &str) -> Result<InstallGuard, InstallFailure> {
         let mut installing = self
             .installing
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         if !installing.insert(pack_id.to_string()) {
-            return Err(InstallFailure::message(
-                "Ese pack ya se está instalando.".to_string(),
-            ));
+            return Err(InstallFailure::with_code("El juego está en uso.", "instance_busy"));
         }
         Ok(InstallGuard {
             flags: Arc::clone(&self.installing),
@@ -665,7 +681,9 @@ async fn install_minecraft(
     reporter: Reporter,
 ) -> Result<(game::Prepared, portablemc::base::Game), InstallFailure> {
     tauri::async_runtime::spawn_blocking(move || {
+        reporter.check_cancelled()?;
         let game = game::install(&prepared, &reporter)?;
+        reporter.check_cancelled()?;
         Ok((prepared, game))
     })
     .await
@@ -764,10 +782,12 @@ async fn install_payload(
     )
     .await?;
 
+    reporter.check_cancelled()?;
     // Extract bundled worlds (first-install-only). Best-effort: a failure logs
     // but does not block the install. Worlds are only installed if saves/<folder>
     // does not already exist.
-    extract_bundled_worlds(
+    let pinned = read_marker(&prepared.instance).is_some_and(|m| m.pinned && m.version_id == prepared.plan.version_id);
+    if !pinned { extract_bundled_worlds(
         app,
         prepared,
         http,
@@ -775,7 +795,7 @@ async fn install_payload(
         reporter,
         manifest,
     )
-    .await;
+    .await; }
 
     // Romhacks: materialize any patched files now that their base + patch are on
     // disk (Minecraft packs never carry these, but the pass is a cheap no-op).
@@ -789,7 +809,7 @@ async fn install_payload(
     // First-install-only seeds (a starting `.sav`, a default options file).
     // Same "written once, then owned by the player" contract as worlds, and
     // likewise best-effort — a failed seed never blocks the install.
-    initial::seed_initial_files(
+    if !pinned { initial::seed_initial_files(
         app,
         &prepared.instance,
         &prepared.layout,
@@ -799,10 +819,11 @@ async fn install_payload(
         reporter,
         manifest,
     )
-    .await;
+    .await; }
 
     reporter.emit(Phase::Verifying, 0.5, "", 0, 0);
 
+    reporter.check_cancelled()?;
     // Locked vs. user space. The previous marker is the ONLY authority on what
     // the launcher owns, so a mod dropped from the pack is removed here, and a
     // jar the player added themselves — never recorded, therefore never stale —
@@ -920,6 +941,7 @@ fn build_marker(prepared: &game::Prepared, installed: &[PlannedFile], manifest: 
         optional_groups: plan.optional_groups.clone(),
         // A forward install always clears the pin: the player asked for this
         // version explicitly.
+        quick_play: plan.quick_play.clone(),
         pinned: false,
         // Only Minecraft is handled here; other game types get their own arm.
         game_type: instance::GameType::Minecraft,
@@ -1034,19 +1056,27 @@ fn write_optional_state(
     })
 }
 
+fn protect_update(app: &tauri::AppHandle, prepared: &game::Prepared, reporter: &Reporter) -> Result<(), InstallFailure> {
+    if let Some(old) = read_marker(&prepared.instance) {
+        if backups::backup_before_update(app, &prepared.layout, &prepared.plan.slug, &old.version_id, &prepared.plan.version_id)? {
+            reporter.log("info", "Copia de seguridad verificada.");
+        }
+    }
+    Ok(())
+}
+
 /// Rewrite the plan to the pinned version recorded on disk. Returns the version
 /// name when a pin was applied, `None` when there is nothing to pin to.
 ///
-/// Refuses to act on a marker with no managed list — an older install, or a
-/// hand-edited one. There is nothing to replay, and launching with an EMPTY
-/// file list would present a modpack with no mods as a successful launch.
-fn apply_pin(prepared: &mut game::Prepared) -> Option<String> {
-    let marker = read_marker(&prepared.instance)?;
-    if !marker.pinned
-        || marker.managed.is_empty()
-        || marker.version_id == prepared.plan.version_id
-    {
-        return None;
+/// An empty vanilla installation is legitimate. Incomplete historical
+/// metadata must never turn a modpack into a vanilla launch.
+fn apply_pin(prepared: &mut game::Prepared) -> Result<Option<String>, InstallFailure> {
+    let Some(marker) = read_marker(&prepared.instance) else { return Ok(None) };
+    if !marker.pinned || marker.version_id == prepared.plan.version_id {
+        return Ok(None);
+    }
+    if marker.minecraft.is_none() || (marker.managed.is_empty() && marker.file_count != 0) {
+        return Err(InstallFailure::with_code("Versión fijada incompleta", "pinned"));
     }
     let plan = &mut prepared.plan;
     plan.version_id = marker.version_id.clone();
@@ -1058,12 +1088,27 @@ fn apply_pin(prepared: &mut game::Prepared) -> Option<String> {
         (Some(key), Some(version)) => resolve::LoaderKind::from_key(key).map(|k| (k, version.clone())),
         _ => None,
     };
-    plan.files = marker.managed.iter().map(instance::ManagedFile::to_planned).collect();
+    plan.optional_groups = marker.optional_groups.clone();
+    plan.quick_play = marker.quick_play.clone().filter(|_| resolve::supports_quick_play(&plan.minecraft));
+    let mut paths = HashSet::new();
+    plan.files = marker.managed.iter().chain(&marker.optional_files)
+        .filter(|file| paths.insert(&file.path))
+        .map(instance::ManagedFile::to_planned).collect();
     plan.total_bytes = plan.files.iter().map(|f| f.size).sum();
-    Some(marker.version_name)
+    Ok(Some(marker.version_name))
 }
 
 // ── Commands ───────────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn cancel_install(manager: tauri::State<'_, InstallManager>, pack_id: String) -> bool {
+    let flags = manager.cancellations.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(flag) = flags.get(&pack_id).and_then(|f| f.upgrade()) {
+        flag.store(true, std::sync::atomic::Ordering::Release);
+        return true;
+    }
+    false
+}
 
 /// Install or update a pack. `manifest` is the value `pack_manifest` returned —
 /// it is re-validated here rather than trusted, because the renderer is the one
@@ -1084,19 +1129,22 @@ pub async fn install_pack(
 ) -> Result<InstallStatus, InstallFailure> {
     // Dispatch by game type. Emulator packs take an entirely separate, Java-free
     // path; everything below is the Minecraft arm, unchanged.
+    let parsed = parse_manifest_value(&manifest)?;
+    let lease = manager.reserve(parsed.pack.slug.as_str()).await?;
     cache_manifest(&app, &manifest);
     {
-        let parsed = parse_manifest_value(&manifest)?;
         if let resolve::PlannedGame::Emulator(plan) = resolve::plan(&parsed)? {
-            return emulator::install(&app, &manager, plan, &parsed, password.as_deref()).await;
+            return emulator::install(&app, &manager, lease, plan, &parsed, password.as_deref()).await;
         }
     }
 
+    let _lease = lease;
     let (prepared, http) = prepare(&app, &auth, &manifest).await?;
     let pack_id = prepared.plan.pack_id.clone();
-    let _guard = manager.begin_install(&pack_id)?;
+
 
     let reporter = Reporter::new(app.clone(), &pack_id);
+    manager.track(&pack_id, &reporter);
     reporter.emit(Phase::Resolving, 0.0, &prepared.plan.version_name, 0, 0);
     reporter.log(
         "info",
@@ -1119,24 +1167,10 @@ pub async fn install_pack(
     // them, which is half of every out-of-memory diagnosis.
     reporter.log("info", &prepared.runtime.summary());
 
-    // Check if we need to backup before updating.
-    if prepared.instance.root.is_dir() {
-        let previous = read_marker(&prepared.instance);
-        if let Some(prev) = previous {
-            if prev.version_id != prepared.plan.version_id {
-                // Version is changing; try to create a pre-update backup.
-                if backups::backup_before_update(
-                    &app,
-                    &prepared.layout,
-                    &prepared.plan.slug,
-                    &prepared.plan.version_id,
-                ) {
-                    reporter.log("info", "Copia de seguridad creada antes de la actualización.");
-                }
-            }
-        }
+    if read_marker(&prepared.instance).is_some_and(|old| old.pinned && old.version_id != prepared.plan.version_id) {
+        return Err(InstallFailure::with_code("Versión fijada", "pinned"));
     }
-
+    protect_update(&app, &prepared, &reporter)?;
     let (prepared, _game) = install_minecraft(prepared, reporter.clone()).await?;
 
     // Parse the manifest for world extraction (needed by install_payload)
@@ -1161,6 +1195,7 @@ pub async fn install_pack(
 
     reporter.done();
     Ok(InstallStatus::Installed {
+        pinned: read_marker(&prepared.instance).is_some_and(|marker| marker.pinned),
         version_id: prepared.plan.version_id.clone(),
         size_bytes: paths::dir_size(&prepared.instance.root),
         missing_user_files,
@@ -1181,14 +1216,16 @@ pub async fn launch_pack(
 ) -> Result<u32, InstallFailure> {
     // Emulator packs launch an external process, not the JVM — a wholly separate
     // path. Everything below is the Minecraft arm, unchanged.
+    let parsed = parse_manifest_value(&manifest)?;
+    let lease = manager.reserve(parsed.pack.slug.as_str()).await?;
     cache_manifest(&app, &manifest);
     {
-        let parsed = parse_manifest_value(&manifest)?;
         if let resolve::PlannedGame::Emulator(plan) = resolve::plan(&parsed)? {
-            return emulator::launch(&app, &manager, plan, &parsed, password.as_deref()).await;
+            return emulator::launch(&app, &manager, lease, plan, &parsed, password.as_deref()).await;
         }
     }
 
+    let session = manager.begin_install(":game")?;
     let (prepared, http) = prepare(&app, &auth, &manifest).await?;
     let pack_id = prepared.plan.pack_id.clone();
 
@@ -1204,10 +1241,11 @@ pub async fn launch_pack(
         }
     }
 
-    let _guard = manager.begin_install(&pack_id)?;
+
     process::emit_preparing(&app);
 
     let reporter = Reporter::new(app.clone(), &pack_id);
+    manager.track(&pack_id, &reporter);
 
     // Version pinning. `launch_pack` re-verifies against the manifest it was handed,
     // which is always the LATEST — so without this a revert would be undone by
@@ -1217,7 +1255,7 @@ pub async fn launch_pack(
     // not just to the payload: installing the latest loader under the pinned
     // mods is exactly the loader-mismatch crash rollback exists to escape.
     let mut prepared = prepared;
-    if let Some(pinned) = apply_pin(&mut prepared) {
+    if let Some(pinned) = apply_pin(&mut prepared)? {
         reporter.log(
             "info",
             &format!("Este pack está anclado a «{pinned}». No se actualizará al iniciar."),
@@ -1226,6 +1264,7 @@ pub async fn launch_pack(
 
     reporter.log("info", &prepared.runtime.summary());
 
+    protect_update(&app, &prepared, &reporter)?;
     let (prepared, game) = install_minecraft(prepared, reporter.clone()).await?;
 
     // Parse the manifest for world extraction
@@ -1257,7 +1296,18 @@ pub async fn launch_pack(
         )));
     }
 
-    let running = process::spawn(&app, &game, prepared.plan.quick_play.as_deref(), pack_id.clone())?;
+    reporter.check_cancelled()?;
+    let graph = deps::scan(&prepared.instance.mods);
+    let broken: Vec<_> = graph.broken.iter().map(|edge| &edge.from).collect();
+    let details = serde_json::json!({
+        "version": prepared.plan.version_name, "minecraft": prepared.plan.minecraft,
+        "loader": prepared.plan.loader.as_ref().map(|(kind, version)| format!("{} {}", kind.key(), version)),
+        "heap": prepared.runtime.heap_mib, "java": game.jvm_file.to_string_lossy(),
+        "broken": broken
+    });
+    let mut running = process::spawn(&app, &game, prepared.plan.quick_play.as_deref(), details, pack_id.clone())?;
+    running.session = Some(session);
+    running.lease = Some(lease);
     let pid = running.pid;
     settings::record_play(&app, &pack_id);
     manager.running.lock().await.insert(pack_id, running);
@@ -1267,13 +1317,21 @@ pub async fn launch_pack(
 /// Kill a running game. Idempotent: stopping a pack that is not running is what
 /// happens when the player clicks stop just as the game crashed on its own.
 #[tauri::command]
+pub async fn active_game(manager: tauri::State<'_, InstallManager>) -> Result<Option<process::RunEvent>, InstallFailure> {
+    Ok(manager.running.lock().await.values().find(|g| !g.has_exited()).map(|g| g.event.clone()))
+}
+
+#[tauri::command]
 pub async fn stop_game(
+    run_id: Option<String>,
     pack_id: String,
     manager: tauri::State<'_, InstallManager>,
 ) -> Result<(), InstallFailure> {
-    let Some(running) = manager.running.lock().await.remove(&pack_id) else {
+    let games = manager.running.lock().await;
+    let Some(running) = games.get(&pack_id) else {
         return Ok(());
     };
+    if run_id.as_deref() != Some(running.run_id()) { return Ok(()); }
     running.kill()
 }
 
@@ -1298,12 +1356,10 @@ pub async fn instance_scan(
     }
 
     let Some(marker) = read_marker(&instance) else {
-        // A directory with no marker is an install that was interrupted, or one
-        // whose marker was deleted. Either way it must be reinstalled, and
-        // calling it "not installed" would hide that files are already there.
-        return Ok(InstallStatus::Broken {
-            reason: "La instalación quedó a medias. Vuelve a instalar el pack.".to_string(),
-        });
+        // No marker: either an interrupted install (mods/config/bin on disk,
+        // which must be reinstalled) or an uninstall that kept the player's
+        // data (only saves and the like left, which is simply "not installed").
+        return Ok(classify_unmarked(&instance));
     };
 
     // No separate `instance.minecraft.is_dir()` check: the instance directory IS
@@ -1314,7 +1370,7 @@ pub async fn instance_scan(
     let missing_user_files = compute_missing_user_files(&layout, &instance, &marker);
     let randomizer_blocked = compute_randomizer_blocked(&marker);
     Ok(match latest_version_id {
-        Some(latest) if latest != marker.version_id => InstallStatus::Outdated {
+        Some(latest) if !marker.pinned && latest != marker.version_id => InstallStatus::Outdated {
             version_id: marker.version_id,
             latest_version_id: latest,
             size_bytes,
@@ -1322,6 +1378,7 @@ pub async fn instance_scan(
             randomizer_blocked,
         },
         _ => InstallStatus::Installed {
+            pinned: marker.pinned,
             version_id: marker.version_id,
             size_bytes,
             missing_user_files,
@@ -1330,13 +1387,156 @@ pub async fn instance_scan(
     })
 }
 
+/// What a directory with no marker means. `mods/`, `config/` or `.boff-bin`
+/// present = an install that was interrupted (or whose marker was deleted) and
+/// must be redone, so it reads Broken. Anything else (an uninstall that kept
+/// saves, options and the like) is just not installed.
+fn classify_unmarked(instance: &InstancePaths) -> InstallStatus {
+    if instance.mods.exists() || instance.config.exists() || instance.bin.exists() {
+        InstallStatus::Broken {
+            reason: "La instalación quedó a medias. Vuelve a instalar el pack.".to_string(),
+        }
+    } else {
+        InstallStatus::NotInstalled
+    }
+}
+
+/// Remove a file, treating "already gone" as success. Anything else aborts.
+fn remove_file_if_present(path: &std::path::Path) -> Result<(), InstallFailure> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(InstallFailure::message(format!(
+            "No se pudo borrar {}: {e}",
+            path.display()
+        ))),
+    }
+}
+
+/// Whether a marker path's first segment names player data that uninstall keeps.
+/// Compared the way Windows resolves names (ASCII case-insensitive, trailing dots
+/// and spaces ignored): `Saves/` or `OPTIONS.TXT` in a marker is the player's real
+/// file on NTFS, so a case-sensitive check would let uninstall delete it.
+fn is_kept_player_path(rel: &str, keep: &[&str]) -> bool {
+    rel.split('/')
+        .find(|p| !p.is_empty() && *p != ".")
+        .map(|f| f.trim_end_matches(['.', ' ']))
+        .is_some_and(|f| keep.iter().any(|k| k.eq_ignore_ascii_case(f)))
+}
+
+/// Uninstall a pack without touching what the player owns.
+///
+/// Deletes only what the app put there: for Minecraft `mods/`, `config/`,
+/// `.boff-bin`, every marker-listed file (except the player-data keep set, see
+/// below) and the app-state files history and manifest; for an emulator the
+/// managed files that are not user-provided. The marker goes LAST so an
+/// interrupted uninstall still reads as installed/broken and can be retried.
+///
+/// Never touches `instance.optional`, `instance.runtime` (the player's per-pack
+/// choices), `instance.root`, or any root entry the pack did not create.
+/// Marker paths are joined through `safe_join`; a path that fails it is skipped.
+///
+/// A pack override can record `options.txt`, `servers.dat` or a starter world
+/// under `saves/` as managed. Those are player data once the game has run, so
+/// the first path segment is checked against the keep set before deleting.
+pub(crate) fn uninstall_keep_data(instance: &InstancePaths) -> Result<(), InstallFailure> {
+    const KEEP_MINECRAFT: [&str; 4] = ["saves", "screenshots", "options.txt", "servers.dat"];
+    const KEEP_EMULATOR: [&str; 2] = ["saves", "states"];
+
+    let marker = read_marker(instance);
+    let is_emulator = marker
+        .as_ref()
+        .is_some_and(|m| m.game_type == instance::GameType::Emulator);
+
+    let remove_listed = |files: &mut dyn Iterator<Item = &instance::ManagedFile>,
+                         keep: &[&str]|
+     -> Result<(), InstallFailure> {
+        for file in files {
+            if is_emulator && matches!(file.source, ManagedSource::UserProvided { .. }) {
+                continue;
+            }
+            let rel = instance::normalise(&file.path);
+            let Some(target) = instance::safe_join(&instance.minecraft, &rel) else {
+                continue;
+            };
+            if is_kept_player_path(&rel, keep) {
+                continue;
+            }
+            if target.is_file() {
+                remove_file_if_present(&target)?;
+            }
+        }
+        Ok(())
+    };
+
+    if is_emulator {
+        if let Some(marker) = &marker {
+            remove_listed(&mut marker.managed.iter(), &KEEP_EMULATOR)?;
+        }
+    } else {
+        for dir in [&instance.mods, &instance.config, &instance.bin] {
+            if dir.is_dir() {
+                std::fs::remove_dir_all(dir).map_err(|e| {
+                    InstallFailure::message(format!("No se pudo borrar {}: {e}", dir.display()))
+                })?;
+            }
+        }
+        if let Some(marker) = &marker {
+            remove_listed(
+                &mut marker.managed.iter().chain(marker.optional_files.iter()),
+                &KEEP_MINECRAFT,
+            )?;
+        }
+    }
+
+    remove_file_if_present(&instance.history)?;
+    remove_file_if_present(&instance.manifest)?;
+    // Last: until it is gone, the instance still reads as installed.
+    remove_file_if_present(&instance.marker)?;
+    Ok(())
+}
+
+/// Emulator repair: remove only the RE-FETCHABLE managed files. The player's ROM
+/// (user-provided; re-satisfied from the local blob store without a prompt) and
+/// their saves/states are NEVER repair casualties. Behaviour unchanged (no
+/// dialog, no backup); the path join is kept as it was.
+fn repair_emulator_files(instance: &InstancePaths, marker: &Marker) {
+    for file in &marker.managed {
+        if matches!(file.source, ManagedSource::UserProvided { .. }) {
+            continue;
+        }
+        let _ = std::fs::remove_file(instance.minecraft.join(file.path.replace('\\', "/")));
+    }
+}
+
+/// Minecraft repair: `snapshot` runs FIRST and any error it returns aborts
+/// before a single file is deleted; only then are mods, config and bin removed.
+fn repair_minecraft_files(
+    instance: &InstancePaths,
+    snapshot: impl FnOnce() -> Result<(), InstallFailure>,
+) -> Result<(), InstallFailure> {
+    snapshot()?;
+    for dir in [&instance.mods, &instance.config, &instance.bin] {
+        if dir.is_dir() {
+            std::fs::remove_dir_all(dir).map_err(|e| {
+                InstallFailure::message(format!("No se pudo borrar {}: {e}", dir.display()))
+            })?;
+        }
+    }
+    Ok(())
+}
+
 /// Throw away the managed half of an instance so the next install rebuilds it
 /// from the manifest.
 ///
 /// Deliberately narrow: `mods/`, `config/`, `bin/` and the marker are ours and
 /// are re-derived from the manifest, but the rest of `.minecraft` — saves,
 /// screenshots, options.txt — belongs to the player. A "repair" that eats a
-/// world is not a repair, and there is no undo for it.
+/// world is not a repair, so for Minecraft the order is: save a verified copy of
+/// `mods/` and `config/` (kind `pre-repair`, always, whatever the
+/// `backup_before_update` setting says), then delete, then the marker last. If
+/// the copy fails nothing is deleted and the error carries the code
+/// `repair_backup_failed`. Emulator packs take no copy.
 #[tauri::command]
 pub async fn repair_instance(
     slug: String,
@@ -1347,46 +1547,36 @@ pub async fn repair_instance(
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
 
-    // Removing files under a running game is how you get a half-loaded modpack
-    // and a crash report nobody can read.
-    if manager
-        .running
-        .lock()
-        .await
-        .values()
-        .any(|game| !game.has_exited())
-    {
-        return Err(InstallFailure::message(
-            "Cierra el juego antes de reparar la instalación.".to_string(),
-        ));
-    }
-
+    let _lease = manager.reserve(&slug).await?;
     // Game-type-aware: what "repair" may delete differs per game. Minecraft
-    // owns mods/config/bin wholesale; an emulator instance has no such dirs —
-    // there, only the RE-FETCHABLE managed files are removed. The player's ROM
-    // (user-provided; re-satisfied from the local blob store without a prompt)
-    // and their saves/states are NEVER repair casualties.
+    // owns mods/config/bin wholesale; an emulator instance has no such dirs.
     let marker = read_marker(&instance);
     let is_emulator = marker
         .as_ref()
         .is_some_and(|m| m.game_type == instance::GameType::Emulator);
     if is_emulator {
         if let Some(marker) = &marker {
-            for file in &marker.managed {
-                if matches!(file.source, ManagedSource::UserProvided { .. }) {
-                    continue;
-                }
-                let _ = std::fs::remove_file(instance.minecraft.join(file.path.replace('\\', "/")));
-            }
+            repair_emulator_files(&instance, marker);
         }
     } else {
-        for dir in [&instance.mods, &instance.config, &instance.bin] {
-            if dir.is_dir() {
-                std::fs::remove_dir_all(dir).map_err(|e| {
-                    InstallFailure::message(format!("No se pudo borrar {}: {e}", dir.display()))
-                })?;
-            }
-        }
+        let label = marker
+            .as_ref()
+            .map(|m| m.version_name.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| slug.clone());
+        repair_minecraft_files(&instance, || {
+            backups::backup_before_repair(&layout, &slug, &label)
+                .map(|_| ())
+                .map_err(|e| {
+                    InstallFailure::with_code(
+                        format!(
+                            "No se pudo guardar la copia de seguridad. No se ha borrado nada. ({})",
+                            e.message
+                        ),
+                        "repair_backup_failed",
+                    )
+                })
+        })?;
     }
     // Last, so an interrupted repair still reads as broken rather than as a
     // healthy install missing its mods.
@@ -1427,7 +1617,7 @@ pub async fn instance_versions(
             current: current.as_deref() == Some(v.version_id.as_str()),
             // An older entry carries no file list, so there is nothing to
             // replay and offering a revert to it would be a lie.
-            revertible: !v.managed.is_empty(),
+            revertible: !v.managed.is_empty() || (v.file_count == 0 && v.minecraft.is_some()),
         })
         .collect())
 }
@@ -1454,25 +1644,14 @@ pub async fn instance_revert(
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
 
-    if manager
-        .running
-        .lock()
-        .await
-        .values()
-        .any(|game| !game.has_exited())
-    {
-        return Err(InstallFailure::message(
-            "Cierra el juego antes de volver a una versión anterior.".to_string(),
-        ));
-    }
-
+    let _lease = manager.reserve(&slug).await?;
     let history = read_history(&instance);
     let target = history.find(&version_id).cloned().ok_or_else(|| {
         InstallFailure::message(
             "Esa versión ya no se conserva en este equipo. Instala el pack de nuevo.".to_string(),
         )
     })?;
-    if target.managed.is_empty() {
+    if target.managed.is_empty() && (target.file_count != 0 || target.minecraft.is_none()) {
         return Err(InstallFailure::message(
             "Esa versión se instaló con una versión antigua de la app y no guarda su lista de \
              archivos. Instálala desde el servidor."
@@ -1488,7 +1667,10 @@ pub async fn instance_revert(
         target.pack_id.clone()
     };
 
-    let _guard = manager.begin_install(&pack_id)?;
+
+    if let Some(prev) = read_marker(&instance) {
+        backups::backup_before_update(&app, &layout, &slug, &prev.version_id, &target.version_id)?;
+    }
     // Per-game folder standard: the retained marker knows which game this is.
     if target.game_type == instance::GameType::Emulator {
         layout.prepare_emulator(&instance)?;
@@ -1577,6 +1759,7 @@ pub async fn instance_revert(
     let randomizer_blocked = compute_randomizer_blocked(&marker);
     let missing_user_files = compute_missing_user_files(&layout, &instance, &marker);
     Ok(InstallStatus::Installed {
+        pinned: true,
         version_id: marker.version_id,
         size_bytes: paths::dir_size(&instance.root),
         missing_user_files,
@@ -1587,9 +1770,11 @@ pub async fn instance_revert(
 /// Release a pin so the pack follows the server's latest version again.
 #[tauri::command]
 pub async fn instance_unpin(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     app: tauri::AppHandle,
 ) -> Result<InstallStatus, InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
@@ -1602,6 +1787,7 @@ pub async fn instance_unpin(
     let randomizer_blocked = compute_randomizer_blocked(&marker);
     let missing_user_files = compute_missing_user_files(&layout, &instance, &marker);
     Ok(InstallStatus::Installed {
+        pinned: false,
         version_id: marker.version_id,
         size_bytes: paths::dir_size(&instance.root),
         missing_user_files,
@@ -2008,12 +2194,14 @@ fn emit_content_file(
 /// Returns true when the marker moved onto the new version.
 #[tauri::command]
 pub async fn instance_install_files(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     manifest: serde_json::Value,
     paths: Vec<String>,
     previous_version_id: Option<String>,
     app: tauri::AppHandle,
 ) -> Result<bool, InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let parsed = parse_manifest_value(&manifest)?;
     // Minecraft only. An emulator pack has no mod browser to add from, and its
     // payload is a ROM the player supplies rather than something to fetch.
@@ -2138,11 +2326,13 @@ pub async fn instance_install_files(
 /// next install pass honours it by never fetching the file.
 #[tauri::command]
 pub async fn instance_optional_set(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     path: String,
     enabled: bool,
     app: tauri::AppHandle,
 ) -> Result<Vec<OptionalFile>, InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
@@ -2326,11 +2516,13 @@ pub struct ProvideFileError {
 /// so it works offline and needs only the pack's slug — not its id or a session.
 #[tauri::command]
 pub async fn instance_provide_file(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     path: String,
     source_file: String,
     app: tauri::AppHandle,
 ) -> Result<ProvideFileOk, ProvideFileError> {
+    let _lease = manager.reserve(&slug).await .map_err(|error| ProvideFileError {code: "instance_busy".to_string(), expected_hint: None, message: error.message})?;
     let source_path = std::path::PathBuf::from(&source_file);
     if !source_path.is_file() {
         return Err(ProvideFileError {
@@ -2676,11 +2868,13 @@ pub async fn instance_extra_files(
 /// persist — the rename on disk is the whole truth.
 #[tauri::command]
 pub async fn instance_extra_set_enabled(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     path: String,
     enabled: bool,
     app: tauri::AppHandle,
 ) -> Result<(), InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
@@ -2693,10 +2887,12 @@ pub async fn instance_extra_set_enabled(
 /// the file may be parked, and the caller asked for it to be gone either way.
 #[tauri::command]
 pub async fn instance_extra_delete(
+    manager: tauri::State<'_, InstallManager>,
     slug: String,
     path: String,
     app: tauri::AppHandle,
 ) -> Result<(), InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
     let instance = layout.instance(&slug);
@@ -2970,6 +3166,18 @@ pub struct ModGraphView {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn reservations_follow_the_instance_until_release() {
+        let manager = InstallManager::default();
+        let lease = manager.reserve("Survival").await.unwrap();
+        assert!(manager.is_busy().await);
+        assert!(manager.reserve("survival").await.is_err());
+        assert!(manager.reserve("creative").await.is_ok());
+        drop(lease);
+        assert!(!manager.is_busy().await);
+        assert!(manager.reserve("survival").await.is_ok());
+    }
+
     #[test]
     fn install_status_matches_the_renderers_union() {
         // types.ts:33 — kebab-case tags, camelCase fields.
@@ -2994,5 +3202,318 @@ mod tests {
         let raw = serde_json::to_string(&InstallFailure::message("boom")).unwrap();
         assert!(raw.contains(r#""message":"boom""#));
         assert!(raw.contains(r#""needs_signin":false"#));
+    }
+
+    // ── uninstall keeps player data ────────────────────────────────────────
+
+    fn temp_instance() -> (std::path::PathBuf, InstancePaths) {
+        let tmp = std::env::temp_dir().join(format!("boff-uninstall-{}", uuid::Uuid::new_v4()));
+        let instance = Layout::for_tests(tmp.clone()).instance("pk");
+        std::fs::create_dir_all(&instance.root).unwrap();
+        (tmp, instance)
+    }
+
+    fn managed_file(path: &str, source: ManagedSource) -> instance::ManagedFile {
+        instance::ManagedFile {
+            path: path.to_string(),
+            sha512: "aa".into(),
+            size: 1,
+            is_mod: false,
+            optional: false,
+            source,
+        }
+    }
+
+    fn url_source() -> ManagedSource {
+        ManagedSource::Url {
+            url: "https://x.test/f".into(),
+        }
+    }
+
+    fn test_marker(
+        game_type: instance::GameType,
+        managed: Vec<instance::ManagedFile>,
+        optional_files: Vec<instance::ManagedFile>,
+    ) -> Marker {
+        Marker {
+            version_id: "v1".into(),
+            version_name: "v1".into(),
+            minecraft: Some("1.21.4".into()),
+            loader: None,
+            loader_version: None,
+            installed_at: "2026-07-30T12:00:00Z".into(),
+            file_count: managed.len(),
+            pack_id: "pk".into(),
+            managed,
+            optional_files,
+            optional_groups: vec![],
+            quick_play: None,
+            pinned: false,
+            game_type,
+            emulator: None,
+            randomizer: None,
+        }
+    }
+
+    fn put(root: &std::path::Path, rel: &str, bytes: &[u8]) {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn uninstall_keeps_saves_screenshots_options_and_servers() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "saves/World/level.dat", b"world-bytes");
+        put(&instance.root, "screenshots/a.png", b"png-bytes");
+        put(&instance.root, "options.txt", b"fov:90");
+        put(&instance.root, "servers.dat", b"servers-bytes");
+        put(&instance.root, "mods/a.jar", b"jar");
+        // A pack override that ships these is recorded as managed; they are
+        // still the player's files and must survive.
+        let marker = test_marker(
+            instance::GameType::Minecraft,
+            vec![
+                managed_file("mods/a.jar", url_source()),
+                managed_file("options.txt", ManagedSource::Override { sha512: "aa".into() }),
+                managed_file("servers.dat", ManagedSource::Override { sha512: "aa".into() }),
+                managed_file("saves/Starter/level.dat", ManagedSource::Override { sha512: "aa".into() }),
+            ],
+            vec![],
+        );
+        put(&instance.root, "saves/Starter/level.dat", b"starter");
+        write_marker(&instance, &marker).unwrap();
+
+        uninstall_keep_data(&instance).unwrap();
+
+        assert_eq!(std::fs::read(instance.root.join("saves/World/level.dat")).unwrap(), b"world-bytes");
+        assert_eq!(std::fs::read(instance.root.join("saves/Starter/level.dat")).unwrap(), b"starter");
+        assert_eq!(std::fs::read(instance.root.join("screenshots/a.png")).unwrap(), b"png-bytes");
+        assert_eq!(std::fs::read(instance.root.join("options.txt")).unwrap(), b"fov:90");
+        assert_eq!(std::fs::read(instance.root.join("servers.dat")).unwrap(), b"servers-bytes");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn uninstall_keep_check_ignores_case_and_trailing_dots() {
+        const KEEP: [&str; 4] = ["saves", "screenshots", "options.txt", "servers.dat"];
+        for rel in ["Saves/W/level.dat", "OPTIONS.TXT", "Servers.dat", "saves./W/level.dat", "screenshots /a.png", "./saves/W/level.dat"] {
+            assert!(is_kept_player_path(rel, &KEEP), "{rel} must be kept");
+        }
+        for rel in ["mods/a.jar", "config/saves.toml", "savesx/a", "options.txt.bak"] {
+            assert!(!is_kept_player_path(rel, &KEEP), "{rel} must not be kept");
+        }
+    }
+
+    #[test]
+    fn uninstall_removes_mods_config_bin_managed_files_and_app_state() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/a.jar", b"jar");
+        put(&instance.root, "config/x.toml", b"cfg");
+        put(&instance.root, ".boff-bin/natives.dll", b"dll");
+        put(&instance.root, "resourcepacks/x.zip", b"rp");
+        put(&instance.root, "mods/off.jar.disabled", b"off");
+        put(&instance.root, ".boff-history.json", b"{}");
+        put(&instance.root, ".boff-manifest.json", b"{}");
+        put(&instance.root, ".boff-optional.json", b"{\"off\":[]}");
+        put(&instance.root, ".boff-runtime.json", b"{\"java\":8}");
+        let marker = test_marker(
+            instance::GameType::Minecraft,
+            vec![
+                managed_file("mods/a.jar", url_source()),
+                managed_file("resourcepacks/x.zip", url_source()),
+            ],
+            vec![managed_file("mods/off.jar.disabled", url_source())],
+        );
+        write_marker(&instance, &marker).unwrap();
+
+        uninstall_keep_data(&instance).unwrap();
+
+        assert!(!instance.mods.exists());
+        assert!(!instance.config.exists());
+        assert!(!instance.bin.exists());
+        assert!(!instance.root.join("resourcepacks/x.zip").exists());
+        assert!(!instance.history.exists());
+        assert!(!instance.manifest.exists());
+        assert!(!instance.marker.exists());
+        assert!(instance.optional.exists(), "per-pack choices are kept");
+        assert!(instance.runtime.exists(), "per-pack runtime choice is kept");
+        assert!(instance.root.exists(), "the instance root itself is never removed");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn uninstall_leaves_unmanaged_root_files() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/a.jar", b"jar");
+        put(&instance.root, "logs/latest.log", b"log");
+        put(&instance.root, "shaderpacks/a.zip", b"shader");
+        put(&instance.root, "resourcepacks/mine.zip", b"mine");
+        let marker = test_marker(
+            instance::GameType::Minecraft,
+            vec![managed_file("mods/a.jar", url_source())],
+            vec![],
+        );
+        write_marker(&instance, &marker).unwrap();
+
+        uninstall_keep_data(&instance).unwrap();
+
+        assert!(instance.root.join("logs/latest.log").exists());
+        assert!(instance.root.join("shaderpacks/a.zip").exists());
+        assert!(instance.root.join("resourcepacks/mine.zip").exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn uninstall_removes_marker_last() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/a.jar", b"jar");
+        put(&instance.root, "saves/World/level.dat", b"world");
+        // A non-empty DIRECTORY where the history file should be makes
+        // remove_file fail with something other than NotFound.
+        put(&instance.root, ".boff-history.json/inner.txt", b"x");
+        let marker = test_marker(
+            instance::GameType::Minecraft,
+            vec![managed_file("mods/a.jar", url_source())],
+            vec![],
+        );
+        write_marker(&instance, &marker).unwrap();
+
+        let result = uninstall_keep_data(&instance);
+
+        assert!(result.is_err(), "a failing delete aborts the uninstall");
+        assert!(instance.marker.exists(), "the marker is still there, so the pack can be retried");
+        assert_eq!(std::fs::read(instance.root.join("saves/World/level.dat")).unwrap(), b"world");
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn uninstall_emulator_keeps_saves_states_and_user_provided() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "core/core.dll", b"core");
+        put(&instance.root, "roms/game.gba", b"rom");
+        put(&instance.root, "saves/game.srm", b"save");
+        put(&instance.root, "states/game.state", b"state");
+        put(&instance.root, "retroarch-boff.cfg", b"cfg");
+        put(&instance.root, ".boff-history.json", b"{}");
+        put(&instance.root, ".boff-manifest.json", b"{}");
+        put(&instance.root, ".boff-optional.json", b"{}");
+        put(&instance.root, ".boff-runtime.json", b"{}");
+        let marker = test_marker(
+            instance::GameType::Emulator,
+            vec![
+                managed_file("core/core.dll", url_source()),
+                managed_file("roms/game.gba", ManagedSource::UserProvided { hint: "rom".into() }),
+                managed_file("saves/game.srm", url_source()),
+            ],
+            vec![],
+        );
+        write_marker(&instance, &marker).unwrap();
+
+        uninstall_keep_data(&instance).unwrap();
+
+        assert!(!instance.root.join("core/core.dll").exists());
+        assert!(!instance.history.exists());
+        assert!(!instance.manifest.exists());
+        assert!(!instance.marker.exists());
+        assert!(instance.root.join("roms/game.gba").exists(), "the player's ROM stays");
+        assert!(instance.root.join("saves/game.srm").exists());
+        assert!(instance.root.join("states/game.state").exists());
+        assert!(instance.root.join("retroarch-boff.cfg").exists());
+        assert!(instance.optional.exists());
+        assert!(instance.runtime.exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn classify_unmarked_is_not_installed_when_only_player_data_remains() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "saves/World/level.dat", b"w");
+        put(&instance.root, "options.txt", b"o");
+        put(&instance.root, ".boff-optional.json", b"{}");
+        assert!(matches!(classify_unmarked(&instance), InstallStatus::NotInstalled));
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn classify_unmarked_is_broken_when_mods_config_or_bin_exist() {
+        for rel in ["mods/a.jar", "config/x.toml", ".boff-bin/n.dll"] {
+            let (tmp, instance) = temp_instance();
+            put(&instance.root, "saves/World/level.dat", b"w");
+            put(&instance.root, rel, b"x");
+            assert!(
+                matches!(classify_unmarked(&instance), InstallStatus::Broken { .. }),
+                "{rel} should read as an interrupted install"
+            );
+            std::fs::remove_dir_all(&tmp).ok();
+        }
+    }
+
+    // ── repair: backup first, then wipe ────────────────────────────────────
+
+    #[test]
+    fn repair_wipes_nothing_when_the_backup_fails() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/a.jar", b"jar");
+        put(&instance.root, "config/x.toml", b"x");
+        put(&instance.root, ".boff-bin/n.dll", b"n");
+        write_marker(&instance, &test_marker(instance::GameType::Minecraft, vec![], vec![])).unwrap();
+
+        let err = repair_minecraft_files(&instance, || {
+            Err(InstallFailure::with_code("disk full", "repair_backup_failed"))
+        })
+        .unwrap_err();
+
+        assert_eq!(err.code.as_deref(), Some("repair_backup_failed"));
+        assert!(instance.root.join("mods/a.jar").exists());
+        assert!(instance.root.join("config/x.toml").exists());
+        assert!(instance.root.join(".boff-bin/n.dll").exists());
+        assert!(instance.marker.exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn repair_wipes_after_the_backup_succeeds() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/a.jar", b"jar");
+        put(&instance.root, "config/x.toml", b"x");
+        put(&instance.root, "saves/World/level.dat", b"w");
+        let seen = std::cell::Cell::new(false);
+        repair_minecraft_files(&instance, || {
+            // At snapshot time everything must still be there.
+            seen.set(instance.root.join("mods/a.jar").exists() && instance.root.join("config/x.toml").exists());
+            Ok(())
+        })
+        .unwrap();
+        assert!(seen.get());
+        assert!(!instance.mods.exists());
+        assert!(!instance.config.exists());
+        assert!(instance.root.join("saves/World/level.dat").exists());
+        std::fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
+    fn emulator_repair_removes_only_managed_non_user_provided_files() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "core/core.dll", b"core");
+        put(&instance.root, "roms/game.gba", b"rom");
+        put(&instance.root, "saves/game.srm", b"save");
+        put(&instance.root, "states/game.state", b"state");
+        put(&instance.root, "notes.txt", b"mine");
+        let marker = test_marker(
+            instance::GameType::Emulator,
+            vec![
+                managed_file("core/core.dll", url_source()),
+                managed_file("roms/game.gba", ManagedSource::UserProvided { hint: "rom".into() }),
+            ],
+            vec![],
+        );
+        repair_emulator_files(&instance, &marker);
+        assert!(!instance.root.join("core/core.dll").exists());
+        assert!(instance.root.join("roms/game.gba").exists(), "the player's ROM stays");
+        assert!(instance.root.join("saves/game.srm").exists());
+        assert!(instance.root.join("states/game.state").exists());
+        assert!(instance.root.join("notes.txt").exists());
+        std::fs::remove_dir_all(&tmp).ok();
     }
 }

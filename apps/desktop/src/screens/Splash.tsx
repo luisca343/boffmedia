@@ -9,7 +9,7 @@
 // and make the splash itself flash. All motion is defined in index.css under
 // `.splash-*` and parks safely under prefers-reduced-motion.
 
-import markUrl from "../../src-tauri/icons/128x128.png?inline"
+import { markUrl } from "../brand"
 
 export function Splash({ step }: { step: string }) {
   return (

@@ -1,6 +1,7 @@
+import { ContentIcon } from "./ContentIcon"
 import { useEffect, useMemo, useState } from "react"
 
-import { Button, CatalogIcon, Checkbox, Modal, Spinner } from "@boffmedia/ui"
+import { Button, Checkbox, Modal, Spinner } from "@boffmedia/ui"
 
 import { useT } from "../../i18n"
 import type { ContentRow } from "./usePackContent"
@@ -16,6 +17,7 @@ import type { ContentRow } from "./usePackContent"
 // everything) a single click while making the exception expressible.
 
 export function UpdateReview({
+  slug,
   open,
   rows,
   busy,
@@ -23,6 +25,7 @@ export function UpdateReview({
   onCancel,
   onConfirm,
 }: {
+  slug: string
   open: boolean
   /** Only rows carrying an `update`; the caller has already filtered. */
   rows: ContentRow[]
@@ -61,7 +64,7 @@ export function UpdateReview({
       open={open}
       onClose={busy ? () => {} : onCancel}
       size="lg"
-      title={`Actualizar ${rows.length} mod(s)`}
+      title={t("title",{count:rows.length})}
       footer={
         <div className="flex w-full items-center gap-3">
           {progress && (
@@ -71,7 +74,7 @@ export function UpdateReview({
           )}
           <span className="flex-1" />
           <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
-            Cancelar
+            {t("cancelButton")}
           </Button>
           <Button
             size="sm"
@@ -82,8 +85,8 @@ export function UpdateReview({
             onClick={() => onConfirm(chosen)}
           >
             {chosen.length === rows.length
-              ? "Actualizar todo"
-              : `Actualizar ${chosen.length}`}
+              ? t("updateAllButton")
+              : t("updateButton", {count:chosen.length})}
           </Button>
         </div>
       }
@@ -94,7 +97,7 @@ export function UpdateReview({
             checked={allOn}
             disabled={busy}
             onChange={setAll}
-            label="Seleccionar todo"
+            label={t("selectAllLabel")}
           />
           <span className="flex-1" />
           <span className="font-mono text-11 text-txt-dim">
@@ -111,7 +114,7 @@ export function UpdateReview({
                 className="flex items-center gap-3 border-b border-solid border-line py-2"
               >
                 <Checkbox checked={on} disabled={busy} onChange={() => toggle(row.path)} />
-                <CatalogIcon src={row.iconUrl} size={32} />
+                <ContentIcon slug={slug} row={row} size={32} />
                 <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                   <span className="truncate font-display text-13 font-bold uppercase tracking-text">
                     {row.name}

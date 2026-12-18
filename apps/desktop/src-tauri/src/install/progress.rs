@@ -143,6 +143,13 @@ fn now_ms() -> u64 {
 /// One structured log line, matching types.ts's `LogLine`. `source` separates
 /// what the launcher says from what the game printed, because crash-report
 /// parsing only ever wants the latter.
+pub fn run_log(app: &tauri::AppHandle, level: &str, text: &str, run: &super::process::Run) {
+    let _ = app.emit(EVENT_LOG, serde_json::json!({
+        "ts": now_ms(), "level": level, "source": "game", "text": text,
+        "packId": run.pack_id, "runId": run.run_id
+    }));
+}
+
 pub fn log(app: &tauri::AppHandle, level: &str, source: &str, text: &str) {
     let _ = app.emit(
         EVENT_LOG,
@@ -159,16 +166,25 @@ pub fn log(app: &tauri::AppHandle, level: &str, source: &str, text: &str) {
 /// (files.rs) and the blocking portablemc side (game.rs) can each hold one.
 #[derive(Clone)]
 pub struct Reporter {
+    pub(super) cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
     app: tauri::AppHandle,
     pack_id: String,
     profile: ProgressProfile,
 }
 
 impl Reporter {
+    pub fn check_cancelled(&self) -> Result<(), super::InstallFailure> {
+        if self.cancelled.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(super::InstallFailure::with_code("Instalación detenida.", "install_stopped"));
+        }
+        Ok(())
+    }
+
     pub fn new(app: tauri::AppHandle, pack_id: impl Into<String>) -> Self {
         Self {
             app,
             pack_id: pack_id.into(),
+            cancelled: Default::default(),
             profile: ProgressProfile::Minecraft,
         }
     }
@@ -178,6 +194,7 @@ impl Reporter {
         Self {
             app,
             pack_id: pack_id.into(),
+            cancelled: Default::default(),
             profile: ProgressProfile::Emulator,
         }
     }

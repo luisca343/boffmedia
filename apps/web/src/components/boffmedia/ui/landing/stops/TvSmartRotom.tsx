@@ -75,7 +75,7 @@ export function TvSmartRotom() {
           aria-label={t("demoAriaLabel")}
           className="relative z-local-2 block aspect-square h-auto w-full object-contain"
         >
-          <source src={staticAsset(ASSET.boffmedia.img, "rotom_demo3.webm")} type="video/webm" />
+          <source src={staticAsset(ASSET.boffmedia.img, "landing.webm")} type="video/webm" />
         </video>
       </figure>
     </TvCP>

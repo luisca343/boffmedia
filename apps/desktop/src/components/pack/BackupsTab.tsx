@@ -1,3 +1,4 @@
+import { useApp } from "../../state/app"
 import { useCallback, useEffect, useState } from "react"
 
 import { Badge, Button, Divider, Empty, Icon, Panel, Spinner, toast } from "@boffmedia/ui"
@@ -29,7 +30,9 @@ function formatWhen(iso: string): string {
 }
 
 export function BackupsTab({ slug, packName }: { slug: string; packName: string }) {
+  const { reloadPacks } = useApp()
   const t = useT("backups")
+  const ui=useT("desktopShell")
   const tis = useT("instanceSpace")
   const [backups, setBackups] = useState<Backup[]>([])
   const [worlds, setWorlds] = useState<World[]>([])
@@ -70,7 +73,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
     const warning =
       backup.kind === "world"
         ? t("restoreWarningWorld", { name: backup.label })
-        : t("restoreWarningPack")
+        : ui("restoreMerge")
     // window.confirm rather than a Modal: this is the one action in the tab
     // that destroys player data, and it must not be possible to trigger it by
     // clicking through a dialog that looks like every other dialog.
@@ -80,6 +83,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
     setBusy(backup.id)
     try {
       await backupRestore(slug, backup.id)
+      reloadPacks()
       toast.success(t("restoreSuccess"))
       await reload()
     } catch (err) {
@@ -105,6 +109,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
     setBusy(version.versionId)
     try {
       await instanceRevert(slug, version.versionId)
+      reloadPacks()
       await reload()
     } catch (err) {
       toast.error((err as { message?: string })?.message ?? tis("revertError"))
@@ -144,7 +149,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
             disabled={busy !== null}
             onClick={() => void create(world)}
           >
-            Copiar «{world.name}»
+            {world.name}
           </Button>
         ))}
       </div>
@@ -168,7 +173,7 @@ export function BackupsTab({ slug, packName }: { slug: string; packName: string 
                     {backup.label}
                   </span>
                   <Badge tone={backup.kind === "world" ? "info" : "ok"} className="shrink-0">
-                    {backup.kind === "world" ? "Mundo" : "Pack"}
+                    {backup.kind === "world" ? ui("world") : backup.kind === "pre-repair" ? t("preRepairBadge") : "Pack"}
                   </Badge>
                 </span>
                 <span className="truncate font-mono text-11 text-txt-dim">

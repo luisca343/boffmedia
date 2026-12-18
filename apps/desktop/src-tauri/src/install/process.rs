@@ -12,7 +12,7 @@
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}, mpsc};
 
 use serde::Serialize;
 use tauri::Emitter;
@@ -56,7 +56,27 @@ enum GameStatePayload {
 
 /// A live game. Held in the install manager so `stop_game` has something to
 /// kill and a second `launch_pack` can refuse rather than start a duplicate.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Run {
+    pub pack_id: String,
+    pub run_id: String,
+    pub details: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct RunEvent {
+    #[serde(flatten)]
+    run: Run,
+    #[serde(flatten)]
+    state: GameStatePayload,
+}
+
 pub struct RunningGame {
+    pub(super) lease: Option<super::InstallGuard>,
+    pub(super) session: Option<super::InstallGuard>,
+    pub event: RunEvent,
+    stopped: Arc<AtomicBool>,
     pub pid: u32,
     pub since: u64,
     child: Arc<Mutex<Child>>,
@@ -76,13 +96,15 @@ impl RunningGame {
 
     /// SIGKILL / TerminateProcess. There is no graceful path: Minecraft has no
     /// IPC to ask it to quit, and a player pressing "stop" has already decided.
+    pub fn run_id(&self) -> &str { &self.event.run.run_id }
+
     pub fn kill(&self) -> Result<(), InstallFailure> {
         let mut child = self
             .child
             .lock()
             .map_err(|_| InstallFailure::message("El proceso del juego no responde."))?;
         match child.kill() {
-            Ok(()) => Ok(()),
+            Ok(()) => { self.stopped.store(true, Ordering::Release); Ok(()) },
             // Already gone between the check and the kill — the caller's goal
             // is met, so this is not an error.
             Err(err) if err.kind() == std::io::ErrorKind::InvalidInput => Ok(()),
@@ -106,6 +128,7 @@ pub fn spawn(
     app: &tauri::AppHandle,
     game: &portablemc::base::Game,
     quick_play: Option<&str>,
+    details: serde_json::Value,
     pack_id: String,
 ) -> Result<RunningGame, InstallFailure> {
     let mut command: Command = game.command();
@@ -128,7 +151,7 @@ pub fn spawn(
     })?;
 
     // Minecraft: crash diagnosis is on (crash.rs signature matching).
-    Ok(wire_child(app, child, pack_id, true))
+    Ok(wire_child(app, child, pack_id, Some(details)))
 }
 
 /// Launch an external game executable, e.g. an emulator. Shares all of the
@@ -155,7 +178,7 @@ pub fn spawn_external(
         ))
     })?;
 
-    Ok(wire_child(app, child, pack_id, false))
+    Ok(wire_child(app, child, pack_id, None))
 }
 
 /// The shared post-spawn wiring: pipe both streams into one log tail, emit
@@ -165,7 +188,7 @@ fn wire_child(
     app: &tauri::AppHandle,
     mut child: Child,
     pack_id: String,
-    diagnose: bool,
+    details: Option<serde_json::Value>,
 ) -> RunningGame {
     let pid = child.id();
     let since = now_ms();
@@ -174,19 +197,26 @@ fn wire_child(
     // and its context on stdout, and classifying half of it gets it wrong.
     let tail = LogTail::new();
 
+    let run = Run { pack_id, run_id: uuid::Uuid::new_v4().to_string(), details };
+    let event = RunEvent { run: run.clone(), state: GameStatePayload::Running { pid, since } };
+    let _ = app.emit(EVENT_GAME_STATE, &event);
+    let (done, drained) = mpsc::channel();
     if let Some(stdout) = child.stdout.take() {
-        pump(app.clone(), stdout, "info", tail.clone());
+        pump(app.clone(), stdout, "info", tail.clone(), done.clone(), run.clone());
     }
     if let Some(stderr) = child.stderr.take() {
-        pump(app.clone(), stderr, "error", tail.clone());
+        pump(app.clone(), stderr, "error", tail.clone(), done.clone(), run.clone());
     }
-
+    drop(done);
+    let stopped = Arc::new(AtomicBool::new(false));
     let child = Arc::new(Mutex::new(child));
-    let _ = app.emit(EVENT_GAME_STATE, GameStatePayload::Running { pid, since });
+    watch_exit(app.clone(), Arc::clone(&child), tail, run, since, stopped.clone(), drained);
+    RunningGame { pid, since, child, event, stopped, lease: None, session: None }
+}
 
-    watch_exit(app.clone(), Arc::clone(&child), tail, pack_id, since, diagnose);
-
-    RunningGame { pid, since, child }
+fn output_lines(input: impl std::io::Read) -> impl Iterator<Item = String> {
+    BufReader::new(input).split(b'\n').map_while(Result::ok)
+        .map(|bytes| String::from_utf8_lossy(&bytes).trim_end_matches('\r').to_owned())
 }
 
 /// One reader thread per stream. std::thread rather than a tokio task: this is
@@ -197,11 +227,12 @@ fn pump<R: std::io::Read + Send + 'static>(
     stream: R,
     level: &'static str,
     tail: LogTail,
+    done: mpsc::Sender<()>,
+    run: Run,
 ) {
     std::thread::spawn(move || {
-        let reader = BufReader::new(stream);
-        for line in reader.lines() {
-            let Ok(line) = line else { break };
+        let _done = done;
+        for line in output_lines(stream) {
             tail.push(&line);
             // Minecraft writes its own severity into the line; trusting the
             // stream alone would mark every log4j INFO on stderr as an error.
@@ -212,7 +243,7 @@ fn pump<R: std::io::Read + Send + 'static>(
             } else {
                 level
             };
-            log(&app, level, "game", &line);
+            super::progress::run_log(&app, level, &line, &run);
         }
     });
 }
@@ -224,9 +255,10 @@ fn watch_exit(
     app: tauri::AppHandle,
     child: Arc<Mutex<Child>>,
     tail: LogTail,
-    pack_id: String,
+    run: Run,
     since: u64,
-    diagnose: bool,
+    stopped: Arc<AtomicBool>,
+    drained: mpsc::Receiver<()>,
 ) {
     std::thread::spawn(move || {
         loop {
@@ -240,21 +272,17 @@ fn watch_exit(
             };
 
             if let Some(code) = exit_code {
-                // The reader threads are still draining the pipe when the
-                // process dies, and the crash report is the LAST thing written.
-                // Diagnosing immediately would classify a log that is missing
-                // its own cause.
-                if code != 0 {
-                    std::thread::sleep(std::time::Duration::from_millis(600));
-                }
-                let payload = if code == 0 {
+                // All senders are dropped at EOF. A descendant can inherit the pipe.
+                let _ = drained.recv_timeout(std::time::Duration::from_secs(2));
+                let requested = stopped.load(Ordering::Acquire);
+                let payload = if code == 0 || requested {
                     GameStatePayload::Idle
                 } else {
                     GameStatePayload::Crashed {
                         exit_code: code,
                         // Signature matching is Minecraft-only; an external game's
                         // nonzero exit is reported generically (null diagnosis).
-                        diagnosis: if diagnose {
+                        diagnosis: if run.details.is_some() {
                             diagnose_crash(code, &tail.snapshot())
                         } else {
                             None
@@ -263,15 +291,15 @@ fn watch_exit(
                 };
                 log(
                     &app,
-                    if code == 0 { "info" } else { "error" },
+                    if code == 0 || requested { "info" } else { "error" },
                     "app",
                     &format!("El juego terminó con código {code}."),
                 );
-                let _ = app.emit(EVENT_GAME_STATE, payload);
+                let _ = app.emit(EVENT_GAME_STATE, RunEvent { run: run.clone(), state: payload });
 
                 // Record playtime: best-effort, never fail the exit path.
                 let elapsed = now_ms().saturating_sub(since);
-                crate::settings::add_playtime(&app, &pack_id, elapsed);
+                crate::settings::add_playtime(&app, &run.pack_id, elapsed);
 
                 return;
             }
@@ -295,6 +323,11 @@ pub fn emit_idle(app: &tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn malformed_line_does_not_hide_later_output() {
+        assert_eq!(super::output_lines(&b"bad\xff\nnext\r\n"[..]).collect::<Vec<_>>(), ["bad�", "next"]);
+    }
 
     #[test]
     fn game_state_matches_the_renderers_union() {

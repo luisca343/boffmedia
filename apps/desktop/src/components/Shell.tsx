@@ -1,149 +1,199 @@
-import { Banner, Button } from "@boffmedia/ui"
-
+import { useEffect, useState } from "react"
+import { Button, Icon, Modal, Progress } from "@boffmedia/ui"
 import { useT } from "../i18n"
 import { useApp } from "../state/app"
-import { mapErrorCodeToI18nKey, getDiagnosticTitle } from "../utils/errorCodeToMessage"
+import { startUpdateCheck, useUpdates } from "../services/updates"
+import { cancelInstall } from "../runtime"
+import { UpdateBanner } from "./UpdateBanner"
 import { AppRail } from "./nav/AppRail"
+import { formatBytes } from "../utils/format"
 
-// The backend is not answering. Announced ONCE, where the loss is actually
-// felt, and then it gets out of the way:
-//
-//   * Play only. Tools is fully offline-capable — every tool runs local — so a
-//     banner there is pure tax on a screen that is working perfectly.
-//   * Closable, and the dismissal sticks for the whole outage (see
-//     `backendNoticeDismissed`). Without a close button, or reappearing on the
-//     next navigation, it reads as the app shouting rather than informing.
-//   * Shows diagnostic detail from error codes (DNS vs refused vs timeout vs 5xx).
-//
-// Nothing is hidden by closing it: `BackendIndicator` in the rail stays for as
-// long as the outage does, as one icon instead of a paragraph.
-//
-//   down        — the API answered 5xx. Unambiguously theirs.
-//   unreachable — nothing answered at all. It could be the server, it could be
-//                 this machine's connection, and claiming either would be a
-//                 guess — so the copy names both.
-function ServerNotice() {
-  const t = useT("shell")
-  const { backendStatus, backendErrorCode, backendNoticeDismissed, retryBackend, dismissBackendNotice, packsLoading, section, go } =
-    useApp()
-
-  if (section !== "play") return null
-  if (backendNoticeDismissed) return null
-  if (backendStatus !== "down" && backendStatus !== "unreachable") return null
-
-  // Get diagnostic title from error code (DNS, refused, timeout, 5xx, auth, store)
-  const diagnosticTitle = getDiagnosticTitle(backendErrorCode, t)
-  // Get diagnostic message from error code
-  const messageKey = mapErrorCodeToI18nKey(backendErrorCode)
-  const diagnosticMessage = t(messageKey)
-
+function StatusBar() {
+  const {
+    packs,
+    game,
+    go,
+    stop,
+    hasSession,
+    offline,
+    backendStatus,
+    retryBackend,
+    boffRestoreError,
+    boffSignIn,
+    packsPartial,
+    updateQueue,
+    queueUpdates,
+    stopUpdateQueue,
+    removeQueued,
+    activity,
+    install,
+    reloadPacks,
+  } = useApp()
+  const t = useT("desktopShell")
+  const st = useT("shell")
+  const [open, setOpen] = useState(false)
+  const [stopping, setStopping] = useState<string[]>([])
+  useEffect(() => {
+    setStopping((ids) =>
+      ids.filter((id) => packs.some((p) => p.pack.id === id && p.state.kind === "installing")),
+    )
+  }, [packs])
+  const [now, setNow] = useState(Date.now)
+  const { update, phase, dismissed } = useUpdates()
+  useEffect(() => {
+    startUpdateCheck()
+  }, [])
+  useEffect(() => {
+    if (game.kind !== "running") return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [game.kind])
+  const active = packs.filter((p) => p.state.kind === "installing")
+  const updates = packs.filter((p) => p.state.kind === "outdated" && p.origin === "managed")
+  const name = (id?: string) => packs.find((p) => p.pack.id === id)?.pack.name ?? id
+  const down = backendStatus === "down" || backendStatus === "unreachable"
+  const status = offline
+    ? t("offline")
+    : down
+      ? st(backendStatus === "down" ? "serverDownTitle" : "serverUnreachableTitle")
+      : boffRestoreError?.needsSignin
+        ? t("expired")
+        : !hasSession
+          ? t("signedOut")
+          : packsPartial
+            ? t("partial")
+            : t("online")
+  const actionable = offline || down || !hasSession || packsPartial
+  const available = update && (!dismissed || phase === "failed" || phase === "installing")
+  const secs = game.kind === "running" ? Math.max(0, Math.floor((now - game.since) / 1000)) : 0
   return (
-    <Banner
-      tone="warn"
-      icon="alert"
-      title={diagnosticTitle}
-      className="m-4 mb-0"
-      onClose={dismissBackendNotice}
-      actions={
-        <div className="flex gap-2">
-          <Button size="sm" variant="ghost" icon="refresh" disabled={packsLoading} onClick={retryBackend}>
-            {t("retryButton")}
-          </Button>
-          {/* Both of these carried no onClick when first written, which is the
-              exact defect D4 describes — an action the user can press that does
-              nothing. Logs navigates to the screen that already exists; the
-              "open data folder" action was REMOVED rather than left inert,
-              because the app exposes no command for its own data directory
-              (instance_reveal is pack-scoped). Add it back with the Rust
-              command, not before. */}
+    <footer className="flex h-8 shrink-0 items-center gap-3 border-t border-line bg-panel px-3 text-13 text-txt-muted">
+      <button
+        className="flex min-w-0 items-center gap-2 hover:text-txt"
+        disabled={!actionable}
+        title={status}
+        onClick={() => (offline || down ? retryBackend() : !hasSession ? void boffSignIn() : reloadPacks())}
+      >
+        <span className={"size-2 shrink-0 " + (actionable ? "bg-warn" : "bg-ok")} />
+        <span className="truncate">{status}</span>
+      </button>
+      <div className="flex-1" />
+      {game.kind === "running" && (
+        <>
+          <button className="max-w-[22%] truncate text-ok" onClick={() => go("pack", game.packId)}>
+            {name(game.packId)} · {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
+          </button>
+          <button aria-label={t("stop")} onClick={stop}>
+            <Icon name="pause" size={14} />
+          </button>
+        </>
+      )}
+      {active[0]?.state.kind === "installing" ? (
+        <button className="max-w-[24%] truncate text-accent" onClick={() => setOpen(true)}>
+          {active[0].pack.name} · {Math.round(active[0].state.progress.fraction * 100)}%
+        </button>
+      ) : (
+        !!updates.length && (
+          <button
+            className="font-bold text-accent disabled:opacity-50"
+            disabled={offline || !!updateQueue.current}
+            onClick={() => {
+              void queueUpdates(updates.map((p) => p.pack.id))
+              setOpen(true)
+            }}
+          >
+            {t("update", { count: updates.length })}
+          </button>
+        )
+      )}
+      <button
+        onClick={() => setOpen(true)}
+        className="flex h-full items-center gap-2 border-x border-line px-3 hover:text-txt"
+      >
+        <Icon name="download" size={14} />
+        {t("activity")}
+      </button>
+      <button className="cap text-11 wsm:hidden" onClick={() => (available ? setOpen(true) : go("settings"))}>
+        {available ? "↑ " + update.version : import.meta.env.VITE_APP_VERSION}
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title={t("activity")}>
+        <div className="scroll flex max-h-[60vh] flex-col gap-3">
+          <UpdateBanner />
+          {!active.length && !activity.length && !updateQueue.queued.length && !available && (
+            <p className="text-txt-muted">{t("empty")}</p>
+          )}
+          {active.map(
+            (p) =>
+              p.state.kind === "installing" && (
+                <div key={p.pack.id}>
+                  <div className="flex justify-between">
+                    <strong>{p.pack.name}</strong>
+                    {Math.round(p.state.progress.fraction * 100)}%
+                  </div>
+                  <Progress value={p.state.progress.fraction * 100} />
+                  <Button
+                    size="sm"
+                    disabled={stopping.includes(p.pack.id)}
+                    onClick={async () => {
+                      if (await cancelInstall(p.pack.id)) setStopping((ids) => [...ids, p.pack.id])
+                    }}
+                  >
+                    {stopping.includes(p.pack.id) ? t("stopping") : t("stop")}
+                  </Button>
+                  <p className="truncate text-13 text-txt-muted">
+                    {formatBytes(p.state.progress.downloadedBytes)} /{" "}
+                    {formatBytes(p.state.progress.totalBytes)} · {p.state.progress.currentFile}
+                  </p>
+                </div>
+              ),
+          )}
+          {updateQueue.queued.map((id) => (
+            <div key={id} className="flex items-center justify-between">
+              {name(id)} · {t("waiting")}
+              <Button size="sm" onClick={() => removeQueued(id)}>
+                {t("remove")}
+              </Button>
+            </div>
+          ))}
+          {!!updateQueue.queued.length && <Button onClick={stopUpdateQueue}>{t("stopQueue")}</Button>}
+          {activity.map((a, i) => (
+            <div key={i} className="border-t border-line py-2">
+              <span className="cap mr-3 text-12">{new Date(a.at).toLocaleTimeString()}</span>
+              {name(a.packId)} · {t(a.error ? "failed" : "done")}
+              {a.error && (
+                <div className="mt-1 flex items-center justify-between gap-3 text-13 text-bad">
+                  {a.error}
+                  <Button size="sm" disabled={offline} onClick={() => void install(a.packId)}>
+                    {t("retry")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
           <Button
-            size="sm"
             variant="ghost"
             icon="list"
-            onClick={() => go("logs")}
+            onClick={() => {
+              setOpen(false)
+              go("logs")
+            }}
           >
-            {t("diagnosticLogs")}
+            {st("navLogs")}
           </Button>
         </div>
-      }
-    >
-      {diagnosticMessage}
-    </Banner>
+      </Modal>
+    </footer>
   )
 }
 
-// Two different degradations, and conflating them would mislead:
-//
-//   offline      — no network at all. The identity came from the roster, so
-//                  only packs already on disk can be played.
-//   packsPartial — we ARE online and signed in, but the pack registry did not
-//                  answer. Local packs are all that loaded.
-//
-// Neither is an error: in both cases what is on screen works. The banner exists
-// so a player does not think their packs have vanished.
-function OfflineNotice() {
-  const t = useT("shell")
-  const {
-    offline,
-    packsPartial,
-    reloadPacks,
-    packsLoading,
-    section,
-    backendStatus,
-    backendNoticeDismissed,
-    dismissBackendNotice,
-  } = useApp()
-
-  // Both degradations are about the PACK LIBRARY. Now that the shell wraps every
-  // section, showing "you can still play what you have installed" over the Tools
-  // hub — which is fully offline-capable and has no packs — would be noise.
-  if (section !== "play") return null
-  // ServerNotice is already up and says the same thing more precisely. Two
-  // stacked banners about one outage reads as two separate faults.
-  if (backendStatus === "down" || backendStatus === "unreachable") return null
-  // Shares ServerNotice's latch on purpose: these are one message to a player
-  // ("you are working without the network"), so closing either closes the
-  // subject, and coming back online re-arms both.
-  if (backendNoticeDismissed) return null
-  if (!offline && !packsPartial) return null
-
-  return (
-    <Banner
-      tone="warn"
-      icon="alert"
-      title={offline ? t("offlineTitle") : t("partialTitle")}
-      className="m-4 mb-0"
-      onClose={dismissBackendNotice}
-      actions={
-        <Button size="sm" variant="ghost" icon="refresh" disabled={packsLoading} onClick={reloadPacks}>
-          {t("retryButton")}
-        </Button>
-      }
-    >
-      {offline
-        ? t("offlineMessage")
-        : t("partialMessage")}
-    </Banner>
-  )
-}
-
-// The Titlebar is NOT rendered here — it lives at the App root so the splash
-// and sign-in screens (which render outside Shell) keep a drag region and a
-// close button on the frameless window.
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-full min-h-0 bg-base-deep">
-      <AppRail />
-
-      {/* The single line between frame and content lives HERE, not on the
-          titlebar or the rail — that is what makes the L-frame corner
-          seamless: titlebar and rail share one unbroken surface, and the
-          content reads as an inset panel with a rounded corner. */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-lg border-l border-t border-line bg-base">
-        <ServerNotice />
-        <OfflineNotice />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1">
+        <AppRail />
+        <main className="scroll min-h-0 min-w-0 flex-1 border-l border-line bg-base">{children}</main>
       </div>
+      <StatusBar />
     </div>
   )
 }

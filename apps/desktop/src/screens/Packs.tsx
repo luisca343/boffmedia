@@ -1,11 +1,12 @@
+import { GameArt } from "../components/GameArt"
 import { useEffect, useMemo, useState } from "react"
 
 import {
   Badge,
   Banner,
   Button,
-  CatalogIcon,
-  Empty, ErrorState,
+  Empty,
+  ErrorState,
   LoadingState,
   Field,
   Icon,
@@ -13,12 +14,10 @@ import {
   Input,
   Menu,
   Modal,
-  PackCard,
   Progress,
   SearchInput,
-  Seg,
+  Select,
   toast,
-  ToolHeader,
 } from "@boffmedia/ui"
 import type { MenuItem } from "@boffmedia/ui"
 
@@ -38,6 +37,7 @@ import {
 } from "../runtime"
 import { ImportPackPage } from "../components/pack/ImportPackPage"
 import { DeleteLocalPackModal, UninstallPackModal } from "../components/pack/PackDeleteDialogs"
+import { RepairPackModal } from "../components/pack/RepairPackModal"
 import type { GameType, InstallState, PackEntry, ServerStatus } from "../services/types"
 import type { SystemId } from "../services/systems"
 import { SYSTEMS, systemOfEntry } from "../services/systems"
@@ -80,12 +80,14 @@ function ServerStatusBadge({ server }: { server: { host?: string | null; port?: 
   if (!status.online) return <Badge tone="bad">{t("serverOffline")}</Badge>
   return (
     <Badge tone="ok">
-      {status.players ? t("playersOnline", { online: status.players.online, max: status.players.max }) : t("serverOnline")}
+      {status.players
+        ? t("playersOnline", { online: status.players.online, max: status.players.max })
+        : t("serverOnline")}
     </Badge>
   )
 }
 
-function StateBadge({ state }: { state: InstallState }) {
+function StateBadge({ state, available }: { state: InstallState; available: boolean }) {
   const t = useT("packs")
   switch (state.kind) {
     case "installed":
@@ -97,7 +99,7 @@ function StateBadge({ state }: { state: InstallState }) {
     case "broken":
       return <Badge tone="bad">{t("brokenState")}</Badge>
     default:
-      return <Badge>{t("notAvailable")}</Badge>
+      return <Badge>{t(available ? "availableState" : "notAvailable")}</Badge>
   }
 }
 
@@ -109,37 +111,34 @@ function AccessBadge({ entry }: { entry: PackEntry }) {
   return <Badge live>{t("grantedAccess")}</Badge>
 }
 
-/** A library card. The visual chassis (header, server/client banner, footer,
- *  geometry) lives in the shared `@boffmedia/ui` PackCard; this wires the
- *  launcher-specific pieces into its slots — the live server-status ping, the
- *  state-driven action button, and the kebab of per-pack actions — and owns the
- *  destructive-action modals.
- *
- *  Menu vocabulary is split across two namespaces on purpose: the edit /
- *  duplicate / export labels and their result toasts already exist under
- *  `packDetail` (the detail screen offers the same actions), so the card reuses
- *  them via `tp` rather than cloning the strings; only the library-only actions
- *  (delete, uninstall, open folder) are new `packs` keys. */
-function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "compact" | "row" }) {
+function LibraryCard({
+  entry,
+  layout,
+  hero = false,
+}: {
+  entry: PackEntry
+  layout?: "card" | "compact" | "row"
+  hero?: boolean
+}) {
+  const ui = useT("desktopShell")
   const t = useT("packs")
   const tp = useT("packDetail")
-  const { go, install, play, repair, game, offline, reloadPacks } = useApp()
+  const { go, install, play, repair, game, offline, reloadPacks, stop } = useApp()
   const { pack, latest, state } = entry
   const busy = game.kind === "preparing" || game.kind === "running"
-  const running = game.kind === "running"
+  const running = game.kind === "running" && game.packId === pack.id
   // A pack with no published version is listed but cannot be installed —
   // offering the button anyway would produce a 404 the player cannot act on.
-  const needsInstall =
-    !!latest && (state.kind === "not-installed" || state.kind === "outdated")
+  const needsInstall = !!latest && (state.kind === "not-installed" || state.kind === "outdated")
   const isLocal = entry.origin === "local"
   // "Has files on disk", the condition for Open folder / Uninstall — a broken
   // install still has a directory to open and to remove.
-  const installed =
-    state.kind === "installed" || state.kind === "outdated" || state.kind === "broken"
+  const installed = state.kind === "installed" || state.kind === "outdated" || state.kind === "broken"
   const showMenu = isLocal || installed
 
   const [deleting, setDeleting] = useState(false)
   const [uninstalling, setUninstalling] = useState(false)
+  const [repairing, setRepairing] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
   // null = not running. Ships the mod jars themselves, so it is a minutes-long
   // job and a spinner would read as a hang.
@@ -223,7 +222,7 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
           label: t("deleteLocalMenu"),
           icon: "trash",
           danger: true,
-          disabled: state.kind === "installing",
+          disabled: state.kind === "installing" || (busy && game.packId === pack.id),
           onSelect: () => setDeleting(true),
         },
       ]
@@ -235,44 +234,56 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
           label: t("uninstallMenu"),
           icon: "trash",
           danger: true,
-          disabled: state.kind === "installing",
+          disabled: state.kind === "installing" || (busy && game.packId === pack.id),
           onSelect: () => setUninstalling(true),
         },
       ]
 
-  const actions =
-    state.kind === "broken" ? (
-      <Button
-        size="sm"
-        variant="default"
-        icon="refresh"
-        // Repair re-downloads the broken files, so it needs a network too.
-        disabled={!latest || offline}
-        title={offline ? t("repairOfflineTitle") : undefined}
-        onClick={() => void repair(pack.id)}
-      >
-        {t("repair")}
-      </Button>
-    ) : (
-      <Button
-        size="sm"
-        variant={needsInstall ? "default" : "pri"}
-        icon={needsInstall ? "download" : "play"}
-        loading={state.kind === "installing" || (!needsInstall && game.kind === "preparing")}
-        // Offline, installing is impossible — but PLAYING an already installed
-        // pack is exactly what offline mode exists for, so only the install half
-        // is disabled.
-        disabled={!latest || (needsInstall && offline) || (!needsInstall && busy)}
-        title={needsInstall && offline ? t("installOfflineTitle") : undefined}
-        onClick={() => {
-          // Launching from the card is the whole point of the library screen;
-          // sending the player to the detail view to press a second button is
-          // what made every pack look unplayable from here.
-          if (needsInstall) void install(pack.id)
-          else void play(pack.id)
-        }}
-      >
-        {!latest
+  const blocked =
+    (state.kind === "installed" || state.kind === "outdated") &&
+    (!!state.missingUserFiles?.length || state.randomizerBlocked)
+  const actions = running ? (
+    <Button variant="danger" icon="pause" onClick={stop}>
+      {tp("stop")}
+    </Button>
+  ) : state.kind === "broken" ? (
+    <Button
+      size="sm"
+      variant="default"
+      icon="refresh"
+      // Repair re-downloads the broken files, so it needs a network too.
+      disabled={!latest || offline}
+      title={offline ? t("repairOfflineTitle") : undefined}
+      onClick={() => (pack.gameType === "emulator" ? void repair(pack.id) : setRepairing(true))}
+    >
+      {t("repair")}
+    </Button>
+  ) : (
+    <Button
+      size={hero ? "lg" : "sm"}
+      className={hero ? "min-w-[156px]" : undefined}
+      variant="pri"
+      icon={needsInstall ? "download" : "play"}
+      loading={state.kind === "installing" || (!needsInstall && game.kind === "preparing")}
+      // Offline, installing is impossible — but PLAYING an already installed
+      // pack is exactly what offline mode exists for, so only the install half
+      // is disabled.
+      disabled={
+        !latest || state.kind === "installing" || (needsInstall && offline) || (!needsInstall && busy)
+      }
+      title={needsInstall && offline ? t("installOfflineTitle") : undefined}
+      onClick={() => {
+        // Launching from the card is the whole point of the library screen;
+        // sending the player to the detail view to press a second button is
+        // what made every pack look unplayable from here.
+        if (blocked) go("pack", pack.id)
+        else if (needsInstall) void install(pack.id)
+        else void play(pack.id)
+      }}
+    >
+      {blocked
+        ? ui("view")
+        : !latest
           ? t("notAvailable")
           : state.kind === "outdated"
             ? t("update")
@@ -281,91 +292,137 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
               : running
                 ? t("running")
                 : t("play")}
-      </Button>
+    </Button>
+  )
+
+  const detail = () => go("pack", pack.id)
+  const menu = showMenu && (
+    <Menu
+      align="end"
+      aria-label={tp("moreActions")}
+      items={menuItems}
+      trigger={<IconButton name="more" size="sm" aria-label={tp("moreActions")} />}
+    />
+  )
+  const hint = running
+    ? ui("playing")
+    : state.kind === "outdated"
+      ? t("update") + " " + latest?.name
+      : state.kind === "installed" && state.pinned
+        ? ui("pinned")
+        : state.kind === "broken"
+          ? state.reason
+          : state.kind === "installing"
+            ? PHASE_LABEL[state.progress.phase] + " " + Math.round(state.progress.fraction * 100) + "%"
+            : entry.lastPlayed
+              ? formatWhen(entry.lastPlayed)
+              : state.kind === "not-installed"
+                ? ui("available")
+                : t("neverPlayed")
+  if (hero)
+    return (
+      <div className="relative z-10 flex min-w-0 flex-col items-start justify-center pl-6 wlg:pl-8">
+        <span className="max-w-full truncate text-14 font-bold text-accent">{hint}</span>
+        <h1 className="h-x hero-name" title={pack.name}>
+          {pack.name}
+        </h1>
+        <p className="mt-1 max-w-full truncate text-14 text-txt-muted">
+          {latest?.minecraft && !(state.kind === "installed" && state.pinned)
+            ? "Minecraft " + latest.minecraft + " · "
+            : ""}
+          {state.kind === "installed" && state.pinned ? ui("pinned") : latest?.name}
+          {entry.playMs ? " · " + t("playtime", { time: formatPlaytime(entry.playMs) }) : ""}
+        </p>
+        <div className="mt-5 flex items-center gap-2.5">
+          {actions}
+          <Button variant="ghost" size="lg" onClick={detail}>
+            {ui("view")}
+          </Button>
+        </div>
+        <div className="mt-3 flex max-w-full items-center gap-2 truncate text-13 text-txt-muted empty:hidden">
+          {entry.server && (
+            <>
+              <ServerStatusBadge server={entry.server} />
+              {entry.server.host}
+            </>
+          )}
+        </div>
+      </div>
     )
-
-  // Fallback chain for art: iconUrl → module default → undefined (striped placeholder)
-  const module = getModule(pack.gameType)
-  const artUrl = pack.iconUrl
-    ? pack.iconUrl
-    : module.defaultArtUrl
-      ? module.defaultArtUrl
-      : undefined
-  const art = pack.iconUrl ? (
-    <CatalogIcon src={pack.iconUrl} size={72} />
-  ) : artUrl ? (
-    <img src={artUrl} alt="" className="size-full object-cover" />
-  ) : undefined
-
   return (
     <>
-      <PackCard
-        art={art}
-        layout={layout}
-        title={pack.name}
-        slug={pack.slug}
-        stateBadge={<StateBadge state={state} />}
-        type={entry.server ? "server" : "client"}
-        // RF-02: the banner (and this status) render only when the pack declares
-        // a server — including a legacy hostless one, which shows "unavailable".
-        serverStatus={entry.server ? <ServerStatusBadge server={entry.server} /> : undefined}
-        summary={pack.summary}
-        progress={
-          state.kind === "installing" ? (
-            <>
-              <Progress value={state.progress.fraction * 100} />
-              <p className="mt-1.5 truncate font-mono text-11 text-txt-dim">
-                {PHASE_LABEL[state.progress.phase]}
-                {state.progress.currentFile ? ` · ${state.progress.currentFile}` : ""}
-              </p>
-            </>
-          ) : undefined
-        }
-        error={state.kind === "broken" ? state.reason : undefined}
-        badges={
-          <>
+      {layout === "row" ? (
+        <article className="library-row border-b border-line">
+          <button className="size-12" aria-label={pack.name} onClick={detail}>
+            <GameArt entry={entry} icon />
+          </button>
+          <button className="min-w-0 text-left" title={pack.name} onClick={detail}>
+            <b className="pack-name block">{pack.name}</b>
+            <span className="block truncate text-13 text-txt-muted">{hint}</span>
+          </button>
+          <div className="row-access">
             <AccessBadge entry={entry} />
-            <span className="font-mono text-11 text-txt-dim">
-              {latest
-                ? // A non-Minecraft pack (emulator, Stardew…) has no `minecraft`
-                  // version; its own version name is the one that means something.
-                  `${latest.minecraft ?? latest.name} · ${t("filesCount", { count: latest.fileCount })}`
-                : t("noPublishedVersion")}
-            </span>
-            {/* Only when there is something to choose. A "0 opciones" chip on
-                every card of a 40-pack library is noise; this one appears only
-                where it changes what the player would do next. */}
-            {!!latest?.optionalFeatureCount && (
-              <Badge tone="info">
-                {t("optionalCount", { count: latest.optionalFeatureCount })}
-              </Badge>
-            )}
-          </>
-        }
-        footerMeta={
-          <>
-            {entry.lastPlayed ? t("lastPlayed", { when: formatWhen(entry.lastPlayed) }) : t("neverPlayed")}
-            {entry.playMs ? ` · ${t("playtime", { time: formatPlaytime(entry.playMs) })}` : ""}
-            {state.kind === "installed" || state.kind === "outdated"
-              ? ` · ${formatBytes(state.sizeBytes)}`
-              : ""}
-          </>
-        }
-        actions={actions}
-        menu={
-          showMenu ? (
-            <Menu
-              align="end"
-              aria-label={tp("moreActions")}
-              items={menuItems}
-              trigger={
-                <IconButton name="more" size="sm" aria-label={tp("moreActions")} />
+          </div>
+          <div className="row-status">
+            <StateBadge state={state} available={!!latest} />
+          </div>
+          <span className="row-size cap truncate text-right text-12 text-txt-muted">
+            {state.kind === "installed" || state.kind === "outdated" ? formatBytes(state.sizeBytes) : "—"}
+          </span>
+          <div className="row-action">{actions}</div>
+          <div className="flex justify-end">{menu}</div>
+        </article>
+      ) : (
+        <article
+          className="group relative min-w-0"
+          style={{ contentVisibility: "auto", containIntrinsicSize: "auto 245px" }}
+        >
+          <button
+            className="block w-full text-left"
+            onClick={detail}
+            title={pack.name}
+            onContextMenu={(e) => {
+              const trigger = e.currentTarget.nextElementSibling?.querySelector(
+                "button:last-child",
+              ) as HTMLButtonElement | null
+              if (showMenu && trigger) {
+                e.preventDefault()
+                ;(
+                  e.currentTarget.nextElementSibling?.querySelector(
+                    "button[aria-label]",
+                  ) as HTMLButtonElement | null
+                )?.click()
               }
-            />
-          ) : undefined
-        }
-        onOpen={() => go("pack", pack.id)}
-      />
+            }}
+          >
+            <div className="cover-cut relative aspect-[3/4] overflow-hidden bg-panel transition-[filter] group-hover:brightness-110">
+              <GameArt entry={entry} cover />
+              {state.kind === "installing" && (
+                <div className="absolute inset-x-0 bottom-0">
+                  <Progress value={state.progress.fraction * 100} />
+                </div>
+              )}
+            </div>
+            <strong className="pack-name mt-2 block text-15">{pack.name}</strong>
+            <span
+              className={
+                "block truncate text-13 " +
+                (state.kind === "outdated"
+                  ? "text-accent"
+                  : state.kind === "broken"
+                    ? "text-bad"
+                    : "text-txt-muted")
+              }
+            >
+              {hint}
+            </span>
+          </button>
+          <div className="absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-1 bg-black/80 p-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+            {actions}
+            {menu}
+          </div>
+        </article>
+      )}
       {isLocal && (
         <DeleteLocalPackModal
           open={deleting}
@@ -380,11 +437,21 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
           open={uninstalling}
           slug={pack.slug}
           name={pack.name}
+          gameType={pack.gameType}
           blocked={running}
           onClose={() => setUninstalling(false)}
           onDone={reloadPacks}
         />
       )}
+      <RepairPackModal
+        open={repairing}
+        name={pack.name}
+        onClose={() => setRepairing(false)}
+        onConfirm={() => {
+          setRepairing(false)
+          void repair(pack.id)
+        }}
+      />
     </>
   )
 }
@@ -392,7 +459,15 @@ function LibraryCard({ entry, layout }: { entry: PackEntry; layout?: "card" | "c
 /** RF-05: a minimal creation form — name, Minecraft version and loader. Mods
  *  are added afterwards from the pack's own detail view; this only needs to
  *  produce a valid, empty PackManifest for `local_pack_save` to persist. */
-function CreateLocalPackModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
+function CreateLocalPackModal({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean
+  onClose: () => void
+  onCreated: () => void
+}) {
   const t = useT("packs")
   const [name, setName] = useState("")
   // Empty minecraft on purpose: the picker fills it with Mojang's latest
@@ -474,65 +549,38 @@ function CreateLocalPackModal({ open, onClose, onCreated }: { open: boolean; onC
  *
  *  Hidden below two systems, exactly as the rail's block was: a single chip that
  *  filters nothing is a control that can only mislead. */
-function SystemChips() {
-  const t = useT("common")
-  const tp = useT("packs")
-  const { packs, selectedSystem, selectSystem } = useApp()
-
-  const systems = useMemo(() => {
-    const seen = new Set<SystemId>()
-    for (const p of packs) seen.add(systemOfEntry(p))
-    return Array.from(seen).sort()
-  }, [packs])
-
-  if (systems.length < 2) return null
-
-  const meta = new Map(SYSTEMS.map((s) => [s.id, s]))
-  const chip = (active: boolean) =>
-    `flex items-center gap-1.5 rounded-full border border-solid px-3 py-1 text-xs transition-colors ${
-      active
-        ? "border-accent bg-accent text-white"
-        : "border-line text-txt-muted hover:border-accent-line hover:text-txt"
-    }`
-
-  return (
-    // Its own line above the toolbar, never inside it: the toolbar already
-    // carries search, the layout switch, Import and Create, and folding a
-    // variable-length chip row in there is what makes it wrap unpredictably.
-    <div className="mb-5 flex flex-wrap items-center gap-2" role="group" aria-label={tp("systemFilterLabel")}>
-      <button
-        type="button"
-        onClick={() => selectSystem("All")}
-        aria-pressed={selectedSystem === "All"}
-        className={chip(selectedSystem === "All")}
-      >
-        <Icon name="grid" size={13} />
-        {tp("allSystems")}
-      </button>
-      {systems.map((id) => {
-        const system = meta.get(id)
-        if (!system) return null
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => selectSystem(id)}
-            aria-pressed={selectedSystem === id}
-            className={chip(selectedSystem === id)}
-          >
-            <Icon name={system.icon} size={13} />
-            {t(system.labelKey)}
-          </button>
-        )
-      })}
-    </div>
-  )
+const filters = ["all", "installed", "available", "updates", "local"] as const
+function matches(entry: PackEntry, filter: string) {
+  switch (filter) {
+    case "installed":
+      return ["installed", "outdated", "broken"].includes(entry.state.kind)
+    case "available":
+      return entry.state.kind === "not-installed"
+    case "updates":
+      return entry.state.kind === "outdated"
+    case "local":
+      return entry.origin === "local"
+    default:
+      return true
+  }
 }
 
 export function Packs() {
   const t = useT("packs")
-  const tSettings = useT("settings")
+  const ui = useT("desktopShell")
+  const common = useT("common")
+  const [filter, setFilter] = useState("all")
+  const [sort, setSort] = useState(() => {
+    try {
+      return localStorage.getItem("app:librarySort") || "recent"
+    } catch {
+      return "recent"
+    }
+  })
+  const [featured, setFeatured] = useState<string>()
+
   const {
+    go,
     packs,
     packsLoading,
     packsError,
@@ -544,10 +592,7 @@ export function Packs() {
     boffSignIn,
     backendStatus,
     boffRestoreError,
-    updateQueue,
-    queueUpdates,
-    stopUpdateQueue,
-    offline,
+    selectSystem,
   } = useApp()
 
   // A session that DIED is not the same as never having had one. With no
@@ -559,21 +604,26 @@ export function Packs() {
   const [creating, setCreating] = useState(false)
   const [importing, setImporting] = useState(false)
 
-  // Find all outdated packs that can be updated
-  const outdatedPacks = useMemo(() => {
-    return packs.filter(
-      (p) => p.state.kind === "outdated" && p.latest && p.origin === "managed",
-    )
-  }, [packs])
-
+  const sorted = useMemo(
+    () =>
+      [...packs].sort((a, b) => {
+        if (sort === "name") return a.pack.name.localeCompare(b.pack.name)
+        if (sort === "size")
+          return (
+            ("sizeBytes" in b.state ? b.state.sizeBytes : 0) -
+            ("sizeBytes" in a.state ? a.state.sizeBytes : 0)
+          )
+        return (b.lastPlayed ?? "").localeCompare(a.lastPlayed ?? "")
+      }),
+    [packs, sort],
+  )
+  const stage = sorted.slice(0, 4)
+  const current = stage.find((p) => p.pack.id === featured) ?? stage[0]
+  const systems = SYSTEMS.filter((sys) => packs.some((p) => systemOfEntry(p) === sys.id))
   const shown = useMemo(() => {
-    let result = packs
-
-    // Filter by selected system
-    if (selectedSystem !== "All") {
-      result = result.filter((p) => systemOfEntry(p) === selectedSystem)
-    }
-
+    let result = sorted.filter(
+      (p) => matches(p, filter) && (selectedSystem === "All" || systemOfEntry(p) === selectedSystem),
+    )
     // Filter by search query
     const q = query.trim().toLowerCase()
     if (q) {
@@ -586,7 +636,7 @@ export function Packs() {
     }
 
     return result
-  }, [packs, query, selectedSystem])
+  }, [sorted, filter, query, selectedSystem])
 
   // The import page owns the whole screen while it is open: it hosts the mod
   // browser, which is three panes wide and does not fit beside the library.
@@ -602,167 +652,208 @@ export function Packs() {
     )
   }
 
+  const gameType: GameType =
+    selectedSystem === "All"
+      ? "minecraft"
+      : selectedSystem === "nds" || selectedSystem === "gba"
+        ? "emulator"
+        : selectedSystem
+  const module = getModule(gameType)
+  const add: MenuItem[] = []
+  if (module.canImport)
+    add.push({ label: t("importButton"), icon: "upload", onSelect: () => setImporting(true) })
+  if (module.canCreate)
+    add.push({ label: t("createLocalButton"), icon: "plus", onSelect: () => setCreating(true) })
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-8 py-7">
-        <ToolHeader
-          className="mb-6"
-          title={t("title")}
-          actions={
-        <>
-          <div className="w-[17.5rem]">
-            <SearchInput value={query} onChange={setQuery} placeholder={t("search")} size="sm" />
+    <div className="scroll h-full min-h-0">
+      {current && (
+        <section className="library-hero relative flex overflow-hidden border-b border-line">
+          <LibraryCard key={current.pack.id} entry={current} hero />
+          <button
+            className="featured-banner"
+            onClick={() => go("pack", current.pack.id)}
+            aria-label={current.pack.name}
+          >
+            <GameArt entry={current} />
+          </button>
+          {stage.length > 1 && (
+            <div className="featured-picker">
+              {stage.map((entry) => (
+                <button
+                  key={entry.pack.id}
+                  title={entry.pack.name}
+                  aria-label={entry.pack.name}
+                  aria-pressed={entry === current}
+                  onClick={() => setFeatured(entry.pack.id)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <div className="sticky top-0 z-strip flex h-14 items-center gap-2 border-b border-line bg-base px-6 wlg:px-8">
+        <div className="scroll-x -ml-3 flex h-full min-w-0 flex-1 items-stretch text-14">
+          {filters.map((f) => (
+            <button key={f} className="section-tab" aria-pressed={f === filter} onClick={() => setFilter(f)}>
+              {ui(f)}
+              <span className="cap text-12 text-txt-dim wsm:hidden">
+                {packs.filter((p) => matches(p, f)).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="w-[150px] shrink-0 wsm:w-[115px]">
+          <SearchInput size="sm" value={query} onChange={setQuery} placeholder={ui("filter")} />
+        </div>
+        {systems.length > 1 && (
+          <div className="w-[130px] shrink-0 wsm:w-[92px]">
+            <Select
+              size="sm"
+              aria-label={t("systemFilterLabel")}
+              value={selectedSystem}
+              options={[
+                { value: "All", label: t("allSystems") },
+                ...systems.map((sys) => ({ value: sys.id, label: common(sys.labelKey) })),
+              ]}
+              onChange={(id) => selectSystem(id as SystemId | "All")}
+            />
           </div>
-          <Seg
-            value={settings.packLayout}
-            onChange={(layout) => patchSettings({ packLayout: layout as typeof settings.packLayout })}
-            options={[
-              { value: "card", label: t("layout.card") },
-              { value: "compact", label: t("layout.compact") },
-              { value: "row", label: t("layout.row") },
-            ]}
-          />
-          {(() => {
-            // Determine the gameType for the selected system to check module capabilities
-            const gameType =
-              selectedSystem === "All" ? "minecraft" :
-              selectedSystem === "minecraft" ? "minecraft" :
-              selectedSystem === "emulator" || selectedSystem === "gba" || selectedSystem === "nds" ? "emulator" :
-              selectedSystem as GameType
-            const module = getModule(gameType)
-            return (
-              <>
-                {outdatedPacks.length > 0 && (
-                  <Button
-                    size="sm"
-                    icon="download"
-                    variant={updateQueue.current ? "default" : "pri"}
-                    loading={!!updateQueue.current}
-                    disabled={offline}
-                    title={offline ? t("installOfflineTitle") : undefined}
-                    onClick={() => void queueUpdates(outdatedPacks.map((p) => p.pack.id))}
-                  >
-                    {updateQueue.current
-                      ? t("updateAllUpdating", {
-                          count: updateQueue.current ? 1 : 0,
-                          total: (updateQueue.queued.length || 0) + (updateQueue.current ? 1 : 0),
-                        })
-                      : updateQueue.queued.length > 0
-                        ? t("updateAllQueued", { count: updateQueue.queued.length })
-                        : t("updateAll")}
-                  </Button>
-                )}
-                {module.canImport && (
-                  <Button size="sm" icon="upload" onClick={() => setImporting(true)}>
-                    {t("importButton")}
-                  </Button>
-                )}
-                {module.canCreate && (
-                  <Button size="sm" variant="pri" icon="plus" onClick={() => setCreating(true)}>
-                    {t("createLocalButton")}
-                  </Button>
-                )}
-              </>
-            )
-          })()}
-        </>
-          }
+        )}
+        <Menu
+          align="end"
+          aria-label={ui("sort")}
+          trigger={<IconButton name="sliders" size="sm" aria-label={ui("sort")} />}
+          items={["recent", "name", "size"].map((k) => ({
+            label: ui(k),
+            icon: sort === k ? "check" : undefined,
+            onSelect: () => {
+              setSort(k)
+              try {
+                localStorage.setItem("app:librarySort", k)
+              } catch {
+                /* optional */
+              }
+            },
+          }))}
+        />
+        <div className="flex shrink-0 border border-line">
+          {(["card", "compact", "row"] as const).map((layout, i) => (
+            <button
+              key={layout}
+              title={t("layout." + layout)}
+              aria-label={t("layout." + layout)}
+              aria-pressed={settings.packLayout === layout}
+              className={
+                "grid size-8 place-items-center " +
+                (settings.packLayout === layout ? "bg-panel text-accent" : "text-txt-muted")
+              }
+              onClick={() => patchSettings({ packLayout: layout })}
+            >
+              <Icon name={i === 0 ? "grid" : i === 1 ? "cube" : "list"} size={15} />
+            </button>
+          ))}
+        </div>
+        {!!add.length && <Menu size="sm" align="end" label={ui("add")} icon="plus" items={add} />}
+      </div>
+      <div className="px-6 py-5 wlg:px-8">
+        <CreateLocalPackModal
+          open={creating}
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            reloadPacks()
+            toast.success(t("createLocalSuccess"))
+          }}
         />
 
-      <SystemChips />
-
-      <CreateLocalPackModal
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={() => {
-          reloadPacks()
-          toast.success(t("createLocalSuccess"))
-        }}
-      />
-
-      {/* Signed out is not an error and not an empty library — it is a library
+        {/* Signed out is not an error and not an empty library — it is a library
           with one half of it missing, and the missing half has a name. This is
           the ONLY thing sign-in is asked for on this screen: everything below
           it (local packs, install, launch) works without an account. */}
-      {!hasSession && (
-        <Banner
-          tone={sessionExpired ? "warn" : "info"}
-          icon="shield"
-          title={sessionExpired ? t("sessionExpiredTitle") : t("signedOutTitle")}
-          className="mb-5"
-          actions={
-            <Button size="sm" variant="pri" onClick={() => void boffSignIn()}>
-              {sessionExpired ? t("sessionExpiredAction") : t("signedOutAction")}
-            </Button>
-          }
-        >
-          {sessionExpired ? t("sessionExpiredMessage") : t("signedOutMessage")}
-        </Banner>
-      )}
+        {!hasSession && (
+          <Banner
+            tone={sessionExpired ? "warn" : "info"}
+            icon="shield"
+            title={sessionExpired ? t("sessionExpiredTitle") : t("signedOutTitle")}
+            className="mb-5"
+            actions={
+              <Button size="sm" variant="pri" onClick={() => void boffSignIn()}>
+                {sessionExpired ? t("sessionExpiredAction") : t("signedOutAction")}
+              </Button>
+            }
+          >
+            {sessionExpired ? t("sessionExpiredMessage") : t("signedOutMessage")}
+          </Banner>
+        )}
 
-      {/* Four distinct states, deliberately not collapsed into one: a server
+        {/* Four distinct states, deliberately not collapsed into one: a server
           that cannot be reached is not the same as a library that is empty,
           and telling a player to ask for an invite when the API is down is how
           support tickets get filed against the wrong thing. */}
-      {packsError && (
-        <ErrorState title={t("libraryLoadError")} description={packsError}>
-          <Button size="sm" icon="refresh" onClick={reloadPacks}>
-            {t("libraryErrorAction")}
-          </Button>
-        </ErrorState>
-      )}
+        {packsError && (
+          <ErrorState title={t("libraryLoadError")} description={packsError}>
+            <Button size="sm" icon="refresh" onClick={reloadPacks}>
+              {t("libraryErrorAction")}
+            </Button>
+          </ErrorState>
+        )}
 
-      {!packsError && packsLoading && packs.length === 0 && (
-        <LoadingState title={t("loadingPacks")} description={t("loadingPacaksDetail")} />
-      )}
+        {!packsError && packsLoading && packs.length === 0 && (
+          <LoadingState title={t("loadingPacks")} description={t("loadingPacaksDetail")} />
+        )}
 
-      {/* An empty library has three different reasons, and "ask an admin for an
+        {/* An empty library has three different reasons, and "ask an admin for an
           invite" is the right advice for exactly one of them. Saying it to a
           player who is simply signed out, or to one whose registry is down,
           sends them to support over something that is not their problem. */}
-      {!packsError && !packsLoading && packs.length === 0 && (
-        <Empty
-          icon={backendStatus === "down" || backendStatus === "unreachable" ? "alert" : "cube"}
-          title={
-            backendStatus === "down" || backendStatus === "unreachable"
-              ? t("noPacksServerDown")
-              : hasSession
-                ? t("noPacksAvailable")
-                : t("noPacksSignedOut")
-          }
-          description={
-            backendStatus === "down" || backendStatus === "unreachable"
-              ? t("noPacksServerDownDetail")
-              : hasSession
-                ? t("noPacksDetail")
-                : t("noPacksSignedOutDetail")
-          }
-        />
-      )}
+        {!packsError && !packsLoading && packs.length === 0 && (
+          <Empty
+            icon={backendStatus === "down" || backendStatus === "unreachable" ? "alert" : "cube"}
+            title={
+              backendStatus === "down" || backendStatus === "unreachable"
+                ? t("noPacksServerDown")
+                : hasSession
+                  ? t("noPacksAvailable")
+                  : t("noPacksSignedOut")
+            }
+            description={
+              backendStatus === "down" || backendStatus === "unreachable"
+                ? t("noPacksServerDownDetail")
+                : hasSession
+                  ? t("noPacksDetail")
+                  : t("noPacksSignedOutDetail")
+            }
+          />
+        )}
 
-      {packs.length > 0 && shown.length === 0 && (
-        <Empty icon="search" title={t("searchNoResultsTitle")} description={t("searchNoResults", { query })} />
-      )}
+        {packs.length > 0 && shown.length === 0 && (
+          <Empty
+            icon="search"
+            title={t("searchNoResultsTitle")}
+            description={t("searchNoResults", { query })}
+          />
+        )}
 
-      <div
-        className={
-          settings.packLayout === "row"
-            ? "flex flex-col gap-2"
-            : settings.packLayout === "compact"
-              ? "grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr))]"
-              : "grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(18.75rem,1fr))]"
-        }
-      >
-        {shown.map((entry) => (
-          <LibraryCard key={entry.pack.id} entry={entry} layout={settings.packLayout} />
-        ))}
+        <div
+          className={
+            settings.packLayout === "row"
+              ? "flex flex-col"
+              : settings.packLayout === "compact"
+                ? "library-grid compact"
+                : "library-grid"
+          }
+        >
+          {shown.map((entry) => (
+            <LibraryCard key={entry.pack.id} entry={entry} layout={settings.packLayout} />
+          ))}
+        </div>
+
+        {packs.length > 0 && (
+          <p className="mt-6 flex items-center gap-2 text-xs text-txt-dim">
+            <Icon name="shield" size={13} />
+            {t("accessInfo")}
+          </p>
+        )}
       </div>
-
-      {packs.length > 0 && (
-        <p className="mt-6 flex items-center gap-2 text-xs text-txt-dim">
-          <Icon name="shield" size={13} />
-          {t("accessInfo")}
-        </p>
-      )}
     </div>
   )
 }

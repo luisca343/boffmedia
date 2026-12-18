@@ -138,7 +138,10 @@ pub async fn icon_cache(app: tauri::AppHandle, url: String) -> Result<String, Ic
     // scroll back.
     if path.is_file() {
         let bytes = std::fs::read(&path).map_err(|_| IconError::Cache)?;
-        return Ok(as_data_url(&bytes, &path));
+        // Retry empty and HTML error responses left by older cache writers.
+        if !bytes.is_empty() && !is_html(&bytes) {
+            return Ok(as_data_url(&bytes, &path));
+        }
     }
 
     let client = reqwest::Client::builder()
@@ -171,19 +174,30 @@ pub async fn icon_cache(app: tauri::AppHandle, url: String) -> Result<String, Ic
         bytes.extend_from_slice(&chunk);
     }
 
+    if bytes.is_empty() || is_html(&bytes) {
+        return Err(IconError::Unreachable.into());
+    }
     // Write beside the target and rename, so a cancelled download can never
     // leave a truncated image that would then be served from cache forever.
     // A write failure is deliberately NOT fatal: the cache is an optimisation,
     // and the bytes in hand render fine without it.
-    let temp = path.with_extension("part");
-    if std::fs::write(&temp, &bytes).is_ok() {
-        let _ = std::fs::rename(&temp, &path);
+    // A project may appear in several panels at once. Sharing a .part file
+    // lets the second writer truncate the first writer's published image.
+    let temp = path.with_extension(format!("{}.part", uuid::Uuid::new_v4()));
+    if std::fs::write(&temp, &bytes).is_err() || std::fs::rename(&temp, &path).is_err() {
+        let _ = std::fs::remove_file(&temp);
     }
 
     Ok(as_data_url(&bytes, &path))
 }
 
-fn as_data_url(bytes: &[u8], path: &std::path::Path) -> String {
+fn is_html(bytes: &[u8]) -> bool {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(128)]).to_ascii_lowercase();
+    let head = head.trim_start();
+    head.starts_with("<!doctype html") || head.starts_with("<html")
+}
+
+pub(crate) fn as_data_url(bytes: &[u8], path: &std::path::Path) -> String {
     let name = path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default();
     let mime = mime_of(bytes, &name);
     let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
@@ -193,6 +207,12 @@ fn as_data_url(bytes: &[u8], path: &std::path::Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cached_html_should_not_hide_an_icon_forever() {
+        assert!(is_html(b"  <!DOCTYPE html><html>"));
+        assert!(!is_html(b"<svg></svg>"));
+    }
 
     #[test]
     fn the_url_not_the_filename_addresses_the_cache() {

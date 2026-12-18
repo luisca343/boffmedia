@@ -287,7 +287,8 @@ fn build_marker(
         // author them from and the payload is a ROM the player supplies. The
         // path-level catalogue above is the whole of their optional story.
         optional_groups: Vec::new(),
-        pinned: false,
+        quick_play: None,
+            pinned: false,
         game_type: GameType::Emulator,
         emulator: Some(instance::EmulatorMarker {
             kind: plan.kind.clone(),
@@ -326,18 +327,19 @@ fn apply_pin(prepared: &mut EmulatorPrepared) -> Option<String> {
 
 /// Install or update an emulator pack. Mirrors `install_pack`'s Minecraft arm:
 /// guard, backup-before-update, payload, then report any still-missing ROM.
-pub async fn install(
+pub(super) async fn install(
     app: &tauri::AppHandle,
     manager: &InstallManager,
+    _guard: super::InstallGuard,
     plan: PlannedEmulator,
     manifest: &PackManifest,
     password: Option<&str>,
 ) -> Result<InstallStatus, InstallFailure> {
     let prepared = prepare(app, plan)?;
     let pack_id = prepared.plan.pack_id.clone();
-    let _guard = manager.begin_install(&pack_id)?;
 
     let reporter = Reporter::for_emulator(app.clone(), &pack_id);
+    manager.track(&pack_id, &reporter);
     reporter.emit(Phase::Resolving, 0.0, &prepared.plan.version_name, 0, 0);
     reporter.log(
         "info",
@@ -354,8 +356,9 @@ pub async fn install(
                     app,
                     &prepared.layout,
                     &prepared.plan.slug,
+                    &prev.version_id,
                     &prepared.plan.version_id,
-                )
+                )?
             {
                 reporter.log("info", "Copia de seguridad creada antes de la actualización.");
             }
@@ -375,6 +378,7 @@ pub async fn install(
 
     reporter.done();
     Ok(InstallStatus::Installed {
+        pinned: false,
         version_id: prepared.plan.version_id.clone(),
         size_bytes: super::paths::dir_size(&prepared.instance.root),
         missing_user_files,
@@ -386,9 +390,10 @@ pub async fn install(
 /// ROM is still missing, resolve the player's emulator, then spawn it with the
 /// ROM (cwd = the instance dir, so the emulator's `.sav` stays inside the
 /// instance and within the Backups tab's reach).
-pub async fn launch(
+pub(super) async fn launch(
     app: &tauri::AppHandle,
     manager: &InstallManager,
+    _guard: super::InstallGuard,
     plan: PlannedEmulator,
     manifest: &PackManifest,
     password: Option<&str>,
@@ -406,9 +411,10 @@ pub async fn launch(
         }
     }
 
-    let _guard = manager.begin_install(&pack_id)?;
+    let session = manager.begin_install(":game")?;
     process::emit_preparing(app);
     let reporter = Reporter::for_emulator(app.clone(), &pack_id);
+    manager.track(&pack_id, &reporter);
 
     // Same pinning contract as the Minecraft path: a reverted pack must not
     // be silently re-upgraded by the next Play.
@@ -443,7 +449,10 @@ pub async fn launch(
         )));
     }
 
-    let running = spawn(app, &prepared)?;
+    reporter.check_cancelled()?;
+    let mut running = spawn(app, &prepared)?;
+    running.lease = Some(_guard);
+    running.session = Some(session);
     let pid = running.pid;
     settings::record_play(app, &pack_id);
     manager.running.lock().await.insert(pack_id, running);
@@ -613,6 +622,7 @@ mod tests {
             managed: vec![rom_entry(rom_sha512, 4096)],
             optional_files: vec![],
             optional_groups: vec![],
+            quick_play: None,
             pinned: false,
             game_type: GameType::Emulator,
             emulator: Some(instance::EmulatorMarker {

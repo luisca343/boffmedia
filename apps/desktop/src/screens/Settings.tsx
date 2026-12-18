@@ -15,11 +15,11 @@ import {
   Slider,
   Toggle,
   toast,
-  ToolHeader,
+  Icon,
 } from "@boffmedia/ui";
 import { listTools } from "@boffmedia/tool-kit";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { BoffAvatar } from "../components/AccountSwitcher";
 import { PlayerHead } from "../components/PlayerHead";
@@ -66,6 +66,7 @@ const splitArgs = (text: string): string[] => text.split(/\s+/).filter(Boolean);
 export function Settings() {
   const {
     settings,
+    settingsSection, go,
     patchSettings,
     account,
     accounts,
@@ -180,43 +181,11 @@ export function Settings() {
   ]);
 
   // Section navigation state and tracking
-  const [activeSection, setActiveSection] = useState("settings-appearance");
-  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
-
-  // IntersectionObserver to track which section is most visible
-  useEffect(() => {
-    const scrollContainer = document.querySelector("main");
-    if (!scrollContainer) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Find the section that is most visible
-        const visibleEntries = entries.filter((e) => e.isIntersecting);
-        if (visibleEntries.length > 0) {
-          const mostVisible = visibleEntries.reduce((prev, current) =>
-            prev.intersectionRatio > current.intersectionRatio ? prev : current
-          );
-          setActiveSection(
-            mostVisible.target.id || "settings-appearance"
-          );
-        }
-      },
-      {
-        root: scrollContainer,
-        threshold: 0.3,
-      }
-    );
-
-    Object.values(sectionRefs.current).forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, []);
+  const activeSection = settingsSection ?? "settings-appearance";
   const [mgbaStatus, setMgbaStatus] = useState<any>(null);
   const [melondsStatus, setMelondsStatus] = useState<any>(null);
   const [romFolders, setRomFolders] = useState<string[]>([]);
-  const [loadingEmulators, setLoadingEmulators] = useState(false);
+  const [, setLoadingEmulators] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // ── Storage (tool asset packs + boffasset cache) ────────────────────────
@@ -461,24 +430,17 @@ export function Settings() {
     };
   };
 
-  const handleSectionClick = useCallback((id: string) => {
-    const el = sectionRefs.current[id];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, []);
+  const handleSectionClick = (id: string) => go("settings",undefined,{settingsSection:id});
 
   const boffLocked = switchingBoffAccount || sessionBusy || boffSigningIn;
 
   return (
-    <div className="px-8 py-7">
-      <ToolHeader className="mb-6" title={t("title")} />
-
-      <div className="mx-auto flex w-full gap-8">
-        {/* Sticky section navigation - hidden below 900px */}
-        <nav className="hidden w-48 lg:block">
+    <div className="h-full">
+      <div className="flex h-full w-full">
+        <nav className="scroll w-[220px] shrink-0 border-r border-line bg-panel wsm:w-[164px]">
           <div className="sticky top-0 self-start">
-            <ul className="flex flex-col gap-2">
+            <h1 className="h-x px-5 py-4 text-26">{t("title")}</h1>
+            <ul className="flex flex-col">
               {[
                 { id: "settings-appearance", key: "sections.appearance.title" },
                 { id: "settings-game", key: "sections.game.title" },
@@ -486,17 +448,17 @@ export function Settings() {
                 { id: "settings-account", key: "sections.account.title" },
                 { id: "settings-storage", key: "sections.storage.title" },
                 { id: "settings-app", key: "sections.app.title" },
-              ].map((section) => (
+              ].map((section,index) => (
                 <li key={section.id}>
                   <button
                     onClick={() => handleSectionClick(section.id)}
-                    className={`w-full text-left font-mono text-11 uppercase tracking-caps border-l-2 pl-3 py-1 transition-colors ${
+                    className={`flex w-full items-center gap-3 text-left text-15 border-l-4 px-4 py-2.5 wsm:px-2 transition-colors ${
                       activeSection === section.id
-                        ? "border-accent text-accent"
+                        ? "border-accent bg-panel-2 font-bold text-txt"
                         : "border-transparent text-txt-muted hover:text-txt"
                     }`}
                   >
-                    {t(section.key)}
+                    <Icon name={([ "sliders","gamepad","handheld","key","database","info" ] as const)[index]!} size={16}/>{t(section.key)}
                   </button>
                 </li>
               ))}
@@ -505,18 +467,15 @@ export function Settings() {
         </nav>
 
         {/* Main content column */}
-        <div className="flex-1 flex flex-col gap-10 max-w-[47.5rem]">
+        <div key={activeSection} className="scroll min-w-0 max-w-[864px] flex-1 px-8 py-6 wsm:px-4">
         <Section
           id="settings-appearance"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-appearance"] = el;
-          }}
+          active={activeSection === "settings-appearance"}
           title={t("sections.appearance.title")}
           lead={t("sections.appearance.lead")}
         >
-          <Panel>
-            <div className="flex flex-col gap-5">
-              <Field label={t("language.label")}>
+          <div className="appearance-rows">
+              <div><div><b>{t("language.label")}</b></div>
                 <Seg
                   className="justify-self-start"
                   value={settings.locale}
@@ -528,11 +487,11 @@ export function Settings() {
                     { value: "en", label: t("language.en") },
                   ]}
                 />
-              </Field>
+              </div>
 
-              <Divider />
 
-              <Field label={t("uiScale.label")} hint={t("uiScale.hint")}>
+
+              <div><div><b>{t("uiScale.label")}</b>{<p className="mt-1 text-13 text-txt-muted">{t("uiScale.hint")}</p>}</div>
                 <Seg
                   className="justify-self-start"
                   value={String(settings.uiScale ?? 1)}
@@ -544,11 +503,11 @@ export function Settings() {
                     label: `${Math.round(scale * 100)}%`,
                   }))}
                 />
-              </Field>
+              </div>
 
-              <Divider />
 
-              <Field label={t("packLayout.label")}>
+
+              <div><div><b>{t("packLayout.label")}</b></div>
                 <Seg
                   className="justify-self-start"
                   value={settings.packLayout}
@@ -563,16 +522,13 @@ export function Settings() {
                     { value: "row", label: t("packLayout.row") },
                   ]}
                 />
-              </Field>
-            </div>
-          </Panel>
+              </div>
+          </div>
         </Section>
 
         <Section
           id="settings-game"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-game"] = el;
-          }}
+          active={activeSection === "settings-game"}
           title={t("sections.game.title")}
           lead={t("sections.game.lead")}
         >
@@ -775,9 +731,7 @@ export function Settings() {
 
         <Section
           id="settings-emulators"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-emulators"] = el;
-          }}
+          active={activeSection === "settings-emulators"}
           title={t("sections.emulators.title")}
           lead={t("sections.emulators.lead")}
         >
@@ -987,9 +941,7 @@ export function Settings() {
 
         <Section
           id="settings-account"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-account"] = el;
-          }}
+          active={activeSection === "settings-account"}
           title={t("sections.account.title")}
           lead={t("sections.account.lead")}
         >
@@ -1241,9 +1193,7 @@ export function Settings() {
 
         <Section
           id="settings-storage"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-storage"] = el;
-          }}
+          active={activeSection === "settings-storage"}
           title={t("sections.storage.title")}
           lead={t("sections.storage.lead")}
         >
@@ -1343,9 +1293,7 @@ export function Settings() {
 
         <Section
           id="settings-app"
-          sectionRef={(el) => {
-            if (el) sectionRefs.current["settings-app"] = el;
-          }}
+          active={activeSection === "settings-app"}
           title={t("sections.app.title")}
           lead={t("sections.app.lead")}
         >
@@ -1491,22 +1439,22 @@ function Section({
   title,
   lead,
   children,
-  sectionRef,
+  active,
 }: {
   id: string;
   title: string;
   lead?: string;
   children: ReactNode;
-  sectionRef?: (el: HTMLElement | null) => void;
+  active: boolean;
 }) {
+  if (!active) return null;
   return (
     <section
       id={id}
-      ref={sectionRef}
       className="flex flex-col gap-3 scroll-mt-6"
     >
       <header className="flex flex-col gap-[2px] border-b border-solid border-line pb-2">
-        <h2 className="font-display text-15 font-bold uppercase tracking-display text-txt">
+        <h2 className="font-display text-18 font-bold uppercase tracking-display text-txt">
           {title}
         </h2>
         {lead && (

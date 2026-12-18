@@ -1,6 +1,7 @@
 import { Badge, Button, Icon } from "@boffmedia/ui"
 import { useT } from "../i18n"
 
+import { mentionsRepair } from "../utils/crashAdvice"
 import type { CrashDiagnosis as Diagnosis, CrashKind } from "../services/types"
 
 // The verdict comes from `src-tauri/src/install/crash.rs`; this only
@@ -54,6 +55,8 @@ export function CrashDiagnosisCard({
     )
   }
 
+  const action = loc(`${diagnosis.id}.action`, diagnosis.action)
+
   return (
     <div className={`rounded-sm border border-warn/40 bg-warn-soft p-4 ${className}`}>
       <div className="flex items-start gap-3">
@@ -68,8 +71,11 @@ export function CrashDiagnosisCard({
           <p className="mt-2 text-sm leading-relaxed text-txt-muted">{loc(`${diagnosis.id}.explanation`, diagnosis.explanation)}</p>
           <p className="mt-2 text-sm leading-relaxed text-txt">
             <span className="font-semibold">{t("whatToDo")}</span>
-            {loc(`${diagnosis.id}.action`, diagnosis.action)}
+            {action}
           </p>
+          {mentionsRepair(action) && (
+            <p className="mt-1 text-xs text-txt-dim">{t("repairBackupNote")}</p>
+          )}
           {diagnosis.evidence.length > 0 && (
             <details className="mt-3">
               <summary className="cursor-pointer select-none text-xs text-txt-dim">

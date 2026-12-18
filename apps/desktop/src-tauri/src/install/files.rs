@@ -144,10 +144,16 @@ pub fn hex(bytes: &[u8]) -> String {
 /// `instance::sweep_with`. A file that no longer hashes to the marker's value
 /// belongs to the player now and is never deleted.
 pub fn sha512_of(path: &Path) -> Option<String> {
-    let mut file = std::fs::File::open(path).ok()?;
+    try_sha512_of(path).ok()
+}
+
+/// Like `sha512_of`, but keeps the reason a file could not be read, so a caller
+/// can tell a file another program holds open from one whose bytes changed.
+pub fn try_sha512_of(path: &Path) -> std::io::Result<String> {
+    let mut file = std::fs::File::open(path)?;
     let mut hasher = Sha512::new();
-    std::io::copy(&mut file, &mut hasher).ok()?;
-    Some(hex(&hasher.finalize()))
+    std::io::copy(&mut file, &mut hasher)?;
+    Ok(hex(&hasher.finalize()))
 }
 
 fn cache_path(layout: &Layout, sha512: &str) -> PathBuf {
@@ -316,6 +322,7 @@ pub async fn download_all_with_skips(
                 .await
                 .map_err(|_| InstallFailure::message("La descarga fue cancelada."))?;
 
+            reporter.check_cancelled()?;
             let outcome = fetch_one(
                 &app,
                 &http,
@@ -347,18 +354,16 @@ pub async fn download_all_with_skips(
         }));
     }
 
+    // Dropping a join handle detaches the writer. Drain every task before releasing the lease.
+    let mut result = Ok(());
     for handle in handles {
-        match handle.await {
-            Ok(Ok(())) => {}
-            Ok(Err(failure)) => return Err(failure),
-            Err(err) => {
-                return Err(InstallFailure::message(format!(
-                    "Una descarga terminó de forma inesperada: {err}"
-                )))
-            }
-        }
+        let outcome = handle.await.unwrap_or_else(|err| Err(InstallFailure::message(format!(
+            "Una descarga terminó de forma inesperada: {err}"
+        ))));
+        if result.is_ok() { result = outcome; }
     }
-
+    result?;
+    reporter.check_cancelled()?;
     reporter.emit(phase, 1.0, "", total, total);
     Ok(())
 }
@@ -508,6 +513,11 @@ async fn fetch_and_stream(
     // session so the API can re-check entitlement: the listing and the download
     // are separate requests, and access can be revoked between them.
     let response = match &file.fetch {
+        Fetch::Proxied(crate::api::PackFile::Curseforge { project_id, file_id })
+            if crate::local_packs::is_local_pack_id(pack_id) => {
+            crate::curseforge::download(app, *project_id, *file_id).await
+                .map_err(|_| FetchError::Permanent(InstallFailure::message("CurseForge no disponible")))?
+        }
         Fetch::Proxied(pack_file) => {
             // The proxy re-mints an expired session internally, so a failure
             // here is most often a network blip; let the loop try again.

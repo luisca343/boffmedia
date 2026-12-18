@@ -1,3 +1,4 @@
+import { scrubString } from "../../services/crashReports"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import { Badge, Button, Empty, Panel, Seg, Toggle } from "@boffmedia/ui"
@@ -46,7 +47,7 @@ export function LogPanel({
   }, [shown.length, follow])
 
   const copyAll = () => {
-    const text = shown.map((l) => `${formatClock(l.ts)} [${l.level}] ${l.text}`).join("\n")
+    const text = shown.map((l) => `${formatClock(l.ts)} [${l.level}] ${scrubString(l.text)}`).join("\n")
     void navigator.clipboard?.writeText(text)
   }
 

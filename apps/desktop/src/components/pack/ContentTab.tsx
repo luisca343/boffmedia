@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type BaseStatus, packUpdates, reconcileScan, rowStatus, statusEligible, summarize, updateFor, updateKey } from "./updateCache";
+import { ModSourceDialog } from "./ModSourceDialog";
+import { ContentIcon } from "./ContentIcon";
+import { isModLocked, setModLocked } from "../../services/modVersions";
+import { useApp } from "../../state/app";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 
 import {
   Badge,
   Banner,
   Button,
-  CatalogIcon,
   Empty,
   Icon,
   Input,
@@ -22,21 +26,27 @@ import {
 
 import { useT } from "../../i18n";
 import {
+  catalogVersions,
   instanceExtraDelete,
   instanceExtraSetEnabled,
   instanceModGraph,
   instanceOptionalSet,
   onContentFile,
+  openUrl,
 } from "../../runtime";
 import type { ModGraph } from "../../services/types";
 import { removeFile, replaceFile } from "../../services/localPackEdit";
 import { formatBytes } from "../../utils/format";
 import { UpdateReview } from "./UpdateReview";
+import { type OpError, failureReason, toOpError } from "./updateFailure";
 import {
   type ContentCategory,
   type ContentRow,
   categoryOf,
   findUpdates,
+  compatibleVersions,
+  identifyRows,
+  needsMatch,
   usePackContent,
 } from "./usePackContent";
 
@@ -49,6 +59,18 @@ import {
 // is worse than not offering it. The optional-file toggles are the one
 // exception, because the manifest itself declares those as the player's choice.
 
+const STATUS_CHIPS: Record<BaseStatus, { label: string; tone: "accent" | "ok" | "warn" | "bad" | "info" | "neutral"; hint?: string }> = {
+  up_to_date: { label: "chipUpToDate", tone: "ok" },
+  update_available: { label: "chipUpdate", tone: "info" },
+  manual_download: { label: "restricted", tone: "warn", hint: "chipManualHint" },
+  unchecked: { label: "chipUnchecked", tone: "accent", hint: "chipUncheckedHint" },
+  check_failed: { label: "chipCheckFailed", tone: "warn" },
+  no_baseline: { label: "chipNoBaseline", tone: "neutral" },
+  pinned: { label: "chipPinned", tone: "warn" },
+  unidentified: { label: "chipUnidentified", tone: "neutral" },
+  added: { label: "chipAdded", tone: "neutral" },
+};
+
 export function ContentTab({
   slug,
   isLocal,
@@ -56,6 +78,7 @@ export function ContentTab({
   loader,
   onBrowse,
   onChanged,
+  packPinned = false,
   refreshKey = 0,
 }: {
   slug: string;
@@ -66,15 +89,58 @@ export function ContentTab({
   onChanged: () => void;
   /** Bumped by the page when an install or a launch finishes. The rows report
    *  what is on disk, and nothing inside this component knows that changed. */
+  packPinned?: boolean;
   refreshKey?: number;
 }) {
   const t = useT("content");
-  const { rows, loading, reload, setRows } = usePackContent(
+  const { rows: inventory, loading, reload, setRows } = usePackContent(
     slug,
     isLocal,
     true,
     refreshKey,
   );
+
+  const [lockRevision, setLockRevision] = useState(0);
+  const updates = packUpdates(slug, minecraft, loader);
+  const scan = useSyncExternalStore(updates.subscribe, updates.read);
+  const rows = useMemo(() => inventory.map(row => {
+    if (!isLocal || packPinned || isModLocked(slug, row.lockId)) return row;
+    const entry = scan.entries[updateKey(row, minecraft, loader)];
+    const update = updateFor(entry, row);
+    return update ? { ...row, update } : row;
+  }), [inventory, scan, isLocal, packPinned, slug, minecraft, loader, lockRevision]);
+
+  // Why the last update of a row failed. Keyed like the scan cache, so a changed
+  // file (new version, other path) drops it by itself; never persisted.
+  const [sessionErrors, setSessionErrors] = useState<Map<string, OpError>>(() => new Map());
+  useEffect(() => setSessionErrors(prev => (prev.size ? new Map() : prev)), [slug]);
+  // The pack on screen now, so a check that finishes after a pack switch drops its errors.
+  const currentSlug = useRef(slug);
+  currentSlug.current = slug;
+  const setOpError = (key: string, error: OpError | null) => setSessionErrors(prev => {
+    if (!error && !prev.has(key)) return prev;
+    const next = new Map(prev);
+    if (error) next.set(key, error);
+    else next.delete(key);
+    return next;
+  });
+
+  // One status per row feeds the chips, the summary line and the counters.
+  const { statusByPath, summary } = useMemo(() => {
+    const now = Date.now();
+    const byPath = new Map<string, NonNullable<ReturnType<typeof rowStatus>>>();
+    for (const row of rows) {
+      const key = updateKey(row, minecraft, loader);
+      const status = rowStatus(row, scan.entries[key], {
+        eligible: statusEligible(row, { isLocal, packPinned }),
+        locked: isModLocked(slug, row.lockId),
+        opError: sessionErrors.get(key),
+        now,
+      });
+      if (status) byPath.set(row.path, status);
+    }
+    return { statusByPath: byPath, summary: summarize(byPath.values()) };
+  }, [rows, scan, sessionErrors, isLocal, packPinned, slug, minecraft, loader, lockRevision]);
 
   const CATEGORY_LABEL: Record<Exclude<ContentCategory, "all">, string> = {
     mod: t("categories.mod"),
@@ -110,7 +176,7 @@ export function ContentTab({
   const [busyPath, setBusyPath] = useState<string | null>(null);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updatingAll, setUpdatingAll] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewRows, setReviewRows] = useState<ContentRow[] | null>(null);
   const [updateProgress, setUpdateProgress] = useState<string | null>(null);
   const [graph, setGraph] = useState<ModGraph | null>(null);
 
@@ -152,10 +218,7 @@ export function ContentTab({
    *  — a jar deleted by hand, an update that dropped a dependency — shows up the
    *  same as one caused by a toggle. */
   const brokenByPath = useMemo(() => {
-    const map = new Map<
-      string,
-      { modId: string; reason: string; to: string }[]
-    >();
+    const map = new Map<string, { modId: string; reason: string; to: string }[]>();
     for (const b of graph?.broken ?? []) {
       map.set(b.from, [
         ...(map.get(b.from) ?? []),
@@ -200,8 +263,7 @@ export function ContentTab({
           return next;
         });
         toast.error(
-          event.error ??
-            latest.current.t("downloadError", { name: event.path }),
+          event.error ?? latest.current.t("downloadError", { name: event.path }),
         );
       }
       if (settle.current) clearTimeout(settle.current);
@@ -218,15 +280,58 @@ export function ContentTab({
     };
   }, [slug]);
 
-  const pendingUpdates = useMemo(() => rows.filter((r) => r.update), [rows]);
+  const { sessionBusy } = useApp();
+  const [versionRow, setVersionRow] = useState<ContentRow | null>(null);
+  const [choices, setChoices] = useState<Awaited<
+    ReturnType<typeof catalogVersions>
+  > | null>(null);
+  const [sourceRow, setSourceRow] = useState<ContentRow | null>(null);
+  const [identify, setIdentify] = useState<ContentRow | "all" | null>(null);
+  const [progress, setProgress] = useState<string>("");
+  const [choiceError, setChoiceError] = useState(false);
+  const writeBusy = sessionBusy || busyPath !== null || updatingAll || checkingUpdates;
+  useEffect(() => {
+    setVersionRow(null);
+    setSourceRow(null);
+    setIdentify(null);
+    setReviewRows(null);
+  }, [slug]);
+  useEffect(() => {
+    if (!versionRow?.projectId) return;
+    let live = true;
+    setChoices(null);
+    setChoiceError(false);
+    void compatibleVersions(versionRow, minecraft, loader)
+      .then(files => { if (live) setChoices(files); })
+      .catch(() => { if (live) setChoiceError(true); });
+    return () => {
+      live = false;
+    };
+  }, [versionRow, minecraft, loader]);
+
+  const toggleLock = (row: ContentRow) => {
+    if (!row.lockId || !isLocal || writeBusy || packPinned) return;
+    try {
+      const locked = !isModLocked(slug, row.lockId);
+      setModLocked(slug, row.lockId, locked);
+      setLockRevision((value) => value + 1);
+      toast.success(t(locked ? "lockedNotice" : "unlockedNotice", { name: row.name }));
+    } catch {
+      toast.error(t("lockFailed"));
+    }
+  };
+
+  const pendingUpdates = rows.filter(r => r.update);
   const updateCount = pendingUpdates.length;
+  useEffect(() => {
+    if (!loading && !updateCount && category === "update") setCategory("all");
+  }, [category, updateCount, loading]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows
       .filter((row) => {
-        if (category === "update") return !!row.update;
-        if (category !== "all" && categoryOf(row) !== category) return false;
+        if (category === "update" ? !row.update : category !== "all" && categoryOf(row) !== category) return false;
         if (!needle) return true;
         return (
           row.name.toLowerCase().includes(needle) ||
@@ -236,45 +341,118 @@ export function ContentTab({
       .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   }, [rows, query, category]);
 
-  const checkUpdates = async () => {
+  const unlocked = rows.filter(r => !r.localOnly && r.lockId && !isModLocked(slug, r.lockId) &&
+    (r.isMod || r.kind === "modrinth"));
+  const unknownCount = unlocked.filter(needsMatch).length;
+
+  const failedChecks = summary.checkFailed;
+  const showSummary = isLocal && !packPinned &&
+    summary.checkable + summary.pinned + summary.unidentified + summary.added > 0;
+
+  const checkUpdates = async (target?: ContentRow | "all", useFallback = true) => {
+    const checkSlug = slug;
+    if (writeBusy || !isLocal || packPinned) return;
+    setIdentify(null);
     setCheckingUpdates(true);
+    setProgress(t("checkingUpdates"));
     try {
-      const found = await findUpdates(rows, minecraft, loader);
-      setRows(rows.map((r) => ({ ...r, update: found.get(r.path) })));
-      toast.success(
-        found.size === 0
-          ? t("noUpdates")
-          : t("updateAvailable", { count: found.size }),
+      const single = target && target !== "all";
+      const input = single ? [target] : unlocked;
+      let fallbackFailed = false;
+      const candidates = target ? await identifyRows(input, useFallback ? slug : undefined, () => { fallbackFailed = true; }) : input;
+      if (fallbackFailed) toast.error(t("fallbackFailed"));
+      const byPath = new Map(candidates.map(r => [r.path, r]));
+      if (target) setRows(prev => prev.map(row => {
+          const match = byPath.get(row.path);
+          if (!match || match.lockId !== row.lockId) return row;
+          return {
+            ...row,
+            ...(needsMatch(row) && match.projectId ? {
+              projectId: match.projectId, versionId: match.versionId,
+              kind: match.kind, versionLabel: match.versionLabel, restricted: match.restricted,
+              name: match.name, iconUrl: match.iconUrl, author: match.author,
+            } : {}),
+          };
+        }));
+      if (single) {
+        if (candidates[0].projectId) setVersionRow(candidates[0]);
+        else if (!fallbackFailed) toast.error(t("noMatch"));
+        return;
+      }
+      const result = await findUpdates(candidates, minecraft, loader, (done, total) =>
+        setProgress(t("scanProgress", { done, total })),
       );
+      updates.save(reconcileScan(updates.read(), inventory, candidates, result, minecraft, loader));
+      // A fresh check supersedes whatever an earlier update attempt left behind,
+      // and a lookup that failed for a known reason (CurseForge down, no session)
+      // keeps that reason on its row instead of the generic one.
+      const checkErrors = new Map<string, OpError>();
+      for (const r of candidates) {
+        const code = result.failureCodes.get(r.path);
+        if (code) checkErrors.set(updateKey(r, minecraft, loader), { code, message: "", fromCheck: true });
+      }
+      if (currentSlug.current === checkSlug) setSessionErrors(prev => {
+        const keys = candidates.map(r => updateKey(r, minecraft, loader)).filter(k => prev.has(k));
+        if (!keys.length && !checkErrors.size) return prev;
+        const next = new Map(prev);
+        keys.forEach(k => next.delete(k));
+        checkErrors.forEach((error, k) => next.set(k, error));
+        return next;
+      });
+      const { failed, found } = result;
+      const firstKnown = checkErrors.values().next().value;
+      if (failed) toast.error(firstKnown ? failureReason(firstKnown, t) : t("updateCheckError"));
+      else if (found.size) toast.success(t("updateAvailable", { count: found.size }));
     } catch {
       toast.error(t("updateCheckError"));
     } finally {
       setCheckingUpdates(false);
+      setProgress("");
     }
   };
 
-  /** Repoint one entry at a different Modrinth version. Resolving gives us the
+  /** Repoint one entry at a different provider version. Resolving gives us the
    *  new sha512 and size; without those the manifest entry would still verify
    *  against the OLD bytes and the install would fail on a hash mismatch. */
   const applyUpdate = async (row: ContentRow) => {
-    if (!row.update || !row.projectId) return;
-    const resolved = await getCatalog().resolve({
+    if (
+      !isLocal ||
+      packPinned ||
+      sessionBusy ||
+      row.localOnly || (row.kind !== "modrinth" && row.kind !== "curseforge") ||
+      !row.update ||
+      !row.projectId ||
+      !row.versionId || !row.lockId || row.manual
+    )
+      throw new Error(t("updateError"));
+    if (isModLocked(slug, row.lockId)) throw new Error(t("versionLocked"));
+    const resolved = await getCatalog().resolve(row.kind === "curseforge" ? {
+      kind: "curseforge", projectId: Number(row.projectId), fileId: Number(row.update.versionId),
+    } : {
       kind: "modrinth",
       projectId: row.projectId,
       versionId: row.update.versionId,
     });
-    if (!resolved)
-      throw new Error(`No se pudo resolver ${row.update.fileName}`);
+    if (!resolved) throw new Error(t("updateError"));
     const folder = row.path.slice(0, row.path.lastIndexOf("/") + 1);
-    await replaceFile(slug, row.path, {
-      path: `${folder}${resolved.fileName}`,
-      sha512: resolved.sha512,
-      fileSize: resolved.fileSize,
-      source: resolved.source,
-    });
+    await replaceFile(
+      slug,
+      row.path,
+      {
+        path: `${folder}${resolved.fileName}`,
+        sha512: resolved.sha512,
+        fileSize: resolved.fileSize,
+        source: resolved.source,
+      },
+      row.lockId,
+    );
+    updates.forget(updateKey(row, minecraft, loader));
+    setOpError(updateKey(row, minecraft, loader), null);
   };
 
   const updateOne = async (row: ContentRow) => {
+    if (writeBusy) return;
+    setVersionRow(null);
     setBusyPath(row.path);
     try {
       await applyUpdate(row);
@@ -282,7 +460,9 @@ export function ContentTab({
       reload();
       onChanged();
     } catch (err) {
-      toast.error((err as { message?: string })?.message ?? t("updateError"));
+      const failure = toOpError(err);
+      setOpError(updateKey(row, minecraft, loader), failure);
+      toast.error(failureReason(failure, t));
     } finally {
       setBusyPath(null);
     }
@@ -292,7 +472,7 @@ export function ContentTab({
    *  Sequential, and one failure never abandons the rest: a bulk edit that
    *  stops halfway leaves the manifest in a state nobody asked for. */
   const applyChosen = async (chosen: ContentRow[]) => {
-    if (chosen.length === 0) return;
+    if (writeBusy || packPinned || chosen.length === 0) return;
     setUpdatingAll(true);
     let done = 0;
     const failed: string[] = [];
@@ -302,8 +482,9 @@ export function ContentTab({
         try {
           await applyUpdate(row);
           done += 1;
-        } catch {
+        } catch (err) {
           failed.push(row.name);
+          setOpError(updateKey(row, minecraft, loader), toOpError(err));
         }
       }
       if (done > 0) toast.success(t("updateSuccess", { count: done }));
@@ -314,7 +495,7 @@ export function ContentTab({
           msg: failed.join(", "),
         });
       }
-      setReviewing(false);
+      setReviewRows(null);
       reload();
       onChanged();
     } finally {
@@ -348,11 +529,7 @@ export function ContentTab({
     setBusyPath(row.path);
     // Optimistic: the rename is instant and a round trip here makes the switch
     // feel broken.
-    setRows(
-      rows.map((r) =>
-        r.path === row.path ? { ...r, enabled: !r.enabled } : r,
-      ),
-    );
+    setRows(prev => prev.map((r) => (r.path === row.path ? { ...r, enabled: !r.enabled } : r)));
     try {
       // A manual file has no marker entry and no optional-state to record, so
       // the rename on disk is the whole operation. `instanceOptionalSet` would
@@ -365,9 +542,7 @@ export function ContentTab({
       onChanged();
     } catch (err) {
       setRows(
-        rows.map((r) =>
-          r.path === row.path ? { ...r, enabled: row.enabled } : r,
-        ),
+        prev => prev.map((r) => (r.path === row.path ? { ...r, enabled: row.enabled } : r)),
       );
       toast.error((err as { message?: string })?.message ?? t("toggleError"));
     } finally {
@@ -387,6 +562,7 @@ export function ContentTab({
       } else {
         await removeFile(slug, row.path);
       }
+      updates.forget(updateKey(row, minecraft, loader));
       toast.success(t("removed", { name: row.name }));
       reload();
       onChanged();
@@ -421,12 +597,91 @@ export function ContentTab({
         />
       )}
 
+      {sourceRow && <ModSourceDialog row={sourceRow} slug={slug} minecraft={minecraft} loader={loader}
+        close={() => setSourceRow(null)} saved={() => { setSourceRow(null); reload(); }} />}
+      {identify && (
+        <Modal open onClose={() => setIdentify(null)} title={t("identify")}>
+          <p className="mb-4 text-14 text-txt-muted">
+            {t("hashConsent", { count: identify === "all" ? unknownCount : 1 })}
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            {identify === "all" && (
+              <Button variant="ghost" onClick={() => void checkUpdates()}>{t("knownOnly")}</Button>
+            )}
+            <Button variant="ghost" onClick={() => void checkUpdates(identify, false)}>{t("modrinthOnly")}</Button>
+            <Button onClick={() => void checkUpdates(identify)}>{t("identify")}</Button>
+          </div>
+        </Modal>
+      )}
+      {versionRow && (
+        <Modal open onClose={() => setVersionRow(null)} title={t("chooseVersion")}>
+          <div className="mb-3 flex items-center gap-3">
+            <ContentIcon row={versionRow} slug={slug} />
+            <div className="min-w-0">
+              <strong className="pack-name">{versionRow.name}</strong>
+              <p className="break-all font-mono text-12 text-txt-muted">
+                {versionRow.fileName}
+              </p>
+            </div>
+          </div>
+          <p className="mb-3 text-13 text-txt-muted">{t("versionHint")}</p>
+          <div className="scroll max-h-[45vh]">
+            {choiceError ? <p>{t("updateCheckError")}</p> : !choices ? (
+              <Spinner size={18} />
+            ) : choices.length === 0 ? (
+              <p>{t("noCompatible")}</p>
+            ) : (
+              choices.map((file) => {
+                const current = file.fileId === versionRow.versionId;
+                const label = file.versionNumber ?? file.displayName;
+                return (
+                  <div
+                    key={file.fileId}
+                    className="flex items-center justify-between gap-3 border-t border-line py-3"
+                  >
+                    <div className="min-w-0">
+                      <strong className="pack-name">{label}</strong>
+                      <p className="text-12 text-txt-muted">
+                        {file.releaseType} · {file.datePublished.slice(0, 10)} ·{" "}
+                        {formatBytes(file.fileSize)}
+                      </p>
+                    </div>
+                    {current ? (
+                      <Badge tone="ok">{t("currentVersion")}</Badge>
+                    ) : file.downloadable === false ? (
+                      <Badge tone="warn">{t("restricted")}</Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        disabled={writeBusy || packPinned}
+                        onClick={() =>
+                          void updateOne({
+                            ...versionRow,
+                            update: {
+                              versionId: file.fileId,
+                              label,
+                              fileName: file.fileName,
+                            },
+                          })
+                        }
+                      >
+                        {t("useVersion")}
+                      </Button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Modal>
+      )}
       <UpdateReview
-        open={reviewing}
-        rows={pendingUpdates}
+        slug={slug}
+        open={reviewRows !== null}
+        rows={reviewRows ?? []}
         busy={updatingAll}
         progress={updateProgress}
-        onCancel={() => setReviewing(false)}
+        onCancel={() => setReviewRows(null)}
         onConfirm={(chosen) => void applyChosen(chosen)}
       />
 
@@ -444,9 +699,7 @@ export function ContentTab({
           <p className="text-sm text-txt-muted">
             {t("deleteFileWarning", { name: confirmDelete?.name ?? "" })}
           </p>
-          <p className="font-mono text-xs text-txt-dim">
-            {confirmDelete?.path}
-          </p>
+          <p className="font-mono text-xs text-txt-dim">{confirmDelete?.path}</p>
           <div className="flex justify-end gap-2">
             <Button size="sm" onClick={() => setConfirmDelete(null)}>
               {t("cancelButton")}
@@ -503,9 +756,7 @@ export function ContentTab({
                 else void remove(pending.row);
               }}
             >
-              {confirmBreak?.action === "delete"
-                ? t("deleteButton")
-                : t("breakConfirm")}
+              {confirmBreak?.action === "delete" ? t("deleteButton") : t("breakConfirm")}
             </Button>
           </div>
         </div>
@@ -515,9 +766,7 @@ export function ContentTab({
           scrolls to that row, and a pack that will not start is worth saying
           once at the top. */}
       {brokenByPath.size > 0 && (
-        <Banner tone="bad">
-          {t("brokenBanner", { count: brokenByPath.size })}
-        </Banner>
+        <Banner tone="bad">{t("brokenBanner", { count: brokenByPath.size })}</Banner>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -558,14 +807,14 @@ export function ContentTab({
         {/* Update checking is a local-pack action: a managed pack's versions
             are the server's to pick, and an update the player cannot take is
             just a badge that never goes away. */}
-        {isLocal && (
+        {isLocal && !packPinned && (
           <>
             {updateCount > 0 && (
               <Button
                 size="sm"
                 icon="download"
-                disabled={updatingAll || busyPath !== null}
-                onClick={() => setReviewing(true)}
+                disabled={writeBusy}
+                onClick={() => setReviewRows(pendingUpdates)}
               >
                 {t("reviewUpdates", { count: updateCount })}
               </Button>
@@ -575,8 +824,8 @@ export function ContentTab({
               variant="ghost"
               icon="refresh"
               loading={checkingUpdates}
-              disabled={checkingUpdates}
-              onClick={() => void checkUpdates()}
+              disabled={writeBusy}
+              onClick={() => unknownCount ? setIdentify("all") : void checkUpdates()}
             >
               {t("checkUpdates")}
             </Button>
@@ -584,8 +833,42 @@ export function ContentTab({
         )}
       </div>
 
+      {(progress || showSummary) && (
+        <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 text-13 text-txt-muted">
+          {progress ? <strong className="text-accent-bright">{progress}</strong> : (
+            <>
+              {summary.checkable > 0 && summary.unchecked === summary.checkable ? (
+                <span>{t("scanNever", { count: summary.checkable })}</span>
+              ) : (
+                <span>
+                  {[
+                    <span key="u">{t("scanUpdates", { count: summary.updates })}</span>,
+                    <span key="c">{t("scanChecked", { count: summary.checked })}</span>,
+                    summary.unchecked > 0 && (
+                      <span key="n" className="text-accent-bright">{t("scanUnchecked", { count: summary.unchecked })}</span>
+                    ),
+                    summary.manual > 0 && <span key="m">{t("scanManual", { count: summary.manual })}</span>,
+                    summary.pinned > 0 && <span key="p">{t("scanLocked", { count: summary.pinned })}</span>,
+                    summary.added > 0 && <span key="a">{t("scanAdded", { count: summary.added })}</span>,
+                    summary.unidentified > 0 && <span key="i">{t("scanUnknown", { count: summary.unidentified })}</span>,
+                    summary.noBaseline > 0 && <span key="b">{t("scanNoBaseline", { count: summary.noBaseline })}</span>,
+                    summary.errors > 0 && <span key="e">{t("scanFailed", { count: summary.errors })}</span>,
+                  ].filter(Boolean).flatMap((el, i) => i === 0 ? [el] : [" · ", el])}
+                </span>
+              )}
+              {scan.at > 0 && (
+                <time className="text-12 text-txt-dim" dateTime={new Date(scan.at).toISOString()}>
+                  {t("lastScan", { time: new Date(scan.at).toLocaleString() })}
+                </time>
+              )}
+              {failedChecks > 0 && <span className="text-12 text-accent-bright">{t("keptUpdates")}</span>}
+            </>
+          )}
+        </div>
+      )}
       {visible.length === 0 ? (
-        <Empty size="panel"
+        <Empty
+          size="panel"
           icon="cube"
           title={t("nothingToShow")}
           description={
@@ -614,6 +897,25 @@ export function ContentTab({
           </li>
           {visible.map((row) => {
             const busy = busyPath === row.path;
+            const versioned =
+              isLocal && !packPinned && !!row.lockId && (row.isMod || row.kind === "modrinth");
+            const locked = versioned && isModLocked(slug, row.lockId);
+            const status = statusByPath.get(row.path);
+            const base = status?.base;
+            const chip = base ? STATUS_CHIPS[base] : undefined;
+            // A failed update (session overlay) or a failed check that kept its
+            // offer gets «Error» beside the base chip; a bare check_failed row
+            // already says so in its own chip, so it only gets the reason.
+            const opError = status?.error as OpError | undefined;
+            const errorReason = opError
+              ? failureReason(opError, t)
+              : status?.checkFailed || base === "check_failed"
+                ? t("errCheckFailed")
+                : null;
+            // A check_failed chip already says the check failed; its reason alone is
+            // enough. A failed update on that row still gets «Error».
+            const errorChip = (!!opError && !(opError.fromCheck && base === "check_failed")) ||
+              !!status?.checkFailed;
             // Null for a hand-dropped jar, an `override` blob or a bare URL —
             // those have no project page, so the row stays inert rather than
             // offering a link that goes nowhere.
@@ -638,6 +940,7 @@ export function ContentTab({
                       title: row.name,
                       onClick: open,
                       onKeyDown: (event: KeyboardEvent) => {
+                        if (event.target !== event.currentTarget) return;
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault();
                           open();
@@ -646,7 +949,7 @@ export function ContentTab({
                     }
                   : {})}
               >
-                <CatalogIcon src={row.iconUrl} size={40} />
+                <ContentIcon slug={slug} row={row} />
 
                 <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
                   <span className="flex items-center gap-2">
@@ -656,19 +959,9 @@ export function ContentTab({
                     {/* `new`, matching the browser's Fabric marker: a mod the
                         pack only runs because of Connector should look the same
                         wherever it is listed. */}
-                    {row.manual && (
-                      <Badge tone="warn" className="shrink-0">
-                        {t("manualBadge")}
-                      </Badge>
-                    )}
                     {row.loader === "fabric" && (
                       <Badge tone="accent" className="shrink-0">
                         {t("loaderFabric")}
-                      </Badge>
-                    )}
-                    {row.update && (
-                      <Badge tone="info" className="shrink-0">
-                        {t("updateBadge")}
                       </Badge>
                     )}
                     {!row.enabled && (
@@ -688,10 +981,7 @@ export function ContentTab({
                         while a just-added mod is in flight, and only one of
                         them tells the player something is happening. */}
                     {downloading.has(row.path.toLowerCase()) ? (
-                      <Badge
-                        tone="info"
-                        className="flex shrink-0 items-center gap-1"
-                      >
+                      <Badge tone="info" className="flex shrink-0 items-center gap-1">
                         <Spinner size={9} /> {t("downloadingBadge")}
                       </Badge>
                     ) : (
@@ -703,8 +993,34 @@ export function ContentTab({
                     )}
                   </span>
                   <span className="truncate font-mono text-12 text-txt-dim">
+                    {chip && (
+                      base === "manual_download" && row.projectId ? (
+                        <button type="button" className="mr-2 shrink-0" title={t("chipManualHint")}
+                          onClick={event => {
+                            event.stopPropagation();
+                            const url = projectUrl("curseforge", row.projectId);
+                            if (url) void openUrl(url).catch(() => {});
+                          }}>
+                          <Badge tone={chip.tone}>{t(chip.label)}</Badge>
+                        </button>
+                      ) : (
+                        <span title={chip.hint ? t(chip.hint) : undefined}>
+                          <Badge tone={chip.tone} className="mr-2 shrink-0">{t(chip.label)}</Badge>
+                        </span>
+                      )
+                    )}
+                    {errorChip && <Badge tone="bad" className="mr-2 shrink-0">{t("chipError")}</Badge>}
                     {row.author ? `${row.author} · ` : ""}
-                    {KIND_LABEL[row.kind]} · {formatBytes(row.size)}
+                    {versioned && row.linkable ? (
+                      <button type="button" className="mr-2 border border-line bg-panel-2 px-2 text-12 text-txt hover:border-accent"
+                        aria-label={t("modSource") + " " + row.fileName} title={t("modSource")}
+                        disabled={writeBusy || locked}
+                        onClick={event => {event.stopPropagation(); setSourceRow(row);}}>
+                        {row.localOnly ? t("localOnly") : row.projectId ? KIND_LABEL[row.kind] : t("local")} ▾
+                      </button>
+                    ) : !row.manual && <Badge tone="info">{KIND_LABEL[row.kind]}</Badge>}
+                    {row.restricted && base !== "manual_download" && <Badge tone="warn">{t("restricted")}</Badge>}
+                    {" · "}{formatBytes(row.size)}
                   </span>
                   {/* The answer to "why is Cloth Config in my pack, and what
                       happens if I delete it?" — asked on the row that carries
@@ -731,6 +1047,9 @@ export function ContentTab({
                         : t("brokenMissing", { modId: b.modId })}
                     </span>
                   ))}
+                  {errorReason && (
+                    <span className="truncate text-11 leading-snug text-bad" title={errorReason}>{errorReason}</span>
+                  )}
                 </span>
 
                 {/* Sized to its content instead of a fixed 200px: a jar filename
@@ -755,22 +1074,55 @@ export function ContentTab({
                     clickable row, and a delete that also opens Modrinth is
                     not what anyone pressed. */}
                 <span
-                  className="flex w-[8.75rem] shrink-0 items-center justify-end gap-1"
+                  className="flex w-[16rem] shrink-0 items-center justify-end gap-1"
                   onClick={(event) => event.stopPropagation()}
                 >
                   {busy ? (
                     <Spinner size={14} className="text-txt-muted" />
                   ) : (
                     <>
-                      {isLocal && row.update && (
+                      {versioned && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={writeBusy}
+                            aria-pressed={locked}
+                            title={t(locked ? "unlockVersion" : "lockVersion")}
+                            aria-label={
+                              t(locked ? "unlockVersion" : "lockVersion") + " " + row.name
+                            }
+                            onClick={() => toggleLock(row)}
+                            className={cn(
+                              "rounded p-1.5 hover:text-txt",
+                              locked ? "bg-panel-2 text-accent" : "text-txt-muted",
+                            )}
+                          >
+                            <Icon name="lock" size={16} />
+                          </button>
+                          {(((row.kind === "modrinth" || row.kind === "curseforge") && row.projectId) || needsMatch(row)) && (
+                            <button
+                              type="button"
+                              disabled={writeBusy || locked}
+                              title={t(locked ? "versionLocked" : "chooseVersion")}
+                              aria-label={t("chooseVersion") + " " + row.name}
+                              onClick={() => needsMatch(row) ? setIdentify(row) : setVersionRow(row)}
+                              className="p-1 text-13 font-bold text-txt-muted hover:text-txt disabled:opacity-40"
+                            >
+                              {t(needsMatch(row) ? "identifyShort" : "versionsShort")}
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {versioned && !locked && row.update && (
                         <button
                           type="button"
-                          aria-label={`Actualizar ${row.name}`}
-                          title="Actualizar"
+                          aria-label={t("updateSingle") + " " + row.name}
+                          title={t("updateSingle")}
+                          disabled={writeBusy}
                           onClick={() => void updateOne(row)}
-                          className="p-1 text-accent-bright hover:text-txt"
+                          className="p-1 text-13 font-bold text-accent-bright hover:text-txt"
                         >
-                          <Icon name="download" size={15} />
+                          {t("updateShort")}
                         </button>
                       )}
                       {/* Managed packs allow the toggle only where the manifest
@@ -792,10 +1144,9 @@ export function ContentTab({
                           type="button"
                           aria-label={`${t("deleteAction")} ${row.name}`}
                           title={
-                            row.manual
-                              ? t("deleteFileTitle")
-                              : t("deletePackFileTitle")
+                            row.manual ? t("deleteFileTitle") : t("deletePackFileTitle")
                           }
+                          disabled={locked || writeBusy}
                           onClick={() => requestRemove(row)}
                           className="p-1 text-txt-dim hover:text-bad"
                         >

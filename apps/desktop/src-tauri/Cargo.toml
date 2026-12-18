@@ -86,6 +86,8 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 # in a Boffmedia manifest carries a mandatory sha512 (packages/pack-schema), so
 # the pack payload is downloaded and verified by install/files.rs instead.
 sha2 = "0.10"
+sha1 = "0.10"
+percent-encoding = "2"
 # §5.1 — the device-code page must open in the SYSTEM browser. A narrow command
 # using this beats tauri-plugin-opener, whose purpose is handing the RENDERER a
 # general opener; see `auth::auth_open_verification`.

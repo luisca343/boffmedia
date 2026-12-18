@@ -69,8 +69,12 @@ const HOME_PATHS: readonly RegExp[] = [
 const MAX_DEPTH = 8
 const MAX_STRING = 20000
 
-function scrubString(value: string): string {
+export function scrubString(value: string): string {
   let out = value.length > MAX_STRING ? value.slice(0, MAX_STRING) + "…" : value
+  out = out.replace(/(?:authorization["']?\s*[:=]\s*["']?(?:bearer\s+)?|(?:--)?(?:access[_-]?token|refresh[_-]?token|token|password|session|username|api[_-]?key|xuid)["']?[\s:=]+["']?|bearer\s+)[^\s,;"']+/gi, REDACTED)
+    .replace(/([a-z]:[\\/]users[\\/])[^\\/\r\n]+/gi, "$1[redacted]")
+    .replace(/(https?:\/\/[^\s?]+)\?[^\s]+/gi, "$1?[redacted]")
+    .replace(/\b(?:[\w-]+\.)+[a-z]{2,}:\d{1,5}\b/gi, REDACTED)
   for (const pattern of HOME_PATHS) out = out.replace(pattern, `$1${REDACTED}`)
   for (const pattern of VALUE_PATTERNS) out = out.replace(pattern, REDACTED)
   return out

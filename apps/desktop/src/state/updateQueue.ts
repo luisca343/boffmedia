@@ -22,6 +22,7 @@ export type UpdateQueueAction =
   | { type: "queue/start"; packId: string }
   | { type: "queue/done" | "queue/error" }
   | { type: "queue/stop" }
+  | { type: "queue/remove"; packId: string }
   | { type: "queue/clear" }
 
 export function updateQueueReducer(
@@ -31,16 +32,10 @@ export function updateQueueReducer(
   switch (action.type) {
     case "queue/enqueue": {
       // Only add to queue if not already there or currently processing
-      const unique = new Set([...state.queued, ...action.packIds])
-      const newQueued = Array.from(unique)
-      // Preserve order: keep existing queued first, then add new ones
-      return {
-        ...state,
-        queued: state.queued.concat(
-          action.packIds.filter((id) => !state.queued.includes(id)),
-        ),
-      }
+      return { ...state, queued: [...new Set([...state.queued, ...action.packIds])].filter(id => id !== state.current) }
     }
+    case "queue/remove":
+      return { ...state, queued: state.queued.filter(id => id !== action.packId) }
     case "queue/start": {
       // Remove from queued and set as current
       return {
@@ -61,7 +56,7 @@ export function updateQueueReducer(
       }
     }
     case "queue/stop": {
-      return { ...state, stopping: true }
+      return { ...state, queued: [], stopping: !!state.current }
     }
     case "queue/clear": {
       return { queued: [], current: null, stopping: false }

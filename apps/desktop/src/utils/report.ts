@@ -1,3 +1,5 @@
+import { translate } from "../i18n"
+import { scrubString } from "../services/crashReports"
 import type { GameState, LogLine, PackEntry, Settings } from "../services/types"
 import type { RuntimeInfo } from "../runtime"
 import { formatClock } from "./format"
@@ -13,35 +15,25 @@ import { formatClock } from "./format"
  *  the lines that matter. The tail is context around them, not the whole run. */
 const TAIL_LINES = 300
 
-const GAME_STATE_LABEL: Record<GameState["kind"], string> = {
-  idle: "sin ejecutar",
-  preparing: "preparando",
-  running: "en ejecución",
-  crashed: "cerrado con error",
-}
-
-function packLine(pack: PackEntry | null): string {
-  if (!pack) return "Pack: (ninguno seleccionado)"
-  const v = pack.latest
-  const loader = v?.loader ? `${v.loader} ${v.loaderVersion ?? ""}`.trim() : "vanilla"
-  const mc = v ? `MC ${v.minecraft}` : "sin versión publicada"
-  return `Pack: ${pack.pack.name} [${pack.origin}] · ${mc} · ${loader} · instalación ${pack.state.kind}`
-}
-
-function diagnosisBlock(game: GameState): string[] {
+function diagnosticText(game: GameState) {
   if (game.kind !== "crashed") return []
-  const out = [`Estado del juego: ${GAME_STATE_LABEL.crashed} (código ${game.exitCode})`]
-  if (game.diagnosis) {
-    const d = game.diagnosis
-    out.push(`Diagnóstico: ${d.kind} — ${d.title}`, `  ${d.explanation}`, `  Qué hacer: ${d.action}`)
-    if (d.evidence.length > 0) {
-      out.push("  Evidencia:")
-      for (const line of d.evidence) out.push(`    ${line}`)
-    }
-  } else {
-    out.push("Diagnóstico: sin causa reconocida")
+  const d = game.diagnosis
+  const lines = [translate("packDetail", "crashCode", { code: game.exitCode })]
+  if (!d) return [...lines, translate("crash", "unrecognized")]
+  const message = (field: "title" | "explanation" | "action") => {
+    const key = d.id + "." + field
+    const text = translate("crash", key)
+    return text === key || text === "crash." + key ? d[field] : text
   }
-  return out
+  return [
+    ...lines,
+    d.kind,
+    message("title"),
+    message("explanation"),
+    message("action"),
+    translate("desktopShell", "evidence"),
+    ...d.evidence,
+  ]
 }
 
 export function buildSupportReport(input: {
@@ -53,25 +45,31 @@ export function buildSupportReport(input: {
 }): string {
   const { runtime, pack, game, settings, logs } = input
 
-  const header = [
-    "Boffmedia App — informe de diagnóstico",
-    `Generado: ${new Date().toISOString()}`,
+  const ui = (key: string) => translate("desktopShell", key)
+  const details = game.details
+  const tail = logs.filter((l) => (game.runId ? l.runId === game.runId : !l.runId)).slice(-TAIL_LINES)
+  return [
+    "Boffmedia · " + ui("report") + " · " + new Date().toISOString(),
     runtime
-      ? `App: ${runtime.appVersion} (${runtime.platform}/${runtime.arch}, tauri ${runtime.tauri})`
-      : "App: modo navegador (sin datos del shell)",
-    packLine(pack),
-    `Memoria: ${settings.memoryAuto ? "automática" : `${settings.memoryMib} MiB`} · Java: ${
-      settings.javaPath ? settings.javaPath : "gestionado por el launcher"
-    }`,
-    ...diagnosisBlock(game),
-  ]
-
-  const tail = logs.slice(-TAIL_LINES)
-  const body = [
+      ? [runtime.appVersion, runtime.platform, runtime.arch, "Tauri " + runtime.tauri].join(" · ")
+      : ui("localMode"),
+    pack?.pack.name ?? ui("noPack"),
+    ...(details
+      ? [
+          [details.version, details.minecraft, details.loader ?? "vanilla"].join(" · "),
+          "Java " + details.java.split(/[\\/]/).pop() + " · " + details.heap + " MiB",
+        ]
+      : game.runId
+        ? []
+        : [
+            settings.memoryAuto ? ui("automatic") : settings.memoryMib + " MiB",
+            "Java " + (settings.javaPath?.split(/[\\/]/).pop() ?? ui("automatic")),
+          ]),
+    ...diagnosticText(game),
     "",
-    `Registro (${tail.length} de ${logs.length} líneas):`,
-    ...tail.map((l) => `${formatClock(l.ts)} [${l.level}] (${l.source}) ${l.text}`),
+    translate("shell", "navLogs") + " (" + tail.length + ")",
+    ...tail.map((l) => [formatClock(l.ts), "[" + l.level + "]", l.source, l.text].join(" ")),
   ]
-
-  return [...header, ...body].join("\n")
+    .map(scrubString)
+    .join("\n")
 }

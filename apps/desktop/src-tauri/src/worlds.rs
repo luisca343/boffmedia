@@ -215,6 +215,10 @@ fn dir_size(path: &Path) -> u64 {
         .sum()
 }
 
+pub(crate) fn valid_level(dir: &Path) -> bool {
+    read_gzipped(&dir.join("level.dat")).and_then(|bytes| parse_level_dat(&bytes)).is_some()
+}
+
 fn read_world(dir: &Path) -> Option<World> {
     let folder = dir.file_name()?.to_string_lossy().to_string();
     let data = read_gzipped(&dir.join("level.dat")).and_then(|b| parse_level_dat(&b));

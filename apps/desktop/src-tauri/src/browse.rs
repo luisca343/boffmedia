@@ -108,13 +108,48 @@ pub async fn instance_browse(
     Ok(out)
 }
 
+/// Size in bytes of one file or folder under `root`. Read-only; a missing path
+/// is 0. A blank or escaping `rel` is refused (blank would be the whole game
+/// directory).
+fn path_size(root: &std::path::Path, rel: &str) -> Result<u64, InstallFailure> {
+    if rel.trim().is_empty() {
+        return Err(InstallFailure::message("Ruta no válida."));
+    }
+    let target = safe_join(root, rel).ok_or_else(|| InstallFailure::message("Ruta no válida."))?;
+    if target.is_dir() {
+        // dir_size reads an unreadable folder as 0, which the dialog would show
+        // as "0 B" (looks empty). Refuse instead so it shows the no-size sentence.
+        std::fs::read_dir(&target)
+            .map_err(|e| InstallFailure::message(format!("No se pudo leer la carpeta: {e}")))?;
+        // dir_size of a file returns 0, so files take the other branch.
+        Ok(crate::install::paths::dir_size(&target))
+    } else if target.is_file() {
+        Ok(std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0))
+    } else {
+        Ok(0)
+    }
+}
+
+/// How much a file or folder weighs, for the delete confirmation. No lease:
+/// it only reads.
+#[tauri::command]
+pub async fn instance_path_size(
+    slug: String,
+    rel: String,
+    app: tauri::AppHandle,
+) -> Result<u64, InstallFailure> {
+    path_size(&instance_root(&slug, &app)?, &rel)
+}
+
 /// Delete one file or directory inside the instance.
 #[tauri::command]
 pub async fn instance_delete_path(
+    manager: tauri::State<'_, crate::install::InstallManager>,
     slug: String,
     rel: String,
     app: tauri::AppHandle,
 ) -> Result<(), InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     if rel.trim().is_empty() {
         // Guard the root explicitly: an empty `rel` is "the whole game
         // directory", and safe_join would happily hand it back.
@@ -142,25 +177,30 @@ pub async fn instance_delete_path(
     result.map_err(|e| InstallFailure::message(format!("No se pudo borrar «{rel}»: {e}")))
 }
 
-/// Uninstall a pack by deleting its whole instance directory, so the next
-/// library scan reports it as "not installed" again. Unlike `local_pack_delete`
-/// this is for MANAGED packs — the pack itself stays in the registry-backed
-/// library and can be reinstalled, so backups under `backups/<slug>/` are left
-/// untouched: an uninstall is not a "throw the snapshots away too" decision the
-/// way deleting a player-authored pack is. Refusing to run while the game is
-/// live is the renderer's job (it disables the action); by the time this runs
-/// the process is expected to be gone.
+/// Uninstall a pack: remove what the app installed and keep what the player
+/// owns, so the next library scan reports it as "not installed" and a reinstall
+/// brings the worlds, screenshots, options and saved servers back. Unlike
+/// `local_pack_delete` this is for MANAGED packs — the pack itself stays in the
+/// registry-backed library, `backups/<slug>/` is untouched, and the per-pack
+/// choices (`.boff-optional.json`, `.boff-runtime.json`) are kept. The instance
+/// directory is the game directory, so it is never removed wholesale; the work
+/// is `install::uninstall_keep_data`. Refusing to run while the game is live is
+/// the renderer's job (it disables the action); by the time this runs the
+/// process is expected to be gone.
 #[tauri::command]
-pub async fn instance_delete(slug: String, app: tauri::AppHandle) -> Result<(), InstallFailure> {
+pub async fn instance_delete(
+    manager: tauri::State<'_, crate::install::InstallManager>,
+    slug: String, app: tauri::AppHandle) -> Result<(), InstallFailure> {
+    let _lease = manager.reserve(&slug).await?;
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
-    let root = layout.instance(&slug).root;
-    if root.exists() {
-        std::fs::remove_dir_all(&root).map_err(|e| {
-            InstallFailure::message(format!("No se pudo desinstalar el pack: {e}"))
-        })?;
+    let instance = layout.instance(&slug);
+    if !instance.root.exists() {
+        return Ok(());
     }
-    Ok(())
+    crate::install::uninstall_keep_data(&instance).map_err(|e| {
+        InstallFailure::message(format!("No se pudo desinstalar el pack: {}", e.message))
+    })
 }
 
 /// Reveal a path in the OS file manager. `rel` may be "" for the game folder.
@@ -378,5 +418,39 @@ mod tests {
         for rel in ["", "   "] {
             assert!(rel.trim().is_empty());
         }
+    }
+
+    fn temp_root() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("boff-pathsize-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn path_size_of_a_file_is_its_length() {
+        let root = temp_root();
+        std::fs::write(root.join("a.txt"), vec![0u8; 123]).unwrap();
+        assert_eq!(path_size(&root, "a.txt").unwrap(), 123);
+        assert_eq!(path_size(&root, "missing.txt").unwrap(), 0);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn path_size_of_a_folder_sums_nested_files() {
+        let root = temp_root();
+        std::fs::create_dir_all(root.join("saves/w/region")).unwrap();
+        std::fs::write(root.join("saves/level.dat"), vec![0u8; 10]).unwrap();
+        std::fs::write(root.join("saves/w/region/r.mca"), vec![0u8; 100]).unwrap();
+        assert_eq!(path_size(&root, "saves").unwrap(), 110);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn path_size_refuses_escape_and_empty_rel() {
+        let root = temp_root();
+        for rel in ["", "   ", "../x", "a/../../b"] {
+            assert!(path_size(&root, rel).is_err(), "should refuse {rel:?}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

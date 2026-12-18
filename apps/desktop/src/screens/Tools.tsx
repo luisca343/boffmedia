@@ -8,11 +8,8 @@ import {
   isIconName,
   SearchInput,
   SectionBar,
-  SECTION_BAR_H,
+  Icon,
   Spinner,
-  ToolGrid,
-  ToolGroupHead,
-  ToolHeader,
   type IconName,
   type ToolCardData,
 } from "@boffmedia/ui"
@@ -30,6 +27,7 @@ import {
   type ToolManifest,
 } from "@boffmedia/tool-kit"
 
+import { ToolIcon } from "../components/ToolIcon"
 import { useT } from "../i18n"
 import { TOOL_DOMAIN_META, TOOL_DOMAIN_ORDER } from "../data/toolDomains"
 import { useApp } from "../state/app"
@@ -70,6 +68,16 @@ function iconOf(tool: ToolManifest): IconName {
 
 export function Tools() {
   const t = useT("tools")
+  const ui = useT("desktopShell")
+  const [domain, setDomain] = useState<string>("all")
+  const [recent] = useState<string[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem("app:recentTools") ?? "[]")
+      return Array.isArray(ids) ? ids : []
+    } catch {
+      return []
+    }
+  })
   const tRoot = useT()
   const { go } = useApp()
   const [query, setQuery] = useState("")
@@ -132,8 +140,6 @@ export function Tools() {
     [tools, tRoot],
   )
 
-  const labels = useMemo(() => ({ isNew: t("badgeNew"), soon: t("badgeSoon") }), [t])
-
   const groups = useMemo(
     () =>
       TOOL_DOMAIN_ORDER.filter((d) => cards.has(d)).map((domain) => ({
@@ -153,47 +159,84 @@ export function Tools() {
   }, [query, cards, searchable])
 
   const open = (card: ToolCardData) => go("tool", undefined, { toolId: card.key })
-
+  const art: Record<ToolDomain, string> = {
+    pokemon: new URL("../assets/tool-banners/pokemon.webp", import.meta.url).href,
+    mhwilds: new URL("../assets/tool-banners/monster-hunter-wilds.webp", import.meta.url).href,
+    minecraft: new URL("../assets/tool-banners/minecraft.webp", import.meta.url).href,
+    hytale: new URL("../assets/tool-banners/hytale.webp", import.meta.url).href,
+    misc: new URL("../assets/tool-banners/utilities.svg", import.meta.url).href,
+  }
+  const tile = (card: ToolCardData) => (
+    <button
+      key={card.key}
+      title={card.title + " · " + card.desc}
+      className="flex min-w-0 items-center gap-3 px-3 py-2 text-left hover:bg-panel-2"
+      onClick={() => open(card)}
+    >
+      <span className="tool-icon" style={{ color: card.hueColor }}>
+        <ToolIcon id={card.key} icon={card.icon ?? ICON_FALLBACK} src={card.iconSrc} />
+      </span>
+      <span className="min-w-0">
+        <b className="pack-name block text-15">{card.title}</b>
+        <span className="block truncate text-13 text-txt-muted">{card.desc}</span>
+      </span>
+    </button>
+  )
+  const recentCards = recent
+    .map((id) => [...cards.values()].flat().find((c) => c.key === id))
+    .filter((c): c is ToolCardData => !!c)
+  const filtered = results?.filter((c) => domain === "all" || cards.get(domain as ToolDomain)?.includes(c))
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-8 py-7">
-      <ToolHeader
-        className="mb-6"
-        title={t("title")}
-        description={t("subtitle")}
-        actions={
-          tools.length > 0 ? (
-            <div className="w-[17.5rem]">
-              <SearchInput value={query} onChange={setQuery} placeholder={t("search")} size="sm" />
-            </div>
-          ) : undefined
-        }
-      />
-
-      {tools.length === 0 ? (
-        <p className="text-sm text-txt-muted">{t("empty")}</p>
-      ) : results ? (
-        results.length === 0 ? (
-          <Empty icon="search" title={t("noResults")} description={t("noResultsFor", { query: query.trim() })} />
-        ) : (
-          <ToolGrid tools={results} variant="senal" labels={labels} onSelect={open} />
-        )
-      ) : (
-        // Grouped by game, the way the site's hub is: with six tools across two
-        // games, the game IS the thing a player navigates by.
-        <div className="flex flex-col gap-9">
+    <div className="scroll h-full px-6 pb-8 wlg:px-8">
+      <div className="sticky top-0 z-strip flex items-center gap-5 border-b border-line bg-base py-5">
+        <div className="w-[212px] shrink-0">
+          <SearchInput value={query} onChange={setQuery} placeholder={t("search")} />
+        </div>
+        <div className="scroll-x flex h-9 text-14">
+          <button className="section-tab" aria-pressed={domain === "all"} onClick={() => setDomain("all")}>
+            {ui("all")}
+          </button>
           {groups.map((g) => (
-            <section key={g.domain}>
-              <ToolGroupHead
-                name={tRoot(g.meta.nameKey)}
-                tagline={tRoot(g.meta.taglineKey)}
-                hueColor={hueColorOf(g.meta.hue)}
-                logoLabel={g.meta.logoLabel}
-                count={t("toolCount", { count: g.tools.length })}
-              />
-              <ToolGrid tools={g.tools} variant="senal" labels={labels} onSelect={open} />
-            </section>
+            <button
+              className="section-tab"
+              key={g.domain}
+              aria-pressed={domain === g.domain}
+              onClick={() => setDomain(g.domain)}
+            >
+              {tRoot(g.meta.nameKey)}
+            </button>
           ))}
         </div>
+      </div>
+      {!tools.length ? (
+        <p>{t("empty")}</p>
+      ) : filtered ? (
+        filtered.length ? (
+          <div className="tool-grid mt-4">{filtered.map(tile)}</div>
+        ) : (
+          <Empty icon="search" title={t("noResults")} description={t("noResultsFor", { query })} />
+        )
+      ) : (
+        <>
+          {domain === "all" && !!recentCards.length && (
+            <div className="grid grid-cols-3 border-b border-line py-2 wsm:grid-cols-2">
+              {recentCards.slice(0, 6).map(tile)}
+            </div>
+          )}
+          <div className="mt-5 flex flex-col gap-3">
+            {groups
+              .filter((g) => domain === "all" || domain === g.domain)
+              .map((g) => (
+                <section key={g.domain} className="tool-group">
+                  <div className="tool-banner">
+                    <img loading="lazy" src={art[g.domain]} alt="" />
+                    <h2 className="h-x">{tRoot(g.meta.nameKey)}</h2>
+                  </div>
+                  <div className="tool-grid">{g.tools.map(tile)}</div>
+                </section>
+              ))}
+          </div>
+        </>
       )}
     </div>
   )
@@ -222,10 +265,7 @@ export function ToolView() {
     return (
       <div className="p-6">
         <p className="text-sm text-txt-muted">{t("notFound")}</p>
-        <button
-          onClick={() => go("tools")}
-          className="mt-3 text-sm text-accent hover:underline"
-        >
+        <button onClick={() => go("tools")} className="mt-3 text-sm text-accent hover:underline">
           {t("back")}
         </button>
       </div>
@@ -237,12 +277,7 @@ export function ToolView() {
   if (!accessible) {
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <SectionBar
-          bordered
-          label={t("back")}
-          onBack={() => go("tools")}
-          title={tRoot(tool.titleKey)}
-        />
+        <SectionBar bordered label={t("back")} onBack={() => go("tools")} title={tRoot(tool.titleKey)} />
         <div className="p-6">
           <ErrorState size="panel" title={t("unavailableTitle")} description={t("unavailableBody")}>
             <Button size="sm" variant="ghost" icon="arrowLeft" onClick={() => go("tools")}>
@@ -258,12 +293,16 @@ export function ToolView() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <SectionBar
-        bordered
-        label={t("back")}
-        onBack={() => go("tools")}
-        title={tRoot(tool.titleKey)}
-      />
+      <div className="flex h-11 shrink-0 items-center gap-4 border-b border-line px-6">
+        <button
+          className="flex items-center gap-2 text-13 text-txt-muted hover:text-txt"
+          onClick={() => go("tools")}
+        >
+          <Icon name="arrowLeft" size={14} />
+          {t("back")}
+        </button>
+        <strong className="font-display uppercase">{tRoot(tool.titleKey)}</strong>
+      </div>
       {/* Said HERE and only for tools that need the server, which is why it is
           not the shell's `OfflineNotice`: that one is about the pack library
           and is deliberately suppressed outside Play. A tool with no `api`
@@ -296,7 +335,7 @@ export function ToolView() {
       <div
         style={
           {
-            "--tool-vh": `calc(100dvh - 2.5rem - ${SECTION_BAR_H})`,
+            "--tool-vh": `calc(100dvh - 2.75rem - 2.75rem - 2rem)`,
             "--tool-sticky-top": "0px",
           } as CSSProperties
         }

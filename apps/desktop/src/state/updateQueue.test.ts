@@ -108,3 +108,12 @@ describe("updateQueue", () => {
     expect(state.queued).toEqual([])
   })
 })
+
+it("deduplicates a batch, skips the active install, and drops pending work on stop",()=>{
+  const started=updateQueueReducer(initialUpdateQueueState,{type:"queue/start",packId:"a"})
+  const enqueued=updateQueueReducer(started,{type:"queue/enqueue",packIds:["a","b","b","c"]})
+  expect(enqueued.queued).toEqual(["b","c"])
+  const removed=updateQueueReducer(enqueued,{type:"queue/remove",packId:"c"})
+  expect(removed.queued).toEqual(["b"])
+  expect(updateQueueReducer(updateQueueReducer(removed,{type:"queue/stop"}),{type:"queue/done"})).toEqual(initialUpdateQueueState)
+})

@@ -77,8 +77,8 @@ function Router() {
 }
 
 function BootAwareUpdateBanner() {
-  const { booting } = useApp()
-  return booting ? null : <UpdateBanner />
+  const { booting, signingIn, boffSigningIn } = useApp()
+  return !booting && (signingIn || boffSigningIn) ? <UpdateBanner /> : null
 }
 
 /**
@@ -102,7 +102,7 @@ export function App() {
   return (
     <AppProvider>
       <ToolAccessHostProvider>
-      <div className="flex h-full flex-col bg-base text-txt">
+      <div className="app-root flex h-full flex-col bg-base text-txt">
         {/* Above everything, always: with native decorations off, this bar is
             the only drag region and the only close button — the splash and
             sign-in screens need it as much as the shell does. */}

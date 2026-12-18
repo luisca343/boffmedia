@@ -80,7 +80,7 @@ const assetProxy = {
   },
 }
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   plugins: [react()],
   // Tauri serves the build from a custom protocol, so asset URLs must be
   // relative rather than rooted at /.
@@ -93,6 +93,9 @@ export default defineConfig(({ mode }) => ({
   // anyone to configure. `VITE_SENTRY_DSN` stays a real env var — see
   // src/services/crashReports.ts for why an absent one means "never load".
   define: {
+    "import.meta.env.VITE_DEV_BRAND": JSON.stringify(
+      (process.env.BOFF_DESKTOP_PROFILE ?? (command === "serve" ? "dev" : "prod")) === "dev"
+    ),
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(APP_VERSION),
   },
   server: {

@@ -274,6 +274,8 @@ pub struct Marker {
     /// of at whatever the server currently calls latest.
     #[serde(default)]
     pub pinned: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quick_play: Option<String>,
     /// Game type this instance targets. Defaults to Minecraft if absent
     /// (backwards compatible with old markers that predate this field).
     #[serde(default = "default_game_type")]
@@ -684,6 +686,7 @@ mod tests {
             managed: vec![managed("mods/a.jar", "aa")],
             optional_files: vec![],
             optional_groups: vec![],
+            quick_play: None,
             pinned: false,
             game_type: GameType::Minecraft,
             emulator: None,

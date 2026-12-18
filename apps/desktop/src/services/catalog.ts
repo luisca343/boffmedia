@@ -2,6 +2,9 @@ import { configureCatalog } from "@boffmedia/ui"
 
 import {
   catalogCategories,
+  curseforgeProject,
+  curseforgeProjects,
+  curseforgeVersions,
   catalogProject,
   catalogProjectSummaries,
   catalogResolve,
@@ -11,11 +14,7 @@ import {
   reportIconFailure,
 } from "../runtime"
 
-// Wires <ModBrowser> to Modrinth. `platform` is ignored throughout: the browser
-// is mounted with `platforms={["modrinth"]}`, so nothing else can ever arrive
-// here — and if it somehow did, CurseForge has no key on this side and would
-// have nothing to answer with.
-
+// Browsing starts on Modrinth. Linked projects use their own provider.
 configureCatalog({
   search: (input) =>
     catalogSearch({
@@ -30,10 +29,10 @@ configureCatalog({
       includeFabricViaConnector: input.includeFabricViaConnector,
     }),
   categories: (_platform, projectType) => catalogCategories(projectType),
-  project: (_platform, projectId) => catalogProject(projectId),
-  files: (_platform, projectId, filters) =>
+  project: (platform, projectId) => platform === "curseforge" ? curseforgeProject(projectId) : catalogProject(projectId),
+  files: (platform, projectId, filters) => platform === "curseforge" ? curseforgeVersions(projectId, filters.gameVersion ?? "", filters.loader) :
     catalogVersions(projectId, { gameVersion: filters.gameVersion, loader: filters.loader }),
-  projectSummaries: (_platform, ids) => catalogProjectSummaries(ids),
+  projectSummaries: (platform, ids) => platform === "curseforge" ? curseforgeProjects(ids) : catalogProjectSummaries(ids),
   resolve: (source) => catalogResolve(source),
   // The webview's CSP will not load arbitrary remote art; icons.rs caches the
   // bytes and this hands back a data: URL for the cached copy.

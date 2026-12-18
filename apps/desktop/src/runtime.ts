@@ -178,12 +178,17 @@ export type AuthFailure = {
   code?: string;
 };
 
-function asFailure(err: unknown): AuthFailure {
+/** What asFailure says when the rejection carried no message. Screens that map
+ *  failures to localised text compare against it. Neutral on purpose: it is
+ *  shown for any command, not only sign-in. */
+export const UNEXPECTED_FAILURE = "Ha ocurrido un error inesperado.";
+
+export function asFailure(err: unknown): AuthFailure {
   // Tauri rejects with the serialised AuthFailure; anything else is a bug in
   // the bridge rather than something the player can act on.
   const e = err as { message?: string; needs_signin?: boolean; code?: string };
   return {
-    message: e?.message ?? "Error inesperado al iniciar sesión.",
+    message: typeof e?.message === "string" && e.message ? e.message : UNEXPECTED_FAILURE,
     // Only a real Rust NeedsSignin flips this. Defaulting it true made every
     // install/launch failure (a randomizer gate, a mismatched ROM) look like an
     // expired session and fire a spurious Microsoft sign-in prompt + retry.
@@ -211,6 +216,17 @@ export async function authAwait(): Promise<Account> {
     return await invoke<Account>("auth_await");
   } catch (err) {
     throw asFailure(err);
+  }
+}
+
+/** Stop the Minecraft sign-in in progress. Idempotent, never throws, and a
+ *  no-op in a browser where there is no Rust side to stop. */
+export async function authCancel(): Promise<void> {
+  if (!isDesktop()) return;
+  try {
+    await invoke("auth_cancel");
+  } catch {
+    // Nothing to undo if the cancel itself failed; the renderer has moved on.
   }
 }
 
@@ -816,10 +832,19 @@ const MOCK_PHASES: InstallPhase[] = [
   "verifying",
 ];
 
+const mockStops = new Set<string>();
+export async function cancelInstall(packId: string): Promise<boolean> {
+  if (isDesktop()) return invoke<boolean>("cancel_install",{packId});
+  mockStops.add(packId);
+  return true;
+}
+
 async function mockInstall(packId: string): Promise<ScannedInstallState> {
+  mockStops.delete(packId);
   const total = 1_284_000_000;
   for (const [i, phase] of MOCK_PHASES.entries()) {
     for (let step = 0; step < 4; step++) {
+      if (mockStops.delete(packId)) throw {code:"install_stopped"};
       const fraction = (i * 4 + step + 1) / (MOCK_PHASES.length * 4);
       busEmit<InstallProgressEvent>(EVENT_INSTALL_PROGRESS, {
         packId,
@@ -862,10 +887,11 @@ export async function launchPack(
     await mockInstall(packId);
     busEmit<GameState>(EVENT_GAME_STATE, {
       kind: "running",
+      packId, runId: "mock-" + packId,
       pid: 4821,
       since: Date.now(),
     });
-    for (const line of mockLogs()) busEmit<LogLine>(EVENT_GAME_LOG, line);
+    for (const line of mockLogs()) busEmit<LogLine>(EVENT_GAME_LOG, {...line, packId,runId:"mock-"+packId});
     // `?crash=1` replays a crashed session so the diagnosis UI is
     // developable in a browser. Opt-in, because the default mock must still
     // exercise the running state.
@@ -881,7 +907,7 @@ export async function launchPack(
           });
         }
         busEmit<GameState>(EVENT_GAME_STATE, {
-          kind: "crashed",
+          kind: "crashed", packId, runId: "mock-" + packId,
           exitCode: 1,
           diagnosis: MOCK_DIAGNOSIS,
         });
@@ -897,13 +923,17 @@ export async function launchPack(
 }
 
 /** Idempotent: stopping a pack that already exited is the normal race. */
-export async function stopGame(packId: string): Promise<void> {
+export async function activeGame(): Promise<GameState | null> {
+  return isDesktop() ? invoke<GameState | null>("active_game") : null;
+}
+
+export async function stopGame(packId: string, runId?: string): Promise<void> {
   if (!isDesktop()) {
     busEmit<GameState>(EVENT_GAME_STATE, { kind: "idle" });
     return;
   }
   try {
-    await invoke("stop_game", { packId });
+    await invoke("stop_game", { packId, runId });
   } catch (err) {
     throw asFailure(err);
   }
@@ -927,7 +957,9 @@ export async function instanceScan(
 }
 
 /** Drop the managed files (mods, config, bin, marker) so the next install
- *  rebuilds them. Saves and options are left alone by the Rust side. */
+ *  rebuilds them. Saves and options are left alone by the Rust side. A Minecraft
+ *  pack first gets a verified copy of mods/ and config/ (kind pre-repair); if
+ *  that copy fails nothing is deleted and the error code is repair_backup_failed. */
 export async function repairInstance(
   slug: string,
 ): Promise<ScannedInstallState> {
@@ -1666,6 +1698,10 @@ export async function revealWindow(): Promise<void> {
 }
 
 /** Minimize the window. No-op in a browser. */
+export async function restoreWindow() {
+  if (isDesktop()) await getCurrentWindow().unminimize().catch(() => undefined)
+}
+
 export async function minimizeWindow(): Promise<void> {
   if (!isDesktop()) return;
   try {
@@ -1777,6 +1813,20 @@ export async function localPackSave(manifest: unknown): Promise<PackManifest> {
   }
 }
 
+/** Resolve only once both the instance and the local manifest have committed. */
+export async function localPackReplaceFile(
+  slug: string, previousVersionId: string, oldPath: string, newPath: string, manifest: unknown,
+): Promise<PackManifest> {
+  if (!isDesktop()) return localPackSave(manifest);
+  try {
+    return await invoke<PackManifest>("local_pack_replace_file", {
+      slug, previousVersionId, oldPath, newPath, manifest,
+    });
+  } catch (err) {
+    throw asFailure(err);
+  }
+}
+
 export async function localPackDelete(slug: string): Promise<void> {
   if (!isDesktop()) return;
   try {
@@ -1816,9 +1866,25 @@ export async function loaderVersions(
 }
 
 // ── Mod catalog (RF-11) ────────────────────────────────────────────────────
-// Modrinth only, and reached from Rust rather than from here — see catalog.rs
-// for why CurseForge cannot be offered to a desktop client at all, and why the
-// User-Agent Modrinth asks for is impossible to set from a webview.
+// Local identification uses the native client. Only the API has the CurseForge key.
+export async function curseforgeIdentify(slug: string, hashes: string[]) {
+  if (!isDesktop()) return [];
+  return invoke<{sha512: string; projectId: string; fileId: string; displayName: string; downloadable: boolean}[]>(
+    "curseforge_identify", {slug, hashes},
+  );
+}
+
+export async function curseforgeProject(id: string) {
+  return invoke<ModProject>("curseforge_project", { projectId: Number(id) });
+}
+
+export async function curseforgeProjects(ids: string[]) {
+  return invoke<ModSearchHit[]>("curseforge_projects", { ids: ids.map(Number) });
+}
+
+export async function curseforgeVersions(projectId: string, gameVersion: string, loader?: string) {
+  return invoke<ModFile[]>("curseforge_versions", {projectId: Number(projectId), gameVersion, loader});
+}
 
 export async function catalogSearch(input: {
   query?: string;
@@ -1878,6 +1944,7 @@ export async function catalogProjectSummaries(
 export async function catalogVersions(
   projectId: string,
   filters: { gameVersion?: string; loader?: string },
+  strict = false,
 ): Promise<ModFile[]> {
   if (!isDesktop()) return mockCatalogVersions(projectId);
   try {
@@ -1885,7 +1952,8 @@ export async function catalogVersions(
       projectId,
       ...filters,
     });
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [];
   }
 }
@@ -1909,8 +1977,11 @@ export async function catalogResolve(
         url: source.url,
       });
     }
-    // CurseForge never reaches this launcher: it has no key and must not have
-    // one. The dashboard authors those entries.
+    if (source.kind === "curseforge") {
+      return await invoke<ResolvedFile>("curseforge_resolve", {
+        projectId: source.projectId, fileId: source.fileId,
+      });
+    }
     return null;
   } catch (err) {
     throw asFailure(err);
@@ -1955,6 +2026,11 @@ export type World = {
   version: string | null;
   hasIcon: boolean;
 };
+
+export async function instanceContentIcon(slug: string, path: string): Promise<string | null> {
+  if (!isDesktop()) return null;
+  return invoke<string | null>("instance_content_icon", { slug, path }).catch(() => null);
+}
 
 /** What the Content tab renders. Empty before the first install — there is no
  *  marker to read, and a LOCAL pack's own manifest is the fallback the caller
@@ -2056,6 +2132,17 @@ export async function instanceDeletePath(
   }
 }
 
+/** Size in bytes of a file or folder in the instance, for the delete
+ *  confirmation. Read-only. */
+export async function instancePathSize(slug: string, rel: string): Promise<number> {
+  if (!isDesktop()) return 48 * 1024 * 1024
+  try {
+    return await invoke<number>("instance_path_size", { slug, rel })
+  } catch (err) {
+    throw asFailure(err)
+  }
+}
+
 /** Reveal a path in the OS file manager. `rel` may be "" for the game folder. */
 export async function instanceReveal(slug: string, rel: string): Promise<void> {
   if (!isDesktop()) return;
@@ -2066,9 +2153,11 @@ export async function instanceReveal(slug: string, rel: string): Promise<void> {
   }
 }
 
-/** Uninstall a MANAGED pack: delete its instance directory so the next library
- *  scan reports it "not installed" again. The pack stays in the library and its
- *  backups are kept — this is not the whole-pack deletion `localPackDelete` is.
+/** Uninstall a MANAGED pack: remove the files the app installed and keep the
+ *  player's data (worlds, screenshots, options, saved servers) and the per-pack
+ *  choices, so the next library scan reports it "not installed" and a reinstall
+ *  restores them. The pack stays in the library and its backups are kept — this
+ *  is not the whole-pack deletion `localPackDelete` is.
  *  The caller must not offer this while the game is running. */
 export async function instanceDelete(slug: string): Promise<void> {
   if (!isDesktop()) return;
@@ -2183,11 +2272,13 @@ export async function catalogVersionsByIds(ids: string[]): Promise<ModFile[]> {
  *  Modrinth does not know are simply absent — a private build is not an error. */
 export async function catalogVersionsByHashes(
   hashes: string[],
+  strict = false,
 ): Promise<ModFile[]> {
   if (!isDesktop() || hashes.length === 0) return [];
   try {
     return await invoke<ModFile[]>("catalog_versions_by_hashes", { hashes });
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     return [];
   }
 }
@@ -2352,7 +2443,7 @@ export async function localPackDuplicate(
 
 export type Backup = {
   id: string;
-  kind: "instance" | "world";
+  kind: "instance" | "world" | "pre-update" | "pre-repair";
   label: string;
   createdAt: string;
   world?: string;
