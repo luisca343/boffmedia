@@ -148,8 +148,36 @@ impl Layout {
         self.root.join("local-blobs")
     }
 
+    /// Where a pack's game directory lives. Managed packs keep
+    /// `instances/<slug>/`. A player's own pack lives under
+    /// `instances/mis-packs/<name>/`: its slug carries the reserved `local-`
+    /// prefix so it can never collide with a managed slug, and the separate
+    /// folder keeps that guarantee without showing the prefix on disk.
+    ///
+    /// Pure on purpose — it never renames anything. A pack installed before
+    /// this layout keeps its `instances/local-<name>/` until
+    /// `migrate_local_instances` moves it at startup; until then (the game
+    /// held a file open, say) this keeps answering the old folder, so no
+    /// caller ever sees a half-moved pack.
+    pub fn instance_root(&self, slug: &str) -> PathBuf {
+        let instances = self.instances_dir();
+        match slug.strip_prefix(crate::local_packs::LOCAL_PREFIX) {
+            Some(name) => {
+                let own = instances.join(OWN_PACKS).join(sanitize_slug(name));
+                let legacy = instances.join(sanitize_slug(slug));
+                if !own.exists() && legacy.is_dir() { legacy } else { own }
+            }
+            None => {
+                let name = sanitize_slug(slug);
+                // A managed pack named like the folder of own packs must not
+                // move into it.
+                if name == OWN_PACKS { instances.join(format!("{OWN_PACKS}-pack")) } else { instances.join(name) }
+            }
+        }
+    }
+
     pub fn instance(&self, slug: &str) -> InstancePaths {
-        let root = self.instances_dir().join(sanitize_slug(slug));
+        let root = self.instance_root(slug);
         // The instance directory IS the game directory (see the header): no
         // `.minecraft` level, so `mods/` and `config/` are direct children.
         let minecraft = root.clone();
@@ -221,6 +249,40 @@ impl Layout {
     }
 }
 
+/// The folder under `instances/` that holds the player's own packs.
+pub const OWN_PACKS: &str = "mis-packs";
+
+/// Moves every `instances/local-<name>/` left by an earlier build to
+/// `instances/mis-packs/<name>/`. Runs once per start, before anything reads
+/// an instance, so nothing is mid-install while a folder moves. A folder that
+/// cannot move (the game still running from it keeps files open) or whose
+/// target already exists is left where it is: `Layout::instance_root` keeps
+/// using it, and the next start tries again.
+pub fn migrate_local_instances(layout: &Layout) {
+    let instances = layout.instances_dir();
+    let Ok(entries) = std::fs::read_dir(&instances) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let Some(rest) = name.strip_prefix(crate::local_packs::LOCAL_PREFIX) else {
+            continue;
+        };
+        if !entry.path().is_dir() || rest.is_empty() {
+            continue;
+        }
+        let target = instances.join(OWN_PACKS).join(sanitize_slug(rest));
+        if target.exists() {
+            continue;
+        }
+        if let Err(e) = std::fs::create_dir_all(instances.join(OWN_PACKS))
+            .and_then(|_| std::fs::rename(entry.path(), &target))
+        {
+            eprintln!("[paths] could not move {}: {e}", entry.path().display());
+        }
+    }
+}
+
 /// The slug is server-supplied and becomes a directory name, so it is filtered
 /// rather than trusted. `pack.slug` is already kebab-case by schema, but this
 /// is the last point before a path is built and a bad one is a path traversal.
@@ -271,6 +333,55 @@ mod tests {
         assert_eq!(sanitize_slug("boff/smp"), "boff-smp");
         assert_eq!(sanitize_slug(""), "pack");
         assert_eq!(sanitize_slug("Boff SMP"), "boff-smp");
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("boff-paths-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn own_packs_live_under_mis_packs_without_the_prefix() {
+        let layout = Layout::for_tests(PathBuf::from("/tmp/boff"));
+        assert_eq!(layout.instance_root("local-mi-pack"), PathBuf::from("/tmp/boff/instances/mis-packs/mi-pack"));
+        assert_eq!(layout.instance_root("mi-pack"), PathBuf::from("/tmp/boff/instances/mi-pack"));
+        // A managed slug can never land inside the own-packs folder.
+        assert_eq!(layout.instance_root("mis-packs"), PathBuf::from("/tmp/boff/instances/mis-packs-pack"));
+        assert_eq!(layout.instance_root("local-../../x"), PathBuf::from("/tmp/boff/instances/mis-packs/x"));
+    }
+
+    #[test]
+    fn an_old_local_folder_is_used_until_it_moves() {
+        let root = scratch("legacy");
+        let layout = Layout::for_tests(root.clone());
+        let legacy = root.join("instances/local-mi-pack");
+        std::fs::create_dir_all(legacy.join("mods")).unwrap();
+        std::fs::write(legacy.join("mods/a.jar"), b"jar").unwrap();
+        assert_eq!(layout.instance_root("local-mi-pack"), legacy);
+
+        migrate_local_instances(&layout);
+        let moved = root.join("instances/mis-packs/mi-pack");
+        assert_eq!(layout.instance_root("local-mi-pack"), moved);
+        assert!(moved.join("mods/a.jar").is_file());
+        assert!(!legacy.exists());
+        // Managed packs are not touched.
+        std::fs::create_dir_all(root.join("instances/boff-smp")).unwrap();
+        migrate_local_instances(&layout);
+        assert!(root.join("instances/boff-smp").is_dir());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_taken_target_leaves_the_old_folder_alone() {
+        let root = scratch("taken");
+        let layout = Layout::for_tests(root.clone());
+        std::fs::create_dir_all(root.join("instances/local-mi-pack/saves")).unwrap();
+        std::fs::create_dir_all(root.join("instances/mis-packs/mi-pack")).unwrap();
+        migrate_local_instances(&layout);
+        assert!(root.join("instances/local-mi-pack/saves").is_dir());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

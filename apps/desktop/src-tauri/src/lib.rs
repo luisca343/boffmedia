@@ -111,6 +111,13 @@ pub fn run() {
             // away any `<instance>/.minecraft` level.
             let handle = app.handle().clone();
             datadir::migrate(&handle);
+            // Own packs leave `instances/local-<name>/` for
+            // `instances/mis-packs/<name>/`. Here, before any install or
+            // launch can hold an instance path, and against the folder the
+            // settings point at (`gameDir` may move instances off app-data).
+            if let Ok(layout) = install::paths::Layout::new(&handle, settings::load(&handle).game_dir()) {
+                install::paths::migrate_local_instances(&layout);
+            }
             // D3. Before anything else that could fail: count this launch, and
             // if the build on trial has now failed twice, put the previous one
             // back and restart into it. This has to run FIRST -- the failure it

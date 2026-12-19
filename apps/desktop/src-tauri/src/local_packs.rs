@@ -10,8 +10,9 @@
 // Namespacing (spec D3) is what makes a managed pack unreachable from here,
 // not a scattered set of checks: every local pack's `pack.slug` is forced
 // under the `local-` prefix, so its install/launch instance directory
-// (`instances/<slug>/`, chosen by `pack.slug` in resolve/prepare) can never
-// collide with a slug the dashboard issues — those never carry that prefix.
+// (`instances/mis-packs/<slug without local->/`, see `Layout::instance_root`)
+// can never collide with a slug the dashboard issues — those never carry that
+// prefix, and they live directly under `instances/`.
 // `safe_local_dir` re-derives the on-disk path FROM that same slug and rejects
 // anything that would not resolve as a direct child of `local-packs/`, so a
 // crafted slug can never escape it either.
@@ -28,7 +29,7 @@ use crate::pack::PackManifestVersionFilesItemEnvServer as EnvServer;
 use crate::install::InstallFailure;
 use crate::pack::{parse_manifest, ManifestError, PackManifest};
 
-const LOCAL_PREFIX: &str = "local-";
+pub(crate) const LOCAL_PREFIX: &str = "local-";
 /// The prefix `local_pack_save` mints pack IDs with. Deliberately NOT
 /// `LOCAL_PREFIX`: an id is built as `local:{slug}` and a slug already carries
 /// `local-`, so a local pack's id reads `local:local-mi-pack`.
@@ -371,7 +372,7 @@ pub async fn local_pack_delete(
     }
     // Deleting a local pack removes it whole: leaving the installed instance or
     // its backups behind would make the pack vanish from the library while its
-    // files (often the largest thing on disk) sit under instances/<slug>/ and
+    // files (often the largest thing on disk) sit under instances/ and
     // backups/<slug>/ with nothing left in the UI that points at them.
     let settings = crate::settings::load(&app);
     let layout = crate::install::paths::Layout::new(&app, settings.game_dir())?;
