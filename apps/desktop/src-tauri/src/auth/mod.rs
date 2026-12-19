@@ -13,8 +13,12 @@ pub mod accounts;
 pub mod msa;
 pub mod store;
 
+use std::future::Future;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::task::Poll;
+
 use serde::Serialize;
-use tokio::sync::Mutex;
+use tokio::sync::{watch, Mutex};
 
 use msa::{DeviceCode, McSession};
 
@@ -116,9 +120,9 @@ fn persist_session(app: &tauri::AppHandle, session: &McSession) -> Persisted {
 
 /// Process-wide auth state. The Minecraft access token never leaves this struct
 /// — not to the renderer, not to disk, and not to our own API.
-#[derive(Default)]
 pub struct AuthState {
-    pending: Mutex<Option<DeviceCode>>,
+    /// The device code on screen, tagged with the id of the flow that owns it.
+    pending: Mutex<Option<(u64, DeviceCode)>>,
     session: Mutex<Option<McSession>>,
     /// Serialises `auth_restore`. React StrictMode invokes the restore effect
     /// TWICE in dev, and two concurrent runs of the four-hop chain get the
@@ -127,9 +131,72 @@ pub struct AuthState {
     /// rather than only in the renderer means a window reload, a retry and a
     /// future caller are all covered by the same lock.
     restoring: Mutex<()>,
+    /// The id of the flow that is allowed to finish (0 = none). Lives in the
+    /// state, not in a notification, so a cancel that lands before `auth_await`
+    /// starts waiting is still seen. Replacing it wakes every older waiter.
+    flow: watch::Sender<u64>,
+    next_flow: AtomicU64,
+}
+
+impl Default for AuthState {
+    fn default() -> Self {
+        Self {
+            pending: Mutex::new(None),
+            session: Mutex::new(None),
+            restoring: Mutex::new(()),
+            flow: watch::channel(0).0,
+            next_flow: AtomicU64::new(0),
+        }
+    }
+}
+
+/// A sign-in flow that was cancelled, superseded or wiped by a sign-out.
+#[derive(Debug, PartialEq, Eq)]
+struct Cancelled;
+
+/// Run `fut` until it finishes or the current flow id stops being `id`.
+///
+/// The id is checked BEFORE `fut` is first polled, so a cancel that arrived
+/// between `auth_begin` and `auth_await` returns at once without a single
+/// request. Dropping `fut` on cancel is what stops the Microsoft polling.
+/// Hand-rolled over `poll_fn` because tokio's `select!` needs the `macros`
+/// feature, which this crate keeps dev-only.
+async fn run_cancellable<T, F: Future<Output = T>>(
+    mut rx: watch::Receiver<u64>,
+    id: u64,
+    fut: F,
+) -> Result<T, Cancelled> {
+    if *rx.borrow_and_update() != id {
+        return Err(Cancelled);
+    }
+    tokio::pin!(fut);
+    let changed = rx.wait_for(|v| *v != id);
+    tokio::pin!(changed);
+    std::future::poll_fn(|cx| {
+        // The watch first: a cancel wins over a result that is ready too.
+        if changed.as_mut().poll(cx).is_ready() {
+            return Poll::Ready(Err(Cancelled));
+        }
+        match fut.as_mut().poll(cx) {
+            Poll::Ready(out) => Poll::Ready(Ok(out)),
+            Poll::Pending => Poll::Pending,
+        }
+    })
+    .await
+}
+
+/// True only while `id` is still the flow on screen AND the current one.
+fn flow_is_current(pending: &Option<(u64, DeviceCode)>, flow: u64, id: u64) -> bool {
+    matches!(pending, Some((p, _)) if *p == id) && flow == id
 }
 
 impl AuthState {
+    /// End whatever flow is running. Idempotent: with no flow it changes nothing.
+    fn cancel_flow_inner(&self, pending: &mut Option<(u64, DeviceCode)>) {
+        *pending = None;
+        self.flow.send_replace(0);
+    }
+
     pub async fn session(&self) -> Option<McSession> {
         self.session.lock().await.clone()
     }
@@ -139,7 +206,8 @@ impl AuthState {
     /// the departing account and must not survive into the next one.
     pub async fn clear_session(&self) {
         *self.session.lock().await = None;
-        *self.pending.lock().await = None;
+        let mut pending = self.pending.lock().await;
+        self.cancel_flow_inner(&mut pending);
     }
 }
 
@@ -151,6 +219,20 @@ pub struct AuthFailure {
     pub message: String,
     /// True when signing in again resolves it, as opposed to "try later".
     pub needs_signin: bool,
+    /// Machine-readable reason, only when the renderer must tell this failure
+    /// apart from the others (e.g. `signin_cancelled`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<&'static str>,
+}
+
+impl From<Cancelled> for AuthFailure {
+    fn from(_: Cancelled) -> Self {
+        Self {
+            message: "Inicio de sesión cancelado.".into(),
+            needs_signin: false,
+            code: Some("signin_cancelled"),
+        }
+    }
 }
 
 impl From<msa::AuthError> for AuthFailure {
@@ -162,6 +244,7 @@ impl From<msa::AuthError> for AuthFailure {
         Self {
             message: err.to_string(),
             needs_signin,
+            code: None,
         }
     }
 }
@@ -171,6 +254,7 @@ impl From<store::StoreError> for AuthFailure {
         Self {
             message: err.to_string(),
             needs_signin: false,
+            code: None,
         }
     }
 }
@@ -181,9 +265,42 @@ impl From<store::StoreError> for AuthFailure {
 /// long poll runs — the SignIn screen shows exactly these two fields.
 #[tauri::command]
 pub async fn auth_begin(state: tauri::State<'_, AuthState>) -> Result<DeviceCode, AuthFailure> {
+    // Claim the flow BEFORE asking Microsoft: that wakes any older waiter as
+    // cancelled (only one flow may finish), and it lets a cancel or a newer
+    // begin that lands during the request make this one discard its code.
+    let id = state.next_flow.fetch_add(1, Ordering::SeqCst) + 1;
+    state.flow.send_replace(id);
     let code = msa::request_device_code().await?;
-    *state.pending.lock().await = Some(code.clone());
+    let mut pending = state.pending.lock().await;
+    if !store_if_current(&mut pending, *state.flow.borrow(), id, &code) {
+        return Err(Cancelled.into());
+    }
     Ok(code)
+}
+
+/// Store a freshly requested code only if `id` is still the current flow. A
+/// cancel (flow 0) or a newer begin during the request means this code was never
+/// shown and must not replace the live flow's code.
+fn store_if_current(
+    pending: &mut Option<(u64, DeviceCode)>,
+    flow: u64,
+    id: u64,
+    code: &DeviceCode,
+) -> bool {
+    if flow != id {
+        return false;
+    }
+    *pending = Some((id, code.clone()));
+    true
+}
+
+/// Cancel the sign-in in progress, if any. Takes no arguments and never fails,
+/// so a double click or a cancel with nothing running is simply a no-op.
+#[tauri::command]
+pub async fn auth_cancel(state: tauri::State<'_, AuthState>) -> Result<(), AuthFailure> {
+    let mut pending = state.pending.lock().await;
+    state.cancel_flow_inner(&mut pending);
+    Ok(())
 }
 
 /// Step 2: block until the user finishes in their browser, then resolve the full
@@ -193,7 +310,7 @@ pub async fn auth_await(
     app: tauri::AppHandle,
     state: tauri::State<'_, AuthState>,
 ) -> Result<AccountView, AuthFailure> {
-    let code = state
+    let (id, code) = state
         .pending
         .lock()
         .await
@@ -201,12 +318,28 @@ pub async fn auth_await(
         .ok_or_else(|| AuthFailure {
             message: "No hay ningún acceso en curso.".into(),
             needs_signin: true,
+            code: None,
         })?;
 
-    let (ms_access, refresh) = msa::poll_for_tokens(&code).await?;
-    let session = msa::minecraft_session(&ms_access, refresh).await?;
+    // The whole chain is cancellable, not just the poll: a cancel during the
+    // Xbox/Minecraft hops must not let the session through either.
+    let session = run_cancellable(state.flow.subscribe(), id, async {
+        let (ms_access, refresh) = msa::poll_for_tokens(&code).await?;
+        msa::minecraft_session(&ms_access, refresh).await
+    })
+    .await
+    .map_err(AuthFailure::from)?
+    .map_err(AuthFailure::from)?;
 
-    *state.pending.lock().await = None;
+    // Cancelled while the last hop was landing: discard the result BEFORE
+    // anything is persisted or stored. `pending` is left to whoever replaced it.
+    {
+        let mut pending = state.pending.lock().await;
+        if !flow_is_current(&pending, *state.flow.borrow(), id) {
+            return Err(Cancelled.into());
+        }
+        *pending = None;
+    }
 
     // THE LIVE SESSION FIRST, persistence second. The player has finished with
     // Microsoft by this point and the identity is fully resolved; nothing that
@@ -235,7 +368,7 @@ pub async fn auth_await(
 /// own window — an embedded-webview sign-in, which Microsoft disallows.
 #[tauri::command]
 pub async fn auth_open_verification(state: tauri::State<'_, AuthState>) -> Result<(), AuthFailure> {
-    let code = state
+    let (_, code) = state
         .pending
         .lock()
         .await
@@ -243,6 +376,7 @@ pub async fn auth_open_verification(state: tauri::State<'_, AuthState>) -> Resul
         .ok_or_else(|| AuthFailure {
             message: "No hay ningún acceso en curso.".into(),
             needs_signin: true,
+            code: None,
         })?;
 
     // EXACTLY the URL Microsoft handed us, with nothing appended.
@@ -261,6 +395,7 @@ pub async fn auth_open_verification(state: tauri::State<'_, AuthState>) -> Resul
     open::that_detached(&code.verification_uri).map_err(|e| AuthFailure {
         message: format!("No se pudo abrir el navegador: {e}"),
         needs_signin: false,
+        code: None,
     })
 }
 
@@ -278,6 +413,7 @@ pub async fn open_url(url: String) -> Result<(), AuthFailure> {
     let invalid = || AuthFailure {
         message: "Enlace no válido.".into(),
         needs_signin: false,
+        code: None,
     };
     // A real parse, not a prefix test: "https://" alone, userinfo tricks and
     // whitespace smuggling all fail here. Plain http is for local dev only.
@@ -294,6 +430,7 @@ pub async fn open_url(url: String) -> Result<(), AuthFailure> {
     open::that_detached(trimmed).map_err(|e| AuthFailure {
         message: format!("No se pudo abrir el navegador: {e}"),
         needs_signin: false,
+        code: None,
     })
 }
 
@@ -426,6 +563,7 @@ pub async fn auth_offline(
     let uuid = roster.active.clone().ok_or_else(|| AuthFailure {
         message: "No hay ninguna cuenta guardada en este equipo.".into(),
         needs_signin: true,
+        code: None,
     })?;
     let entry = roster
         .accounts
@@ -434,6 +572,7 @@ pub async fn auth_offline(
         .ok_or_else(|| AuthFailure {
             message: "No hay ninguna cuenta guardada en este equipo.".into(),
             needs_signin: true,
+            code: None,
         })?;
 
     // The proof. Without a stored token this account was never really signed in
@@ -444,6 +583,7 @@ pub async fn auth_offline(
                       jugar sin ella."
                 .into(),
             needs_signin: true,
+            code: None,
         });
     }
 
@@ -483,6 +623,7 @@ pub async fn auth_switch(
         return Err(AuthFailure {
             message: "Esa cuenta ya no tiene sesión guardada. Vuelve a añadirla.".into(),
             needs_signin: true,
+            code: None,
         });
     };
 
@@ -495,6 +636,7 @@ pub async fn auth_switch(
             return Err(AuthFailure {
                 message: "La sesión de esa cuenta ha caducado. Vuelve a añadirla.".into(),
                 needs_signin: true,
+                code: None,
             });
         }
         Err(err) => return Err(err.into()),
@@ -531,6 +673,7 @@ pub async fn auth_remove(
     accounts::save(&app, &roster).map_err(|message| AuthFailure {
         message,
         needs_signin: false,
+        code: None,
     })?;
 
     if !was_active {
@@ -572,7 +715,101 @@ pub async fn auth_logout(
     let _ = accounts::save(&app, &accounts::Roster::default());
 
     *state.session.lock().await = None;
-    *state.pending.lock().await = None;
+    {
+        let mut pending = state.pending.lock().await;
+        state.cancel_flow_inner(&mut pending);
+    }
     api.forget_session().await;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn code() -> DeviceCode {
+        DeviceCode {
+            user_code: "ABCD".into(),
+            verification_uri: "https://example.invalid/link".into(),
+            expires_in: 900,
+            interval: 5,
+            device_code: "dev".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn run_cancellable_ok_when_future_finishes_first() {
+        let (tx, rx) = watch::channel(1);
+        let out = run_cancellable(rx, 1, async { 7 }).await;
+        assert_eq!(out, Ok(7));
+        drop(tx);
+    }
+
+    #[tokio::test]
+    async fn run_cancellable_err_when_flow_reset_to_zero() {
+        let (tx, rx) = watch::channel(1);
+        let task = tokio::spawn(run_cancellable(rx, 1, std::future::pending::<u8>()));
+        tokio::task::yield_now().await;
+        tx.send_replace(0);
+        assert_eq!(task.await.unwrap(), Err(Cancelled));
+    }
+
+    #[tokio::test]
+    async fn run_cancellable_err_when_superseded_by_other_id() {
+        let (tx, rx) = watch::channel(1);
+        let task = tokio::spawn(run_cancellable(rx, 1, std::future::pending::<u8>()));
+        tokio::task::yield_now().await;
+        tx.send_replace(2);
+        assert_eq!(task.await.unwrap(), Err(Cancelled));
+    }
+
+    #[tokio::test]
+    async fn run_cancellable_err_at_once_when_already_cancelled() {
+        let (_tx, rx) = watch::channel(0);
+        // The future would panic if it were ever polled.
+        let out = run_cancellable(rx, 1, async { panic!("polled after cancel") }).await;
+        assert_eq!(out, Err(Cancelled));
+    }
+
+    #[test]
+    fn begin_discards_its_code_when_cancelled_or_superseded_during_the_request() {
+        // A newer flow (5) already holds pending: the old begin (4) must not touch it.
+        let mut pending = Some((5, code()));
+        assert!(!store_if_current(&mut pending, 5, 4, &code()));
+        assert_eq!(pending.as_ref().map(|(id, _)| *id), Some(5));
+        // Cancelled while requesting (flow 0): nothing is stored.
+        let mut pending = None;
+        assert!(!store_if_current(&mut pending, 0, 4, &code()));
+        assert!(pending.is_none());
+        // Still current: stored under its id.
+        assert!(store_if_current(&mut pending, 4, 4, &code()));
+        assert_eq!(pending.as_ref().map(|(id, _)| *id), Some(4));
+    }
+
+    #[test]
+    fn flow_is_current_matches_only_the_live_flow() {
+        let pending = Some((3, code()));
+        assert!(flow_is_current(&pending, 3, 3));
+        assert!(!flow_is_current(&None, 3, 3));
+        assert!(!flow_is_current(&pending, 3, 4));
+        assert!(!flow_is_current(&pending, 0, 3));
+    }
+
+    #[tokio::test]
+    async fn cancel_twice_is_idempotent() {
+        let state = AuthState::default();
+        for _ in 0..2 {
+            let mut pending = state.pending.lock().await;
+            state.cancel_flow_inner(&mut pending);
+            assert!(pending.is_none());
+        }
+        assert_eq!(*state.flow.borrow(), 0);
+    }
+
+    #[test]
+    fn cancelled_failure_carries_its_code() {
+        let failure = AuthFailure::from(Cancelled);
+        assert_eq!(failure.code, Some("signin_cancelled"));
+        assert!(!failure.needs_signin);
+    }
 }

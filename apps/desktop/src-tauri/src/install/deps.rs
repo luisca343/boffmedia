@@ -238,7 +238,15 @@ fn parse_toml(body: &str) -> (Vec<String>, Vec<String>) {
                 let Some(id) = entry.get("modId").and_then(|v| v.as_str()) else {
                     continue;
                 };
-                // Absent `type` means required — NeoForge's own default.
+                // We launch the client. Forge uses mandatory=false for soft
+                // dependencies, while NeoForge uses an explicit type.
+                if entry.get("side").and_then(|v| v.as_str())
+                    .is_some_and(|s| s.eq_ignore_ascii_case("server"))
+                    || (entry.get("type").is_none()
+                        && entry.get("mandatory").and_then(|v| v.as_bool()) == Some(false))
+                {
+                    continue;
+                }
                 let kind = entry
                     .get("type")
                     .and_then(|v| v.as_str())
@@ -627,6 +635,24 @@ modId = "somelib"
         let (_, requires) = parse_toml(&strip_comments(src));
         // `neoforge` is ambient, `jei` is soft, `somelib` defaults to required.
         assert_eq!(requires, vec!["somelib"]);
+    }
+
+    #[test]
+    fn forge_client_ignores_optional_and_server_only_dependencies() {
+        let (_, required) = parse_toml(r#"
+[[dependencies.demo]]
+modId="soft"
+mandatory=false
+[[dependencies.demo]]
+modId="backend"
+mandatory=true
+side="SERVER"
+[[dependencies.demo]]
+modId="clientlib"
+mandatory=true
+side="CLIENT"
+"#);
+        assert_eq!(required, ["clientlib"]);
     }
 
     #[test]

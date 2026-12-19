@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest"
-import { findUpdates, identifyRows, type ContentRow } from "./usePackContent"
+import { autoIdentify, findUpdates, identifyRows, type ContentRow } from "./usePackContent"
 import { rememberedMatch } from "../../services/modVersions"
 
 const { lookup, versions, cf, cfVersions } = vi.hoisted(() => ({ lookup: vi.fn(), versions: vi.fn(), cf: vi.fn(), cfVersions: vi.fn() }))
@@ -11,6 +11,19 @@ const row: ContentRow = {
   path: "mods/a.jar", fileName: "a.jar", name: "a", size: 10, isMod: true,
   installed: true, optional: false, enabled: true, kind: "override", lockId: "sha512:" + hash,
 }
+it("automatically resolves exact hashes without touching private rows or failing offline", async () => {
+  const local = { ...row, localOnly: true, lockId: "sha512:" + "d".repeat(128) }
+  const unknown = { ...row, lockId: "sha512:" + "e".repeat(128) }
+  lookup.mockResolvedValueOnce([{ sha512: hash, projectId: "abc", fileId: "exact" }])
+  const result = await autoIdentify([row, local, unknown])
+  expect(lookup).toHaveBeenLastCalledWith([hash, "e".repeat(128)])
+  expect(result[0]).toMatchObject({ kind: "modrinth", versionId: "exact", lockId: row.lockId })
+  expect(result[1]).toBe(local)
+  expect(result[2]).toBe(unknown)
+  lookup.mockRejectedValueOnce(Error("offline"))
+  expect(await autoIdentify([row])).toEqual([row])
+})
+
 const current = { fileId: "old", releaseType: "release", datePublished: "2026-01-01" }
 const newer = { fileId: "new", releaseType: "release", datePublished: "2026-02-01" }
 

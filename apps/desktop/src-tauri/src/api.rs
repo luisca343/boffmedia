@@ -550,6 +550,7 @@ impl From<ApiError> for AuthFailure {
             ApiError::NeedsSignin(message) => AuthFailure {
                 message,
                 needs_signin: true,
+                code: None,
             },
             ApiError::Denied(message)
             | ApiError::Message(message)
@@ -557,11 +558,13 @@ impl From<ApiError> for AuthFailure {
             | ApiError::Store(message) => AuthFailure {
                 message,
                 needs_signin: false,
+                code: None,
             },
             ApiError::Unreachable { message, .. } | ApiError::ServerDown { message, .. } => {
                 AuthFailure {
                     message,
                     needs_signin: false,
+                    code: None,
                 }
             }
         }

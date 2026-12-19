@@ -22,12 +22,14 @@ import {
   mockLocalPacks,
 } from "../services/mock";
 import { loadPackEntries } from "../services/packs";
+import { type CancelToken, createCancelToken, raceCancel } from "./signinFlow";
 import {
   type AccountEntry,
   type BoffAccount,
   type BoffAccountEntry,
   authAccounts,
   authBegin,
+  authCancel,
   boffAccounts,
   boffDeviceCancel,
   boffDevicePoll,
@@ -201,6 +203,12 @@ type Ctx = AppState & {
 const AppContext = React.createContext<Ctx | null>(null);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** What play()/install() throw when the player cancelled the sign-in they
+ *  asked for: not a failure, so nothing is toasted, logged or marked broken. */
+const SIGNIN_CANCELLED = { signinCancelled: true } as const;
+const isSigninCancelled = (err: unknown) =>
+  (err as { signinCancelled?: boolean } | null)?.signinCancelled === true;
 
 /** Floor on how long the boot splash stays up. See the restore effect. */
 const MIN_SPLASH_MS = 650;
@@ -509,24 +517,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // In a browser there is no Rust side, so the mock flow runs instead —
   // that is what keeps every screen workable from `pnpm dev:renderer`.
+  const signInRef = React.useRef<CancelToken | null>(null);
+  // True when the last signIn() returned false because the player cancelled it,
+  // so play()/install() can stop quietly instead of reporting a failure.
+  const signInCancelledRef = React.useRef(false);
+
   const signIn = React.useCallback(async (): Promise<boolean> => {
+    // A second call supersedes a flow still waiting; the older one unwinds silently.
+    signInRef.current?.cancel();
+    const token = createCancelToken();
+    signInRef.current = token;
+    signInCancelledRef.current = false;
+    const isCurrent = () => signInRef.current === token;
+    const cancelledOut = (): false => {
+      log({ level: "info", source: "app", text: "Inicio de sesión cancelado" });
+      return false;
+    };
     dispatch({ type: "signin/start" });
 
-    if (!isDesktop()) {
-      await sleep(400);
-      dispatch({ type: "signin/code", code: MOCK_DEVICE_CODE });
-      await sleep(2600);
-      dispatch({ type: "signin/done", account: MOCK_ACCOUNT });
-      log({
-        level: "info",
-        source: "app",
-        text: `Sesión simulada como ${MOCK_ACCOUNT.username}`,
-      });
-      return true;
-    }
-
     try {
-      const code = await authBegin();
+      // In a browser there is no Rust side, so the mock flow runs instead —
+      // that is what keeps every screen workable from `pnpm dev:renderer`.
+      if (!isDesktop()) {
+        if ((await raceCancel(sleep(400), token)).cancelled) return cancelledOut();
+        dispatch({ type: "signin/code", code: MOCK_DEVICE_CODE });
+        if ((await raceCancel(sleep(2600), token)).cancelled) return cancelledOut();
+        dispatch({ type: "signin/done", account: MOCK_ACCOUNT });
+        log({
+          level: "info",
+          source: "app",
+          text: `Sesión simulada como ${MOCK_ACCOUNT.username}`,
+        });
+        return true;
+      }
+
+      const beginCall = authBegin();
+      const begun = await raceCancel(beginCall, token);
+      if (begun.cancelled) {
+        // The cancel may have reached Rust before auth_begin stored its code;
+        // once begin settles, cancel again so no orphan code stays pending
+        // (unless a newer flow has started meanwhile — it must not be touched).
+        void beginCall.then(
+          () => {
+            if (signInRef.current === null) void authCancel();
+          },
+          () => {},
+        );
+        return cancelledOut();
+      }
+      const code = begun.value;
       dispatch({
         type: "signin/code",
         code: {
@@ -535,7 +574,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           expiresInSeconds: code.expiresIn,
         },
       });
-      const account = await authAwait();
+      const awaited = await raceCancel(authAwait(), token);
+      if (awaited.cancelled) return cancelledOut();
+      const account = awaited.value;
       dispatch({
         type: "signin/done",
         account,
@@ -555,7 +596,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       return true;
     } catch (err) {
-      const failure = err as { message?: string };
+      const failure = err as { message?: string; code?: string };
+      // Rust ended the flow itself (sign-out wiped it): same quiet exit.
+      if (failure?.code === "signin_cancelled") {
+        if (isCurrent()) {
+          signInCancelledRef.current = true;
+          dispatch({ type: "signin/cancel" });
+        }
+        return cancelledOut();
+      }
+      // Superseded by a newer sign-in: that flow owns the screen and the toasts.
+      if (!isCurrent()) return false;
       const message = failure?.message ?? "No se pudo vincular tu cuenta de Minecraft.";
       dispatch({ type: "signin/cancel" });
       // A TOAST, not just a log line. `signin/cancel` closes the code screen
@@ -565,8 +616,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toast.error(message, { duration: 9000 });
       log({ level: "error", source: "app", text: message });
       return false;
+    } finally {
+      if (signInRef.current === token) signInRef.current = null;
     }
   }, [log]);
+
+  const cancelSignIn = React.useCallback(() => {
+    // Idempotent: with no flow the token is null and the Rust side no-ops too.
+    signInCancelledRef.current = true;
+    signInRef.current?.cancel();
+    signInRef.current = null;
+    dispatch({ type: "signin/cancel" });
+    void authCancel();
+  }, []);
 
   // Icon failures land in the Logs screen. Rate-limited to the first few: a
   // browse grid asks for ~50 icons at once, and if the cache is broken it is
@@ -1120,7 +1182,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           // Emulator packs never reach this — they install Minecraft-free.
           if ((err as { needsSignin?: boolean })?.needsSignin) {
             const ok = await signIn();
-            if (!ok) throw err;
+            if (!ok) throw signInCancelledRef.current ? SIGNIN_CANCELLED : err;
             const retried = await installPack(packId, manifest);
             dispatch({ type: "install/state", packId, state: retried });
           } else {
@@ -1129,6 +1191,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         dispatch({type:"activity",packId,at:Date.now()});
       } catch (err) {
+        // The player cancelled the sign-in this install asked for: not a failure.
+        if (isSigninCancelled(err)) {
+          await refreshInstallState(packId);
+          return;
+        }
         const errObj = err as { message?: string; code?: string };
         let message = errObj.message ?? "No se pudo instalar el pack.";
         // Map specific error codes to localized messages (randomizer errors)
@@ -1270,7 +1337,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           // once. Emulator packs launch Minecraft-free and never reach this.
           if ((err as { needsSignin?: boolean })?.needsSignin) {
             const ok = await signIn();
-            if (!ok) throw err;
+            if (!ok) throw signInCancelledRef.current ? SIGNIN_CANCELLED : err;
             await launchPack(packId, manifest);
           } else {
             throw err;
@@ -1288,6 +1355,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         })();
       } catch (err) {
+        // The player cancelled the sign-in this launch asked for: back to idle
+        // with no toast and no game; `finally` below releases the button.
+        if (isSigninCancelled(err)) {
+          dispatch({ type: "game/state", game: { kind: "idle" } });
+          void refreshInstallState(packId);
+          return;
+        }
         const errObj = err as { message?: string; code?: string };
         let message = errObj.message ?? "No se pudo iniciar el juego.";
         // Map specific error codes to localized messages (randomizer errors)
@@ -1626,7 +1700,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     switchBoffAccount,
     switchingBoffAccount,
     signIn,
-    cancelSignIn: () => dispatch({ type: "signin/cancel" }),
+    cancelSignIn,
     signOut: () => {
       // The worst of the account actions to run mid-install, and the one that
       // had no guard: auth_logout forgets the launcher session outright

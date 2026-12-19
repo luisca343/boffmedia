@@ -168,6 +168,7 @@ pub fn run() {
             runtime_info,
             auth::auth_begin,
             auth::auth_await,
+            auth::auth_cancel,
             auth::auth_restore,
             auth::auth_logout,
             auth::auth_accounts,

@@ -223,6 +223,8 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
         })
       })
       setLoadedSlug(slug)
+      list = await autoIdentify(list)
+      if (!live) return
       const hashes = new Map(
         extras.map((extra) => [extra.path.replace(/\\/g, "/"), extra.sha512?.toLowerCase()]),
       )
@@ -300,9 +302,11 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
         setRows((current) =>
           current.map((row) => {
             const meta = enriched.get(row.path)
-            if (!meta || (row.projectId && row.projectId !== meta.projectId)) return row
+            if (!meta || row.localOnly || row.lockId !== meta.lockId ||
+                (row.projectId && row.projectId !== meta.projectId)) return row
             return {
               ...row,
+              kind: meta.projectId ? meta.kind : row.kind,
               projectId: meta.projectId ?? row.projectId,
               versionId: meta.versionId ?? row.versionId,
               versionLabel: meta.versionLabel ?? row.versionLabel,
@@ -339,6 +343,7 @@ function rowOf(file: ContentFile): ContentRow {
     enabled: file.enabled,
     installed: file.installed,
     kind: derived ? "modrinth" : kind,
+    lockId: file.source.kind === "override" ? sourceVersion(file.source, file.source.sha512) : undefined,
     versionId: file.source.kind === "modrinth" ? file.source.versionId : derived?.versionId,
     projectId: file.source.kind === "curseforge" ? String(file.source.projectId) : derived?.projectId,
     name: fileNameOf(path),
@@ -350,8 +355,23 @@ export function needsMatch(row: ContentRow) {
     !!row.lockId?.startsWith("sha512:")
 }
 
-// Only called following a user-confirmed lookup. Keep the original lockId
-// until the manifest actually changes so locks survive identification.
+// Exact hashes only. Leave the source and lock untouched and keep CurseForge
+// fallback exclusive to explicit lookups. Offline batches retain their rows.
+export async function autoIdentify(rows: ContentRow[]): Promise<ContentRow[]> {
+  const hashes = rows.filter(needsMatch).map(row => row.lockId!.slice(7))
+  const files = await lookupBatches(hashes, catalogVersionsByHashes)
+  const matches = new Map(files.map(file => [file.sha512?.toLowerCase(), file]))
+  return rows.map(row => {
+    if (!needsMatch(row)) return row
+    const file = matches.get(row.lockId!.slice(7))
+    if (!file?.projectId || !file.fileId) return row
+    const match = { projectId: file.projectId, versionId: file.fileId, provider: "modrinth" as const }
+    rememberMatch(row.lockId!, match)
+    return { ...row, kind: match.provider, projectId: match.projectId,
+      versionId: match.versionId, versionLabel: file.versionNumber }
+  })
+}
+
 function enrichCurseForge(rows: ContentRow[], hits: Awaited<ReturnType<typeof curseforgeProjects>>) {
   const projects = new Map(hits.map(hit => [String(hit.projectId), hit]))
   return rows.map(row => {
