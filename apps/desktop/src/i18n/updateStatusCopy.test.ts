@@ -9,14 +9,12 @@ function content(locale: "es" | "en"): Record<string, string> {
 }
 
 const KEYS = [
-  "chipUpToDate", "chipUpdate", "chipUnchecked", "chipUncheckedHint", "chipNoBaseline",
-  "chipCheckFailed", "chipPinned", "chipUnidentified", "chipAdded", "scanAdded", "scanNever", "scanUpdates",
-  "scanChecked", "scanUnchecked", "scanManual", "scanLocked", "scanUnknown",
-  "scanNoBaseline", "scanFailed", "chipError", "errFileInUse", "errCheckFailed",
+  "allUpToDate", "scanUpdatesShort", "checkedAgo", "neverChecked", "scanFailedShort", "identifyCount",
+  "chipAdded", "errFileInUse", "errCheckFailed",
   "chipManualHint", "errCfSession", "errCfUnavailable", "errCfRestricted", "errCfInvalid",
 ]
-const SAME_IN_BOTH: string[] = ["chipError", "Error"]
-const COUNTED = KEYS.filter(k => k.startsWith("scan"))
+const SAME_IN_BOTH: string[] = []
+const COUNTED = ["scanUpdatesShort", "scanFailedShort", "identifyCount"]
 
 describe("update status copy", () => {
   beforeEach(() => setLocale("es"))
@@ -40,8 +38,17 @@ describe("update status copy", () => {
     }
   })
 
-  it("scanReport is gone in both locales", () => {
-    expect(content("es").scanReport).toBeUndefined()
-    expect(content("en").scanReport).toBeUndefined()
+  it.each(["es", "en"] as const)("the check time renders in %s", (locale) => {
+    setLocale(locale)
+    const text = translate("content", "checkedAgo", { when: "5 min" })
+    expect(text).toContain("5 min")
+    expect(text).not.toContain("{when}")
+  })
+
+  it("the per-status counters are gone in both locales", () => {
+    for (const key of ["scanReport", "scanNever", "scanChecked", "chipUpToDate", "chipUpdate"]) {
+      expect(content("es")[key]).toBeUndefined()
+      expect(content("en")[key]).toBeUndefined()
+    }
   })
 })

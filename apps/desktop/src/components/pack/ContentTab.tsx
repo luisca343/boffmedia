@@ -27,6 +27,7 @@ import {
   getCatalog,
   projectUrl,
   toast,
+  useFormat,
 } from "@boffmedia/ui";
 
 import { useT } from "../../i18n";
@@ -64,6 +65,9 @@ import {
 // is worse than not offering it. The optional-file toggles are the one
 // exception, because the manifest itself declares those as the player's choice.
 
+/** How old a scan may be before opening the pack checks everything again. */
+const AUTO_CHECK_AGE = 60 * 60 * 1000;
+
 /** One fixed-width cell per action, so the version column and every control
  *  line up down the list whether or not a row has that action. */
 type Slot = "update" | "versions" | "toggle" | "trash" | "more";
@@ -97,6 +101,7 @@ export function ContentTab({
   refreshKey?: number;
 }) {
   const t = useT("content");
+  const fmt = useFormat();
   const { rows: inventory, loading, reload, setRows } = usePackContent(
     slug,
     isLocal,
@@ -106,6 +111,8 @@ export function ContentTab({
 
   const [lockRevision, setLockRevision] = useState(0);
   const updates = packUpdates(slug, minecraft, loader);
+  const latestInventory = useRef(inventory);
+  latestInventory.current = inventory;
   const scan = useSyncExternalStore(updates.subscribe, updates.read);
   const rows = useMemo(() => inventory.map(row => {
     if (!isLocal || packPinned || isModLocked(slug, row.lockId)) return row;
@@ -293,7 +300,11 @@ export function ContentTab({
   const [identify, setIdentify] = useState<ContentRow | "all" | null>(null);
   const [progress, setProgress] = useState<string>("");
   const [choiceError, setChoiceError] = useState(false);
-  const writeBusy = sessionBusy || busyPath !== null || updatingAll || checkingUpdates;
+  // A check only reads the catalog, so it never holds the toggles and the
+  // delete button: with the check starting by itself on open, it would lock
+  // the list every time the tab appears. Edits made meanwhile are safe — the
+  // scan is keyed by file, so an entry for a replaced jar is simply never read.
+  const writeBusy = sessionBusy || busyPath !== null || updatingAll;
   useEffect(() => {
     setVersionRow(null);
     setSourceRow(null);
@@ -364,19 +375,30 @@ export function ContentTab({
     (r.isMod || r.kind === "modrinth"));
   const unknownCount = unlocked.filter(needsMatch).length;
 
-  const failedChecks = summary.checkFailed;
-  const showSummary = isLocal && !packPinned &&
-    summary.checkable + summary.pinned + summary.unidentified + summary.added > 0;
+  // What the automatic check covers: identified files of a local pack that
+  // is not pinned. Keyed by file so adding, replacing or locking a mod changes it.
+  const checkable = unlocked.filter(r => r.projectId && r.versionId && !r.manual &&
+    (r.kind === "modrinth" || r.kind === "curseforge"));
+  const checkableKey = checkable.map(r => updateKey(r, minecraft, loader)).sort().join("|");
+  // Each (pack, file set, hour) gets one automatic attempt, whatever its
+  // outcome: a check that fails offline must not retry in a loop.
+  const autoTried = useRef(new Set<string>());
 
-  const checkUpdates = async (target?: ContentRow | "all", useFallback = true) => {
+  /** `silent` is the automatic check: no toast either way, the status line
+   *  carries the result. `only` limits it to rows the scan has never seen. */
+  const checkUpdates = async (
+    target?: ContentRow | "all",
+    useFallback = true,
+    { silent = false, only }: { silent?: boolean; only?: ContentRow[] } = {},
+  ) => {
     const checkSlug = slug;
-    if (writeBusy || !isLocal || packPinned) return;
+    if (writeBusy || checkingUpdates || !isLocal || packPinned) return;
     setIdentify(null);
     setCheckingUpdates(true);
     setProgress(t("checkingUpdates"));
     try {
       const single = target && target !== "all";
-      const input = single ? [target] : unlocked;
+      const input = single ? [target] : only ?? unlocked;
       let fallbackFailed = false;
       const candidates = target ? await identifyRows(input, useFallback ? slug : undefined, () => { fallbackFailed = true; }) : input;
       if (fallbackFailed) toast.error(t("fallbackFailed"));
@@ -401,7 +423,13 @@ export function ContentTab({
       const result = await findUpdates(candidates, minecraft, loader, (done, total) =>
         setProgress(t("scanProgress", { done, total })),
       );
-      updates.save(reconcileScan(updates.read(), inventory, candidates, result, minecraft, loader));
+      // The inventory as it is NOW: a mod added while the check ran keeps
+      // whatever entry it got in the meantime.
+      const before = updates.read();
+      const next = reconcileScan(before, latestInventory.current, candidates, result, minecraft, loader);
+      // A check of only the new files does not make the rest any fresher, so
+      // «comprobado hace…» keeps the time of the last full check.
+      updates.save(only && before.at > 0 ? { ...next, at: before.at } : next);
       // A fresh check supersedes whatever an earlier update attempt left behind,
       // and a lookup that failed for a known reason (CurseForge down, no session)
       // keeps that reason on its row instead of the generic one.
@@ -420,15 +448,39 @@ export function ContentTab({
       });
       const { failed, found } = result;
       const firstKnown = checkErrors.values().next().value;
+      if (silent) return;
       if (failed) toast.error(firstKnown ? failureReason(firstKnown, t) : t("updateCheckError"));
       else if (found.size) toast.success(t("updateAvailable", { count: found.size }));
     } catch {
-      toast.error(t("updateCheckError"));
+      if (!silent) toast.error(t("updateCheckError"));
     } finally {
       setCheckingUpdates(false);
       setProgress("");
     }
   };
+
+  // Like Modrinth's app: opening the content of an own pack checks it without
+  // a click. Only identified files — sending hashes of unknown jars stays
+  // behind the consent dialog. A scan older than an hour re-checks everything;
+  // a fresher one checks just the files it has never seen (a mod added since).
+  // The delay lets the first metadata pass settle, so files it identifies by
+  // hash are part of the same check instead of a second one.
+  useEffect(() => {
+    if (loading || !isLocal || packPinned || writeBusy || checkingUpdates || !checkableKey) return;
+    const stale = Date.now() - scan.at > AUTO_CHECK_AGE;
+    const unseen = checkable.filter(r => statusByPath.get(r.path)?.base === "unchecked");
+    if (!stale && unseen.length === 0) return;
+    const key = `${slug}|${checkableKey}|${Math.floor(Date.now() / AUTO_CHECK_AGE)}`;
+    if (autoTried.current.has(key)) return;
+    const timer = setTimeout(() => {
+      autoTried.current.add(key);
+      void checkUpdates(undefined, true, { silent: true, only: stale ? undefined : unseen });
+    }, 1500);
+    return () => clearTimeout(timer);
+    // `checkable` and `checkUpdates` are rebuilt every render; `checkableKey`
+    // and the scan stand for everything they read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, isLocal, packPinned, writeBusy, checkingUpdates, checkableKey, slug, scan.at, statusByPath]);
 
   /** Repoint one entry at a different provider version. Resolving gives us the
    *  new sha512 and size; without those the manifest entry would still verify
@@ -828,6 +880,59 @@ export function ContentTab({
             just a badge that never goes away. */}
         {isLocal && !packPinned && (
           <>
+            {/* One sentence instead of a counter per status: the rows already
+                show which mod has an update, is locked or failed. */}
+            <span role="status" aria-live="polite" className="flex flex-wrap items-center gap-x-1.5 text-13 text-txt-muted">
+              {checkingUpdates ? (
+                <span>{progress || t("checkingUpdates")}</span>
+              ) : (
+                <>
+                  {scan.at > 0 ? (
+                    <span title={t("lastScan", { time: fmt.dateTime(scan.at) })}>
+                      {summary.updates > 0
+                        ? t("scanUpdatesShort", { count: summary.updates })
+                        : summary.errors === 0 && t("allUpToDate")}
+                      {(summary.updates > 0 || summary.errors === 0) && " · "}
+                      {t("checkedAgo", { when: fmt.timeAgo(scan.at) })}
+                    </span>
+                  ) : (
+                    summary.checkable > 0 && <span>{t("neverChecked")}</span>
+                  )}
+                  {summary.errors > 0 && (
+                    <span className="text-warn" title={t("keptUpdates")}>
+                      · {t("scanFailedShort", { count: summary.errors })}
+                    </span>
+                  )}
+                  {/* Identifying sends file hashes away, so it stays a choice
+                      the player makes, never part of the automatic check. */}
+                  {unknownCount > 0 && (
+                    <button
+                      type="button"
+                      className="text-accent-bright hover:underline disabled:opacity-40"
+                      disabled={writeBusy}
+                      onClick={() => setIdentify("all")}
+                    >
+                      · {t("identifyCount", { count: unknownCount })}
+                    </button>
+                  )}
+                </>
+              )}
+            </span>
+            <span className="grid w-8 place-items-center">
+              {checkingUpdates ? (
+                <Spinner size={14} className="text-txt-muted" />
+              ) : (
+                <IconButton
+                  name="refresh"
+                  size="sm"
+                  variant="ghost"
+                  title={t("checkUpdates")}
+                  aria-label={t("checkUpdates")}
+                  disabled={writeBusy}
+                  onClick={() => void checkUpdates()}
+                />
+              )}
+            </span>
             {updateCount > 0 && (
               <Button
                 size="sm"
@@ -838,53 +943,10 @@ export function ContentTab({
                 {t("reviewUpdates", { count: updateCount })}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="refresh"
-              loading={checkingUpdates}
-              disabled={writeBusy}
-              onClick={() => unknownCount ? setIdentify("all") : void checkUpdates()}
-            >
-              {t("checkUpdates")}
-            </Button>
           </>
         )}
       </div>
 
-      {(progress || showSummary) && (
-        <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 text-13 text-txt-muted">
-          {progress ? <strong className="text-accent-bright">{progress}</strong> : (
-            <>
-              {summary.checkable > 0 && summary.unchecked === summary.checkable ? (
-                <span>{t("scanNever", { count: summary.checkable })}</span>
-              ) : (
-                <span>
-                  {[
-                    <span key="u">{t("scanUpdates", { count: summary.updates })}</span>,
-                    <span key="c">{t("scanChecked", { count: summary.checked })}</span>,
-                    summary.unchecked > 0 && (
-                      <span key="n" className="text-accent-bright">{t("scanUnchecked", { count: summary.unchecked })}</span>
-                    ),
-                    summary.manual > 0 && <span key="m">{t("scanManual", { count: summary.manual })}</span>,
-                    summary.pinned > 0 && <span key="p">{t("scanLocked", { count: summary.pinned })}</span>,
-                    summary.added > 0 && <span key="a">{t("scanAdded", { count: summary.added })}</span>,
-                    summary.unidentified > 0 && <span key="i">{t("scanUnknown", { count: summary.unidentified })}</span>,
-                    summary.noBaseline > 0 && <span key="b">{t("scanNoBaseline", { count: summary.noBaseline })}</span>,
-                    summary.errors > 0 && <span key="e">{t("scanFailed", { count: summary.errors })}</span>,
-                  ].filter(Boolean).flatMap((el, i) => i === 0 ? [el] : [" · ", el])}
-                </span>
-              )}
-              {scan.at > 0 && (
-                <time className="text-12 text-txt-dim" dateTime={new Date(scan.at).toISOString()}>
-                  {t("lastScan", { time: new Date(scan.at).toLocaleString() })}
-                </time>
-              )}
-              {failedChecks > 0 && <span className="text-12 text-accent-bright">{t("keptUpdates")}</span>}
-            </>
-          )}
-        </div>
-      )}
       {visible.length === 0 ? (
         <Empty
           size="panel"
