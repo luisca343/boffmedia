@@ -1,4 +1,4 @@
-import { type BaseStatus, packUpdates, reconcileScan, rowStatus, statusEligible, summarize, updateFor, updateKey } from "./updateCache";
+import { packUpdates, reconcileScan, rowStatus, statusEligible, summarize, updateFor, updateKey } from "./updateCache";
 import { ModSourceDialog } from "./ModSourceDialog";
 import { ContentIcon } from "./ContentIcon";
 import { isModLocked, setModLocked } from "../../services/modVersions";
@@ -12,11 +12,16 @@ import {
   Button,
   Empty,
   Icon,
+  IconButton,
+  type IconName,
   Input,
+  Menu,
+  type MenuItem,
   Modal,
   Seg,
   Spinner,
   Toggle,
+  Tooltip,
   ProjectModal,
   cn,
   getCatalog,
@@ -59,16 +64,15 @@ import {
 // is worse than not offering it. The optional-file toggles are the one
 // exception, because the manifest itself declares those as the player's choice.
 
-const STATUS_CHIPS: Record<BaseStatus, { label: string; tone: "accent" | "ok" | "warn" | "bad" | "info" | "neutral"; hint?: string }> = {
-  up_to_date: { label: "chipUpToDate", tone: "ok" },
-  update_available: { label: "chipUpdate", tone: "info" },
-  manual_download: { label: "restricted", tone: "warn", hint: "chipManualHint" },
-  unchecked: { label: "chipUnchecked", tone: "accent", hint: "chipUncheckedHint" },
-  check_failed: { label: "chipCheckFailed", tone: "warn" },
-  no_baseline: { label: "chipNoBaseline", tone: "neutral" },
-  pinned: { label: "chipPinned", tone: "warn" },
-  unidentified: { label: "chipUnidentified", tone: "neutral" },
-  added: { label: "chipAdded", tone: "neutral" },
+/** One fixed-width cell per action, so the version column and every control
+ *  line up down the list whether or not a row has that action. */
+type Slot = "update" | "versions" | "toggle" | "trash" | "more";
+const SLOT_WIDTH: Record<Slot, string> = {
+  update: "w-8",
+  versions: "w-8",
+  toggle: "w-12",
+  trash: "w-8",
+  more: "w-8",
 };
 
 export function ContentTab({
@@ -338,8 +342,23 @@ export function ContentTab({
           row.fileName.toLowerCase().includes(needle)
         );
       })
-      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+      // Pending updates first, then A-Z. `row.update` is already dropped for a
+      // locked mod and for a pinned or managed pack, so a locked mod with a
+      // newer version sorts with the rest instead of floating to the top.
+      .sort((a, b) =>
+        Number(!!b.update) - Number(!!a.update) ||
+        a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   }, [rows, query, category]);
+
+  // The action cells this pack can ever show. Fixed per pack rather than per
+  // row, so a row without an update still keeps the update cell's width.
+  const slots: Slot[] = [
+    ...(isLocal && !packPinned ? (["update", "versions"] as const) : []),
+    ...(isLocal || rows.some((r) => r.optional || r.manual) ? (["toggle"] as const) : []),
+    ...(isLocal || rows.some((r) => r.manual) ? (["trash"] as const) : []),
+    ...(isLocal && !packPinned ? (["more"] as const) : []),
+  ];
+  const listGrid = "grid-cols-[2.25rem_minmax(0,1fr)_auto] md:grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,13rem)_auto]";
 
   const unlocked = rows.filter(r => !r.localOnly && r.lockId && !isModLocked(slug, r.lockId) &&
     (r.isMod || r.kind === "modrinth"));
@@ -887,13 +906,22 @@ export function ContentTab({
         </Empty>
       ) : (
         <ul className="flex flex-col">
-          {/* A table element would give even columns; these rows need the name
-              to absorb all the slack while the actions stay pinned right. */}
-          <li className="flex items-center gap-3 border-b border-solid border-line px-3 py-2 font-display text-11 font-bold uppercase tracking-caps text-txt-dim">
-            <span className="w-10 shrink-0" />
-            <span className="min-w-0 flex-1">Proyecto</span>
-            <span className="hidden w-[12.5rem] shrink-0 md:block">Versión</span>
-            <span className="w-[8.75rem] shrink-0 text-right">Acciones</span>
+          {/* Every row is the same grid with the same action cells, so the
+              version column and each control sit on one vertical line. */}
+          <li
+            className={cn(
+              "grid items-center gap-3 border-b border-solid border-line px-3 py-2 font-display text-11 font-bold uppercase tracking-caps text-txt-dim",
+              listGrid,
+            )}
+          >
+            <span />
+            <span>{t("colProject")}</span>
+            <span className="hidden md:block">{t("colVersion")}</span>
+            <span className="flex items-center justify-end gap-0.5">
+              {slots.map((slot) => (
+                <span key={slot} className={SLOT_WIDTH[slot]} />
+              ))}
+            </span>
           </li>
           {visible.map((row) => {
             const busy = busyPath === row.path;
@@ -902,20 +930,12 @@ export function ContentTab({
             const locked = versioned && isModLocked(slug, row.lockId);
             const status = statusByPath.get(row.path);
             const base = status?.base;
-            const chip = base ? STATUS_CHIPS[base] : undefined;
-            // A failed update (session overlay) or a failed check that kept its
-            // offer gets «Error» beside the base chip; a bare check_failed row
-            // already says so in its own chip, so it only gets the reason.
             const opError = status?.error as OpError | undefined;
             const errorReason = opError
               ? failureReason(opError, t)
               : status?.checkFailed || base === "check_failed"
                 ? t("errCheckFailed")
                 : null;
-            // A check_failed chip already says the check failed; its reason alone is
-            // enough. A failed update on that row still gets «Error».
-            const errorChip = (!!opError && !(opError.fromCheck && base === "check_failed")) ||
-              !!status?.checkFailed;
             // Null for a hand-dropped jar, an `override` blob or a bare URL —
             // those have no project page, so the row stays inert rather than
             // offering a link that goes nowhere.
@@ -923,11 +943,166 @@ export function ContentTab({
             const open = () => {
               if (link) setViewing(row);
             };
+            const provider: { icon: IconName; label: string } =
+              !row.manual && !row.localOnly && row.projectId && row.kind === "modrinth"
+                ? { icon: "modrinth", label: KIND_LABEL.modrinth }
+                : !row.manual && !row.localOnly && row.projectId && row.kind === "curseforge"
+                  ? { icon: "curseforge", label: KIND_LABEL.curseforge }
+                  : row.kind === "url"
+                    ? { icon: "link", label: KIND_LABEL.url }
+                    : { icon: "folder", label: row.manual ? t("chipAdded") : t("local") };
+            const broken = brokenByPath.get(row.path) ?? [];
+            const brokenText = broken
+              .map((b) =>
+                b.reason === "disabled"
+                  ? t("brokenDisabled", { name: displayName(b.to), modId: b.modId })
+                  : t("brokenMissing", { modId: b.modId }),
+              )
+              .join(" · ");
+            // One line under the name, the most urgent thing first: why it will
+            // not load, why the last action failed, then what it is.
+            const subline = brokenText
+              ? { text: brokenText, tone: "text-bad" }
+              : errorReason
+                ? { text: errorReason, tone: "text-bad" }
+                : row.manual
+                  ? { text: t("chipAdded"), tone: "text-txt-dim" }
+                  : !row.enabled
+                    ? { text: t("disabledBadge"), tone: "text-txt-dim" }
+                    : row.author
+                      ? { text: row.author, tone: "text-txt-dim" }
+                      : null;
+            const current = row.update?.fromLabel ?? row.versionLabel ?? row.fileName;
+            const needers = neededBy(row.path);
+            const deleteTitle = [
+              row.manual ? t("deleteFileTitle") : t("deletePackFileTitle"),
+              needers.length > 0 ? t("neededBy", { names: needers.join(", ") }) : "",
+            ].filter(Boolean).join(" · ");
+            const canChooseVersion =
+              versioned && (((row.kind === "modrinth" || row.kind === "curseforge") && !!row.projectId) || needsMatch(row));
+            const menuItems: MenuItem[] = [
+              ...(versioned
+                ? [{
+                    icon: "lock" as const,
+                    label: t(locked ? "unlockVersion" : "lockVersion"),
+                    disabled: writeBusy,
+                    onSelect: () => toggleLock(row),
+                  }]
+                : []),
+              ...(versioned && row.linkable
+                ? [{
+                    icon: "swap" as const,
+                    label: `${t("modSource")}: ${row.localOnly ? t("localOnly") : row.projectId ? KIND_LABEL[row.kind] : t("local")}`,
+                    disabled: writeBusy || locked,
+                    onSelect: () => setSourceRow(row),
+                  }]
+                : []),
+              ...(link
+                ? [{ icon: "external" as const, label: t("openProject"), onSelect: open }]
+                : []),
+            ];
+            const cell = (slot: Slot) => {
+              if (slot === "update") {
+                if (busy) return <Spinner size={14} className="text-txt-muted" />;
+                if (versioned && !locked && row.update) {
+                  return (
+                    <IconButton
+                      name="download"
+                      size="sm"
+                      variant="ghost"
+                      className="text-accent-bright hover:text-txt"
+                      title={`${t("updateSingle")} → ${row.update.label}`}
+                      aria-label={`${t("updateSingle")} ${row.name}`}
+                      disabled={writeBusy}
+                      onClick={() => void updateOne(row)}
+                    />
+                  );
+                }
+                if (base === "manual_download" && row.projectId) {
+                  return (
+                    <IconButton
+                      name="external"
+                      size="sm"
+                      variant="ghost"
+                      className="text-warn"
+                      title={t("chipManualHint")}
+                      aria-label={`${t("chipManualHint")} ${row.name}`}
+                      onClick={() => {
+                        const url = projectUrl("curseforge", row.projectId);
+                        if (url) void openUrl(url).catch(() => {});
+                      }}
+                    />
+                  );
+                }
+                return null;
+              }
+              if (slot === "versions") {
+                if (!canChooseVersion) return null;
+                const identifyFirst = needsMatch(row);
+                return (
+                  <IconButton
+                    name={identifyFirst ? "search" : "swap"}
+                    size="sm"
+                    variant="ghost"
+                    title={t(locked ? "versionLocked" : identifyFirst ? "identifyShort" : "chooseVersion")}
+                    aria-label={`${t(identifyFirst ? "identifyShort" : "chooseVersion")} ${row.name}`}
+                    disabled={writeBusy || locked}
+                    onClick={() => (identifyFirst ? setIdentify(row) : setVersionRow(row))}
+                  />
+                );
+              }
+              if (slot === "toggle") {
+                // Managed packs allow the toggle only where the manifest
+                // declares the file optional; local packs own every file. A
+                // manual file is the player's own, so it is toggleable and
+                // deletable in a MANAGED pack too.
+                if (!(isLocal || row.optional || row.manual)) return null;
+                return (
+                  <Toggle
+                    checked={row.enabled}
+                    onChange={() => requestToggle(row)}
+                    aria-label={t("toggleFileLabel", { name: row.name })}
+                  />
+                );
+              }
+              if (slot === "trash") {
+                if (!(isLocal || row.manual)) return null;
+                return (
+                  <IconButton
+                    name="trash"
+                    size="sm"
+                    variant="ghost"
+                    className="text-txt-dim hover:text-bad"
+                    title={deleteTitle}
+                    aria-label={`${t("deleteAction")} ${row.name}`}
+                    disabled={locked || writeBusy}
+                    onClick={() => requestRemove(row)}
+                  />
+                );
+              }
+              if (menuItems.length === 0) return null;
+              return (
+                <Menu
+                  align="end"
+                  aria-label={`${t("moreActions")} ${row.name}`}
+                  items={menuItems}
+                  trigger={
+                    <IconButton
+                      name="more"
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`${t("moreActions")} ${row.name}`}
+                    />
+                  }
+                />
+              );
+            };
             return (
               <li
                 key={row.path}
                 className={cn(
-                  "flex items-center gap-3 border-b border-solid border-line px-3 py-2 hover:bg-panel-2",
+                  "grid items-center gap-3 border-b border-solid border-line px-3 py-2 hover:bg-panel-2",
+                  listGrid,
                   link && "cursor-pointer",
                 )}
                 // `button`, not `link`: this opens a panel inside the app, it
@@ -937,7 +1112,9 @@ export function ContentTab({
                   ? {
                       role: "button",
                       tabIndex: 0,
-                      title: row.name,
+                      // Named by the mod alone: without this the row's name is
+                      // every label inside it, actions included.
+                      "aria-label": row.name,
                       onClick: open,
                       onKeyDown: (event: KeyboardEvent) => {
                         if (event.target !== event.currentTarget) return;
@@ -949,13 +1126,22 @@ export function ContentTab({
                     }
                   : {})}
               >
-                <ContentIcon slug={slug} row={row} />
+                {/* A switched-off mod is dimmed rather than badged: the toggle
+                    on the right already says it, so only the content fades. */}
+                <span className={cn(!row.enabled && "opacity-50")}>
+                  <ContentIcon slug={slug} row={row} size={36} />
+                </span>
 
-                <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                  <span className="flex items-center gap-2">
-                    <span className="min-w-0 truncate font-display text-14 font-bold uppercase tracking-text">
+                <span className={cn("flex min-w-0 flex-col gap-0.5", !row.enabled && "opacity-60")}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate text-14 font-bold text-txt" title={row.name}>
                       {row.name}
                     </span>
+                    <Tooltip label={provider.label} className="shrink-0">
+                      <span className="inline-flex text-txt-dim" aria-label={provider.label} role="img">
+                        <Icon name={provider.icon} size={13} />
+                      </span>
+                    </Tooltip>
                     {/* `new`, matching the browser's Fabric marker: a mod the
                         pack only runs because of Connector should look the same
                         wherever it is listed. */}
@@ -964,108 +1150,44 @@ export function ContentTab({
                         {t("loaderFabric")}
                       </Badge>
                     )}
-                    {!row.enabled && (
-                      <Badge tone="warn" className="shrink-0">
-                        {t("disabledBadge")}
-                      </Badge>
-                    )}
-                    {/* `bad`, not `warn`: this mod will not load at all. Every
-                        other badge on this row describes a state the player
-                        chose; this one describes one they probably did not. */}
-                    {brokenByPath.has(row.path) && (
-                      <Badge tone="bad" className="shrink-0">
-                        {t("brokenBadge")}
-                      </Badge>
-                    )}
                     {/* Downloading wins over "sin instalar": both are true
                         while a just-added mod is in flight, and only one of
                         them tells the player something is happening. */}
                     {downloading.has(row.path.toLowerCase()) ? (
-                      <Badge tone="info" className="flex shrink-0 items-center gap-1">
-                        <Spinner size={9} /> {t("downloadingBadge")}
-                      </Badge>
+                      <Tooltip label={t("downloadingBadge")} className="shrink-0">
+                        <span className="inline-flex text-info" role="img" aria-label={t("downloadingBadge")}>
+                          <Spinner size={12} />
+                        </span>
+                      </Tooltip>
                     ) : (
                       !row.installed && (
-                        <Badge tone="warn" className="shrink-0">
-                          {t("notInstalledBadge")}
-                        </Badge>
+                        <Tooltip label={t("notInstalledBadge")} className="shrink-0">
+                          <span className="inline-flex text-warn" role="img" aria-label={t("notInstalledBadge")}>
+                            <Icon name="clock" size={13} />
+                          </span>
+                        </Tooltip>
                       )
                     )}
                   </span>
-                  <span className="truncate font-mono text-12 text-txt-dim">
-                    {chip && (
-                      base === "manual_download" && row.projectId ? (
-                        <button type="button" className="mr-2 shrink-0" title={t("chipManualHint")}
-                          onClick={event => {
-                            event.stopPropagation();
-                            const url = projectUrl("curseforge", row.projectId);
-                            if (url) void openUrl(url).catch(() => {});
-                          }}>
-                          <Badge tone={chip.tone}>{t(chip.label)}</Badge>
-                        </button>
-                      ) : (
-                        <span title={chip.hint ? t(chip.hint) : undefined}>
-                          <Badge tone={chip.tone} className="mr-2 shrink-0">{t(chip.label)}</Badge>
-                        </span>
-                      )
-                    )}
-                    {errorChip && <Badge tone="bad" className="mr-2 shrink-0">{t("chipError")}</Badge>}
-                    {row.author ? `${row.author} · ` : ""}
-                    {versioned && row.linkable ? (
-                      <button type="button" className="mr-2 border border-line bg-panel-2 px-2 text-12 text-txt hover:border-accent"
-                        aria-label={t("modSource") + " " + row.fileName} title={t("modSource")}
-                        disabled={writeBusy || locked}
-                        onClick={event => {event.stopPropagation(); setSourceRow(row);}}>
-                        {row.localOnly ? t("localOnly") : row.projectId ? KIND_LABEL[row.kind] : t("local")} ▾
-                      </button>
-                    ) : !row.manual && <Badge tone="info">{KIND_LABEL[row.kind]}</Badge>}
-                    {row.restricted && base !== "manual_download" && <Badge tone="warn">{t("restricted")}</Badge>}
-                    {" · "}{formatBytes(row.size)}
-                  </span>
-                  {/* The answer to "why is Cloth Config in my pack, and what
-                      happens if I delete it?" — asked on the row that carries
-                      the delete button, which is the only place it gets asked.
-                      Read off the jars, because nothing in the manifest knows. */}
-                  {neededBy(row.path).length > 0 && (
-                    <span className="truncate text-11 leading-snug text-txt-dim">
-                      {t("neededBy", { names: neededBy(row.path).join(", ") })}
+                  {subline && (
+                    <span className={cn("truncate text-12", subline.tone)} title={subline.text}>
+                      {subline.text}
                     </span>
-                  )}
-                  {/* Names the missing mod, and says whether it is off or gone —
-                      the two need different fixes, so one word for both would
-                      send half the players looking in the wrong place. */}
-                  {brokenByPath.get(row.path)?.map((b) => (
-                    <span
-                      key={b.modId}
-                      className="truncate text-11 leading-snug text-bad"
-                    >
-                      {b.reason === "disabled"
-                        ? t("brokenDisabled", {
-                            name: displayName(b.to),
-                            modId: b.modId,
-                          })
-                        : t("brokenMissing", { modId: b.modId })}
-                    </span>
-                  ))}
-                  {errorReason && (
-                    <span className="truncate text-11 leading-snug text-bad" title={errorReason}>{errorReason}</span>
                   )}
                 </span>
 
-                {/* Sized to its content instead of a fixed 200px: a jar filename
-                    carries the version, which is the one thing this column
-                    exists to show, and `moreculling-neoforge-1.21.1-1.0.6.jar`
-                    is longer than that. `shrink-0` makes the flexible name
-                    column give way first — it truncates gracefully, this does
-                    not. Capped so a pathological name cannot eat the row. */}
-                <span className="hidden max-w-[27.5rem] shrink-0 flex-col gap-[2px] md:flex">
-                  <span className="whitespace-nowrap font-mono text-12 text-txt-muted">
-                    {row.fileName}
+                <span
+                  className={cn("hidden min-w-0 flex-col gap-0.5 font-mono text-12 md:flex", !row.enabled && "opacity-60")}
+                  title={`${row.fileName} · ${formatBytes(row.size)}`}
+                >
+                  <span className="flex min-w-0 items-center gap-1 text-txt-muted">
+                    {locked && (
+                      <Icon name="lock" size={12} className="shrink-0 text-accent" aria-label={t("locked")} />
+                    )}
+                    <span className="truncate">{current}</span>
                   </span>
                   {row.update && (
-                    <span className="whitespace-nowrap font-mono text-11 text-accent-bright">
-                      → {row.update.label}
-                    </span>
+                    <span className="truncate text-accent-bright">→ {row.update.label}</span>
                   )}
                 </span>
 
@@ -1074,87 +1196,15 @@ export function ContentTab({
                     clickable row, and a delete that also opens Modrinth is
                     not what anyone pressed. */}
                 <span
-                  className="flex w-[16rem] shrink-0 items-center justify-end gap-1"
+                  className="flex items-center justify-end gap-0.5"
                   onClick={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => event.stopPropagation()}
                 >
-                  {busy ? (
-                    <Spinner size={14} className="text-txt-muted" />
-                  ) : (
-                    <>
-                      {versioned && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={writeBusy}
-                            aria-pressed={locked}
-                            title={t(locked ? "unlockVersion" : "lockVersion")}
-                            aria-label={
-                              t(locked ? "unlockVersion" : "lockVersion") + " " + row.name
-                            }
-                            onClick={() => toggleLock(row)}
-                            className={cn(
-                              "rounded p-1.5 hover:text-txt",
-                              locked ? "bg-panel-2 text-accent" : "text-txt-muted",
-                            )}
-                          >
-                            <Icon name="lock" size={16} />
-                          </button>
-                          {(((row.kind === "modrinth" || row.kind === "curseforge") && row.projectId) || needsMatch(row)) && (
-                            <button
-                              type="button"
-                              disabled={writeBusy || locked}
-                              title={t(locked ? "versionLocked" : "chooseVersion")}
-                              aria-label={t("chooseVersion") + " " + row.name}
-                              onClick={() => needsMatch(row) ? setIdentify(row) : setVersionRow(row)}
-                              className="p-1 text-13 font-bold text-txt-muted hover:text-txt disabled:opacity-40"
-                            >
-                              {t(needsMatch(row) ? "identifyShort" : "versionsShort")}
-                            </button>
-                          )}
-                        </>
-                      )}
-                      {versioned && !locked && row.update && (
-                        <button
-                          type="button"
-                          aria-label={t("updateSingle") + " " + row.name}
-                          title={t("updateSingle")}
-                          disabled={writeBusy}
-                          onClick={() => void updateOne(row)}
-                          className="p-1 text-13 font-bold text-accent-bright hover:text-txt"
-                        >
-                          {t("updateShort")}
-                        </button>
-                      )}
-                      {/* Managed packs allow the toggle only where the manifest
-                          declares the file optional; local packs own every file
-                          and may switch any of them off. */}
-                      {/* A manual file is the player's own, so it is toggleable
-                          and deletable in a MANAGED pack too — the restriction
-                          exists to protect the pack's files, and these are not
-                          the pack's. */}
-                      {(isLocal || row.optional || row.manual) && (
-                        <Toggle
-                          checked={row.enabled}
-                          onChange={() => requestToggle(row)}
-                          aria-label={t("toggleFileLabel", { name: row.name })}
-                        />
-                      )}
-                      {(isLocal || row.manual) && (
-                        <button
-                          type="button"
-                          aria-label={`${t("deleteAction")} ${row.name}`}
-                          title={
-                            row.manual ? t("deleteFileTitle") : t("deletePackFileTitle")
-                          }
-                          disabled={locked || writeBusy}
-                          onClick={() => requestRemove(row)}
-                          className="p-1 text-txt-dim hover:text-bad"
-                        >
-                          <Icon name="trash" size={15} />
-                        </button>
-                      )}
-                    </>
-                  )}
+                  {slots.map((slot) => (
+                    <span key={slot} className={cn("flex items-center justify-center", SLOT_WIDTH[slot])}>
+                      {cell(slot)}
+                    </span>
+                  ))}
                 </span>
               </li>
             );

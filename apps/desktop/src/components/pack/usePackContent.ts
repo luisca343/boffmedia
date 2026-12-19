@@ -242,22 +242,26 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
       })
       if (!live) return
 
-      // The marker records a version id and no project, so resolve the missing
-      // project ids in one batch rather than one request per row.
-      const orphanVersions = list
-        .filter((r) => r.kind === "modrinth" && !r.projectId && r.versionId)
+      // The marker records a version id and no project, and the manifest no
+      // version number, so one batch fills both: the missing project ids and
+      // the version label the list shows instead of the jar name.
+      const unlabelled = list
+        .filter((r) => r.kind === "modrinth" && r.versionId && (!r.projectId || !r.versionLabel))
         .map((r) => r.versionId as string)
-      if (orphanVersions.length > 0) {
-        const versions = await lookupBatches(orphanVersions, catalogVersionsByIds)
-        const projectOf = new Map<string, string>()
-        for (const version of versions) {
+      if (unlabelled.length > 0) {
+        const versions = await lookupBatches(unlabelled, catalogVersionsByIds)
+        const byId = new Map(versions.map((version) => [version.fileId, version]))
+        list = list.map((r) => {
+          const version = r.kind === "modrinth" && r.versionId ? byId.get(r.versionId) : undefined
+          if (!version) return r
           // Only `catalog_versions_by_ids` fills projectId — it is the one
           // lookup that starts from a version rather than from a project.
-          if (version.projectId) projectOf.set(version.fileId, version.projectId)
-        }
-        list = list.map((r) =>
-          r.versionId && projectOf.has(r.versionId) ? { ...r, projectId: projectOf.get(r.versionId) } : r,
-        )
+          return {
+            ...r,
+            projectId: r.projectId ?? version.projectId,
+            versionLabel: r.versionLabel ?? version.versionNumber,
+          }
+        })
       }
 
       if (!live) return

@@ -243,7 +243,7 @@ import {
   TbBuildingWarehouse,
   TbWifiOff,
 } from "react-icons/tb"
-import { SiDiscord, SiGoogle, SiSteam, SiTwitch } from "react-icons/si"
+import { SiCurseforge, SiDiscord, SiGoogle, SiModrinth, SiSteam, SiTwitch } from "react-icons/si"
 import { cn } from "../cn"
 
 function makeCustomIcon(content: (key: string) => React.ReactNode): IconType {
@@ -408,6 +408,8 @@ const ICONS = {
   wheel: TbRoulette,
   steam: SiSteam,
   twitch: SiTwitch,
+  modrinth: SiModrinth,
+  curseforge: SiCurseforge,
   camera: HiOutlineCamera,
   logout: HiOutlineArrowRightOnRectangle,
   fullscreen: HiOutlineArrowsPointingOut,

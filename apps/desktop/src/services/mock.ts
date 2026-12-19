@@ -301,7 +301,18 @@ const localLibrary: PackManifest[] = [
       name: "local",
       createdAt: "2026-07-15T10:00:00Z",
       dependencies: { minecraft: "1.21.4" },
-      files: [],
+      // Enough rows to review the content list: two with a newer version in
+      // the catalog fixtures below, one already current, one CurseForge file.
+      files: [
+        { path: "mods/fabric-api-1.0.0.jar", sha512: "1".repeat(128), fileSize: 2_100_000, env: { client: "required", server: "required" },
+          source: { kind: "modrinth", projectId: "P7dR8mSH", versionId: "P7dR8mSH-v1" } },
+        { path: "mods/sodium-1.0.0.jar", sha512: "2".repeat(128), fileSize: 1_400_000, env: { client: "required", server: "unsupported" },
+          source: { kind: "modrinth", projectId: "AANobbMI", versionId: "AANobbMI-v1" } },
+        { path: "mods/lithium-1.0.0.jar", sha512: "3".repeat(128), fileSize: 700_000, env: { client: "optional", server: "optional" },
+          source: { kind: "modrinth", projectId: "gvQqBUqZ", versionId: "gvQqBUqZ-v1" } },
+        { path: "mods/appleskin-neoforge-mc1.21-3.0.9.jar", sha512: "4".repeat(128), fileSize: 74_000, env: { client: "required", server: "optional" },
+          source: { kind: "curseforge", projectId: 248787, fileId: 5501234 } },
+      ],
     },
   },
 ]
@@ -487,7 +498,27 @@ export function mockCatalogVersions(projectId: string): ModFile[] {
     projectId === "AANobbMI"
       ? [{ platform: "modrinth" as const, projectId: "P7dR8mSH", relation: "required" as const }]
       : []
+  // Sodium and Lithium have a newer release, so «Buscar actualizaciones» has
+  // something to offer on the browser-mode local pack.
+  const newer: ModFile[] = projectId === "AANobbMI" || projectId === "gvQqBUqZ"
+    ? [{
+        platform: "modrinth",
+        fileId: `${projectId}-v2`,
+        versionNumber: "1.1.0",
+        displayName: `${hit.name} 1.1.0`,
+        fileName: `${hit.slug}-1.1.0.jar`,
+        fileSize: 520 * 1024,
+        gameVersions: ["1.21.4"],
+        releaseType: "release",
+        datePublished: "2026-07-01T10:00:00Z",
+        sha512: "d".repeat(128),
+        downloadable: true,
+        loaders: ["fabric"],
+        dependencies,
+      }]
+    : []
   return [
+    ...newer,
     {
       platform: "modrinth",
       fileId: `${projectId}-v1`,
