@@ -67,6 +67,21 @@ async function manifestFor(
   return { manifest, versionId: typeof versionId === "string" ? versionId : null }
 }
 
+/** "cloth-config-15.0.166-neoforge.jar" -> "Cloth Config": the library line is
+ *  read by a player, and a jar name with its version and loader is noise. The
+ *  name is the words before the first version or loader word
+ *  ("CreativeCore_NEOFORGE_v2.13.59_mc1.21.1" -> "CreativeCore"). */
+const STOP = /^(v?\d.*|mc\d.*|mc|neoforge|forge|fabric|quilt|universal)$/i
+export function libraryLabel(path: string): string {
+  const file = (path.split("/").pop() ?? path).replace(/\.(jar|zip)$/i, "")
+  const words: string[] = []
+  for (const word of file.split(/[-_+\s]+/).filter(Boolean)) {
+    if (STOP.test(word)) break
+    words.push(word.charAt(0).toUpperCase() + word.slice(1))
+  }
+  return words.length ? words.join(" ") : file
+}
+
 export function OptionalPanel({
   slug,
   packId,
@@ -102,7 +117,7 @@ export function OptionalPanel({
    *  cannot author", which is what the pre-install preview wants: the player is
    *  deciding what to download, not editing the pack. */
   onEdit?: () => void
-  /** `grid` on the tab that owns the page, `stack` everywhere else. */
+  /** `stack` everywhere today; `grid` puts groups side by side. */
   layout?: "stack" | "grid"
 }) {
   const t = useT("content")
@@ -226,7 +241,7 @@ export function OptionalPanel({
           if (dependent && dependent !== feature.id) breaks.add(nameOf.get(dependent) ?? dependent)
         }
         if (owned.has(edge.from) && !graph.ownerOf[edge.to]) {
-          libraries.add(edge.to.split("/").pop() ?? edge.to)
+          libraries.add(libraryLabel(edge.to))
         }
       }
 
@@ -321,29 +336,28 @@ export function OptionalPanel({
       // rather than the row that was clicked — which is not necessarily the only
       // one about to change.
       aria-busy={busy.length > 0}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-7"
     >
-      <header className="flex flex-wrap items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
-          <h2 className="font-display text-14 font-bold uppercase tracking-display">
-            {t("optionalTitle")}
-          </h2>
-          <p className="text-12 leading-snug text-txt-muted">{t("optionalSubtitle")}</p>
-          {/* With thirty-odd features across seven groups the subtitle stops
-              being enough to answer "how much of this have I turned on, and
-              what will it cost me". Only the enabled bytes are counted: the
-              total across everything on offer is a number the player cannot
-              act on. */}
-          {summary.total > 0 && (
-            <p className="font-mono text-11 uppercase tracking-caps text-txt-muted">
-              {t("optionalSummary", {
-                on: summary.on,
-                total: summary.total,
-                size: formatBytes(summary.bytes),
-              })}
-            </p>
-          )}
-        </div>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* On its own tab the sub-tab above already says «Opciones», so the
+            title is for screen readers only; the pre-install preview sits in
+            the overview with no tab around it and shows it. */}
+        <h2 className={preInstall ? "w-full font-display text-18 font-bold uppercase" : "sr-only"}>
+          {t("optionalTitle")}
+        </h2>
+        <p className="min-w-0 flex-1 text-14 leading-snug text-txt-muted">{t("optionalSubtitle")}</p>
+        {/* With thirty-odd features across seven groups the subtitle stops
+            being enough to answer "how much of this have I turned on, and what
+            will it cost me". Only the enabled bytes are counted. */}
+        {summary.total > 0 && (
+          <span className="shrink-0 font-mono text-12 tabular-nums tracking-caps text-txt-muted">
+            {t("optionalSummary", {
+              on: summary.on,
+              total: summary.total,
+              size: formatBytes(summary.bytes),
+            })}
+          </span>
+        )}
 
         {onEdit && (
           <Button variant="ghost" size="sm" icon="edit" onClick={onEdit}>

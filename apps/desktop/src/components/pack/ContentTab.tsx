@@ -19,6 +19,7 @@ import {
   type MenuItem,
   Modal,
   Seg,
+  Skeleton,
   Spinner,
   Toggle,
   Tooltip,
@@ -102,7 +103,7 @@ export function ContentTab({
 }) {
   const t = useT("content");
   const fmt = useFormat();
-  const { rows: inventory, loading, reload, setRows } = usePackContent(
+  const { rows: inventory, loading, naming, reload, setRows } = usePackContent(
     slug,
     isLocal,
     true,
@@ -183,7 +184,7 @@ export function ContentTab({
     action: "toggle" | "delete";
   } | null>(null);
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<ContentCategory>("all");
+  const [category, setCategory] = useState<ContentCategory>("mod");
   const [busyPath, setBusyPath] = useState<string | null>(null);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
   const [updatingAll, setUpdatingAll] = useState(false);
@@ -339,8 +340,13 @@ export function ContentTab({
   const pendingUpdates = rows.filter(r => r.update);
   const updateCount = pendingUpdates.length;
   useEffect(() => {
-    if (!loading && !updateCount && category === "update") setCategory("all");
+    if (!loading && !updateCount && category === "update") setCategory("mod");
   }, [category, updateCount, loading]);
+
+  const inFilter = useMemo(
+    () => rows.filter((row) => category === "update" ? !!row.update : category === "all" || categoryOf(row) === category).length,
+    [rows, category],
+  );
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -845,7 +851,9 @@ export function ContentTab({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("search", { count: rows.length })}
+            // Counts what the active filter holds, not the whole pack: on
+            // «Mods» the box searches mods, so it says how many.
+            placeholder={t(`search.${category}`, { count: inFilter })}
           />
         </div>
         {isLocal && (
@@ -1005,14 +1013,16 @@ export function ContentTab({
             const open = () => {
               if (link) setViewing(row);
             };
-            const provider: { icon: IconName; label: string } =
+            // Brand colours for the two catalogues, so the source reads at a glance.
+            const provider: { icon: IconName; label: string; tone: string } =
               !row.manual && !row.localOnly && row.projectId && row.kind === "modrinth"
-                ? { icon: "modrinth", label: KIND_LABEL.modrinth }
+                ? { icon: "modrinth", label: KIND_LABEL.modrinth, tone: "text-[#1bd96a]" }
                 : !row.manual && !row.localOnly && row.projectId && row.kind === "curseforge"
-                  ? { icon: "curseforge", label: KIND_LABEL.curseforge }
+                  ? { icon: "curseforge", label: KIND_LABEL.curseforge, tone: "text-[#f16436]" }
                   : row.kind === "url"
-                    ? { icon: "link", label: KIND_LABEL.url }
-                    : { icon: "folder", label: row.manual ? t("chipAdded") : t("local") };
+                    ? { icon: "link", label: KIND_LABEL.url, tone: "text-info" }
+                    : { icon: "folder", label: row.manual ? t("chipAdded") : t("local"),
+                        tone: row.manual ? "text-warn" : "text-txt-dim" };
             const broken = brokenByPath.get(row.path) ?? [];
             const brokenText = broken
               .map((b) =>
@@ -1196,11 +1206,20 @@ export function ContentTab({
 
                 <span className={cn("flex min-w-0 flex-col gap-0.5", !row.enabled && "opacity-60")}>
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 truncate text-14 font-bold text-txt" title={row.name}>
-                      {row.name}
-                    </span>
+                    {/* Until the catalogue answers, a row only knows its jar name;
+                        a placeholder beats a raw filename that changes a second later. */}
+                    {naming && row.name === row.fileName ? (
+                      <>
+                        <Skeleton w={160} h={14} />
+                        <span className="sr-only">{row.fileName}</span>
+                      </>
+                    ) : (
+                      <span className="min-w-0 truncate text-14 font-bold text-txt" title={row.name}>
+                        {row.name}
+                      </span>
+                    )}
                     <Tooltip label={provider.label} className="shrink-0">
-                      <span className="inline-flex text-txt-dim" aria-label={provider.label} role="img">
+                      <span className={cn("inline-flex", provider.tone)} aria-label={provider.label} role="img">
                         <Icon name={provider.icon} size={13} />
                       </span>
                     </Tooltip>

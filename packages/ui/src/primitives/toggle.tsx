@@ -26,24 +26,7 @@ export function Toggle({ checked, onChange, label, "aria-label": ariaName, class
       onClick={() => onChange?.(!on)}
       className={cn("inline-flex min-h-6 items-center gap-3 cursor-pointer focus-ring", className)}
     >
-      <span
-        className={cn(
-          "relative flex items-center w-10 h-5 p-[3px]",
-          "cut-frame cut-frame-tag chamfer-4 [--cut-w:1px]",
-          "before:transition-[background] before:duration-fast before:ease-std after:transition-[background] after:duration-fast after:ease-std",
-          on
-            ? "[--cut-line:var(--accent)] [--cut-fill:var(--accent-tint)]"
-            : "[--cut-line:var(--line-2)] [--cut-fill:var(--bg)]",
-        )}
-      >
-        <i
-          className={cn(
-            "block w-4 h-3.5 transition-[transform,background] duration-fast ease-std",
-            "cut-tag chamfer-4",
-            on ? "translate-x-[1.125rem] bg-accent" : "translate-x-0 bg-txt-muted",
-          )}
-        />
-      </span>
+      <ToggleTrack on={on} />
       {label && (
         <span
           className={cn(
@@ -55,5 +38,33 @@ export function Toggle({ checked, onChange, label, "aria-label": ariaName, class
         </span>
       )}
     </button>
+  )
+}
+
+/** The switch's visual alone, for a row that is itself the control — a whole
+ *  clickable row cannot hold a second button, so it draws this and carries
+ *  `role="switch"` (or `radio`) on the row. `aria-hidden` for that reason. */
+export function ToggleTrack({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative flex items-center w-10 h-5 p-[3px]",
+        "cut-frame cut-frame-tag chamfer-4 [--cut-w:1px]",
+        "before:transition-[background] before:duration-fast before:ease-std after:transition-[background] after:duration-fast after:ease-std",
+        on
+          ? "[--cut-line:var(--accent)] [--cut-fill:var(--accent-tint)]"
+          : "[--cut-line:var(--line-2)] [--cut-fill:var(--bg)]",
+        className,
+      )}
+    >
+      <i
+        className={cn(
+          "block w-4 h-3.5 transition-[transform,background] duration-fast ease-std",
+          "cut-tag chamfer-4",
+          on ? "translate-x-[1.125rem] bg-accent" : "translate-x-0 bg-txt-muted",
+        )}
+      />
+    </span>
   )
 }

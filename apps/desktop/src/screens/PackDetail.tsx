@@ -374,8 +374,11 @@ export function PackDetail() {
     }
     return () => { cancelled = true; };
   }, [pinnedSlug, pinnedId]);
-  const [tab, setTab] = useState<TabKey>("info");
-  useEffect(()=>setTab("info"),[selected?.pack.id]);
+  // A pack opens on its content (the mod list) when its game has one.
+  const openingTab = (gameType?: string): TabKey =>
+    gameType && getModule(gameType).detailTabs?.some(item => item.value === "content") ? "content" : "info";
+  const [tab, setTab] = useState<TabKey>(() => openingTab(selected?.pack.gameType));
+  useEffect(()=>setTab(openingTab(selected?.pack.gameType)),[selected?.pack.id]);
   const [browsing, setBrowsing] = useState(false);
   const [editingOptional, setEditingOptional] = useState(false);
   const [contentNonce, setContentNonce] = useState(0);
@@ -854,7 +857,7 @@ export function PackDetail() {
 
         <div className="relative flex flex-wrap items-center gap-2">
           {running ? (
-            <Button variant="danger" icon="pause" onClick={stop}>
+            <Button variant="danger" icon="stop" onClick={stop}>
               {t("stop")}
             </Button>
           ) : state.kind === "broken" ? (
@@ -1154,7 +1157,6 @@ export function PackDetail() {
           slug={pack.slug}
           packId={pack.id}
           isLocal={isLocal}
-          layout="grid"
           // `not-installed` excluded deliberately: with no marker there is
           // nothing for the document to be ahead OF, the panel is already
           // reading the manifest, and the pre-install toggles are exactly what

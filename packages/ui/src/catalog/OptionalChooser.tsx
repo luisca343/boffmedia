@@ -1,12 +1,12 @@
 import * as React from "react";
 
 import { cn } from "../cn";
-import { Badge } from "../primitives/badge";
 import { CAPTION } from "../primitives/caption";
-import { Icon } from "../primitives/icon";
+import { Badge } from "../primitives/badge";
+import type { Tone } from "../primitives/tone";
 import { useRoving } from "../primitives/roving";
 import { Spinner } from "../primitives/spinner";
-import { CatalogIcon } from "./CatalogIcon";
+import { ToggleTrack } from "../primitives/toggle";
 import type { OptionalFeature, OptionalGroup } from "./types";
 
 // The player's side of optional content: named groups of features, each a
@@ -23,11 +23,11 @@ import type { OptionalFeature, OptionalGroup } from "./types";
 // `readOnly` is what lets the same component render a pack's public page, where
 // there is nothing to toggle and the question is only "what does this offer?".
 //
-// Each feature is a CARD in the `SelectCard` grammar — check box on the left,
-// accent border and soft tint when on — rather than a dense bordered row. A
-// choice the player makes once per pack deserves the room to read what it is:
-// the icon, a sentence-case description and the consequences as chips, not a
-// single uppercase mono line that shouts "SI LO QUITAS, DEJA DE FUNCIONAR".
+// Each feature is a ROW in a ruled list, the grammar of the mod list beside it:
+// name and description on the left, size and a switch on the right, the whole
+// row the click target. The switch alone carries the on/off state. Cards with
+// an accent border and tint did it before, and a pack that ships everything on
+// turned the screen into one orange wash where "on" no longer meant anything.
 
 export type OptionalChooserLabels =
   | "optionalTitle"
@@ -135,8 +135,8 @@ export function OptionalChooser({
           ? // `auto-fit` rather than a column count, and `items-start` so a
             // two-feature group does not stretch to match a ten-feature one
             // sitting next to it — the gap would then read as a missing card.
-            "grid items-start gap-7 [grid-template-columns:repeat(auto-fit,minmax(min(22.5rem,100%),1fr))]"
-          : "flex flex-col gap-7",
+            "grid items-start gap-x-8 gap-y-9 [grid-template-columns:repeat(auto-fit,minmax(min(30rem,100%),1fr))]"
+          : "flex flex-col gap-9",
         className,
       )}
     >
@@ -214,61 +214,53 @@ function GroupBlock({
     busy.length === 0;
 
   return (
-    <section aria-labelledby={groupId} className="flex flex-col gap-3">
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    <section aria-labelledby={groupId} className="flex flex-col">
+      <header className="flex flex-col gap-1 border-b border-solid border-line px-3 pb-2.5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3
             id={groupId}
-            className="min-w-0 flex-1 font-display text-16 font-extrabold italic uppercase leading-none tracking-text text-txt"
+            className="min-w-0 font-display text-16 font-extrabold uppercase leading-none tracking-text text-txt"
           >
             {group.name}
           </h3>
-          {/* The count is the orientation a long group is missing: "8 / 11"
-              answers "have I already been through this one?" without reading
-              eleven cards. Exclusive groups say nothing — "1 / 3" is the rule
-              restated, not information. */}
+          {/* "8 / 11" answers "have I already been through this one?" without
+              reading eleven rows. Exclusive groups say nothing: "1 / 3" is the
+              rule restated, not information. */}
           {!exclusive && total > 1 && (
-            <span className="shrink-0 border border-solid border-line bg-panel px-1.5 py-[2px] font-mono text-11 tabular-nums tracking-caps text-txt-muted">
+            <span className="font-mono text-11 tabular-nums tracking-caps text-txt-dim">
               {t("optionalGroupCount", { on, total })}
             </span>
           )}
-          {bulk && (
-            <span className="flex shrink-0 items-center gap-1">
-              <BulkButton
-                label={t("optionalAll")}
-                disabled={on === total}
-                onClick={() => onBulkToggle?.(group.id, true)}
-              />
-              <BulkButton
-                label={t("optionalClear")}
-                disabled={on === 0}
-                onClick={() => onBulkToggle?.(group.id, false)}
-              />
-            </span>
-          )}
+          <span className="ml-auto flex shrink-0 items-baseline gap-3 text-13 text-txt-muted">
+            {hint}
+            {bulk && (
+              <>
+                <BulkButton
+                  label={t("optionalAll")}
+                  disabled={on === total}
+                  onClick={() => onBulkToggle?.(group.id, true)}
+                />
+                <BulkButton
+                  label={t("optionalClear")}
+                  disabled={on === 0}
+                  onClick={() => onBulkToggle?.(group.id, false)}
+                />
+              </>
+            )}
+          </span>
         </div>
-        {/* The rule ("pick one") is always stated, in the calm voice of a
-            caption; the author's description, when there is one, sits with it
-            as the sentence the rule applies to. */}
-        <p className="text-13 leading-[1.45] text-txt-muted">
-          {group.description ? (
-            <>
-              {group.description}
-              <span className="text-txt-dim"> · {hint}</span>
-            </>
-          ) : (
-            hint
-          )}
-        </p>
+        {group.description && (
+          <p className="max-w-[72ch] text-13 leading-[1.45] text-txt-muted">{group.description}</p>
+        )}
       </header>
 
       <ul
         role={rovingActive ? "radiogroup" : "list"}
         aria-labelledby={rovingActive ? groupId : undefined}
-        className="flex flex-col gap-2"
+        className="flex flex-col"
       >
         {group.features.map((feature, i) => (
-          <FeatureCard
+          <FeatureRow
             key={feature.id}
             feature={feature}
             index={i}
@@ -289,9 +281,8 @@ function GroupBlock({
   );
 }
 
-/** Deliberately not the `Button` primitive: this sits inside a heading line at
- *  11px, and every Button size starts taller than the text it would sit next
- *  to. A bulk control that outweighs the group name reads as the main action. */
+/** A text button, not the `Button` primitive: it sits on the group's heading
+ *  line beside the rule, and a boxed control there would outweigh the name. */
 function BulkButton({
   label,
   disabled,
@@ -307,12 +298,9 @@ function BulkButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-6 items-center border border-solid border-line px-[0.4375rem] py-[3px] focus-ring",
         CAPTION,
-        "transition-colors duration-fast ease-std",
-        disabled
-          ? "cursor-default text-txt-muted opacity-disabled"
-          : "cursor-pointer text-txt-muted hover:border-accent-line hover:text-txt",
+        "focus-ring transition-colors duration-fast ease-std",
+        disabled ? "cursor-default text-txt-dim opacity-disabled" : "cursor-pointer text-accent hover:text-txt",
       )}
     >
       {label}
@@ -320,7 +308,7 @@ function BulkButton({
   );
 }
 
-function FeatureCard({
+function FeatureRow({
   feature,
   index,
   group,
@@ -356,10 +344,10 @@ function FeatureCard({
     .map((id) => group.features.find((f) => f.id === id)?.name ?? id)
     .join(", ");
 
-  // In an `atMostOne` group clicking the selected card clears it; in a `one`
+  // In an `atMostOne` group clicking the selected row clears it; in a `one`
   // group it cannot, because the group must always hold exactly one. Handing
   // the same click through either way and letting the backend decide would make
-  // the card look broken in the `one` case, so the UI declines it up front.
+  // the row look broken in the `one` case, so the UI declines it up front.
   const canClear = group.select !== "one";
   const interactive =
     !readOnly && !busy && (!exclusive || !feature.enabled || canClear);
@@ -371,122 +359,94 @@ function FeatureCard({
 
   const on = !!feature.enabled;
 
-  // Chips: every fact that used to share one uppercase mono line gets its own
-  // small tag, so "needs Iris" and "turning this off breaks Shaders" read as
-  // two different kinds of thing — which they are.
-  const chips: React.ReactNode[] = [];
-  if (requiredNames) {
-    chips.push(
-      <Badge key="req" tone="neutral">
-        {t("optionalRequires", { names: requiredNames })}
-      </Badge>,
-    );
+  // Tags sit on the name line as sentence-case tags, not boxed badges: a pack
+  // where every option is recommended would otherwise draw a box per row.
+  const tags: { label: string; tone: Tone }[] = [];
+  if (feature.default) tags.push({ label: t("optionalRecommended"), tone: "accent" });
+  if (feature.activate) {
+    tags.push({
+      label: t(
+        feature.activate.kind === "resourcepack"
+          ? "kindResourcepack"
+          : feature.activate.kind === "shaderpack"
+            ? "kindShaderpack"
+            : "kindDatapack",
+      ),
+      tone: "neutral",
+    });
   }
-  // Only while the feature is ON: "turning this off breaks X" is advice about
-  // an action still available, and repeating it on an already-off card states
-  // a consequence that has happened.
-  if (on && consequence?.breaks?.length) {
-    chips.push(
-      <Badge key="breaks" tone="warn">
-        {t("optionalBreaks", { names: consequence.breaks.join(", ") })}
-      </Badge>,
-    );
-  }
-  if (consequence?.libraries?.length) {
-    chips.push(
-      <span key="libs" className="font-mono text-11 tracking-display text-txt-dim">
-        {t("optionalUsesLibrary", { names: consequence.libraries.join(", ") })}
-      </span>,
-    );
-  }
+  // Two states worth surfacing before the click, not after: a feature declined
+  // at install has no bytes on disk, and a config edit made while the game is
+  // open cannot take effect until it closes.
+  if (on && !feature.installed && !readOnly) tags.push({ label: t("optionalNeedsDownload"), tone: "warn" });
+  if (deferred) tags.push({ label: t("optionalDeferred"), tone: "warn" });
+
+  // Facts, quietest last: what it needs, then the always-installed files it
+  // leans on (the answer to "why is that 7 MB Kotlin jar in my pack").
+  const facts = [
+    requiredNames && t("optionalRequires", { names: requiredNames }),
+    consequence?.libraries?.length && t("optionalUsesLibrary", { names: consequence.libraries.join(", ") }),
+  ].filter(Boolean) as string[];
 
   const content = (
     <>
-      {!readOnly && <Indicator on={on} exclusive={exclusive} busy={busy} />}
-
-      <CatalogIcon src={feature.iconUrl ?? undefined} size={44} />
-
-      <span className="flex min-w-0 flex-1 flex-col text-left">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="min-w-0 font-display text-14 font-bold not-italic uppercase leading-tight tracking-display text-txt">
-            {feature.name}
-          </span>
-          {feature.default && (
-            <Badge tone="info" className="shrink-0">
-              {t("optionalRecommended")}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+        <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <span className="min-w-0 text-14 font-bold leading-snug text-txt">{feature.name}</span>
+          {tags.map((tag) => (
+            <Badge key={tag.label} tone={tag.tone} className="shrink-0">
+              {tag.label}
             </Badge>
-          )}
-          {feature.activate && (
-            <Badge tone="neutral" className="shrink-0">
-              {t(
-                feature.activate.kind === "resourcepack"
-                  ? "kindResourcepack"
-                  : feature.activate.kind === "shaderpack"
-                    ? "kindShaderpack"
-                    : "kindDatapack",
-              )}
-            </Badge>
-          )}
-          {/* Two states worth surfacing before the click, not after: a feature
-              declined at install has no bytes on disk, and a config edit made
-              while the game is open cannot take effect until it closes. */}
-          {on && !feature.installed && (
-            <Badge tone="warn" className="shrink-0">
-              {t("optionalNeedsDownload")}
-            </Badge>
-          )}
-          {deferred && (
-            <Badge tone="warn" className="shrink-0">
-              {t("optionalDeferred")}
-            </Badge>
-          )}
+          ))}
         </span>
-
         {feature.description && (
-          <span className="mt-1 block text-13 leading-[1.45] text-txt-muted">
-            {feature.description}
-          </span>
+          <span className="text-13 leading-[1.45] text-txt-muted">{feature.description}</span>
         )}
-
-        {chips.length > 0 && (
-          <span className="mt-2 flex flex-wrap items-center gap-1.5">{chips}</span>
+        {/* Only while the feature is ON: "turning this off breaks X" is advice
+            about an action still available. */}
+        {on && consequence?.breaks?.length ? (
+          <span className="text-13 leading-[1.45] text-warn">
+            {t("optionalBreaks", { names: consequence.breaks.join(", ") })}
+          </span>
+        ) : null}
+        {facts.length > 0 && (
+          <span className="text-12 leading-[1.45] text-txt-dim">{facts.join(" · ")}</span>
         )}
       </span>
 
       {size && (
-        <span className="shrink-0 self-start font-mono text-11 tabular-nums tracking-display text-txt-dim">
+        <span className="w-16 shrink-0 text-right font-mono text-11 tabular-nums tracking-display text-txt-dim">
           {size}
         </span>
+      )}
+
+      {readOnly ? (
+        // A fixed width so the size column lines up whichever label follows it.
+        <Badge tone="neutral" className={cn("w-56 shrink-0 justify-end", on ? "text-txt-muted" : "text-txt-dim")}>
+          {t(feature.default ? "optionalDefaultOn" : "optionalDefaultOff")}
+        </Badge>
+      ) : busy ? (
+        <span aria-hidden className="grid h-5 w-10 shrink-0 place-items-center text-accent">
+          <Spinner size={14} />
+        </span>
+      ) : (
+        <ToggleTrack on={on} className="shrink-0" />
       )}
     </>
   );
 
-  const shell = cn(
-    "flex w-full items-start gap-3.5 border border-solid bg-panel p-3.5 text-left",
-    "transition-[border-color,background,opacity] duration-fast ease-std",
-    on ? "border-accent bg-accent-soft" : "border-line-2",
-  );
+  const shell = "flex w-full items-center gap-4 border-b border-solid border-line px-3 py-3 text-left";
 
   if (readOnly) {
-    return (
-      <li className={cn(shell, !on && "opacity-60")}>
-        {content}
-        <Badge tone={on ? "info" : "neutral"} className="shrink-0 self-start">
-          {t(feature.default ? "optionalDefaultOn" : "optionalDefaultOff")}
-        </Badge>
-      </li>
-    );
+    return <li className={shell}>{content}</li>;
   }
 
-  // One clickable element per card, so the whole card is the target rather than
-  // a 22px box. `role="switch"`/`role="radio"` carries the state to a screen
-  // reader; the visual control is decorative and marked so.
+  // One clickable element per row, so the whole row is the target rather than
+  // a 40px switch. `role="switch"`/`role="radio"` carries the state to a screen
+  // reader; the drawn switch is decorative and marked so.
   //
-  // `role="none"` on the <li> when this sits in a radiogroup, and it matters:
-  // a radiogroup may only own radios, and an <li>'s implicit `listitem` role in
-  // between breaks that ownership — assistive technology then reports a list of
-  // one item rather than "option 2 of 4". Stripping the intermediate role makes
-  // the button the group's direct child again.
+  // `role="none"` on the <li> in a radiogroup: a radiogroup may only own radios,
+  // and an <li>'s implicit `listitem` role in between breaks that ownership.
   return (
     <li role={roving ? "none" : undefined}>
       <button
@@ -511,58 +471,13 @@ function FeatureCard({
         onClick={click}
         className={cn(
           shell,
-          "focus-ring",
-          interactive
-            ? cn("cursor-pointer", on ? "hover:bg-[color-mix(in_srgb,var(--accent)_18%,var(--panel))]" : "hover:border-accent-line hover:bg-panel-2")
-            : "cursor-default",
+          "focus-ring transition-colors duration-fast ease-std",
+          interactive ? "cursor-pointer hover:bg-panel-2" : "cursor-default",
           busy && "opacity-70",
         )}
       >
         {content}
       </button>
     </li>
-  );
-}
-
-/** The visual control. `aria-hidden` because the card's button already carries
- *  the role and the checked state — announcing it twice is worse than not
- *  drawing it at all.
- *
- *  Check box for a switch (the `SelectCard` mark), a rotated square for a radio
- *  — the brand's diamond, kept, but at a size and with a filled centre that
- *  reads as "one of these" instead of a stray glyph. While the host is mid-
- *  flight the mark becomes a spinner: the click was heard. */
-function Indicator({ on, exclusive, busy }: { on: boolean; exclusive: boolean; busy: boolean }) {
-  if (busy) {
-    return (
-      <span aria-hidden className="grid size-[1.375rem] shrink-0 place-items-center self-start text-accent">
-        <Spinner size={14} />
-      </span>
-    );
-  }
-  if (exclusive) {
-    return (
-      <span aria-hidden className="grid size-[1.375rem] shrink-0 place-items-center self-start">
-        <span
-          className={cn(
-            "grid size-[1rem] rotate-45 place-items-center border border-solid transition-[border-color,background] duration-fast ease-std",
-            on ? "border-accent bg-accent" : "border-line-2 bg-panel-2",
-          )}
-        >
-          <span className={cn("size-[0.375rem]", on ? "bg-accent-ink" : "bg-transparent")} />
-        </span>
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "grid size-[1.375rem] shrink-0 place-items-center self-start border border-solid transition-[border-color,background] duration-fast ease-std",
-        on ? "border-accent bg-accent text-accent-ink" : "border-line-2 bg-panel-2 text-transparent",
-      )}
-    >
-      <Icon name="check" size={13} />
-    </span>
   );
 }

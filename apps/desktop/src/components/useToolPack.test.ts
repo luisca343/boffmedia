@@ -40,6 +40,14 @@ async function runHook(toolId: string | undefined) {
   const { renderHook } = await import("@testing-library/react");
   const { useToolPack } = await import("./useToolPack");
   const view = renderHook(() => useToolPack(toolId));
+  // The effect runs after the hook's first (cold, post-resetModules) import,
+  // which can take longer than one macrotask on a busy machine. Wait for the
+  // status call when one is due, then let its promise chain settle; a fixed
+  // single flush made the first test of the file fail intermittently.
+  if (toolId && isDesktop()) {
+    await vi.waitFor(() => expect(toolPacksStatus).toHaveBeenCalled());
+  }
+  await flush();
   await flush();
   return view;
 }

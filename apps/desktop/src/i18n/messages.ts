@@ -1154,7 +1154,13 @@ const es = {
   content: {
     loaderFabric: "Fabric",
     loading: "Leyendo el contenido del pack…",
-    search: "Buscar en {count} archivo(s)…",
+    search: {
+      all: "Buscar en {count} archivo(s)…",
+      mod: "Buscar en {count} mod(s)…",
+      shader: "Buscar en {count} shader(s)…",
+      resourcepack: "Buscar en {count} paquete(s) de recursos…",
+      update: "Buscar en {count} actualización(es)…",
+    },
     addContent: "Añadir contenido",
     checkUpdates: "Buscar actualizaciones",
     identify: "Identificar en ambos",
@@ -2716,7 +2722,13 @@ const en = {
   content: {
     loaderFabric: "Fabric",
     loading: "Reading pack content…",
-    search: "Search in {count} file(s)…",
+    search: {
+      all: "Search in {count} file(s)…",
+      mod: "Search in {count} mod(s)…",
+      shader: "Search in {count} shader(s)…",
+      resourcepack: "Search in {count} resource pack(s)…",
+      update: "Search in {count} update(s)…",
+    },
     addContent: "Add content",
     checkUpdates: "Check for updates",
     identify: "Identify with both",

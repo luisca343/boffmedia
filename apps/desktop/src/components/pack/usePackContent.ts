@@ -110,6 +110,34 @@ type ManifestFile = {
   loader?: string
 }
 
+/** Names, authors and icons resolved on an earlier visit, so a reopened pack
+ *  shows titles straight away instead of jar names for a second. */
+type CachedMeta = { name: string; author?: string; iconUrl?: string }
+const META_PREFIX = "desktop:content-meta:v1:"
+function readMeta(kind: string, projectId: string): CachedMeta | undefined {
+  try {
+    const raw = localStorage.getItem(META_PREFIX + kind + ":" + projectId)
+    const meta = raw ? (JSON.parse(raw) as Partial<CachedMeta>) : undefined
+    if (!meta || typeof meta.name !== "string" || !meta.name) return undefined
+    return {
+      name: meta.name,
+      author: typeof meta.author === "string" ? meta.author : undefined,
+      iconUrl: typeof meta.iconUrl === "string" && meta.iconUrl.startsWith("https://") ? meta.iconUrl : undefined,
+    }
+  } catch {
+    return undefined
+  }
+}
+function writeMeta(row: ContentRow) {
+  if (!row.projectId || row.name === row.fileName) return
+  try {
+    localStorage.setItem(META_PREFIX + row.kind + ":" + row.projectId,
+      JSON.stringify({ name: row.name, author: row.author, iconUrl: row.iconUrl }))
+  } catch {
+    /* Optional metadata cache */
+  }
+}
+
 /** `refreshKey` is an outside-in refetch: the rows describe what is ON DISK, so
  *  an install that finishes elsewhere on the page silently invalidates them.
  *  A prop rather than a remount, because the tab now also holds live per-file
@@ -117,6 +145,8 @@ type ManifestFile = {
 export function usePackContent(slug: string, isLocal: boolean, active: boolean, refreshKey = 0) {
   const [rows, setRows] = useState<ContentRow[]>([])
   const [loadedSlug, setLoadedSlug] = useState<string>()
+  // True until the catalogue lookups that turn jar names into titles finish.
+  const [naming, setNaming] = useState(true)
   const [nonce, setNonce] = useState(0)
 
   const reload = useCallback(() => setNonce((n) => n + 1), [])
@@ -124,8 +154,10 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
   useEffect(() => {
     if (!active) return
     let live = true
+    setNaming(true)
 
     void (async () => {
+     try {
       // Both reads hit the same instance directory, so there is nothing to
       // serialise them for.
       const [installed, extras] = await Promise.all([instanceContent(slug), instanceExtraFiles(slug)])
@@ -218,7 +250,8 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
         const known = new Map(previous.filter(row => row.projectId && row.name !== row.fileName)
           .map(row => [row.kind + ":" + row.projectId, row]))
         return list.map(row => {
-          const meta = row.projectId && known.get(row.kind + ":" + row.projectId)
+          const meta = row.projectId &&
+            (known.get(row.kind + ":" + row.projectId) ?? readMeta(row.kind, row.projectId))
           return meta ? { ...row, name: meta.name, iconUrl: meta.iconUrl, author: meta.author } : row
         })
       })
@@ -303,6 +336,7 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
         // Merge metadata only. Toggles, downloads and update checks may have
         // completed while these network requests were pending.
         const enriched = new Map(list.map((row) => [row.path, row]))
+        list.forEach(writeMeta)
         setRows((current) =>
           current.map((row) => {
             const meta = enriched.get(row.path)
@@ -321,6 +355,9 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
           }),
         )
       }
+     } finally {
+      if (live) setNaming(false)
+     }
     })()
 
     return () => {
@@ -328,7 +365,7 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
     }
   }, [slug, isLocal, active, nonce, refreshKey])
 
-  return { rows, loading: loadedSlug !== slug, reload, setRows }
+  return { rows, loading: loadedSlug !== slug, naming, reload, setRows }
 }
 
 function rowOf(file: ContentFile): ContentRow {

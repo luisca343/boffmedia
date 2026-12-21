@@ -243,7 +243,7 @@ function LibraryCard({
     (state.kind === "installed" || state.kind === "outdated") &&
     (!!state.missingUserFiles?.length || state.randomizerBlocked)
   const actions = running ? (
-    <Button variant="danger" icon="pause" onClick={stop}>
+    <Button variant="danger" icon="stop" onClick={stop}>
       {tp("stop")}
     </Button>
   ) : state.kind === "broken" ? (

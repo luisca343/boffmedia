@@ -15,8 +15,18 @@ const META_LIMIT: u64 = 512 * 1024;
 const IMAGE_LIMIT: u64 = 4 * 1024 * 1024;
 static READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
 
+/// Declared paths are relative in loose ways: `/logo.png`, `./logo.png`, and
+/// ParCool's `../parcool_logo.png` for a file at the archive root.
+fn normalise(name: &str) -> &str {
+    let mut name = name.trim_start_matches('/');
+    while let Some(rest) = name.strip_prefix("../").or_else(|| name.strip_prefix("./")) {
+        name = rest;
+    }
+    name
+}
+
 fn entry<R: Read + Seek>(zip: &mut ZipArchive<R>, name: &str, limit: u64) -> Option<Vec<u8>> {
-    let file = zip.by_name(name.trim_start_matches('/')).ok()?;
+    let file = zip.by_name(normalise(name)).ok()?;
     if file.size() > limit || file.is_dir() {
         return None;
     }
@@ -40,6 +50,9 @@ fn icon_path(value: &Value) -> Option<&str> {
 fn inspect<R: Read + Seek>(reader: R) -> Option<String> {
     let mut zip = ZipArchive::new(reader).ok()?;
     let mut names = Vec::new();
+    // Mod ids, for jars that declare no icon but keep one under their own
+    // assets folder (Lootr: `assets/lootr/textures/logo.png`).
+    let mut ids = Vec::new();
     for file in ["fabric.mod.json", "quilt.mod.json", "mcmod.info"] {
         let Some(json) = entry(&mut zip, file, META_LIMIT)
             .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
@@ -58,7 +71,7 @@ fn inspect<R: Read + Seek>(reader: R) -> Option<String> {
             }
         }
         if let Some(id) = json["id"].as_str() {
-            names.push(format!("assets/{id}/icon.png"))
+            ids.push(id.to_owned())
         }
     }
     for file in ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"] {
@@ -78,6 +91,14 @@ fn inspect<R: Read + Seek>(reader: R) -> Option<String> {
             if let Some(path) = item.get("logoFile").and_then(|v| v.as_str()) {
                 names.push(path.to_owned())
             }
+            if let Some(id) = item.get("modId").and_then(|v| v.as_str()) {
+                ids.push(id.to_owned())
+            }
+        }
+    }
+    for id in ids.iter().filter(|id| !id.is_empty() && !id.contains(['/', '\\', '.'])) {
+        for file in ["icon.png", "logo.png", "textures/logo.png", "textures/icon.png"] {
+            names.push(format!("assets/{id}/{file}"))
         }
     }
     names.extend(["pack.png", "icon.png", "logo.png"].map(String::from));
@@ -178,6 +199,17 @@ mod tests {
             ),
             ("mcmod.info", r#"[{"logoFile":"old.png"}]"#, "old.png"),
             ("pack.mcmeta", "{}", "pack.png"),
+            (
+                "META-INF/neoforge.mods.toml",
+                "[[mods]]\nmodId='lootr'",
+                "assets/lootr/textures/logo.png",
+            ),
+            ("fabric.mod.json", r#"{"id":"fab"}"#, "assets/fab/icon.png"),
+            (
+                "META-INF/neoforge.mods.toml",
+                "[[mods]]\nlogoFile='../parcool_logo.png'",
+                "parcool_logo.png",
+            ),
         ] {
             assert!(inspect(archive(name, meta, path))
                 .unwrap()
