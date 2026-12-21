@@ -28,7 +28,7 @@ import {
 // import, from the one component that mounts it.
 import "../../services/catalog";
 import { useT } from "../../i18n";
-import { addFiles } from "../../services/localPackEdit";
+import { addFiles, envFromSides } from "../../services/localPackEdit";
 
 // "Añadir contenido" — the catalog, full page.
 //
@@ -50,7 +50,19 @@ type PendingEntry = {
   /** Only when the jar's loader differs from the pack's — a Fabric mod running
    *  on NeoForge through Connector. Goes straight to `PackFile.loader`. */
   loader?: CatalogLoader;
+  /** From the project's Modrinth sides (`envFromSides`); the default env when unknown. */
+  env?: { client: string; server: string };
 };
+
+/** One project's summary (it carries the Modrinth sides). A failed lookup is
+ *  `undefined`, which records the default env rather than blocking the add. */
+async function summaryOf(projectId: string): Promise<ModSearchHit | undefined> {
+  try {
+    return (await getCatalog().projectSummaries("modrinth", [projectId]))[0];
+  } catch {
+    return undefined;
+  }
+}
 
 function fileNameOfUrl(url: string): string {
   return url.split("?")[0].split("/").filter(Boolean).pop() || "file.jar";
@@ -194,6 +206,9 @@ export function BrowsePage({
   const entryForProject = useCallback(
     async (
       projectId: string,
+      /** The project's summary when the caller already has it (the dependency
+       *  walk does); otherwise it is looked up once here. */
+      summary?: ModSearchHit,
     ): Promise<{ entry: PendingEntry; file: ModFile } | null> => {
       const { files, entryLoader } = await filesForLoader(projectId);
       const pick = bestFile(files);
@@ -202,7 +217,10 @@ export function BrowsePage({
       // on it — a shader's dependency is Iris, which is a mod, not another
       // shader.
       const entry = await resolveEntry(projectId, pick, "mod", entryLoader);
-      return entry ? { entry, file: pick } : null;
+      if (!entry) return null;
+      const known = summary ?? (await summaryOf(projectId));
+      if (known) entry.env = envFromSides(known.clientSide, known.serverSide);
+      return { entry, file: pick };
     },
     [filesForLoader, resolveEntry],
   );
@@ -274,7 +292,7 @@ export function BrowsePage({
           const name = names.get(depId)?.name ?? depId;
           setProgress(t("resolvingDep", { name }));
 
-          const resolved = await entryForProject(depId);
+          const resolved = await entryForProject(depId, names.get(depId));
           if (!resolved) {
             skipped.push(name);
             continue;
@@ -332,6 +350,7 @@ export function BrowsePage({
           toast.error(t("addError", { file: file.fileName }));
           return;
         }
+        entry.env = envFromSides(hit.clientSide, hit.serverSide);
         const known = new Set(addedRef.current);
         known.add(hit.projectId);
 

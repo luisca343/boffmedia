@@ -17,6 +17,7 @@
 // anything that would not resolve as a direct child of `local-packs/`, so a
 // crafted slug can never escape it either.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -524,7 +525,7 @@ async fn resolve_mrpack_files(
     server_only: bool,
 ) -> Result<(Vec<MrpackFile>, Vec<EmbedFile>), InstallFailure> {
     let never = AtomicBool::new(false);
-    resolve_mrpack_files_with(http, manifest, server_only, &never, |_, _| {})
+    resolve_mrpack_files_with(http, manifest, server_only, None, &never, |_, _| {})
         .await
         .map(|r| r.expect("never cancelled"))
 }
@@ -536,6 +537,9 @@ async fn resolve_mrpack_files_with(
     http: &reqwest::Client,
     manifest: &PackManifest,
     server_only: bool,
+    // For a server export: the paths `server_pack::select_server_files` kept.
+    // `None` falls back to the plain env.server check.
+    server_keep: Option<&HashSet<String>>,
     cancel: &AtomicBool,
     mut on_resolved: impl FnMut(usize, &str),
 ) -> Result<Option<(Vec<MrpackFile>, Vec<EmbedFile>)>, InstallFailure> {
@@ -545,7 +549,10 @@ async fn resolve_mrpack_files_with(
         // client-side HUD): env.server == "unsupported" means the mod cannot even
         // load on a server. Mirrors install/resolve.rs, which drops the reverse
         // (env.client == "unsupported") for the client.
-        if server_only && f.env.server == EnvServer::Unsupported {
+        if server_only
+            && (f.env.server == EnvServer::Unsupported
+                || server_keep.is_some_and(|keep| !keep.contains(f.path.as_str())))
+        {
             continue;
         }
         let path = f.path.to_string();
@@ -628,6 +635,8 @@ const MRPACK_RESOLVE_CONCURRENCY: usize = 8;
 pub struct MrpackExportReport {
     pub path: String,
     pub skipped: Vec<crate::server_pack::SkippedFile>,
+    /// How many of `skipped` are mods Modrinth marks client-only (server export).
+    pub client_only: usize,
 }
 
 #[tauri::command]
@@ -713,15 +722,20 @@ async fn export_mrpack_impl(
                 .collect()
         })
         .unwrap_or_default();
-    let file_count = if server_only {
-        manifest
-            .version
-            .files
-            .iter()
-            .filter(|f| f.env.server != EnvServer::Unsupported)
-            .count()
+    // A server export asks `select_server_files` which files a server can use
+    // (env.server, default-off features, Modrinth client-only); the client
+    // export keeps everything.
+    let (server_keep, server_skipped) = if server_only {
+        let selection = crate::server_pack::select_server_files(&http, &manifest).await;
+        let keep: HashSet<String> =
+            selection.files.iter().map(|f| f.path.to_string()).collect();
+        (Some(keep), selection.skipped)
     } else {
-        manifest.version.files.len()
+        (None, Vec::new())
+    };
+    let file_count = match &server_keep {
+        Some(keep) => keep.len(),
+        None => manifest.version.files.len(),
     };
     let world_count = if server_only {
         manifest.version.worlds.len().min(1)
@@ -740,7 +754,7 @@ async fn export_mrpack_impl(
     // `override` source has NO public URL by construction, which
     // `resolve_mrpack_files` reports back as `ToEmbed` instead of silently
     // leaving the file out of the pack.
-    let resolved = resolve_mrpack_files_with(&http, &manifest, server_only, &flag, |done, path| {
+    let resolved = resolve_mrpack_files_with(&http, &manifest, server_only, server_keep.as_ref(), &flag, |done, path| {
         progress.tick(done, total, path, false)
     })
     .await?;
@@ -753,7 +767,7 @@ async fn export_mrpack_impl(
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
         use std::io::Write as _;
-        let mut skipped: Vec<crate::server_pack::SkippedFile> = Vec::new();
+        let mut skipped: Vec<crate::server_pack::SkippedFile> = server_skipped;
         let mut done = file_count;
 
         for embed in to_embed {
@@ -975,9 +989,11 @@ async fn export_mrpack_impl(
     })
     .await?;
 
+    let client_only = crate::server_pack::count_client_only(&skipped);
     Ok(MrpackExportReport {
         path: target.display().to_string(),
         skipped,
+        client_only,
     })
 }
 

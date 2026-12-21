@@ -30,6 +30,26 @@ type ManifestFile = {
 
 const DEFAULT_ENV = { client: "required", server: "required" } as const;
 
+type Side = "required" | "optional" | "unsupported";
+
+/** A Modrinth project's `client_side` / `server_side` as a manifest `env`.
+ *  `unknown` or missing means "we were not told", which stays `required` —
+ *  the same answer `DEFAULT_ENV` gives, so a mod is never silently dropped
+ *  from a side because the lookup was thin. */
+export function envFromSides(
+  clientSide?: string | null,
+  serverSide?: string | null,
+): { client: Side; server: Side } {
+  const side = (value?: string | null): Side =>
+    value === "optional" || value === "unsupported" ? value : "required";
+  // On the client, `optional` is not Modrinth's to give: the installer reads
+  // `env.client: "optional"` as "the player may switch this off" (resolve.rs),
+  // a choice only the pack author makes through an option group. A worldgen
+  // mod Modrinth lists as client-optional must still install for everyone.
+  const client: Side = clientSide === "unsupported" ? "unsupported" : "required";
+  return { client, server: side(serverSide) };
+}
+
 /** Reduce an entry to the manifest's PackFile shape and nothing else.
  *
  *  Callers legitimately carry UI metadata on the objects they hand us —
@@ -358,6 +378,9 @@ export async function addFiles(
      *  running on NeoForge through Connector. Named in the signature rather than
      *  left to the spread so it is visibly part of what an entry may carry. */
     loader?: string;
+    /** From the project's Modrinth sides (`envFromSides`); `DEFAULT_ENV` when
+     *  the caller does not know. */
+    env?: { client: string; server: string };
   }>,
 ) {
   const added: string[] = [];
@@ -400,7 +423,7 @@ export async function addFiles(
       if (project) byProject.set(project, key);
 
       taken.add(key);
-      fresh.push({ ...entry, env: DEFAULT_ENV });
+      fresh.push({ ...entry, env: entry.env ?? DEFAULT_ENV });
     }
     added.push(...fresh.map((f) => f.path));
     return [...files.filter((f) => !drop.has(normalise(f.path))), ...fresh];

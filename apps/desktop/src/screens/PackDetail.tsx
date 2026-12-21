@@ -546,10 +546,16 @@ export function PackDetail() {
       const report = await startJob(serverOnly ? "serverMrpack" : "mrpack", () =>
         (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug),
       );
+      const clientOnly = report.clientOnly ?? 0;
+      const others = report.skipped.length - clientOnly;
       toast.success(
-        report.skipped.length > 0
-          ? t("exportSkipped", { count: report.skipped.length })
-          : t("exportSuccess"),
+        clientOnly > 0
+          ? others > 0
+            ? t("exportSkippedClientOnlyAndOthers", { clientOnly, count: others })
+            : t("exportClientOnly", { count: clientOnly })
+          : others > 0
+            ? t("exportSkipped", { count: others })
+            : t("exportSuccess"),
       );
     } catch (err) {
       if (isPackJobCancelled(err)) toast.info(t("exportCancelledToast"));
@@ -562,10 +568,16 @@ export function PackDetail() {
       const report = await startJob("serverZip", () =>
         exportServerZip(pack.slug),
       );
+      const clientOnly = report.clientOnly ?? 0;
+      const others = report.skipped.length - clientOnly;
       toast.success(
-        report.skipped.length > 0
-          ? t("exportServerZipSkipped", { count: report.skipped.length })
-          : t("exportServerZipSuccess"),
+        clientOnly > 0
+          ? others > 0
+            ? t("exportServerZipClientOnlyAndOthers", { clientOnly, count: others })
+            : t("exportServerZipClientOnly", { count: clientOnly })
+          : others > 0
+            ? t("exportServerZipSkipped", { count: others })
+            : t("exportServerZipSuccess"),
       );
     } catch (err) {
       if (isPackJobCancelled(err)) toast.info(t("exportCancelledToast"));

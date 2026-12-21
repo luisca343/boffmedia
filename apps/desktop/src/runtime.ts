@@ -2403,6 +2403,8 @@ export type PackJobSkippedFile = { path: string; reason: string };
 export type MrpackExportReport = {
   path: string;
   skipped: PackJobSkippedFile[];
+  /** How many of `skipped` are mods Modrinth marks client-only (server export). */
+  clientOnly: number;
 };
 
 export type ServerZipReport = {
@@ -2410,6 +2412,7 @@ export type ServerZipReport = {
   fileCount: number;
   totalBytes: number;
   skipped: PackJobSkippedFile[];
+  clientOnly: number;
   minecraft: string;
   loader: string | null;
   loaderVersion: string | null;

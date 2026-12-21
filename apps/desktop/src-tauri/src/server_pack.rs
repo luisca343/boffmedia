@@ -25,13 +25,14 @@
 //! them into a ZIP that then travels anywhere is a redistribution decision, not
 //! a packaging one.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::Write as _;
 
 use serde::Serialize;
 use tauri_plugin_dialog::DialogExt;
 
 use crate::install::files::{local_blob_path, resolve_url};
+use crate::install::optional::Group;
 use crate::install::paths::Layout;
 use crate::install::resolve::{fetch_for, loader_of, Fetch, LoaderKind, PlannedFile};
 use crate::install::InstallFailure;
@@ -44,6 +45,54 @@ use crate::pack::PackManifestVersionFilesItemEnvServer as EnvServer;
 /// `java -jar` directly. Conservative on purpose — the admin's box is not ours
 /// to size, and the README says where to change it.
 const DEFAULT_JVM_ARGS: &str = "-Xms2G -Xmx4G";
+
+/// The port Minecraft listens on when `server.properties` has no `server-port`.
+const DEFAULT_PORT: u16 = 25565;
+
+/// Skip reason for a Modrinth mod whose project says `server_side: unsupported`.
+/// The renderer counts these separately, so the string is part of the contract
+/// with `ServerZipReport::client_only` / `MrpackExportReport::client_only`.
+pub const CLIENT_ONLY_REASON: &str = "Solo de cliente";
+
+/// One report line when Modrinth could not be asked which mods are client-only.
+pub const LOOKUP_FAILED_NOTE: &str = "No se pudo comprobar qué mods son solo de cliente";
+
+/// Skip reason for a file whose bytes do not match the manifest's sha512.
+pub const HASH_MISMATCH: &str = "El archivo descargado no coincide con su hash";
+
+/// Memory flags for the server scripts. The pack's `runtime.memoryMib` is the
+/// author's sizing for the whole pack, so it wins over our conservative default.
+/// `runtime.jvmArgs` is deliberately NOT forwarded: it is tuned and vetted for
+/// the CLIENT (`jvm_args::judge`), so GC or rendering flags that suit a game
+/// window have no business in a headless server's launcher.
+fn jvm_args_for(memory_mib: Option<i64>) -> String {
+    match memory_mib {
+        Some(mem) if mem > 0 => format!("-Xms{}M -Xmx{mem}M", mem.min(1024)),
+        _ => DEFAULT_JVM_ARGS.to_string(),
+    }
+}
+
+/// The Java a Minecraft version needs, as a major number. Mojang's own table:
+/// 1.20.5+ is 21, 1.18+ is 17, 1.17.x is 16, everything older is 8. A version
+/// that does not parse (a snapshot id) is a recent one, so it gets 21.
+fn java_major_for(minecraft: &str) -> u32 {
+    let mut parts = minecraft.split('.');
+    let (Some("1"), Some(minor)) = (parts.next(), parts.next()) else {
+        return 21;
+    };
+    let digits = |s: &str| -> Option<u32> {
+        let d: String = s.chars().take_while(|c| c.is_ascii_digit()).collect();
+        d.parse().ok()
+    };
+    let Some(minor) = digits(minor) else { return 21 };
+    let patch = parts.next().and_then(digits).unwrap_or(0);
+    match (minor, patch) {
+        (m, p) if m > 20 || (m == 20 && p >= 5) => 21,
+        (m, _) if m >= 18 => 17,
+        (17, _) => 16,
+        _ => 8,
+    }
+}
 
 /// Used only if meta.fabricmc.net cannot be reached at export time. The Fabric
 /// server-jar endpoint takes the INSTALLER version in its path
@@ -62,6 +111,8 @@ pub struct ServerZipReport {
     pub file_count: usize,
     pub total_bytes: u64,
     pub skipped: Vec<SkippedFile>,
+    /// How many of `skipped` are mods Modrinth marks client-only.
+    pub client_only: usize,
     pub minecraft: String,
     /// The mrpack dependency key (`forge`, `neoforge`, `fabric-loader`) or
     /// `null` for a pack that declares no loader.
@@ -124,6 +175,173 @@ fn server_usable_files(
         .iter()
         .filter(|f| f.env.server != EnvServer::Unsupported)
         .collect()
+}
+
+/// Instance paths owned ONLY by features that are off by default, mapped to the
+/// feature's name. A server has nobody to flip a switch, so the default is the
+/// choice (owner decision 2026-12-20): off-by-default content stays out, and a
+/// path that any default-on feature also owns stays in. Ownership comes from
+/// `optional::model_of`, the same reading the client install uses.
+fn default_off_paths(groups: &[Group]) -> HashMap<String, String> {
+    let on: HashSet<&str> = groups
+        .iter()
+        .flat_map(|g| g.features.iter())
+        .filter(|f| f.default)
+        .flat_map(|f| f.paths.iter().map(String::as_str))
+        .collect();
+    let mut off = HashMap::new();
+    for feature in groups.iter().flat_map(|g| g.features.iter()).filter(|f| !f.default) {
+        for path in &feature.paths {
+            if !on.contains(path.as_str()) {
+                off.entry(path.clone()).or_insert_with(|| feature.name.clone());
+            }
+        }
+    }
+    off
+}
+
+/// Everything that needs no network: env.server, then default-off features.
+fn prefilter_server_files(
+    manifest: &PackManifest,
+) -> (Vec<&PackManifestVersionFilesItem>, Vec<SkippedFile>) {
+    let off = default_off_paths(&crate::install::optional::model_of(manifest));
+    let mut skipped = Vec::new();
+    let mut kept = Vec::new();
+    for f in server_usable_files(&manifest.version.files) {
+        let path = crate::install::instance::normalise(f.path.as_str());
+        match off.get(&path) {
+            Some(feature) => skipped.push(SkippedFile {
+                path: f.path.to_string(),
+                reason: format!("Opción desactivada por defecto: {feature}"),
+            }),
+            None => kept.push(f),
+        }
+    }
+    (kept, skipped)
+}
+
+fn modrinth_project_id(f: &PackManifestVersionFilesItem) -> Option<&str> {
+    match &f.source {
+        crate::pack::PackManifestVersionFilesItemSource::Modrinth { project_id, .. } => {
+            Some(project_id.as_str())
+        }
+        _ => None,
+    }
+}
+
+/// Drop the Modrinth files whose project says `server_side: unsupported`.
+/// `sides` maps project id to Modrinth's `server_side`; `None` means the lookup
+/// failed, in which case every file stays and one note says why.
+fn drop_client_only<'a>(
+    files: Vec<&'a PackManifestVersionFilesItem>,
+    sides: Option<&HashMap<String, String>>,
+    skipped: &mut Vec<SkippedFile>,
+) -> Vec<&'a PackManifestVersionFilesItem> {
+    let Some(sides) = sides else {
+        if files.iter().any(|f| modrinth_project_id(f).is_some()) {
+            skipped.push(SkippedFile {
+                path: "Modrinth".to_string(),
+                reason: LOOKUP_FAILED_NOTE.to_string(),
+            });
+        }
+        return files;
+    };
+    files
+        .into_iter()
+        .filter(|f| {
+            let client_only = modrinth_project_id(f)
+                .and_then(|id| sides.get(id))
+                .is_some_and(|side| side == "unsupported");
+            if client_only {
+                skipped.push(SkippedFile {
+                    path: f.path.to_string(),
+                    reason: CLIENT_ONLY_REASON.to_string(),
+                });
+            }
+            !client_only
+        })
+        .collect()
+}
+
+/// `[{id, server_side, ..}]` from `GET /v2/projects?ids=`.
+fn parse_project_sides(body: &str) -> Option<HashMap<String, String>> {
+    #[derive(serde::Deserialize)]
+    struct Project {
+        id: String,
+        #[serde(default)]
+        server_side: String,
+    }
+    let list: Vec<Project> = serde_json::from_str(body).ok()?;
+    Some(list.into_iter().map(|p| (p.id, p.server_side)).collect())
+}
+
+/// One batched call per 100 projects (`GET /v2/projects?ids=[..]`). Any failure
+/// is `None`: the caller keeps every file rather than failing the export.
+async fn fetch_project_sides(
+    http: &reqwest::Client,
+    ids: &[String],
+) -> Option<HashMap<String, String>> {
+    let mut sides = HashMap::new();
+    for chunk in ids.chunks(100) {
+        let ids_json = serde_json::to_string(chunk).ok()?;
+        let res = http
+            .get("https://api.modrinth.com/v2/projects")
+            .query(&[("ids", ids_json)])
+            .send()
+            .await
+            .ok()?;
+        if !res.status().is_success() {
+            return None;
+        }
+        sides.extend(parse_project_sides(&res.text().await.ok()?)?);
+    }
+    Some(sides)
+}
+
+/// What a server export carries, shared by the ZIP and the server `.mrpack`.
+pub struct ServerSelection<'a> {
+    pub files: Vec<&'a PackManifestVersionFilesItem>,
+    /// Files left out on purpose, plus the offline note when it applies.
+    pub skipped: Vec<SkippedFile>,
+}
+
+pub async fn select_server_files<'a>(
+    http: &reqwest::Client,
+    manifest: &'a PackManifest,
+) -> ServerSelection<'a> {
+    let (files, mut skipped) = prefilter_server_files(manifest);
+    let mut ids: Vec<String> = files
+        .iter()
+        .filter_map(|f| modrinth_project_id(f).map(str::to_string))
+        .collect();
+    ids.sort();
+    ids.dedup();
+    let sides = if ids.is_empty() {
+        Some(HashMap::new())
+    } else {
+        fetch_project_sides(http, &ids).await
+    };
+    let files = drop_client_only(files, sides.as_ref(), &mut skipped);
+    ServerSelection { files, skipped }
+}
+
+/// How many skipped entries are client-only mods, for the report.
+pub fn count_client_only(skipped: &[SkippedFile]) -> usize {
+    skipped.iter().filter(|s| s.reason == CLIENT_ONLY_REASON).count()
+}
+
+/// Compare downloaded bytes with the manifest's sha512. An empty or malformed
+/// expectation is not checked (nothing to compare against).
+fn verify_sha512(expected: &str, bytes: &[u8]) -> Result<(), InstallFailure> {
+    use sha2::{Digest, Sha512};
+    if expected.len() != 128 {
+        return Ok(());
+    }
+    if crate::install::files::hex(&Sha512::digest(bytes)) == expected.to_lowercase() {
+        Ok(())
+    } else {
+        Err(InstallFailure::message(HASH_MISMATCH))
+    }
 }
 
 #[tauri::command]
@@ -213,13 +431,14 @@ pub async fn export_server_zip(
     // server.properties in their pack meant it), and so a duplicate zip entry
     // is impossible.
     let mut written: HashSet<String> = HashSet::new();
-    let mut skipped: Vec<SkippedFile> = Vec::new();
     let mut total_bytes: u64 = 0;
 
-    // Only the files a dedicated server can actually use. `unsupported` means
-    // the mod cannot load headless at all — shipping a shader pack to a server
-    // is the exact chore this feature exists to remove.
-    let wanted = server_usable_files(&manifest.version.files);
+    // Only the files a dedicated server can actually use: env.server is not
+    // `unsupported`, the feature owning it is on by default, and Modrinth does
+    // not call the mod client-only. See `select_server_files`.
+    let selection = select_server_files(&http, &manifest).await;
+    let wanted = selection.files;
+    let mut skipped: Vec<SkippedFile> = selection.skipped;
     let total = wanted.len();
 
     for (index, f) in wanted.iter().enumerate() {
@@ -251,7 +470,20 @@ pub async fn export_server_zip(
         }
 
         let sha512 = f.sha512.to_string().to_lowercase();
-        let bytes = load_bytes(&app, &http, &layout, &manifest, &path, &sha512, &fetch).await?;
+        let bytes = match load_bytes(&app, &http, &layout, &manifest, &path, &sha512, &fetch).await
+        {
+            Ok(b) => b,
+            // Bad bytes in a server nobody is watching are worse than a gap
+            // the report names.
+            Err(e) if e.message == HASH_MISMATCH => {
+                skipped.push(SkippedFile {
+                    path,
+                    reason: HASH_MISMATCH.to_string(),
+                });
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
         total_bytes += bytes.len() as u64;
 
         zip.start_file(&path, options)
@@ -328,6 +560,7 @@ pub async fn export_server_zip(
         _ => FABRIC_INSTALLER_FALLBACK.to_string(),
     };
 
+    let java_args = jvm_args_for(manifest.version.runtime.as_ref().and_then(|r| r.memory_mib));
     let generated = GeneratedFiles {
         pack_name: manifest.pack.name.as_str(),
         minecraft: &minecraft,
@@ -336,6 +569,9 @@ pub async fn export_server_zip(
         fabric_installer: &fabric_installer,
         world_folder: world_folder.as_deref(),
         skipped: &skipped,
+        java_args: &java_args,
+        java_major: java_major_for(&minecraft),
+        port: manifest.pack.server.as_ref().and_then(|s| s.port).map(|p| p.get()),
     };
     for (path, body) in generated.emit() {
         if !written.insert(path.clone()) {
@@ -356,12 +592,14 @@ pub async fn export_server_zip(
     .await?;
     let (written, skipped, total_bytes, world_folder, loader_key, loader_version, minecraft) =
         written_report;
+    let client_only = count_client_only(&skipped);
 
     Ok(ServerZipReport {
         path: target.to_string_lossy().to_string(),
         file_count: written.len(),
         total_bytes,
         skipped,
+        client_only,
         minecraft,
         loader: loader_key,
         loader_version,
@@ -435,11 +673,13 @@ async fn load_bytes(
         )
         .await
         .map_err(|e| InstallFailure::message(format!("No se pudo descargar «{path}»: {e:?}")))?;
-        return Ok(response
+        let bytes = response
             .bytes()
             .await
             .map_err(|e| InstallFailure::message(format!("No se pudo leer «{path}»: {e}")))?
-            .to_vec());
+            .to_vec();
+        verify_sha512(sha512, &bytes)?;
+        return Ok(bytes);
     }
 
     let planned = PlannedFile {
@@ -462,11 +702,13 @@ async fn load_bytes(
             response.status()
         )));
     }
-    Ok(response
+    let bytes = response
         .bytes()
         .await
         .map_err(|e| InstallFailure::message(format!("No se pudo leer «{path}»: {e}")))?
-        .to_vec())
+        .to_vec();
+    verify_sha512(sha512, &bytes)?;
+    Ok(bytes)
 }
 
 /// Fabric's server-jar route takes the installer version in its path, so the
@@ -508,6 +750,11 @@ struct GeneratedFiles<'a> {
     fabric_installer: &'a str,
     world_folder: Option<&'a str>,
     skipped: &'a [SkippedFile],
+    /// `-Xms.. -Xmx..`, from `jvm_args_for`.
+    java_args: &'a str,
+    java_major: u32,
+    /// `pack.server.port`; the default port is left out of the file.
+    port: Option<u16>,
 }
 
 impl GeneratedFiles<'_> {
@@ -541,6 +788,9 @@ impl GeneratedFiles<'_> {
             // server has to be told to load THAT one; the default is `world`.
             out.push_str(&format!("level-name={level}\n"));
         }
+        if let Some(port) = self.port.filter(|p| *p != DEFAULT_PORT) {
+            out.push_str(&format!("server-port={port}\n"));
+        }
         out.push_str("online-mode=true\nmax-players=20\nview-distance=10\n");
         out
     }
@@ -559,7 +809,8 @@ impl GeneratedFiles<'_> {
             self.loader_version.unwrap_or("")
         ));
         out.push_str(&format!("FABRIC_INSTALLER='{}'\n", self.fabric_installer));
-        out.push_str(&format!("JAVA_ARGS='{DEFAULT_JVM_ARGS}'\n"));
+        out.push_str(&format!("REQUIRED_JAVA='{}'\n", self.java_major));
+        out.push_str(&format!("JAVA_ARGS='{}'\n", self.java_args));
         out.push_str(START_SH_BODY);
         out
     }
@@ -582,7 +833,8 @@ impl GeneratedFiles<'_> {
             "set \"FABRIC_INSTALLER={}\"\r\n",
             self.fabric_installer
         ));
-        out.push_str(&format!("set \"JAVA_ARGS={DEFAULT_JVM_ARGS}\"\r\n"));
+        out.push_str(&format!("set \"REQUIRED_JAVA={}\"\r\n", self.java_major));
+        out.push_str(&format!("set \"JAVA_ARGS={}\"\r\n", self.java_args));
         out.push_str(&START_BAT_BODY.replace('\n', "\r\n"));
         out
     }
@@ -600,6 +852,10 @@ impl GeneratedFiles<'_> {
         if let Some(w) = self.world_folder {
             out.push_str(&format!("Mundo incluido: {w} (ya apuntado en server.properties)\n"));
         }
+        out.push_str(&format!(
+            "\nREQUISITOS\n- Java {} o superior instalado y en el PATH.\n",
+            self.java_major
+        ));
         out.push_str(
             "\nCOMO ARRANCARLO\n\
              1. Descomprime este ZIP en la carpeta del servidor.\n\
@@ -607,8 +863,7 @@ impl GeneratedFiles<'_> {
              3. Linux/macOS: sh start.sh   ·   Windows: start.bat\n\n\
              El primer arranque descarga el servidor de Minecraft y el modloader; \
              tarda unos minutos. Los siguientes son inmediatos.\n\n\
-             REQUISITOS\n\
-             - Java instalado y en el PATH (17 para 1.18-1.20.4, 21 para 1.20.5+).\n\
+             DEPENDENCIAS\n\
              - curl o wget (Linux/macOS). Windows 10+ ya trae curl.\n\n\
              MEMORIA\n\
              Edita JAVA_ARGS arriba del todo en start.sh / start.bat. Si tu modloader\n\
@@ -632,7 +887,19 @@ cd "$(dirname "$0")"
 
 if ! command -v java >/dev/null 2>&1; then
   echo "ERROR: Java no esta en el PATH."
-  echo "Instala el JDK que pide Minecraft $MC_VERSION (17 para 1.18-1.20.4, 21 para 1.20.5+)."
+  echo "Instala Java $REQUIRED_JAVA o superior (lo que pide Minecraft $MC_VERSION)."
+  exit 1
+fi
+
+JAVA_VERSION=$(java -version 2>&1 | sed -n 's/.*version "\([^"]*\)".*/\1/p' | head -n 1)
+JAVA_MAJOR=${JAVA_VERSION%%.*}
+if [ "$JAVA_MAJOR" = "1" ]; then
+  JAVA_REST=${JAVA_VERSION#1.}
+  JAVA_MAJOR=${JAVA_REST%%.*}
+fi
+JAVA_MAJOR=${JAVA_MAJOR%%[!0-9]*}
+if [ -n "$JAVA_MAJOR" ] && [ "$JAVA_MAJOR" -lt "$REQUIRED_JAVA" ]; then
+  echo "ERROR: Este servidor necesita Java $REQUIRED_JAVA o superior. Tienes Java $JAVA_MAJOR."
   exit 1
 fi
 
@@ -713,7 +980,21 @@ cd /d "%~dp0"
 where java >nul 2>&1
 if errorlevel 1 (
   echo ERROR: Java no esta en el PATH.
-  echo Instala el JDK que pide Minecraft %MC_VERSION% ^(17 para 1.18-1.20.4, 21 para 1.20.5+^).
+  echo Instala Java %REQUIRED_JAVA% o superior ^(lo que pide Minecraft %MC_VERSION%^).
+  pause
+  exit /b 1
+)
+
+set "JAVA_VERSION="
+for /f "tokens=3" %%V in ('java -version 2^>^&1 ^| findstr /i "version"') do if not defined JAVA_VERSION set "JAVA_VERSION=%%~V"
+set "JAVA_MAJOR="
+for /f "tokens=1,2 delims=." %%A in ("!JAVA_VERSION!") do (
+  set "JAVA_MAJOR=%%A"
+  if "%%A"=="1" set "JAVA_MAJOR=%%B"
+)
+for /f "tokens=1 delims=-+_" %%M in ("!JAVA_MAJOR!") do set "JAVA_MAJOR=%%M"
+if defined JAVA_MAJOR if !JAVA_MAJOR! LSS %REQUIRED_JAVA% (
+  echo ERROR: Este servidor necesita Java %REQUIRED_JAVA% o superior. Tienes Java !JAVA_MAJOR!.
   pause
   exit /b 1
 )
@@ -824,6 +1105,9 @@ mod tests {
             fabric_installer: "1.1.0",
             world_folder: Some("mundo"),
             skipped: &[],
+            java_args: DEFAULT_JVM_ARGS,
+            java_major: 17,
+            port: None,
         }
     }
 
@@ -929,5 +1213,167 @@ mod tests {
             !wanted.iter().any(|f| f.path.to_string().contains("sodium")),
             "Sodium (env.server=unsupported) must not be in server pack"
         );
+    }
+
+    /// A manifest with Modrinth files (`mods/<id>.jar`, project id = `<id>`),
+    /// plus optional groups and runtime/server blocks as raw JSON fragments.
+    fn manifest_json(files: &[(&str, &str)], groups: &str) -> crate::pack::PackManifest {
+        let files: Vec<String> = files
+            .iter()
+            .map(|(id, env_server)| {
+                format!(
+                    r#"{{"path":"mods/{id}.jar","sha512":"{s}","fileSize":10,
+                    "env":{{"client":"optional","server":"{env_server}"}},
+                    "source":{{"kind":"modrinth","projectId":"{id}","versionId":"v{id}"}}}}"#,
+                    s = "a".repeat(128)
+                )
+            })
+            .collect();
+        let raw = format!(
+            r#"{{"formatVersion":1,
+            "pack":{{"id":"local:p","slug":"p","name":"P","access":{{"kind":"public"}},
+              "server":{{"host":"mc.example.test","port":25570}}}},
+            "version":{{"id":"v1","name":"1.0","createdAt":"2026-07-30T12:00:00Z",
+              "dependencies":{{"minecraft":"1.21.1","neoforge":"21.1.5"}},
+              "runtime":{{"memoryMib":6144}},
+              "optionalGroups":{groups},
+              "files":[{files}]}}}}"#,
+            files = files.join(",")
+        );
+        crate::pack::parse_manifest(&raw).expect("fixture must be valid")
+    }
+
+    fn sides(pairs: &[(&str, &str)]) -> HashMap<String, String> {
+        pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    #[test]
+    fn client_only_modrinth_projects_are_dropped_with_a_reason() {
+        let manifest = manifest_json(&[("lithium", "required"), ("sodium", "required")], "[]");
+        let (files, mut skipped) = prefilter_server_files(&manifest);
+        let looked_up = sides(&[("lithium", "required"), ("sodium", "unsupported")]);
+        let kept = drop_client_only(files, Some(&looked_up), &mut skipped);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].path.to_string(), "mods/lithium.jar");
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(skipped[0].path, "mods/sodium.jar");
+        assert_eq!(skipped[0].reason, CLIENT_ONLY_REASON);
+        assert_eq!(count_client_only(&skipped), 1);
+    }
+
+    #[test]
+    fn unknown_or_optional_sides_stay() {
+        let manifest = manifest_json(&[("a", "required"), ("b", "required")], "[]");
+        let (files, mut skipped) = prefilter_server_files(&manifest);
+        let looked_up = sides(&[("a", "optional"), ("b", "unknown")]);
+        assert_eq!(drop_client_only(files, Some(&looked_up), &mut skipped).len(), 2);
+        assert!(skipped.is_empty());
+    }
+
+    #[test]
+    fn a_failed_lookup_keeps_everything_and_leaves_one_note() {
+        let manifest = manifest_json(&[("a", "required"), ("b", "required")], "[]");
+        let (files, mut skipped) = prefilter_server_files(&manifest);
+        assert_eq!(drop_client_only(files, None, &mut skipped).len(), 2);
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(skipped[0].reason, LOOKUP_FAILED_NOTE);
+    }
+
+    #[test]
+    fn project_lookup_response_is_parsed() {
+        let got = parse_project_sides(r#"[{"id":"x","server_side":"unsupported","slug":"s"},{"id":"y"}]"#)
+            .unwrap();
+        assert_eq!(got["x"], "unsupported");
+        assert_eq!(got["y"], "");
+        assert!(parse_project_sides("nope").is_none());
+    }
+
+    #[test]
+    fn features_off_by_default_stay_out_of_the_server() {
+        let groups = r#"[{"id":"g","name":"G","features":[
+            {"id":"shaders","name":"Shaders","default":false,"paths":["mods/b.jar"]},
+            {"id":"core","name":"Core","default":true,"paths":["mods/a.jar"]}]}]"#;
+        let manifest = manifest_json(&[("a", "required"), ("b", "required"), ("c", "required")], groups);
+        let (files, skipped) = prefilter_server_files(&manifest);
+        let kept: Vec<String> = files.iter().map(|f| f.path.to_string()).collect();
+        assert_eq!(kept, vec!["mods/a.jar", "mods/c.jar"]);
+        assert_eq!(skipped.len(), 1);
+        assert_eq!(skipped[0].path, "mods/b.jar");
+        assert_eq!(skipped[0].reason, "Opción desactivada por defecto: Shaders");
+    }
+
+    #[test]
+    fn a_path_shared_with_a_default_on_feature_stays() {
+        use crate::install::optional::{Feature, Group, Select};
+        let feature = |id: &str, default: bool| Feature {
+            id: id.to_string(),
+            name: id.to_string(),
+            description: None,
+            icon_url: None,
+            paths: vec!["mods/x.jar".to_string()],
+            default,
+            requires: Vec::new(),
+            activate: None,
+        };
+        let groups = vec![Group {
+            id: "g".to_string(),
+            name: "g".to_string(),
+            description: None,
+            select: Select::Any,
+            features: vec![feature("off", false), feature("on", true)],
+        }];
+        assert!(default_off_paths(&groups).is_empty());
+    }
+
+    #[test]
+    fn jvm_args_follow_the_pack_memory_with_a_fallback() {
+        assert_eq!(jvm_args_for(Some(6144)), "-Xms1024M -Xmx6144M");
+        assert_eq!(jvm_args_for(Some(512)), "-Xms512M -Xmx512M");
+        assert_eq!(jvm_args_for(None), "-Xms2G -Xmx4G");
+    }
+
+    #[test]
+    fn server_port_is_written_unless_default() {
+        let mut g = gen(None, None);
+        assert!(!g.properties().contains("server-port"));
+        g.port = Some(25565);
+        assert!(!g.properties().contains("server-port"));
+        g.port = Some(25570);
+        assert!(g.properties().contains("server-port=25570\n"));
+    }
+
+    #[test]
+    fn scripts_check_the_java_major_for_the_pack() {
+        for (mc, major) in [("1.21.1", 21), ("1.19.2", 17), ("1.16.5", 8), ("1.20.4", 17), ("1.17.1", 16)] {
+            assert_eq!(java_major_for(mc), major, "{mc}");
+        }
+        for (mc, major) in [("1.21.1", 21u32), ("1.19.2", 17), ("1.16.5", 8)] {
+            let g = GeneratedFiles {
+                minecraft: mc,
+                java_major: java_major_for(mc),
+                ..gen(Some("forge"), Some("1.0.0"))
+            };
+            let sh = g.start_sh();
+            assert!(sh.contains(&format!("REQUIRED_JAVA='{major}'")));
+            assert!(sh.contains("Este servidor necesita Java $REQUIRED_JAVA o superior. Tienes Java $JAVA_MAJOR."));
+            assert!(sh.contains("java -version"));
+            let bat = g.start_bat();
+            assert!(bat.contains(&format!("set \"REQUIRED_JAVA={major}\"")));
+            assert!(bat.contains("Este servidor necesita Java %REQUIRED_JAVA% o superior"));
+            assert!(bat.contains("java -version"));
+            assert!(g.readme().contains(&format!("Java {major} o superior")));
+        }
+    }
+
+    #[test]
+    fn a_hash_mismatch_is_reported_not_written() {
+        use sha2::{Digest, Sha512};
+        let bytes = b"jar bytes";
+        let good = crate::install::files::hex(&Sha512::digest(bytes));
+        assert!(verify_sha512(&good, bytes).is_ok());
+        assert!(verify_sha512(&good.to_uppercase(), bytes).is_ok());
+        let err = verify_sha512(&"0".repeat(128), bytes).unwrap_err();
+        assert_eq!(err.message, HASH_MISMATCH);
+        assert!(verify_sha512("", bytes).is_ok());
     }
 }
