@@ -125,7 +125,9 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
       success: true,
       transactionId: expect.any(Number),
     });
-    expect(retry).toEqual(first);
+    // Same ledger row for both; whichever call lost the race says it replayed.
+    expect(retry.transactionId).toBe(first.transactionId);
+    expect([first.replayed, retry.replayed].filter(Boolean)).toHaveLength(1);
     await expect(
       repository.create({ ...operation, amount: 50 }),
     ).rejects.toMatchObject({
@@ -686,7 +688,7 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
     it('answers an idempotent retry with the original row even once the limit is used up', async () => {
       const first = await pay(MEMBER, 100, 'shared-retry');
       const retry = await pay(MEMBER, 100, 'shared-retry');
-      expect(retry).toEqual(first);
+      expect(retry).toEqual({ ...first, replayed: true });
       await expect(sharedBalance()).resolves.toBe(900);
     });
 

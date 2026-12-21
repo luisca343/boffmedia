@@ -42,6 +42,10 @@ const precheckStatements = scriptStatements(
 const downStatements = scriptStatements('0002_furrettoday_sections.down.sql');
 
 const TAG = 'furret-mig-';
+// The ledger row of 0002, as its down script deletes it and drizzle writes it.
+const HASH_0002 =
+  '06ec299190afdcad7413c07972de7d358922c147bc5b257dd2b02f1a48de6390';
+const WHEN_0002 = 1796683937749;
 const LEGACY: Array<[title: string, category: string | null, slug: string]> = [
   ['events', 'Eventos', 'servidor'],
   ['competitive', 'Competitivo', 'torneos'],
@@ -203,8 +207,19 @@ describeIntegration('Furret category migration 0002 (MySQL)', () => {
       expect(cols.has(name)).toBe(false);
     }
 
-    // The down script also removes the ledger row, so a re-apply is possible.
-    await runMigrations();
+    // The down script also removes its ledger row, so 0002 can be applied again.
+    // Drizzle's migrator only applies migrations newer than the last recorded
+    // one, and later migrations exist now, so the forward script runs directly.
+    const [ledger] = await conn.query<RowDataPacket[]>(
+      'SELECT COUNT(*) AS n FROM `__drizzle_migrations` WHERE `hash` = ?',
+      [HASH_0002],
+    );
+    expect(Number(ledger[0].n)).toBe(0);
+    await run(migrationStatements);
+    await conn.query(
+      'INSERT INTO `__drizzle_migrations` (`hash`, `created_at`) VALUES (?, ?)',
+      [HASH_0002, WHEN_0002],
+    );
     cols = await columns();
     expect(cols.has('category_legacy')).toBe(true);
     const finalRows = await newsByTitle();

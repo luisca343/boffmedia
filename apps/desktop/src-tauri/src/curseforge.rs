@@ -109,12 +109,12 @@ fn fingerprint(bytes: &mut [u8]) -> u32 {
     }
     let mul = |x: u32| x.wrapping_mul(0x5bd1e995);
     let mut h = (n as u32) ^ 1;
-    let mut chunks = bytes[..n].chunks_exact(4);
-    for chunk in &mut chunks {
-        let k = mul(u32::from_le_bytes(chunk.try_into().unwrap()));
+    let body = n - n % 4;
+    for i in (0..body).step_by(4) {
+        let k = mul(u32::from_le_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]));
         h = mul(h) ^ mul(k ^ (k >> 24));
     }
-    let tail = chunks.remainder();
+    let tail = &bytes[body..n];
     if !tail.is_empty() {
         let mut x = [0; 4];
         x[..tail.len()].copy_from_slice(tail);

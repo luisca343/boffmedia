@@ -227,6 +227,7 @@ pub async fn local_pack_replace_file(
 }
 
 // No network calls from this point. Re-read state after the download.
+#[allow(clippy::too_many_arguments)]
 fn apply_staged(
     dir: &Path,
     paths: &super::InstancePaths,
