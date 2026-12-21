@@ -11,6 +11,7 @@ import {
   type DataExport,
 } from '@/_db/schema/BoffMediaDataExports';
 import { sharexTokens } from '@/_db/schema/Sharex';
+import { rotomBidkeaOrders } from '@/_db/schema/SmartRotomBidkea';
 import { rotomChatMembers } from '@/_db/schema/SmartRotomChat';
 import { rotomUserDocuments } from '@/_db/schema/SmartRotomDocuments';
 import { mineGames } from '@/_db/schema/SmartRotomMine';
@@ -72,6 +73,7 @@ export class DataExportRepository {
       listings,
       mine,
       chats,
+      bidkeaOrders,
     ] = await Promise.all([
       this.db
         .select({ id: boffMediaParticipants.id })
@@ -120,6 +122,12 @@ export class DataExportRepository {
             .from(rotomChatMembers)
             .where(eq(rotomChatMembers.uuid, mcUuid))
         : Promise.resolve([] as { id: number }[]),
+      mcUuid
+        ? this.db
+            .select({ id: rotomBidkeaOrders.id })
+            .from(rotomBidkeaOrders)
+            .where(eq(rotomBidkeaOrders.buyerUuid, mcUuid))
+        : Promise.resolve([] as { id: number }[]),
     ]);
 
     const ids = (rows: { id: number }[]) => rows.map((r) => r.id);
@@ -134,6 +142,7 @@ export class DataExportRepository {
       documentIds: ids(documents),
       bankAccountIds: ids(bankAccounts),
       orderIds: ids(orders),
+      bidkeaOrderIds: ids(bidkeaOrders),
       listingIds: ids(listings),
       mineGameIds: ids(mine),
       chatIds: ids(chats),

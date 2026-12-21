@@ -66,8 +66,17 @@ import {
   rotomChatMessageReactions,
   rotomChatMessageReads,
   rotomChatMessages,
+  rotomChatBlocks,
+  rotomChatMeetAnswers,
   rotomChats,
 } from '@/_db/schema/SmartRotomChat';
+import {
+  rotomBidkeaEditionUnits,
+  rotomBidkeaOrderLines,
+  rotomBidkeaOrders,
+  rotomBidkeaSaved,
+} from '@/_db/schema/SmartRotomBidkea';
+import { rotomPbOwned, rotomPbSaved } from '@/_db/schema/SmartRotomPullbewear';
 import {
   rotomDocuments,
   rotomNewsComments,
@@ -111,6 +120,11 @@ import {
   gobiernoPujas,
   gobiernoServicio,
   gobiernoSubastas,
+  gobiernoVias,
+  gobiernoActivos,
+  gobiernoIncidencias,
+  gobiernoObras,
+  gobiernoObraHistorial,
 } from '@/_db/schema/SmartRotomGobierno';
 import { kartRacePlayers } from '@/_db/schema/SmartRotomKarts';
 import { mineGameRewards, mineGames } from '@/_db/schema/SmartRotomMine';
@@ -147,6 +161,7 @@ import {
   wigglypopOrderLines,
   wigglypopOrders,
   wigglypopReviews,
+  wigglypopSavedSearches,
   wigglypopTradeOffers,
   wigglypopWatchlist,
 } from '@/_db/schema/SmartRotomWigglypop';
@@ -198,6 +213,7 @@ export type SubjectKey =
   | 'sharexTokenIds'
   | 'bankAccountIds'
   | 'orderIds'
+  | 'bidkeaOrderIds'
   | 'chatIds'
   | 'listingIds'
   | 'mineGameIds';
@@ -213,6 +229,7 @@ export interface ExportSubject {
   sharexTokenIds: number[];
   bankAccountIds: number[];
   orderIds: number[];
+  bidkeaOrderIds: number[];
   chatIds: number[];
   listingIds: number[];
   mineGameIds: number[];
@@ -843,6 +860,23 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     meaning: 'Which messages you have read.',
   },
   {
+    table: 'rotom_chat_blocks',
+    section: 'social',
+    drizzle: rotomChatBlocks,
+    ownedBy: [{ column: rotomChatBlocks.blockerUuid, key: 'mcUuid' }],
+    // The blocked player is another person.
+    redact: ['blockedUuid'],
+    meaning:
+      'When you blocked someone in ChatApp. Who you blocked is not named here.',
+  },
+  {
+    table: 'rotom_chat_meet_answers',
+    section: 'social',
+    drizzle: rotomChatMeetAnswers,
+    ownedBy: [{ column: rotomChatMeetAnswers.uuid, key: 'mcUuid' }],
+    meaning: 'Your answers to meet-up proposals in your conversations.',
+  },
+  {
     table: 'rotom_ficusai_messages',
     section: 'social',
     drizzle: ficusAiMessages,
@@ -1195,6 +1229,65 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     meaning:
       'Reviews you wrote. Reviews other people wrote about you are their words and are not included.',
   },
+  {
+    table: 'rotom_wigglypop_saved_searches',
+    section: 'economy',
+    drizzle: wigglypopSavedSearches,
+    ownedBy: [{ column: wigglypopSavedSearches.uuid, key: 'mcUuid' }],
+    meaning: 'Searches you saved in Wigglypop, and whether they alert you.',
+  },
+  {
+    table: 'rotom_bidkea_orders',
+    section: 'economy',
+    drizzle: rotomBidkeaOrders,
+    ownedBy: [
+      { column: rotomBidkeaOrders.buyerUuid, key: 'mcUuid' },
+      { column: rotomBidkeaOrders.recipientUuid, key: 'mcUuid' },
+    ],
+    // On a gift one of the two is someone else; your own uuid is already in
+    // the account section.
+    redact: ['buyerUuid', 'recipientUuid'],
+    meaning:
+      'Bidkea furniture orders you placed, and gifts sent to you. The other side of a gift is not named.',
+  },
+  {
+    table: 'rotom_bidkea_order_lines',
+    section: 'economy',
+    drizzle: rotomBidkeaOrderLines,
+    ownedBy: [{ column: rotomBidkeaOrderLines.orderId, key: 'bidkeaOrderIds' }],
+    meaning: 'The pieces in your Bidkea orders.',
+  },
+  {
+    table: 'rotom_bidkea_saved',
+    section: 'economy',
+    drizzle: rotomBidkeaSaved,
+    ownedBy: [{ column: rotomBidkeaSaved.uuid, key: 'mcUuid' }],
+    meaning: 'Bidkea pieces you saved.',
+  },
+  {
+    table: 'rotom_bidkea_edition_units',
+    section: 'economy',
+    drizzle: rotomBidkeaEditionUnits,
+    ownedBy: [{ column: rotomBidkeaEditionUnits.buyerUuid, key: 'mcUuid' }],
+    meaning: 'Numbered units of limited Bidkea editions that you bought.',
+  },
+  {
+    table: 'rotom_pb_owned',
+    section: 'economy',
+    drizzle: rotomPbOwned,
+    ownedBy: [{ column: rotomPbOwned.uuid, key: 'mcUuid' }],
+    // Who gave you a garment is another person.
+    redact: ['giverUuid'],
+    meaning:
+      'Pull&Bewear clothes you own, how you got each one and what you paid.',
+  },
+  {
+    table: 'rotom_pb_saved',
+    section: 'economy',
+    drizzle: rotomPbSaved,
+    ownedBy: [{ column: rotomPbSaved.uuid, key: 'mcUuid' }],
+    meaning: 'Pull&Bewear clothes you saved.',
+  },
 
   // ── Government (the SmartRotom civic module) ──────────────────────────────
   {
@@ -1307,6 +1400,41 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: gobiernoCarteles,
     ownedBy: [{ column: gobiernoCarteles.createdByUuid, key: 'mcUuid' }],
     meaning: 'Road signs you created.',
+  },
+  {
+    table: 'rotom_gobierno_vias',
+    section: 'government',
+    drizzle: gobiernoVias,
+    ownedBy: [{ column: gobiernoVias.createdByUuid, key: 'mcUuid' }],
+    meaning: 'Roads you registered in the road network.',
+  },
+  {
+    table: 'rotom_gobierno_activos',
+    section: 'government',
+    drizzle: gobiernoActivos,
+    ownedBy: [{ column: gobiernoActivos.createdByUuid, key: 'mcUuid' }],
+    meaning: 'Road assets (signals, lights…) you placed.',
+  },
+  {
+    table: 'rotom_gobierno_incidencias',
+    section: 'government',
+    drizzle: gobiernoIncidencias,
+    ownedBy: [{ column: gobiernoIncidencias.createdByUuid, key: 'mcUuid' }],
+    meaning: 'Road incidents you reported, with your description and evidence.',
+  },
+  {
+    table: 'rotom_gobierno_obras',
+    section: 'government',
+    drizzle: gobiernoObras,
+    ownedBy: [{ column: gobiernoObras.createdByUuid, key: 'mcUuid' }],
+    meaning: 'Roadworks you scheduled.',
+  },
+  {
+    table: 'rotom_gobierno_obra_historial',
+    section: 'government',
+    drizzle: gobiernoObraHistorial,
+    ownedBy: [{ column: gobiernoObraHistorial.actorUuid, key: 'mcUuid' }],
+    meaning: 'State changes you made to roadworks.',
   },
   {
     table: 'rotom_gobierno_megafonia',
@@ -1501,6 +1629,12 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     reason: 'NPC appearance configuration.',
   },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
+  { table: 'rotom_bidkea_pieces', reason: 'Catalogue of Bidkea furniture.' },
+  {
+    table: 'rotom_bidkea_editions',
+    reason:
+      'Catalogue of limited Bidkea editions. The units you bought are exported under rotom_bidkea_edition_units.',
+  },
   {
     table: 'rotom_gobierno_consultas',
     reason:

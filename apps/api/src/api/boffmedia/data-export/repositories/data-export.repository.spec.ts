@@ -28,6 +28,7 @@ const subject = (over: Partial<ExportSubject> = {}): ExportSubject => ({
   sharexTokenIds: [],
   bankAccountIds: [],
   orderIds: [],
+  bidkeaOrderIds: [],
   chatIds: [],
   listingIds: [],
   mineGameIds: [],
