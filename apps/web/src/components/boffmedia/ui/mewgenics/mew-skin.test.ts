@@ -128,7 +128,7 @@ describe("Mewgenics kit", () => {
   it("renders the paper button and tag without sub-caption sizes", () => {
     const html =
       renderToStaticMarkup(createElement(MewButton, { icon: "search" }, "Go")) +
-      renderToStaticMarkup(createElement(MewTag, { tone: "good" }, "Ok"))
+      renderToStaticMarkup(createElement(MewTag, { tone: "good" } as Parameters<typeof MewTag>[0], "Ok"))
     expect(html).toContain("mew-button")
     expect(html).toContain("mew-tag--good")
     expect(html).not.toMatch(/\btext-(?:8|9|xs)\b/)
