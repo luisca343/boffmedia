@@ -57,8 +57,9 @@ COPY apps/web ./apps/web
 ENV NEXT_TELEMETRY_DISABLED=1
 
 ARG WEB_CONFIG_HASH
+# next build outgrew Node's default heap (about 4 GB on a 16 GB machine).
 RUN --mount=type=secret,id=web_env,target=/app/apps/web/.env.production.local,required=true \
-    pnpm --filter web build
+    NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter web build
 
 # ---- Production image ----
 FROM base AS runner
