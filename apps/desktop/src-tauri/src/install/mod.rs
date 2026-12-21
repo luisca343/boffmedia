@@ -854,7 +854,7 @@ async fn install_payload(
         }
     }
     if let Some(previous) = &previous {
-        let stale = instance::stale_files(&previous.managed, &marker.managed_paths());
+        let stale = instance::stale_files(&previous.recorded_files(), &marker.managed_paths());
         for (path, outcome) in
             instance::sweep_with(&prepared.instance.minecraft, &stale, files::sha512_of)
         {
@@ -906,6 +906,30 @@ async fn install_payload(
     Ok(())
 }
 
+/// The declared-file catalogue kept in the marker's `optional_files`.
+///
+/// Representation: a file the player switched off (state.disabled) but the pack
+/// still declares is recorded HERE rather than in a new marker field. Every
+/// reader that must know "the pack declares this" (content listing, sweep,
+/// pinned plan rebuild, sizes, ownership checks) already chains
+/// `managed + optional_files`, and old markers keep parsing unchanged. The
+/// file's own `optional` flag stays as the pack declared it.
+fn catalogue_files(
+    plan_files: &[PlannedFile],
+    installed: &[PlannedFile],
+    state: &OptionalState,
+) -> Vec<instance::ManagedFile> {
+    let on_disk: HashSet<String> = installed.iter().map(|f| instance::normalise(&f.path)).collect();
+    plan_files
+        .iter()
+        .filter(|f| {
+            let path = instance::normalise(&f.path);
+            f.optional || (!on_disk.contains(&path) && state.is_path_disabled(&path))
+        })
+        .map(instance::ManagedFile::from_planned)
+        .collect()
+}
+
 /// The marker for what was just installed. `installed` is the files actually
 /// written, which excludes the optional ones the player switched off —
 /// recording those as managed would make the next update "clean up" files that
@@ -929,12 +953,7 @@ fn build_marker(prepared: &game::Prepared, installed: &[PlannedFile], manifest: 
         // The full catalogue, enabled or not: the toggle UI reads this, and a
         // disabled mod that vanished from the list could never be switched back
         // on without a reinstall.
-        optional_files: plan
-            .files
-            .iter()
-            .filter(|f| f.optional)
-            .map(instance::ManagedFile::from_planned)
-            .collect(),
+        optional_files: catalogue_files(&plan.files, installed, &read_optional_state(&prepared.instance)),
         // The FEATURE catalogue, for the same reason and one level up: a
         // switched-off feature owns nothing in `managed`, so without this the
         // chooser has no switch to render and the choice becomes irreversible.
@@ -2099,7 +2118,12 @@ pub async fn instance_content(
         return Ok(Vec::new());
     };
     let state = read_optional_state(&instance);
+    Ok(content_listing(&instance, &marker, &state))
+}
 
+/// The pure part of `instance_content`, split out so the on-disk/enabled
+/// combinations are testable without an AppHandle.
+fn content_listing(instance: &InstancePaths, marker: &Marker, state: &OptionalState) -> Vec<ContentFile> {
     // `managed` holds what is installed; `optional_files` is the full
     // catalogue including the ones switched off. Union, deduped by path, or a
     // disabled mod disappears from the list it is meant to be toggled from.
@@ -2125,7 +2149,7 @@ pub async fn instance_content(
         });
     }
     out.sort_by_cached_key(|file| file.path.to_lowercase());
-    Ok(out)
+    out
 }
 
 // ── Add-a-mod: install just the new files ──────────────────────────────────
@@ -2216,20 +2240,26 @@ pub async fn instance_install_files(
     let Some(mut marker) = read_marker(&instance) else {
         return Ok(false);
     };
-    if previous_version_id.as_deref() != Some(marker.version_id.as_str()) {
+    // A single explicitly requested path is the "Descargar" button on a row the
+    // manifest declares: it is fetched whatever the marker version says, because
+    // one jar dropped into place cannot make the instance out of sync. The bulk
+    // add keeps the interlock below.
+    let single = paths.len() == 1;
+    if !single && previous_version_id.as_deref() != Some(marker.version_id.as_str()) {
         return Ok(false);
     }
 
-    // The requested paths, resolved back to planned files. Anything the player
-    // has switched off is skipped: the optional state is an intent the install
-    // pass honours by never fetching the file, and this path must not disagree.
+    // The requested paths, resolved back to planned files. For the bulk path,
+    // anything the player has switched off is skipped: the optional state is an
+    // intent the install pass honours by never fetching the file. A single path
+    // is an explicit request for that file, so it is honoured.
     let wanted: HashSet<String> = paths.iter().map(|p| instance::normalise(p)).collect();
     let state = read_optional_state(&instance);
     let targets: Vec<PlannedFile> = plan
         .files
         .iter()
         .filter(|f| wanted.contains(&instance::normalise(&f.path)))
-        .filter(|f| !state.is_path_disabled(&instance::normalise(&f.path)))
+        .filter(|f| single || !state.is_path_disabled(&instance::normalise(&f.path)))
         .cloned()
         .collect();
     if targets.is_empty() {
@@ -2294,21 +2324,25 @@ pub async fn instance_install_files(
     marker.file_count = marker.managed.len();
     // The full catalogue of switchable files, rebuilt from the new plan so a
     // freshly added optional mod is toggleable without a reinstall.
-    marker.optional_files = plan
+    let in_sync = previous_version_id.as_deref() == Some(marker.version_id.as_str());
+    let installed_now: Vec<PlannedFile> = plan
         .files
         .iter()
-        .filter(|f| f.optional)
-        .map(instance::ManagedFile::from_planned)
+        .filter(|f| marker.managed.iter().any(|m| instance::normalise(&m.path) == instance::normalise(&f.path)))
+        .cloned()
         .collect();
+    if in_sync {
+        marker.optional_files = catalogue_files(&plan.files, &installed_now, &state);
+    }
 
     let complete = !failed;
-    if complete {
+    if complete && in_sync {
         marker.version_id = plan.version_id.clone();
         marker.version_name = plan.version_name.clone();
         marker.installed_at = chrono::Utc::now().to_rfc3339();
     }
     write_marker(&instance, &marker)?;
-    if complete {
+    if complete && in_sync {
         retain_version(&instance, &marker, settings.retain_versions());
     }
     Ok(complete)
@@ -3259,6 +3293,48 @@ mod tests {
         let path = root.join(rel);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, bytes).unwrap();
+    }
+
+    fn planned(path: &str, optional: bool) -> PlannedFile {
+        PlannedFile {
+            path: path.into(),
+            sha512: "aa".into(),
+            size: 1,
+            fetch: resolve::Fetch::Direct("https://x.test/f".into()),
+            is_mod: true,
+            optional,
+        }
+    }
+
+    #[test]
+    fn a_switched_off_required_file_survives_a_marker_rebuild_and_is_listed() {
+        let (tmp, instance) = temp_instance();
+        put(&instance.root, "mods/off.jar.disabled", b"jar");
+        put(&instance.root, "mods/on.jar", b"jar");
+        let plan = vec![planned("mods/on.jar", false), planned("mods/off.jar", false)];
+        // The install pass fetches only the first: the second is switched off.
+        let installed = vec![plan[0].clone()];
+        let mut state = OptionalState::default();
+        state.set_path("mods/off.jar", false);
+
+        let catalogue = catalogue_files(&plan, &installed, &state);
+        assert_eq!(catalogue.len(), 1);
+        assert_eq!(catalogue[0].path, "mods/off.jar");
+
+        let mut marker = test_marker(
+            instance::GameType::Minecraft,
+            installed.iter().map(instance::ManagedFile::from_planned).collect(),
+            vec![],
+        );
+        marker.optional_files = catalogue;
+        let rows = content_listing(&instance, &marker, &state);
+        let off = rows.iter().find(|r| r.path == "mods/off.jar").expect("listed");
+        assert!(off.installed, "the parked copy counts as installed");
+        assert!(!off.enabled);
+        assert!(!off.optional, "the pack never offered the choice");
+        // And a file that is neither switched off nor optional stays out.
+        assert_eq!(rows.len(), 2);
+        std::fs::remove_dir_all(&tmp).ok();
     }
 
     #[test]

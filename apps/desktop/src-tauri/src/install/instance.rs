@@ -296,8 +296,29 @@ fn default_game_type() -> GameType {
 }
 
 impl Marker {
+    /// Every path the version DECLARES, not only the ones on disk: `managed` is
+    /// what is installed, `optional_files` is the declared-but-maybe-switched-off
+    /// catalogue. The sweep compares against this, so a parked file is never
+    /// mistaken for one the pack dropped.
     pub fn managed_paths(&self) -> HashSet<String> {
-        self.managed.iter().map(|f| f.path.clone()).collect()
+        self.managed
+            .iter()
+            .chain(self.optional_files.iter())
+            .map(|f| normalise(&f.path))
+            .collect()
+    }
+
+    /// Everything this marker recorded, installed or parked, deduped by path.
+    /// The sweep's candidate list: a parked file that the pack later drops is
+    /// only visible here, never in `managed`.
+    pub fn recorded_files(&self) -> Vec<ManagedFile> {
+        let mut seen = HashSet::new();
+        self.managed
+            .iter()
+            .chain(self.optional_files.iter())
+            .filter(|f| seen.insert(normalise(&f.path)))
+            .cloned()
+            .collect()
     }
 }
 
@@ -448,20 +469,29 @@ where
             let Some(dest) = safe_join(&root, &rel) else {
                 return (rel, SweepOutcome::Rejected);
             };
-            if !dest.is_file() {
-                return (rel, SweepOutcome::Missing);
-            }
-            match hash_of(&dest) {
-                Some(actual) if actual.eq_ignore_ascii_case(&file.sha512) => {
-                    if std::fs::remove_file(&dest).is_ok() {
-                        prune_empty_dirs(&root, dest.parent());
-                        (rel, SweepOutcome::Removed)
-                    } else {
-                        (rel, SweepOutcome::Modified)
-                    }
+            // A switched-off file lives at `<path>.disabled`. Same safety rule as
+            // the active name: only removed while it hashes to what we recorded.
+            let parked = PathBuf::from(format!("{}{DISABLED_SUFFIX}", dest.display()));
+            let mut outcome = SweepOutcome::Missing;
+            for candidate in [&dest, &parked] {
+                if !candidate.is_file() {
+                    continue;
                 }
-                _ => (rel, SweepOutcome::Modified),
+                match hash_of(candidate) {
+                    Some(actual) if actual.eq_ignore_ascii_case(&file.sha512) => {
+                        if std::fs::remove_file(candidate).is_ok() {
+                            prune_empty_dirs(&root, candidate.parent());
+                            if outcome == SweepOutcome::Missing {
+                                outcome = SweepOutcome::Removed;
+                            }
+                        } else {
+                            outcome = SweepOutcome::Modified;
+                        }
+                    }
+                    _ => outcome = SweepOutcome::Modified,
+                }
             }
+            (rel, outcome)
         })
         .collect()
 }
@@ -644,6 +674,37 @@ mod tests {
             "a file the player changed is theirs now — deleting it has no undo"
         );
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_sweep_removes_a_parked_copy_only_when_its_hash_matches() {
+        let dir = std::env::temp_dir().join(format!("boff-sweep-parked-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("mods")).unwrap();
+        std::fs::write(dir.join("mods/off.jar.disabled"), b"x").unwrap();
+        std::fs::write(dir.join("mods/edited.jar.disabled"), b"x").unwrap();
+        let stale = vec![managed("mods/off.jar", "aa"), managed("mods/edited.jar", "aa")];
+        let outcomes = sweep_with(&dir, &stale, |p| {
+            if p.ends_with("off.jar.disabled") { Some("aa".into()) } else { Some("other".into()) }
+        });
+        let by_path: HashMap<_, _> = outcomes.into_iter().collect();
+        assert_eq!(by_path["mods/off.jar"], SweepOutcome::Removed);
+        assert_eq!(by_path["mods/edited.jar"], SweepOutcome::Modified);
+        assert!(!dir.join("mods/off.jar.disabled").exists());
+        assert!(dir.join("mods/edited.jar.disabled").exists());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_declared_but_switched_off_path_is_not_stale() {
+        // It is in `optional_files` (declared) and not in `managed` (not installed).
+        let mut m = marker("v1");
+        m.managed = vec![managed("mods/on.jar", "aa")];
+        m.optional_files = vec![managed("mods/off.jar", "bb")];
+        let next = m.managed_paths();
+        assert!(next.contains("mods/off.jar"));
+        let previous = m.recorded_files();
+        assert_eq!(previous.len(), 2);
+        assert!(stale_files(&previous, &next).is_empty());
     }
 
     #[test]

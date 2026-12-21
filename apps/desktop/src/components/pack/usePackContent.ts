@@ -51,6 +51,9 @@ export type ContentRow = {
   versionId?: string
   sha512?: string
   lockId?: string
+  /** The option (feature) that owns this file, when the pack groups it under
+   *  one. Its switch is then the feature's, not a per-path state. */
+  feature?: { id: string; name: string }
   localOnly?: boolean
   linkable?: boolean
   restricted?: boolean
@@ -79,6 +82,20 @@ export function categoryOf(row: ContentRow): Exclude<ContentCategory, "all" | "u
   if (path.startsWith("resourcepacks/")) return "resourcepack"
   if (row.isMod || path.startsWith("mods/")) return "mod"
   return "other"
+}
+
+/** On-disk state of a file the local manifest declares. The marker row wins;
+ *  without one (a pack never installed, or a switched-off file the marker
+ *  predates) the file may still be on disk, parked or not, and
+ *  `instance_extra_files` is the only reader that says so. Absent from both:
+ *  not installed, and wanted. */
+export function declaredState(
+  existing: { enabled: boolean; installed: boolean } | undefined,
+  extra: { enabled: boolean } | undefined,
+): { enabled: boolean; installed: boolean } {
+  if (existing) return { enabled: existing.enabled, installed: existing.installed }
+  if (extra) return { enabled: extra.enabled, installed: true }
+  return { enabled: true, installed: false }
 }
 
 function fileNameOf(path: string): string {
@@ -179,6 +196,7 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
       // A local pack's manifest is the authority on what the pack CONTAINS;
       // without this a freshly built pack shows an empty Content tab until its
       // first install.
+      const extraByPath = new Map(extras.map((extra) => [extra.path.replace(/\\/g, "/").toLowerCase(), extra]))
       const manifest = isLocal ? await localPackGet(slug).catch(() => null) : null
       if (!manifest?.version?.files) {
         disk.forEach(push)
@@ -186,6 +204,7 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
         for (const raw of (manifest?.version?.files ?? []) as unknown as ManifestFile[]) {
           const path = raw.path.replace(/\\/g, "/")
           const existing = disk.get(path.toLowerCase())
+          const state = declaredState(existing, extraByPath.get(path.toLowerCase()))
           const derived = raw.source?.kind === "url" ? modrinthIdsOf(raw.source.url) : null
           const lockId = sourceVersion(raw.source, raw.sha512)
           const linkable = raw.source.kind !== "curseforge" && !!lockId?.startsWith("sha512:")
@@ -198,8 +217,8 @@ export function usePackContent(slug: string, isLocal: boolean, active: boolean, 
             size: raw.fileSize ?? 0,
             isMod: path.toLowerCase().startsWith("mods/"),
             optional: existing?.optional ?? false,
-            enabled: existing?.enabled ?? true,
-            installed: existing?.installed ?? false,
+            enabled: state.enabled,
+            installed: state.installed,
             kind: derived || match ? match?.provider ?? "modrinth" : ((raw.source?.kind ?? "url") as ContentRow["kind"]),
             projectId:
               raw.source?.projectId === undefined

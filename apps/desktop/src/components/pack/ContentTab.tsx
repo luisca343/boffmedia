@@ -36,12 +36,17 @@ import {
   catalogVersions,
   instanceExtraDelete,
   instanceExtraSetEnabled,
+  instanceFeatureSet,
+  instanceInstallFiles,
   instanceModGraph,
+  instanceOptionalModel,
   instanceOptionalSet,
+  localPackGet,
   onContentFile,
   openUrl,
+  packManifestCached,
 } from "../../runtime";
-import type { ModGraph } from "../../services/types";
+import type { ModGraph, OptionalGroup } from "../../services/types";
 import { removeFile, replaceFile } from "../../services/localPackEdit";
 import { formatBytes } from "../../utils/format";
 import { UpdateReview } from "./UpdateReview";
@@ -115,12 +120,31 @@ export function ContentTab({
   const latestInventory = useRef(inventory);
   latestInventory.current = inventory;
   const scan = useSyncExternalStore(updates.subscribe, updates.read);
-  const rows = useMemo(() => inventory.map(row => {
+  // Which option owns which file. Read from the same model the options panel
+  // renders, so a row's switch and that panel can never disagree.
+  const [groups, setGroups] = useState<OptionalGroup[]>([]);
+  useEffect(() => {
+    let live = true;
+    void instanceOptionalModel(slug).then(g => { if (live) setGroups(g); });
+    return () => { live = false; };
+  }, [slug, refreshKey, inventory.length]);
+  const featureByPath = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; enabled: boolean }>();
+    for (const feature of groups.flatMap(g => g.features)) {
+      for (const path of feature.paths) {
+        map.set(path.replace(/\\/g, "/").toLowerCase(), { id: feature.id, name: feature.name, enabled: feature.enabled });
+      }
+    }
+    return map;
+  }, [groups]);
+  const rows = useMemo(() => inventory.map(base => {
+    const owner = featureByPath.get(base.path.toLowerCase());
+    const row = owner ? { ...base, enabled: owner.enabled, feature: { id: owner.id, name: owner.name } } : base;
     if (!isLocal || packPinned || isModLocked(slug, row.lockId)) return row;
     const entry = scan.entries[updateKey(row, minecraft, loader)];
     const update = updateFor(entry, row);
     return update ? { ...row, update } : row;
-  }), [inventory, scan, isLocal, packPinned, slug, minecraft, loader, lockRevision]);
+  }), [inventory, featureByPath, scan, isLocal, packPinned, slug, minecraft, loader, lockRevision]);
 
   // Why the last update of a row failed. Keyed like the scan cache, so a changed
   // file (new version, other path) drops it by itself; never persisted.
@@ -255,6 +279,9 @@ export function ContentTab({
   // between the spinner and the truth — the exact badge this whole change is
   // about.
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Paths that produced a download event, so a refused single download (no
+  // event at all) can say so instead of doing nothing.
+  const eventPaths = useRef(new Set<string>());
   // Read through refs so the subscription survives a re-render. `onChanged` is
   // `reloadPacks`, rebuilt on every render of the app provider; in the deps it
   // would tear the listener down and back up in a loop.
@@ -264,6 +291,7 @@ export function ContentTab({
     const stop = onContentFile((event) => {
       if (event.slug !== slug) return;
       const key = event.path.toLowerCase();
+      eventPaths.current.add(key);
       if (event.state === "downloading") {
         setDownloading((prev) => new Set(prev).add(key));
         return;
@@ -371,10 +399,13 @@ export function ContentTab({
   // row, so a row without an update still keeps the update cell's width.
   const slots: Slot[] = [
     ...(isLocal && !packPinned ? (["update", "versions"] as const) : []),
-    ...(isLocal || rows.some((r) => r.optional || r.manual) ? (["toggle"] as const) : []),
+    ...(isLocal || rows.some((r) => r.optional || r.manual || r.feature) ? (["toggle"] as const) : []),
     ...(isLocal || rows.some((r) => r.manual) ? (["trash"] as const) : []),
     ...(isLocal && !packPinned ? (["more"] as const) : []),
   ];
+  // A pack that was never installed has every file missing; per-row downloads
+  // only make sense once an install exists to add the file to.
+  const anyInstalled = rows.some(r => r.installed);
   const listGrid = "grid-cols-[2.25rem_minmax(0,1fr)_auto] md:grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,13rem)_auto]";
 
   const unlocked = rows.filter(r => !r.localOnly && r.lockId && !isModLocked(slug, r.lockId) &&
@@ -602,6 +633,36 @@ export function ContentTab({
     else void remove(row);
   };
 
+  const loadManifest = async (): Promise<{ manifest: unknown; versionId: string | null } | null> => {
+    const manifest = isLocal
+      ? await localPackGet(slug).catch(() => null)
+      : await packManifestCached(slug).catch(() => null);
+    if (!manifest) return null;
+    const id = (manifest as { version?: { id?: unknown } }).version?.id;
+    return { manifest, versionId: typeof id === "string" ? id : null };
+  };
+
+  /** Fetch one declared file that is not on disk. The backend accepts a single
+   *  explicit path whatever the marker says; progress comes back as the same
+   *  `content://file` events the add-a-mod flow uses. */
+  const downloadMissing = async (row: ContentRow) => {
+    const key = row.path.toLowerCase();
+    eventPaths.current.delete(key);
+    setDownloading(prev => new Set(prev).add(key));
+    try {
+      const source = await loadManifest();
+      if (!source) throw new Error(t("downloadDeclined"));
+      const ok = await instanceInstallFiles(slug, source.manifest, [row.path], source.versionId);
+      if (!ok && !eventPaths.current.has(key)) {
+        setDownloading(prev => { const next = new Set(prev); next.delete(key); return next; });
+        toast.error(t("downloadDeclined"));
+      }
+    } catch (err) {
+      setDownloading(prev => { const next = new Set(prev); next.delete(key); return next; });
+      toast.error((err as { message?: string })?.message ?? t("downloadDeclined"));
+    }
+  };
+
   const toggle = async (row: ContentRow) => {
     setBusyPath(row.path);
     // Optimistic: the rename is instant and a round trip here makes the switch
@@ -613,6 +674,17 @@ export function ContentTab({
       // write an intent for a file no install plan will ever read.
       if (row.manual) {
         await instanceExtraSetEnabled(slug, row.path, !row.enabled);
+      } else if (row.feature) {
+        // The file belongs to an option: the install pass lets the feature
+        // override any per-path state, so writing one here would be ignored.
+        const source = await loadManifest();
+        const result = await instanceFeatureSet(slug, row.feature.id, !row.enabled, isLocal ? source?.manifest : undefined);
+        setGroups(result.groups);
+        if (result.missing.length > 0 && source) {
+          toast.info(t("optionalDownloading", { count: result.missing.length }));
+          await instanceInstallFiles(slug, source.manifest, result.missing, source.versionId);
+        }
+        reload();
       } else {
         await instanceOptionalSet(slug, row.path, !row.enabled);
       }
@@ -1039,9 +1111,13 @@ export function ContentTab({
                 ? { text: errorReason, tone: "text-bad" }
                 : row.manual
                   ? { text: t("chipAdded"), tone: "text-txt-dim" }
-                  : !row.enabled
+                  : row.feature
+                    ? { text: t("controlledByOption", { name: row.feature.name }), tone: "text-txt-dim" }
+                    : !row.enabled
                     ? { text: t("disabledBadge"), tone: "text-txt-dim" }
-                    : row.author
+                    : !row.installed && !downloading.has(row.path.toLowerCase())
+                      ? { text: t("notInstalledBadge"), tone: "text-warn" }
+                      : row.author
                       ? { text: row.author, tone: "text-txt-dim" }
                       : null;
             const current = row.update?.fromLabel ?? row.versionLabel ?? row.fileName;
@@ -1090,6 +1166,21 @@ export function ContentTab({
                     />
                   );
                 }
+                if (!row.installed && row.enabled && !row.manual && anyInstalled &&
+                    !downloading.has(row.path.toLowerCase())) {
+                  return (
+                    <IconButton
+                      name="download"
+                      size="sm"
+                      variant="ghost"
+                      className="text-warn hover:text-txt"
+                      title={t("downloadMissing")}
+                      aria-label={`${t("downloadMissing")} ${row.name}`}
+                      disabled={writeBusy}
+                      onClick={() => void downloadMissing(row)}
+                    />
+                  );
+                }
                 if (base === "manual_download" && row.projectId) {
                   return (
                     <IconButton
@@ -1128,7 +1219,7 @@ export function ContentTab({
                 // declares the file optional; local packs own every file. A
                 // manual file is the player's own, so it is toggleable and
                 // deletable in a MANAGED pack too.
-                if (!(isLocal || row.optional || row.manual)) return null;
+                if (!(isLocal || row.optional || row.manual || row.feature)) return null;
                 return (
                   <Toggle
                     checked={row.enabled}
