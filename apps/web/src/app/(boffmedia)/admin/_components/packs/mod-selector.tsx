@@ -53,6 +53,14 @@ export type SelectedMod = {
    *  running on NeoForge through Connector. Carried straight to the manifest's
    *  `PackFile.loader`, and what the "Fabric" badge in the list reads. */
   loader?: CatalogLoader
+  /** Where the file is needed, when the source it came from said so. Absent
+   *  means the schema's default: required on both sides. */
+  env?: FileEnv
+}
+
+export type FileEnv = {
+  client: "required" | "optional" | "unsupported"
+  server: "required" | "optional" | "unsupported"
 }
 
 function formatSize(bytes: number): string {

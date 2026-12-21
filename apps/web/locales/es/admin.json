@@ -961,10 +961,17 @@
       "importReading": "Leyendo el archivo…",
       "importError": {
         "notAZip": "Ese archivo no es un zip válido",
-        "unknownFormat": "Formato de pack no reconocido"
+        "unknownFormat": "Formato de pack no reconocido",
+        "failed": "La importación se ha interrumpido. No se ha añadido nada: inténtalo de nuevo"
       },
       "importSkipped": "{count} archivos no se han podido importar",
       "importDone": "{count} archivos importados",
+      "importFailedTitle": "{count, plural, one {Falta # archivo del pack} other {Faltan # archivos del pack}}",
+      "importFailedLead": "El resto del pack sí se ha importado. Añade lo que falta en el paso Mods antes de publicar.",
+      "importFailedTooLarge": "ocupa {size} MB y cada subida admite 100 MB como máximo",
+      "importFailedUpload": "no se ha podido subir",
+      "emptyVersionTitle": "Esta versión no tiene ningún archivo",
+      "emptyVersionLead": "Quien la instale tendrá Minecraft sin mods ni configuración.",
       "editVersion": "Editar versión",
       "cloneVersion": "Clonar versión",
       "editorNotYetAvailable": "Editor de versión no disponible todavía",

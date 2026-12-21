@@ -12,31 +12,44 @@ export async function sha512Hex(file: Blob): Promise<string> {
     .join("")
 }
 
+/** Cloudflare, in front of the API, refuses larger request bodies. Its 413
+ *  carries no CORS headers, so the browser reports a failed fetch, not a status. */
+const PROXY_BODY_LIMIT = 100 * 1000 * 1000
+
 export type BlobUploadResult =
   | { ok: true; sha512: string; fileSize: number; reused: boolean }
-  | { ok: false; message?: string }
+  | { ok: false; message?: string; tooLarge?: boolean }
 
 /** Hash → skip if already stored → otherwise upload. The sha512 that comes back
  *  from the server always wins: if it disagrees with ours the file changed
  *  under us mid-upload, and referencing the local one would ship a manifest the
- *  launcher can never verify. */
+ *  launcher can never verify.
+ *
+ *  Never throws: a request that dies on the network is this file's failure, and
+ *  must not take the rest of an import with it. */
 export async function uploadOverrideBlob(
   // Blob, not File: entries read out of an imported .mrpack/.zip are Blobs.
   file: Blob,
   onState?: (state: "hashing" | "uploading") => void,
 ): Promise<BlobUploadResult> {
-  onState?.("hashing")
-  const local = await sha512Hex(file)
+  try {
+    onState?.("hashing")
+    const local = await sha512Hex(file)
 
-  const status = await PacksService.blobStatus(local)
-  if (status.success && status.data?.present) {
-    return { ok: true, sha512: local, fileSize: file.size, reused: true }
+    const status = await PacksService.blobStatus(local)
+    if (status.success && status.data?.present) {
+      return { ok: true, sha512: local, fileSize: file.size, reused: true }
+    }
+
+    onState?.("uploading")
+    const res = await PacksService.uploadBlob(file)
+    if (!res.success || !res.data) {
+      return { ok: false, message: res.userMessage, tooLarge: res.statusCode === 413 }
+    }
+    return { ok: true, sha512: res.data.sha512, fileSize: res.data.size, reused: false }
+  } catch {
+    return { ok: false, tooLarge: file.size > PROXY_BODY_LIMIT }
   }
-
-  onState?.("uploading")
-  const res = await PacksService.uploadBlob(file)
-  if (!res.success || !res.data) return { ok: false, message: res.userMessage }
-  return { ok: true, sha512: res.data.sha512, fileSize: res.data.size, reused: false }
 }
 
 export function overrideFileEntry(path: string, sha512: string, fileSize: number) {

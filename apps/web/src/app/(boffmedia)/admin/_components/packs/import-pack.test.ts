@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest"
-import { boffmediaEntries } from "./import-pack"
+import JSZip from "jszip"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { PacksService } from "@/services/api/boffmedia/packsService"
+import type { OptionalFeature } from "@boffmedia/ui"
+import { boffmediaEntries, groupsForFiles, parsePackArchive } from "./import-pack"
+
+vi.mock("@/services/api/boffmedia/packsService", () => ({
+  PacksService: { blobStatus: vi.fn(), uploadBlob: vi.fn(), resolveFile: vi.fn() },
+}))
 
 const sha = (c: string) => c.repeat(128)
 
@@ -63,5 +70,101 @@ describe("boffmediaEntries", () => {
     expect(mods).toEqual([])
     expect(overrides).toEqual([{ path: "mods/watermedia_binaries.jar", blobSha512: sha("d"), fileSize: 40 }])
     expect(skipped).toEqual(["roms/base.gba", "saves/Spawn"])
+  })
+})
+
+describe("parsePackArchive with a Boffmedia pack", () => {
+  const feature = (id: string, paths: string[], requires?: string[]) => ({
+    id,
+    name: id,
+    paths,
+    default: true,
+    ...(requires ? { requires } : {}),
+  }) as OptionalFeature
+  const archive = async () => {
+    const zip = new JSZip()
+    zip.file("overrides/mods/huge.jar", "bytes")
+    zip.file(
+      "modrinth.index.json",
+      JSON.stringify({
+        "boffmedia:manifest": {
+          pack: { name: "Pack" },
+          version: {
+            dependencies: { minecraft: "1.21.1", neoforge: "21.1.268" },
+            files: [
+              {
+                path: "mods/sodium.jar",
+                sha512: sha("a"),
+                fileSize: 1,
+                env: { client: "optional", server: "required" },
+                source: { kind: "modrinth", projectId: "p", versionId: "v" },
+              },
+              {
+                path: "mods/huge.jar",
+                sha512: sha("b"),
+                fileSize: 143_725_808,
+                source: { kind: "override", blobSha512: sha("b") },
+              },
+            ],
+            optionalGroups: [
+              {
+                id: "perf",
+                name: "Perf",
+                select: "any",
+                features: [feature("sodium", ["mods/sodium.jar"]), feature("huge", ["mods/huge.jar"])],
+              },
+            ],
+          },
+        },
+      }),
+    )
+    return (await zip.generateAsync({ type: "arraybuffer" })) as unknown as File
+  }
+
+  beforeEach(() => {
+    vi.mocked(PacksService.blobStatus).mockResolvedValue({
+      success: true,
+      statusCode: 200,
+      data: { present: false, sizeBytes: null },
+    })
+  })
+
+  // Cloudflare's 413 has no CORS headers: the browser throws instead of answering.
+  it("keeps every other file when one upload dies on the network", async () => {
+    vi.mocked(PacksService.uploadBlob).mockRejectedValue(new TypeError("Failed to fetch"))
+    const result = await parsePackArchive(await archive(), () => {})
+    if ("error" in result) throw new Error(result.error)
+    expect(result.mods.map((m) => m.path)).toEqual(["mods/sodium.jar"])
+    expect(result.failed.map((f) => f.path)).toEqual(["mods/huge.jar"])
+    expect(result.optionalGroups?.[0].features.map((f) => f.id)).toEqual(["sodium"])
+  })
+
+  it("carries env and optional groups across", async () => {
+    vi.mocked(PacksService.uploadBlob).mockResolvedValue({
+      success: true,
+      statusCode: 201,
+      data: { sha512: sha("b"), size: 5 },
+    })
+    const result = await parsePackArchive(await archive(), () => {})
+    if ("error" in result) throw new Error(result.error)
+    expect(result.failed).toEqual([])
+    expect(result.mods).toHaveLength(2)
+    expect(result.mods[0].env).toEqual({ client: "optional", server: "required" })
+    expect(result.optionalGroups?.[0].features).toHaveLength(2)
+  })
+
+  it("drops a requirement on a feature that did not make it", () => {
+    const groups = groupsForFiles(
+      [
+        {
+          id: "g",
+          name: "G",
+          select: "any",
+          features: [feature("a", ["mods/A.jar"], ["b"]), feature("b", ["mods/b.jar"])],
+        },
+      ],
+      ["mods/a.jar"],
+    )
+    expect(groups[0].features).toEqual([feature("a", ["mods/A.jar"], [])])
   })
 })

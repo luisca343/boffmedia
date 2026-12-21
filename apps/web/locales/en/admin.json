@@ -961,10 +961,17 @@
       "importReading": "Reading archive…",
       "importError": {
         "notAZip": "That file is not a valid zip",
-        "unknownFormat": "Unrecognised pack format"
+        "unknownFormat": "Unrecognised pack format",
+        "failed": "The import was interrupted. Nothing was added: try again"
       },
       "importSkipped": "{count} files could not be imported",
       "importDone": "{count} files imported",
+      "importFailedTitle": "{count, plural, one {# pack file is missing} other {# pack files are missing}}",
+      "importFailedLead": "The rest of the pack was imported. Add what is missing in the Mods step before publishing.",
+      "importFailedTooLarge": "is {size} MB, and each upload can be 100 MB at most",
+      "importFailedUpload": "could not be uploaded",
+      "emptyVersionTitle": "This version has no files",
+      "emptyVersionLead": "Whoever installs it will get Minecraft with no mods or config.",
       "editVersion": "Edit version",
       "cloneVersion": "Clone version",
       "editorNotYetAvailable": "Version editor not yet available",

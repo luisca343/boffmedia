@@ -1,6 +1,7 @@
 import JSZip from "jszip"
 import { PacksService, type PackLoader } from "@/services/api/boffmedia/packsService"
-import type { SelectedMod } from "./mod-selector"
+import type { OptionalGroup } from "@boffmedia/ui"
+import type { FileEnv, SelectedMod } from "./mod-selector"
 import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
 
 // Importing an existing pack archive. Two formats, and they differ in the one
@@ -22,7 +23,13 @@ export type ImportResult = {
   /** Entries the archive named but that could not be turned into a manifest
    *  entry — never silently dropped. */
   skipped: string[]
+  /** Files whose bytes did not reach the server. The pack is missing them. */
+  failed: FailedUpload[]
+  optionalGroups?: OptionalGroup[]
+  runtime?: { memoryMib?: number; jvmArgs?: string[] }
 }
+
+export type FailedUpload = { path: string; fileSize: number; tooLarge: boolean }
 
 interface MrpackIndex {
   name?: string
@@ -47,7 +54,7 @@ export interface BoffmediaManifest {
       path?: string
       sha512?: string
       fileSize?: number
-      env?: { client?: string }
+      env?: Partial<FileEnv>
       loader?: string
       source?: {
         kind?: string
@@ -59,12 +66,41 @@ export interface BoffmediaManifest {
       }
     }[]
     worlds?: { folder?: string }[]
+    optionalGroups?: OptionalGroup[]
+    runtime?: { memoryMib?: number; jvmArgs?: string[] }
   }
 }
 
 /** A manifest `override` file: its bytes travel in the archive (or are
  *  already on the server) and are uploaded before the entry can be used. */
-export type PendingOverride = { path: string; blobSha512: string; fileSize: number; loader?: string }
+export type PendingOverride = {
+  path: string
+  blobSha512: string
+  fileSize: number
+  loader?: string
+  env?: FileEnv
+}
+
+const samePath = (path: string) => path.toLowerCase().replace(/\\/g, "/")
+
+/** The groups that still make sense for the files that made it across: the API
+ *  refuses a feature naming a path the version does not contain. */
+export function groupsForFiles(groups: OptionalGroup[], paths: string[]): OptionalGroup[] {
+  const present = new Set(paths.map(samePath))
+  const kept = groups
+    .map((group) => ({
+      ...group,
+      features: group.features.filter((f) => f.paths.every((p) => present.has(samePath(p)))),
+    }))
+    .filter((group) => group.features.length > 0)
+  const ids = new Set(kept.flatMap((group) => group.features.map((f) => f.id)))
+  return kept.map((group) => ({
+    ...group,
+    features: group.features.map((f) =>
+      f.requires ? { ...f, requires: f.requires.filter((id) => ids.has(id)) } : f,
+    ),
+  }))
+}
 
 /** Splits a Boffmedia manifest into entries usable as they are, overrides that
  *  still need their bytes uploaded, and what cannot be imported here. Pure, so
@@ -87,6 +123,10 @@ export function boffmediaEntries(manifest: BoffmediaManifest): {
       continue
     }
     const fileName = file.path.split("/").pop() ?? file.path
+    const env: FileEnv | undefined = file.env && {
+      client: file.env.client ?? "required",
+      server: file.env.server ?? "required",
+    }
     const common = {
       path: file.path,
       sha512: file.sha512,
@@ -94,6 +134,7 @@ export function boffmediaEntries(manifest: BoffmediaManifest): {
       name: fileName,
       fileName,
       ...(file.loader ? { loader: file.loader as SelectedMod["loader"] } : {}),
+      ...(env ? { env } : {}),
     }
     if (source.kind === "modrinth" && source.projectId && source.versionId) {
       mods.push({
@@ -119,6 +160,7 @@ export function boffmediaEntries(manifest: BoffmediaManifest): {
         blobSha512: source.blobSha512.toLowerCase(),
         fileSize: file.fileSize ?? 0,
         ...(file.loader ? { loader: file.loader } : {}),
+        ...(env ? { env } : {}),
       })
     } else {
       // user-provided and patched belong to the emulator editor, not this list.
@@ -226,7 +268,8 @@ async function importMrpack(
     })
   }
 
-  const overrides = await uploadOverrides(zip, onProgress, skipped)
+  const failed: FailedUpload[] = []
+  const overrides = await uploadOverrides(zip, onProgress, failed)
   return {
     name: index.name ?? index.versionId ?? "",
     minecraft: deps.minecraft ?? "",
@@ -234,6 +277,7 @@ async function importMrpack(
     loaderVersion: loader ? (deps[loader] ?? "") : "",
     mods: [...mods, ...overrides],
     skipped,
+    failed,
   }
 }
 
@@ -247,6 +291,7 @@ async function importBoffmedia(
   const loader = LOADER_KEYS.find((key) => deps[key]) ?? ""
 
   const uploaded: SelectedMod[] = []
+  const failed: FailedUpload[] = []
   for (const [index, entry] of overrides.entries()) {
     onProgress(`${index + 1}/${overrides.length} · ${entry.path}`)
     const fileName = entry.path.split("/").pop() ?? entry.path
@@ -256,16 +301,16 @@ async function importBoffmedia(
     if (bytes) {
       const result = await uploadOverrideBlob(await bytes.async("blob"))
       if (!result.ok) {
-        skipped.push(entry.path)
+        failed.push({ path: entry.path, fileSize, tooLarge: result.tooLarge ?? false })
         continue
       }
       sha512 = result.sha512
       fileSize = result.fileSize
     } else {
       // Not in the archive: usable only if the server already holds the blob.
-      const status = await PacksService.blobStatus(entry.blobSha512)
-      if (!status.success || !status.data?.present) {
-        skipped.push(entry.path)
+      const status = await PacksService.blobStatus(entry.blobSha512).catch(() => null)
+      if (!status?.success || !status.data?.present) {
+        failed.push({ path: entry.path, fileSize, tooLarge: false })
         continue
       }
     }
@@ -280,16 +325,24 @@ async function importBoffmedia(
       platform: "override",
       fileName,
       ...(entry.loader ? { loader: entry.loader as SelectedMod["loader"] } : {}),
+      ...(entry.env ? { env: entry.env } : {}),
     })
   }
 
+  const all = [...mods, ...uploaded]
   return {
     name: manifest.pack?.name ?? manifest.version?.name ?? "",
     minecraft: deps.minecraft ?? "",
     loader,
     loaderVersion: loader ? (deps[loader] ?? "") : "",
-    mods: [...mods, ...uploaded],
+    mods: all,
     skipped,
+    failed,
+    optionalGroups: groupsForFiles(
+      manifest.version?.optionalGroups ?? [],
+      all.map((mod) => mod.path),
+    ),
+    runtime: manifest.version?.runtime,
   }
 }
 
@@ -338,7 +391,8 @@ async function importCurseforge(
     })
   }
 
-  const overrides = await uploadOverrides(zip, onProgress, skipped, manifest.overrides)
+  const failed: FailedUpload[] = []
+  const overrides = await uploadOverrides(zip, onProgress, failed, manifest.overrides)
   return {
     name: manifest.name ?? manifest.version ?? "",
     minecraft: manifest.minecraft?.version ?? "",
@@ -346,6 +400,7 @@ async function importCurseforge(
     loaderVersion: version,
     mods: [...mods, ...overrides],
     skipped,
+    failed,
   }
 }
 
@@ -354,7 +409,7 @@ async function importCurseforge(
 async function uploadOverrides(
   zip: JSZip,
   onProgress: (message: string) => void,
-  skipped: string[],
+  failed: FailedUpload[],
   folder?: string,
 ): Promise<SelectedMod[]> {
   const prefix = folder ? `${folder.replace(/\/+$/, "")}/` : null
@@ -376,7 +431,7 @@ async function uploadOverrides(
     const blob = await entry.zipEntry.async("blob")
     const result = await uploadOverrideBlob(blob)
     if (!result.ok) {
-      skipped.push(entry.path)
+      failed.push({ path: entry.path, fileSize: blob.size, tooLarge: result.tooLarge ?? false })
       continue
     }
     const manifestEntry = overrideFileEntry(entry.path, result.sha512, result.fileSize)

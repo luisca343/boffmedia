@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
   Badge,
+  Banner,
   Button,
   Field,
   Icon,
@@ -24,8 +25,8 @@ import {
   PacksService,
 } from "@/services/api/boffmedia/packsService"
 import { judgeJvmArg } from "@boffmedia/pack-schema"
-import { parsePackArchive } from "./import-pack"
-import { ModSelector, type SelectedMod } from "./mod-selector"
+import { type FailedUpload, parsePackArchive } from "./import-pack"
+import { type FileEnv, ModSelector, type SelectedMod } from "./mod-selector"
 import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
 import { useGameVersions, useLoaderVersions } from "./use-version-meta"
 import { VersionCombobox, type ComboOption } from "./version-combobox"
@@ -97,6 +98,7 @@ type StoredFile = {
   fileSize: number
   source: { kind: string; projectId?: unknown; versionId?: unknown; fileId?: unknown }
   loader?: string
+  env?: FileEnv
 }
 
 /** Turns a stored version's files back into picker rows so a clone starts from
@@ -125,6 +127,7 @@ function toSelected(files: unknown[]): SelectedMod[] {
         // Round-trips the Connector marker so cloning a version does not quietly
         // demote its Fabric mods back to "same loader as the pack".
         loader: file.loader === "fabric" ? "fabric" : undefined,
+        env: file.env,
       }
     })
 }
@@ -223,6 +226,7 @@ export function VersionEditor({
   const [showSnapshots, setShowSnapshots] = useState(false)
   const [prefilling, setPrefilling] = useState(false)
   const [importing, setImporting] = useState<string | null>(null)
+  const [importFailed, setImportFailed] = useState<FailedUpload[]>([])
   // Emulator pack data
   const [emulatorData, setEmulatorData] = useState<EmulatorVersionData | null>(null)
   // Prefill for a cloned/edited emulator version. Null until the source loads;
@@ -422,10 +426,12 @@ export function VersionEditor({
     [optionalGroups],
   )
 
-  const envFor = (path: string) =>
+  // A file that already says what the server needs keeps saying it: only the
+  // client half belongs to the groups.
+  const envFor = (path: string, own?: FileEnv): FileEnv | undefined =>
     optionalPaths.has(path.toLowerCase().replace(/\\/g, "/"))
-      ? { client: "optional" as const, server: "unsupported" as const }
-      : undefined
+      ? { client: "optional", server: own?.server ?? "unsupported" }
+      : own
 
   /** Parsed only to catch a typo before anything uploads — the authority is the
    *  API's zod pass, so this deliberately does not re-implement the schema. */
@@ -469,6 +475,7 @@ export function VersionEditor({
   const importArchive = async (file: File | undefined) => {
     if (!file || importing) return
     setImporting(t("importReading"))
+    setImportFailed([])
     try {
       const result = await parsePackArchive(file, (message) => setImporting(message))
       if ("error" in result) {
@@ -486,6 +493,15 @@ export function VersionEditor({
         const seen = new Set(current.map((m) => m.key))
         return [...current, ...result.mods.filter((m) => !seen.has(m.key))]
       })
+      const groups = result.optionalGroups ?? []
+      setOptionalGroups((current) => {
+        const seen = new Set(current.map((g) => g.id))
+        return [...current, ...groups.filter((g) => !seen.has(g.id))]
+      })
+      const { memoryMib, jvmArgs: importedArgs } = result.runtime ?? {}
+      if (memoryMib) setJvmMemory((current) => current || String(memoryMib))
+      if (importedArgs?.length) setJvmArgs((current) => current || importedArgs.join(" "))
+      setImportFailed(result.failed)
       if (result.skipped.length > 0) {
         toast({
           tone: "warn",
@@ -495,6 +511,8 @@ export function VersionEditor({
       } else {
         toast({ tone: "ok", title: t("importDone", { count: result.mods.length }) })
       }
+    } catch {
+      toast({ tone: "bad", title: t("importError.failed") })
     } finally {
       setImporting(null)
     }
@@ -516,7 +534,10 @@ export function VersionEditor({
           patch(upload.path, { state }),
         )
         if (!result.ok) {
-          patch(upload.path, { state: "error", detail: result.message })
+          const detail = result.tooLarge
+            ? t("importFailedTooLarge", { size: Math.ceil(upload.file.size / 1_000_000) })
+            : result.message
+          patch(upload.path, { state: "error", detail })
           toast({ tone: "bad", title: t("blobFailed"), msg: upload.path })
           return
         }
@@ -542,7 +563,7 @@ export function VersionEditor({
         // .mrpack view disagrees with ours and the manifest is refused.
         // `server: "unsupported"` because a client-optional mod is a client
         // decision — nothing here is authored for a server install.
-        ...(envFor(mod.path) ? { env: envFor(mod.path) } : {}),
+        ...(envFor(mod.path, mod.env) ? { env: envFor(mod.path, mod.env) } : {}),
       }))
 
       const payload: {
@@ -614,6 +635,29 @@ export function VersionEditor({
       setBusy(false)
     }
   }
+
+  // Stays until dealt with: a pack published without one of its files installs
+  // without complaint and then fails on every player's machine.
+  const failedNotice = importFailed.length > 0 && (
+    <Banner
+      tone="bad"
+      title={t("importFailedTitle", { count: importFailed.length })}
+      onClose={() => setImportFailed([])}
+    >
+      {t("importFailedLead")}
+      <span className="mt-2 flex flex-col gap-1">
+        {importFailed.map((file) => (
+          <span key={file.path} className="break-all">
+            <span className="font-mono text-12">{file.path}</span>
+            {" · "}
+            {file.tooLarge
+              ? t("importFailedTooLarge", { size: Math.ceil(file.fileSize / 1_000_000) })
+              : t("importFailedUpload")}
+          </span>
+        ))}
+      </span>
+    </Banner>
+  )
 
   const title =
     mode === "edit" ? t("editVersion") : mode === "clone" ? t("cloneVersion") : t("newVersion")
@@ -942,6 +986,7 @@ export function VersionEditor({
                 }}
               />
             </section>
+            {failedNotice}
           </div>
         )}
 
@@ -1105,6 +1150,13 @@ export function VersionEditor({
         )}
 
         {step === "review" && (
+          <div className="flex flex-col gap-3">
+          {failedNotice}
+          {candidatePaths.length === 0 && (
+            <Banner tone="warn" title={t("emptyVersionTitle")}>
+              {t("emptyVersionLead")}
+            </Banner>
+          )}
           <dl className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(18.75rem,1fr))]">
             {[
               [t("versionName"), name],
@@ -1136,6 +1188,7 @@ export function VersionEditor({
               </AvPill>
             </div>
           </dl>
+          </div>
         )}
 
         </div>
