@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "../cn";
 import { CAPTION } from "../primitives/caption";
-import { Badge } from "../primitives/badge";
+import { StatusTag } from "../primitives/tag";
 import type { Tone } from "../primitives/tone";
 import { useRoving } from "../primitives/roving";
 import { Spinner } from "../primitives/spinner";
@@ -394,9 +394,9 @@ function FeatureRow({
         <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <span className="min-w-0 text-14 font-bold leading-snug text-txt">{feature.name}</span>
           {tags.map((tag) => (
-            <Badge key={tag.label} tone={tag.tone} className="shrink-0">
+            <StatusTag key={tag.label} tone={tag.tone} className="shrink-0">
               {tag.label}
-            </Badge>
+            </StatusTag>
           ))}
         </span>
         {feature.description && (
@@ -422,9 +422,9 @@ function FeatureRow({
 
       {readOnly ? (
         // A fixed width so the size column lines up whichever label follows it.
-        <Badge tone="neutral" className={cn("w-56 shrink-0 justify-end", on ? "text-txt-muted" : "text-txt-dim")}>
+        <StatusTag tone="neutral" className={cn("w-56 shrink-0 justify-end", on ? "text-txt-muted" : "text-txt-dim")}>
           {t(feature.default ? "optionalDefaultOn" : "optionalDefaultOff")}
-        </Badge>
+        </StatusTag>
       ) : busy ? (
         <span aria-hidden className="grid h-5 w-10 shrink-0 place-items-center text-accent">
           <Spinner size={14} />

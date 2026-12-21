@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { KeyboardEvent } from "react";
 
 import {
-  Badge,
+  StatusTag,
+  type Tone,
   Banner,
   Button,
   Empty,
@@ -796,9 +797,9 @@ export function ContentTab({
                       </p>
                     </div>
                     {current ? (
-                      <Badge tone="ok">{t("currentVersion")}</Badge>
+                      <StatusTag tone="ok">{t("currentVersion")}</StatusTag>
                     ) : file.downloadable === false ? (
-                      <Badge tone="warn">{t("restricted")}</Badge>
+                      <StatusTag tone="warn">{t("restricted")}</StatusTag>
                     ) : (
                       <Button
                         size="sm"
@@ -1052,7 +1053,7 @@ export function ContentTab({
               version column and each control sit on one vertical line. */}
           <li
             className={cn(
-              "grid items-center gap-3 border-b border-solid border-line px-3 py-2 font-display text-11 font-bold uppercase tracking-caps text-txt-dim",
+              "grid items-center gap-3 border-b border-solid border-line px-3 py-2 font-body text-13 font-medium text-txt-dim",
               listGrid,
             )}
           >
@@ -1105,20 +1106,20 @@ export function ContentTab({
               .join(" · ");
             // One line under the name, the most urgent thing first: why it will
             // not load, why the last action failed, then what it is.
-            const subline = brokenText
-              ? { text: brokenText, tone: "text-bad" }
+            const subline: { text: string; tone: Tone; state: boolean } | null = brokenText
+              ? { text: brokenText, tone: "bad", state: true }
               : errorReason
-                ? { text: errorReason, tone: "text-bad" }
+                ? { text: errorReason, tone: "bad", state: true }
                 : row.manual
-                  ? { text: t("chipAdded"), tone: "text-txt-dim" }
+                  ? { text: t("chipAdded"), tone: "warn", state: true }
                   : row.feature
-                    ? { text: t("controlledByOption", { name: row.feature.name }), tone: "text-txt-dim" }
+                    ? { text: t("controlledByOption", { name: row.feature.name }), tone: "neutral", state: false }
                     : !row.enabled
-                    ? { text: t("disabledBadge"), tone: "text-txt-dim" }
+                    ? { text: t("disabledBadge"), tone: "neutral", state: true }
                     : !row.installed && !downloading.has(row.path.toLowerCase())
-                      ? { text: t("notInstalledBadge"), tone: "text-warn" }
+                      ? { text: t("notInstalledBadge"), tone: "warn", state: true }
                       : row.author
-                      ? { text: row.author, tone: "text-txt-dim" }
+                      ? { text: row.author, tone: "neutral", state: false }
                       : null;
             const current = row.update?.fromLabel ?? row.versionLabel ?? row.fileName;
             const needers = neededBy(row.path);
@@ -1318,9 +1319,9 @@ export function ContentTab({
                         pack only runs because of Connector should look the same
                         wherever it is listed. */}
                     {row.loader === "fabric" && (
-                      <Badge tone="accent" className="shrink-0">
+                      <StatusTag tone="accent" className="shrink-0">
                         {t("loaderFabric")}
-                      </Badge>
+                      </StatusTag>
                     )}
                     {/* Downloading wins over "sin instalar": both are true
                         while a just-added mod is in flight, and only one of
@@ -1332,7 +1333,10 @@ export function ContentTab({
                         </span>
                       </Tooltip>
                     ) : (
-                      !row.installed && (
+                      // The subline already says «Sin instalar» in words when it
+                      // has nothing more urgent to say; the icon is only for the
+                      // rows where an error took that line.
+                      !row.installed && subline?.text !== t("notInstalledBadge") && (
                         <Tooltip label={t("notInstalledBadge")} className="shrink-0">
                           <span className="inline-flex text-warn" role="img" aria-label={t("notInstalledBadge")}>
                             <Icon name="clock" size={13} />
@@ -1342,9 +1346,15 @@ export function ContentTab({
                     )}
                   </span>
                   {subline && (
-                    <span className={cn("truncate text-12", subline.tone)} title={subline.text}>
-                      {subline.text}
-                    </span>
+                    subline.state ? (
+                      <StatusTag tone={subline.tone} title={subline.text} className="min-w-0 max-w-full">
+                        <span className="truncate">{subline.text}</span>
+                      </StatusTag>
+                    ) : (
+                      <span className="truncate text-13 text-txt-dim" title={subline.text}>
+                        {subline.text}
+                      </span>
+                    )
                   )}
                 </span>
 

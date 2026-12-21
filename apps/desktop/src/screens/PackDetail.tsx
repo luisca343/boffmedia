@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   Badge,
+  StatusTag,
   Button,
   CopyButton,
   DataList,
@@ -860,7 +861,7 @@ export function PackDetail() {
                   ? formatBytes(state.sizeBytes)
                   : t("uninstalled")}
               </span>
-              {isLocal && <Badge tone="info">Local</Badge>}
+              {isLocal && <StatusTag tone="info">Local</StatusTag>}
             </div>
           </div>
         </div>

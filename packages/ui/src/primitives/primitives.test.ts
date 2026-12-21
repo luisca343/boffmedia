@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import { Avatar } from "./avatar"
 import { Badge } from "./badge"
+import { StatusTag } from "./tag"
 import { Button } from "./button"
 import { Chip, chipClasses } from "./chip"
 import { MODAL_PANEL_END } from "./modal"
@@ -599,5 +600,21 @@ describe("Modal end placement", () => {
     expect(MODAL_PANEL_END).toContain("border-l")
     expect(MODAL_PANEL_END).not.toContain("cut-corner")
     expect(MODAL_PANEL_END).not.toContain("corner-16")
+  })
+})
+
+describe("StatusTag", () => {
+  it("is a sentence-case 13px label with no box and no mono", () => {
+    const html = render(h(StatusTag, { tone: "warn", children: "x" }))
+    expect(html).toContain("text-13")
+    expect(html).toContain("text-warn-fg")
+    expect(html).not.toContain("uppercase")
+    expect(html).not.toContain("font-mono")
+    expect(html).not.toContain("bg-warn-tint")
+  })
+  it("draws a dot or an icon, and merges className last", () => {
+    expect(render(h(StatusTag, { dot: true, children: "x" }))).toContain("<i ")
+    expect(render(h(StatusTag, { icon: "check", children: "x" }))).toContain("<svg")
+    expect(render(h(StatusTag, { className: "text-txt", children: "x" }))).toContain("text-txt")
   })
 })

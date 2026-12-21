@@ -182,7 +182,7 @@ export function FilesTab({ slug }: { slug: string }) {
                       delete it?" — the question the delete button next to it
                       invites and nothing else on this screen answers. */}
                   {dependentsOf(entry.path).length > 0 && (
-                    <span className="truncate font-mono text-10 uppercase tracking-display text-txt-dim">
+                    <span className="truncate text-13 text-txt-dim">
                       {t("neededBy", { names: dependentsOf(entry.path).join(", ") })}
                     </span>
                   )}

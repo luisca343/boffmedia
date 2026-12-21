@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "../cn";
 import type { Translate } from "../i18n";
-import { Badge } from "../primitives/badge";
+import { StatusTag } from "../primitives/tag";
 import { CAPTION_11 } from "../primitives/caption";
 import { Button } from "../primitives/button";
 import { Icon } from "../primitives/icon";
@@ -485,14 +485,14 @@ export function ModBrowser({
                                 the Fabric marker has to read the same in both
                                 places to be recognisable. */}
                             {viaConnector && (
-                              <Badge tone="accent" className="shrink-0">
+                              <StatusTag tone="accent" className="shrink-0">
                                 {t("loaderFabric")}
-                              </Badge>
+                              </StatusTag>
                             )}
                             {added && (
-                              <Badge tone="ok" className="shrink-0">
+                              <StatusTag tone="ok" className="shrink-0">
                                 {t("added")}
-                              </Badge>
+                              </StatusTag>
                             )}
                           </span>
                           <span className="line-clamp-1 font-body text-11 text-txt-dim">
@@ -682,20 +682,20 @@ function ProjectDetail({
               {/* First, and in the browser's colour: this is the last screen
                   before the jar is added, so "this one is Fabric" belongs where
                   the player is already looking. */}
-              {viaConnector && <Badge tone="accent">{t("loaderFabric")}</Badge>}
+              {viaConnector && <StatusTag tone="accent">{t("loaderFabric")}</StatusTag>}
               {project?.clientSide && project.clientSide !== "unknown" && (
-                <Badge
+                <StatusTag
                   tone={project.clientSide === "required" ? "info" : "warn"}
                 >
                   {t(`side.client.${project.clientSide}`)}
-                </Badge>
+                </StatusTag>
               )}
               {project?.serverSide && project.serverSide !== "unknown" && (
-                <Badge
+                <StatusTag
                   tone={project.serverSide === "required" ? "info" : "warn"}
                 >
                   {t(`side.server.${project.serverSide}`)}
-                </Badge>
+                </StatusTag>
               )}
             </div>
           )}
@@ -789,12 +789,12 @@ function ProjectDetail({
                     key={file.fileId}
                     className="flex flex-wrap items-center gap-x-2 gap-y-1 border border-solid border-line bg-panel-2 px-2 py-2"
                   >
-                    <Badge
+                    <StatusTag
                       tone={file.releaseType === "release" ? "ok" : "warn"}
                       className="shrink-0"
                     >
                       {t(`releaseType.${file.releaseType}`)}
-                    </Badge>
+                    </StatusTag>
                     <span className="min-w-0 flex-1 truncate font-mono text-11 text-txt-muted">
                       {file.fileName}
                     </span>
@@ -804,9 +804,9 @@ function ProjectDetail({
                          and invites a second click, where this is a statement of
                          fact. Every OTHER version keeps its button — picking one
                          is how an update or a downgrade is done. */
-                      <Badge tone="ok" className="shrink-0">
+                      <StatusTag tone="ok" className="shrink-0">
                         {t("installed")}
-                      </Badge>
+                      </StatusTag>
                     ) : file.downloadable ? (
                       <Button
                         size="sm"
@@ -849,9 +849,9 @@ function ProjectDetail({
                       <span>{formatSize(file.fileSize)}</span>
                       <span>{file.datePublished.slice(0, 10)}</span>
                       {requiredDeps > 0 && (
-                        <Badge tone="info">
+                        <StatusTag tone="info">
                           {t("depsCount", { count: requiredDeps })}
-                        </Badge>
+                        </StatusTag>
                       )}
                     </span>
                   </li>

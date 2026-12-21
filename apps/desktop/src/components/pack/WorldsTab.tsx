@@ -328,7 +328,7 @@ export function WorldsTab({
                     <div className="mt-auto flex items-center justify-end gap-2 pt-1">
                       {isLocal &&
                         (alreadyBundled ? (
-                          <span className="font-mono text-10 uppercase tracking-caps text-txt-dim">
+                          <span className="text-13 text-txt-dim">
                             {tp("alreadyBundled")}
                           </span>
                         ) : (

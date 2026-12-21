@@ -6,6 +6,7 @@
 export * from "./auth-provider-btn"
 export * from "./avatar"
 export * from "./badge"
+export * from "./tag"
 export * from "./banner"
 export * from "./button"
 export * from "./checkbox"

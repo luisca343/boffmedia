@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import {
   Badge,
+  StatusTag,
   Banner,
   Button,
   Empty,
@@ -52,7 +53,7 @@ import { PHASE_LABEL } from "../utils/labels"
  *  degrades silently to offline — there is no error state to render, so a
  *  ping that throws is caught and folded into the same offline badge a timeout
  *  produces. */
-function ServerStatusBadge({ server }: { server: { host?: string | null; port?: number | null } }) {
+function ServerStatusTag({ server }: { server: { host?: string | null; port?: number | null } }) {
   const t = useT("packs")
   const [status, setStatus] = useState<ServerStatus | null>(null)
   const host = server.host ?? ""
@@ -77,15 +78,15 @@ function ServerStatusBadge({ server }: { server: { host?: string | null; port?: 
 
   // A server pack with no usable host (a legacy `{}` row): still a server pack,
   // but there is nothing to ping.
-  if (!host) return <Badge tone="warn">{t("serverUnavailable")}</Badge>
-  if (!status) return <Badge tone="info">{t("consulting")}</Badge>
-  if (!status.online) return <Badge tone="bad">{t("serverOffline")}</Badge>
+  if (!host) return <StatusTag tone="warn" dot>{t("serverUnavailable")}</StatusTag>
+  if (!status) return <StatusTag tone="info" dot>{t("consulting")}</StatusTag>
+  if (!status.online) return <StatusTag tone="bad" dot>{t("serverOffline")}</StatusTag>
   return (
-    <Badge tone="ok">
+    <StatusTag tone="ok" dot>
       {status.players
         ? t("playersOnline", { online: status.players.online, max: status.players.max })
         : t("serverOnline")}
-    </Badge>
+    </StatusTag>
   )
 }
 
@@ -105,12 +106,12 @@ function StateBadge({ state, available }: { state: InstallState; available: bool
   }
 }
 
-function AccessBadge({ entry }: { entry: PackEntry }) {
+function AccessTag({ entry }: { entry: PackEntry }) {
   const t = useT("packs")
   const kind = entry.pack.accessKind
-  if (kind === "public") return <Badge>{t("publicAccess")}</Badge>
-  if (kind === "password") return <Badge tone="info">{t("passwordAccess")}</Badge>
-  return <Badge live>{t("grantedAccess")}</Badge>
+  if (kind === "public") return <StatusTag icon="globe">{t("publicAccess")}</StatusTag>
+  if (kind === "password") return <StatusTag tone="info" icon="lock">{t("passwordAccess")}</StatusTag>
+  return <StatusTag tone="accent" icon="check">{t("grantedAccess")}</StatusTag>
 }
 
 function LibraryCard({
@@ -341,7 +342,7 @@ function LibraryCard({
         <div className="mt-3 flex max-w-full items-center gap-2 truncate text-13 text-txt-muted empty:hidden">
           {entry.server && (
             <>
-              <ServerStatusBadge server={entry.server} />
+              <ServerStatusTag server={entry.server} />
               {entry.server.host}
             </>
           )}
@@ -360,7 +361,7 @@ function LibraryCard({
             <span className="block truncate text-13 text-txt-muted">{hint}</span>
           </button>
           <div className="row-access">
-            <AccessBadge entry={entry} />
+            <AccessTag entry={entry} />
           </div>
           <div className="row-status">
             <StateBadge state={state} available={!!latest} />
