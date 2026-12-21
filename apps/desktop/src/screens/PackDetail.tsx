@@ -34,6 +34,7 @@ import { getModule } from "../services/gameModules";
 import { BackupsTab } from "../components/pack/BackupsTab";
 import { ContentTab } from "../components/pack/ContentTab";
 import { OptionalEditorPage } from "../components/pack/OptionalEditorPage";
+import { usePackJob, isPackJobCancelled } from "../components/pack/usePackJob";
 import { OptionalPanel } from "../components/pack/OptionalPanel";
 import { RepairPackModal } from "../components/pack/RepairPackModal";
 import { PublishDialog } from "../components/pack/PublishDialog";
@@ -48,7 +49,6 @@ import {
   exportMrpack,
   exportServerMrpack,
   exportServerZip,
-  onServerZipProgress,
   instanceOptionalModel,
   instanceReveal,
   localPackDuplicate,
@@ -322,6 +322,13 @@ type TabKey =
   | "logs"
   | "info";
 
+const JOB_TITLE = {
+  mrpack: "jobMrpack",
+  serverMrpack: "jobServerMrpack",
+  serverZip: "jobServerZip",
+  duplicate: "jobDuplicate",
+} as const;
+
 export function PackDetail() {
   const t = useT("packDetail");
   // The delete / uninstall / open-folder actions are library vocabulary shared
@@ -347,14 +354,7 @@ export function PackDetail() {
   } = useApp();
   const now = useNow(game.kind === "running");
   const [editing, setEditing] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportingServer, setExportingServer] = useState(false);
-  // null = not running. The ZIP export ships the mod jars themselves, so it is
-  // a minutes-long, hundreds-of-megabytes job and needs a real counter.
-  const [serverZip, setServerZip] = useState<{
-    done: number;
-    total: number;
-  } | null>(null);
+  const { job, start: startJob, cancel: cancelJob } = usePackJob(selected?.pack.slug ?? "");
   const [publishing, setPublishing] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -525,54 +525,54 @@ export function PackDetail() {
   const doDuplicate = async () => {
     setDuplicating(true);
     try {
-      const copy = await localPackDuplicate(pack.slug, "");
+      const copy = await startJob("duplicate", () =>
+        localPackDuplicate(pack.slug, ""),
+      );
       toast.success(t("duplicateSuccess", { name: copy.pack.name }));
       reloadPacks();
     } catch (err) {
-      toast.error(
-        (err as { message?: string })?.message ?? t("duplicateError"),
-      );
+      if (isPackJobCancelled(err)) toast.info(t("duplicateCancelled"));
+      else
+        toast.error(
+          (err as { message?: string })?.message ?? t("duplicateError"),
+        );
     } finally {
       setDuplicating(false);
     }
   };
 
   const doExport = async (serverOnly: boolean) => {
-    const setFlag = serverOnly ? setExportingServer : setExporting;
-    setFlag(true);
     try {
-      await (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug);
-      toast.success(t("exportSuccess"));
+      const report = await startJob(serverOnly ? "serverMrpack" : "mrpack", () =>
+        (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug),
+      );
+      toast.success(
+        report.skipped.length > 0
+          ? t("exportSkipped", { count: report.skipped.length })
+          : t("exportSuccess"),
+      );
     } catch (err) {
-      const message = (err as { message?: string })?.message;
-      if (message !== t("exportCancelled")) {
-        toast.error(message ?? t("exportError"));
-      }
-    } finally {
-      setFlag(false);
+      if (isPackJobCancelled(err)) toast.info(t("exportCancelledToast"));
+      else toast.error((err as { message?: string })?.message ?? t("exportError"));
     }
   };
 
   const doExportServerZip = async () => {
-    setServerZip({ done: 0, total: 0 });
-    const stop = onServerZipProgress((e) => {
-      if (e.slug === pack.slug) setServerZip({ done: e.done, total: e.total });
-    });
     try {
-      const report = await exportServerZip(pack.slug);
+      const report = await startJob("serverZip", () =>
+        exportServerZip(pack.slug),
+      );
       toast.success(
         report.skipped.length > 0
           ? t("exportServerZipSkipped", { count: report.skipped.length })
           : t("exportServerZipSuccess"),
       );
     } catch (err) {
-      const message = (err as { message?: string })?.message;
-      if (message !== t("exportCancelled")) {
-        toast.error(message ?? t("exportServerZipError"));
-      }
-    } finally {
-      stop();
-      setServerZip(null);
+      if (isPackJobCancelled(err)) toast.info(t("exportCancelledToast"));
+      else
+        toast.error(
+          (err as { message?: string })?.message ?? t("exportServerZipError"),
+        );
     }
   };
 
@@ -679,8 +679,9 @@ export function PackDetail() {
       onSelect: () => setEditing(true),
     },
     {
-      label: duplicating ? t("duplicatingMenu") : t("duplicateLocalMenu"),
+      label: job?.job === "duplicate" ? t("duplicatingMenu") : t("duplicateLocalMenu"),
       icon: "plus",
+      disabled: job !== null,
       onSelect: () => void doDuplicate(),
     },
     // Both carry a running label AND a lock, like the server ZIP below: the
@@ -688,26 +689,23 @@ export function PackDetail() {
     // while the first is open puts up a second modal dialog over it — two
     // destinations for one export, with the losing one's zip half-written.
     {
-      label: exporting ? t("exportingMenu") : t("exportMenu"),
+      label: job?.job === "mrpack" ? t("exportingMenu") : t("exportMenu"),
       icon: "upload",
-      disabled: exporting,
+      disabled: job !== null,
       onSelect: () => void doExport(false),
     },
     {
-      label: exportingServer ? t("exportingServerMenu") : t("exportServerMenu"),
+      label: job?.job === "serverMrpack" ? t("exportingServerMenu") : t("exportServerMenu"),
       icon: "upload",
-      disabled: exportingServer,
+      disabled: job !== null,
       onSelect: () => void doExport(true),
     },
     {
-      label: serverZip
-        ? t("exportingServerZipMenu", {
-            done: serverZip.done,
-            total: serverZip.total,
-          })
+      label: job?.job === "serverZip"
+        ? t("exportingServerZipMenu", { done: job.done, total: job.total })
         : t("exportServerZipMenu"),
       icon: "server",
-      disabled: serverZip !== null,
+      disabled: job !== null,
       onSelect: () => void doExportServerZip(),
     },
     // Offered to everyone; the API is what enforces BOFF_ADMIN. Hiding it based
@@ -923,6 +921,34 @@ export function PackDetail() {
           )}
         </div>
       </header>
+
+      {job && (
+        <div className="mb-4 border border-line bg-panel px-4 py-3">
+          <div className="mb-2 flex items-center justify-between gap-4">
+            <span className="text-13 font-bold text-txt">
+              {t(JOB_TITLE[job.job])}
+            </span>
+            <Button size="sm" voice="quiet" onClick={cancelJob}>
+              {t("jobCancel")}
+            </Button>
+          </div>
+          <Progress
+            value={job.total > 0 ? (job.done / job.total) * 100 : 100}
+            className={job.total > 0 ? undefined : "animate-pulse"}
+            aria-label={t(JOB_TITLE[job.job])}
+          />
+          <div className="mt-2 flex items-center justify-between gap-4 text-xs">
+            <span className="truncate font-mono text-txt-dim" title={job.file}>
+              {job.file}
+            </span>
+            {job.total > 0 && (
+              <span className="shrink-0 text-txt-muted">
+                {t("jobCount", { done: job.done, total: job.total })}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Live state: never behind a tab ────────────────────────────────── */}
 

@@ -33,6 +33,7 @@ pub mod install_id;
 pub mod local_packs;
 pub mod meta;
 pub mod mrpack;
+pub mod pack_job;
 pub mod pack;
 /// Publishing a local pack to the registry (Phase 6).
 pub mod publish;
@@ -168,6 +169,7 @@ pub fn run() {
         .manage(auth::AuthState::default())
         .manage(api::ApiState::default())
         .manage(install::InstallManager::default())
+        .manage(pack_job::PackJobs::default())
         .manage(dialogs::SaveSessions::default())
         .manage(tool_db::DbState::default())
         .manage(tool_packs::PackState::default())
@@ -289,6 +291,7 @@ pub fn run() {
             local_packs::export_mrpack,
             local_packs::export_server_mrpack,
             server_pack::export_server_zip,
+            pack_job::pack_job_cancel,
             local_packs::import_mrpack,
             local_packs::import_mrpack_url,
             // Version pickers for local packs. Upstream-direct: the API's own

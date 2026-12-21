@@ -2354,13 +2354,13 @@ export async function iconSrc(url: string): Promise<string | null> {
 /** Opens the native save dialog itself (no file-picker plugin on this side of
  *  the boundary); resolves to the chosen path, or throws if the player
  *  cancelled. */
-export async function exportMrpack(slug: string): Promise<string> {
+export async function exportMrpack(slug: string): Promise<MrpackExportReport> {
   if (!isDesktop())
     throw asFailure({
       message: "La exportación solo funciona en la aplicación de escritorio.",
     });
   try {
-    return await invoke<string>("export_mrpack", { slug });
+    return await invoke<MrpackExportReport>("export_mrpack", { slug });
   } catch (err) {
     throw asFailure(err);
   }
@@ -2369,42 +2369,66 @@ export async function exportMrpack(slug: string): Promise<string> {
 /** Like {@link exportMrpack}, but drops every file whose `env.server` is
  *  "unsupported" — a server-ready pack minus the client-only mods. Same native
  *  save dialog; resolves to the chosen path, or throws if cancelled. */
-export async function exportServerMrpack(slug: string): Promise<string> {
+export async function exportServerMrpack(
+  slug: string,
+): Promise<MrpackExportReport> {
   if (!isDesktop())
     throw asFailure({
       message: "La exportación solo funciona en la aplicación de escritorio.",
     });
   try {
-    return await invoke<string>("export_server_mrpack", { slug });
+    return await invoke<MrpackExportReport>("export_server_mrpack", { slug });
   } catch (err) {
     throw asFailure(err);
   }
 }
 
-export const EVENT_SERVER_ZIP_PROGRESS = "server-zip-progress";
+export const EVENT_PACK_JOB_PROGRESS = "pack-job-progress";
 
-export type ServerZipProgressEvent = {
+export type PackJobKind = "mrpack" | "serverMrpack" | "serverZip" | "duplicate";
+
+/** One event for every long pack job. `total` is 0 until the job knows it. */
+export type PackJobProgressEvent = {
   slug: string;
+  job: PackJobKind;
   done: number;
   total: number;
   file: string;
 };
 
-export type ServerZipSkippedFile = { path: string; reason: string };
+export type PackJobSkippedFile = { path: string; reason: string };
+
+/** What an `.mrpack` export produced; `skipped` lists worlds, icon or gallery
+ *  images that could not be bundled. */
+export type MrpackExportReport = {
+  path: string;
+  skipped: PackJobSkippedFile[];
+};
 
 export type ServerZipReport = {
   path: string;
   fileCount: number;
   totalBytes: number;
-  skipped: ServerZipSkippedFile[];
+  skipped: PackJobSkippedFile[];
   minecraft: string;
   loader: string | null;
   loaderVersion: string | null;
   worldFolder: string | null;
 };
 
-export const onServerZipProgress = (fn: (e: ServerZipProgressEvent) => void) =>
-  subscribe<ServerZipProgressEvent>(EVENT_SERVER_ZIP_PROGRESS, fn);
+export const onPackJobProgress = (fn: (e: PackJobProgressEvent) => void) =>
+  subscribe<PackJobProgressEvent>(EVENT_PACK_JOB_PROGRESS, fn);
+
+/** Asks the running export or duplicate for `slug` to stop. The job itself
+ *  rejects with its "cancelada" message once it has cleaned up. */
+export async function cancelPackJob(slug: string): Promise<void> {
+  if (!isDesktop()) return;
+  try {
+    await invoke<void>("pack_job_cancel", { slug });
+  } catch (err) {
+    throw asFailure(err);
+  }
+}
 
 /** The other server shape: a CurseForge-style unzip-and-run directory, jars
  *  included, with a start script that installs the modloader server on first

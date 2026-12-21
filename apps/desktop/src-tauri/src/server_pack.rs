@@ -35,14 +35,10 @@ use crate::install::files::{local_blob_path, resolve_url};
 use crate::install::paths::Layout;
 use crate::install::resolve::{fetch_for, loader_of, Fetch, LoaderKind, PlannedFile};
 use crate::install::InstallFailure;
+use crate::pack_job::{check_flag, JobKind, PackJobs, Progress};
 use crate::pack::PackManifest;
 use crate::pack::PackManifestVersionFilesItem;
 use crate::pack::PackManifestVersionFilesItemEnvServer as EnvServer;
-
-/// Emitted once per bundled file so the UI can show a real bar: a server pack
-/// is the mod jars themselves, so this is a multi-hundred-megabyte operation
-/// and a spinner would look like a hang.
-pub const EVENT_SERVER_ZIP_PROGRESS: &str = "server-zip-progress";
 
 /// Written into `user_jvm_args.txt` (Forge/NeoForge >= 1.17) or passed to
 /// `java -jar` directly. Conservative on purpose — the admin's box is not ours
@@ -54,15 +50,6 @@ const DEFAULT_JVM_ARGS: &str = "-Xms2G -Xmx4G";
 /// (`/v2/versions/loader/{game}/{loader}/{installer}/server/jar`) — there is no
 /// two-argument form — so the script cannot be written without one.
 const FABRIC_INSTALLER_FALLBACK: &str = "1.1.0";
-
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-struct ProgressPayload<'a> {
-    slug: &'a str,
-    done: usize,
-    total: usize,
-    file: &'a str,
-}
 
 /// What the export actually produced, so the UI can tell the truth about it
 /// instead of a bare "done". `skipped` is the load-bearing field: a
@@ -144,6 +131,9 @@ pub async fn export_server_zip(
     app: tauri::AppHandle,
     slug: String,
 ) -> Result<ServerZipReport, InstallFailure> {
+    use tauri::Manager as _;
+    let jobs: PackJobs = app.state::<PackJobs>().inner().clone();
+    let guard = jobs.start(&slug, JobKind::ServerZip)?;
     let dir = crate::local_packs::safe_local_dir(&app, &slug)?;
     let manifest = crate::local_packs::read_manifest(&dir)?;
 
@@ -208,8 +198,12 @@ pub async fn export_server_zip(
     let settings = crate::settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
 
-    let out = std::fs::File::create(&target)
-        .map_err(|e| InstallFailure::message(format!("No se pudo crear el archivo: {e}")))?;
+    guard.check()?;
+    let flag = guard.flag();
+    let kind = JobKind::ServerZip;
+    let mut progress = Progress::new(&app, &slug, kind);
+
+    let written_report = crate::pack_job::write_then_rename(&target, |out| async move {
     let mut zip = zip::ZipWriter::new(out);
     let options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated);
@@ -230,15 +224,8 @@ pub async fn export_server_zip(
 
     for (index, f) in wanted.iter().enumerate() {
         let path = f.path.to_string();
-        let _ = app_emit(
-            &app,
-            ProgressPayload {
-                slug: &slug,
-                done: index,
-                total,
-                file: &path,
-            },
-        );
+        check_flag(&flag, kind)?;
+        progress.tick(index, total, &path, false);
 
         let fetch = fetch_for(&f.source, &path)?;
         match &fetch {
@@ -281,6 +268,7 @@ pub async fn export_server_zip(
     // server cannot run two.
     let mut world_folder: Option<String> = None;
     for (index, world) in manifest.version.worlds.iter().enumerate() {
+        check_flag(&flag, kind)?;
         let folder = world.folder.as_str().to_string();
         if index > 0 {
             skipped.push(SkippedFile {
@@ -362,15 +350,12 @@ pub async fn export_server_zip(
     zip.finish()
         .map_err(|e| InstallFailure::message(format!("No se pudo cerrar el archivo: {e}")))?;
 
-    let _ = app_emit(
-        &app,
-        ProgressPayload {
-            slug: &slug,
-            done: total,
-            total,
-            file: "",
-        },
-    );
+    progress.tick(total, total, "", true);
+    Ok((written, skipped, total_bytes, world_folder, loader_key, loader_version, minecraft))
+    })
+    .await?;
+    let (written, skipped, total_bytes, world_folder, loader_key, loader_version, minecraft) =
+        written_report;
 
     Ok(ServerZipReport {
         path: target.to_string_lossy().to_string(),
@@ -417,11 +402,6 @@ fn fetch_for_world(
             ))
         }
     })
-}
-
-fn app_emit(app: &tauri::AppHandle, payload: ProgressPayload<'_>) -> Result<(), tauri::Error> {
-    use tauri::Emitter as _;
-    app.emit(EVENT_SERVER_ZIP_PROGRESS, payload)
 }
 
 /// Local blob store first, API second, public URL third.

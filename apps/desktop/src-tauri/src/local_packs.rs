@@ -23,7 +23,10 @@ use serde::Serialize;
 use tauri_plugin_dialog::DialogExt;
 use base64::Engine;
 
+use std::sync::atomic::AtomicBool;
+
 use crate::install::files::resolve_url;
+use crate::pack_job::{map_bounded, JobKind, PackJobs, Progress};
 use crate::install::resolve::{fetch_for, Fetch, PlannedFile};
 use crate::pack::PackManifestVersionFilesItemEnvServer as EnvServer;
 use crate::install::InstallFailure;
@@ -260,11 +263,36 @@ pub async fn local_pack_save(
     Ok(parsed)
 }
 
+/// Files under `from` that `copy_tree` would copy, for the progress total.
+fn count_tree(from: &Path, skip_at_root: &[&str]) -> usize {
+    let Ok(entries) = std::fs::read_dir(from) else { return 0 };
+    let mut n = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if skip_at_root.contains(&name.as_str()) {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else { continue };
+        if kind.is_dir() {
+            n += count_tree(&entry.path(), &[]);
+        } else if kind.is_file() {
+            n += 1;
+        }
+    }
+    n
+}
+
 /// Copy `from` into `to`, skipping `skip_at_root` at the top level only.
 ///
 /// Not `fs::copy` on the directory (no such thing) and not a rename: the
 /// original must survive untouched, which is the entire point of duplicating.
-fn copy_tree(from: &Path, to: &Path, skip_at_root: &[&str]) -> Result<(), InstallFailure> {
+/// `on_file` runs before each file and may abort the copy (cancel).
+fn copy_tree(
+    from: &Path,
+    to: &Path,
+    skip_at_root: &[&str],
+    on_file: &mut dyn FnMut(&str) -> Result<(), InstallFailure>,
+) -> Result<(), InstallFailure> {
     std::fs::create_dir_all(to)
         .map_err(|e| InstallFailure::message(format!("No se pudo crear {}: {e}", to.display())))?;
     let entries = std::fs::read_dir(from)
@@ -279,8 +307,9 @@ fn copy_tree(from: &Path, to: &Path, skip_at_root: &[&str]) -> Result<(), Instal
         let dest = to.join(&name);
         let Ok(kind) = entry.file_type() else { continue };
         if kind.is_dir() {
-            copy_tree(&src, &dest, &[])?;
+            copy_tree(&src, &dest, &[], on_file)?;
         } else if kind.is_file() {
+            on_file(&name)?;
             std::fs::copy(&src, &dest).map_err(|e| {
                 InstallFailure::message(format!("No se pudo copiar «{name}»: {e}"))
             })?;
@@ -304,6 +333,9 @@ pub async fn local_pack_duplicate(
     slug: String,
     name: String,
 ) -> Result<PackManifest, InstallFailure> {
+    use tauri::Manager as _;
+    let jobs: PackJobs = app.state::<PackJobs>().inner().clone();
+    let guard = jobs.start(&slug, JobKind::Duplicate)?;
     let source_dir = safe_local_dir(&app, &slug)?;
     let manifest = read_manifest(&source_dir)?;
 
@@ -336,21 +368,55 @@ pub async fn local_pack_duplicate(
         .map_err(|e| InstallFailure::message(format!("La copia no es válida: {e}")))?;
 
     let dest_dir = safe_local_dir(&app, &new_slug)?;
+    let settings = crate::settings::load(&app);
+    let layout = crate::install::paths::Layout::new(&app, settings.game_dir())?;
+    let from = layout.instance(&slug).minecraft;
+    let to = layout.instance(&new_slug).minecraft;
+    // Everything below deletes what it created on failure, so it must be sure
+    // it created it: `free_slug` hands out an unused slug, and an instance dir
+    // that is already there is somebody else's.
+    if dest_dir.exists() || to.exists() {
+        return Err(InstallFailure::message(
+            "Ya existe un pack con ese nombre. Prueba con otro.".to_string(),
+        ));
+    }
     write_manifest_atomic(&dest_dir, &parsed)?;
 
     // The installed files, when there are any. Natives are skipped: they are
     // re-extracted on launch, and copying them doubles the work for bytes the
     // next run overwrites anyway. The install marker IS copied, so the clone
     // starts out "installed" instead of re-downloading a tree it already has.
-    let settings = crate::settings::load(&app);
-    let layout = crate::install::paths::Layout::new(&app, settings.game_dir())?;
-    let from = layout.instance(&slug).minecraft;
     if from.is_dir() {
-        let to = layout.instance(&new_slug).minecraft;
-        if let Err(e) = copy_tree(&from, &to, &[crate::install::paths::BIN]) {
+        let flag = guard.flag();
+        let mut progress = Progress::new(&app, &slug, JobKind::Duplicate);
+        let copied = tauri::async_runtime::spawn_blocking({
+            let (from, to) = (from.clone(), to.clone());
+            let skips = vec![crate::install::paths::BIN];
+            move || {
+                let total = count_tree(&from, &skips);
+                progress.tick(0, total, "", true);
+                let mut done = 0usize;
+                let result = copy_tree(&from, &to, &skips, &mut |name| {
+                    crate::pack_job::check_flag(&flag, JobKind::Duplicate)?;
+                    progress.tick(done, total, name, false);
+                    done += 1;
+                    Ok(())
+                });
+                if result.is_ok() {
+                    progress.tick(total, total, "", true);
+                }
+                result
+            }
+        })
+        .await
+        .map_err(|e| InstallFailure::message(format!("La copia se interrumpió: {e}")))
+        .and_then(|r| r);
+        if let Err(e) = copied {
             // The manifest is already written; leaving a pack with no files is
             // recoverable (the player installs it), but leaving a half-copied
-            // instance that claims to be installed is not.
+            // instance that claims to be installed is not — and a cancelled or
+            // failed duplicate should leave nothing at all. Only the two dirs
+            // this call created are touched, never the source.
             let _ = std::fs::remove_dir_all(&to);
             let _ = std::fs::remove_dir_all(&dest_dir);
             return Err(e);
@@ -451,14 +517,29 @@ struct EmbedFile {
 /// on its own (no `AppHandle` needed for the `url`/Modrinth branches this
 /// exercises). Files with no public URL come back in the second element
 /// instead of being silently dropped (RF-06).
+#[cfg(test)]
 async fn resolve_mrpack_files(
     http: &reqwest::Client,
     manifest: &PackManifest,
     server_only: bool,
 ) -> Result<(Vec<MrpackFile>, Vec<EmbedFile>), InstallFailure> {
-    let mut files = Vec::with_capacity(manifest.version.files.len());
-    let mut to_embed = Vec::new();
+    let never = AtomicBool::new(false);
+    resolve_mrpack_files_with(http, manifest, server_only, &never, |_, _| {})
+        .await
+        .map(|r| r.expect("never cancelled"))
+}
 
+/// Same as `resolve_mrpack_files`, with the Modrinth version lookups running
+/// eight at a time (output order is the manifest's), a cancel flag, and
+/// `on_resolved(done, path)` after each file. `Ok(None)` means cancelled.
+async fn resolve_mrpack_files_with(
+    http: &reqwest::Client,
+    manifest: &PackManifest,
+    server_only: bool,
+    cancel: &AtomicBool,
+    mut on_resolved: impl FnMut(usize, &str),
+) -> Result<Option<(Vec<MrpackFile>, Vec<EmbedFile>)>, InstallFailure> {
+    let mut planned_files = Vec::new();
     for f in &manifest.version.files {
         // A server pack drops the client-only files (shaders, minimaps, a
         // client-side HUD): env.server == "unsupported" means the mod cannot even
@@ -472,15 +553,43 @@ async fn resolve_mrpack_files(
         let fetch = fetch_for(&f.source, &path)?;
         let planned = PlannedFile {
             path: path.clone(),
-            sha512: sha512.clone(),
+            sha512,
             size: f.file_size.max(0) as u64,
-            fetch: fetch.clone(),
+            fetch,
             is_mod: path.to_lowercase().starts_with("mods/"),
             optional: false,
         };
+        planned_files.push((f, planned));
+    }
 
-        match resolve_url(http, &planned).await {
-            Ok(url) => files.push(MrpackFile {
+    let urls = {
+        let http = http.clone();
+        let inputs: Vec<PlannedFile> = planned_files.iter().map(|(_, p)| p.clone()).collect();
+        let paths: Vec<String> = inputs.iter().map(|p| p.path.clone()).collect();
+        let mut done = 0usize;
+        map_bounded(
+            inputs,
+            MRPACK_RESOLVE_CONCURRENCY,
+            cancel,
+            move |planned| {
+                let http = http.clone();
+                async move { resolve_url(&http, &planned).await.ok() }
+            },
+            |index| {
+                done += 1;
+                on_resolved(done, &paths[index]);
+            },
+        )
+        .await
+    };
+    let Some(urls) = urls else { return Ok(None) };
+
+    let mut files = Vec::with_capacity(planned_files.len());
+    let mut to_embed = Vec::new();
+    for ((f, planned), url) in planned_files.into_iter().zip(urls) {
+        let PlannedFile { path, sha512, fetch, .. } = planned;
+        match url {
+            Some(url) => files.push(MrpackFile {
                 path,
                 hashes: MrpackFileHashes {
                     sha1: None,
@@ -490,7 +599,7 @@ async fn resolve_mrpack_files(
                 downloads: vec![url],
                 file_size: Some(f.file_size),
             }),
-            Err(_) => {
+            None => {
                 let Fetch::Proxied(pack_file) = fetch else {
                     return Err(InstallFailure::message(format!(
                         "No se pudo resolver la descarga de «{path}»."
@@ -505,11 +614,27 @@ async fn resolve_mrpack_files(
         }
     }
 
-    Ok((files, to_embed))
+    Ok(Some((files, to_embed)))
+}
+
+/// Modrinth lookups in flight at once while exporting.
+const MRPACK_RESOLVE_CONCURRENCY: usize = 8;
+
+/// What an `.mrpack` export produced. `skipped` lists the worlds, icon and
+/// gallery images that could not be bundled, so the pack is never silently
+/// thinner than the player expects.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MrpackExportReport {
+    pub path: String,
+    pub skipped: Vec<crate::server_pack::SkippedFile>,
 }
 
 #[tauri::command]
-pub async fn export_mrpack(app: tauri::AppHandle, slug: String) -> Result<String, InstallFailure> {
+pub async fn export_mrpack(
+    app: tauri::AppHandle,
+    slug: String,
+) -> Result<MrpackExportReport, InstallFailure> {
     export_mrpack_impl(app, slug, false).await
 }
 
@@ -524,15 +649,27 @@ pub async fn export_mrpack(app: tauri::AppHandle, slug: String) -> Result<String
 pub async fn export_server_mrpack(
     app: tauri::AppHandle,
     slug: String,
-) -> Result<String, InstallFailure> {
+) -> Result<MrpackExportReport, InstallFailure> {
     export_mrpack_impl(app, slug, true).await
+}
+
+fn skip(path: impl Into<String>, reason: impl Into<String>) -> crate::server_pack::SkippedFile {
+    crate::server_pack::SkippedFile {
+        path: path.into(),
+        reason: reason.into(),
+    }
 }
 
 async fn export_mrpack_impl(
     app: tauri::AppHandle,
     slug: String,
     server_only: bool,
-) -> Result<String, InstallFailure> {
+) -> Result<MrpackExportReport, InstallFailure> {
+    use tauri::Manager as _;
+    let kind = if server_only { JobKind::ServerMrpack } else { JobKind::Mrpack };
+    let jobs: PackJobs = app.state::<PackJobs>().inner().clone();
+    let guard = jobs.start(&slug, kind)?;
+
     let dir = safe_local_dir(&app, &slug)?;
     let manifest = read_manifest(&dir)?;
 
@@ -555,18 +692,47 @@ async fn export_mrpack_impl(
     let target = target
         .into_path()
         .map_err(|e| InstallFailure::message(format!("Ruta de destino inválida: {e}")))?;
-
-    let file = std::fs::File::create(&target)
-        .map_err(|e| InstallFailure::message(format!("No se pudo crear el archivo: {e}")))?;
-    let mut zip = zip::ZipWriter::new(file);
-    let options = zip::write::SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Deflated);
-    use std::io::Write as _;
+    guard.check()?;
 
     let http = reqwest::Client::builder()
         .user_agent(concat!("BoffmediaApp/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| InstallFailure::message(format!("No se pudo crear el cliente HTTP: {e}")))?;
+
+    let settings = crate::settings::load(&app);
+    let layout = crate::install::paths::Layout::new(&app, settings.game_dir())?;
+
+    // What the pack will carry besides the file list, known up front so the
+    // progress total is honest from the first tick.
+    let icon_file = icon_path(&dir).ok().filter(|p| p.is_file());
+    let gallery_files: Vec<PathBuf> = std::fs::read_dir(dir.join("gallery"))
+        .map(|rd| {
+            rd.flatten()
+                .filter(|e| e.metadata().map(|m| m.is_file()).unwrap_or(false))
+                .map(|e| e.path())
+                .collect()
+        })
+        .unwrap_or_default();
+    let file_count = if server_only {
+        manifest
+            .version
+            .files
+            .iter()
+            .filter(|f| f.env.server != EnvServer::Unsupported)
+            .count()
+    } else {
+        manifest.version.files.len()
+    };
+    let world_count = if server_only {
+        manifest.version.worlds.len().min(1)
+    } else {
+        manifest.version.worlds.len()
+    };
+    let total = file_count + world_count + usize::from(icon_file.is_some()) + gallery_files.len();
+
+    let flag = guard.flag();
+    let mut progress = Progress::new(&app, &slug, kind);
+    progress.tick(0, total, "", true);
 
     // A Modrinth-sourced file needs one round-trip to turn its pinned version
     // id into a real CDN URL (same lookup install uses); a `url` source is
@@ -574,180 +740,245 @@ async fn export_mrpack_impl(
     // `override` source has NO public URL by construction, which
     // `resolve_mrpack_files` reports back as `ToEmbed` instead of silently
     // leaving the file out of the pack.
-    let (mrpack_files, to_embed) = resolve_mrpack_files(&http, &manifest, server_only).await?;
+    let resolved = resolve_mrpack_files_with(&http, &manifest, server_only, &flag, |done, path| {
+        progress.tick(done, total, path, false)
+    })
+    .await?;
+    let Some((mrpack_files, to_embed)) = resolved else {
+        return Err(InstallFailure::message("Exportación cancelada.".to_string()));
+    };
 
-    let settings = crate::settings::load(&app);
-    let layout = crate::install::paths::Layout::new(&app, settings.game_dir())?;
+    let skipped = crate::pack_job::write_then_rename(&target, |file| async move {
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
+        use std::io::Write as _;
+        let mut skipped: Vec<crate::server_pack::SkippedFile> = Vec::new();
+        let mut done = file_count;
 
-    for embed in to_embed {
-        // An override belonging to an IMPORTED pack exists only on this
-        // machine — the API never hosted it, so asking the API for it would
-        // 404 and make the pack un-exportable. Local blob first, API second.
-        let local = crate::install::files::local_blob_path(&layout, &embed.sha512);
-        let bytes = if local.is_file() {
-            std::fs::read(&local).map_err(|e| {
-                InstallFailure::message(format!("No se pudo leer «{}»: {e}", embed.path))
-            })?
-        } else {
-            let response = crate::api::fetch_pack_file(
-                &app,
-                &manifest.pack.id.to_string(),
-                None,
-                &embed.pack_file,
-                None,
-            )
-            .await
-            .map_err(|e| {
-                InstallFailure::message(format!(
-                    "No se pudo empaquetar «{}» (sin URL pública): {e:?}",
-                    embed.path
-                ))
-            })?;
-            response
-                .bytes()
-                .await
-                .map_err(|e| {
+        for embed in to_embed {
+            crate::pack_job::check_flag(&flag, kind)?;
+            progress.tick(done, total, &embed.path, false);
+            // An override belonging to an IMPORTED pack exists only on this
+            // machine — the API never hosted it, so asking the API for it would
+            // 404 and make the pack un-exportable. Local blob first, API second.
+            let local = crate::install::files::local_blob_path(&layout, &embed.sha512);
+            let bytes = if local.is_file() {
+                std::fs::read(&local).map_err(|e| {
                     InstallFailure::message(format!("No se pudo leer «{}»: {e}", embed.path))
                 })?
-                .to_vec()
-        };
-        zip.start_file(format!("overrides/{}", embed.path), options)
-            .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{}»: {e}", embed.path)))?;
-        zip.write_all(&bytes)
-            .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{}»: {e}", embed.path)))?;
-    }
-
-    // Bundled worlds. A CLIENT reads every save under `saves/`, so all of them
-    // ship there (Prism-compatible). A DEDICATED SERVER reads exactly one, by
-    // name, from `level-name` at its own root — `saves/` is a client-side
-    // convention it never looks in — so the server export puts the first world
-    // at the root through `server-overrides/` and writes the `level-name` that
-    // points at it. Without that pairing a bundled world is inert on a server
-    // and nothing says so.
-    let mut server_level_name: Option<String> = None;
-    for world in &manifest.version.worlds {
-        let world_folder = world.folder.as_str();
-        if server_only && server_level_name.is_some() {
-            // A server runs one world; a second would be dead weight in a zip
-            // that already ships every mod jar it needs.
-            continue;
+            } else {
+                let response = crate::api::fetch_pack_file(
+                    &app,
+                    &manifest.pack.id.to_string(),
+                    None,
+                    &embed.pack_file,
+                    None,
+                )
+                .await
+                .map_err(|e| {
+                    InstallFailure::message(format!(
+                        "No se pudo empaquetar «{}» (sin URL pública): {e:?}",
+                        embed.path
+                    ))
+                })?;
+                response
+                    .bytes()
+                    .await
+                    .map_err(|e| {
+                        InstallFailure::message(format!("No se pudo leer «{}»: {e}", embed.path))
+                    })?
+                    .to_vec()
+            };
+            zip.start_file(format!("overrides/{}", embed.path), options)
+                .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{}»: {e}", embed.path)))?;
+            zip.write_all(&bytes)
+                .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{}»: {e}", embed.path)))?;
         }
-        let local = crate::install::files::local_blob_path(&layout, world.sha512.as_str());
-        let world_zip_bytes = if local.is_file() {
-            std::fs::read(&local).ok()
-        } else {
-            // For managed packs, try to fetch from the API.
-            match crate::api::fetch_pack_file(
-                &app,
-                &manifest.pack.id.to_string(),
-                None,
-                &crate::api::PackFile::Override {
-                    sha512: world.sha512.as_str().to_string(),
-                },
-                None,
-            )
-            .await
-            {
-                // `.await`, not `Handle::block_on`: this is already inside the
-                // runtime, where block_on panics rather than returning an Err.
-                Ok(response) => response.bytes().await.ok().map(|b| b.to_vec()),
-                Err(_) => None,
-            }
-        };
 
-        if let Some(bytes) = world_zip_bytes {
+        // Bundled worlds. A CLIENT reads every save under `saves/`, so all of them
+        // ship there (Prism-compatible). A DEDICATED SERVER reads exactly one, by
+        // name, from `level-name` at its own root — `saves/` is a client-side
+        // convention it never looks in — so the server export puts the first world
+        // at the root through `server-overrides/` and writes the `level-name` that
+        // points at it. Without that pairing a bundled world is inert on a server
+        // and nothing says so.
+        let mut server_level_name: Option<String> = None;
+        for world in &manifest.version.worlds {
+            let world_folder = world.folder.as_str();
+            if server_only && server_level_name.is_some() {
+                // A server runs one world; a second would be dead weight in a zip
+                // that already ships every mod jar it needs.
+                continue;
+            }
+            crate::pack_job::check_flag(&flag, kind)?;
+            progress.tick(done, total, world_folder, false);
+            done += 1;
+
+            let local = crate::install::files::local_blob_path(&layout, world.sha512.as_str());
+            let world_zip_bytes: Result<Vec<u8>, String> = if local.is_file() {
+                std::fs::read(&local).map_err(|e| format!("no se pudo leer el mundo: {e}"))
+            } else {
+                // For managed packs, try to fetch from the API.
+                match crate::api::fetch_pack_file(
+                    &app,
+                    &manifest.pack.id.to_string(),
+                    None,
+                    &crate::api::PackFile::Override {
+                        sha512: world.sha512.as_str().to_string(),
+                    },
+                    None,
+                )
+                .await
+                {
+                    // `.await`, not `Handle::block_on`: this is already inside the
+                    // runtime, where block_on panics rather than returning an Err.
+                    Ok(response) => response
+                        .bytes()
+                        .await
+                        .map(|b| b.to_vec())
+                        .map_err(|e| format!("no se pudo descargar el mundo: {e}")),
+                    Err(_) => Err("no se pudo obtener el mundo".to_string()),
+                }
+            };
+
+            let bytes = match world_zip_bytes {
+                Ok(b) => b,
+                Err(reason) => {
+                    skipped.push(skip(world_folder, reason));
+                    continue;
+                }
+            };
             let prefix = if server_only {
                 format!("server-overrides/{world_folder}")
             } else {
                 format!("overrides/saves/{world_folder}")
             };
-            if let Ok(mut world_archive) = zip::ZipArchive::new(std::io::Cursor::new(&bytes)) {
-                for i in 0..world_archive.len() {
-                    if let Ok(mut file) = world_archive.by_index(i) {
-                        let file_path = file.name();
-                        if !file_path.is_empty() {
-                            let entry_path = format!("{prefix}/{file_path}");
-                            let _ = zip.start_file(&entry_path, options);
-                            let _ = std::io::copy(&mut file, &mut zip);
-                        }
-                    }
+            let Ok(mut world_archive) = zip::ZipArchive::new(std::io::Cursor::new(&bytes)) else {
+                skipped.push(skip(world_folder, "el mundo no es un zip válido"));
+                continue;
+            };
+            let mut unreadable = 0usize;
+            for i in 0..world_archive.len() {
+                let Ok(mut file) = world_archive.by_index(i) else {
+                    unreadable += 1;
+                    continue;
+                };
+                let file_path = file.name().to_string();
+                if file_path.is_empty() {
+                    continue;
                 }
-                if server_only {
-                    server_level_name = Some(world_folder.to_string());
-                }
+                let entry_path = format!("{prefix}/{file_path}");
+                zip.start_file(&entry_path, options).map_err(|e| {
+                    InstallFailure::message(format!("No se pudo escribir «{entry_path}»: {e}"))
+                })?;
+                std::io::copy(&mut file, &mut zip).map_err(|e| {
+                    InstallFailure::message(format!("No se pudo escribir «{entry_path}»: {e}"))
+                })?;
+            }
+            if unreadable > 0 {
+                skipped.push(skip(
+                    world_folder,
+                    format!("{unreadable} entradas del mundo no se pudieron leer"),
+                ));
+            }
+            if server_only {
+                server_level_name = Some(world_folder.to_string());
             }
         }
-    }
 
-    // The other half of the world fix: the save is at the server's root under
-    // its own name, so `level-name` has to name it. Skipped when the pack ships
-    // its own `server.properties` — an author who wrote one meant it.
-    if let Some(level) = &server_level_name {
-        let authored = manifest
-            .version
-            .files
-            .iter()
-            .any(|f| f.path.as_str().eq_ignore_ascii_case("server.properties"));
-        if !authored {
-            let body = format!(
-                "# Generado por Boffmedia App al exportar el pack de servidor.\nlevel-name={level}\n"
-            );
-            let _ = zip.start_file("server-overrides/server.properties", options);
-            let _ = zip.write_all(body.as_bytes());
-        }
-    }
-
-    // Export icon to boffmedia/icon if present
-    if let Ok(icon_file) = icon_path(&dir) {
-        if let Ok(icon_bytes) = std::fs::read(&icon_file) {
-            if let Some(filename) = icon_file.file_name().and_then(|n| n.to_str()) {
-                let _ = zip.start_file(format!("boffmedia/{}", filename), options);
-                let _ = zip.write_all(&icon_bytes);
+        // The other half of the world fix: the save is at the server's root under
+        // its own name, so `level-name` has to name it. Skipped when the pack ships
+        // its own `server.properties` — an author who wrote one meant it.
+        if let Some(level) = &server_level_name {
+            let authored = manifest
+                .version
+                .files
+                .iter()
+                .any(|f| f.path.as_str().eq_ignore_ascii_case("server.properties"));
+            if !authored {
+                let body = format!(
+                    "# Generado por Boffmedia App al exportar el pack de servidor.\nlevel-name={level}\n"
+                );
+                zip.start_file("server-overrides/server.properties", options)
+                    .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
+                zip.write_all(body.as_bytes())
+                    .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
             }
         }
-    }
 
-    // Export gallery images to boffmedia/gallery/
-    let gallery_dir = dir.join("gallery");
-    if gallery_dir.is_dir() {
-        if let Ok(entries) = std::fs::read_dir(&gallery_dir) {
-            for entry in entries.flatten() {
-                if let Ok(metadata) = entry.metadata() {
-                    if metadata.is_file() {
-                        if let Some(filename) = entry.file_name().to_str() {
-                            if let Ok(bytes) = std::fs::read(entry.path()) {
-                                let _ = zip.start_file(format!("boffmedia/gallery/{}", filename), options);
-                                let _ = zip.write_all(&bytes);
-                            }
-                        }
-                    }
+        // Export icon to boffmedia/icon if present
+        if let Some(icon_file) = &icon_file {
+            crate::pack_job::check_flag(&flag, kind)?;
+            let filename = icon_file
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("icon")
+                .to_string();
+            progress.tick(done, total, &filename, false);
+            done += 1;
+            match std::fs::read(icon_file) {
+                Ok(icon_bytes) => {
+                    zip.start_file(format!("boffmedia/{filename}"), options)
+                        .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{filename}»: {e}")))?;
+                    zip.write_all(&icon_bytes)
+                        .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{filename}»: {e}")))?;
                 }
+                Err(e) => skipped.push(skip(filename, format!("no se pudo leer el icono: {e}"))),
             }
         }
-    }
 
-    let index = MrpackIndex {
-        format_version: 1,
-        game: "minecraft",
-        version_id: manifest.version.id.to_string(),
-        name: manifest.pack.name.to_string(),
-        files: mrpack_files,
-        dependencies: manifest.version.dependencies.clone().ok_or_else(|| {
-            InstallFailure::message("El pack debe incluir dependencias de Minecraft.".to_string())
-        })?,
-        boffmedia_manifest: &manifest,
-    };
-    let index_json = serde_json::to_vec_pretty(&index)
-        .map_err(|e| InstallFailure::message(format!("No se pudo generar el pack: {e}")))?;
+        // Export gallery images to boffmedia/gallery/
+        for image in &gallery_files {
+            crate::pack_job::check_flag(&flag, kind)?;
+            let filename = image
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("imagen")
+                .to_string();
+            progress.tick(done, total, &filename, false);
+            done += 1;
+            match std::fs::read(image) {
+                Ok(bytes) => {
+                    zip.start_file(format!("boffmedia/gallery/{filename}"), options)
+                        .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{filename}»: {e}")))?;
+                    zip.write_all(&bytes)
+                        .map_err(|e| InstallFailure::message(format!("No se pudo escribir «{filename}»: {e}")))?;
+                }
+                Err(e) => skipped.push(skip(filename, format!("no se pudo leer la imagen: {e}"))),
+            }
+        }
 
-    zip.start_file("modrinth.index.json", options)
-        .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
-    zip.write_all(&index_json)
-        .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
-    zip.finish()
-        .map_err(|e| InstallFailure::message(format!("No se pudo cerrar el pack: {e}")))?;
+        let index = MrpackIndex {
+            format_version: 1,
+            game: "minecraft",
+            version_id: manifest.version.id.to_string(),
+            name: manifest.pack.name.to_string(),
+            files: mrpack_files,
+            dependencies: manifest.version.dependencies.clone().ok_or_else(|| {
+                InstallFailure::message("El pack debe incluir dependencias de Minecraft.".to_string())
+            })?,
+            boffmedia_manifest: &manifest,
+        };
+        let index_json = serde_json::to_vec_pretty(&index)
+            .map_err(|e| InstallFailure::message(format!("No se pudo generar el pack: {e}")))?;
 
-    Ok(target.display().to_string())
+        zip.start_file("modrinth.index.json", options)
+            .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
+        zip.write_all(&index_json)
+            .map_err(|e| InstallFailure::message(format!("No se pudo escribir el pack: {e}")))?;
+        zip.finish()
+            .map_err(|e| InstallFailure::message(format!("No se pudo cerrar el pack: {e}")))?;
+
+        progress.tick(total, total, "", true);
+        Ok(skipped)
+    })
+    .await?;
+
+    Ok(MrpackExportReport {
+        path: target.display().to_string(),
+        skipped,
+    })
 }
 
 /// `loader_of` (resolve.rs) only ever names ONE loader, by first-match

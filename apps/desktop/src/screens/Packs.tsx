@@ -28,13 +28,13 @@ import {
   exportMrpack,
   exportServerMrpack,
   exportServerZip,
-  onServerZipProgress,
   instanceReveal,
   localPackDuplicate,
   localPackSave,
   serverStatus,
   openUrl,
 } from "../runtime"
+import { usePackJob, isPackJobCancelled } from "../components/pack/usePackJob"
 import { ImportPackPage } from "../components/pack/ImportPackPage"
 import { DeleteLocalPackModal, UninstallPackModal } from "../components/pack/PackDeleteDialogs"
 import { RepairPackModal } from "../components/pack/RepairPackModal"
@@ -140,18 +140,17 @@ function LibraryCard({
   const [uninstalling, setUninstalling] = useState(false)
   const [repairing, setRepairing] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
-  // null = not running. Ships the mod jars themselves, so it is a minutes-long
-  // job and a spinner would read as a hang.
-  const [serverZip, setServerZip] = useState<{ done: number; total: number } | null>(null)
+  const { job, start: startJob } = usePackJob(pack.slug)
 
   const doDuplicate = async () => {
     setDuplicating(true)
     try {
-      const copy = await localPackDuplicate(pack.slug, "")
+      const copy = await startJob("duplicate", () => localPackDuplicate(pack.slug, ""))
       toast.success(tp("duplicateSuccess", { name: copy.pack.name }))
       reloadPacks()
     } catch (err) {
-      toast.error((err as { message?: string })?.message ?? tp("duplicateError"))
+      if (isPackJobCancelled(err)) toast.info(tp("duplicateCancelled"))
+      else toast.error((err as { message?: string })?.message ?? tp("duplicateError"))
     } finally {
       setDuplicating(false)
     }
@@ -159,32 +158,31 @@ function LibraryCard({
 
   const doExport = async (serverOnly: boolean) => {
     try {
-      await (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug)
-      toast.success(tp("exportSuccess"))
+      const report = await startJob(serverOnly ? "serverMrpack" : "mrpack", () =>
+        (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug),
+      )
+      toast.success(
+        report.skipped.length > 0
+          ? tp("exportSkipped", { count: report.skipped.length })
+          : tp("exportSuccess"),
+      )
     } catch (err) {
-      const message = (err as { message?: string })?.message
-      if (message !== tp("exportCancelled")) toast.error(message ?? tp("exportError"))
+      if (isPackJobCancelled(err)) toast.info(tp("exportCancelledToast"))
+      else toast.error((err as { message?: string })?.message ?? tp("exportError"))
     }
   }
 
   const doExportServerZip = async () => {
-    setServerZip({ done: 0, total: 0 })
-    const stop = onServerZipProgress((e) => {
-      if (e.slug === pack.slug) setServerZip({ done: e.done, total: e.total })
-    })
     try {
-      const report = await exportServerZip(pack.slug)
+      const report = await startJob("serverZip", () => exportServerZip(pack.slug))
       toast.success(
         report.skipped.length > 0
           ? tp("exportServerZipSkipped", { count: report.skipped.length })
           : tp("exportServerZipSuccess"),
       )
     } catch (err) {
-      const message = (err as { message?: string })?.message
-      if (message !== tp("exportCancelled")) toast.error(message ?? tp("exportServerZipError"))
-    } finally {
-      stop()
-      setServerZip(null)
+      if (isPackJobCancelled(err)) toast.info(tp("exportCancelledToast"))
+      else toast.error((err as { message?: string })?.message ?? tp("exportServerZipError"))
     }
   }
 
@@ -202,18 +200,19 @@ function LibraryCard({
     ? [
         { label: tp("editLocalMenu"), icon: "edit", onSelect: () => go("pack", pack.id, { edit: true }) },
         {
-          label: duplicating ? tp("duplicatingMenu") : tp("duplicateLocalMenu"),
+          label: job?.job === "duplicate" ? tp("duplicatingMenu") : tp("duplicateLocalMenu"),
           icon: "copy",
+          disabled: job !== null,
           onSelect: () => void doDuplicate(),
         },
-        { label: tp("exportMenu"), icon: "upload", onSelect: () => void doExport(false) },
-        { label: tp("exportServerMenu"), icon: "upload", onSelect: () => void doExport(true) },
+        { label: job?.job === "mrpack" ? tp("exportingMenu") : tp("exportMenu"), icon: "upload", disabled: job !== null, onSelect: () => void doExport(false) },
+        { label: job?.job === "serverMrpack" ? tp("exportingServerMenu") : tp("exportServerMenu"), icon: "upload", disabled: job !== null, onSelect: () => void doExport(true) },
         {
-          label: serverZip
-            ? tp("exportingServerZipMenu", { done: serverZip.done, total: serverZip.total })
+          label: job?.job === "serverZip"
+            ? tp("exportingServerZipMenu", { done: job.done, total: job.total })
             : tp("exportServerZipMenu"),
           icon: "server",
-          disabled: serverZip !== null,
+          disabled: job !== null,
           onSelect: () => void doExportServerZip(),
         },
         ...(installed ? [openFolder] : []),
