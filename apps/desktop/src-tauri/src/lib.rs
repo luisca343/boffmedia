@@ -275,6 +275,7 @@ pub fn run() {
             local_packs::local_pack_delete,
             local_packs::local_pack_duplicate,
             local_packs::local_pack_icon_set,
+            local_packs::pick_image_file,
             local_packs::local_pack_icon_clear,
             local_packs::local_pack_icon,
             local_packs::local_pack_gallery_list,

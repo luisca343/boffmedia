@@ -2453,16 +2453,40 @@ export async function exportServerZip(slug: string): Promise<ServerZipReport> {
 /** Fork a local pack: new manifest, new slug, and a copy of the installed
  *  files. Local packs only — see the Rust side for why a managed pack cannot
  *  be duplicated in place. */
+export type DuplicateOptions = {
+  name: string;
+  summary?: string;
+  description?: string;
+  /** `null` removes the server address from the copy. */
+  server: { host: string; port?: number } | null;
+  /** "keep" = the source's icon, "none" = no icon, `{path}` = a picked image. */
+  icon: "keep" | "none" | { path: string };
+  copyWorlds: boolean;
+  copyConfig: boolean;
+  copyScreenshots: boolean;
+};
+
 export async function localPackDuplicate(
   slug: string,
-  name: string,
+  options: DuplicateOptions,
 ): Promise<PackManifest> {
   if (!isDesktop())
     throw asFailure({
       message: "Duplicar solo funciona en la aplicación de escritorio.",
     });
   try {
-    return await invoke<PackManifest>("local_pack_duplicate", { slug, name });
+    return await invoke<PackManifest>("local_pack_duplicate", { slug, options });
+  } catch (err) {
+    throw asFailure(err);
+  }
+}
+
+/** Native image picker: the chosen path, or `null` if cancelled (always `null`
+ *  in the browser, where there is no native dialog). */
+export async function pickImageFile(): Promise<string | null> {
+  if (!isDesktop()) return null;
+  try {
+    return await invoke<string | null>("pick_image_file");
   } catch (err) {
     throw asFailure(err);
   }

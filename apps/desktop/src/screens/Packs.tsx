@@ -35,6 +35,8 @@ import {
   openUrl,
 } from "../runtime"
 import { usePackJob, isPackJobCancelled } from "../components/pack/usePackJob"
+import { DuplicatePackDialog } from "../components/pack/DuplicatePackDialog"
+import type { DuplicateOptions } from "../runtime"
 import { ImportPackPage } from "../components/pack/ImportPackPage"
 import { DeleteLocalPackModal, UninstallPackModal } from "../components/pack/PackDeleteDialogs"
 import { RepairPackModal } from "../components/pack/RepairPackModal"
@@ -142,17 +144,15 @@ function LibraryCard({
   const [duplicating, setDuplicating] = useState(false)
   const { job, start: startJob } = usePackJob(pack.slug)
 
-  const doDuplicate = async () => {
-    setDuplicating(true)
+  const doDuplicate = async (options: DuplicateOptions) => {
+    setDuplicating(false)
     try {
-      const copy = await startJob("duplicate", () => localPackDuplicate(pack.slug, ""))
+      const copy = await startJob("duplicate", () => localPackDuplicate(pack.slug, options))
       toast.success(tp("duplicateSuccess", { name: copy.pack.name }))
       reloadPacks()
     } catch (err) {
       if (isPackJobCancelled(err)) toast.info(tp("duplicateCancelled"))
       else toast.error((err as { message?: string })?.message ?? tp("duplicateError"))
-    } finally {
-      setDuplicating(false)
     }
   }
 
@@ -203,7 +203,7 @@ function LibraryCard({
           label: job?.job === "duplicate" ? tp("duplicatingMenu") : tp("duplicateLocalMenu"),
           icon: "copy",
           disabled: job !== null,
-          onSelect: () => void doDuplicate(),
+          onSelect: () => setDuplicating(true),
         },
         { label: job?.job === "mrpack" ? tp("exportingMenu") : tp("exportMenu"), icon: "upload", disabled: job !== null, onSelect: () => void doExport(false) },
         { label: job?.job === "serverMrpack" ? tp("exportingServerMenu") : tp("exportServerMenu"), icon: "upload", disabled: job !== null, onSelect: () => void doExport(true) },
@@ -442,6 +442,12 @@ function LibraryCard({
           onDone={reloadPacks}
         />
       )}
+      <DuplicatePackDialog
+        open={duplicating}
+        entry={entry}
+        onClose={() => setDuplicating(false)}
+        onSubmit={(options) => void doDuplicate(options)}
+      />
       <RepairPackModal
         open={repairing}
         name={pack.name}

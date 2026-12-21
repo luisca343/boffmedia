@@ -35,6 +35,8 @@ import { BackupsTab } from "../components/pack/BackupsTab";
 import { ContentTab } from "../components/pack/ContentTab";
 import { OptionalEditorPage } from "../components/pack/OptionalEditorPage";
 import { usePackJob, isPackJobCancelled } from "../components/pack/usePackJob";
+import { DuplicatePackDialog } from "../components/pack/DuplicatePackDialog";
+import type { DuplicateOptions } from "../runtime";
 import { OptionalPanel } from "../components/pack/OptionalPanel";
 import { RepairPackModal } from "../components/pack/RepairPackModal";
 import { PublishDialog } from "../components/pack/PublishDialog";
@@ -356,10 +358,10 @@ export function PackDetail() {
   const [editing, setEditing] = useState(false);
   const { job, start: startJob, cancel: cancelJob } = usePackJob(selected?.pack.slug ?? "");
   const [publishing, setPublishing] = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUninstall, setShowUninstall] = useState(false);
   const [showRepair, setShowRepair] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const pinnedId = selected?.state.kind === "installed" && selected.state.pinned
     ? selected.state.versionId : undefined;
   const pinnedSlug = pinnedId ? selected?.pack.slug : undefined;
@@ -522,11 +524,11 @@ export function PackDetail() {
    *  immediately rather than needing a full reinstall. That copy is the slow
    *  part — a large modpack is gigabytes — which is why the menu entry shows a
    *  running label instead of appearing to do nothing. */
-  const doDuplicate = async () => {
-    setDuplicating(true);
+  const doDuplicate = async (options: DuplicateOptions) => {
+    setDuplicating(false);
     try {
       const copy = await startJob("duplicate", () =>
-        localPackDuplicate(pack.slug, ""),
+        localPackDuplicate(pack.slug, options),
       );
       toast.success(t("duplicateSuccess", { name: copy.pack.name }));
       reloadPacks();
@@ -536,8 +538,6 @@ export function PackDetail() {
         toast.error(
           (err as { message?: string })?.message ?? t("duplicateError"),
         );
-    } finally {
-      setDuplicating(false);
     }
   };
 
@@ -694,7 +694,7 @@ export function PackDetail() {
       label: job?.job === "duplicate" ? t("duplicatingMenu") : t("duplicateLocalMenu"),
       icon: "plus",
       disabled: job !== null,
-      onSelect: () => void doDuplicate(),
+      onSelect: () => setDuplicating(true),
     },
     // Both carry a running label AND a lock, like the server ZIP below: the
     // export opens a native save dialog from Rust, and a second invocation
@@ -1393,6 +1393,12 @@ export function PackDetail() {
           onDone={reloadPacks}
         />
       )}
+      <DuplicatePackDialog
+        open={duplicating}
+        entry={selected}
+        onClose={() => setDuplicating(false)}
+        onSubmit={(options) => void doDuplicate(options)}
+      />
       <RepairPackModal
         open={showRepair}
         name={pack.name}

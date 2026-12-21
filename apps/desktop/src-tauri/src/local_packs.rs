@@ -328,26 +328,166 @@ fn copy_tree(
 /// launch. Forking a managed pack into an editable local one is a genuinely
 /// useful thing, but it is a different feature: it has to decide what happens
 /// to the pack's identity, and it is not this one.
+/// Where a duplicate's icon comes from.
+#[derive(serde::Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum DuplicateIcon {
+    /// Same icon as the source (its `iconUrl` and its local icon file).
+    Keep,
+    /// No icon at all.
+    None,
+    /// A new image picked from disk.
+    Path(String),
+}
+
+#[derive(serde::Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateServer {
+    pub host: String,
+    pub port: Option<u32>,
+}
+
+/// What the duplicate dialog sends. `server: null` removes the address.
+#[derive(serde::Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateOptions {
+    pub name: String,
+    pub summary: Option<String>,
+    pub description: Option<String>,
+    pub server: Option<DuplicateServer>,
+    pub icon: DuplicateIcon,
+    pub copy_worlds: bool,
+    pub copy_config: bool,
+    pub copy_screenshots: bool,
+}
+
+/// Same limits as the manifest schema, checked before anything is written.
+fn validate_duplicate(opts: &DuplicateOptions) -> Result<(), InstallFailure> {
+    if opts.name.trim().is_empty() {
+        return Err(InstallFailure::message("El nombre no puede estar vacío.".to_string()));
+    }
+    if opts.summary.as_deref().map_or(0, |s| s.chars().count()) > 512 {
+        return Err(InstallFailure::message("El resumen admite 512 caracteres como máximo.".to_string()));
+    }
+    if opts.description.as_deref().map_or(0, |s| s.chars().count()) > 2048 {
+        return Err(InstallFailure::message("La descripción admite 2048 caracteres como máximo.".to_string()));
+    }
+    if let Some(server) = &opts.server {
+        let host = server.host.trim();
+        if host.is_empty() || host.len() > 255 || host.contains('/') || host.contains('\\') {
+            return Err(InstallFailure::message("La dirección del servidor no es válida.".to_string()));
+        }
+        if let Some(port) = server.port {
+            if !(1..=65535).contains(&port) {
+                return Err(InstallFailure::message("El puerto debe estar entre 1 y 65535.".to_string()));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Write the chosen details into the new manifest's `pack` object.
+fn apply_duplicate_details(
+    value: &mut serde_json::Value,
+    new_slug: &str,
+    opts: &DuplicateOptions,
+) {
+    use serde_json::Value;
+    let Some(pack) = value.get_mut("pack").and_then(|p| p.as_object_mut()) else { return };
+    pack.insert("slug".into(), Value::String(new_slug.to_string()));
+    pack.insert("id".into(), Value::String(format!("local:{new_slug}")));
+    pack.insert("name".into(), Value::String(opts.name.trim().to_string()));
+    for (key, text) in [("summary", &opts.summary), ("description", &opts.description)] {
+        match text.as_deref().map(str::trim) {
+            Some(t) if !t.is_empty() => {
+                pack.insert(key.into(), Value::String(t.to_string()));
+            }
+            _ => {
+                pack.remove(key);
+            }
+        }
+    }
+    match &opts.server {
+        Some(server) => {
+            let mut obj = serde_json::Map::new();
+            obj.insert("host".into(), Value::String(server.host.trim().to_string()));
+            if let Some(port) = server.port {
+                obj.insert("port".into(), Value::from(port));
+            }
+            pack.insert("server".into(), Value::Object(obj));
+        }
+        None => {
+            pack.remove("server");
+        }
+    }
+    if opts.icon == DuplicateIcon::None {
+        pack.remove("iconUrl");
+    }
+}
+
+/// Instance-root entries a duplicate leaves behind, per the dialog's boxes.
+fn duplicate_skips(opts: &DuplicateOptions) -> Vec<&'static str> {
+    let mut skips = vec![crate::install::paths::BIN];
+    if !opts.copy_worlds {
+        skips.push("saves");
+    }
+    if !opts.copy_config {
+        skips.push("config");
+        skips.push("options.txt");
+    }
+    if !opts.copy_screenshots {
+        skips.push("screenshots");
+    }
+    skips
+}
+
+/// Store `source` as the pack's one icon (`icon.<ext>`), replacing any prior.
+fn store_icon(dir: &Path, source: &Path) -> Result<(), InstallFailure> {
+    let ext = source.extension().and_then(|e| e.to_str()).unwrap_or("png");
+    if let Ok(prior) = icon_path(dir) {
+        let _ = std::fs::remove_file(&prior);
+    }
+    std::fs::copy(source, dir.join(format!("icon.{ext}")))
+        .map_err(|e| InstallFailure::message(format!("No se pudo guardar el icono: {e}")))?;
+    Ok(())
+}
+
+/// Copy the pack dir's metadata assets (icon file, gallery folder) into the
+/// new pack dir, which must already exist.
+fn copy_pack_assets(
+    source_dir: &Path,
+    dest_dir: &Path,
+    icon: &DuplicateIcon,
+) -> Result<(), InstallFailure> {
+    match icon {
+        DuplicateIcon::Keep => {
+            if let Ok(existing) = icon_path(source_dir) {
+                store_icon(dest_dir, &existing)?;
+            }
+        }
+        DuplicateIcon::None => {}
+        DuplicateIcon::Path(path) => store_icon(dest_dir, Path::new(path))?,
+    }
+    let gallery = source_dir.join("gallery");
+    if gallery.is_dir() {
+        copy_tree(&gallery, &dest_dir.join("gallery"), &[], &mut |_| Ok(()))?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn local_pack_duplicate(
     app: tauri::AppHandle,
     slug: String,
-    name: String,
+    options: DuplicateOptions,
 ) -> Result<PackManifest, InstallFailure> {
     use tauri::Manager as _;
+    validate_duplicate(&options)?;
     let jobs: PackJobs = app.state::<PackJobs>().inner().clone();
     let guard = jobs.start(&slug, JobKind::Duplicate)?;
     let source_dir = safe_local_dir(&app, &slug)?;
     let manifest = read_manifest(&source_dir)?;
-
-    let label = {
-        let trimmed = name.trim();
-        if trimmed.is_empty() {
-            format!("{} (copia)", *manifest.pack.name)
-        } else {
-            trimmed.to_string()
-        }
-    };
+    let label = options.name.trim().to_string();
 
     let base = local_packs_dir(&app)?;
     let new_slug = free_slug(&base, &format!("{LOCAL_PREFIX}{}", slugify(&label)));
@@ -357,11 +497,7 @@ pub async fn local_pack_duplicate(
     // express "unset" on the parsed struct.
     let mut value = serde_json::to_value(&manifest)
         .map_err(|e| InstallFailure::message(format!("No se pudo copiar el pack: {e}")))?;
-    if let Some(pack) = value.get_mut("pack").and_then(|p| p.as_object_mut()) {
-        pack.insert("slug".into(), serde_json::Value::String(new_slug.clone()));
-        pack.insert("id".into(), serde_json::Value::String(format!("local:{new_slug}")));
-        pack.insert("name".into(), serde_json::Value::String(label));
-    }
+    apply_duplicate_details(&mut value, &new_slug, &options);
 
     let raw = serde_json::to_string(&value)
         .map_err(|e| InstallFailure::message(format!("No se pudo copiar el pack: {e}")))?;
@@ -382,6 +518,12 @@ pub async fn local_pack_duplicate(
         ));
     }
     write_manifest_atomic(&dest_dir, &parsed)?;
+    // Icon file and gallery live in the pack dir, which is removed whole below
+    // if anything fails.
+    if let Err(e) = copy_pack_assets(&source_dir, &dest_dir, &options.icon) {
+        let _ = std::fs::remove_dir_all(&dest_dir);
+        return Err(e);
+    }
 
     // The installed files, when there are any. Natives are skipped: they are
     // re-extracted on launch, and copying them doubles the work for bytes the
@@ -392,7 +534,7 @@ pub async fn local_pack_duplicate(
         let mut progress = Progress::new(&app, &slug, JobKind::Duplicate);
         let copied = tauri::async_runtime::spawn_blocking({
             let (from, to) = (from.clone(), to.clone());
-            let skips = vec![crate::install::paths::BIN];
+            let skips = duplicate_skips(&options);
             move || {
                 let total = count_tree(&from, &skips);
                 progress.tick(0, total, "", true);
@@ -1304,6 +1446,12 @@ async fn pick_image(app: &tauri::AppHandle) -> Result<Option<PathBuf>, InstallFa
     }
 }
 
+/// Native image picker for the renderer: the chosen path, or `None` on cancel.
+#[tauri::command]
+pub async fn pick_image_file(app: tauri::AppHandle) -> Result<Option<String>, InstallFailure> {
+    Ok(pick_image(&app).await?.map(|p| p.to_string_lossy().to_string()))
+}
+
 /// Opens the native image picker and copies the chosen file to
 /// `<slug>/icon.<ext>`. Returns `false` if the player cancelled — the caller
 /// treats that as a no-op, never an error.
@@ -1317,19 +1465,9 @@ pub async fn local_pack_icon_set(
         return Ok(false);
     };
 
-    let ext = source
-        .extension()
-        .and_then(|e| e.to_str())
-        .unwrap_or("png");
-    // A pack keeps exactly one icon; drop any prior one so an old png does not
-    // shadow a new jpg (icon_path returns the first icon.* it finds).
-    if let Ok(prior) = icon_path(&dir) {
-        let _ = std::fs::remove_file(&prior);
-    }
-    let icon = dir.join(format!("icon.{ext}"));
-
-    std::fs::copy(&source, &icon)
-        .map_err(|e| InstallFailure::message(format!("No se pudo guardar el icono: {e}")))?;
+    // A pack keeps exactly one icon; `store_icon` drops any prior one so an old
+    // png does not shadow a new jpg (icon_path returns the first icon.* it finds).
+    store_icon(&dir, &source)?;
     Ok(true)
 }
 
@@ -1896,6 +2034,129 @@ mod tests {
         std::fs::create_dir_all(dir.join("local-boff-smp-2")).unwrap();
         assert_eq!(free_slug(&dir, "local-boff-smp"), "local-boff-smp-3");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn dup_opts() -> DuplicateOptions {
+        DuplicateOptions {
+            name: "Copia".into(),
+            summary: None,
+            description: None,
+            server: None,
+            icon: DuplicateIcon::Keep,
+            copy_worlds: true,
+            copy_config: true,
+            copy_screenshots: true,
+        }
+    }
+
+    #[test]
+    fn duplicate_options_are_validated() {
+        assert!(validate_duplicate(&dup_opts()).is_ok());
+        let mut o = dup_opts();
+        o.name = "  ".into();
+        assert!(validate_duplicate(&o).is_err());
+        let mut o = dup_opts();
+        o.summary = Some("x".repeat(513));
+        assert!(validate_duplicate(&o).is_err());
+        let mut o = dup_opts();
+        o.description = Some("x".repeat(2049));
+        assert!(validate_duplicate(&o).is_err());
+        let mut o = dup_opts();
+        o.server = Some(DuplicateServer { host: "play.example.com".into(), port: Some(0) });
+        assert!(validate_duplicate(&o).is_err());
+        o.server = Some(DuplicateServer { host: "play.example.com".into(), port: Some(65536) });
+        assert!(validate_duplicate(&o).is_err());
+        o.server = Some(DuplicateServer { host: "".into(), port: None });
+        assert!(validate_duplicate(&o).is_err());
+        o.server = Some(DuplicateServer { host: "play.example.com".into(), port: Some(25565) });
+        assert!(validate_duplicate(&o).is_ok());
+    }
+
+    #[test]
+    fn duplicate_details_rewrite_the_manifest_fields() {
+        let mut v = serde_json::json!({"pack": {
+            "slug": "a", "id": "local:a", "name": "A", "summary": "old",
+            "iconUrl": "https://x.test/i.png", "server": {"host": "old.example", "port": 1}
+        }});
+        let mut o = dup_opts();
+        o.icon = DuplicateIcon::None;
+        o.name = " B ".into();
+        apply_duplicate_details(&mut v, "local-b", &o);
+        let pack = &v["pack"];
+        assert_eq!(pack["name"], "B");
+        assert_eq!(pack["slug"], "local-b");
+        assert_eq!(pack["id"], "local:local-b");
+        assert!(pack.get("iconUrl").is_none());
+        assert!(pack.get("server").is_none());
+        assert!(pack.get("summary").is_none());
+        o.server = Some(DuplicateServer { host: "n.example".into(), port: None });
+        o.icon = DuplicateIcon::Keep;
+        apply_duplicate_details(&mut v, "local-b", &o);
+        assert_eq!(v["pack"]["server"]["host"], "n.example");
+        assert!(v["pack"]["server"].get("port").is_none());
+    }
+
+    #[test]
+    fn duplicate_skips_follow_the_checkboxes_and_the_count_matches() {
+        let root = std::env::temp_dir().join(format!("boff-dup-test-{}", uuid::Uuid::new_v4()));
+        for f in [
+            "saves/w/level.dat", "config/a.toml", "options.txt", "screenshots/s.png",
+            "mods/m.jar", "config/../keep.txt",
+        ] {
+            let p = root.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(&p, b"x").unwrap();
+        }
+        // a nested "saves" must not be skipped, only the root one
+        std::fs::create_dir_all(root.join("mods/saves")).unwrap();
+        std::fs::write(root.join("mods/saves/n.txt"), b"x").unwrap();
+
+        let mut o = dup_opts();
+        assert_eq!(count_tree(&root, &duplicate_skips(&o)), 7);
+        o.copy_worlds = false;
+        o.copy_config = false;
+        o.copy_screenshots = false;
+        let skips = duplicate_skips(&o);
+        assert_eq!(skips, vec![crate::install::paths::BIN, "saves", "config", "options.txt", "screenshots"]);
+        // mods/m.jar, mods/saves/n.txt, keep.txt
+        assert_eq!(count_tree(&root, &skips), 3);
+
+        let out = root.join("out");
+        let mut seen = 0;
+        copy_tree(&root, &out, &[skips.as_slice(), &["out"]].concat(), &mut |_| { seen += 1; Ok(()) }).unwrap();
+        assert_eq!(seen, 3);
+        assert!(!out.join("saves").exists() && !out.join("config").exists());
+        assert!(!out.join("options.txt").exists() && !out.join("screenshots").exists());
+        assert!(out.join("mods/saves/n.txt").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn duplicate_assets_copy_icon_and_gallery() {
+        let root = std::env::temp_dir().join(format!("boff-dup-assets-{}", uuid::Uuid::new_v4()));
+        let (src, dst) = (root.join("src"), root.join("dst"));
+        std::fs::create_dir_all(src.join("gallery")).unwrap();
+        std::fs::create_dir_all(&dst).unwrap();
+        std::fs::write(src.join("icon.jpg"), b"i").unwrap();
+        std::fs::write(src.join("gallery/a.png"), b"g").unwrap();
+
+        copy_pack_assets(&src, &dst, &DuplicateIcon::Keep).unwrap();
+        assert!(dst.join("icon.jpg").is_file());
+        assert!(dst.join("gallery/a.png").is_file());
+
+        let dst2 = root.join("dst2");
+        std::fs::create_dir_all(&dst2).unwrap();
+        copy_pack_assets(&src, &dst2, &DuplicateIcon::None).unwrap();
+        assert!(icon_path(&dst2).is_err());
+        assert!(dst2.join("gallery/a.png").is_file());
+
+        let picked = root.join("new.webp");
+        std::fs::write(&picked, b"n").unwrap();
+        let dst3 = root.join("dst3");
+        std::fs::create_dir_all(&dst3).unwrap();
+        copy_pack_assets(&src, &dst3, &DuplicateIcon::Path(picked.to_string_lossy().to_string())).unwrap();
+        assert!(dst3.join("icon.webp").is_file() && !dst3.join("icon.jpg").exists());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     fn manifest_with_file(deps: &str, file_source: &str) -> PackManifest {
