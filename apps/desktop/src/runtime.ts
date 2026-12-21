@@ -1897,7 +1897,7 @@ export async function catalogSearch(input: {
   pageSize?: number;
   includeFabricViaConnector?: boolean;
 }): Promise<ModSearchPage> {
-  if (!isDesktop()) return mockCatalogSearch(input.query);
+  if (!isDesktop()) return mockCatalogSearch(input.query, input.projectType);
   try {
     return await invoke<ModSearchPage>("catalog_search", input);
   } catch {
@@ -2828,6 +2828,66 @@ export async function filePicker(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** A file from the player's disk, hashed and stored in the local blob store,
+ *  ready to become a pack entry (`source` is an `override` blob reference). */
+export type LocalFilePrepared = {
+  fileName: string;
+  sha512: string;
+  fileSize: number;
+  source: unknown;
+};
+
+/** «Archivo del ordenador»: with a `path` (a dropped file) it prepares that
+ *  file; without one it opens the native .jar/.zip picker. Resolves to null
+ *  when the player cancels the picker. */
+export async function localFilePrepare(
+  path?: string,
+): Promise<LocalFilePrepared | null> {
+  if (!isDesktop())
+    throw asFailure({
+      message: "Solo funciona en la aplicación de escritorio.",
+    });
+  try {
+    return await invoke<LocalFilePrepared | null>("local_file_prepare", {
+      path: path ?? null,
+    });
+  } catch (err) {
+    throw asFailure(err);
+  }
+}
+
+/** Files dragged over the window. `enter`/`over` carry no paths worth acting on;
+ *  `drop` carries the absolute paths. No-op in a browser, where there is no
+ *  native drag-drop event (and no path to read). */
+export type FileDropEvent =
+  | { type: "enter" | "over" | "leave" }
+  | { type: "drop"; paths: string[] };
+
+export function onFileDrop(handler: (event: FileDropEvent) => void): Unsubscribe {
+  if (!isDesktop()) return () => {};
+  let stop: Unsubscribe | null = null;
+  let cancelled = false;
+  void getCurrentWebview()
+    .onDragDropEvent((e) => {
+      if (cancelled) return;
+      const p = e.payload;
+      if (p.type === "drop") handler({ type: "drop", paths: p.paths });
+      else if (p.type === "leave") handler({ type: "leave" });
+      else handler({ type: p.type });
+    })
+    .then((unlisten) => {
+      if (cancelled) unlisten();
+      else stop = unlisten;
+    })
+    .catch(() => {
+      /* no shell, no drag events */
+    });
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
 }
 
 /** Open a native folder picker. Resolves to the chosen folder path, or null if cancelled. */

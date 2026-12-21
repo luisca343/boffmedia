@@ -72,6 +72,10 @@ pub struct ModProject {
     pub issues_url: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub website_url: Option<String>,
+    /// Kept apart from `website_url` (which folds the wiki and the Discord
+    /// together) so the browse panel can label a Discord link as one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discord_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -464,8 +468,9 @@ pub async fn catalog_project(project_id: String) -> Result<ModProject, CatalogEr
         issues_url: raw.issues_url.filter(|u| !u.is_empty()),
         website_url: raw
             .wiki_url
-            .or(raw.discord_url)
+            .or(raw.discord_url.clone())
             .filter(|u| !u.is_empty()),
+        discord_url: raw.discord_url.filter(|u| !u.is_empty()),
     })
 }
 

@@ -456,9 +456,86 @@ const catalogHits: ModSearchHit[] = [
     clientSide: "optional",
     serverSide: "optional",
   },
+  {
+    platform: "modrinth",
+    projectId: "YL57xq9U",
+    slug: "iris",
+    iconUrl: "https://cdn.modrinth.com/data/YL57xq9U/icon.png",
+    name: "Iris Shaders",
+    summary: "Shaders compatibles con OptiFine que funcionan junto a Sodium.",
+    downloads: 2200000,
+    author: "coderbot",
+    categories: ["decoration", "fabric"],
+    updatedAt: "2026-12-14T10:00:00Z",
+    clientSide: "required",
+    serverSide: "unsupported",
+  },
+  {
+    platform: "modrinth",
+    projectId: "NNAgCjsB",
+    slug: "entityculling",
+    iconUrl: "https://cdn.modrinth.com/data/NNAgCjsB/icon.png",
+    name: "Entity Culling",
+    summary: "Deja de dibujar entidades y bloques con entidad que no se ven, para ganar rendimiento en bases grandes.",
+    downloads: 1400000,
+    author: "tr7zw",
+    categories: ["optimization", "fabric"],
+    updatedAt: "2026-12-07T10:00:00Z",
+    clientSide: "required",
+    serverSide: "unsupported",
+  },
+  {
+    platform: "modrinth",
+    projectId: "uXXizFIs",
+    slug: "ferrite-core",
+    iconUrl: "https://cdn.modrinth.com/data/uXXizFIs/icon.png",
+    name: "FerriteCore",
+    summary: "Reduce el uso de memoria del juego. Útil tanto en el cliente como en el servidor.",
+    downloads: 1200000,
+    author: "malte0811",
+    categories: ["optimization", "fabric"],
+    updatedAt: "2026-11-20T10:00:00Z",
+    clientSide: "required",
+    serverSide: "required",
+  },
+  {
+    platform: "modrinth",
+    projectId: "mOgUt4GM",
+    slug: "modmenu",
+    iconUrl: "https://cdn.modrinth.com/data/mOgUt4GM/icon.png",
+    name: "Mod Menu",
+    summary: "Añade una pantalla con la lista de mods y acceso a sus ajustes.",
+    downloads: 1100000,
+    author: "Prospector",
+    categories: ["utility", "fabric"],
+    updatedAt: "2026-11-30T10:00:00Z",
+    clientSide: "required",
+    serverSide: "unsupported",
+  },
 ]
 
-export function mockCatalogSearch(query?: string): ModSearchPage {
+const shaderHit: ModSearchHit = {
+  platform: "modrinth",
+  projectId: "HVnmMxH1",
+  slug: "complementary-reimagined",
+  iconUrl: "https://cdn.modrinth.com/data/HVnmMxH1/icon.png",
+  name: "Complementary Shaders",
+  summary: "Un shader pensado para verse bien y rendir bien en casi cualquier equipo.",
+  downloads: 9_800_000,
+  author: "EminGT",
+  categories: ["atmosphere", "iris"],
+  updatedAt: "2026-12-01T10:00:00Z",
+  clientSide: "required",
+  serverSide: "unsupported",
+}
+
+export function mockCatalogSearch(query?: string, projectType?: string): ModSearchPage {
+  // Shaders get one fixture hit of their own so the tabs are distinguishable in
+  // browser mode; every other non-mod type is empty.
+  if (projectType && projectType !== "mod") {
+    const hits = projectType === "shader" ? [shaderHit] : []
+    return { hits: structuredClone(hits), total: hits.length }
+  }
   const needle = (query ?? "").trim().toLowerCase()
   const hits = needle
     ? catalogHits.filter((h) => h.name.toLowerCase().includes(needle))
@@ -475,7 +552,7 @@ export function mockCatalogCategories(): CatalogCategory[] {
 }
 
 export function mockCatalogProject(projectId: string): ModProject | null {
-  const hit = catalogHits.find((h) => h.projectId === projectId)
+  const hit = [...catalogHits, shaderHit].find((h) => h.projectId === projectId)
   if (!hit) return null
   return {
     ...structuredClone(hit),
@@ -490,14 +567,16 @@ export function mockCatalogProject(projectId: string): ModProject | null {
 }
 
 export function mockCatalogVersions(projectId: string): ModFile[] {
-  const hit = catalogHits.find((h) => h.projectId === projectId)
+  const hit = [...catalogHits, shaderHit].find((h) => h.projectId === projectId)
   if (!hit) return []
   // Sodium depends on Fabric API here so the dependency walk has something to
   // walk in browser mode.
   const dependencies =
     projectId === "AANobbMI"
       ? [{ platform: "modrinth" as const, projectId: "P7dR8mSH", relation: "required" as const }]
-      : []
+      : projectId === "YL57xq9U"
+        ? [{ platform: "modrinth" as const, projectId: "AANobbMI", relation: "required" as const }]
+        : []
   // Sodium and Lithium have a newer release, so «Buscar actualizaciones» has
   // something to offer on the browser-mode local pack.
   const newer: ModFile[] = projectId === "AANobbMI" || projectId === "gvQqBUqZ"
@@ -517,7 +596,25 @@ export function mockCatalogVersions(projectId: string): ModFile[] {
         dependencies,
       }]
     : []
+  const beta: ModFile[] = projectId === "AANobbMI"
+    ? [{
+        platform: "modrinth",
+        fileId: `${projectId}-v3-beta`,
+        versionNumber: "1.2.0-beta.1",
+        displayName: `${hit.name} 1.2.0-beta.1`,
+        fileName: `${hit.slug}-1.2.0-beta.1.jar`,
+        fileSize: 530 * 1024,
+        gameVersions: ["1.21.4"],
+        releaseType: "beta",
+        datePublished: "2026-07-20T10:00:00Z",
+        sha512: "e".repeat(128),
+        downloadable: true,
+        loaders: ["fabric"],
+        dependencies,
+      }]
+    : []
   return [
+    ...beta,
     ...newer,
     {
       platform: "modrinth",

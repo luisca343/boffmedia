@@ -459,45 +459,6 @@ export function PackDetail() {
 
   const localSlug = selected?.origin === "local" ? selected.pack.slug : null;
 
-  // What the pack already holds, for the mod browser: a project id -> the
-  // version id of the file in the manifest. Only Modrinth-sourced files can
-  // answer — an `override` blob or a hand-dropped jar has no project to match a
-  // catalogue row against.
-  //
-  // Read from the manifest rather than from the install marker: the browser adds
-  // TO the manifest, so that is the document its answers have to agree with.
-  const [installedVersions, setInstalledVersions] = useState<
-    Record<string, string>
-  >({});
-  useEffect(() => {
-    if (!localSlug) {
-      setInstalledVersions({});
-      return;
-    }
-    let alive = true;
-    void localPackGet(localSlug)
-      .then((manifest) => {
-        if (!alive || !manifest) return;
-        const files = (manifest.version?.files ?? []) as Array<{
-          source?: { kind?: string; projectId?: string; versionId?: string };
-        }>;
-        const map: Record<string, string> = {};
-        for (const file of files) {
-          const src = file.source;
-          if (src?.kind === "modrinth" && src.projectId && src.versionId) {
-            map[src.projectId] = src.versionId;
-          }
-        }
-        setInstalledVersions(map);
-      })
-      .catch(() => {
-        /* the browser works without it; every row just keeps its Add button */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [localSlug, contentNonce]);
-
   // The library card's "Edit" navigates here asking the form to open straight
   // away. Consume the one-shot intent (only a local pack has an edit form) and
   // clear it, so a later plain visit to the same pack does not reopen the modal.
@@ -770,20 +731,18 @@ export function PackDetail() {
   // mean reopening a modal each time. Only available for game types that support browse.
   const module = getModule(pack.gameType);
   if (browsing && module.supportsBrowse && isLocal && latest?.minecraft) {
-    // h-full, not min-h: ModBrowser's result grid owns its scroll, and it can
-    // only do that when this page is exactly the shell's height. With min-h the
-    // grid grows instead of scrolling, so its infinite-scroll sentinel never
-    // leaves view and pages chain-load forever.
+    // h-full, not min-h: the result list owns its scroll, and it can only do
+    // that when this page is exactly the shell's height. With min-h the list
+    // grows instead of scrolling, so its infinite-scroll sentinel never leaves
+    // view and pages chain-load forever. No padding here: the page draws its own
+    // full-width rules (tabs, panel, tray) and pads its own sections.
     return (
-      <div className="flex h-full flex-col px-8 py-7">
+      <div className="flex h-full flex-col">
         <BrowsePage
           slug={pack.slug}
+          packName={pack.name}
           minecraft={latest.minecraft}
           loader={latest.loader}
-          // Both derived from the same map, so the grid badge and the version
-          // row can never disagree about what the pack contains.
-          addedProjectIds={Object.keys(installedVersions)}
-          installedVersions={installedVersions}
           onBack={() => setBrowsing(false)}
           onChanged={() => setContentNonce((n) => n + 1)}
         />

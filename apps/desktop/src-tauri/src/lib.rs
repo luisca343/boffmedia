@@ -30,6 +30,7 @@ pub mod emulators;
 pub mod icons;
 pub mod install;
 pub mod install_id;
+pub mod local_file;
 pub mod local_packs;
 pub mod meta;
 pub mod mrpack;
@@ -241,6 +242,7 @@ pub fn run() {
             install::instance_rom_slot,
             install::pack_manifest_cache,
             dialogs::file_picker,
+            local_file::local_file_prepare,
             dialogs::folder_picker,
             // Tools section — streamed export writes (see dialogs.rs).
             dialogs::save_dialog,

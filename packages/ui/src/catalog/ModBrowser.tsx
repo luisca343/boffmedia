@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { cn } from "../cn";
 import type { Translate } from "../i18n";
@@ -14,18 +14,20 @@ import { Seg } from "../primitives/seg";
 import { Select } from "../primitives/select";
 import { Spinner } from "../primitives/spinner";
 import { CatalogIcon } from "./CatalogIcon";
-import { getCatalog } from "./client";
 import { effectiveLoader, isViaConnector } from "./connector";
 import { ProjectDescription } from "./ProjectDescription";
 import { toSummaryText } from "./descriptionText";
+import {
+  useCatalogSearch,
+  useLoadMoreSentinel,
+  useProjectFiles,
+} from "./useCatalogSearch";
 import type {
-  CatalogCategory,
   CatalogLoader,
   CatalogProjectType,
   CatalogSort,
   ModFile,
   ModPlatform,
-  ModProject,
   ModSearchHit,
 } from "./types";
 
@@ -36,12 +38,6 @@ import type {
 // `t` is a prop rather than `useT()` on purpose: the ui runtime's translator is
 // bound to the primitives namespace, and these strings live in each host's own
 // namespace (or, in the launcher, in a plain dictionary).
-
-// 50, not 20: at ~260px per card a wide window fits three or four per row, so
-// twenty results left the grid visibly half-empty and made the first scroll a
-// click. Modrinth's own ceiling is 100, but that is 100 icon fetches on a cold
-// cache for results most players never scroll to.
-const PAGE_SIZE = 50;
 
 const ALL_PLATFORMS: ModPlatform[] = ["modrinth", "curseforge"];
 const ALL_SORTS: CatalogSort[] = [
@@ -145,117 +141,32 @@ export function ModBrowser({
   onAdd: (pick: BrowsePick) => void | Promise<void>;
   busyKey: string | null;
 }) {
-  const [query, setQuery] = useState("");
-  const [debounced, setDebounced] = useState("");
-  const [projectType, setProjectType] = useState<CatalogProjectType>(
-    projectTypes[0] ?? "mod",
-  );
-  const [sort, setSort] = useState<CatalogSort>(sorts[0] ?? "downloads");
-  const [category, setCategory] = useState("");
-  const [categories, setCategories] = useState<CatalogCategory[]>([]);
-  const [hits, setHits] = useState<ModSearchHit[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [selected, setSelected] = useState<ModSearchHit | null>(null);
-
-  const searchSeq = useRef(0);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(query.trim()), 350);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  // Connector widens a MOD search and nothing else: it hosts Fabric mods, and a
-  // resource pack or shader has no loader to widen in the first place. Scoped to
-  // Modrinth because that is the only search with an OR-able loader facet.
-  const connectorOn =
-    Boolean(connector?.enabled) &&
-    platform === "modrinth" &&
-    projectType === "mod";
-
-  // Any filter change restarts paging: appending page 2 of the new filters to
-  // page 1 of the old ones is how a picker shows mods that do not match.
-  useEffect(() => {
-    setPage(0);
-    setHits([]);
-  }, [
-    debounced,
-    platform,
+  const {
+    query,
+    setQuery,
     projectType,
+    setProjectType,
     sort,
+    setSort,
     category,
-    gameVersion,
-    loader,
+    setCategory,
+    categories,
+    hits,
+    total,
+    loading,
     connectorOn,
-  ]);
-
-  useEffect(() => {
-    setCategory("");
-    let live = true;
-    void getCatalog()
-      .categories(platform, projectType)
-      .then((res) => {
-        if (live) setCategories(res);
-      })
-      .catch(() => {
-        if (live) setCategories([]);
-      });
-    return () => {
-      live = false;
-    };
-  }, [platform, projectType]);
-
-  // A modpack DEFINES its Minecraft version rather than targeting one, so it
-  // is the one type that can be browsed before a version is chosen. Everything
-  // else filters by it, and searching without it returns mods that will not
-  // load.
-  const needsGameVersion = projectType !== "modpack";
-
-  useEffect(() => {
-    if (needsGameVersion && !gameVersion) {
-      setHits([]);
-      setTotal(0);
-      return;
-    }
-    const seq = ++searchSeq.current;
-    setLoading(true);
-    void getCatalog()
-      .search({
-        platform,
-        query: debounced || undefined,
-        gameVersion: gameVersion || undefined,
-        // Resource packs and shaders have no loader, and sending one filters
-        // every result away.
-        loader: projectType === "mod" ? loader : undefined,
-        includeFabricViaConnector: connectorOn,
-        sort,
-        category: category || undefined,
-        projectType,
-        page,
-        pageSize: PAGE_SIZE,
-      })
-      .catch(() => ({ hits: [], total: 0 }))
-      .then((data) => {
-        if (seq !== searchSeq.current) return;
-        setHits((current) =>
-          page === 0 ? data.hits : [...current, ...data.hits],
-        );
-        setTotal(data.total);
-        setLoading(false);
-      });
-  }, [
-    platform,
-    debounced,
-    gameVersion,
-    loader,
-    sort,
-    category,
-    projectType,
-    page,
     needsGameVersion,
-    connectorOn,
-  ]);
+    canLoadMore,
+    loadMore,
+  } = useCatalogSearch({
+    platform,
+    gameVersion,
+    loader,
+    connectorEnabled: Boolean(connector?.enabled),
+    initialType: projectTypes[0] ?? "mod",
+    initialSort: sorts[0] ?? "downloads",
+  });
+  const [selected, setSelected] = useState<ModSearchHit | null>(null);
 
   // ProjectDetail knows the hit and the file but not which tab they came from,
   // so the browser stamps the type on the way out. One place, rather than a
@@ -281,35 +192,12 @@ export function ModBrowser({
     connectorOn,
   );
 
-  const canLoadMore = hits.length > 0 && hits.length < total && !loading;
-
-  // Infinite scroll. The sentinel sits after the last card INSIDE the grid,
-  // which is the element that actually scrolls (the page itself never grows),
-  // so that element has to be the observer root — against the viewport the
-  // sentinel would never intersect and the grid would simply stop at page 1.
-  //
-  // `canLoadMore` is in the dependency list rather than read inside the
-  // callback: it is what goes false the moment a page starts loading, and
-  // re-running the effect is what disconnects the observer for the duration.
-  // Without that, one flick of the wheel queues three pages at once.
-  const listRef = useRef<HTMLUListElement | null>(null);
-  const sentinelRef = useRef<HTMLLIElement | null>(null);
-
-  useEffect(() => {
-    const root = listRef.current;
-    const target = sentinelRef.current;
-    if (!root || !target || !canLoadMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) setPage((p) => p + 1);
-      },
-      // A page ahead of the fold, so the next batch is usually already there
-      // by the time the player reaches the bottom.
-      { root, rootMargin: "600px 0px" },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [canLoadMore]);
+  // Infinite scroll — the observer lives in `useLoadMoreSentinel`; this grid is
+  // the element that scrolls, so it is the observer root.
+  const { rootRef: listRef, sentinelRef } = useLoadMoreSentinel<
+    HTMLUListElement,
+    HTMLLIElement
+  >(canLoadMore, loadMore);
 
   if (needsGameVersion && !gameVersion) {
     return (
@@ -525,7 +413,7 @@ export function ModBrowser({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setPage((p) => p + 1)}
+                    onClick={loadMore}
                   >
                     {t("loadMore", { shown: hits.length, total })}
                   </Button>
@@ -593,39 +481,13 @@ function ProjectDetail({
   onAdd: (pick: { hit: ModSearchHit; file: ModFile }) => void | Promise<void>;
   busyKey: string | null;
 }) {
-  const [project, setProject] = useState<ModProject | null>(null);
-  const [files, setFiles] = useState<ModFile[]>([]);
-  const [loading, setLoading] = useState(true);
   const [showAllFiles, setShowAllFiles] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    setProject(null);
-    setFiles([]);
-    const catalog = getCatalog();
-
-    void Promise.all([
-      catalog.project(hit.platform, hit.projectId).catch(() => null),
-      catalog
-        .files(hit.platform, hit.projectId, {
-          // An empty string is "no target version" (a modpack browse), not a
-          // version to match — sending it would filter every file away.
-          gameVersion: showAllFiles ? undefined : gameVersion || undefined,
-          loader: showAllFiles ? undefined : loader,
-          pageSize: 50,
-        })
-        .catch(() => [] as ModFile[]),
-    ]).then(([detail, fileList]) => {
-      if (!live) return;
-      setProject(detail);
-      setFiles(fileList);
-      setLoading(false);
-    });
-    return () => {
-      live = false;
-    };
-  }, [hit.platform, hit.projectId, gameVersion, loader, showAllFiles]);
+  const { project, files, loading } = useProjectFiles(
+    hit,
+    gameVersion,
+    loader,
+    showAllFiles,
+  );
 
   // The project body, rendered rather than flattened — this pane is where the
   // player decides whether to add the mod, and a feature list stripped to one

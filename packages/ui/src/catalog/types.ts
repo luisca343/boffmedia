@@ -56,6 +56,8 @@ export interface ModProject extends ModSearchHit {
   sourceUrl?: string
   issuesUrl?: string
   websiteUrl?: string
+  /** Modrinth only; `websiteUrl` folds wiki and Discord together. */
+  discordUrl?: string
   clientSide: SideSupport
   serverSide: SideSupport
 }

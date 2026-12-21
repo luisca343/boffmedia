@@ -293,6 +293,19 @@ export async function removeFile(slug: string, path: string) {
   return manifest;
 }
 
+/** Remove several entries in ONE save — the undo of an add that pulled in
+ *  dependencies. One write rather than one per file, so a failure cannot leave
+ *  half of what a click added behind. Paths the pack no longer holds are ignored. */
+export async function removeFiles(slug: string, paths: string[]) {
+  if (paths.length === 0) return null;
+  const drop = new Set(paths.map(normalise));
+  const { manifest } = await mutate(slug, (files) =>
+    files.filter((f) => !drop.has(normalise(f.path))),
+  );
+  for (const path of paths) await deleteBytes(slug, path);
+  return manifest;
+}
+
 /** Point an existing entry at a different file — a version swap, or an update.
  *  Matched on the OLD path because the new file's name almost always differs;
  *  matching on the new one would append a duplicate instead of replacing. */
