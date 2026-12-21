@@ -36,6 +36,54 @@ changelog in the web and the app is published from **Administration → Changelo
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
 
+## [0.11.0] - 2026-12-21
+
+Una versión centrada en tus propios packs: crearlos, retocarlos y compartirlos
+es ahora mucho más cómodo.
+
+### Añadido
+
+- **«Añadir contenido» rediseñado.** Resultados en filas con una ficha lateral
+  del proyecto, dependencias a la vista, «Añadido ahora · Deshacer» en cada
+  fila y una bandeja con todo lo que has añadido en la sesión. También puedes
+  arrastrar un `.jar` o un `.zip` de tu equipo.
+- **Progreso y cancelación** al exportar un `.mrpack`, un `.mrpack` de servidor
+  o un ZIP de servidor, y al duplicar un pack.
+- **Duplicar con formulario**: nombre, resumen, descripción, dirección del
+  servidor, icono y qué copiar (mundos, configuración, capturas).
+- **Packs de servidor más listos**: dejan fuera los mods que solo funcionan en
+  el cliente, usan la memoria y el puerto del pack y avisan si tu Java es
+  demasiado antiguo para esa versión de Minecraft.
+- **Comprobación automática de actualizaciones** al abrir el contenido de un
+  pack, con las actualizaciones primero en la lista.
+- Los iconos de los mods se leen del propio `.jar` cuando lo tienes instalado:
+  la lista carga antes y sin conexiones de más.
+- El inicio de sesión de Minecraft se puede cancelar.
+
+### Cambiado
+
+- Los packs se abren directamente en **Contenido › Mods**.
+- Lista de mods con columnas alineadas, logos de Modrinth, CurseForge y
+  archivos propios en color y acciones con iconos.
+- **Contenido opcional** rediseñado como filas con interruptor.
+- Estados escritos en frase y con color según su significado, en vez de
+  etiquetas en mayúsculas.
+- Tus packs se instalan en `instances/mis-packs/<nombre>`.
+- El botón de la barra inferior para parar un servidor muestra un icono de
+  parar, no de pausa.
+
+### Corregido
+
+- Un mod desactivado y vuelto a activar ya no aparece como desinstalado: sigue
+  en la lista y se puede volver a descargar.
+- Exportar un pack ya no falla cuando el autor de un mod ha retirado esa
+  versión de Modrinth: el archivo va dentro del `.mrpack` y la App avisa de
+  que conviene actualizarlo.
+- Los nombres de los mods ya no aparecen sin formato durante un instante al
+  abrir la lista.
+- El estado de las actualizaciones dice la verdad: ya no anuncia una
+  actualización que no existe ni oculta una que sí.
+
 ## [0.10.0] - 2026-12-03
 
 Primera versión oficial de Boffmedia App para Windows de 64 bits.
