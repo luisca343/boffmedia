@@ -238,9 +238,14 @@ export class PacksDownloadsService {
     source: Readable,
     userId?: number,
   ): Promise<{ sha512: string; size: number }> {
+    // Created before it is measured: statfs on a folder that does not exist yet
+    // fails, and a fresh server would refuse its first upload forever.
+    const dir = blobDir();
+    await mkdir(join(dir, 'tmp'), { recursive: true });
+
     // Check free disk space before starting (A17: prevent disk exhaustion)
     if (this.minFreeSpaceBytes > 0) {
-      const stats = await statfs(blobDir()).catch(() => null);
+      const stats = await statfs(dir).catch(() => null);
       if (!stats) {
         throw new ServiceUnavailableException({
           message: 'Cannot determine available disk space',
@@ -273,8 +278,6 @@ export class PacksDownloadsService {
       uploadLimit = Math.min(uploadLimit, remaining);
     }
 
-    const dir = blobDir();
-    await mkdir(join(dir, 'tmp'), { recursive: true });
     const temp = join(dir, 'tmp', `${randomUUID()}.part`);
 
     const hash = createHash('sha512');

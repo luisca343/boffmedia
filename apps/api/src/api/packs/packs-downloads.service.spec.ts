@@ -55,6 +55,22 @@ describe('PacksDownloadsService — override blobs', () => {
     } as any);
   });
 
+  // Production, 2026-12-21: the folder did not exist, statfs answered ENOENT and
+  // every upload was refused with half a terabyte free.
+  it('accepts the first upload on a server with no blob folder yet', async () => {
+    await rm(join(dir, 'pack-blobs'), { recursive: true, force: true });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- Access mocked fs/promises for testing
+    const mockStatfs = require('fs/promises').statfs as jest.Mock;
+    mockStatfs.mockImplementation(async (path: string) => {
+      await readdir(path);
+      return { bavail: 100 * 1024 * 1024, bsize: 1024 };
+    });
+    const { size } = await service.storeBlob(
+      Readable.from([Buffer.from('first')]),
+    );
+    expect(size).toBe(5);
+  });
+
   it('names the blob after a hash of the bytes it actually received', async () => {
     const bytes = Buffer.from('options:txt\nfov:1.0\n');
     const { sha512, size } = await service.storeBlob(Readable.from([bytes]));
