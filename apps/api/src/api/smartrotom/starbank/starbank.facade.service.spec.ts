@@ -90,7 +90,11 @@ describe('StarbankFacadeService', () => {
   >;
   let logger: jest.Mocked<Pick<Logger, 'log' | 'warn' | 'error'>>;
   let presence: { isOnline: jest.Mock; onlineUuids: jest.Mock };
-  let mockFavoriteService: { list: jest.Mock; add: jest.Mock; remove: jest.Mock };
+  let mockFavoriteService: {
+    list: jest.Mock;
+    add: jest.Mock;
+    remove: jest.Mock;
+  };
   let moderation: jest.Mocked<Pick<ModerationService, 'report'>>;
 
   beforeEach(async () => {

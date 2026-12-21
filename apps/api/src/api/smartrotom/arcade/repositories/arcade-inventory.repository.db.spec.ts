@@ -35,7 +35,9 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
     db
       .select()
       .from(rotomInventory)
-      .where(and(eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)));
+      .where(
+        and(eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
+      );
 
   const seedBox = (uuid: string, amount: number, used = 0) =>
     db.insert(rotomInventory).values({
@@ -81,9 +83,9 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
     expect(second.remaining).toBe(0);
 
     const boxes = await rowsOf(U1, BOX);
-    expect(boxes.reduce((n, r) => n + ((r.amount ?? 0) - (r.used ?? 0)), 0)).toBe(
-      0,
-    );
+    expect(
+      boxes.reduce((n, r) => n + ((r.amount ?? 0) - (r.used ?? 0)), 0),
+    ).toBe(0);
     expect(await rowsOf(U1, 'pixelmon:master_ball')).toHaveLength(2);
   });
 
@@ -118,16 +120,13 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
     });
 
     const spent = await repository.consumeItem(U2, BOX, 1);
-    expect((spent as unknown as { remainingAmount: number }).remainingAmount).toBe(
-      0,
-    );
+    expect(
+      (spent as unknown as { remainingAmount: number }).remainingAmount,
+    ).toBe(0);
   });
 
   describe('findDelivered', () => {
-    const seed = (
-      uuid: string,
-      overrides: Record<string, unknown> = {},
-    ) =>
+    const seed = (uuid: string, overrides: Record<string, unknown> = {}) =>
       db
         .insert(rotomInventory)
         .values({
@@ -144,11 +143,21 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
     const opts = { page: 1, limit: 20, excludeItemIds: [BOX] };
 
     it('orders real dates first, NULLs by created_at, id as the tiebreak', async () => {
-      const [old] = await seed(U1, { deliveredAt: new Date('2026-12-01T10:00:00Z') });
-      const [recent] = await seed(U1, { deliveredAt: new Date('2026-12-05T10:00:00Z') });
-      const [legacyOlder] = await seed(U1, { createdAt: new Date('2026-11-01T10:00:00Z') });
-      const [legacyNewer] = await seed(U1, { createdAt: new Date('2026-11-02T10:00:00Z') });
-      const [tieA] = await seed(U1, { createdAt: new Date('2026-11-02T10:00:00Z') });
+      const [old] = await seed(U1, {
+        deliveredAt: new Date('2026-12-01T10:00:00Z'),
+      });
+      const [recent] = await seed(U1, {
+        deliveredAt: new Date('2026-12-05T10:00:00Z'),
+      });
+      const [legacyOlder] = await seed(U1, {
+        createdAt: new Date('2026-11-01T10:00:00Z'),
+      });
+      const [legacyNewer] = await seed(U1, {
+        createdAt: new Date('2026-11-02T10:00:00Z'),
+      });
+      const [tieA] = await seed(U1, {
+        createdAt: new Date('2026-11-02T10:00:00Z'),
+      });
 
       const { rows, total } = await repository.findDelivered(U1, opts);
 
@@ -190,7 +199,9 @@ describeIntegration('ArcadeInventoryRepository (MySQL)', () => {
 
       expect(second.total).toBe(5);
       expect(second.rows).toHaveLength(2);
-      expect(second.rows[0].deliveredAt?.toISOString()).toBe('2026-12-03T00:00:00.000Z');
+      expect(second.rows[0].deliveredAt?.toISOString()).toBe(
+        '2026-12-03T00:00:00.000Z',
+      );
     });
   });
 });

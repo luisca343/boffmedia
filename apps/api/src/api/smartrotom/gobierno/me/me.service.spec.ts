@@ -24,7 +24,11 @@ function build(over: { fines?: any[]; reports?: any[]; appeals?: any[] } = {}) {
     ),
   };
   const treasury = { playerBalance: jest.fn().mockResolvedValue(1234) };
-  const population = { findUserByUuid: jest.fn().mockResolvedValue({ uuid: UUID, username: 'Ash343' }) };
+  const population = {
+    findUserByUuid: jest
+      .fn()
+      .mockResolvedValue({ uuid: UUID, username: 'Ash343' }),
+  };
   const service = new MeService(
     treasury as any,
     hacienda as any,

@@ -174,8 +174,7 @@ export class MediaController {
   @RequireSession()
   @Put('follows')
   @ApiOperation({
-    summary:
-      'Follow a channel (idempotent)',
+    summary: 'Follow a channel (idempotent)',
   })
   @ApiResponse({ status: HttpStatus.OK, type: MediaFollowDto })
   @ApiResponse({

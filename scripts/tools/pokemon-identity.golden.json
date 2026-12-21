@@ -5,14 +5,14 @@
   ],
   "pkmnSim": "0.9.38",
   "species": {
-    "files": 1067,
-    "sourceOnly": 42
+    "files": 1070,
+    "sourceOnly": 45
   },
   "forms": {
     "total": 1477,
     "derived": 1313,
     "override": 35,
-    "deliberateNonMapping": 191,
+    "deliberateNonMapping": 194,
     "unmapped": 0,
     "residual": []
   },

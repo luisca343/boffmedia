@@ -161,7 +161,11 @@ export class ArcadeController {
     @CurrentMcUuid() uuid: string,
     @Query() query: ArcadeDeliveriesQueryDto,
   ): Promise<ArcadeDeliveriesResponse> {
-    return this.arcadeFacadeService.getDeliveries(uuid, query.page, query.limit);
+    return this.arcadeFacadeService.getDeliveries(
+      uuid,
+      query.page,
+      query.limit,
+    );
   }
 
   // ownership-ok: the path uuid is discarded; the service is called with @CurrentMcUuid().

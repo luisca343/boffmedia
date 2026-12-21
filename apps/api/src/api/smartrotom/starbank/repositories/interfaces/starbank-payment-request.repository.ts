@@ -1,6 +1,10 @@
 import type { DrizzleTx } from '@api/_utils/drizzle/drizzle-tx';
 
-export type PaymentRequestStatus = 'pending' | 'paid' | 'declined' | 'cancelled';
+export type PaymentRequestStatus =
+  | 'pending'
+  | 'paid'
+  | 'declined'
+  | 'cancelled';
 
 /** One request row joined with both players' names. uuids stay server-side. */
 export interface PaymentRequestRecord {

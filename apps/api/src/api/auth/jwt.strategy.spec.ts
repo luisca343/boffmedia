@@ -49,7 +49,10 @@ describe('JwtStrategy', () => {
       usersRepository.getSessionVersion.mockResolvedValue(0);
       const guard = new JwtAuthGuard(new Reflector());
       const principal = await strategy.validate({
-        sub: 1, typ: 'ingame', mcUuid: 'abc', roles: ['BOFF_ADMIN'],
+        sub: 1,
+        typ: 'ingame',
+        mcUuid: 'abc',
+        roles: ['BOFF_ADMIN'],
         rotomRoles: ['ROTOM_ADMIN', 'BOFF_ADMIN'],
       });
       const resolve = (path: string) => {
@@ -61,7 +64,9 @@ describe('JwtStrategy', () => {
         } as unknown as ExecutionContext).roles;
       };
       expect(resolve('smartrotom/gobierno/me')).toEqual(['ROTOM_ADMIN']);
-      expect(resolve('smartrotom/gobierno/administracion')).toEqual(['ROTOM_ADMIN']);
+      expect(resolve('smartrotom/gobierno/administracion')).toEqual([
+        'ROTOM_ADMIN',
+      ]);
       expect(resolve('smartrotom-other')).toEqual([]);
       expect(resolve('boffmedia/admin')).toEqual([]);
     });

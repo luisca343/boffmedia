@@ -926,7 +926,10 @@ export class StarbankController {
       throw new BadRequestException('Invalid idempotency key');
     }
     const idempotencyKey = header?.trim() || undefined;
-    if (idempotencyKey !== undefined && !isClientIdempotencyKey(idempotencyKey)) {
+    if (
+      idempotencyKey !== undefined &&
+      !isClientIdempotencyKey(idempotencyKey)
+    ) {
       throw new BadRequestException({
         message: 'Invalid idempotency key',
         code: ApiErrorCode.BANK_IDEMPOTENCY_KEY_INVALID,

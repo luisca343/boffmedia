@@ -116,7 +116,9 @@ export function reportBoot(
       `runtime    node ${boot.node}  ·  pid ${boot.pid}  ·  ${boot.rssMb} MB rss`,
       `features   discord ${on(boot.features.discordBot)}  ·  sentry ${on(boot.features.sentry)}  ·  pack signing ${on(boot.features.packSigning)}`,
       ...(jobs
-        ? [`jobs       ${jobs.cron} cron  ·  ${jobs.intervals} interval  ·  ${jobs.timeouts} timeout`]
+        ? [
+            `jobs       ${jobs.cron} cron  ·  ${jobs.intervals} interval  ·  ${jobs.timeouts} timeout`,
+          ]
         : []),
     ];
     const width = Math.max(...rows.map((r) => r.length));

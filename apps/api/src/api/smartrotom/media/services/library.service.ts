@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
-import {
-  ConflictError,
-  ValidationError,
-} from '@/common/errors/domain-error';
+import { ConflictError, ValidationError } from '@/common/errors/domain-error';
 import {
   MEDIA_PROVIDERS,
   MEDIA_SAVED_KINDS,

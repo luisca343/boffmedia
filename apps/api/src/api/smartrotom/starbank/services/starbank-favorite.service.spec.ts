@@ -7,7 +7,10 @@ import { StarbankFavoriteService } from './starbank-favorite.service';
 const OWNER = '11111111-1111-1111-1111-111111111111';
 const OTHER = '22222222-2222-2222-2222-222222222222';
 
-function setup(account: { type: AccountType } | null, ownerOfAccount: string | null) {
+function setup(
+  account: { type: AccountType } | null,
+  ownerOfAccount: string | null,
+) {
   const accounts = {
     findById: jest.fn().mockResolvedValue(account),
     findAccountOwnerUuid: jest.fn().mockResolvedValue(ownerOfAccount),

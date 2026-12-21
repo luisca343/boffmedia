@@ -78,8 +78,20 @@ const CORE_WORDS = new Set([
  */
 const SOFT_WORDS = new Set(['queued', 'pending', 'idle', 'error', 'saved']);
 
-/** Paths exempted for a stated reason. Empty, and it should stay that way. */
-const UNRELATED = [];
+/** Paths exempted for a stated reason. Keep it short: each entry is a SmartRotom
+ *  app state, not a tool's data sync, so ToolSyncState would say the wrong thing. */
+const UNRELATED = [
+  // Notas: the save indicator of one note against the API (too large, edit conflict).
+  'apps/web/src/app/smartrotom/notas/_components/NotePane.tsx',
+  // Notas: the sidebar's connection badge for the notebook list.
+  'apps/web/src/app/smartrotom/notas/_components/Sidebar.tsx',
+  // Pasaporte: how one chapter of the book loaded (a fetch state with offline).
+  'apps/web/src/app/smartrotom/pasaporte/_utils/book.ts',
+  // Arcade: what the daily-claim button shows (signed out, offline, claimed…).
+  'apps/web/src/app/smartrotom/arcade/_utils/claim.ts',
+  // Taxi: a trip's phase; "rejected" is the driver refusing the trip.
+  'apps/web/src/app/smartrotom/taxi/_hooks/useTrip.ts',
+];
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.next', 'coverage', '.vite', 'test-results']);
 

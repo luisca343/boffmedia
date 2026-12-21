@@ -40,6 +40,7 @@ export default async function RootLayout({
             whole group now that every route is v3. `display:contents` keeps the
             body flex layout intact while the descendant selectors still match. */}
         <div data-ds="boffmedia" className="contents">
+          {/* xss-ok: THEME_RESTORE is a constant literal in this file; no user value reaches it. */}
           <script dangerouslySetInnerHTML={{ __html: THEME_RESTORE }} />
           <ToastStack />
           <Navbar />

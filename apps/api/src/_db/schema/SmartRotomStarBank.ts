@@ -150,7 +150,9 @@ export const starBankUserAccounts = mysqlTable(
       }),
     accountId: int('account_id').notNull(),
     // DEFAULT 'TITULAR': every link that existed before shared accounts is the creator's own.
-    role: mysqlEnum('role', STARBANK_ACCOUNT_ROLES).notNull().default('TITULAR'),
+    role: mysqlEnum('role', STARBANK_ACCOUNT_ROLES)
+      .notNull()
+      .default('TITULAR'),
     // What a MIEMBRO may move out of the account per day; NULL for a TITULAR (no limit).
     dailyLimit: bigint('daily_limit', { mode: 'number' }).default(sql`NULL`),
   },

@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (46 entries) in an empty ledger.
+-- Records the current journal (52 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -71,11 +71,17 @@ SELECT * FROM (
   UNION ALL SELECT 'fdd10eb9962b373f840d205088e9d0e38bf1cdddf1e56c3fb4421164da4265ba', 1797364872920  -- 0043_wigglypop_offers_bids
   UNION ALL SELECT '843b37a60096531c69c55b6fa6aa402481bd1dc128fc8338cfac69128332df6a', 1797365644294  -- 0044_wigglypop_trade_delivery
   UNION ALL SELECT 'eb31f6f0f4384f6329b0d6e359faa0f8a91f4946e737ed3ec98ed311145a06fd', 1797366602312  -- 0045_wigglypop_saved_searches
+  UNION ALL SELECT '6fcb88fc7dbafa9100c543f6a3ed413a54bdb5fa34f8c94bd6dfb199c88ec227', 1797380158379  -- 0046_chat_reply_edit
+  UNION ALL SELECT 'a4dfc04f63a6c56c95b2858b6971d0646b259a16eb48d7ae56e725c40d3aca48', 1797414646297  -- 0047_chat_blocks
+  UNION ALL SELECT '85e977606bac3a574e867e7f9bc57c447b8382ace18fe2bef9e8f633fb2889d0', 1797418143758  -- 0048_chat_member_roles
+  UNION ALL SELECT 'f3abebead4156cf83ec3db7316c50cdeb3021415dd4f2e73d2ce52807b6a549b', 1797433462378  -- 0049_chat_meet_answers
+  UNION ALL SELECT '45362a5eaadddbc7e0cff48589537b7b6ec49ef6fa956f1662fc1ee0feed26e3', 1797517192207  -- 0050_gobierno_red_viaria_sl3
+  UNION ALL SELECT '21a2cebdb966605a47d9e362d7d7f39d91e146dd83fe39ca5e4ebeae7dac32e5', 1797517650719  -- 0051_gobierno_red_viaria_sl4
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 46 rows, and a newest `created_at` of
--- 1797366602312 (0045_wigglypop_saved_searches).
+-- What you should see: 52 rows, and a newest `created_at` of
+-- 1797517650719 (0051_gobierno_red_viaria_sl4).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

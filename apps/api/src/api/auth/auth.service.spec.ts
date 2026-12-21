@@ -299,29 +299,45 @@ describe('AuthService', () => {
     });
 
     it('grants only SmartRotom roles after proof and reloads them on rotation', async () => {
-      const account = { ...mockUserWithIntegrations, roles: ['ROTOM_ADMIN', 'BOFF_ADMIN'] };
+      const account = {
+        ...mockUserWithIntegrations,
+        roles: ['ROTOM_ADMIN', 'BOFF_ADMIN'],
+      };
       usersService.getUserWithIntegrations.mockResolvedValue(account as any);
       const session = await service.loginProvenMinecraft('abc-123');
       expect(session).toMatchObject({ user: { roles: ['ROTOM_ADMIN'] } });
       const [access] = jwtService.sign.mock.calls[0];
       const [refresh] = jwtService.sign.mock.calls[1];
       expect(access).toMatchObject({ roles: [], rotomRoles: ['ROTOM_ADMIN'] });
-      refreshTokens.findByJti.mockResolvedValue({ userId: 1, familyId: 'rotom' } as any);
+      refreshTokens.findByJti.mockResolvedValue({
+        userId: 1,
+        familyId: 'rotom',
+      } as any);
       jwtService.verify.mockReturnValue(refresh);
       account.roles = ['GOBIERNO'];
       const rotated = await service.refreshToken('rotation');
       expect(rotated.user.roles).toEqual(['GOBIERNO']);
       expect(jwtService.sign.mock.calls[2][0]).toMatchObject({
-        typ: 'ingame', roles: [], rotomRoles: ['GOBIERNO'],
+        typ: 'ingame',
+        roles: [],
+        rotomRoles: ['GOBIERNO'],
       });
     });
 
     it('rejects a changed Minecraft link on rotation', async () => {
-      usersService.getUserWithIntegrations.mockResolvedValue(mockUserWithIntegrations as any);
+      usersService.getUserWithIntegrations.mockResolvedValue(
+        mockUserWithIntegrations as any,
+      );
       jwtService.verify.mockReturnValue({
-        sub: 1, typ: 'refresh', scope: 'ingame', mcUuid: 'old', rotomRoles: [],
+        sub: 1,
+        typ: 'refresh',
+        scope: 'ingame',
+        mcUuid: 'old',
+        rotomRoles: [],
       });
-      await expect(service.refreshToken('old')).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshToken('old')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('uses the current version when refreshing a narrowed in-game session', async () => {

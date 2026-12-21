@@ -210,7 +210,9 @@ describe('StarbankTransactionService', () => {
         message: 'DB error',
       });
 
-      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow('DB error');
+      await expect(service.transfer(transferDto, SERVER)).rejects.toThrow(
+        'DB error',
+      );
     });
   });
 

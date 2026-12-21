@@ -242,7 +242,10 @@ export const rookerReactions = mysqlTable(
   (t) => ({
     pk: primaryKey({ columns: [t.postId, t.uuid] }),
     // «Lo más sonado hoy» reads reactions by date.
-    createdIdx: index('rotom_rooker_reactions_created_idx').on(t.createdAt, t.postId),
+    createdIdx: index('rotom_rooker_reactions_created_idx').on(
+      t.createdAt,
+      t.postId,
+    ),
   }),
 );
 

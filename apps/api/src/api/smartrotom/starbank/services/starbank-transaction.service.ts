@@ -180,9 +180,7 @@ export class StarbankTransactionService {
       // A person pressed the button: the repository checks their link and, for a Miembro,
       // their daily limit under the account lock. The game server has no actor.
       actorUuid:
-        actor && !actor.serverAuthed && actor.mcUuid
-          ? actor.mcUuid
-          : undefined,
+        actor && !actor.serverAuthed && actor.mcUuid ? actor.mcUuid : undefined,
     };
 
     const result = await this.transactionRepository.create(transactionData);

@@ -219,7 +219,8 @@ describe('starbank money auth — guard contracts', () => {
     // Owner decision: a website session with no linked Minecraft account has no claim on any
     // account, so every Starbank money write refuses it instead of skipping the ownership checks.
     describe('without a linked mcUuid', () => {
-      const noMc = () => `Bearer ${jwt.sign({ sub: 1, username: 'tester', roles: [] })}`;
+      const noMc = () =>
+        `Bearer ${jwt.sign({ sub: 1, username: 'tester', roles: [] })}`;
 
       it('is refused (403) on transfer', async () => {
         const res = await request(app.getHttpServer())

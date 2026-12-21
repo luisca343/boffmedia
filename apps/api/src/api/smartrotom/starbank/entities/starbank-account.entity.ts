@@ -57,7 +57,7 @@ export class StarBankAccount {
     nullable: true,
     description:
       "The caller's daily limit on this account when they are a MIEMBRO; null for a TITULAR " +
-      '(no limit). Only set on the caller\'s own account list.',
+      "(no limit). Only set on the caller's own account list.",
     required: false,
   })
   dailyLimit?: number | null;
@@ -74,7 +74,7 @@ export class StarBankAccount {
   @ApiProperty({
     example: 'Teras',
     description:
-      'Name of the account\'s Titular, so a MIEMBRO can read «de <titular>». Only set on ' +
+      "Name of the account's Titular, so a MIEMBRO can read «de <titular>». Only set on " +
       "the caller's own account list.",
     required: false,
   })

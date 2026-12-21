@@ -79,9 +79,7 @@ describe('TwitchOAuthClient', () => {
     );
     await expect(
       client.exchangeCode('c', 'https://x/cb'),
-    ).rejects.toBeInstanceOf(
-      TwitchOAuthError,
-    );
+    ).rejects.toBeInstanceOf(TwitchOAuthError);
     const logged = JSON.stringify(warn.mock.calls);
     expect(logged).toContain('token');
     expect(logged).toContain('400');

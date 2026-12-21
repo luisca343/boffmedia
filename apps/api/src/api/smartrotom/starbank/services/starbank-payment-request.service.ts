@@ -142,7 +142,8 @@ export class StarbankPaymentRequestService {
     if (
       !owned.some(
         (account) =>
-          account.id === accountId && (!asTitular || account.role === 'TITULAR'),
+          account.id === accountId &&
+          (!asTitular || account.role === 'TITULAR'),
       )
     ) {
       throw new ForbiddenError(
@@ -295,7 +296,10 @@ export class StarbankPaymentRequestService {
               'Insufficient balance',
             );
           }
-          if (error instanceof ConflictError || error instanceof ForbiddenError) {
+          if (
+            error instanceof ConflictError ||
+            error instanceof ForbiddenError
+          ) {
             throw error;
           }
           throw new ConflictError(

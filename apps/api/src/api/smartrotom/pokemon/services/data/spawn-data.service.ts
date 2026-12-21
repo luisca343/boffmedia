@@ -363,7 +363,10 @@ export class SpawnDataService extends BaseDataService {
 
   private hasTimes(spawn: SpawnInfo): boolean {
     const slots = spawn.condition?.times;
-    return Array.isArray(slots) && slots.some((slot) => typeof slot === 'string' && slot);
+    return (
+      Array.isArray(slots) &&
+      slots.some((slot) => typeof slot === 'string' && slot)
+    );
   }
 
   /**

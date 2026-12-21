@@ -231,7 +231,9 @@ export class StarbankMemberService {
   ): Promise<StarBankAccountSharing> {
     await this.assertTitular(accountId, titularUuid);
     const memberUuid = await this.memberUuidOrThrow(memberAccountId);
-    if (!(await this.memberRepository.setLimit(accountId, memberUuid, dailyLimit))) {
+    if (
+      !(await this.memberRepository.setLimit(accountId, memberUuid, dailyLimit))
+    ) {
       throw new NotFoundError(
         ApiErrorCode.BANK_MEMBER_NOT_FOUND,
         'That player does not use the account',

@@ -11,10 +11,7 @@ import {
   starBankTransactions,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
-import {
-  ConflictError,
-  NotFoundError,
-} from '@/common/errors/domain-error';
+import { ConflictError, NotFoundError } from '@/common/errors/domain-error';
 import { ApiErrorCode } from '@/common/errors/error-codes.generated';
 import {
   AccountRole,
@@ -52,14 +49,8 @@ export class StarbankMemberRepository implements IStarbankMemberRepository {
         starBankAccounts,
         eq(starBankAccountInvites.accountId, starBankAccounts.id),
       )
-      .innerJoin(
-        inviter,
-        eq(starBankAccountInvites.inviterUuid, inviter.uuid),
-      )
-      .innerJoin(
-        invitee,
-        eq(starBankAccountInvites.inviteeUuid, invitee.uuid),
-      );
+      .innerJoin(inviter, eq(starBankAccountInvites.inviterUuid, inviter.uuid))
+      .innerJoin(invitee, eq(starBankAccountInvites.inviteeUuid, invitee.uuid));
   }
 
   /** Locks the account row — the same lock every transfer out of it takes first. */
@@ -275,10 +266,7 @@ export class StarbankMemberRepository implements IStarbankMemberRepository {
       .innerJoin(mainLink, eq(mainLink.uuid, starBankUserAccounts.uuid))
       .innerJoin(
         main,
-        and(
-          eq(main.id, mainLink.accountId),
-          eq(main.type, AccountType.MAIN),
-        ),
+        and(eq(main.id, mainLink.accountId), eq(main.type, AccountType.MAIN)),
       )
       .where(eq(starBankUserAccounts.accountId, accountId))
       // The Titular first, then members in the order they joined (no join date is stored).

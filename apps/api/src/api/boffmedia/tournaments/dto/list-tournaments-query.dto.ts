@@ -25,7 +25,9 @@ export class ListTournamentsQueryDto {
   @IsInt()
   gameId?: number;
 
-  @ApiPropertyOptional({ description: 'Filter by the event the tournament belongs to' })
+  @ApiPropertyOptional({
+    description: 'Filter by the event the tournament belongs to',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

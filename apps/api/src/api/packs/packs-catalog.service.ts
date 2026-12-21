@@ -467,28 +467,51 @@ export class PacksCatalogService {
       data?: { exactMatches?: { file: CfFileItem }[] };
     }>(CF_API + '/fingerprints', { fingerprints });
     return (data?.exactMatches ?? []).flatMap(({ file }) => {
-      const sha1 = file.hashes?.find(hash => hash.algo === 1)?.value;
-      if (file.gameId !== 432 || !file.modId || !sha1 ||
-          file.fileFingerprint === undefined || !fingerprints.includes(file.fileFingerprint)) return [];
-      return [{
-        fingerprint: file.fileFingerprint, sha1, projectId: String(file.modId),
-        fileId: String(file.id), displayName: file.displayName,
-        downloadable: Boolean(file.downloadUrl),
-      }];
+      const sha1 = file.hashes?.find((hash) => hash.algo === 1)?.value;
+      if (
+        file.gameId !== 432 ||
+        !file.modId ||
+        !sha1 ||
+        file.fileFingerprint === undefined ||
+        !fingerprints.includes(file.fileFingerprint)
+      )
+        return [];
+      return [
+        {
+          fingerprint: file.fileFingerprint,
+          sha1,
+          projectId: String(file.modId),
+          fileId: String(file.id),
+          displayName: file.displayName,
+          downloadable: Boolean(file.downloadUrl),
+        },
+      ];
     });
   }
 
   async desktopFile(project: number, id: number) {
     const { data: file } = await this.cfGet<{ data?: CfFileItem }>(
-      CF_API + '/mods/' + project + '/files/' + id, {},
+      CF_API + '/mods/' + project + '/files/' + id,
+      {},
     );
-    const sha1 = file?.hashes?.find(hash => hash.algo === 1)?.value;
-    if (!file?.downloadUrl || file.gameId !== 432 || file.modId !== project ||
-        file.id !== id || !sha1 || !file.fileLength || file.fileLength > MAX_RESOLVE_BYTES) {
+    const sha1 = file?.hashes?.find((hash) => hash.algo === 1)?.value;
+    if (
+      !file?.downloadUrl ||
+      file.gameId !== 432 ||
+      file.modId !== project ||
+      file.id !== id ||
+      !sha1 ||
+      !file.fileLength ||
+      file.fileLength > MAX_RESOLVE_BYTES
+    ) {
       throw new BadRequestException('Archivo de CurseForge no disponible');
     }
-    return { sha1, size: file.fileLength, name: file.fileName,
-      download: await this.downloads.curseforge(project, id) };
+    return {
+      sha1,
+      size: file.fileLength,
+      name: file.fileName,
+      download: await this.downloads.curseforge(project, id),
+    };
   }
 
   async curseforgeFiles(

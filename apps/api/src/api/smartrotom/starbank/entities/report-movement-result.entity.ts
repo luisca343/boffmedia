@@ -6,7 +6,8 @@ export class StarBankMovementReportResult {
 
   @ApiProperty({
     example: false,
-    description: 'True when this replaced the player’s earlier report on the movement.',
+    description:
+      'True when this replaced the player’s earlier report on the movement.',
   })
   duplicate: boolean;
 }

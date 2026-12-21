@@ -246,9 +246,7 @@ export class TournamentsService {
       startDate: row.startDate ? row.startDate.toISOString() : null,
       endDate: row.endDate ? row.endDate.toISOString() : null,
       eventId: row.eventId ?? null,
-      entryDeadline: row.entryDeadline
-        ? row.entryDeadline.toISOString()
-        : null,
+      entryDeadline: row.entryDeadline ? row.entryDeadline.toISOString() : null,
     };
   }
 

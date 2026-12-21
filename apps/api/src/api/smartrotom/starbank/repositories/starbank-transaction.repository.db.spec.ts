@@ -612,7 +612,7 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
       await expect(sharedBalance()).resolves.toBe(940);
     });
 
-    it('refuses, inside the transaction, a payment that takes the Miembro over today\'s limit', async () => {
+    it("refuses, inside the transaction, a payment that takes the Miembro over today's limit", async () => {
       await pay(MEMBER, 60);
       await expect(pay(MEMBER, 60)).rejects.toMatchObject({
         code: 'BANK_DAILY_LIMIT_EXCEEDED',
@@ -707,9 +707,9 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
         code: 'BANK_ACCOUNT_NOT_OWNED',
       });
       // Read: the account list, the per-user history and the party check all lose it.
-      expect((await accounts.findByUuid(MEMBER)).map((a) => a.id)).not.toContain(
-        shared,
-      );
+      expect(
+        (await accounts.findByUuid(MEMBER)).map((a) => a.id),
+      ).not.toContain(shared);
       expect(await repository.findByUserUuid(MEMBER)).toEqual([]);
       const [ledgerRow] = await db
         .select({ id: starBankTransactions.id })
@@ -719,7 +719,9 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
         repository.isPartyToTransaction(ledgerRow.id, MEMBER),
       ).resolves.toBe(false);
       // The Titular still owns it, and only the Titular is "the owner".
-      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(TITULAR);
+      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(
+        TITULAR,
+      );
     });
 
     it('shows «por <jugador>» on the shared account history', async () => {
@@ -729,10 +731,11 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
     });
 
     it('keeps a Miembro out of the owner-only reads', async () => {
-      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(TITULAR);
+      await expect(accounts.findAccountOwnerUuid(shared)).resolves.toBe(
+        TITULAR,
+      );
       const main = await accounts.findById(shared);
       expect(main?.uuid).toBe(TITULAR);
     });
   });
-
 });

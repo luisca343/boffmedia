@@ -51,7 +51,7 @@ export class MeService {
           this.population.findUserByUuid(uuid),
           this.treasuryService.playerBalance(uuid),
         ])
-      : [null, 0] as const;
+      : ([null, 0] as const);
     return {
       uuid,
       username: player?.username ?? null,

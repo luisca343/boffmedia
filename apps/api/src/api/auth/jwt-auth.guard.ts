@@ -59,7 +59,9 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     const principal = isOptional
       ? ((user ?? undefined) as TUser)
       : super.handleRequest<TUser>(err, user, info, context, status);
-    const roles = (principal as { [ROTOM_ROLES]?: string[] } | undefined)?.[ROTOM_ROLES];
+    const roles = (principal as { [ROTOM_ROLES]?: string[] } | undefined)?.[
+      ROTOM_ROLES
+    ];
     if (!roles?.length) return principal;
 
     // Use trusted controller metadata, never a client URL or header.

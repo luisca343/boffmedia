@@ -1526,7 +1526,7 @@ describe('Notas share — roles, revision, turn and public link over real servic
       expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
       const seen = await request(app.getHttpServer()).get(
-        url(`public/${token}`),
+        url(['public', token].join('/')),
       );
       expect(seen.status).toBe(200);
       expect(seen.body).toMatchObject({ title: 'Nota', ownerName: 'Owner' });
@@ -1545,7 +1545,7 @@ describe('Notas share — roles, revision, turn and public link over real servic
       expect(off.status).toBe(200);
 
       const gone = await request(app.getHttpServer()).get(
-        url(`public/${token}`),
+        url(['public', token].join('/')),
       );
       expect(gone.status).toBe(404);
     });

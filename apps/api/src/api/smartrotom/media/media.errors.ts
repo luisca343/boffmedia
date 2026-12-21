@@ -22,4 +22,3 @@ export class MediaUnprocessableError extends DomainError {
     super(message);
   }
 }
-

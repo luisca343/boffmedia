@@ -8,7 +8,9 @@ describe('PublicProfileRepository identity', () => {
   const identity = { id: 42, name: 'ash', bio: 'Hello' };
   const identityWhere = jest.fn();
   const moderationLimit = jest.fn();
-  const moderationWhere = jest.fn((_condition: SQL) => ({ limit: moderationLimit }));
+  const moderationWhere = jest.fn((_condition: SQL) => ({
+    limit: moderationLimit,
+  }));
   const select = jest.fn();
   const repo = new PublicProfileRepository({
     select,
@@ -29,7 +31,9 @@ describe('PublicProfileRepository identity', () => {
       ...identity,
       bioHidden: 0,
     });
-    const query = new MySqlDialect().sqlToQuery(moderationWhere.mock.calls[0][0]);
+    const query = new MySqlDialect().sqlToQuery(
+      moderationWhere.mock.calls[0][0],
+    );
     expect(query.params).toEqual(['user_profile', '42']);
     expect(query.sql).toContain('is not null');
   });
@@ -43,7 +47,9 @@ describe('PublicProfileRepository identity', () => {
   });
 
   it('withholds the bio but preserves identity when moderation is unavailable', async () => {
-    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    const log = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => {});
     try {
       moderationLimit.mockRejectedValue(new Error('ledger unavailable'));
       await expect(repo.findPublicIdentityByHandle('ash')).resolves.toEqual({
@@ -59,12 +65,16 @@ describe('PublicProfileRepository identity', () => {
 
   it('does not query moderation for missing users', async () => {
     identityWhere.mockResolvedValue([]);
-    await expect(repo.findPublicIdentityByHandle('missing')).resolves.toBeNull();
+    await expect(
+      repo.findPublicIdentityByHandle('missing'),
+    ).resolves.toBeNull();
     expect(select).toHaveBeenCalledTimes(1);
   });
 
   it('does not turn identity database failures into a missing profile', async () => {
     identityWhere.mockRejectedValue(new Error('identity unavailable'));
-    await expect(repo.findPublicIdentityByHandle('ash')).rejects.toThrow('identity unavailable');
+    await expect(repo.findPublicIdentityByHandle('ash')).rejects.toThrow(
+      'identity unavailable',
+    );
   });
 });
