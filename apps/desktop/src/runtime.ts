@@ -2405,6 +2405,9 @@ export type MrpackExportReport = {
   skipped: PackJobSkippedFile[];
   /** How many of `skipped` are mods Modrinth marks client-only (server export). */
   clientOnly: number;
+  /** Files whose Modrinth version its author withdrew: exported from this
+   *  machine's copy, and broken for anyone who installs the pack. */
+  withdrawn: string[];
 };
 
 export type ServerZipReport = {

@@ -31,7 +31,7 @@ use std::io::Write as _;
 use serde::Serialize;
 use tauri_plugin_dialog::DialogExt;
 
-use crate::install::files::{local_blob_path, resolve_url};
+use crate::install::files::{local_copy, resolve_url};
 use crate::install::optional::Group;
 use crate::install::paths::Layout;
 use crate::install::resolve::{fetch_for, loader_of, Fetch, LoaderKind, PlannedFile};
@@ -642,7 +642,8 @@ fn fetch_for_world(
     })
 }
 
-/// Local blob store first, API second, public URL third.
+/// This machine's copy first (blob store, download cache, installed instance),
+/// API second, public URL third.
 ///
 /// The order is not an optimisation: an IMPORTED pack's overrides exist only on
 /// this machine — the API never hosted them — so asking the API first would 404
@@ -657,10 +658,8 @@ async fn load_bytes(
     sha512: &str,
     fetch: &Fetch,
 ) -> Result<Vec<u8>, InstallFailure> {
-    let local = local_blob_path(layout, sha512);
-    if local.is_file() {
-        return std::fs::read(&local)
-            .map_err(|e| InstallFailure::message(format!("No se pudo leer «{path}»: {e}")));
+    if let Some(bytes) = local_copy(layout, &manifest.pack.slug, path, sha512) {
+        return Ok(bytes);
     }
 
     if let Fetch::Proxied(pack_file) = fetch {

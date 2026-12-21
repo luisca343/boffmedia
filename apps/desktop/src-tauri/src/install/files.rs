@@ -567,6 +567,79 @@ async fn fetch_and_stream(
     stream_to_cache(response, blob, sha512, &file.path).await
 }
 
+/// What a player reads when the version a pack pinned has been withdrawn.
+fn withdrawn_message(version_id: &str, path: &str) -> InstallFailure {
+    InstallFailure::message(format!(
+        "Modrinth ya no ofrece la versión {version_id} de «{path}»: su autor la retiró. Actualiza ese mod en el pack."
+    ))
+}
+
+/// The CDN URL of the file a Modrinth version carries. `Ok(None)` means the
+/// version is gone (404/410): the author withdrew it, which an export can work
+/// around with a local copy and an install cannot. Every other failure is an
+/// error, so an outage never passes for a withdrawal.
+pub(crate) async fn modrinth_version_url(
+    http: &reqwest::Client,
+    version_id: &str,
+    sha512: &str,
+) -> Result<Option<String>, InstallFailure> {
+    let res = http
+        .get(format!("{MODRINTH_API}/version/{version_id}"))
+        .send()
+        .await
+        .map_err(|e| InstallFailure::message(format!("No se pudo contactar con Modrinth: {e}")))?;
+    let status = res.status();
+    if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE {
+        return Ok(None);
+    }
+    if !status.is_success() {
+        return Err(InstallFailure::message(format!(
+            "Modrinth no respondió a la versión {version_id} ({status})."
+        )));
+    }
+    let version: ModrinthVersion = res
+        .json()
+        .await
+        .map_err(|e| InstallFailure::message(format!("Respuesta de Modrinth ilegible: {e}")))?;
+
+    // A Modrinth version can carry several files (a jar plus its
+    // sources). Match on the hash the manifest pinned; fall back to the
+    // primary file only when no hash matches, so a pack that pinned a
+    // sources jar still installs the file it asked for.
+    version
+        .files
+        .iter()
+        .find(|f| f.hashes.sha512.as_deref().is_some_and(|h| h.eq_ignore_ascii_case(sha512)))
+        .or_else(|| version.files.iter().find(|f| f.primary))
+        .or_else(|| version.files.first())
+        .map(|f| Some(f.url.clone()))
+        .ok_or_else(|| {
+            InstallFailure::message(format!("La versión {version_id} de Modrinth no tiene ningún archivo."))
+        })
+}
+
+/// The bytes of a pack file already on this machine, without the network: the
+/// local blob store, the download cache, then the installed instance (switched
+/// on or off). The instance copy is hashed, since the player can change it;
+/// both stores are content-addressed and were verified when they were written.
+pub(crate) fn local_copy(layout: &Layout, slug: &str, path: &str, sha512: &str) -> Option<Vec<u8>> {
+    let sha512 = sha512.to_lowercase();
+    for stored in [local_blob_path(layout, &sha512), cache_path(layout, &sha512)] {
+        if let Ok(bytes) = std::fs::read(&stored) {
+            return Some(bytes);
+        }
+    }
+    let root = layout.instance_root(slug);
+    let disabled = format!("{path}{}", crate::install::instance::DISABLED_SUFFIX);
+    for rel in [path, disabled.as_str()] {
+        let Some(file) = crate::install::instance::safe_join(&root, rel) else { continue };
+        if try_sha512_of(&file).is_ok_and(|h| h.eq_ignore_ascii_case(&sha512)) {
+            return std::fs::read(&file).ok();
+        }
+    }
+    None
+}
+
 /// Turn a `Fetch` into a URL. Only Modrinth needs a round-trip: the manifest
 /// stores a version id, and the CDN path is not derivable from it.
 pub(crate) async fn resolve_url(http: &reqwest::Client, file: &PlannedFile) -> Result<String, InstallFailure> {
@@ -592,45 +665,9 @@ pub(crate) async fn resolve_url(http: &reqwest::Client, file: &PlannedFile) -> R
             file.path
         ))),
         Fetch::ModrinthVersion { version_id } => {
-            let res = http
-                .get(format!("{MODRINTH_API}/version/{version_id}"))
-                .send()
-                .await
-                .map_err(|e| {
-                    InstallFailure::message(format!("No se pudo contactar con Modrinth: {e}"))
-                })?;
-            if !res.status().is_success() {
-                return Err(InstallFailure::message(format!(
-                    "Modrinth no reconoce la versión {version_id} de «{}» ({}).",
-                    file.path,
-                    res.status()
-                )));
-            }
-            let version: ModrinthVersion = res.json().await.map_err(|e| {
-                InstallFailure::message(format!("Respuesta de Modrinth ilegible: {e}"))
-            })?;
-
-            // A Modrinth version can carry several files (a jar plus its
-            // sources). Match on the hash the manifest pinned; fall back to the
-            // primary file only when no hash matches, so a pack that pinned a
-            // sources jar still installs the file it asked for.
-            version
-                .files
-                .iter()
-                .find(|f| {
-                    f.hashes
-                        .sha512
-                        .as_deref()
-                        .is_some_and(|h| h.eq_ignore_ascii_case(&file.sha512))
-                })
-                .or_else(|| version.files.iter().find(|f| f.primary))
-                .or_else(|| version.files.first())
-                .map(|f| f.url.clone())
-                .ok_or_else(|| {
-                    InstallFailure::message(format!(
-                        "La versión {version_id} de Modrinth no tiene ningún archivo."
-                    ))
-                })
+            modrinth_version_url(http, version_id, &file.sha512)
+                .await?
+                .ok_or_else(|| withdrawn_message(version_id, &file.path))
         }
     }
 }

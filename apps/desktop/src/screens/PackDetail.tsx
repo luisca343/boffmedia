@@ -41,6 +41,7 @@ import type { DuplicateOptions } from "../runtime";
 import { OptionalPanel } from "../components/pack/OptionalPanel";
 import { RepairPackModal } from "../components/pack/RepairPackModal";
 import { PublishDialog } from "../components/pack/PublishDialog";
+import { showExportNotices } from "../components/pack/exportReport";
 import { FilesTab } from "../components/pack/FilesTab";
 import { GalleryTab } from "../components/pack/GalleryTab";
 import { ScreenshotsTab } from "../components/pack/ScreenshotsTab";
@@ -508,17 +509,7 @@ export function PackDetail() {
       const report = await startJob(serverOnly ? "serverMrpack" : "mrpack", () =>
         (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug),
       );
-      const clientOnly = report.clientOnly ?? 0;
-      const others = report.skipped.length - clientOnly;
-      toast.success(
-        clientOnly > 0
-          ? others > 0
-            ? t("exportSkippedClientOnlyAndOthers", { clientOnly, count: others })
-            : t("exportClientOnly", { count: clientOnly })
-          : others > 0
-            ? t("exportSkipped", { count: others })
-            : t("exportSuccess"),
-      );
+      showExportNotices(report, t);
     } catch (err) {
       if (isPackJobCancelled(err)) toast.info(t("exportCancelledToast"));
       else toast.error((err as { message?: string })?.message ?? t("exportError"));

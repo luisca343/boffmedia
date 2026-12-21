@@ -26,7 +26,6 @@ use base64::Engine;
 
 use std::sync::atomic::AtomicBool;
 
-use crate::install::files::resolve_url;
 use crate::pack_job::{map_bounded, JobKind, PackJobs, Progress};
 use crate::install::resolve::{fetch_for, Fetch, PlannedFile};
 use crate::pack::PackManifestVersionFilesItemEnvServer as EnvServer;
@@ -632,27 +631,51 @@ struct MrpackFile {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct MrpackIndex<'a> {
+struct MrpackIndex {
     format_version: u32,
     game: &'static str,
     version_id: String,
     name: String,
     files: Vec<MrpackFile>,
     dependencies: crate::pack::PackManifestVersionDependencies,
+    /// Our own manifest, as a JSON value so the export can point a withdrawn
+    /// file at the bytes it embedded (see `as_embedded_override`).
     #[serde(rename = "boffmedia:manifest")]
-    boffmedia_manifest: &'a PackManifest,
+    boffmedia_manifest: serde_json::Value,
 }
 
-/// A file whose source has no public URL (CurseForge or `override`) and must
-/// instead be fetched through our own API and embedded as zip bytes under
-/// `overrides/<path>`.
+/// A file with no public URL, embedded as zip bytes under `overrides/<path>`:
+/// a CurseForge or `override` source (fetched through our API when this
+/// machine has no copy), or a Modrinth version its author withdrew (only a
+/// local copy will do).
 struct EmbedFile {
     path: String,
-    /// Carried so the export can look the bytes up in the local blob store
-    /// before falling back to the API — an imported pack's overrides have no
+    /// Carried so the export can look the bytes up on this machine before
+    /// falling back to the API — an imported pack's overrides have no
     /// server-side copy at all.
     sha512: String,
-    pack_file: crate::api::PackFile,
+    /// `None` for a withdrawn Modrinth version: there is nowhere to fetch it.
+    pack_file: Option<crate::api::PackFile>,
+}
+
+/// The exported copy of the manifest, with each withdrawn file pointed at the
+/// bytes the archive now carries. Left as `modrinth`, the copy would send every
+/// importer to a version that 404s; as an `override` it names exactly what is
+/// in `overrides/<path>` (blobs are addressed by the file's own sha512).
+fn as_embedded_override(manifest: &PackManifest, withdrawn: &[String]) -> Result<serde_json::Value, InstallFailure> {
+    let mut value = serde_json::to_value(manifest)
+        .map_err(|e| InstallFailure::message(format!("No se pudo generar el pack: {e}")))?;
+    if let Some(files) = value.pointer_mut("/version/files").and_then(|f| f.as_array_mut()) {
+        for file in files {
+            let path = file.get("path").and_then(|p| p.as_str()).unwrap_or_default();
+            if !withdrawn.iter().any(|w| w == path) {
+                continue;
+            }
+            let sha512 = file.get("sha512").and_then(|h| h.as_str()).unwrap_or_default().to_lowercase();
+            file["source"] = serde_json::json!({ "kind": "override", "blobSha512": sha512 });
+        }
+    }
+    Ok(value)
 }
 
 /// Turns the manifest's OWN file list into the standard `.mrpack` `files[]`
@@ -722,7 +745,7 @@ async fn resolve_mrpack_files_with(
             cancel,
             move |planned| {
                 let http = http.clone();
-                async move { resolve_url(&http, &planned).await.ok() }
+                async move { public_url(&http, &planned).await }
             },
             |index| {
                 done += 1;
@@ -737,7 +760,9 @@ async fn resolve_mrpack_files_with(
     let mut to_embed = Vec::new();
     for ((f, planned), url) in planned_files.into_iter().zip(urls) {
         let PlannedFile { path, sha512, fetch, .. } = planned;
-        match url {
+        // A failed lookup stops the export with its own reason: an outage must
+        // not pass for a withdrawal and fill the archive with local jars.
+        match url? {
             Some(url) => files.push(MrpackFile {
                 path,
                 hashes: MrpackFileHashes {
@@ -749,10 +774,14 @@ async fn resolve_mrpack_files_with(
                 file_size: Some(f.file_size),
             }),
             None => {
-                let Fetch::Proxied(pack_file) = fetch else {
-                    return Err(InstallFailure::message(format!(
-                        "No se pudo resolver la descarga de «{path}»."
-                    )));
+                let pack_file = match fetch {
+                    Fetch::Proxied(pack_file) => Some(pack_file),
+                    Fetch::ModrinthVersion { .. } => None,
+                    _ => {
+                        return Err(InstallFailure::message(format!(
+                            "No se pudo resolver la descarga de «{path}»."
+                        )))
+                    }
                 };
                 to_embed.push(EmbedFile {
                     path,
@@ -764,6 +793,18 @@ async fn resolve_mrpack_files_with(
     }
 
     Ok(Some((files, to_embed)))
+}
+
+/// The public download URL of a planned file. `Ok(None)` when there is none:
+/// a proxied source, or a Modrinth version its author withdrew.
+async fn public_url(http: &reqwest::Client, planned: &PlannedFile) -> Result<Option<String>, InstallFailure> {
+    match &planned.fetch {
+        Fetch::Direct(url) => Ok(Some(url.clone())),
+        Fetch::ModrinthVersion { version_id } => {
+            crate::install::files::modrinth_version_url(http, version_id, &planned.sha512).await
+        }
+        _ => Ok(None),
+    }
 }
 
 /// Modrinth lookups in flight at once while exporting.
@@ -779,6 +820,9 @@ pub struct MrpackExportReport {
     pub skipped: Vec<crate::server_pack::SkippedFile>,
     /// How many of `skipped` are mods Modrinth marks client-only (server export).
     pub client_only: usize,
+    /// Files whose Modrinth version was withdrawn: exported from this machine's
+    /// copy, and broken for anyone who installs the pack until updated.
+    pub withdrawn: Vec<String>,
 }
 
 #[tauri::command]
@@ -904,6 +948,10 @@ async fn export_mrpack_impl(
         return Err(InstallFailure::message("Exportación cancelada.".to_string()));
     };
 
+    let withdrawn: Vec<String> =
+        to_embed.iter().filter(|e| e.pack_file.is_none()).map(|e| e.path.clone()).collect();
+    let boffmedia_manifest = as_embedded_override(&manifest, &withdrawn)?;
+
     let skipped = crate::pack_job::write_then_rename(&target, |file| async move {
         let mut zip = zip::ZipWriter::new(file);
         let options = zip::write::SimpleFileOptions::default()
@@ -917,18 +965,22 @@ async fn export_mrpack_impl(
             progress.tick(done, total, &embed.path, false);
             // An override belonging to an IMPORTED pack exists only on this
             // machine — the API never hosted it, so asking the API for it would
-            // 404 and make the pack un-exportable. Local blob first, API second.
-            let local = crate::install::files::local_blob_path(&layout, &embed.sha512);
-            let bytes = if local.is_file() {
-                std::fs::read(&local).map_err(|e| {
-                    InstallFailure::message(format!("No se pudo leer «{}»: {e}", embed.path))
-                })?
+            // 404 and make the pack un-exportable. Local copy first, API second.
+            let local = crate::install::files::local_copy(&layout, &slug, &embed.path, &embed.sha512);
+            let bytes = if let Some(bytes) = local {
+                bytes
             } else {
+                let Some(pack_file) = &embed.pack_file else {
+                    return Err(InstallFailure::message(format!(
+                        "Modrinth ya no ofrece «{}» y este equipo no tiene una copia. Actualiza ese mod en el pack o instala el pack antes de exportarlo.",
+                        embed.path
+                    )));
+                };
                 let response = crate::api::fetch_pack_file(
                     &app,
                     &manifest.pack.id.to_string(),
                     None,
-                    &embed.pack_file,
+                    pack_file,
                     None,
                 )
                 .await
@@ -1114,7 +1166,7 @@ async fn export_mrpack_impl(
             dependencies: manifest.version.dependencies.clone().ok_or_else(|| {
                 InstallFailure::message("El pack debe incluir dependencias de Minecraft.".to_string())
             })?,
-            boffmedia_manifest: &manifest,
+            boffmedia_manifest,
         };
         let index_json = serde_json::to_vec_pretty(&index)
             .map_err(|e| InstallFailure::message(format!("No se pudo generar el pack: {e}")))?;
@@ -1136,6 +1188,7 @@ async fn export_mrpack_impl(
         path: target.display().to_string(),
         skipped,
         client_only,
+        withdrawn,
     })
 }
 
@@ -1326,6 +1379,12 @@ pub async fn import_mrpack_bytes(
     // lands under `local-packs/`.
     reject_ambiguous_or_unsupported_loader(&manifest)?;
 
+    {
+        let settings = crate::settings::load(app);
+        let layout = crate::install::paths::Layout::new(app, settings.game_dir())?;
+        store_embedded_overrides(&layout, &manifest, &mut archive)?;
+    }
+
     let requested = slugify(&manifest.pack.name);
     let candidate = format!("{LOCAL_PREFIX}{requested}");
     let final_slug = free_slug(&base, &candidate);
@@ -1360,6 +1419,40 @@ pub async fn import_mrpack_bytes(
     let _ = extract_mrpack_metadata(&mut archive, &dir);
 
     Ok(ImportResult { manifest, renamed })
+}
+
+/// Our export embeds every `override` file under `overrides/<path>`, and on
+/// another machine those bytes exist nowhere else: no API copy (a local file
+/// added to the pack, a withdrawn Modrinth version) and no local blob. Stored
+/// here, or the imported pack could never install them.
+fn store_embedded_overrides<R: std::io::Read + std::io::Seek>(
+    layout: &crate::install::paths::Layout,
+    manifest: &PackManifest,
+    archive: &mut zip::ZipArchive<R>,
+) -> Result<(), InstallFailure> {
+    use crate::pack::PackManifestVersionFilesItemSource as Source;
+    use std::io::Read as _;
+    for file in &manifest.version.files {
+        let Source::Override { blob_sha512 } = &file.source else { continue };
+        let wanted = blob_sha512.to_string().to_lowercase();
+        if crate::install::files::local_blob_path(layout, &wanted).is_file() {
+            continue;
+        }
+        // Absent from the archive: an override the API hosts, fetched at install.
+        let Ok(mut entry) = archive.by_name(&format!("overrides/{}", *file.path)) else { continue };
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).map_err(|e| {
+            InstallFailure::message(format!("No se pudo leer «{}» del pack: {e}", *file.path))
+        })?;
+        let stored = crate::install::files::put_local_blob(layout, &bytes)?;
+        if stored != wanted {
+            return Err(InstallFailure::message(format!(
+                "«{}» del pack no coincide con su hash: el archivo está dañado.",
+                *file.path
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Import straight from Modrinth: a project page URL, a version URL, or a bare
@@ -2172,6 +2265,25 @@ mod tests {
         crate::pack::parse_manifest(&raw).expect("fixture must be valid")
     }
 
+    // A withdrawn Modrinth version travels as bytes in `overrides/`, so the
+    // exported manifest copy must name those bytes, not the version that 404s.
+    #[test]
+    fn withdrawn_files_become_overrides_in_the_exported_copy() {
+        let manifest = manifest_with_file(
+            r#"{"minecraft":"1.21.1","neoforge":"21.1.77"}"#,
+            r#"{"kind":"modrinth","projectId":"4997XcoK","versionId":"fYWsOuBz"}"#,
+        );
+        let kept = as_embedded_override(&manifest, &[]).unwrap();
+        assert_eq!(kept["version"]["files"][0]["source"]["kind"], "modrinth");
+
+        let value = as_embedded_override(&manifest, &["mods/sodium.jar".to_string()]).unwrap();
+        let source = &value["version"]["files"][0]["source"];
+        assert_eq!(source["kind"], "override");
+        assert_eq!(source["blobSha512"], "a".repeat(128));
+        let raw = serde_json::to_string(&value).unwrap();
+        crate::pack::parse_manifest(&raw).expect("the rewritten copy must still be a valid manifest");
+    }
+
     // A real Modrinth/Prism reader only ever looks at `files`/`dependencies`, so
     // a round-trip that checks only our own `boffmedia:manifest` key passes with
     // both of those empty. That is what this guards against.
@@ -2201,7 +2313,7 @@ mod tests {
             name: manifest.pack.name.to_string(),
             files,
             dependencies: manifest.version.dependencies.as_ref().expect("test manifest must have dependencies").clone(),
-            boffmedia_manifest: &manifest,
+            boffmedia_manifest: serde_json::to_value(&manifest).unwrap(),
         };
         let value = serde_json::to_value(&index).unwrap();
         assert!(

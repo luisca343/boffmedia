@@ -37,6 +37,7 @@ import {
 } from "../runtime"
 import { usePackJob, isPackJobCancelled } from "../components/pack/usePackJob"
 import { DuplicatePackDialog } from "../components/pack/DuplicatePackDialog"
+import { showExportNotices } from "../components/pack/exportReport"
 import type { DuplicateOptions } from "../runtime"
 import { ImportPackPage } from "../components/pack/ImportPackPage"
 import { DeleteLocalPackModal, UninstallPackModal } from "../components/pack/PackDeleteDialogs"
@@ -162,11 +163,7 @@ function LibraryCard({
       const report = await startJob(serverOnly ? "serverMrpack" : "mrpack", () =>
         (serverOnly ? exportServerMrpack : exportMrpack)(pack.slug),
       )
-      toast.success(
-        report.skipped.length > 0
-          ? tp("exportSkipped", { count: report.skipped.length })
-          : tp("exportSuccess"),
-      )
+      showExportNotices(report, tp)
     } catch (err) {
       if (isPackJobCancelled(err)) toast.info(tp("exportCancelledToast"))
       else toast.error((err as { message?: string })?.message ?? tp("exportError"))
