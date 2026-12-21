@@ -7,6 +7,11 @@ import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
 // way that matters here: a .mrpack lists sha512 + size + download URL for every
 // mod, so nothing has to be downloaded; a CurseForge zip lists only project and
 // file ids, so every entry costs a server-side download to be hashed.
+//
+// A .mrpack exported by Boffmedia App also carries the pack's own manifest
+// under `boffmedia:manifest`, and that copy wins: it keeps every source as it
+// is (a CurseForge mod stays a CurseForge reference), where the standard index
+// can only say "this URL" and has to carry CurseForge jars as embedded bytes.
 
 export type ImportResult = {
   name: string
@@ -30,6 +35,101 @@ interface MrpackIndex {
     fileSize?: number
     env?: { client?: string; server?: string }
   }[]
+}
+
+/** The part of a Boffmedia pack manifest the importer reads. */
+export interface BoffmediaManifest {
+  pack?: { name?: string }
+  version?: {
+    name?: string
+    dependencies?: Record<string, string>
+    files?: {
+      path?: string
+      sha512?: string
+      fileSize?: number
+      env?: { client?: string }
+      loader?: string
+      source?: {
+        kind?: string
+        projectId?: string | number
+        versionId?: string
+        fileId?: number
+        url?: string
+        blobSha512?: string
+      }
+    }[]
+    worlds?: { folder?: string }[]
+  }
+}
+
+/** A manifest `override` file: its bytes travel in the archive (or are
+ *  already on the server) and are uploaded before the entry can be used. */
+export type PendingOverride = { path: string; blobSha512: string; fileSize: number; loader?: string }
+
+/** Splits a Boffmedia manifest into entries usable as they are, overrides that
+ *  still need their bytes uploaded, and what cannot be imported here. Pure, so
+ *  the mapping is testable without the network. */
+export function boffmediaEntries(manifest: BoffmediaManifest): {
+  mods: SelectedMod[]
+  overrides: PendingOverride[]
+  skipped: string[]
+} {
+  const mods: SelectedMod[] = []
+  const overrides: PendingOverride[] = []
+  const skipped: string[] = []
+
+  for (const file of manifest.version?.files ?? []) {
+    // Same rule as the plain .mrpack path: client-unsupported is dead weight.
+    if (file.env?.client === "unsupported") continue
+    const source = file.source
+    if (!file.path || !file.sha512 || !source?.kind) {
+      skipped.push(file.path ?? "?")
+      continue
+    }
+    const fileName = file.path.split("/").pop() ?? file.path
+    const common = {
+      path: file.path,
+      sha512: file.sha512,
+      fileSize: file.fileSize ?? 0,
+      name: fileName,
+      fileName,
+      ...(file.loader ? { loader: file.loader as SelectedMod["loader"] } : {}),
+    }
+    if (source.kind === "modrinth" && source.projectId && source.versionId) {
+      mods.push({
+        ...common,
+        key: `modrinth:${source.projectId}:${source.versionId}`,
+        source: { kind: "modrinth", projectId: String(source.projectId), versionId: source.versionId },
+        platform: "modrinth",
+        projectId: String(source.projectId),
+      })
+    } else if (source.kind === "curseforge" && source.projectId && source.fileId) {
+      mods.push({
+        ...common,
+        key: `curseforge:${source.projectId}:${source.fileId}`,
+        source: { kind: "curseforge", projectId: Number(source.projectId), fileId: source.fileId },
+        platform: "curseforge",
+        projectId: String(source.projectId),
+      })
+    } else if (source.kind === "url" && source.url) {
+      mods.push({ ...common, key: `url:${source.url}`, source: { kind: "url", url: source.url }, platform: "url" })
+    } else if (source.kind === "override" && source.blobSha512) {
+      overrides.push({
+        path: file.path,
+        blobSha512: source.blobSha512.toLowerCase(),
+        fileSize: file.fileSize ?? 0,
+        ...(file.loader ? { loader: file.loader } : {}),
+      })
+    } else {
+      // user-provided and patched belong to the emulator editor, not this list.
+      skipped.push(file.path)
+    }
+  }
+  // Bundled worlds go through their own editor; their files in the archive are
+  // not pack files and are not uploaded as such.
+  for (const world of manifest.version?.worlds ?? []) skipped.push(`saves/${world.folder ?? "?"}`)
+
+  return { mods, overrides, skipped }
 }
 
 interface CurseforgeManifest {
@@ -79,7 +179,14 @@ export async function parsePackArchive(
 
   const mrpack = zip.file("modrinth.index.json")
   const curseforge = zip.file("manifest.json")
-  if (mrpack) return importMrpack(zip, mrpack, onProgress)
+  if (mrpack) {
+    const index = JSON.parse(await mrpack.async("string")) as MrpackIndex & {
+      "boffmedia:manifest"?: BoffmediaManifest
+    }
+    const own = index["boffmedia:manifest"]
+    if (own) return importBoffmedia(zip, own, onProgress)
+    return importMrpack(zip, mrpack, onProgress)
+  }
   if (curseforge) return importCurseforge(zip, curseforge, onProgress)
   return { error: "unknownFormat" }
 }
@@ -126,6 +233,62 @@ async function importMrpack(
     loader,
     loaderVersion: loader ? (deps[loader] ?? "") : "",
     mods: [...mods, ...overrides],
+    skipped,
+  }
+}
+
+async function importBoffmedia(
+  zip: JSZip,
+  manifest: BoffmediaManifest,
+  onProgress: (message: string) => void,
+): Promise<ImportResult> {
+  const { mods, overrides, skipped } = boffmediaEntries(manifest)
+  const deps = manifest.version?.dependencies ?? {}
+  const loader = LOADER_KEYS.find((key) => deps[key]) ?? ""
+
+  const uploaded: SelectedMod[] = []
+  for (const [index, entry] of overrides.entries()) {
+    onProgress(`${index + 1}/${overrides.length} · ${entry.path}`)
+    const fileName = entry.path.split("/").pop() ?? entry.path
+    const bytes = zip.file(`overrides/${entry.path}`) ?? zip.file(`client-overrides/${entry.path}`)
+    let sha512 = entry.blobSha512
+    let fileSize = entry.fileSize
+    if (bytes) {
+      const result = await uploadOverrideBlob(await bytes.async("blob"))
+      if (!result.ok) {
+        skipped.push(entry.path)
+        continue
+      }
+      sha512 = result.sha512
+      fileSize = result.fileSize
+    } else {
+      // Not in the archive: usable only if the server already holds the blob.
+      const status = await PacksService.blobStatus(entry.blobSha512)
+      if (!status.success || !status.data?.present) {
+        skipped.push(entry.path)
+        continue
+      }
+    }
+    const manifestEntry = overrideFileEntry(entry.path, sha512, fileSize)
+    uploaded.push({
+      key: `override:${sha512}:${entry.path}`,
+      path: manifestEntry.path,
+      sha512: manifestEntry.sha512,
+      fileSize: manifestEntry.fileSize,
+      source: manifestEntry.source,
+      name: fileName,
+      platform: "override",
+      fileName,
+      ...(entry.loader ? { loader: entry.loader as SelectedMod["loader"] } : {}),
+    })
+  }
+
+  return {
+    name: manifest.pack?.name ?? manifest.version?.name ?? "",
+    minecraft: deps.minecraft ?? "",
+    loader,
+    loaderVersion: loader ? (deps[loader] ?? "") : "",
+    mods: [...mods, ...uploaded],
     skipped,
   }
 }
