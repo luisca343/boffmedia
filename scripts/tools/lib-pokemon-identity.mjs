@@ -25,30 +25,62 @@
  */
 
 import fs from "node:fs";
+import { crc32, inflateRawSync } from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(here, "..", "..");
 
-/**
- * Pack roots, in precedence order (later wins per-file). Mirrors the two-layer
- * overlay that `apps/api/.../services/data/base-data.service.ts:29` applies at
- * runtime — if the two ever disagree, the report is describing data the API
- * does not serve.
- *
- * The version is pinned here deliberately: a Pixelmon bump must be a visible
- * one-line change that moves the coverage numbers, not a silent drift.
- */
-export const PACK_ROOTS = [
-  "public/smartrotom/packs/default_datapack_9.4.0/data/pixelmon",
-  "public/smartrotom/packs/datapack/data/pixelmon",
-];
+// Read the same immutable snapshot the API activated. A clean CI checkout has
+// neither the private snapshot nor the overlay and can still check overrides.
+const cache = path.join(REPO_ROOT, "apps/api/var/pixelmon");
+const pointer = path.join(cache, "active.json");
+const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+const active = fs.existsSync(pointer) ? readJson(pointer) : null;
+const overlay = "public/smartrotom/packs/datapack/data/pixelmon";
+if (!active && fs.existsSync(path.join(REPO_ROOT, overlay))) {
+  throw new Error("Start SmartRotom once to activate the Pixelmon JAR before running pack tools.");
+}
+if (active && !/^[a-f0-9]{64}$/.test(active.sha256)) throw new Error("Invalid Pixelmon cache ID");
+const folder = active && path.join(cache, active.sha256);
+const index = active && readJson(path.join(folder, "index.json"));
+export const packsPresent = Boolean(active);
+export const PACK_ROOTS = [`Pixelmon-${active?.version}.jar!/data/pixelmon`, overlay];
 
-export const LANG_ROOTS = [
-  "public/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/lang",
-  "public/smartrotom/packs/resourcepack/assets/pixelmon/lang",
-];
+// Same index format and integrity checks as the API's PixelmonArchive.
+// Read only requested entries, without loading the complete JAR into memory.
+function readEntry(fd, key) {
+  const entry = index[key];
+  if (!entry || ![0, 8].includes(entry.method)) throw new Error(`Invalid Pixelmon entry: ${key}`);
+  const { offset, length, size, method, crc } = entry;
+  const raw = Buffer.alloc(length);
+  for (let n = 0; n < length;) {
+    const count = fs.readSync(fd, raw, n, length - n, offset + n);
+    if (!count) throw new Error(`Truncated Pixelmon entry: ${key}`);
+    n += count;
+  }
+  const bytes = method === 0 ? raw : inflateRawSync(raw, { maxOutputLength: Math.max(1, size) });
+  if (bytes.length !== size || crc32(bytes) !== crc) throw new Error(`Invalid Pixelmon data: ${key}`);
+  return JSON.parse(bytes.toString("utf8"));
+}
+
+function withJar(read) {
+  const fd = fs.openSync(path.join(folder, "source.jar"), "r");
+  try {
+    return read(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function loadLanguage(locale) {
+  if (!active) return null;
+  const key = `assets/pixelmon/lang/${locale}.json`;
+  const stock = withJar((fd) => readEntry(fd, key));
+  const custom = path.join(REPO_ROOT, "public/smartrotom/packs/resourcepack", key);
+  return fs.existsSync(custom) ? { ...stock, ...readJson(custom) } : stock;
+}
 
 /** Showdown's `toID`. Reimplemented here so this script has no runtime deps. */
 export const toID = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -97,8 +129,7 @@ export function normalizeFormSegment(formName) {
  *   cosmeticOnly     - Pixelmon appearance variant with no Showdown counterpart.
  *                      Maps to the base species and must NEVER be emitted as a
  *                      distinct Showdown species.
- *   pixelmonOnly     - mechanically real in Pixelmon, absent from Showdown
- *                      (Pixelmon ships Megas the official games never had).
+ *   pixelmonOnly     - mechanically real in Pixelmon, absent from the installed simulator.
  *
  * `to: null` means "there is deliberately no Showdown counterpart".
  */
@@ -162,9 +193,18 @@ export const FORM_OVERRIDES = {
   "lunala::fullmoon": { to: null, kind: "cosmeticOnly", reason: "cutscene forme" },
   "marshadow::zenith": { to: null, kind: "cosmeticOnly", reason: "Pixelmon-only forme" },
 
-  // -- pixelmonOnly: real in Pixelmon, never existed upstream ---------------
-  "dragonite::mega": { to: null, kind: "pixelmonOnly", reason: "Pixelmon ships a Mega the games never had" },
-  "darkrai::mega": { to: null, kind: "pixelmonOnly", reason: "Pixelmon ships a Mega the games never had" },
+  // Pixelmon Megas without a counterpart in the installed simulator.
+  "dragonite::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "darkrai::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "raichu::megax": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "raichu::megay": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "clefable::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "starmie::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "chimecho::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "eelektross::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "chandelure::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "drampa::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "zeraora::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
 };
 
 /**
@@ -240,26 +280,24 @@ export const ABILITY_OVERRIDES = {
 function readJsonDir(subdir) {
   /** @type {Map<string, {file: string, root: string, data: any, stockData: any}>} */
   const out = new Map();
-  const [stockRoot] = PACK_ROOTS;
-
-  for (const root of PACK_ROOTS) {
-    const dir = path.join(REPO_ROOT, root, subdir);
-    if (!fs.existsSync(dir)) continue;
+  if (!active) throw new Error("No active Pixelmon JAR");
+  const [stockRoot, customRoot] = PACK_ROOTS;
+  const prefix = `data/pixelmon/${subdir}/`;
+  withJar((fd) => {
+    for (const key of Object.keys(index).sort()) {
+      if (!key.startsWith(prefix) || !key.endsWith(".json")) continue;
+      const file = key.slice(prefix.length);
+      if (file.includes("/")) continue;
+      const data = readEntry(fd, key);
+      out.set(file, { file, root: stockRoot, data, stockData: data });
+    }
+  });
+  const dir = path.join(REPO_ROOT, customRoot, subdir);
+  if (fs.existsSync(dir)) {
     for (const file of fs.readdirSync(dir)) {
       if (!file.endsWith(".json")) continue;
-      let data;
-      try {
-        data = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-      } catch (err) {
-        throw new Error(`[pokemon-identity] unreadable ${path.join(root, subdir, file)}: ${err.message}`);
-      }
-      const prior = out.get(file);
-      out.set(file, {
-        file,
-        root,
-        data,
-        stockData: root === stockRoot ? data : (prior?.stockData ?? null),
-      });
+      const data = readJson(path.join(dir, file));
+      out.set(file, { file, root: customRoot, data, stockData: out.get(file)?.stockData ?? null });
     }
   }
   return out;

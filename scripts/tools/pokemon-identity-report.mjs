@@ -27,6 +27,7 @@ import {
   FORM_OVERRIDES,
   MOVE_OVERRIDES,
   PACK_ROOTS,
+  packsPresent,
   REPO_ROOT,
   loadSpeciesFiles,
   loadMoveFiles,
@@ -115,7 +116,6 @@ log(
   }
 }
 
-const packsPresent = PACK_ROOTS.some((r) => fs.existsSync(path.join(REPO_ROOT, r, "species")));
 if (!packsPresent) {
   log("");
   log("Pixelmon packs are not present (/public/ is gitignored) — coverage not measured.");

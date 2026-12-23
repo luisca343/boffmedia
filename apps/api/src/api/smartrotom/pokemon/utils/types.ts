@@ -179,7 +179,7 @@ const offTypeFrequency = {
   dragon: 20,
 } as { [key: string]: number };
 
-const defaultDirDef = publicPath('smartrotom/packs/wolfeyRanking.json');
+const defaultDirDef = publicPath('smartrotom/data/wolfeyRanking.json');
 export const wolfeyTypeRanking: {
   ranking: number;
   type1: string;

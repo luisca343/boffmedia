@@ -11,10 +11,11 @@ import shlex
 import struct
 import subprocess
 import sys
+import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from pixelmon_bmd import FPS_DEFAULT, FPS_SOURCE_DEFAULT, convert
 
@@ -75,24 +76,40 @@ def read_json(path):
 
 
 class Assets:
-    def __init__(self):
+    def __init__(self, jar, scratch, audit):
+        self.jar = jar
+        self.audit = audit
+        self.scratch = scratch
         self.roots = {}
-        for name in ("resourcepack", "default_resourcepack_9.4.0", "default_resourcepack"):
-            root = PACKS / name
-            files = (Path(folder, file) for folder, _, names in os.walk(root / "assets") for file in names)
+        self.locations = {"resourcepack": PACKS / "resourcepack", "pixelmon": scratch}
+        for name, root in self.locations.items():
+            if name == "pixelmon":
+                files = (root / n for n in jar.namelist() if n.startswith("assets/") and not n.endswith("/"))
+            else:
+                files = (Path(folder, file) for folder, _, names in os.walk(root / "assets") for file in names)
             index = {}
             for path in files:
                 key = path.relative_to(root).as_posix()
                 index.setdefault(key.casefold(), []).append(path)
             self.roots[name] = index
 
+    def source(self, path):
+        return "pixelmon" if path.is_relative_to(self.scratch) else "resourcepack"
+
+    def resolve(self, asset):
+        # Native model converters need paths. Only stage files used by this build.
+        if self.source(asset) == "pixelmon" and not self.audit and not asset.exists():
+            entry = asset.relative_to(self.scratch).as_posix()
+            if ".." in asset.parts or ":" in entry:
+                raise ValueError(entry)
+            self.jar.extract(entry, self.scratch)
+        return asset
+
     def find(self, resource, legacy=False):
         namespace, sep, path = resource.partition(":")
         if not sep or ".." in PurePosixPath(path).parts:
             raise ValueError(f"Invalid resource {resource}")
         orders = list(self.roots)
-        if legacy:
-            orders = [orders[0], orders[2], orders[1]]
         # Wingull's BakeryBundle files were extracted under the Pixelmon namespace.
         namespaces = (namespace, "pixelmon") if namespace == "bakerybundle" else (namespace,)
         for namespace in namespaces:
@@ -101,17 +118,17 @@ class Assets:
                     key = f"assets/{namespace}/{prefix}{path}"
                     candidates = self.roots[name].get(key.casefold(), [])
                     for candidate in candidates:
-                        if candidate.relative_to(PACKS / name).as_posix() == key:
-                            return candidate
+                        if candidate.relative_to(self.locations[name]).as_posix() == key:
+                            return self.resolve(candidate)
                     if len(candidates) == 1:
-                        return candidates[0]
+                        return self.resolve(candidates[0])
                     if candidates:
                         raise ValueError(f"Ambiguous asset {resource}")
         raise ValueError(f"Missing asset {resource}")
 
     def pqc(self, resource):
         config = self.find(resource, legacy=True)
-        pack = config.relative_to(PACKS).parts[0]
+        pack = self.source(config)
         mesh = None
         animations = []
 
@@ -124,21 +141,14 @@ class Assets:
                         # The legacy pack moved these models to Wingull dex folders.
                         return relative(PurePosixPath(value.split(":", 1)[1]).name)
                     raise
-            folder = config.parent.relative_to(PACKS / pack).as_posix()
+            folder = config.parent.relative_to(self.locations[pack]).as_posix()
             relative_path = value.replace("\\", "/")
             key = f"{folder}/{relative_path}"
             matches = self.roots[pack].get(key.casefold(), [])
             if len(matches) != 1:
                 raise ValueError(f"Missing or ambiguous {value} in {resource}")
             file = matches[0]
-            if pack == "default_resourcepack" and file.suffix.lower() == ".bmd":
-                with file.open("rb") as stream:
-                    version = stream.read(1)
-                if version not in (b"\1", b"\2"):
-                    newer = self.roots["default_resourcepack_9.4.0"].get(key.casefold(), [])
-                    if len(newer) == 1:
-                        return newer[0]
-            return file
+            return self.resolve(file)
 
         for line in config.read_text(encoding="utf-8-sig", errors="replace").splitlines():
             fields = shlex.split(line.partition("//")[0])
@@ -175,8 +185,12 @@ def resolve_texture(assets, value, legacy):
 
 
 def records(directory):
-    for file in sorted(directory.glob("*.json")):
-        data = read_json(file)
+    if isinstance(directory, zipfile.ZipFile):
+        files = sorted(n for n in directory.namelist() if n.startswith("data/pixelmon/species/") and n.endswith(".json"))
+        documents = (json.loads(directory.read(n)) for n in files)
+    else:
+        documents = (read_json(file) for file in sorted(directory.glob("*.json")))
+    for data in documents:
         for form in data.get("forms", []):
             for gender in form.get("genderProperties", []):
                 for palette in gender.get("palettes", []):
@@ -379,14 +393,29 @@ def main():
     cli.add_argument("--no-compress", action="store_true",
                      help="Debug only: publish raw GLB/PNG, skip compression and the size gate")
     args = cli.parse_args()
+    store = ROOT / "apps/api/var/pixelmon"
+    if not (store / "active.json").is_file():
+        cli.error("Start the API with the Pixelmon JAR first")
+    digest = read_json(store / "active.json")["sha256"]
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        cli.error("Invalid Pixelmon build")
+    source = store / digest / "source.jar"
+    with source.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+            cli.error("Pixelmon JAR does not match the API build")
+    with zipfile.ZipFile(source) as jar, TemporaryDirectory() as scratch:
+        return build(args, cli, jar, Path(scratch))
+
+
+def build(args, cli, jar, scratch):
     wanted = parse_dex(args.dex)
     out = args.out.resolve()
     cache = out.parent / ".cache"
-    assets = Assets()
-    modern = dict(records(PACKS / "default_datapack_9.4.0/data/pixelmon/species"))
+    assets = Assets(jar, scratch, args.audit)
+    modern = dict(records(jar))
     wingull = dict(records(PACKS / "datapack/data/pixelmon/species"))
     if not modern or not wingull:
-        cli.error(f"Restore the 9.4.0 and Wingull packs under {PACKS}")
+        cli.error(f"Check the active Pixelmon JAR and Wingull overlay under {PACKS}")
     stage = Stage(cache)
     resolved = []          # (key, name, built parts) before compression results are known
     unavailable = []
@@ -417,7 +446,7 @@ def main():
                              for mesh, clips, texture, opacity in parts]
             else:
                 parts = model_for(assets, palette, None)
-            source = parts[0][0].relative_to(PACKS).parts[0]
+            source = assets.source(parts[0][0])
             built = []
             for mesh, clips, texture, opacity in parts:
                 suffix = mesh.suffix.lower()
@@ -425,7 +454,7 @@ def main():
                     raise ValueError(f"Unsupported mesh format {suffix}")
                 if any(clip.suffix.lower() not in (".bmd", ".smd") for _, clip in clips):
                     raise ValueError("Unsupported animation format")
-                texture_path = resolve_texture(assets, texture, legacy=source == "default_resourcepack")
+                texture_path = resolve_texture(assets, texture, legacy=False)
                 if not texture_path and suffix != ".glb":
                     raise ValueError("No texture")
                 if args.audit:

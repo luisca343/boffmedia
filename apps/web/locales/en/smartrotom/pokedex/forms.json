@@ -2454,6 +2454,12 @@
         "pixelmon_ragingbolt": "Raging Bolt",
         "pixelmon_ragingbolt_description": "It's said to incinerate everything around it with lightning launched from its fur. Very little is known about this creature.",
         "pixelmon_terapagos": "Terapagos",
-        "pixelmon_terapagos_description": "Terapagos protects itself using its power to transform energy into hard crystals. This Pokémon is the source of the Terastal phenomenon."
+        "pixelmon_terapagos_description": "Terapagos protects itself using its power to transform energy into hard crystals. This Pokémon is the source of the Terastal phenomenon.",
+        "pixelmon_elekyrie": "Elekyrie",
+        "pixelmon_elekyrie_description": "A tiny spark leaps from its hooves each time it trots. Foals race one another to light up the path home.",
+        "pixelmon_fulgasus": "Fulgasus",
+        "pixelmon_fulgasus_description": "It skims the tops of thunderclouds. The blue arcs left by its wings guide the herd through the night.",
+        "pixelmon_voltaicare": "Voltaicare",
+        "pixelmon_voltaicare_description": "It races along ridgelines in a storm. A crackle in its mane warns the herd that lightning is close."
     }
 }

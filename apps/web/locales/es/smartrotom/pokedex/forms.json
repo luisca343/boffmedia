@@ -2454,6 +2454,12 @@
         "pixelmon_ragingbolt": "Raging Bolt",
         "pixelmon_ragingbolt_description": "Se dice que incinera todo a su alrededor con rayos lanzados desde su pelaje. Se sabe muy poco sobre esta criatura.",
         "pixelmon_terapagos": "Terapagos",
-        "pixelmon_terapagos_description": "Terapagos se protege usando su poder para transformar energía en cristales duros. Este Pokémon es la fuente del fenómeno Teracristal."
+        "pixelmon_terapagos_description": "Terapagos se protege usando su poder para transformar energía en cristales duros. Este Pokémon es la fuente del fenómeno Teracristal.",
+        "pixelmon_elekyrie": "Elekyrie",
+        "pixelmon_elekyrie_description": "De sus cascos salta una chispa a cada paso. Los potrillos compiten en carreras para iluminar el camino a casa.",
+        "pixelmon_fulgasus": "Fulgasus",
+        "pixelmon_fulgasus_description": "Roza las nubes de tormenta al volar. Los arcos azules que dejan sus alas guían a la manada durante la noche.",
+        "pixelmon_voltaicare": "Voltaicare",
+        "pixelmon_voltaicare_description": "Galopa por las crestas durante las tormentas. El chisporroteo de su crin avisa a la manada de que se acerca un rayo."
     }
 }

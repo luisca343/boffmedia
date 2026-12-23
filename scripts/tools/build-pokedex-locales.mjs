@@ -30,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { loadSpeciesFiles, toID } from "./lib-pokemon-identity.mjs";
+import { loadLanguage, loadSpeciesFiles, packsPresent, toID } from "./lib-pokemon-identity.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(here, "..", "..");
@@ -41,11 +41,10 @@ const DRY = process.argv.includes("--dry-run");
 
 const log = (...a) => console.log("[pokedex-locales]", ...a);
 
-/** Resourcepack roots, later wins — same precedence as the datapack overlay. */
-const LANG_ROOTS = [
-  "public/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/lang",
-  "public/smartrotom/packs/resourcepack/assets/pixelmon/lang",
-];
+if (!packsPresent) {
+  log("No active Pixelmon JAR in this checkout — nothing to do.");
+  process.exit(0);
+}
 
 /** Repo locale -> Pixelmon lang file. */
 const LOCALES = { en: "en_us", es: "es_es" };
@@ -110,18 +109,6 @@ const FAMILIES = [
   },
 ];
 
-function readLang(locale) {
-  let merged = {};
-  let found = false;
-  for (const root of LANG_ROOTS) {
-    const p = path.join(REPO_ROOT, root, `${LOCALES[locale]}.json`);
-    if (!fs.existsSync(p)) continue;
-    found = true;
-    merged = { ...merged, ...JSON.parse(fs.readFileSync(p, "utf8")) };
-  }
-  return found ? merged : null;
-}
-
 /**
  * The two files do not agree on indentation — moves.json is 2-space, forms.json
  * is 4-space. Hardcoding either one rewrites 4900 lines of the other and buries
@@ -142,11 +129,7 @@ const targetPath = (locale, file) =>
 
 const langs = {};
 for (const locale of Object.keys(LOCALES)) {
-  langs[locale] = readLang(locale);
-  if (!langs[locale]) {
-    log(`Pixelmon lang files not present (/public/ is gitignored) — nothing to do.`);
-    process.exit(0);
-  }
+  langs[locale] = loadLanguage(LOCALES[locale]);
 }
 
 let stale = 0;

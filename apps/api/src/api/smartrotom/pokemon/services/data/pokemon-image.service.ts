@@ -1,3 +1,4 @@
+import { hasResource } from '../../pixelmon-archive';
 import { Inject, Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -133,54 +134,47 @@ export class PokemonImageService {
         };
     }
 
-    let palette;
-    Object.values(form.genderProperties as any).forEach(
-      (genderProperty: any) => {
-        genderProperty.palettes.forEach((p: any) => {
-          if (p.name === paletteName) palette = p;
-          return;
-        });
-      },
-    );
-
-    if (!palette) {
-      palette = form.genderProperties![0].palettes[0];
-    }
+    const genders =
+      form.genderProperties ?? pokemon.forms[0].genderProperties ?? [];
+    const palette =
+      genders
+        .flatMap((gender) => gender.palettes)
+        .find((entry) => entry.name === paletteName) ?? genders[0]?.palettes[0];
 
     const sprite = this.getSpriteURL(palette, pokemonId);
 
     const url = `assets/pixelmon/textures/${sprite.split(':')[1]}`;
-    const defaultDirDef = publicPath(
-      'smartrotom/packs/default_resourcepack_9.4.0',
-      url,
-    );
     const publicDir = publicPath('smartrotom/packs/resourcepack', url);
 
-    if (fs.existsSync(defaultDirDef))
+    if (fs.existsSync(publicDir))
       return {
-        url: path.join('/smartrotom/packs/default_resourcepack_9.4.0', url),
+        url: path.posix.join('/smartrotom/packs/resourcepack', url),
         type: 'sprite',
         status,
         showImg,
       };
-    if (fs.existsSync(publicDir))
+    if (hasResource(url))
       return {
-        url: path.join('/smartrotom/packs/resourcepack', url),
+        url: path.posix.join('/smartrotom/packs/pixelmon', url),
         type: 'sprite',
         status,
         showImg,
       };
     return {
-      url: '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
+      url: '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
       status,
       showImg,
     };
   }
 
   getSpriteURL(palette: any, pokemonId?: number) {
-    if (pokemonId == 774)
+    const resource = palette?.sprite?.resource || palette?.sprite;
+    if (!resource && pokemonId === 774)
       return 'pixelmon:pokemon/774_minior/all/meteor/none/sprite.png';
-    return palette?.sprite?.resource ? palette.sprite.resource : palette.sprite;
+    if (pokemonId === 1022 || pokemonId === 1023)
+      return resource?.replace('/base/neon/', '/base/none/');
+    if (pokemonId === 1024) return resource?.replace('/stellar/', '/normal/');
+    return resource;
   }
 
   getSimpleSprite(
@@ -191,7 +185,7 @@ export class PokemonImageService {
     try {
       const pokemon = this.pokemonDataService.getSpeciesByDex(pokemonId);
       if (!pokemon) {
-        return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+        return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
       }
 
       const form =
@@ -223,36 +217,26 @@ export class PokemonImageService {
       }
 
       if (!palette) {
-        return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+        return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
       }
 
-      // Handle special case for Minior
-      const spriteResource =
-        pokemonId === 774
-          ? 'pixelmon:pokemon/774_minior/all/meteor/none/sprite.png'
-          : (palette as any).sprite?.resource || (palette as any).sprite;
-
+      const spriteResource = this.getSpriteURL(palette, pokemonId);
       if (!spriteResource) {
-        return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+        return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
       }
 
       const url = `assets/pixelmon/textures/${spriteResource.split(':')[1]}`;
-      const defaultDirDef = publicPath(
-        'smartrotom/packs/default_resourcepack_9.4.0',
-        url,
-      );
       const publicDir = publicPath('smartrotom/packs/resourcepack', url);
 
-      if (fs.existsSync(defaultDirDef)) {
-        return path.join('/smartrotom/packs/default_resourcepack_9.4.0', url);
-      }
       if (fs.existsSync(publicDir)) {
-        return path.join('/smartrotom/packs/resourcepack', url);
+        return path.posix.join('/smartrotom/packs/resourcepack', url);
       }
-
-      return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+      if (hasResource(url)) {
+        return path.posix.join('/smartrotom/packs/pixelmon', url);
+      }
+      return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
     } catch (_error: any) {
-      return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+      return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
     }
   }
 }
