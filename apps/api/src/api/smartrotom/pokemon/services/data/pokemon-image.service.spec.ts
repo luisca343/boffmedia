@@ -3,6 +3,9 @@ import { PokemonImageService } from './pokemon-image.service';
 import { PokemonDataService } from './pokemon-data.service';
 import { POKEMON_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 
+jest.mock('../../pixelmon-archive', () => ({ hasResource: jest.fn() }));
+import { hasResource } from '../../pixelmon-archive';
+
 jest.mock('fs', () => ({
   existsSync: jest.fn().mockReturnValue(false),
 }));
@@ -19,7 +22,7 @@ const mockPokemonRepository = {
 };
 
 const MISSING_SPRITE =
-  '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+  '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
 
 const mockForm = {
   name: 'base',
@@ -48,6 +51,7 @@ describe('PokemonImageService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    (hasResource as jest.Mock).mockReturnValue(false);
     (fs.existsSync as jest.Mock).mockReturnValue(false);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -107,24 +111,23 @@ describe('PokemonImageService', () => {
       expect(result).toBe(MISSING_SPRITE);
     });
 
-    it('returns default resourcepack path when default sprite file exists', () => {
+    it('prioritizes the custom pack when both files exist', () => {
       mockPokemonDataService.getSpeciesByDex.mockReturnValue(mockPikachu);
       (fs.existsSync as jest.Mock).mockReturnValue(true);
 
       const result = service.getSimpleSprite(25, 'base', 'none');
 
-      expect(result).toContain('default_resourcepack_9.4.0');
+      expect(result).toContain('/packs/resourcepack/');
     });
 
-    it('returns custom resourcepack path when only custom sprite exists', () => {
+    it('returns the default sprite when the custom file is absent', () => {
       mockPokemonDataService.getSpeciesByDex.mockReturnValue(mockPikachu);
-      (fs.existsSync as jest.Mock)
-        .mockReturnValueOnce(false)
-        .mockReturnValueOnce(true);
+      (fs.existsSync as jest.Mock).mockReturnValue(false);
+      (hasResource as jest.Mock).mockReturnValue(true);
 
       const result = service.getSimpleSprite(25, 'base', 'none');
 
-      expect(result).toContain('resourcepack');
+      expect(result).toContain('/packs/pixelmon/');
     });
 
     it('returns missing sprite when no file exists', () => {

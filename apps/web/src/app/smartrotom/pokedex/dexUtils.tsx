@@ -67,8 +67,10 @@ export async function getPokemonImage(
 }
 
 function getSpriteURL(palette: Palette, pokemonId?: number) {
-  if (pokemonId == 774) return "pixelmon:pokemon/774_minior/all/meteor/none/sprite.png"
-  return typeof palette.sprite === "string" ? palette.sprite : palette.sprite.resource
+  const resource = typeof palette.sprite === "string" ? palette.sprite : palette.sprite.resource
+  if (pokemonId === 1022 || pokemonId === 1023) return resource.replace("/base/neon/", "/base/none/")
+  if (pokemonId === 1024) return resource.replace("/stellar/", "/normal/")
+  return resource
 }
 
 export async function getPokemonSprite(
@@ -91,35 +93,36 @@ export async function getPokemonSprite(
   const pokemon = (await getPokemonByDex(id))!
 
   const formData = pokemon.forms.find((f) => f.name === form) || pokemon.forms[0]
-  let paletteData
-  formData.genderProperties &&
-    Object.values(formData.genderProperties).forEach((genderProperty) => {
+  let paletteData: Palette | undefined
+  const genders = formData.genderProperties ?? pokemon.forms[0].genderProperties
+  genders &&
+    Object.values(genders).forEach((genderProperty) => {
       genderProperty.palettes.forEach((p) => {
-        if (p.name === palette) paletteData = p
+        if (!paletteData && p.name === palette) paletteData = p
         return
       })
     })
 
-  if (!palette) {
-    if (formData.genderProperties) {
-      paletteData = formData.genderProperties[0].palettes[0]
-    }
-  }
+  if (!paletteData && genders) paletteData = genders[0]?.palettes[0]
 
   if (!paletteData) {
     throw new Error(`Palette data not found for palette: ${palette}`)
   }
   const sprite = getSpriteURL(paletteData, id).split(":")[1]
 
-  const defaultUrl = `${SPRITES_BASE_URL}/default_resourcepack_9.4.0/assets/pixelmon/textures/${sprite}`
-  const fallbackUrl = `${SPRITES_BASE_URL}/resourcepack/assets/pixelmon/textures/${sprite}`
+  const defaultUrl = `${SPRITES_BASE_URL}/pixelmon/assets/pixelmon/textures/${sprite}`
+  const customUrl = `${SPRITES_BASE_URL}/resourcepack/assets/pixelmon/textures/${sprite}`
+
+  const [preferredUrl, fallbackUrl] = "isCustom" in pokemon && pokemon.isCustom
+    ? [customUrl, defaultUrl]
+    : [defaultUrl, customUrl]
 
   try {
-    const response = await fetch(defaultUrl, { method: "HEAD" })
+    const response = await fetch(preferredUrl, { method: "HEAD" })
     if (response.ok) {
-      indexedSprites[key] = defaultUrl
+      indexedSprites[key] = preferredUrl
       return {
-        url: defaultUrl,
+        url: preferredUrl,
         type: "sprite",
         status: pokedexStatus,
       }

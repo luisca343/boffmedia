@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck — Pixelmon data utility: dynamic object indexing not statically typeable
+import { wingullPath } from '../pixelmon-paths';
+import { archive } from '../pixelmon-archive';
 import * as fs from 'fs';
 import * as path from 'path';
 import { promises as fsPromises } from 'fs';
@@ -7,7 +9,6 @@ import { Pokemon } from '@/types/pokemon';
 import { wolfeyTypeRanking } from './types';
 import { MoveData } from './move-data';
 import pino from 'pino';
-import { publicPath } from '@/config/paths';
 
 const logger = pino({ name: 'util' });
 
@@ -39,14 +40,10 @@ export class PokemonData {
 
   async loadPokemonData() {
     const startingTime = Date.now();
-    const defaultDirDef = publicPath(
-      'smartrotom/packs/default_datapack_9.4.0/data/pixelmon/species',
-    );
-    const publicDir = publicPath(
-      'smartrotom/packs/datapack/data/pixelmon/species',
-    );
+    const defaultDirDef = 'data/pixelmon/species';
+    const publicDir = wingullPath('data/pixelmon/species');
 
-    const defaultDir = await fsPromises.readdir(defaultDirDef);
+    const defaultDir = archive().files(defaultDirDef);
     const dir = await fsPromises.readdir(publicDir);
 
     const fullDir = [...new Set([...defaultDir, ...dir])];
@@ -56,7 +53,7 @@ export class PokemonData {
 
     for (const file of fullDir) {
       if (!file || !file.includes('.json')) continue;
-      let fileName = path.join(publicDir, file);
+      const fileName = path.join(publicDir, file);
       let data: Pokemon;
       if (fs.existsSync(fileName)) {
         data = JSON.parse(
@@ -64,10 +61,7 @@ export class PokemonData {
         ) as Pokemon;
         terasCounter++;
       } else {
-        fileName = path.join(defaultDirDef, file);
-        data = JSON.parse(
-          await fsPromises.readFile(fileName, 'utf8'),
-        ) as Pokemon;
+        data = await archive().json(path.posix.join(defaultDirDef, file));
         defaultCounter++;
       }
       if (data.dex === 0) continue;
@@ -119,17 +113,12 @@ export class PokemonData {
         form.rank = rank;
         form.index = index;
         data.forms[index].rank = rank;
-        const tex =
-          form?.genderProperties &&
-          (form?.genderProperties[0].palettes[0].texture as any);
-
-        if (tex && tex.resource) {
-          data.forms[index].gender = tex.resource.split('/')[2];
-        } else {
-          data.forms[index].gender =
-            form?.genderProperties &&
-            form?.genderProperties[0].palettes[0].texture.split('/')[2];
-        }
+        const first = form.genderProperties?.[0]?.palettes?.[0];
+        const resource =
+          first?.sprite?.resource ??
+          first?.sprite ??
+          first?.models?.[0]?.models?.[0]?.texture;
+        data.forms[index].gender = resource?.split('/')[2];
 
         this.speciesByForm[formName].push(form);
 

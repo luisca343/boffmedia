@@ -1,3 +1,5 @@
+import { biomes, wingullPath } from '../../pixelmon-paths';
+import { archive } from '../../pixelmon-archive';
 import { Injectable, Logger } from '@nestjs/common';
 import * as path from 'path';
 import { promises as fsPromises } from 'fs';
@@ -16,16 +18,6 @@ interface TagFile {
   replace?: boolean;
   values?: TagValue[];
 }
-
-/**
- * Datapack roots contributing biome tags, lowest priority first. Same two-source
- * treatment `readJsonFiles` gives spawn data: the default pack is the base, the
- * custom `datapack/` overlay layers on top.
- */
-const TAG_SOURCES = [
-  'smartrotom/packs/default_datapack_9.4.0/data',
-  'smartrotom/packs/datapack/data',
-] as const;
 
 /** Where biome tags sit inside a `data/<namespace>/` directory. */
 const BIOME_TAG_SUBPATH = path.join('tags', 'worldgen', 'biome');
@@ -46,6 +38,8 @@ const SPAWNING_TAG_ID_PREFIX = SPAWNING_TAG_PREFIX.slice(1);
 export class BiomeTagService extends BaseDataService {
   private readonly logger = new Logger(BiomeTagService.name);
 
+  private registeredBiomes?: Set<string>;
+
   /** Merged raw tag contents, keyed by full tag id (`pixelmon:spawning/mesas`). */
   private rawTags: Map<string, TagValue[]> = new Map();
 
@@ -57,13 +51,41 @@ export class BiomeTagService extends BaseDataService {
 
   async loadBiomeTags(): Promise<void> {
     const startingTime = Date.now();
+    // The exported registry describes one exact build. A different JAR
+    // uses its own tags without filtering them through an older snapshot.
+    const snapshot = await this.readJsonFile(
+      publicPath(biomes, 'registry/source.json'),
+    );
+    const useSnapshot = snapshot.sha256 === archive().sha256;
+    this.registeredBiomes = useSnapshot
+      ? new Set<string>(
+          await this.readJsonFile(publicPath(biomes, 'biomes.json')),
+        )
+      : undefined;
     this.rawTags.clear();
     this.resolved.clear();
     this.missingTags.clear();
 
-    let fileCount = 0;
-    for (const source of TAG_SOURCES) {
-      fileCount += await this.loadFromSource(publicPath(source));
+    let fileCount = await this.loadFromSource(
+      publicPath(biomes, 'vanilla/data'),
+    );
+    for (const key of Object.keys(archive().index)) {
+      const match = /^data\/([^/]+)\/tags\/worldgen\/biome\/(.+)\.json$/.exec(
+        key,
+      );
+      if (!match) continue;
+      this.mergeTag(match[1] + ':' + match[2], await archive().json(key));
+      fileCount++;
+    }
+    fileCount += await this.loadFromSource(
+      publicPath(biomes, 'terralith/data'),
+    );
+    fileCount += await this.loadFromSource(wingullPath('data'));
+    // A previous GameTest snapshot would overwrite categories introduced by a new JAR.
+    if (useSnapshot) {
+      fileCount += await this.loadFromSource(
+        publicPath(biomes, 'registry/data'),
+      );
     }
 
     // Fallback last: a real tag file from any pack always wins over the table.
@@ -128,13 +150,16 @@ export class BiomeTagService extends BaseDataService {
         }
         fileCount++;
 
-        const incoming = tag.values ?? [];
-        const existing = tag.replace ? [] : (this.rawTags.get(tagId) ?? []);
-        this.rawTags.set(tagId, [...existing, ...incoming]);
+        this.mergeTag(tagId, tag);
       }
     }
 
     return fileCount;
+  }
+
+  private mergeTag(id: string, tag: TagFile) {
+    const existing = tag.replace ? [] : (this.rawTags.get(id) ?? []);
+    this.rawTags.set(id, [...existing, ...(tag.values ?? [])]);
   }
 
   private async listJsonFilesRecursive(dir: string): Promise<string[]> {
@@ -163,9 +188,7 @@ export class BiomeTagService extends BaseDataService {
    * They genuinely nest (`freezing` -> `#freezing_land` -> `#freezing_forests`),
    * so `seen` guards against a cycle turning a bad datapack into a stack overflow.
    *
-   * Optional entries (`{"id": ..., "required": false}`) are kept: they name
-   * modded biomes, and with no biome registry to check against, dropping them
-   * would discard the Biomes O Plenty and BYG biomes this server actually runs.
+   * With a registry available, only installed biomes are kept.
    */
   resolveTag(tagId: string, seen: Set<string> = new Set()): string[] {
     const isTopLevel = seen.size === 0;
@@ -191,7 +214,8 @@ export class BiomeTagService extends BaseDataService {
       if (id.startsWith('#')) {
         for (const biome of this.resolveTag(id.slice(1), seen)) out.add(biome);
       } else {
-        out.add(id);
+        if (!this.registeredBiomes || this.registeredBiomes.has(id))
+          out.add(id);
       }
     }
 
@@ -216,7 +240,9 @@ export class BiomeTagService extends BaseDataService {
       return this.rawTags.has(tagId) ? this.resolveTag(tagId) : [];
     }
 
-    return [raw];
+    return !this.registeredBiomes || this.registeredBiomes.has(raw)
+      ? [raw]
+      : [];
   }
 
   /** Canonical category name -> concrete biome ids, for diagnostics and callers. */

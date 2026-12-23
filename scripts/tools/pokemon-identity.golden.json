@@ -1,6 +1,6 @@
 {
   "packRoots": [
-    "public/smartrotom/packs/default_datapack_9.4.0/data/pixelmon",
+    "Pixelmon-9.4.3.jar!/data/pixelmon",
     "public/smartrotom/packs/datapack/data/pixelmon"
   ],
   "pkmnSim": "0.9.38",
@@ -9,34 +9,31 @@
     "sourceOnly": 45
   },
   "forms": {
-    "total": 1477,
-    "derived": 1313,
-    "override": 35,
-    "deliberateNonMapping": 194,
+    "total": 1490,
+    "derived": 1315,
+    "override": 44,
+    "deliberateNonMapping": 205,
     "unmapped": 0,
     "residual": []
   },
   "moves": {
-    "total": 839,
+    "total": 837,
     "derived": 829,
-    "override": 10,
+    "override": 8,
     "unmapped": 0,
-    "deliberate": 10,
+    "deliberate": 8,
     "resolved": 829,
     "residual": []
   },
   "abilities": {
-    "total": 315,
+    "total": 313,
     "derived": 302,
-    "override": 13,
+    "override": 11,
     "unmapped": 0,
-    "deliberate": 7,
+    "deliberate": 5,
     "resolved": 308,
     "residual": []
   },
-  "duplicateForms": [
-    "Hypno::(empty) x2",
-    "Trevenant::teras x2"
-  ],
+  "duplicateForms": [],
   "validationFailures": []
 }

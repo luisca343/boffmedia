@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck — Pixelmon move data utility: dynamic indexing not statically typeable
+import { wingullPath } from '../pixelmon-paths';
+import { archive } from '../pixelmon-archive';
 import * as fs from 'fs';
 import * as path from 'path';
 import { promises as fsPromises } from 'fs';
 import { Attack } from '@/types/move';
 import pino from 'pino';
-import { publicPath } from '@/config/paths';
 
 const logger = pino({ name: 'util' });
 
@@ -19,24 +20,42 @@ export class MoveData {
 
   async loadMoveData() {
     const startingTime = Date.now();
-    const defaultDirDef = publicPath(
-      'smartrotom/packs/default_datapack_9.4.0/data/pixelmon/moves',
-    );
-    const publicDir = publicPath(
-      'smartrotom/packs/datapack/data/pixelmon/moves',
-    );
+    const defaultDirDef = 'data/pixelmon/moves';
+    const publicDir = wingullPath('data/pixelmon/moves');
 
-    const defaultDir = await fsPromises.readdir(defaultDirDef);
-    const dir = await fsPromises.readdir(publicDir);
-
-    const fullDir = [...new Set([...defaultDir, ...dir])];
+    const folders = ['', 'zmoves', 'maxmoves', 'gmaxmoves'];
+    const listMoves = async (dir: string) => {
+      const entries = await Promise.all(
+        folders.map(async (folder) => {
+          if (dir === defaultDirDef) {
+            return archive()
+              .files(path.posix.join(dir, folder))
+              .map((file) => path.join(folder, file));
+          }
+          const subdir = path.join(dir, folder);
+          if (!fs.existsSync(subdir)) return [];
+          return (await fsPromises.readdir(subdir)).map((file) =>
+            path.join(folder, file),
+          );
+        }),
+      );
+      return entries.flat();
+    };
+    const fullDir = new Set([
+      ...(await listMoves(defaultDirDef)),
+      ...(await listMoves(publicDir)),
+    ]);
+    this.moveList = [];
+    this.movesByName = {};
+    this.movesByType = {};
+    this.movesByCategory = {};
 
     let defaultCounter = 0;
     let terasCounter = 0;
 
     for (const file of fullDir) {
       if (!file || !file.includes('.json')) continue;
-      let fileName = path.join(publicDir, file);
+      const fileName = path.join(publicDir, file);
       let data: Attack;
       if (fs.existsSync(fileName)) {
         data = JSON.parse(
@@ -44,10 +63,7 @@ export class MoveData {
         ) as Attack;
         terasCounter++;
       } else {
-        fileName = path.join(defaultDirDef, file);
-        data = JSON.parse(
-          await fsPromises.readFile(fileName, 'utf8'),
-        ) as Attack;
+        data = await archive().json(path.posix.join(defaultDirDef, file));
         defaultCounter++;
       }
 
