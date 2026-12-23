@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import AdmZip from 'adm-zip';
 import { archive, selectArchive } from './pixelmon-archive';
 import { initializePixelmon } from './pixelmon-cache';
-import { pixelmonAssets } from './pixelmon-assets';
+import { denyPixelmonJar, pixelmonAssets } from './pixelmon-assets';
 import { overlay } from './pixelmon-paths';
 
 const key = 'data/pixelmon/species/001_test.json';
@@ -188,4 +188,28 @@ it('restricts HTTP reads to sprites', async () => {
     jest.fn(),
   );
   expect(res.send).toHaveBeenCalledWith(Buffer.from('image'));
+});
+
+it('keeps the mod out of the public folder', () => {
+  const folder = '/smartrotom/packs/';
+  const jar = 'Pixelmon-1.21.1-9.4.3-universal.jar';
+  for (const path of [
+    folder + jar,
+    folder + jar.toUpperCase(),
+    folder + 'pixelmon%2D9.jar',
+    '/smartrotom//packs/' + jar + '/',
+  ]) {
+    const res: any = { sendStatus: jest.fn() };
+    const next = jest.fn();
+    void denyPixelmonJar({ path } as any, res, next);
+    expect(res.sendStatus).toHaveBeenCalledWith(404);
+    expect(next).not.toHaveBeenCalled();
+  }
+  const next = jest.fn();
+  void denyPixelmonJar(
+    { path: folder + 'resourcepack/pack.png' } as any,
+    {} as any,
+    next,
+  );
+  expect(next).toHaveBeenCalled();
 });

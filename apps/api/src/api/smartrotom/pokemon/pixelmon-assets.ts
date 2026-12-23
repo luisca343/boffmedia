@@ -40,3 +40,20 @@ export const pixelmonAssets: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
+// ServeStaticModule exposes the whole public folder under /public. The mod sits
+// there for the API to read, never for distribution.
+export const denyPixelmonJar: RequestHandler = (req, res, next) => {
+  let path: string;
+  try {
+    path = decodeURIComponent(req.path);
+  } catch {
+    res.sendStatus(400);
+    return;
+  }
+  if (/pixelmon[^/\\]*\.jar[. ]*[/\\]*$/i.test(path)) {
+    res.sendStatus(404);
+    return;
+  }
+  next();
+};
