@@ -1,6 +1,14 @@
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNumber, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsIn,
+  IsUUID,
+  IsInt,
+  Min,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateShopTransactionDto extends BaseDto {
   @ApiProperty({ description: 'UUID of the user' })
@@ -31,4 +39,28 @@ export class CreateShopTransactionDto extends BaseDto {
   @ApiProperty({ description: 'Count of the items' })
   @IsNumber()
   count: number;
+}
+
+// A separate route prevents an older server from silently ignoring the key.
+export class SettleShopDto extends CreateShopTransactionDto {
+  @ApiProperty({ description: 'Stable UUID of the pending inventory change' })
+  @IsUUID('4')
+  operationId: string;
+
+  @IsUUID()
+  declare uuid: string;
+
+  @MaxLength(96)
+  declare npcName: string;
+
+  @MaxLength(96)
+  declare itemName: string;
+
+  @IsInt()
+  @Min(1)
+  declare unitPrice: number;
+
+  @IsInt()
+  @Min(1)
+  declare count: number;
 }

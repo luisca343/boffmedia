@@ -31,6 +31,16 @@ export interface CreateTransactionData {
 }
 
 export interface IStarbankTransactionRepository {
+  settleShop(
+    operationId: string,
+    accountId: number,
+    data: CreateTransactionData,
+    details: [string, string, string, number, number],
+  ): Promise<{
+    decision: 'accepted' | 'rejected';
+    balance: number;
+    transactionId: number | null;
+  }>;
   /** `replayed` is present (true) only when the idempotency key matched an existing ledger row. */
   create(transactionData: CreateTransactionData): Promise<{
     success: boolean;
