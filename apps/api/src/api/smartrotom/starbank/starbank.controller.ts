@@ -5,7 +5,9 @@ import {
   Delete,
   Get,
   Param,
+  NotFoundException,
   ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -41,7 +43,10 @@ import { StarbankFacadeService } from './starbank.facade.service';
 // Import DTOs
 import { CreateMainAccountDto } from './dto/create-main-account.dto';
 import { TrainerDefeatMoneyDto } from './dto/trainer-defeat-money.dto';
-import { CreateShopTransactionDto } from './dto/create-shop-transaction.dto';
+import {
+  CreateShopTransactionDto,
+  SettleShopDto,
+} from './dto/create-shop-transaction.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
@@ -842,6 +847,23 @@ export class StarbankController {
     return await this.starbankFacadeService.getAccounts(uuid);
   }
 
+  // ownership-ok: only the game server reaches this. GameServerAuthGuard checks its
+  // opaque Bearer, and players keep the session-only route below.
+  @Public()
+  @UseGuards(GameServerAuthGuard)
+  @Get('server/balance/:uuid')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Read the main account balance for the game server',
+  })
+  async getServerBalance(
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+  ): Promise<{ balance: number }> {
+    const main = await this.starbankFacadeService.getMainAccount(uuid);
+    if (!main) throw new NotFoundException('Main account not found');
+    return { balance: main.balance };
+  }
+
   // ownership-ok: the path uuid is discarded; the service is called with @CurrentMcUuid().
   @RequireSession()
   @Get('balance/:uuid')
@@ -1028,6 +1050,16 @@ export class StarbankController {
     @Body(ValidationPipe) shopDto: CreateShopTransactionDto,
   ): Promise<void> {
     return await this.starbankFacadeService.shop(shopDto);
+  }
+
+  @Public()
+  @Post('shop/settle')
+  @UseGuards(GameServerAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Settle or recover one game inventory operation' })
+  @ApiBearerAuth()
+  async settleShop(@Body(ValidationPipe) dto: SettleShopDto) {
+    return this.starbankFacadeService.settleShop(dto);
   }
 
   // @Public() is REQUIRED here and is not a loosening. The class-level

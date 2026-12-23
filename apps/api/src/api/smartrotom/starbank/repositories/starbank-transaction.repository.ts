@@ -22,6 +22,7 @@ import { alias } from 'drizzle-orm/mysql-core';
 import {
   starBankAccounts,
   starBankTransactions,
+  starBankShopReceipts,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import { boffMediaUsers } from '@/_db/schema/BoffMedia';
@@ -325,6 +326,69 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
       .execute();
 
     return { success: true, transactionId: inserted[0].insertId };
+  }
+
+  async settleShop(
+    operationId: string,
+    accountId: number,
+    data: CreateTransactionData,
+    details: [string, string, string, number, number],
+  ) {
+    const receipts = starBankShopReceipts;
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify([
+          data.from,
+          data.to,
+          data.type,
+          data.amount,
+          ...details,
+        ]),
+      )
+      .digest('hex');
+    return this.retryDeadlocks(() =>
+      this.db.transaction(async (tx) => {
+        // Acquire the operation lock before touching either account. Concurrent
+        // attempts wait for the same decision, even if the first was declined.
+        await tx
+          .insert(receipts)
+          .values({ operationId, fingerprint })
+          .onDuplicateKeyUpdate({
+            set: { operationId: sql`${receipts.operationId}` },
+          });
+        const [row] = await tx
+          .select()
+          .from(receipts)
+          .where(eq(receipts.operationId, operationId))
+          .for('update');
+        if (row.fingerprint !== fingerprint) {
+          throw new ConflictError(
+            'BANK_IDEMPOTENCY_CONFLICT',
+            'Shop operation already belongs to a different order',
+          );
+        }
+        let { decision, transactionId } = row;
+        if (!decision) {
+          const result = await this.createLocked(tx, data);
+          decision = result.success ? 'accepted' : 'rejected';
+          transactionId = result.transactionId ?? null;
+          await tx
+            .update(receipts)
+            .set({ decision, transactionId })
+            .where(eq(receipts.operationId, operationId));
+        }
+        // Return a fresh balance even when this is a replay after another deposit.
+        const [account] = await tx
+          .select({ balance: starBankAccounts.balance })
+          .from(starBankAccounts)
+          .where(eq(starBankAccounts.id, accountId))
+          .for('update');
+        if (!account || !Number.isSafeInteger(account.balance)) {
+          throw new Error('Missing or invalid shop account');
+        }
+        return { decision, transactionId, balance: account.balance };
+      }),
+    );
   }
 
   async create(transactionData: CreateTransactionData): Promise<{

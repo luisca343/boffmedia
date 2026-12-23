@@ -1628,6 +1628,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     table: 'rotom_gobierno_npc_skins',
     reason: 'NPC appearance configuration.',
   },
+  {
+    table: 'rotom_starbank_shop_receipts',
+    reason:
+      'Technical receipts that stop a shop order from being charged twice: an operation id, a hash and the outcome. The purchase or sale itself is a Starbank transaction, which is exported for you.',
+  },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
   { table: 'rotom_bidkea_pieces', reason: 'Catalogue of Bidkea furniture.' },
   {
