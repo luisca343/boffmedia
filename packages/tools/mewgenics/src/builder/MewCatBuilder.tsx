@@ -1,20 +1,27 @@
 "use client"
 
 import React from "react"
-import { useToolT, useLocale, useActionLabels, MEWGENICS_NS } from "../i18n"
-import { cn, Icon, ToolActions, ToolBarDivider, ToolHeaderButton, ToolStrip } from "@boffmedia/ui"
-import { MEW_FOCUS } from "../mew-kit"
+import { useToolT, useLocale, MEWGENICS_NS } from "../i18n"
+import { cn } from "@boffmedia/ui"
+import { MewBar } from "../MewBar"
+import { MewButton } from "../mew-kit"
+import { MewHeading, MewMini } from "../paper"
 import { saveFile } from "@boffmedia/tool-kit"
-import { loadCatPartsFrames, mewStoryCatAppearance } from "../cat"
+import { MewPartArt, loadCatPartsFrames, mewStoryCatAppearance } from "../cat"
 import { mewTextureSrc } from "../mew-art"
-import { MewScreenLink, useMewNav } from "../nav"
+import { useMewNav } from "../nav"
+import { cxBuildHash, MEW_HOME, type MewArea } from "../codex/codex-config"
 import { useMewData, select } from "../mew-store"
 import {
+  EQUIP_SLOTS,
   GENETIC_PALETTES,
   INITIAL_STATE,
+  PART_CLIPS,
+  PART_SLOTS,
   deserializeState,
   randomParts,
   serializeState,
+  slotFrame,
   withSlot,
   type BuilderState,
   type DrawerTarget,
@@ -22,10 +29,8 @@ import {
   type PartSlot,
 } from "./builder-state"
 import { BuilderStage } from "./BuilderStage"
-import { BuilderPaletteRail } from "./BuilderPaletteRail"
-import { BuilderSlotRail } from "./BuilderSlotRail"
-import { BuilderDrawer, DRAWER_MAX, DRAWER_MIN } from "./BuilderDrawer"
-import { useEquipItems, useStoryCats } from "./useBuilderItems"
+import { BuilderPicker, CoatSwatches, SlotRow, equipKey } from "./BuilderPicker"
+import { equippedItem, useEquipItems, useStoryCats } from "./useBuilderItems"
 
 // ---- store -----------------------------------------------------------------
 
@@ -81,18 +86,12 @@ function reduce(store: Store, action: Action): Store {
 // ---- component -------------------------------------------------------------
 
 /**
- * Mewgenics Cat Builder — stage first.
- *
- * The cat owns the middle of the screen and is sized to the room it has; colour
- * sits on its left, the slots it is made of on its right, and the picker opens
- * as a drawer along the bottom. The previous shape (a 400px cat marooned in a
- * flex-1 box beside one 320px rail that had to hold parts, palette, presets and
- * equipment behind tabs) was the source of both complaints: dead space in the
- * middle, and everything you actually browse crammed into a column.
+ * The cat sheet: the cat on its stage with its coat, the parts it is made of,
+ * and what it wears. Choosing a slot swaps the parts list for its picker, so
+ * the cat never leaves the screen.
  */
 export function MewCatBuilder() {
   const t = useToolT(MEWGENICS_NS)
-  const actionLabels = useActionLabels()
   const locale = useLocale()
   const nav = useMewNav()
   const { ready } = useMewData(locale as "es" | "en")
@@ -106,7 +105,6 @@ export function MewCatBuilder() {
   const state = store.present
 
   const [drawer, setDrawer] = React.useState<DrawerTarget | null>(null)
-  const [drawerH, setDrawerH] = React.useState(380)
   const [isExporting, setIsExporting] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
   const [framesByClip, setFramesByClip] = React.useState<Record<string, number[]>>({})
@@ -118,14 +116,17 @@ export function MewCatBuilder() {
   // persistence — and it arrives from `MewNav`: the real hash on the web, the
   // in-memory address in the launcher, which is what makes a codex→builder
   // hand-off carry the cat across in a host with no URL.
+  //
+  // Once, and from the first address that is not empty: the web only learns its
+  // hash after mounting, and re-hydrating on every later change would fight the
+  // mirror below, which writes that same address on every edit.
+  const loaded = React.useRef(false)
   React.useEffect(() => {
-    if (!nav.hash) return
+    if (loaded.current || !nav.hash) return
+    loaded.current = true
     const decoded = deserializeState(nav.hash)
     if (decoded) dispatch({ type: "hydrate", next: decoded })
-    // Only on mount: re-hydrating on every address change would fight the
-    // mirror below, which writes that same address on every edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [nav.hash])
 
   // Mirror the state into the address. Not done inside the reducer: the reducer
   // must stay pure, and this also covers undo and reset for free.
@@ -140,6 +141,7 @@ export function MewCatBuilder() {
       hydrated.current = true
       return
     }
+    loaded.current = true
     nav.replace(serializeState(state))
   }, [state])
 
@@ -154,11 +156,6 @@ export function MewCatBuilder() {
     return () => {
       alive = false
     }
-  }, [])
-
-  // Start the drawer at a sensible share of the viewport instead of a constant.
-  React.useEffect(() => {
-    setDrawerH(Math.round(Math.max(DRAWER_MIN, Math.min(DRAWER_MAX, window.innerHeight * 0.42))))
   }, [])
 
   const handlePartChange = React.useCallback((slot: PartSlot, frame: number) => {
@@ -256,134 +253,97 @@ export function MewCatBuilder() {
     return rec ? String(rec.name || rec.id) : store.preset
   }, [store.preset, storyCats])
 
-  const grainUrl = React.useMemo(() => mewTextureSrc("largegrain"), [])
+  const grainUrl = React.useMemo(() => mewTextureSrc("largegrain"), [ready])
 
-  const openDrawer = React.useCallback((target: DrawerTarget) => {
-    setDrawer((prev) => (sameTarget(prev, target) ? null : target))
-  }, [])
+  const toggle = (target: DrawerTarget) => setDrawer((prev) => (sameTarget(prev, target) ? null : target))
+  const pickArea = (area: MewArea) => {
+    if (area === "cats") return
+    nav.go("codex", cxBuildHash({ cat: area === "classes" ? "classes" : area === "run" ? "events" : MEW_HOME }))
+  }
+  const partArt = (slot: PartSlot) => (
+    <span className="mp-mini"><MewPartArt clip={PART_CLIPS[slot].clipName} frame={slotFrame(state.parts, slot)} /></span>
+  )
 
   return (
-    <div
-      className="mew-skin mew-builder relative isolate flex h-[var(--tool-vh)] min-w-0 flex-col overflow-hidden max-xl:h-auto max-xl:overflow-visible"
-      style={{
-        ...(grainUrl ? ({ "--mwp-grain": `url(${grainUrl})` } as React.CSSProperties) : {}),
-      }}
-    >
-      <div
-        style={
-          {
-            "--tool-bar-bg": "var(--mwp-night-2)",
-            "--tool-bar-sub-bg": "var(--mwp-night-2)",
-            "--tool-bar-line": "var(--mwp-nline)",
-          } as React.CSSProperties
-        }
-      >
-        <ToolStrip sticky={false} style={{ boxShadow: "0 2px 0 var(--mwp-nline)" }}>
-          {/* Grows from a 14rem basis so the bar only wraps when the actions truly
-              don't fit; between that and the full title width the name truncates. */}
-          <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
-            {/* Through the nav seam: on the web this is a route change, in the
-                launcher a screen swap inside the same mounted tool. */}
-            <MewScreenLink
-              screen="codex"
-              title={t("builder.backToCodex")}
-              aria-label={t("builder.backToCodex")}
-              className={cn("grid size-control-md flex-none place-items-center border-2 border-solid border-[color:var(--mwp-nline)] text-[color:var(--mwp-cream-dim)] [border-radius:var(--wob-sm)] transition-all hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-paper)] hover:text-[color:var(--mwp-ink)]", MEW_FOCUS)}
-            >
-              <Icon name="back" size={16} />
-            </MewScreenLink>
-            <h1 title={t("builder.title")} className="truncate text-22/[1] tracking-text text-[color:var(--mwp-cream)] [font-family:var(--mwf-disp)] [text-shadow:2px_2px_0_var(--mwp-red-deep)]">
-              {t("builder.title")}
-            </h1>
-          </div>
+    <div className="mew-skin mp" style={grainUrl ? ({ "--mwp-grain": `url("${grainUrl}")` } as React.CSSProperties) : undefined}>
+      <div className="mp-frame">
+        <MewBar area="cats" onPick={pickArea} ready={ready} />
+        <div className="mp-work">
+          <div className="mp-main">
+            <div className="mp-spread">
+              <MewHeading title={t("builder.title")} />
+              <div className="mp-row">
+                <MewButton size="sm" icon="undo" disabled={store.past.length === 0} onClick={() => dispatch({ type: "undo" })}>{t("builder.undo")}</MewButton>
+                <MewButton size="sm" icon="refresh" onClick={() => dispatch({ type: "reset" })}>{t("actions.reset")}</MewButton>
+                <MewButton size="sm" icon={copied ? "check" : "link"} onClick={handleCopyLink}>{copied ? t("builder.copied") : t("builder.copyLink")}</MewButton>
+                <MewButton size="sm" icon="download" disabled={isExporting} onClick={handleExport}>{isExporting ? t("builder.exporting") : t("builder.export")}</MewButton>
+                <MewButton variant="mustard" size="sm" icon="sparkles" disabled={!Object.keys(framesByClip).length} onClick={handleRandomize}>{t("builder.randomize")}</MewButton>
+              </div>
+            </div>
 
-          <div className="ml-auto flex flex-none flex-wrap items-center justify-end gap-1">
-            <ToolActions
-              hue="var(--mwp-pink)"
-              labels={{
-                ...actionLabels,
-                share: copied ? t("builder.copied") : t("builder.copyLink"),
-                export: isExporting ? t("builder.exporting") : t("builder.export"),
-              }}
-              extra={{
-                before: (
+            <div className="mp-sheet">
+              <div className="mp-sec">
+                <BuilderStage state={state} canvasRef={canvasRef} onPoseChange={handlePoseChange} busy={!ready} />
+                <div className="mp-sec">
+                  <div className="mp-spread">
+                    <span className="mp-cap">{t("builder.palette")} · #{state.palette}</span>
+                    <button type="button" className="mp-lnk" onClick={() => toggle({ kind: "palette" })}>{t("builder.paletteMore")}</button>
+                  </div>
+                  <CoatSwatches to={GENETIC_PALETTES} selected={state.palette} onPick={handlePaletteChange} />
+                </div>
+              </div>
+
+              <div className="mp-sec">
+                {drawer ? (
+                  <BuilderPicker
+                    target={drawer}
+                    state={state}
+                    equipItems={equipItems}
+                    storyCats={storyCats}
+                    selectedPreset={store.preset}
+                    onClose={() => setDrawer(null)}
+                    onPartChange={handlePartChange}
+                    onEquip={handleEquip}
+                    onPaletteChange={handlePaletteChange}
+                    onLoadPreset={handleLoadPreset}
+                  />
+                ) : (
                   <>
-                    <ToolHeaderButton
-                      variant="icon"
-                      icon="undo"
-                      label={t("builder.undo")}
-                      onClick={() => dispatch({ type: "undo" })}
-                      disabled={store.past.length === 0}
-                    />
-                    <ToolBarDivider className="mx-1" />
-                    <ToolHeaderButton
-                      variant="primary"
-                      icon="sparkles"
-                      label={t("builder.randomize")}
-                      iconOnlyBelow="sm"
-                      onClick={handleRandomize}
-                      disabled={!Object.keys(framesByClip).length}
-                    />
-                    <ToolBarDivider className="mx-1" />
+                    <MewHeading level={3} title={t("builder.partsTitle")} />
+                    <div className="mp-slots">
+                      {PART_SLOTS.map((slot) => (
+                        <SlotRow key={slot} art={partArt(slot)} label={t(`builder.parts.${slot}`)} value={`#${slotFrame(state.parts, slot)}`} active={false} onClick={() => toggle({ kind: "part", slot })} />
+                      ))}
+                    </div>
                   </>
-                ),
-              }}
-              onShare={handleCopyLink}
-              onExport={isExporting ? undefined : handleExport}
-              onReset={() => dispatch({ type: "reset" })}
-            />
+                )}
+              </div>
+
+              <div className={cn("mp-sec mp-c3 mp-box")}>
+                <MewHeading level={3} title={t("builder.equipment")} />
+                <div className="mp-slots">
+                  {EQUIP_SLOTS.map((slot) => {
+                    const item = equippedItem(equipItems, slot, state.equipment[slot])
+                    return (
+                      <SlotRow
+                        key={slot}
+                        art={item ? <MewMini cat="items" rec={item} /> : <span className="mp-mini" />}
+                        label={t(equipKey(slot))}
+                        text={item ? String(item.name || item.id) : t("builder.none")}
+                        active={sameTarget(drawer, { kind: "equip", slot })}
+                        onClick={() => toggle({ kind: "equip", slot })}
+                      />
+                    )
+                  })}
+                </div>
+                <MewHeading level={3} title={t("builder.presets")} />
+                <p className="mp-txt">{presetName ?? t("builder.presetCustom")}</p>
+                <MewButton size="sm" selected={drawer?.kind === "presets"} onClick={() => toggle({ kind: "presets" })}>{t("builder.presetPick", { n: storyCats.length })}</MewButton>
+              </div>
+            </div>
           </div>
-        </ToolStrip>
-      </div>
-
-      <div
-        className="flex min-h-0 flex-1 flex-col gap-3 p-3 xl:flex-row"
-        style={{ paddingBottom: drawer ? drawerH + 12 : undefined }}
-      >
-        <div className="order-2 flex min-h-0 flex-col xl:order-1 xl:w-[6.5rem] xl:flex-none">
-          <BuilderPaletteRail
-            selected={state.palette}
-            onChange={handlePaletteChange}
-            onOpenAll={() => openDrawer({ kind: "palette" })}
-          />
-        </div>
-
-        <div className="order-1 flex min-h-0 flex-1 flex-col xl:order-2 max-xl:h-[calc(var(--tool-vh,100dvh)*0.58)] max-xl:min-h-[21.25rem] max-xl:flex-none">
-          <BuilderStage
-            state={state}
-            canvasRef={canvasRef}
-            onPoseChange={handlePoseChange}
-            busy={!ready}
-          />
-        </div>
-
-        <div className="order-3 flex min-h-0 flex-col xl:w-[16.75rem] xl:flex-none">
-          <BuilderSlotRail
-            state={state}
-            equipItems={equipItems}
-            presetName={presetName}
-            open={drawer}
-            onOpen={openDrawer}
-          />
         </div>
       </div>
-
-      {drawer && (
-        <BuilderDrawer
-          target={drawer}
-          state={state}
-          equipItems={equipItems}
-          storyCats={storyCats}
-          selectedPreset={store.preset}
-          height={drawerH}
-          onHeightChange={setDrawerH}
-          onClose={() => setDrawer(null)}
-          onPartChange={handlePartChange}
-          onEquip={handleEquip}
-          onPaletteChange={handlePaletteChange}
-          onLoadPreset={handleLoadPreset}
-        />
-      )}
     </div>
   )
 }

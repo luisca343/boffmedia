@@ -1,13 +1,12 @@
 "use client"
 
 import React, { useMemo, useRef, useEffect, useState, useCallback } from "react"
-import { ToolSearch } from "@boffmedia/ui"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { loadCatPartsFrames, mewCatSvgUrl } from "./data-loader"
-import type { CatParts } from "./types"
+import { MewField } from "../mew-kit"
+import { loadCatPartsFrames } from "./data-loader"
+import { MewPartArt } from "./PartArt"
 
 interface PartThumbnailGridProps {
-  partKey: keyof CatParts
   value: number | { left?: number; right?: number; leg1?: number; leg2?: number; arm1?: number; arm2?: number }
   onChange: (frame: number) => void
   clipName: string // lowercase — the asset directory and frame-index key
@@ -18,8 +17,6 @@ interface PartThumbnailGridProps {
   minCols?: number
   /** Sizing for the scroller. Pass `flex-1 min-h-0` to fill a flex parent. */
   scrollClassName?: string
-  /** The drawer prints the slot name in its own header, so the grid can drop it. */
-  showTitle?: boolean
   className?: string
 }
 
@@ -27,15 +24,13 @@ const GRID_GAP = 8
 const BUFFER_SIZE = 3 // extra rows rendered above and below the viewport
 
 export function PartThumbnailGrid({
-  partKey,
   value,
   onChange,
   clipName,
   tileSize = 80,
   minCols = 3,
   scrollClassName = "h-[20rem]",
-  showTitle = true,
-  className = "flex flex-col gap-2",
+  className = "mp-sec",
 }: Omit<PartThumbnailGridProps, "clipNamePascal">) {
   const t = useToolT(MEWGENICS_NS)
   const [frames, setFrames] = useState<number[]>([])
@@ -159,37 +154,17 @@ export function PartThumbnailGrid({
 
   return (
     <div className={className}>
-      {showTitle && (
-        <div className="text-11 font-bold text-[color:var(--mwp-cream-dim)] uppercase">
-          {t(`builder.parts.${partKey}`)}
-        </div>
-      )}
-
-      {/* Search and count */}
-      <div className="flex flex-none gap-2 items-center">
-        <ToolSearch size="sm" className="min-w-0 flex-1" value={searchInput} onChange={handleSearch} placeholder={t("builder.search")} />
-        {frames.length > 0 && (
-          <span className="text-10 text-[color:var(--mwp-cream-dim)] whitespace-nowrap">
-            {t("builder.partOf", { n: selectedIndex + 1, total: frames.length })}
-          </span>
-        )}
+      <div className="mp-row">
+        <MewField value={searchInput} onChange={handleSearch} placeholder={t("builder.search")} clearLabel={t("roster.clearSearch")} />
+        {frames.length > 0 && <span className="mp-cap">{t("builder.partOf", { n: selectedIndex + 1, total: frames.length })}</span>}
       </div>
 
-      {/* Virtualized grid */}
       {loading ? (
-        <div className="flex items-center justify-center h-32 text-11 text-[color:var(--mwp-cream-dim)]">
-          {t("builder.loadingParts")}
-        </div>
+        <p className="mp-txt">{t("builder.loadingParts")}</p>
       ) : frames.length === 0 ? (
-        <div className="flex items-center justify-center h-32 text-11 text-[color:var(--mwp-cream-dim)]">
-          {t("builder.noResults")}
-        </div>
+        <p className="mp-txt">{t("builder.noResults")}</p>
       ) : (
-        <div
-          ref={scrollRef}
-          className={`${scrollClassName} overflow-y-auto overflow-x-hidden bg-[color:var(--mwp-night-3)] [border-radius:var(--wob-sm)] border-2 border-[color:var(--mwp-nline)] p-2`}
-          onScroll={recomputeWindow}
-        >
+        <div ref={scrollRef} className={`mp-parts ${scrollClassName}`} onScroll={recomputeWindow}>
           {/* Full-height spacer keeps the scrollbar honest; the window of live
               tiles is pushed down to its true row offset. */}
           <div style={{ height: totalHeight, position: "relative" }}>
@@ -206,14 +181,7 @@ export function PartThumbnailGrid({
               }}
             >
               {visibleFrames.map((frame) => (
-                <PartTile
-                  key={frame}
-                  frame={frame}
-                  clipName={clipName}
-                  size={tileSize}
-                  isSelected={frame === currentFrame}
-                  onClick={() => handleFrameClick(frame)}
-                />
+                <PartTile key={frame} frame={frame} clipName={clipName} size={tileSize} isSelected={frame === currentFrame} onClick={() => handleFrameClick(frame)} />
               ))}
             </div>
           </div>
@@ -236,33 +204,17 @@ function PartTile({
   isSelected: boolean
   onClick: () => void
 }) {
-  const svgUrl = mewCatSvgUrl(clipName.toLowerCase(), frame)
-
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={isSelected}
-      className={`relative flex items-center justify-center [border-radius:var(--wob-sm)] border-2 transition-all overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--mwp-red)] ${
-        isSelected
-          ? "border-[color:var(--mwp-red)] [box-shadow:0_0_0_2px_var(--mwp-red-deep)]"
-          : "border-[color:var(--mwp-nline)] hover:border-[color:var(--mwp-ink)] hover:bg-[color:var(--mwp-night-2)]"
-      }`}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: "var(--mwp-night-2)",
-        backgroundImage: `url("${svgUrl}")`,
-        backgroundSize: "contain",
-        backgroundRepeat: "no-repeat",
-        backgroundPosition: "center",
-      }}
-      title={`#${frame}`}
+      aria-label={`#${frame}`}
+      className={isSelected ? "mp-part mp-on" : "mp-part"}
+      style={{ width: size, height: size }}
     >
-      {/* Frame number label */}
-      <div className="absolute bottom-1 right-1 bg-[color:var(--mwp-night)]/80 px-1 py-0.5 [border-radius:2px] text-8 font-mono text-[color:var(--mwp-cream-dim)]">
-        {frame}
-      </div>
+      <MewPartArt clip={clipName} frame={frame} />
+      <span className="mp-note">{frame}</span>
     </button>
   )
 }

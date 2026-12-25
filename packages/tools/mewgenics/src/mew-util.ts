@@ -2,9 +2,8 @@ import type * as React from "react"
 import type { IconName } from "@boffmedia/ui"
 
 // v3 «Señal» — Mewgenics «Papel y tinta» Codex shared meta + pure helpers.
-// Token sets have moved to CSS skins in globals.css (.mew-skin and .mew-skin-violet)
-// to keep them themeable and centralised. The hand fonts (Luckiest Guy display /
-// Shantell Sans hand) are self-hosted in styles/fonts.css.
+// The tokens live in `mew-skin.css`; its faces (Grandstander display, Patrick
+// Hand, Rubik body) are self-hosted by each host's font sheet.
 
 export interface MewMeta {
   hue: number
@@ -106,6 +105,9 @@ const STATS = [
   { key: "speed", code: "spd" },
   { key: "charisma", code: "cha" },
 ]
+
+/** Unit types the catalogue names (`data.unit.<type>`). */
+export const MEW_UNIT_TYPES = ["boss", "cat", "object", "small"]
 
 export const MEW_STATMOD: Record<string, string> = {
   str: "Fuerza", dex: "Destreza", con: "Constitución", int: "Inteligencia", spd: "Velocidad",
@@ -409,6 +411,28 @@ export function mewParseText(line: string): MewSeg[] {
   return out
 }
 
+/** Game text parsed, with its `{placeholders}` filled for a reader who is not
+ *  in a run: pronouns arrive written out ("{his}"), the cat's name gets a
+ *  stand-in, and the numbers only the game knows become an ellipsis. */
+export function mewFill(t: (k: string) => string, line: string): MewSeg[] {
+  let before = ""
+  return mewParseText(line).map((s) => {
+    if (s.t === "ph") {
+      const name = s.v === "catname" || s.v === "aux_cat_name"
+      const text = name ? t("label.yourCat") : /^(he|she|his|her|him|himself|herself)$/i.test(s.v) ? s.v : "…"
+      const opens = /(^|[.!?…¡¿:"«\n]\s*)$/.test(before)
+      s = { t: "txt", v: name && opens ? text.charAt(0).toUpperCase() + text.slice(1) : text }
+    }
+    before += s.t === "img" ? "x" : s.v
+    return s
+  })
+}
+
+/** "5+bonus_melee_damage" → "5+": the base, and that something is added. */
+export function mewAmount(v: unknown): string {
+  return String(v).replace(/bonus_\w+/g, "").replace(/[()]/g, "").trim()
+}
+
 export function mewMonogram(name?: string, id?: string): string {
   const s = (name || id || "?").replace(/[^A-Za-z0-9 ]/g, "").trim()
   const parts = s.split(/\s+/).filter(Boolean)
@@ -481,7 +505,7 @@ export interface MewRec {
   music?: string
   cost?: { act_points?: number; move_points?: number; requires_hp_threshold?: number }
   target?: { target_mode?: string; min_range?: number; max_range?: number; min_aoe?: number; max_aoe?: number }
-  dmg?: { damage?: string; heal?: string; self?: string; splash?: string; type?: string; effects?: Record<string, unknown> }
+  dmg?: { damage?: string; heal?: string; self?: string; splash?: string; type?: string; effects?: Record<string, unknown>; elements?: string[] }
   base?: Record<string, unknown>
   bonus?: Record<string, unknown>
   groups?: Record<string, string[]>

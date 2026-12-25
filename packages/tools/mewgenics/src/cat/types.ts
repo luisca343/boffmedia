@@ -35,6 +35,8 @@ export interface CatCompositorProps {
    *  codex fiche uses; the builder passes its own so the stage reads as one
    *  surface instead of a cream square floating in a dark box. */
   background?: string
+  /** No frame of its own: the caller puts the cat on something. */
+  bare?: boolean
   /** Frame the cat by the pixels it actually paints instead of by the clip
    *  canvases `part_bounds` reports. Costs one 256px probe render; opt-in so
    *  the codex's tuned card art keeps its existing framing. */

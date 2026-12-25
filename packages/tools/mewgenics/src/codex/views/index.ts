@@ -5,9 +5,6 @@ import { CharacterView } from "./CharacterView"
 import { AbilityView } from "./AbilityView"
 import { PassiveView } from "./PassiveView"
 import { KeywordView } from "./KeywordView"
-import { EventView } from "./EventView"
-import { ClassView } from "./ClassView"
-import { MapView } from "./MapView"
 import { FurnitureView } from "./FurnitureView"
 import { MutationView } from "./MutationView"
 import { SetView } from "./SetView"
@@ -22,9 +19,6 @@ export const MEW_DETAIL: Record<string, ComponentType<ViewProps>> = {
   abilities: AbilityView,
   passives: PassiveView,
   keywords: KeywordView,
-  events: EventView,
-  classes: ClassView,
-  maps: MapView,
   furniture: FurnitureView,
   mutations: MutationView,
   sets: SetView,

@@ -214,13 +214,13 @@ export const LADDER_ALLOW = {
     rules: ["L11", "C1"],
     reason: "Frozen sync context: ClaimAnonymousDialog (z-[90], captions) lives inside the frozen provider.",
   },
+  "packages/tools/mewgenics/src/codex/MewBrowse.tsx": {
+    rules: ["A3"],
+    reason: "The rows view is the board's ledger paper: DkTable brings its own head, borders and hover.",
+  },
   "packages/tools/mewgenics/src/cat/MewCat.tsx": {
     rules: ["L6"],
     reason: "Frozen cat compositor: the error line text-xs sits inside the compositor.",
-  },
-  "packages/tools/mewgenics/src/cat/part-picker.tsx": {
-    rules: ["L13"],
-    reason: "Frozen cat compositor: 8px part index badge on compositor thumbnails.",
   },
 };
 

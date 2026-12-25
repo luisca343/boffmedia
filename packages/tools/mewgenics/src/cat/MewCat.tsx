@@ -392,7 +392,7 @@ async function applyPalette(ctx: CanvasRenderingContext2D, w: number, h: number,
 // ---- component -------------------------------------------------------------
 
 export const MewCat = React.forwardRef<HTMLCanvasElement, CatCompositorProps>(
-  ({ parts, palette, pose = {}, equipment, size = 400, background, tightFit }, ref) => {
+  ({ parts, palette, pose = {}, equipment, size = 400, background, tightFit, bare }, ref) => {
     const localRef = useRef<HTMLCanvasElement>(null)
     const canvasRef = (ref as React.RefObject<HTMLCanvasElement>) || localRef
     const [error, setError] = useState<string | null>(null)
@@ -618,17 +618,16 @@ export const MewCat = React.forwardRef<HTMLCanvasElement, CatCompositorProps>(
       <>
         <canvas
           ref={canvasRef}
-          className={`border-2 border-solid border-[color:var(--mwp-ink)] [border-radius:var(--wob-sm)]${background ? "" : " bg-[color:var(--mwp-paper)]"}`}
+          className={bare ? "mp-cat" : "mp-cat mp-cat-framed"}
           style={{ width: size, height: size, maxWidth: "100%", background }}
         />
         {stampSettled && held.length > 0 && (
-          <div className="mt-2 flex items-center gap-2">
+          <div className="mp-held">
             {held.map((h) => (
               <img
                 key={h.clip}
                 src={mewCatSvgUrl(h.clip, h.frame)}
                 alt=""
-                className="h-16 w-16 border-2 border-solid border-[color:var(--mwp-ink)] bg-[color:var(--mwp-paper)] object-contain p-1 [border-radius:var(--wob-sm)]"
               />
             ))}
           </div>

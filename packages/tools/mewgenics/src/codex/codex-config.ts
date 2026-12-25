@@ -1,10 +1,34 @@
-import { MEW, mewHuman, mewRarityColor, mewRarityLabel, mewFactionLabel, type MewRec } from "../mew-util"
+import { MEW, MEW_UNIT_TYPES, mewHuman, mewRarityColor, type MewRec } from "../mew-util"
+import { MEW_COLLAR, mewCollarGlyph, mewCollarName, mewMana, mewWax } from "../record-face"
 
 // Pure codex configuration: per-category filters/sort, the search-text projection,
 // title accessor and the deep-link hash helpers. No React — imported by the state
 // hook and kept separate so the filter/sort rules are editable in one place.
 
-export const CX_CAP = 300 // roster render cap (search to narrow past this)
+/** How many entries each view draws before "show more": cards carry text and
+ *  art, rows and icons are cheap. */
+export const CX_CAP: Record<MewView, number> = { cards: 60, icons: 168, rows: 100 }
+export type MewView = "cards" | "icons" | "rows"
+
+/**
+ * The section's four signs. Every category lives under exactly one of them;
+ * `cats` is the builder, which is a screen of its own (see `../nav`).
+ */
+export type MewArea = "codex" | "classes" | "run" | "cats"
+
+/** The codex home: every category at once. Not a dataset category. */
+export const MEW_HOME = "all"
+
+/** Codex categories in reading order: what a run asks about first. */
+export const MEW_CODEX_CATS = ["abilities", "passives", "items", "mutations", "keywords", "characters", "sets", "furniture", "statuses", "story_cats"]
+
+export function mewAreaOf(cat: string): MewArea {
+  if (cat === "classes") return "classes"
+  if (cat === "maps" || cat === "events") return "run"
+  return "codex"
+}
+/** Categories whose record IS the page rather than a sheet beside a list. */
+export const mewIsPage = (cat: string) => mewAreaOf(cat) !== "codex"
 
 export interface FilterDef {
   key: string
@@ -14,22 +38,39 @@ export interface FilterDef {
   labelFn?: (v: string) => string
   labelKey?: string
   colorFn?: (v: string) => string
+  /** Glyph drawn on the chip (class collars). */
+  glyphFn?: (v: string) => string | undefined
+}
+
+/** Records a list leaves out until asked: bare numbered mutations, and the
+ *  upgraded copy of every spell. */
+export const mewFolded = (r: MewRec): boolean => !!r.numbered || !!r.upgraded
+
+const COLLARS = [...Object.keys(MEW_COLLAR)]
+const manaBucket = (r: MewRec): string => {
+  const m = mewMana("abilities", r)
+  if (m == null) return ""
+  if (m === "X") return "X"
+  const n = Number(m)
+  return n === 0 ? "0" : n <= 2 ? "1–2" : n <= 4 ? "3–4" : n <= 6 ? "5–6" : "7+"
 }
 
 export const CX_FILTERS: Record<string, FilterDef[]> = {
   items: [
     { key: "kind", label: "filter.kind.label", from: (r) => r.kind || "", order: ["weapon", "head", "face", "neck", "trinket"], labelFn: (v) => "filter.kind." + v },
-    { key: "rarity", label: "filter.rarity", from: (r) => r.rarity || "", labelFn: (v) => "data.rarity." + v, colorFn: (v) => mewRarityColor(v) },
+    { key: "rarity", label: "filter.rarity", from: (r) => r.rarity || "", order: ["common", "uncommon", "rare", "very_rare"], labelFn: (v) => "data.rarity." + v, colorFn: (v) => mewWax(v) ?? mewRarityColor(v) },
   ],
   characters: [
     { key: "faction", label: "filter.faction", from: (r) => r.faction || "", labelFn: (v) => "data.faction." + v, colorFn: (v) => "hsl(" + MEW.faction(v).hue + " 70% 60%)" },
-    { key: "type", label: "filter.type", from: (r) => r.type || "", labelFn: (v) => mewHuman(v) },
+    { key: "type", label: "filter.type", from: (r) => r.type || "", order: ["boss"], labelFn: (v) => (MEW_UNIT_TYPES.includes(v) ? "data.unit." + v : mewHuman(v)) },
   ],
   abilities: [
-    { key: "cls", label: "filter.cls.label", from: (r) => r.cls || "—", labelFn: (v) => (v === "—" ? "filter.cls.general" : mewHuman(v)) },
+    { key: "collar", label: "filter.cls.label", from: (r) => String(r.collar || "—"), order: [...COLLARS, "—"], labelFn: (v) => (v === "—" ? "filter.cls.enemies" : mewCollarName(v)), glyphFn: (v) => (v === "—" ? undefined : mewCollarGlyph(v)) },
+    { key: "group", label: "filter.type", from: (r) => String(r.group || ""), order: ["attack", "defense", "move", "misc"], labelFn: (v) => "classGroup." + v },
+    { key: "mana", label: "label.mana", from: manaBucket, order: ["0", "1–2", "3–4", "5–6", "7+", "X"] },
   ],
   passives: [
-    { key: "cls", label: "filter.cls.label", from: (r) => r.cls || "—", labelFn: (v) => (v === "—" ? "filter.cls.general" : mewHuman(v)) },
+    { key: "cls", label: "filter.cls.label", from: (r) => r.cls || "—", order: [...COLLARS, "Disorder", "—"], labelFn: (v) => (v === "—" ? "filter.cls.general" : v === "Disorder" ? "filter.cls.disorders" : mewCollarName(v)), glyphFn: (v) => (MEW_COLLAR[v] ? mewCollarGlyph(v) : undefined) },
   ],
   keywords: [],
   // Events deliberately have no facets: the only field they carried was the raw
@@ -81,6 +122,8 @@ export const CX_SORT: Record<string, { v: string; label: string }[]> = {
   abilities: [
     { v: "default", label: "sort.default" },
     { v: "name", label: "sort.name" },
+    { v: "mana", label: "sort.mana" },
+    { v: "damage", label: "sort.damage" },
   ],
   passives: [
     { v: "default", label: "sort.default" },
@@ -151,26 +194,48 @@ export function cxTitle(r: MewRec): string { return r.name || r.id }
 
 export type TrailItem = { key: string; cat: string; id: string; name: string }
 
+export interface MewSel { cat: string; id: string }
+
+export interface MewAddress {
+  /** What is being browsed: the home, a codex category, or a page category. */
+  cat: string
+  /** The page's own record (class, zone, event) when `cat` is a page. */
+  page: string | null
+  /** The record open in the side sheet, from any category. */
+  sel: MewSel | null
+  /** The zone an event is being read from. */
+  zone: string | null
+  q: string
+  filters: Record<string, string>
+  sort: string
+}
+
 /**
  * The codex address, encoded and decoded.
  *
- * These used to read and write `window.location.hash` themselves. They are pure
- * string functions now because the desktop app has no address bar to read — the
- * hash is carried by `MewNav` (see `../nav`) and only its BACKING differs
- * between the hosts. The wire format is unchanged, so a link copied from the
- * website before this change still opens the same entry.
+ * Pure string functions: the desktop app has no address bar to read — the hash
+ * is carried by `MewNav` (see `../nav`) and only its BACKING differs between
+ * the hosts. `c` and `id` keep their old meaning, so a link copied before the
+ * side sheet existed still opens the same entry; `s`/`sid` name a sheet record
+ * from a different category than the one behind it.
  */
-export function cxParseHash(hash: string): { c: string | null; id: string | null; q: string; filters: Record<string, string>; sort: string } {
+export function cxParseHash(hash: string): MewAddress {
   const p = new URLSearchParams(hash.split("?")[1] || "")
   const filters: Record<string, string> = {}
   for (const [key, val] of p.entries()) {
-    if (key.startsWith("f_")) {
-      filters[key.substring(2)] = val
-    }
+    if (key.startsWith("f_")) filters[key.substring(2)] = val
   }
+  const c = p.get("c")
+  const cat = c && MEW.catBy[c] ? c : MEW_HOME
+  const id = p.get("id")
+  const s = p.get("s")
+  const sid = p.get("sid")
+  const page = mewIsPage(cat)
   return {
-    c: p.get("c"),
-    id: p.get("id"),
+    cat,
+    page: page ? id : null,
+    sel: s && sid && MEW.catBy[s] ? { cat: s, id: sid } : !page && id && cat !== MEW_HOME ? { cat, id } : null,
+    zone: p.get("z"),
     q: p.get("q") || "",
     filters,
     sort: p.get("sort") || "default",
@@ -178,17 +243,19 @@ export function cxParseHash(hash: string): { c: string | null; id: string | null
 }
 
 /** The inverse: `"?c=items&id=SkullCap"`, or `""` when there is nothing to say. */
-export function cxBuildHash(cat?: string, id?: string | null, query?: string, filters?: Record<string, string>, sort?: string): string {
+export function cxBuildHash(a: Partial<MewAddress>): string {
   const p = new URLSearchParams()
-  if (cat) p.set("c", cat)
-  if (id) p.set("id", id)
-  if (query && query !== "") p.set("q", query)
-  if (sort && sort !== "default") p.set("sort", sort)
-  if (filters) {
-    for (const [key, val] of Object.entries(filters)) {
-      if (val) p.set("f_" + key, val)
-    }
+  if (a.cat && a.cat !== MEW_HOME) p.set("c", a.cat)
+  if (a.page) p.set("id", a.page)
+  if (a.sel) {
+    if (a.sel.cat === a.cat) p.set("id", a.sel.id)
+    else { p.set("s", a.sel.cat); p.set("sid", a.sel.id) }
+  }
+  if (a.zone) p.set("z", a.zone)
+  if (a.q) p.set("q", a.q)
+  if (a.sort && a.sort !== "default") p.set("sort", a.sort)
+  for (const [key, val] of Object.entries(a.filters || {})) {
+    if (val) p.set("f_" + key, val)
   }
   return p.toString() ? "?" + p.toString() : ""
 }
-

@@ -117,18 +117,20 @@ const LINES: Record<string, Builder> = {
 
   increment_legacy_counter: B("reward.line.counterUp", "meta", (v) => ({ n: repeatCount(v) })),
   decrement_legacy_counter: B("reward.line.counterDown", "meta", (v) => ({ n: repeatCount(v) })),
-  set_legacy_token: B("reward.line.setToken", "meta"),
-  set_adventure_token: B("reward.line.setToken", "meta"),
-  set_flag: B("reward.line.setFlag", "meta"),
 }
 
 /** Effects that are staging directions, not outcomes — never shown. */
-export const MEW_REWARD_HIDDEN = new Set([
+const MEW_REWARD_HIDDEN = new Set([
   "set_frame", "play_animation", "play_sound", "play_result_animation",
   "clear_result_animation", "hide_cat", "set_subject", "spin", "cutscene",
   "cutscene_on_exit", "subject_frame", "subject_clip", "event_clip",
   "override_end_option_prompt", "tier", "weight", "prompt",
 ])
+
+/** Staging above, plus the game's own bookkeeping: tokens, flags and unlock
+ *  triggers name engine variables and change nothing the player can see. */
+export const mewRewardShown = (k: string): boolean =>
+  !MEW_REWARD_HIDDEN.has(k) && !/^(set_(legacy|adventure)_token|set_flag|trigger_|legacy_)/.test(k)
 
 export function mewRewardLine(k: string, v: unknown): MewRewardLine {
   const build = LINES[k]

@@ -340,11 +340,11 @@ export const CHAPTERS: Chapter[] = [
     name: "Mewgenics",
     dom: "Otros juegos",
     sections: [
-      { id: "mewpapel", label: "Papel y fichas" },
-      { id: "mewprimitivas", label: "Búsqueda, datos y filtros" },
-      { id: "mewatoms", label: "Tesela y rareza" },
-      { id: "meweffects", label: "Efectos y estadísticas" },
-      { id: "mewpopover", label: "Ficha al vuelo" },
+      { id: "mewpapel", label: "Cartas y casillas" },
+      { id: "mewprimitivas", label: "Controles" },
+      { id: "mewatoms", label: "Collares y sellos" },
+      { id: "meweffects", label: "Hoja de una entrada" },
+      { id: "mewpopover", label: "Vacío y error" },
     ],
   },
 ]

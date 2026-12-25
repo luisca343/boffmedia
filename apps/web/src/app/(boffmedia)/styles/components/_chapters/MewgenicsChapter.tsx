@@ -2,184 +2,136 @@
 
 import * as React from "react"
 import { Sample, Section } from "../showcase-shared"
-import { Icon, ChipGroup, DataList, SearchInput } from "@boffmedia/ui"
 import {
-  CxCard,
-  MewEffects,
-  MewFaction,
-  MewHoverCard,
-  MewKind,
+  MEW_COLLAR,
+  MewButton,
+  MewChip,
+  MewCollarDot,
+  MewField,
+  MewHeading,
+  MewIconTile,
   MewNote,
   MewPanel,
-  MewPopCard,
-  MewRarity,
-  MewRef,
-  MewRefLink,
-  MewSetTag,
+  MewPaperCard,
+  MewSeg,
+  MewState,
   MewStats,
+  MewStepper,
+  MewTag,
   MewText,
-  MewTile,
   type MewRec,
 } from "@/components/boffmedia/ui/mewgenics"
 
-// Demo records (mock — meta is static, no dataset). [deferred]
-const ITEM: MewRec = { id: "SkullCap", name: "Skull Cap", kind: "head", rarity: "common" }
-const ITEM2: MewRec = { id: "CursedFiddle", name: "Cursed Fiddle", kind: "trinket", rarity: "very_rare" }
-const CHAR: MewRec = { id: "Rat", name: "Lil' Rat", faction: "enemies", hp: 6 }
-const EFFECTS = { Brace: 4, Thorns: 2, StatusOnBreak: { HealthRegenUp: 3, IntelligenceUp: 1 }, CanMutateTo: ["Lumpy", "Leaper"] }
+// Demo records (mock — meta is static, no dataset, so art falls back to its monogram). [deferred]
+const ABILITY: MewRec = { id: "PounceAttack", name: "Zarpazo en salto", collar: "Fighter", group: "attack", starter: true, desc: "Salta hacia el objetivo y golpea con las garras, aplicando sangrado.", cost: { mana: 5 } as MewRec["cost"] }
+const ITEM: MewRec = { id: "SkullCap", name: "Casco de calavera", kind: "head", rarity: "rare", shield: 4, desc: "Otorga escudo al inicio del combate. Se rompe cuando el escudo se agota." }
+const ENEMY: MewRec = { id: "Rat", name: "Ratilla", faction: "enemies", hp: 6, tip: "Corre en línea recta." }
 const STATS = { strength: 7, dexterity: 5, constitution: 8, intelligence: 3, speed: 5, charisma: 5, luck: 5 }
-const TEXT = "Breaks when [img:shield] is depleted.\nWhen it breaks, gain +1 [img:int] and +3 Health Regen for the rest of the battle."
+const TEXT = "Se rompe al agotarse [img:shield]. {catname} obtiene +1 [img:int] el resto del combate."
+const noop = () => {}
 
-const ABILITY: MewRec = { id: "PounceAttack", name: "Zarpazo en salto", cls: "WarriorAbility", desc: "Salta hacia el objetivo y golpea con las garras, aplicando sangrado.", cost: { act_points: 2, move_points: 1 }, target: { target_mode: "single", min_range: 2, max_range: 4 }, dmg: { damage: "3-5", type: "physical", effects: { Bleed: 2, Stagger: 1 } } }
-const PASSIVE: MewRec = { id: "Barbed", name: "Con púas", cls: "Warrior", desc: "Cuando esta unidad recibe daño cuerpo a cuerpo, devuelve espinas al atacante.", base: { Thorns: 2 }, ranks: [{ r: 1 }, { r: 2 }, { r: 3 }] }
-const KEYWORD: MewRec = { id: "Bleed", name: "Sangrado", tip: "Al inicio de su turno, la unidad pierde 1 de salud por cada acumulación de sangrado. Se reduce en 1 cada turno." }
-const ITEM_D: MewRec = { id: "SkullCap", name: "Casco de calavera", kind: "head", rarity: "common", shield: 4, desc: "Otorga escudo al inicio del combate. Se rompe cuando el escudo se agota.", passives: { Brace: 2, Thorns: 1 } }
-const SET: MewRec = {
-  id: "Bone",
-  name: "Hueso",
-  members: [
-    { id: "BonesHat", name: "Sombrero de huesos", kind: "head" },
-    { id: "BonesMask", name: "Máscara de huesos", kind: "face" },
-    { id: "BonesNeck", name: "Collar de huesos", kind: "neck" },
-    { id: "AncestorsSkull", name: "Cráneo ancestral", kind: "head" },
-    { id: "AncestorsJaw", name: "Mandíbula ancestral", kind: "face" },
-    { id: "RibCage", name: "Caja torácica", kind: "neck" },
-  ],
+/** The skin's ground: every piece is drawn to stand on it or on a sheet. */
+function Desk({ children }: { children: React.ReactNode }) {
+  return <div className="mew-skin mp w-full p-6"><div className="flex w-full flex-col gap-5">{children}</div></div>
 }
 
 export function MewgenicsChapter() {
-  const [q, setQ] = React.useState("Rifle")
-  const [kind, setKind] = React.useState("head")
-  const [rars, setRars] = React.useState<string[]>(["rare"])
+  const [q, setQ] = React.useState("Espinas")
+  const [view, setView] = React.useState("cards")
+  const [luck, setLuck] = React.useState(5)
 
   return (
-    <div className="mew-skin-violet">
+    <>
       <Section
         id="mewpapel"
         kicker="Mewgenics"
-        title="Papel y fichas"
+        title="Cartas y casillas"
         statesSize="md"
         states={[
-          { state: "interactive", children: <CxCard cat="items" rec={ITEM} view="grid" onOpen={() => {}} /> },
-          { state: "selected", children: <CxCard cat="items" rec={ITEM} view="grid" active onOpen={() => {}} /> },
+          { state: "interactive", children: <Desk><MewPaperCard cat="items" rec={ITEM} onOpen={noop} /></Desk> },
+          { state: "selected", children: <Desk><MewPaperCard cat="items" rec={ITEM} active onOpen={noop} /></Desk> },
         ]}
-        lead={
-          <>
-            El Codex viste un lenguaje propio de <strong>papel y tinta</strong>: fichas de papel hueso con contorno entintado y radios irregulares (<code>--wob-*</code>), cinta adhesiva en los paneles, rotaciones alternas de pegatina y enlaces con subrayado ondulado. El rojo rotulador marca conteos, números y estados activos; el hue del dato sigue tiñendo teselas y pegatinas.
-          </>
-        }
+        lead={<>La herramienta viste un lenguaje propio de <strong>papel y tinta</strong>: mesa oscura, cartas de papel con marco de tinta irregular, etiquetas de cartón y la gema de maná del juego. Vive en <code>mew-skin.css</code>, dentro del paquete, y no sale de él.</>}
       >
-        <Sample title={`CxCard · rejilla`} code={`<CxCard cat rec view="grid" />`} note="Tarjeta del listado. La activa recibe un halo del hue de su dato.">
-          <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,9.75rem)]">
-            <CxCard cat="items" rec={ITEM} view="grid" onOpen={() => {}} />
-            <CxCard cat="items" rec={ITEM2} view="grid" onOpen={() => {}} />
-            <CxCard cat="characters" rec={CHAR} view="grid" active onOpen={() => {}} />
-          </div>
+        <Sample title="MewPaperCard" code="<MewPaperCard cat rec active favorite />" note="Cara por defecto de la lista. La gema lleva el coste de maná; el corazón, los favoritos." col>
+          <Desk>
+            <div className="mp-pgrid">
+              <MewPaperCard cat="abilities" rec={ABILITY} onOpen={noop} />
+              <MewPaperCard cat="items" rec={ITEM} favorite onOpen={noop} />
+              <MewPaperCard cat="characters" rec={ENEMY} active onOpen={noop} />
+            </div>
+          </Desk>
         </Sample>
-        <Sample title={`CxCard · lista`} code={`<CxCard cat rec view="list" />`} col>
-          <div className="grid w-full max-w-[25rem] gap-2">
-            <CxCard cat="items" rec={ITEM} view="list" onOpen={() => {}} />
-            <CxCard cat="characters" rec={CHAR} view="list" onOpen={() => {}} />
-          </div>
-        </Sample>
-        <Sample title="Panel con cinta y nota" code="<MewPanel> · <MewNote>" col note="Cada panel es una hoja pegada con cinta y cabecera de trazo discontinuo. La nota al margen va en cursiva con borde discontinuo.">
-          <div className="w-full max-w-[30rem] pt-3">
-            <MewPanel title="Datos" icon="database" count={3}>
-              <DataList
-                rows={[
-                  { label: "Facción", value: <MewFaction faction="enemies" /> },
-                  { label: "Salud", value: 5 },
-                  { label: "ID", value: "Rat", mono: true },
-                ]}
-              />
-              <MewNote>Las habilidades activas no traen ficha propia en el conjunto de datos.</MewNote>
-            </MewPanel>
-          </div>
+        <Sample title="MewIconTile" code="<MewIconTile cat rec note />" note="Arte en un pocillo de papel y nota al pasar el cursor. La esquina lleva el color del collar o la rareza." col>
+          <Desk>
+            <div className="mp-strip">
+              <MewIconTile cat="abilities" rec={ABILITY} onOpen={noop} />
+              <MewIconTile cat="items" rec={ITEM} favorite onOpen={noop} />
+              <MewIconTile cat="characters" rec={ENEMY} active onOpen={noop} />
+              <MewIconTile cat="keywords" rec={{ id: "Thorns", name: "Espinas" }} note="+2" onOpen={noop} />
+            </div>
+          </Desk>
         </Sample>
       </Section>
 
       <Section
         id="mewprimitivas"
         kicker="Mewgenics"
-        title="Búsqueda · datos · filtros"
+        title="Controles"
         states={{ none: "compuesto", see: "chips" }}
-        lead={
-          <>
-            Las tres primitivas genéricas del kit adoptan la piel de papel dentro del ámbito del Codex: <code>&lt;SearchInput&gt;</code>, <code>&lt;ChipGroup&gt;</code> y <code>&lt;DataList&gt;</code>. <em>(La reskin de papel de las primitivas queda aplazada — aquí se muestran en su piel Señal.)</em>
-          </>
-        }
+        lead={<>Botones con marco de tinta, pestañas rotuladas a mano, etiquetas de equipaje para filtrar y el buscador. El foco lo pone la piel: mostaza sobre la mesa, azul sobre papel.</>}
       >
-        <Sample title="SearchInput" code="<SearchInput value onChange size />" col note="Envuelve un &lt;input&gt; nativo; el botón de limpiar aparece solo con texto.">
-          <div className="grid w-full max-w-[26.25rem] gap-3">
-            <SearchInput value={q} onChange={setQ} placeholder="Buscar objeto…" />
-            <SearchInput value={q} onChange={setQ} placeholder="Compacto…" size="sm" />
-          </div>
+        <Sample title="Botones" code="<MewButton variant size icon />" col>
+          <Desk>
+            <div className="mp-row">
+              <MewButton variant="mustard">Aleatorio</MewButton>
+              <MewButton icon="link">Copiar enlace</MewButton>
+              <MewButton size="sm" selected>Elegido</MewButton>
+              <MewButton variant="ink">Ver la clase</MewButton>
+              <MewButton disabled>Deshacer</MewButton>
+            </div>
+          </Desk>
         </Sample>
-        <Sample title="DataList" code="<DataList rows />" col>
-          <div className="w-full max-w-[28.75rem] pt-3">
-            <MewPanel title="Ficha" icon="database">
-              <DataList
-                rows={[
-                  { label: "Tipo", value: <MewKind kind="head" /> },
-                  { label: "Rareza", value: <MewRarity rarity="common" /> },
-                  { label: "Escudo", value: 4 },
-                  { label: "ID", value: "SkullCap", mono: true },
-                ]}
-              />
-            </MewPanel>
-          </div>
+        <Sample title="Buscador, pestañas y contador" code="<MewField /> · <MewSeg /> · <MewStepper />" col>
+          <Desk>
+            <MewField value={q} onChange={setQ} placeholder="Busca una habilidad…" clearLabel="Limpiar" shortcut="/" />
+            <div className="mp-row">
+              <div className="mp-segs">
+                {[["cards", "Cartas"], ["icons", "Iconos"], ["rows", "Filas"]].map(([v, l]) => <MewSeg key={v} on={view === v} onClick={() => setView(v)}>{l}</MewSeg>)}
+              </div>
+              <MewStepper value={luck} onChange={setLuck} label="Suerte" />
+            </div>
+          </Desk>
         </Sample>
-        <Sample title="ChipGroup" code="<ChipGroup label value onChange options multi />" col note={<>Radio (una opción) o <code>multi</code> (varias); cada opción admite <code>count</code> y <code>color</code>.</>}>
-          <div className="grid w-full max-w-[28.75rem] gap-3.5">
-            <ChipGroup label="Tipo" value={kind} onChange={(v) => setKind(v as string)} options={[{ value: "weapon", label: "Arma", count: 258 }, { value: "head", label: "Cabeza", count: 210 }, { value: "face", label: "Cara", count: 199 }, { value: "neck", label: "Cuello", count: 191 }]} />
-            <ChipGroup
-              label="Rareza (multi)"
-              value={rars}
-              onChange={(v) => setRars(v as string[])}
-              multi
-              options={[
-                { value: "common", label: "Común", color: "hsl(220 70% 60%)" },
-                { value: "uncommon", label: "Poco común", color: "hsl(150 70% 60%)" },
-                { value: "rare", label: "Raro", color: "hsl(210 70% 60%)" },
-                { value: "very_rare", label: "Muy raro", color: "hsl(285 70% 60%)" },
-              ]}
-            />
-          </div>
+        <Sample title="Etiquetas de filtro" code="<MewChip on glyph dot />" note="El agujero de la etiqueta lleva el lacre de la rareza." col>
+          <Desk>
+            <div className="mp-chips">
+              <MewChip on onClick={noop}>Rareza: todo</MewChip>
+              <MewChip on={false} dot="#9a958c" onClick={noop}>Común</MewChip>
+              <MewChip on={false} dot="#4f74b8" onClick={noop}>Raro</MewChip>
+              <MewChip on={false} dot="#a05ccf" onClick={noop}>Muy raro</MewChip>
+            </div>
+          </Desk>
         </Sample>
       </Section>
 
       <Section
         id="mewatoms"
         kicker="Mewgenics"
-        title="Tesela y rareza"
+        title="Collares y sellos"
         states={{ none: "solo-lectura" }}
-        lead={<>Sin arte del juego, cada entidad se identifica con una <strong>tesela-globo</strong> de papel teñido por su hue, monograma en tipografía de rotulador y el glifo de su categoría. Rareza, facción y tipo son pegatinas con contorno entintado del mismo hue.</>}
+        lead={<>Cada clase es un <strong>collar</strong>: un color de esmalte y un glifo del juego. Los sellos dicen qué es una entrada; el tono solo aparece cuando significa algo.</>}
       >
-        <Sample title="MewTile" code="<MewTile cat rec size />" note="Radio orgánico y degradado de papel. El monograma toma las iniciales del nombre.">
-          <MewTile cat="items" rec={ITEM} size={64} />
-          <MewTile cat="characters" rec={CHAR} size={64} />
-          <MewTile cat="passives" rec={{ id: "Barbed", name: "Barbed" }} size={64} />
-          <MewTile cat="events" rec={{ id: "TrashBin", name: "Trash Bin" }} size={64} />
-          <MewTile cat="maps" rec={{ id: "alley", name: "The Alley" }} size={64} />
+        <Sample title="MewCollarDot" code="<MewCollarDot id />" col>
+          <Desk>
+            <div className="mp-row">
+              {Object.keys(MEW_COLLAR).map((id) => <span key={id} className="mp-row"><MewCollarDot id={id} /><span className="mp-aside">{id}</span></span>)}
+            </div>
+          </Desk>
         </Sample>
-        <Sample title="Rareza" code="<MewRarity rarity />">
-          <MewRarity rarity="common" />
-          <MewRarity rarity="uncommon" />
-          <MewRarity rarity="rare" />
-          <MewRarity rarity="very_rare" />
-        </Sample>
-        <Sample title="Facción y tipo de objeto" code="<MewFaction faction> · <MewKind kind>">
-          <MewFaction faction="enemies" />
-          <MewFaction faction="allies" />
-          <MewFaction faction="birds" />
-          <MewKind kind="weapon" />
-          <MewKind kind="trinket" />
-        </Sample>
-        <Sample title="Texto con tokens" code="<MewText> · [img:x] · {ph}" col note={<>Tokens <code>[img:...]</code> como píldoras rojas de rotulador, saltos de línea y marcadores de acumulación.</>}>
-          <div className="w-full max-w-[30rem] pt-3">
-            <MewPanel title="Descripción" icon="book">
-              <MewText>{TEXT}</MewText>
-            </MewPanel>
+        <Sample title="MewTag" code="<MewTag tone />" col>
+          <div className="mew-skin mp w-full p-6">
+            <div className="mp-box mp-slips"><MewTag>Neutro</MewTag><MewTag tone="good">Especial</MewTag><MewTag tone="warn">Consumible</MewTag><MewTag tone="bad">Parásito</MewTag></div>
           </div>
         </Sample>
       </Section>
@@ -187,89 +139,35 @@ export function MewgenicsChapter() {
       <Section
         id="meweffects"
         kicker="Mewgenics"
-        title="Efectos y estadísticas"
+        title="Hoja de una entrada"
         states={{ none: "solo-lectura" }}
-        lead={<>El renderizador genérico <code>&lt;MewEffects&gt;</code> convierte cualquier mapa de pasivas en filas legibles. <code>&lt;MewStats&gt;</code> dibuja las estadísticas felinas como barras de cera con contorno entintado y línea base en 5.</>}
+        lead={<>Las secciones de la ficha se subrayan con lápiz azul. <code>&lt;MewText&gt;</code> cambia los tokens del juego por su icono; <code>&lt;MewStats&gt;</code> dibuja las estadísticas a tinta.</>}
       >
-        <Sample title="MewEffects" code="<MewEffects map onNav />" col note="Valores: número (+N en rojo), id de entidad, lista o subobjeto.">
-          <div className="w-full max-w-[30rem] pt-3">
-            <MewPanel title="Pasivas que otorga" icon="shield" count={4}>
-              <MewEffects map={EFFECTS} />
-            </MewPanel>
-          </div>
-        </Sample>
-        <Sample title="MewStats" code="<MewStats stats />" col note="Verde por encima de la línea base, ámbar por debajo, rojo en la media.">
-          <div className="w-full max-w-[23.75rem] pt-3">
-            <MewPanel title="Estadísticas" icon="chart">
-              <MewStats stats={STATS} />
-            </MewPanel>
-          </div>
-        </Sample>
-        <Sample title="Referencias" code="<MewRef id cat onNav />">
-          <MewRef id="Rat" label="Lil' Rat" icon="paw" />
-          <MewRef id="SkullCap" label="Skull Cap" icon="sword" />
+        <Sample title="MewPanel · MewText · MewStats · MewNote" code="<MewPanel title count>" col>
+          <Desk>
+            <div className="mp-box mp-sec">
+              <MewHeading level={2} title={ITEM.name} note="ejemplo" />
+              <MewPanel title="Descripción"><p><MewText>{TEXT}</MewText></p></MewPanel>
+              <MewPanel title="Estadísticas" count={7}><MewStats stats={STATS} /></MewPanel>
+              <MewNote>Una nota al margen, escrita a mano.</MewNote>
+            </div>
+          </Desk>
         </Sample>
       </Section>
 
       <Section
         id="mewpopover"
         kicker="Mewgenics"
-        title="Ficha al vuelo"
-        states={[
-          { state: "interactive", children: <MewHoverCard cat="keywords" rec={KEYWORD}><MewRefLink icon="flame">{KEYWORD.name}</MewRefLink></MewHoverCard> },
-        ]}
-        lead={<>Toda referencia a una <strong>habilidad, pasiva o estado</strong> — y también a <strong>objetos y conjuntos</strong> — despliega una ficha-resumen de papel al pasar el cursor. <code>&lt;MewHoverCard&gt;</code> se posiciona bajo la referencia y compone coste, alcance, daño y efectos según la categoría.</>}
+        title="Vacío y error"
+        states={{ none: "solo-lectura" }}
+        lead={<>Una hoja con un sello: qué ha pasado y la acción que lo arregla.</>}
       >
-        <Sample title="MewHoverCard · sobre una referencia" code="<MewHoverCard cat rec><MewRef/></MewHoverCard>" note="Pasa el cursor por encima de cada píldora para ver su ficha. La aparición se retrasa ~90&nbsp;ms.">
-          <div className="flex flex-wrap gap-1.5">
-            <MewHoverCard cat="abilities" rec={ABILITY}>
-              <MewRefLink icon="bolt">{ABILITY.name}</MewRefLink>
-            </MewHoverCard>
-            <MewHoverCard cat="passives" rec={PASSIVE}>
-              <MewRefLink icon="shield">{PASSIVE.name}</MewRefLink>
-            </MewHoverCard>
-            <MewHoverCard cat="keywords" rec={KEYWORD}>
-              <MewRefLink icon="flame">{KEYWORD.name}</MewRefLink>
-            </MewHoverCard>
-          </div>
-        </Sample>
-        <Sample title="MewPopCard · contenido de la ficha" code="<MewPopCard cat rec />" col note="El cuerpo se adapta a la categoría: habilidad (coste · alcance · daño · efectos), pasiva (clase · rangos · efecto base) y estado (regla).">
-          <div className="flex flex-wrap gap-[1.375rem] pt-1.5">
-            <div className="w-[18.75rem]">
-              <MewPopCard cat="abilities" rec={ABILITY} />
-            </div>
-            <div className="w-[18.75rem]">
-              <MewPopCard cat="passives" rec={PASSIVE} />
-            </div>
-            <div className="w-[18.75rem]">
-              <MewPopCard cat="keywords" rec={KEYWORD} />
-            </div>
-          </div>
-        </Sample>
-        <Sample title="Objeto y conjunto · al vuelo" code={`<MewHoverCard cat="items"|"sets" />`} note={<>Los objetos resumen tipo, rareza, escudo y pasivas; los <strong>conjuntos</strong> derivan sus piezas de los objetos con el mismo <code>set</code>.</>}>
-          <div className="flex flex-wrap gap-1.5">
-            <MewHoverCard cat="items" rec={ITEM_D}>
-              <MewRefLink icon="sword">{ITEM_D.name}</MewRefLink>
-            </MewHoverCard>
-            <MewHoverCard cat="items" rec={ITEM2}>
-              <MewRefLink icon="sword">{ITEM2.name}</MewRefLink>
-            </MewHoverCard>
-            <MewHoverCard cat="sets" rec={SET}>
-              <MewSetTag>{SET.name}</MewSetTag>
-            </MewHoverCard>
-          </div>
-        </Sample>
-        <Sample title="MewPopCard · objeto y conjunto" code={`<MewPopCard cat="items"|"sets" />`} col>
-          <div className="flex flex-wrap gap-[1.375rem] pt-1.5">
-            <div className="w-[18.75rem]">
-              <MewPopCard cat="items" rec={ITEM_D} />
-            </div>
-            <div className="w-[18.75rem]">
-              <MewPopCard cat="sets" rec={SET} />
-            </div>
-          </div>
+        <Sample title="MewState" code="<MewState icon title lead action />" col>
+          <Desk>
+            <MewState icon="search" title="Nada coincide con tu búsqueda" lead="Prueba con menos letras o quita algún filtro." action={<MewButton>Quitar filtros</MewButton>} />
+          </Desk>
         </Sample>
       </Section>
-    </div>
+    </>
   )
 }
