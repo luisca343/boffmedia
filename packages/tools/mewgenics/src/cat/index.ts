@@ -1,6 +1,7 @@
 // Public exports for Mewgenics cat compositor
 
 export { MewCat } from "./MewCat"
+export { MewPartArt, mewPartClip } from "./PartArt"
 export {
   type CatCompositorProps,
   type CatParts,

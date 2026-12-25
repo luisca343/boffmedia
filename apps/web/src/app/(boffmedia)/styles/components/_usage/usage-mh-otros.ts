@@ -24,9 +24,9 @@ export const USAGE_MH_OTROS: UsageMap = {
   schmapeo: { tier: "B", text: "Usa una MappingCard por bloque ausente o cambiado; al pulsarla se selecciona y se sincroniza con la vista 3D." },
   schvista: { tier: "B", text: "Pasa los textos por props y el lienzo como stage; el marco no trae WebGL propio." },
   schexport: { tier: "B", text: "El botón de exportar queda desactivado hasta que haya análisis y se bloquea mientras exporta." },
-  mewpapel: { tier: "B", text: "Usa CxCard en rejilla para explorar y en lista para columnas estrechas; MewPanel agrupa los datos de una ficha." },
-  mewprimitivas: { tier: "B", text: "Usa SearchInput para buscar, ChipGroup para filtrar y DataList para pares de etiqueta y valor." },
-  mewatoms: { tier: "B", text: "Usa MewTile solo cuando no hay arte del juego; rareza, facción y tipo son etiquetas de solo lectura." },
+  mewpapel: { tier: "B", text: "Usa MewPaperCard en listas donde el texto ayuda a decidir y MewIconTile cuando se reconoce por el dibujo o el espacio es estrecho." },
+  mewprimitivas: { tier: "B", text: "Usa MewField para buscar, MewChip para filtrar, MewSeg para cambiar de vista y un solo botón mostaza por pantalla." },
+  mewatoms: { tier: "B", text: "Usa MewCollarDot siempre junto al nombre de la clase; MewTag solo lleva tono cuando significa bueno, aviso o malo." },
   meweffects: { tier: "B", text: "" },
-  mewpopover: { tier: "B", text: "Envuelve la referencia en MewHoverCard con su categoría; MewPopCard es solo el contenido y también sirve suelto.", contract: ["modal"] },
+  mewpopover: { tier: "B", text: "Usa MewState para vacío y error, con la acción que lo arregla; nunca para una lista que aún está cargando." },
 }

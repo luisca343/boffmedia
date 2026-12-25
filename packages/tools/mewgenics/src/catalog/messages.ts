@@ -14,108 +14,86 @@ export const messages = {
   "es": {
     "tools": {
       "mewgenics": {
-        "a11y": {
-          "closeLightbox": "Cerrar imagen",
-          "resizeDrawer": "Cambiar altura del panel"
+        "actions": {
+          "reset": "Reiniciar"
         },
-        "actions": { "share": "Compartir", "save": "Guardar", "saves": "Guardados", "import": "Importar", "export": "Exportar PNG", "reset": "Reiniciar", "resetConfirm": "¿Reiniciar el gato?", "resetYes": "Reiniciar", "cancel": "Cancelar", "more": "Más acciones", "noSaves": "Sin guardados" },
         "loading": "Desenterrando el códice de Mewgenics…",
         "error": {
-          "title": "No se pudieron cargar los datos",
-          "checkPath": "Revisa que {path} exista. {error}"
+          "title": "No se pudo cargar el códice",
+          "lead": "Los datos del juego no han llegado. Tus favoritos siguen guardados en este dispositivo.",
+          "retry": "Reintentar"
         },
-        "codex": "Códice",
         "chrome": {
-          "entries": "{total} entradas · datos wiki",
           "gameVersion": "versión {name}",
           "gameVersionDated": "versión {name} · {date}",
-          "entriesLoading": "Desenterrando el códice…",
-          "randomTitle": "Abrir una entrada al azar",
-          "random": "Al azar",
-          "cursorToggleTitle": "Alternar cursor personalizado",
-          "soundToggleTitle": "Alternar efectos de sonido",
-          "catBuilderTitle": "Abrir Constructor de Gatos",
-          "catBuilder": "Constructor de Gatos",
-          "tabsAriaLabel": "Categorías"
+          "tabsAriaLabel": "Secciones de Mewgenics",
+          "kindsAriaLabel": "Categorías"
         },
         "roster": {
-          "count": "{count, plural, one {{count} {singular}} other {{count} {label}}}",
           "searchPlaceholder": "Buscar en {category}…",
-          "searchLabel": "Buscar en {category}",
           "clearSearch": "Limpiar búsqueda",
-          "viewGrid": "Rejilla",
-          "viewList": "Lista",
-          "sortLabel": "Ordenar",
-          "filterAll": "Todo",
-          "filters": "Filtros",
-          "densityLabel": "Densidad",
-          "densityCompact": "Compacta",
-          "densityComfortable": "Cómoda",
-          "openEntry": "Abrir {name}",
-          "favorite": "Favorito",
+          "sortLabel": "Orden",
           "favoritesLabel": "★ Favoritos ({count})",
-          "clearFilters": "Limpiar filtros",
-          "loadMoreHint": "{remaining} resultados más",
+          "clearFilters": "Quitar filtros",
           "kbdCategory": "categoría",
           "kbdSearch": "buscar",
-          "showingCap": "· mostrando {n}",
-          "loadMore": "Mostrar más",
           "loadingAbilities": "Cargando habilidades…",
           "abilitiesErrorTitle": "Habilidades no disponibles",
-          "abilitiesErrorLead": "No se pudo cargar abilities.json.",
-          "emptyTitle": "Sin resultados",
-          "emptyLead": "Ajusta la búsqueda o los filtros.",
-          "overflowHint": "Refina la búsqueda para ver el resto.",
-          "mutationFold": "Mutaciones",
-          "mutationNamedOnly": "Solo con nombre",
-          "mutationShowAll": "Mostrar numeradas"
+          "abilitiesErrorLead": "Los datos de habilidades no han llegado. El resto del códice funciona.",
+          "emptyTitle": "Nada coincide con tu búsqueda",
+          "emptyLead": "Prueba con menos letras o quita algún filtro.",
+          "mutationShowAll": "Mostrar numeradas",
+          "searchAll": "Busca una habilidad, objeto, enemigo…",
+          "everything": "Todo",
+          "seeAll": "Ver los {n}",
+          "results": "{n, plural, one {resultado} other {resultados}}",
+          "filterAllOf": "{label}: todo",
+          "viewLabel": "Vista",
+          "view": {
+            "cards": "Cartas",
+            "icons": "Iconos",
+            "rows": "Filas"
+          },
+          "loadMoreOf": "Mostrar más · {shown} de {total}",
+          "kbdStep": "anterior / siguiente",
+          "kbdClose": "cerrar",
+          "versionLabel": "Versión",
+          "base": "Base",
+          "upgraded": "Mejorada"
         },
         "panel": {
-          "data": "Datos",
-          "stats": "Estadísticas",
           "combat": "Combate",
           "traitsPassives": "Rasgos y pasivas",
           "equipment": "Equipo",
           "variantOf": "Variante de",
           "appearsIn": "Aparece en",
-          "costRange": "Coste y alcance",
-          "damageEffect": "Daño y efecto",
           "chainsWith": "Encadena con",
           "grantsPassives": "Otorga pasivas",
           "tags": "Etiquetas",
           "usedBy": "La usan",
-          "mods": "Modificadores",
           "passivesGranted": "Pasivas que otorga",
           "use": "Uso",
-          "sets": "Conjuntos",
           "setMembers": "Piezas del conjunto",
           "carriers": "Lo llevan",
           "baseEffect": "Efecto base",
-          "ranks": "Rangos",
           "innateWeapon": "Arma innata",
           "starterAbilities": "Habilidades iniciales",
           "abilityPool": "Reserva de habilidades",
-          "statMods": "Modificadores de estadística",
-          "classPassives": "Pasivas de clase",
           "bosses": "Jefes",
-          "enemyPools": "Reservas de enemigos",
-          "itemPools": "Reservas de objetos",
-          "choices": "Elecciones",
           "whereToGet": "Dónde conseguirlo",
-          "shops": "Tiendas",
           "classCharacters": "Personajes",
-          "effects": "Efectos"
+          "effects": "Efectos",
+          "sheet": "Ficha",
+          "setBonus": "Bonificación",
+          "grantedBy": "Lo otorgan",
+          "appliedBy": "Lo aplican"
         },
         "label": {
           "id": "ID",
-          "quickFacts": "Ficha rápida",
           "type": "Tipo",
           "rarity": "Rareza",
           "faction": "Facción",
           "hp": "Salud",
-          "sprite": "Sprite",
-          "spriteAvailable": "Disponible",
-          "spriteNone": "Sin sprite",
           "move": "Movimiento",
           "canBeChamp": "Puede ser campeón",
           "yes": "Sí",
@@ -132,7 +110,6 @@ export const messages = {
           "heal": "Cura",
           "selfDmg": "Daño propio",
           "splash": "Salpicadura",
-          "abilityClass": "Clase de habilidad",
           "template": "Plantilla",
           "shield": "Escudo",
           "durability": "Durabilidad",
@@ -159,7 +136,7 @@ export const messages = {
           "poolSmall": "Pequeños",
           "poolMedium": "Medianos",
           "poolLarge": "Grandes",
-          "mapBadge": "Acto {act} · Cap. {chapter}",
+          "mapBadge": "Acto {act} · capítulo {chapter}",
           "abilities": "Habilidades",
           "classes": "Clases",
           "characters": "Personajes",
@@ -175,24 +152,30 @@ export const messages = {
           "removed": "Eliminado",
           "bodyPart": "Parte del cuerpo",
           "properties": "Propiedades",
-          "piecesRequired": "Piezas requeridas",
-          "storyCat": "Categoría de historia",
           "comfort": "Comodidad",
           "appeal": "Atractivo",
           "stimulation": "Estimulación",
           "evolution": "Evolución",
           "champion": "Campeón",
           "setFamily": "Familia de muebles",
-          "mutationNumber": "Mutación #",
           "health": "Salud",
           "ability": "Habilidad",
           "cost": "Coste",
           "group": "Grupo",
-          "panHint": "Arrastra para explorar el mapa",
           "viewFull": "Ver a tamaño completo",
           "noData": "El juego no expone más datos para esta entrada.",
           "unique": "Único",
-          "eliteValue": "Valor de élite"
+          "eliteValue": "Valor de élite",
+          "name": "Nombre",
+          "mana": "Maná",
+          "boss": "Jefe",
+          "enemyAbility": "De enemigos",
+          "rank": "Rango {n}",
+          "lookOnly": "Variante común: solo cambia el aspecto.",
+          "yourCat": "tu gato",
+          "upgraded": "Mejorada",
+          "starter": "Inicial",
+          "elements": "Elementos"
         },
         "targetMode": {
           "none": "Sin objetivo",
@@ -272,37 +255,24 @@ export const messages = {
             "eventNowSameCat": "Ocurre otro evento con el mismo gato",
             "nextEventBonus": "Bonificación en el siguiente evento",
             "counterUp": "Contador +{n}",
-            "counterDown": "Contador −{n}",
-            "setToken": "Marca un token",
-            "setFlag": "Activa una marca"
+            "counterDown": "Contador −{n}"
           }
         },
         "pop": {
-          "noDesc": "Sin descripción en los datos.",
           "setFlag": "Conjunto",
-          "setPieces": "{n, plural, one {# pieza} other {# piezas}}",
-          "setFooter": "Conjunto de equipo",
-          "openCard": "Clic para abrir la ficha",
-          "passiveRanks": "{n} rangos",
-          "slots": "Ranuras",
-          "passivesCount": "{n} que otorga",
-          "effect": "Efecto"
+          "setPieces": "{n, plural, one {# pieza} other {# piezas}}"
         },
         "inline": {
-          "targetAbbr": "Obj",
           "rangeAbbr": "Alc",
           "damageAbbr": "Daño",
           "healAbbr": "Cura",
-          "appliesAbbr": "Aplica",
-          "shieldAbbr": "Escudo",
-          "durabilityAbbr": "Durab",
-          "passivesAbbr": "Pasivas"
+          "appliesAbbr": "Aplica"
         },
         "classGroup": {
           "attack": "Ataque",
           "defense": "Defensa",
           "move": "Movimiento",
-          "misc": "Varios"
+          "misc": "Apoyo"
         },
         "filter": {
           "kind": {
@@ -318,7 +288,9 @@ export const messages = {
           "type": "Tipo",
           "cls": {
             "label": "Clase",
-            "general": "General"
+            "general": "General",
+            "enemies": "Solo enemigos",
+            "disorders": "Trastornos"
           },
           "subject": "Asunto",
           "act": "Acto",
@@ -366,7 +338,9 @@ export const messages = {
             "comfort": "Comodidad",
             "appeal": "Atractivo",
             "stimulation": "Estimulación"
-          }
+          },
+          "mana": "Maná",
+          "damage": "Daño"
         },
         "cat": {
           "items": {
@@ -375,8 +349,8 @@ export const messages = {
             "desc": "Armas, cabeza, cara, cuello, abalorios, consumibles, malditos y parásitos."
           },
           "characters": {
-            "label": "Bestiario",
-            "singular": "personaje",
+            "label": "Enemigos",
+            "singular": "enemigo",
             "desc": "Enemigos, jefes, minijefes, kaijus, aliados y familiares."
           },
           "abilities": {
@@ -425,7 +399,7 @@ export const messages = {
             "desc": "Conjuntos de equipo con bonificaciones por llevar múltiples piezas."
           },
           "story_cats": {
-            "label": "Gatos de Historia",
+            "label": "Gatos de historia",
             "singular": "gato",
             "desc": "Gatos con nombre de la historia, jefes y variantes campeonas."
           },
@@ -436,21 +410,24 @@ export const messages = {
           }
         },
         "fiche": {
-          "back": "Volver a {category}",
           "prev": "Entrada anterior",
           "next": "Entrada siguiente",
-          "position": "{n} de {total}",
           "share": "Copiar enlace",
           "shareCopied": "Enlace copiado",
           "favAdd": "Añadir a favoritos",
           "favRemove": "Quitar de favoritos",
-          "trailLabel": "Historial"
+          "panel": "Ficha",
+          "goBack": "Volver",
+          "close": "Cerrar ficha",
+          "copyId": "Copiar ID",
+          "openClass": "Ver la clase: {name}",
+          "upgraded": "Al mejorarla",
+          "pickOne": "Elige una entrada",
+          "pickLead": "Su ficha se queda aquí mientras sigues mirando la lista."
         },
         "common": {
           "moreCount": "{n} más",
           "openLightbox": "Ver imagen",
-          "closeLightbox": "Cerrar",
-          "copy": "Copiar",
           "copied": "Copiado"
         },
         "data": {
@@ -532,13 +509,19 @@ export const messages = {
             "pa": "PA",
             "pm": "PM",
             "pv": "PV"
+          },
+          "unit": {
+            "boss": "Jefe",
+            "cat": "Gato",
+            "object": "Objeto",
+            "small": "Pequeño"
           }
         },
         "builder": {
           "equipment": "Equipo",
           "export": "Exportar PNG",
           "exporting": "Exportando...",
-          "palette": "Paleta",
+          "palette": "Color",
           "parts": {
             "body": "Cuerpo",
             "claws": "Garras",
@@ -552,7 +535,7 @@ export const messages = {
             "texture": "Textura",
             "arms": "Brazos"
           },
-          "partsTitle": "Partes del Gato",
+          "partsTitle": "Partes",
           "pose": {
             "eyes": {
               "closed": "Cerrados",
@@ -566,9 +549,9 @@ export const messages = {
           },
           "poseEyesLabel": "Ojos",
           "poseMouthLabel": "Boca",
-          "presets": "Gatos de Historia",
+          "presets": "Gatos de historia",
           "randomize": "Aleatorio",
-          "title": "Constructor de Gatos Mewgenics",
+          "title": "Constructor de gatos",
           "search": "Buscar partes…",
           "none": "Ninguno",
           "noResults": "No hay partes que coincidan",
@@ -592,48 +575,37 @@ export const messages = {
           "zoomIn": "Acercar",
           "zoomOut": "Alejar",
           "zoomFit": "Ajustar al escenario",
-          "close": "Cerrar",
           "searchPresets": "Buscar gatos…",
           "searchItems": "Buscar objetos…",
           "presetCustom": "Gato personalizado",
-          "paletteAll": "Ver las {n}",
           "undo": "Deshacer",
-          "reset": "Reiniciar",
           "copyLink": "Copiar enlace",
           "copied": "¡Copiado!",
-          "backToCodex": "Volver al códice"
+          "presetPick": "Elegir entre {n}",
+          "paletteMore": "Colores especiales",
+          "done": "Hecho"
         },
         "event": {
           "calc": {
-            "title": "Calculadora de probabilidad",
-            "intro": "Ajusta las estadísticas del gato: cada opción usa la suya y el modificador de stat más bajo/alto se deduce solo.",
             "difficulty": "Dificultad",
-            "difficultyNote": "La dificultad no aparece en los datos extraídos del juego; déjala en 0 salvo que quieras simular una tirada más dura.",
-            "lowest": "la más baja",
-            "highest": "la más alta",
+            "difficultyNote": "El juego no publica la dificultad; súbela si el evento avisa de que es difícil.",
             "reset": "Reiniciar",
-            "success": "Éxito",
-            "rare": "Raro",
             "fixed": "Probabilidad fija",
-            "checkOf": "Tirada de {stat}",
-            "difficultyShort": "Dif",
+            "checkOf": "Prueba de {stat}",
             "luckOnly": "Solo suerte",
             "noRoll": "Sin tirada",
-            "tierOnly": "Resultado garantizado",
-            "isLowest": "su stat más bajo",
-            "isHighest": "su stat más alto",
-            "decrease": "Bajar {stat}",
-            "increase": "Subir {stat}"
+            "isLowest": "Es su peor estadística: −2",
+            "isHighest": "Es su mejor estadística: +2"
           },
           "outcome": {
-            "goodRare": "Bien raro",
-            "goodCommon": "Bien común",
-            "badCommon": "Mal común",
-            "badRare": "Mal raro"
+            "goodRare": "Bien · raro",
+            "goodCommon": "Bien · común",
+            "badCommon": "Mal · común",
+            "badRare": "Mal · raro"
           },
           "tier": {
-            "common": "Común",
-            "rare": "Raro",
+            "common": "común",
+            "rare": "raro",
             "weight": "peso"
           },
           "intro": {
@@ -650,7 +622,10 @@ export const messages = {
           "cost": "Cuesta {n} {what}"
         },
         "source": {
-          "hint": "Pasa el cursor (o tabula) por una fuente para ver lo que contiene."
+          "shop": "Tienda",
+          "pool": "Botín",
+          "classLoot": "Botín de {name} · nivel {tier}",
+          "none": "Sin fuente conocida en los datos del juego."
         },
         "storyCat": {
           "appearance": "Apariencia",
@@ -669,6 +644,61 @@ export const messages = {
             "description": "Personaliza tu propio gato",
             "category": "Herramienta"
           }
+        },
+        "area": {
+          "codex": "Códice",
+          "classes": "Clases",
+          "run": "Aventura",
+          "cats": "Gatos"
+        },
+        "home": {
+          "kicker": "Códice de Mewgenics",
+          "title": "¿Qué hace eso?",
+          "lead": "Habilidades, objetos, mutaciones y enemigos, con sus números y efectos. Busca lo que tienes delante y sigue jugando.",
+          "first": "Escribe arriba o entra por una categoría. Lo que abras aparecerá aquí la próxima vez.",
+          "recents": "Vistos hace poco",
+          "favourites": "Favoritos",
+          "explore": "Todo el códice",
+          "sections": "{n} secciones",
+          "collars": "Elige un collar",
+          "spells": "{n} hechizos"
+        },
+        "classes": {
+          "index": "Las 14 clases",
+          "averageMana": "Maná medio",
+          "free": "Gratis",
+          "collarStats": "Estadísticas del collar",
+          "grows": "sube al subir de nivel",
+          "curve": "Curva de maná",
+          "filterCodex": "Filtrar en el códice"
+        },
+        "run": {
+          "tabs": "Qué hay en esta zona",
+          "enemies": "Enemigos",
+          "zoneNote": "{events} eventos · {enemies} enemigos",
+          "anywhere": "En cualquier zona",
+          "findEvent": "Buscar un evento…",
+          "noOwnEvents": "Esta zona no tiene eventos propios; solo los comunes.",
+          "who": "¿Quién lo intenta?",
+          "setStats": "Pon las estadísticas de tu gato y cada opción calcula sus probabilidades.",
+          "always": "Siempre"
+        },
+        "element": {
+          "Fire": "Fuego",
+          "Ice": "Hielo",
+          "Electric": "Eléctrico",
+          "Gravity": "Gravedad",
+          "Explosion": "Explosión",
+          "Wind": "Viento",
+          "Grass": "Hierba",
+          "Napalm": "Napalm",
+          "Water": "Agua",
+          "Holy": "Sagrado",
+          "Poison": "Veneno",
+          "Earth": "Tierra",
+          "Rock": "Roca",
+          "Bloom": "Floración",
+          "Conducted": "Conducido"
         }
       }
     }
@@ -676,108 +706,86 @@ export const messages = {
   "en": {
     "tools": {
       "mewgenics": {
-        "a11y": {
-          "closeLightbox": "Close image",
-          "resizeDrawer": "Resize panel"
+        "actions": {
+          "reset": "Reset"
         },
-        "actions": { "share": "Share", "save": "Save", "saves": "Saves", "import": "Import", "export": "Export PNG", "reset": "Reset", "resetConfirm": "Reset the cat?", "resetYes": "Reset", "cancel": "Cancel", "more": "More actions", "noSaves": "No saves" },
         "loading": "Unearthing the Mewgenics codex…",
         "error": {
-          "title": "Failed to load data",
-          "checkPath": "Check that {path} exists. {error}"
+          "title": "The codex could not be loaded",
+          "lead": "The game data did not arrive. Your favourites are still saved on this device.",
+          "retry": "Retry"
         },
-        "codex": "Codex",
         "chrome": {
-          "entries": "{total} entries · wiki data",
           "gameVersion": "version {name}",
           "gameVersionDated": "version {name} · {date}",
-          "entriesLoading": "Unearthing the codex…",
-          "randomTitle": "Open a random entry",
-          "random": "Random",
-          "cursorToggleTitle": "Toggle custom cursor",
-          "soundToggleTitle": "Toggle sound effects",
-          "catBuilderTitle": "Open Cat Builder",
-          "catBuilder": "Cat Builder",
-          "tabsAriaLabel": "Categories"
+          "tabsAriaLabel": "Mewgenics sections",
+          "kindsAriaLabel": "Categories"
         },
         "roster": {
-          "count": "{count, plural, one {{count} {singular}} other {{count} {label}}}",
           "searchPlaceholder": "Search in {category}…",
-          "searchLabel": "Search in {category}",
           "clearSearch": "Clear search",
-          "viewGrid": "Grid",
-          "viewList": "List",
           "sortLabel": "Sort",
-          "filterAll": "All",
-          "filters": "Filters",
-          "densityLabel": "Density",
-          "densityCompact": "Compact",
-          "densityComfortable": "Comfortable",
-          "openEntry": "Open {name}",
-          "favorite": "Favorite",
           "favoritesLabel": "★ Favorites ({count})",
           "clearFilters": "Clear filters",
-          "loadMoreHint": "{remaining} more results",
           "kbdCategory": "category",
           "kbdSearch": "search",
-          "showingCap": "· showing {n}",
-          "loadMore": "Load more",
           "loadingAbilities": "Loading abilities…",
           "abilitiesErrorTitle": "Abilities unavailable",
-          "abilitiesErrorLead": "Could not load abilities.json.",
-          "emptyTitle": "No results",
-          "emptyLead": "Adjust the search or filters.",
-          "overflowHint": "Narrow your search to see the rest.",
-          "mutationFold": "Mutations",
-          "mutationNamedOnly": "Named only",
-          "mutationShowAll": "Show numbered"
+          "abilitiesErrorLead": "The ability data did not arrive. The rest of the codex works.",
+          "emptyTitle": "Nothing matches your search",
+          "emptyLead": "Try fewer letters or remove a filter.",
+          "mutationShowAll": "Show numbered",
+          "searchAll": "Search an ability, item, enemy…",
+          "everything": "All",
+          "seeAll": "See all {n}",
+          "results": "{n, plural, one {result} other {results}}",
+          "filterAllOf": "{label}: all",
+          "viewLabel": "View",
+          "view": {
+            "cards": "Cards",
+            "icons": "Icons",
+            "rows": "Rows"
+          },
+          "loadMoreOf": "Show more · {shown} of {total}",
+          "kbdStep": "previous / next",
+          "kbdClose": "close",
+          "versionLabel": "Version",
+          "base": "Base",
+          "upgraded": "Upgraded"
         },
         "panel": {
-          "data": "Data",
-          "stats": "Statistics",
           "combat": "Combat",
           "traitsPassives": "Traits & Passives",
           "equipment": "Equipment",
           "variantOf": "Variant of",
           "appearsIn": "Appears in",
-          "costRange": "Cost & Range",
-          "damageEffect": "Damage & Effect",
           "chainsWith": "Chains with",
           "grantsPassives": "Grants Passives",
           "tags": "Tags",
           "usedBy": "Used by",
-          "mods": "Modifiers",
           "passivesGranted": "Passives granted",
           "use": "Use",
-          "sets": "Sets",
           "setMembers": "Set pieces",
           "carriers": "Carried by",
           "baseEffect": "Base Effect",
-          "ranks": "Ranks",
           "innateWeapon": "Innate Weapon",
           "starterAbilities": "Starter Abilities",
           "abilityPool": "Ability Pool",
-          "statMods": "Stat Modifiers",
-          "classPassives": "Class Passives",
           "bosses": "Bosses",
-          "enemyPools": "Enemy Pools",
-          "itemPools": "Item Pools",
-          "choices": "Choices",
           "whereToGet": "Where to Get It",
-          "shops": "Shops",
           "classCharacters": "Characters",
-          "effects": "Effects"
+          "effects": "Effects",
+          "sheet": "Record",
+          "setBonus": "Bonus",
+          "grantedBy": "Granted by",
+          "appliedBy": "Applied by"
         },
         "label": {
           "id": "ID",
-          "quickFacts": "Quick facts",
           "type": "Type",
           "rarity": "Rarity",
           "faction": "Faction",
           "hp": "Health",
-          "sprite": "Sprite",
-          "spriteAvailable": "Available",
-          "spriteNone": "No sprite",
           "move": "Move",
           "canBeChamp": "Can be champion",
           "yes": "Yes",
@@ -794,7 +802,6 @@ export const messages = {
           "heal": "Heal",
           "selfDmg": "Self damage",
           "splash": "Splash",
-          "abilityClass": "Ability class",
           "template": "Template",
           "shield": "Shield",
           "durability": "Durability",
@@ -821,7 +828,7 @@ export const messages = {
           "poolSmall": "Small",
           "poolMedium": "Medium",
           "poolLarge": "Large",
-          "mapBadge": "Act {act} · Ch. {chapter}",
+          "mapBadge": "Act {act} · chapter {chapter}",
           "abilities": "Abilities",
           "classes": "Classes",
           "characters": "Characters",
@@ -837,24 +844,30 @@ export const messages = {
           "removed": "Removed",
           "bodyPart": "Body Part",
           "properties": "Properties",
-          "piecesRequired": "Pieces Required",
-          "storyCat": "Story Category",
           "comfort": "Comfort",
           "appeal": "Appeal",
           "stimulation": "Stimulation",
           "evolution": "Evolution",
           "champion": "Champion",
           "setFamily": "Furniture Family",
-          "mutationNumber": "Mutation #",
           "health": "Health",
           "ability": "Ability",
           "cost": "Cost",
           "group": "Group",
-          "panHint": "Drag to explore the map",
           "viewFull": "View full size",
           "noData": "The game data holds nothing more for this entry.",
           "unique": "Unique",
-          "eliteValue": "Elite value"
+          "eliteValue": "Elite value",
+          "name": "Name",
+          "mana": "Mana",
+          "boss": "Boss",
+          "enemyAbility": "Enemy only",
+          "rank": "Rank {n}",
+          "lookOnly": "A common variant: it changes the look only.",
+          "yourCat": "your cat",
+          "upgraded": "Upgraded",
+          "starter": "Starter",
+          "elements": "Elements"
         },
         "targetMode": {
           "none": "No target",
@@ -934,37 +947,24 @@ export const messages = {
             "eventNowSameCat": "Another event with the same cat",
             "nextEventBonus": "Bonus on the next event",
             "counterUp": "Counter +{n}",
-            "counterDown": "Counter −{n}",
-            "setToken": "Set a token",
-            "setFlag": "Set a flag"
+            "counterDown": "Counter −{n}"
           }
         },
         "pop": {
-          "noDesc": "No description in the data.",
           "setFlag": "Set",
-          "setPieces": "{n, plural, one {# piece} other {# pieces}}",
-          "setFooter": "Equipment set",
-          "openCard": "Click to open the card",
-          "passiveRanks": "{n} ranks",
-          "slots": "Slots",
-          "passivesCount": "{n} granted",
-          "effect": "Effect"
+          "setPieces": "{n, plural, one {# piece} other {# pieces}}"
         },
         "inline": {
-          "targetAbbr": "Tgt",
           "rangeAbbr": "Rng",
           "damageAbbr": "Dmg",
           "healAbbr": "Heal",
-          "appliesAbbr": "Applies",
-          "shieldAbbr": "Shield",
-          "durabilityAbbr": "Dur",
-          "passivesAbbr": "Passives"
+          "appliesAbbr": "Applies"
         },
         "classGroup": {
           "attack": "Attack",
           "defense": "Defense",
           "move": "Move",
-          "misc": "Misc"
+          "misc": "Utility"
         },
         "filter": {
           "kind": {
@@ -980,7 +980,9 @@ export const messages = {
           "type": "Type",
           "cls": {
             "label": "Class",
-            "general": "General"
+            "general": "General",
+            "enemies": "Enemies only",
+            "disorders": "Disorders"
           },
           "subject": "Subject",
           "act": "Act",
@@ -1028,7 +1030,9 @@ export const messages = {
             "comfort": "Comfort",
             "appeal": "Appeal",
             "stimulation": "Stimulation"
-          }
+          },
+          "mana": "Mana",
+          "damage": "Damage"
         },
         "cat": {
           "items": {
@@ -1037,8 +1041,8 @@ export const messages = {
             "desc": "Weapons, head, face, neck, trinkets, consumables, cursed items and parasites."
           },
           "characters": {
-            "label": "Bestiary",
-            "singular": "character",
+            "label": "Enemies",
+            "singular": "enemy",
             "desc": "Enemies, bosses, mini-bosses, kaiju, allies and familiars."
           },
           "abilities": {
@@ -1087,7 +1091,7 @@ export const messages = {
             "desc": "Equipment sets with bonuses for wearing multiple pieces."
           },
           "story_cats": {
-            "label": "Story Cats",
+            "label": "Story cats",
             "singular": "cat",
             "desc": "Named story cats, bosses and champion variants."
           },
@@ -1098,21 +1102,24 @@ export const messages = {
           }
         },
         "fiche": {
-          "back": "Back to {category}",
           "prev": "Previous entry",
           "next": "Next entry",
-          "position": "{n} of {total}",
           "share": "Copy link",
           "shareCopied": "Link copied",
           "favAdd": "Add to favorites",
           "favRemove": "Remove from favorites",
-          "trailLabel": "History"
+          "panel": "Record",
+          "goBack": "Back",
+          "close": "Close record",
+          "copyId": "Copy ID",
+          "openClass": "Open the class: {name}",
+          "upgraded": "When upgraded",
+          "pickOne": "Pick an entry",
+          "pickLead": "Its record stays here while you keep browsing the list."
         },
         "common": {
           "moreCount": "{n} more",
           "openLightbox": "View image",
-          "closeLightbox": "Close",
-          "copy": "Copy",
           "copied": "Copied"
         },
         "data": {
@@ -1194,13 +1201,19 @@ export const messages = {
             "pa": "AP",
             "pm": "MP",
             "pv": "HP"
+          },
+          "unit": {
+            "boss": "Boss",
+            "cat": "Cat",
+            "object": "Object",
+            "small": "Small"
           }
         },
         "builder": {
           "equipment": "Equipment",
           "export": "Export PNG",
           "exporting": "Exporting...",
-          "palette": "Palette",
+          "palette": "Coat",
           "parts": {
             "body": "Body",
             "claws": "Claws",
@@ -1214,7 +1227,7 @@ export const messages = {
             "texture": "Texture",
             "arms": "Arms"
           },
-          "partsTitle": "Cat Parts",
+          "partsTitle": "Parts",
           "pose": {
             "eyes": {
               "closed": "Closed",
@@ -1228,9 +1241,9 @@ export const messages = {
           },
           "poseEyesLabel": "Eyes",
           "poseMouthLabel": "Mouth",
-          "presets": "Story Cats",
+          "presets": "Story cats",
           "randomize": "Randomize",
-          "title": "Mewgenics Cat Builder",
+          "title": "Cat builder",
           "search": "Search parts…",
           "none": "None",
           "noResults": "No parts match",
@@ -1254,48 +1267,37 @@ export const messages = {
           "zoomIn": "Zoom in",
           "zoomOut": "Zoom out",
           "zoomFit": "Fit to stage",
-          "close": "Close",
           "searchPresets": "Search story cats…",
           "searchItems": "Search items…",
           "presetCustom": "Custom cat",
-          "paletteAll": "All {n}",
           "undo": "Undo",
-          "reset": "Reset",
           "copyLink": "Copy link",
           "copied": "Copied!",
-          "backToCodex": "Back to the codex"
+          "presetPick": "Pick from {n}",
+          "paletteMore": "Special coats",
+          "done": "Done"
         },
         "event": {
           "calc": {
-            "title": "Chance calculator",
-            "intro": "Set the cat's stats: each option uses its own, and the lowest/highest-stat modifier is worked out for you.",
             "difficulty": "Difficulty",
-            "difficultyNote": "Difficulty is not present in the extracted game data — leave it at 0 unless you want to model a harder check.",
-            "lowest": "lowest",
-            "highest": "highest",
+            "difficultyNote": "The game does not publish difficulty; raise it if the event warns it is hard.",
             "reset": "Reset",
-            "success": "Success",
-            "rare": "Rare",
             "fixed": "Fixed chance",
             "checkOf": "{stat} check",
-            "difficultyShort": "Diff",
             "luckOnly": "Luck only",
             "noRoll": "No roll",
-            "tierOnly": "Guaranteed outcome",
-            "isLowest": "their lowest stat",
-            "isHighest": "their highest stat",
-            "decrease": "Decrease {stat}",
-            "increase": "Increase {stat}"
+            "isLowest": "Their worst stat: −2",
+            "isHighest": "Their best stat: +2"
           },
           "outcome": {
-            "goodRare": "Good rare",
-            "goodCommon": "Good common",
-            "badCommon": "Bad common",
-            "badRare": "Bad rare"
+            "goodRare": "Good · rare",
+            "goodCommon": "Good · common",
+            "badCommon": "Bad · common",
+            "badRare": "Bad · rare"
           },
           "tier": {
-            "common": "Common",
-            "rare": "Rare",
+            "common": "common",
+            "rare": "rare",
             "weight": "weight"
           },
           "intro": {
@@ -1312,7 +1314,10 @@ export const messages = {
           "cost": "Costs {n} {what}"
         },
         "source": {
-          "hint": "Hover or tab a source to see what it holds."
+          "shop": "Shop",
+          "pool": "Loot",
+          "classLoot": "{name} loot · tier {tier}",
+          "none": "No known source in the game data."
         },
         "storyCat": {
           "appearance": "Appearance",
@@ -1331,6 +1336,61 @@ export const messages = {
             "description": "Customize your own cat",
             "category": "Tool"
           }
+        },
+        "area": {
+          "codex": "Codex",
+          "classes": "Classes",
+          "run": "Adventure",
+          "cats": "Cats"
+        },
+        "home": {
+          "kicker": "Mewgenics codex",
+          "title": "What does that do?",
+          "lead": "Abilities, items, mutations and enemies, with their numbers and effects. Look up what is in front of you and keep playing.",
+          "first": "Type above or enter through a category. What you open will show up here next time.",
+          "recents": "Recently viewed",
+          "favourites": "Favourites",
+          "explore": "The whole codex",
+          "sections": "{n} sections",
+          "collars": "Pick a collar",
+          "spells": "{n} spells"
+        },
+        "classes": {
+          "index": "The 14 classes",
+          "averageMana": "Average mana",
+          "free": "Free",
+          "collarStats": "Collar stats",
+          "grows": "grows on level-up",
+          "curve": "Mana curve",
+          "filterCodex": "Filter in the codex"
+        },
+        "run": {
+          "tabs": "What is in this zone",
+          "enemies": "Enemies",
+          "zoneNote": "{events} events · {enemies} enemies",
+          "anywhere": "In any zone",
+          "findEvent": "Find an event…",
+          "noOwnEvents": "This zone has no events of its own; only the common ones.",
+          "who": "Who attempts it?",
+          "setStats": "Set your cat's stats and every option works out its odds.",
+          "always": "Always"
+        },
+        "element": {
+          "Fire": "Fire",
+          "Ice": "Ice",
+          "Electric": "Electric",
+          "Gravity": "Gravity",
+          "Explosion": "Explosion",
+          "Wind": "Wind",
+          "Grass": "Grass",
+          "Napalm": "Napalm",
+          "Water": "Water",
+          "Holy": "Holy",
+          "Poison": "Poison",
+          "Earth": "Earth",
+          "Rock": "Rock",
+          "Bloom": "Bloom",
+          "Conducted": "Conducted"
         }
       }
     }
