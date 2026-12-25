@@ -39,7 +39,11 @@ export interface DatasetSnapshot {
   lang: "es" | "en"
 }
 
-const docId = (version: string, lang: string) => `${version}:${lang}`
+/** Bumped when the normalisers start producing fields a stored snapshot does
+ *  not have; the dataset version only moves when the game data does. */
+const SHAPE = "2"
+
+const docId = (version: string, lang: string) => `${version}:${lang}:${SHAPE}`
 
 let warned = false
 /** One console line per session, not one per failed write — a snapshot that
@@ -80,7 +84,7 @@ export async function writeDatasetSnapshot(
     const id = docId(version, snapshot.lang)
     await db.put(COLLECTION, id, snapshot)
     const rows = await db.list<DatasetSnapshot>(COLLECTION)
-    const stale = rows.filter((r) => r.id !== id && !r.id.startsWith(`${version}:`))
+    const stale = rows.filter((r) => r.id !== id && !(r.id.startsWith(`${version}:`) && r.id.endsWith(`:${SHAPE}`)))
     await Promise.all(stale.map((r) => db.remove(COLLECTION, r.id).catch(() => {})))
   } catch (err) {
     // A failed or oversized write must never block the tool.

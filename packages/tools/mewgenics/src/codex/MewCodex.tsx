@@ -1,103 +1,80 @@
 "use client"
 
 import * as React from "react"
+import { cn } from "@boffmedia/ui"
 import { useToolT, MEWGENICS_NS } from "../i18n"
-import { Banner, ToolStrip } from "@boffmedia/ui"
-import { MewLoading } from "../mew-kit"
-import { mewTextureSrc, mewCursor } from "../mew-art"
-import { MewCatTabs, MewTopBar } from "./MewChrome"
+import { MewBar } from "../MewBar"
+import { MewButton, MewState } from "../mew-kit"
+import { mewTextureSrc } from "../mew-art"
 import { MewBrowse } from "./MewBrowse"
-import { MewFiche } from "./MewFiche"
+import { MewClasses } from "./MewClasses"
+import { MewRun } from "./MewRun"
+import { MewSheet, MewSheetHint } from "./MewSheet"
 import { useMewCodex } from "./useMewCodex"
 
-// v3 «Señal» — Mewgenics · Codex «Papel y tinta». Orchestrator: owns the desk
-// chrome + skin vars and switches between the two screens.
-//
-// Browse ⇄ detail, not a rail beside a pane: the grid gets the full page width
-// and a fiche replaces it, so the page has exactly one scroll region. Only the
-// brand bar and the category tabs are sticky; everything else rides the page.
+/**
+ * Mewgenics «papel y tinta». Orchestrator: the cabinet bar, the area on the
+ * desk and, beside it, the sheet of whatever entry is open. Below 1020px of
+ * tool width the sheet takes the desk's place (container query in the skin).
+ */
 export function MewCodex() {
   const t = useToolT(MEWGENICS_NS)
   const codex = useMewCodex()
-  const { ready, error, selRec, cursorEnabled, codexRef } = codex
-  const [chromeH, setChromeH] = React.useState(0)
-  const chromeRef = React.useRef<HTMLDivElement>(null)
+  const { ready, error, area, sel, codexRef } = codex
+  const [chromeH, setChromeH] = React.useState(67)
+  const barRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    if (!chromeRef.current) return
-    const observer = new ResizeObserver(() => {
-      setChromeH(chromeRef.current?.offsetHeight ?? 0)
-    })
-    observer.observe(chromeRef.current)
+    if (!barRef.current) return
+    const observer = new ResizeObserver(() => setChromeH(barRef.current?.offsetHeight ?? 67))
+    observer.observe(barRef.current)
     return () => observer.disconnect()
   }, [])
 
-  // Above the error branch, not below it. These two are hooks, and an early
-  // return that skips them renders FEWER hooks than the previous pass — React
-  // answers that by throwing, so the moment the dataset failed to load the tool
-  // crashed instead of showing the banner three lines down. Harder to hit on
-  // the web, where the assets sit on the same origin as the page; the launcher
-  // fetches them over a connection that is allowed to be missing, which makes
-  // this the failure path it takes most often.
-  const grainUrl = React.useMemo(() => mewTextureSrc("largegrain"), [])
-  const defaultCursorData = React.useMemo(() => (cursorEnabled ? mewCursor("default") : null), [cursorEnabled])
-
-  if (error) {
-    return (
-      <div className="mew-skin mew-codex p-10">
-        <Banner tone="bad" title={t("error.title")}>
-          {t("error.checkPath", { path: "/boffmedia/tools/mewgenics/", error: String(error.message || error) })}
-        </Banner>
-      </div>
-    )
-  }
+  const grainUrl = React.useMemo(() => mewTextureSrc("largegrain"), [ready])
+  const withPanel = !!sel || area === "codex"
 
   return (
     <div
       ref={codexRef}
-      // -1: focusable by script (see `pick()`), never by Tab. A fiche opened
-      // without a click (deep link, keyboard paging) left focus on <body>,
-      // outside this container, so the Escape handler below — bound on the
-      // container so it stays scoped to the codex — never saw the keydown
-      // until the player clicked something first.
+      // -1: focusable by script, never by Tab, so the scoped key bindings hear
+      // a sheet opened without a click (deep link, keyboard paging).
       tabIndex={-1}
-      className="mew-skin mew-codex relative flex min-h-[var(--tool-vh)] min-w-0 flex-col focus:outline-none"
-      style={{
-        "--mew-chrome-h": `${chromeH}px`,
-        ...(grainUrl ? { "--mwp-grain": `url(${grainUrl})` } : {}),
-        ...(defaultCursorData ? { cursor: `url(${defaultCursorData.src}) ${defaultCursorData.hotspot[0]} ${defaultCursorData.hotspot[1]}, auto` } : {}),
-      } as React.CSSProperties}
+      className="mew-skin mp"
+      style={{ "--mew-chrome-h": `${chromeH}px`, ...(grainUrl ? { "--mwp-grain": `url("${grainUrl}")` } : {}) } as React.CSSProperties}
     >
-      {/* System geometry, own skin. Same object as every other tool bar — one
-          height, one gutter, one sticky context, title row + tab row — with the
-          Mewgenics palette supplied through the strip's three colour tokens.
-          What makes this feel like Mewgenics is the ink and the paper, not a
-          bespoke 64px row. Shadow applied via token instead of border geometry. */}
-      <div
-        ref={chromeRef}
-        style={{
-          "--tool-bar-bg": "var(--mwp-night-2)",
-          "--tool-bar-sub-bg": "var(--mwp-night-2)",
-          "--tool-bar-line": "var(--mwp-nline)",
-        } as React.CSSProperties}
-      >
-        <ToolStrip
-          style={{
-            boxShadow: "0 2px 0 var(--mwp-nline)",
-          }}
-          secondRow={<MewCatTabs codex={codex} />}
-        >
-          <MewTopBar codex={codex} />
-        </ToolStrip>
+      <div className="mp-frame">
+        <MewBar ref={barRef} area={area} onPick={codex.pickArea} ready={ready} />
+        {error ? (
+          <div className="mp-work">
+            <MewState
+              icon="alert"
+              alert
+              title={t("error.title")}
+              lead={t("error.lead")}
+              action={<MewButton variant="mustard" onClick={() => window.location.reload()}>{t("error.retry")}</MewButton>}
+            />
+          </div>
+        ) : !ready ? (
+          <div className="mp-work">
+            <div className="mp-main">
+              <span className="mp-cap" role="status">{t("loading")}</span>
+              <div className="mp-grid" aria-hidden>{Array.from({ length: 36 }, (_, i) => <div key={i} className="mp-skel" />)}</div>
+            </div>
+          </div>
+        ) : (
+          <div className={cn("mp-work", withPanel && "mp-with-panel", sel && "mp-has-rec")}>
+            <div className="mp-main">
+              {area === "codex" ? <MewBrowse codex={codex} /> : area === "classes" ? <MewClasses codex={codex} /> : <MewRun codex={codex} />}
+            </div>
+            {withPanel && (
+              <aside className="mp-side" aria-label={t("fiche.panel")}>
+                {sel ? <MewSheet key={`${sel.cat}:${sel.id}`} codex={codex} sel={sel} /> : <MewSheetHint />}
+              </aside>
+            )}
+          </div>
+        )}
       </div>
-
-      {!ready ? (
-        <MewLoading label={t("loading")} />
-      ) : (
-        <div role="tabpanel" id={`mew-panel-${codex.cat}`} aria-labelledby={`mew-tab-${codex.cat}`}>
-          {selRec ? <MewFiche codex={codex} /> : <MewBrowse codex={codex} />}
-        </div>
-      )}
     </div>
   )
 }

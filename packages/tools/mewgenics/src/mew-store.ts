@@ -39,6 +39,22 @@ function loadAbilities(): Promise<void> {
   return fetchJsonSoft("abilities.json").then((raw: any) => {
     if (!raw || !Array.isArray(raw)) { store.remoteState.abilities = "error"; emit(); return }
     const all = raw.map(compactAbility)
+    // Which of the four move groups each collar files the ability under: the
+    // grouping lives on the class record, the list filters by it.
+    const groupOf: Record<string, string> = {}
+    const starters = new Set<string>()
+    ;(store.data?.classes || []).forEach((c) => {
+      c.starters?.forEach((id) => starters.add(id))
+      Object.entries((c.groups || {}) as Record<string, string[]>).forEach(([g, ids]) => ids.forEach((id) => { groupOf[id] = g }))
+    })
+    const ids = new Set(all.map((a) => a.id))
+    all.forEach((a) => {
+      if (groupOf[a.id]) a.group = groupOf[a.id]
+      if (starters.has(a.id)) a.starter = true
+      // The upgraded version of a spell is its own record, "<id>2": half the
+      // list would read as duplicates, so it is told apart here.
+      if (/2$/.test(a.id) && ids.has(a.id.slice(0, -1))) a.upgraded = true
+    })
     store.allAbilities = all
     ;(store.data as CatData).abilities = all.filter((a) => a.named && mewValidName(a.name))
     store.remoteState.abilities = "ready"
@@ -187,11 +203,13 @@ function loadAll(lang: "es" | "en" = "es"): Promise<void> {
       fetchJsonSoft("item_pools.json"),
       fetchJsonSoft("shops.json"),
       fetchJsonSoft("world.json"),
-    ]).then(([itemPoolsRaw, shopsRaw, worldRaw]) => {
+      fetchJsonSoft("event_pools.json"),
+    ]).then(([itemPoolsRaw, shopsRaw, worldRaw, eventPoolsRaw]) => {
       const data = store.data as CatData
       if (itemPoolsRaw && Array.isArray(itemPoolsRaw)) data.item_pools = normItemPools(itemPoolsRaw)
       if (shopsRaw && Array.isArray(shopsRaw)) data.shops = normShops(shopsRaw)
       if (worldRaw && Array.isArray(worldRaw)) data.world = normWorld(worldRaw)
+      if (Array.isArray(eventPoolsRaw)) data.event_pools = eventPoolsRaw.map((p: any) => ({ id: p._id, name: p._id, files: p.files || [] }))
       buildIndex()
       emit()
     })

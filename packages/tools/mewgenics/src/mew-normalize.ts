@@ -225,6 +225,7 @@ export function normEvents(raw: Raw[]): MewRec[] {
         prompt: T(main.prompt, "") || introVariants[0]?.prompt || "",
         introVariants: introVariants.length > 1 ? introVariants : undefined,
         options,
+        source: r._source,
       }
       rec.titlek = r.title_key
       return withAliases(rec, r)
@@ -244,6 +245,8 @@ export function normClasses(raw: Raw[]): MewRec[] {
       groups: r.ability_groups,
       passivePool: r.passive_pool,
       statMods: r.stat_mods,
+      levelup: r.levelup_stats,
+      basic: r.attack_pool,
       // palette.png row index — the class's own in-game colour ramp. Jester
       // ships an array (it borrows every other class's palette).
       palette: typeof r.graphics?.palette === "number" ? r.graphics.palette : undefined,
@@ -265,6 +268,9 @@ export function normMaps(raw: Raw[]): MewRec[] {
       minibosses: Object.keys(r.minibosses || {}),
       enemies: r.enemy_pools,
       items: r.item_pools,
+      // Event files this zone rolls from; "common" names the shared pool.
+      eventFiles: r.events?.normal,
+      graphics: r.graphics,
     }
     return withAliases(rec, r)
   })
@@ -279,6 +285,9 @@ export function compactAbility(a: Raw): MewRec {
     desc: T(a.desc_key, a.desc_en),
     cls: a.class || undefined,
     cost: a.cost || undefined,
+    // The collar that learns it. `cls` above is the engine class
+    // ("AOESpellAbility"); enemy abilities carry no collar.
+    collar: a.meta?.class || undefined,
     target: a.target || undefined,
     tags: a.tags || undefined,
     template: a.template || undefined,
@@ -297,6 +306,7 @@ export function compactAbility(a: Raw): MewRec {
   if (di.damage != null) d.damage = di.damage
   if (di.heal != null) d.heal = di.heal
   if (di.effects) d.effects = di.effects
+  if (Array.isArray(di.elements) && di.elements.length) d.elements = di.elements
   if (a.self_damage != null) d.self = a.self_damage
   if (a.splash_damage != null) d.splash = a.splash_damage
   if (Object.keys(d).length) rec.dmg = d as MewRec["dmg"]
@@ -354,6 +364,7 @@ export function normMutations(raw: Raw[]): MewRec[] {
       name: mewCleanName(T(r.name_key, r.name_en)) || mewCleanName(desc) || `#${r.num ?? r._id}`,
       desc,
       body_part: r.body_part,
+      num: r.num,
       statMods: Object.keys(statMods).length ? statMods : undefined,
       passives: r.passives,
       // 488 of 760 mutations are bare stat rolls with no description and no

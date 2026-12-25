@@ -1,272 +1,229 @@
 "use client"
 
 import * as React from "react"
-import { useToolT, MEWGENICS_NS } from "../i18n"
-import { CxCard } from "../MewPop"
+import { cn, Icon } from "@boffmedia/ui"
+import { useToolT, useLocale, MEWGENICS_NS } from "../i18n"
+import { MewButton, MewChip, MewField, MewLoading, MewSeg, MewState } from "../mew-kit"
 import { MewData } from "../mew-store"
-import { mewCatKey } from "../mew-util"
-import { CX_CAP, CX_SORT } from "./codex-config"
-import { ToolFilterRow, ToolSearch } from "@boffmedia/ui"
-import { MewSelect, MewChips, MewEmpty } from "./controls"
-import { MewButton, MewIconButton, MewLoading } from "../mew-kit"
-import { MewRecordRow } from "./MewRecordRow"
-import type { MewCodexModel } from "./useMewCodex"
+import { mewAmount, mewCatKey, type MewRec } from "../mew-util"
+import { MewHeading, MewIconTile, MewMini, MewPaperCard } from "../paper"
+import { mewBadges, mewMana, mewName, mewPlain } from "../record-face"
+import { CX_SORT, MEW_CODEX_CATS, MEW_HOME, type MewView } from "./codex-config"
+import { MewHome } from "./MewHome"
+import type { FilterGroup, MewCodexModel } from "./useMewCodex"
 
-function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="border border-b-[2.5px] border-solid border-[color:var(--mwp-nline)] bg-[color:var(--mwp-night-3)] px-[0.3125rem] py-0.5 font-mono text-10/none text-[color:var(--mwp-cream)] [border-radius:5px]">{children}</kbd>
-}
+const VIEWS: MewView[] = ["cards", "icons", "rows"]
+/** Tiles per category in the home's search results. */
+const GROUP_CAP = 12
 
-/**
- * The browse screen: search / sort / filters over a full-width entry grid.
- * Deliberately no left rail — the grid gets the whole page width and rides the
- * page scroll, so there is no second scroll region beside the fiche.
- */
+/** The codex: one search over everything, a kind to narrow it, and the list. */
 export function MewBrowse({ codex }: { codex: MewCodexModel }) {
   const t = useToolT(MEWGENICS_NS)
-  const { cat, catDef, q, setQ, view, setView, density, setDensity, sort, setSort, filters, setFilters, filterOpts, filtered, shown, abilitiesLoading, numberedHidden, searchRef, pick, isFav, loadMore, canLoadMore, cursorEnabled, playSound } = codex
-  const [filtersOpen, setFiltersOpen] = React.useState(false)
-  const filtersId = React.useId()
-
-  const activeFilterCount = Object.values(filters).filter((v) => v).length
-  const catFavCount = filtered.filter((r) => isFav(r)).length
-  const hasFilterControls = filterOpts.length > 0 || catFavCount > 0 || numberedHidden > 0 || filters.__fav === "1" || filters.__numbered === "1"
-  const hasFiltersOrSearch = q || activeFilterCount > 0
-
-  React.useEffect(() => {
-    if (activeFilterCount > 0) setFiltersOpen(true)
-  }, [activeFilterCount])
-
-  const loading =
-    catDef.remote && abilitiesLoading ? (
-      <MewLoading label={t("roster.loadingAbilities")} />
-    ) : null
-
-  const error =
-    catDef.remote && MewData.remoteState.abilities === "error" ? (
-      <MewEmpty
-        icon="alert"
-        title={t("roster.abilitiesErrorTitle")}
-        lead={t("roster.abilitiesErrorLead")}
-      />
-    ) : null
-
-  const empty =
-    filtered.length === 0 && !loading ? (
-      <MewEmpty
-        icon="search"
-        title={t("roster.emptyTitle")}
-        lead={t("roster.emptyLead")}
-        action={
-          hasFiltersOrSearch
-            ? {
-                label: t("roster.clearFilters"),
-                onClick: () => {
-                  setQ("")
-                  setFilters({})
-                },
-              }
-            : undefined
-        }
-      />
-    ) : null
+  const locale = useLocale()
+  const { cat, q, setQ, term, counts, pickCat, searchRef, groups, open, isFav, sel } = codex
+  const home = cat === MEW_HOME
+  const total = Object.values(counts).reduce((n, v) => n + v, 0)
+  const label = home ? t("roster.searchAll") : t("roster.searchPlaceholder", { category: t(mewCatKey(cat, "label")).toLowerCase() })
 
   return (
-    <div className="px-[var(--mew-gutter)] pb-16 pt-5">
-      {/* toolbar: search + sort + view toggle */}
-      <div className="mew-browse__toolbar mb-4 flex flex-wrap items-center gap-2.5">
-        <div
-          // ToolSearch keeps its input private; the codex's "/" binding focuses it through this ref.
-          ref={(el) => {
-            ;(searchRef as React.MutableRefObject<HTMLInputElement | null>).current = el?.querySelector("input") ?? null
-          }}
-          className="min-w-[13.75rem] flex-1 basis-[17.5rem]"
-        >
-          <ToolSearch
-            value={q}
-            onChange={setQ}
-            placeholder={t("roster.searchPlaceholder", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
-            aria-label={t("roster.searchLabel", { category: t(mewCatKey(cat, "label")).toLowerCase() })}
-          />
-        </div>
-        <ToolFilterRow label={t("roster.filters")}>
-          {CX_SORT[cat] && CX_SORT[cat].length > 0 && (
-            <MewSelect
-              value={sort}
-              onChange={setSort}
-              options={CX_SORT[cat].map((s) => ({ value: s.v, label: t(s.label) }))}
-              label={t("roster.sortLabel")}
-              className="w-[16.5rem] flex-none max-[520px]:w-full max-[520px]:basis-full"
-            />
-          )}
-          <MewSelect
-            value={density}
-            onChange={(value) => setDensity(value as "compact" | "comfortable")}
-            options={[
-              { value: "comfortable", label: t("roster.densityComfortable") },
-              { value: "compact", label: t("roster.densityCompact") },
-            ]}
-            label={t("roster.densityLabel")}
-            className="w-[15rem] flex-none max-[520px]:w-full max-[520px]:basis-full"
-          />
-          <div className="mew-browse__view-toggle flex flex-none gap-[0.3125rem]">
-            {(["grid", "list"] as const).map((vw) => (
-              <MewIconButton
-                key={vw}
-                icon={vw === "grid" ? "grid" : "list"}
-                label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
-                selected={view === vw}
-                aria-label={vw === "grid" ? t("roster.viewGrid") : t("roster.viewList")}
-                aria-pressed={view === vw}
-                onClick={() => setView(vw)}
-                className="mew-browse__view-button"
-              />
-            ))}
-          </div>
-        </ToolFilterRow>
-      </div>
+    <>
+      <MewField
+        ref={searchRef}
+        value={q}
+        onChange={setQ}
+        placeholder={label}
+        clearLabel={t("roster.clearSearch")}
+        shortcut="/"
+      />
 
-      {/* category intro */}
-      {catDef && (
-        <div className="mb-3 text-13/[1.4] font-medium text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)] line-clamp-2">
-          {t(mewCatKey(cat, "desc"))}
-        </div>
-      )}
-
-      {hasFilterControls && (
-        <section className="mew-filter-tray mb-4" aria-label={t("roster.filters")}>
-          <div className="mew-filter-tray__bar">
-            <MewButton
-              icon="filter"
-              variant={filtersOpen ? "paper" : "ghost"}
-              aria-expanded={filtersOpen}
-              aria-controls={filtersId}
-              className="mew-filter-tray__toggle"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              {t("roster.filters")}
-              {activeFilterCount > 0 && <span className="mew-filter-tray__count">{activeFilterCount}</span>}
-            </MewButton>
-            {activeFilterCount > 0 && (
-              <MewButton
-                icon="x"
-                variant="ghost"
-                className="mew-filter-tray__clear"
-                onClick={() => setFilters({})}
-              >
-                {t("roster.clearFilters")}
-              </MewButton>
-            )}
-          </div>
-          {filtersOpen && (
-            <div id={filtersId} className="mew-filter-tray__body">
-              {filterOpts.map((fo) => (
-                <MewChips
-                  key={fo.key}
-                  label={fo.label}
-                  value={filters[fo.key] || ""}
-                  options={[{ value: "", label: t("roster.filterAll") }, ...fo.options]}
-                  onChange={(v) => setFilters((f) => ({ ...f, [fo.key]: v as string }))}
-                />
-              ))}
-              {catFavCount > 0 && (
-                <MewChips
-                  label={t("roster.filters")}
-                  value={filters.__fav || ""}
-                  options={[
-                    { value: "", label: t("roster.filterAll") },
-                    { value: "1", label: t("roster.favoritesLabel", { count: catFavCount }) },
-                  ]}
-                  onChange={(v) => setFilters((f) => ({ ...f, __fav: v as string }))}
-                />
-              )}
-              {(numberedHidden > 0 || filters.__numbered === "1") && (
-                <MewChips
-                  label={t("roster.mutationFold")}
-                  value={filters.__numbered || ""}
-                  options={[
-                    { value: "", label: t("roster.mutationNamedOnly") },
-                    { value: "1", label: t("roster.mutationShowAll") },
-                  ]}
-                  onChange={(v) => setFilters((f) => ({ ...f, __numbered: v as string }))}
-                />
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* count + shortcut hints */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-[color:var(--mwp-nline)] pb-2.5" aria-live="polite">
-        <div className="text-11/[1.3] tracking-display text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-disp)]">
-          {t("roster.count", { count: filtered.length, singular: t(mewCatKey(cat, "singular")), label: t(mewCatKey(cat, "label")).toLowerCase() })}
-          {filtered.length > CX_CAP ? t("roster.showingCap", { n: CX_CAP }) : ""}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 text-[var(--mwp-fs-tiny)]/[1.5] font-medium text-[color:var(--mwp-cream-dim)] max-[760px]:hidden">
-          <Kbd>←</Kbd><Kbd>→</Kbd> {t("roster.kbdCategory")} · <Kbd>/</Kbd> {t("roster.kbdSearch")}
-        </div>
-      </div>
-
-      {loading ? (
-        loading
-      ) : error ? (
-        <div className="py-6">{error}</div>
-      ) : empty ? (
-        <div className="py-6">{empty}</div>
-      ) : (
-        <>
-          <div
-            className={
-              view === "grid"
-                ? "mt-4 grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(11.625rem,1fr))] max-[520px]:[grid-template-columns:repeat(auto-fill,minmax(9.375rem,1fr))] [animation:mew-fade-rise_160ms_ease-out]"
-                : "mew-reference-list mt-4 grid grid-cols-1 gap-2 [animation:mew-fade-rise_160ms_ease-out]"
-            }
-            data-density={density}
+      <div className="mp-segs mp-scroll" role="group" aria-label={t("chrome.kindsAriaLabel")}>
+        {[MEW_HOME, ...MEW_CODEX_CATS].map((c) => (
+          <MewSeg
+            key={c}
+            on={c === cat}
+            count={(c === MEW_HOME ? total : counts[c] ?? 0).toLocaleString(locale)}
+            zero={!!term && home && c !== MEW_HOME && !counts[c]}
+            onClick={() => pickCat(c)}
           >
-            {shown.map((r, idx) => (
-              <div key={r.id} style={{ "--card-delay": `${Math.min(idx, 11) * 18}ms` } as React.CSSProperties} className="[animation:mew-card-stagger_200ms_ease-out_forwards] [animation-delay:var(--card-delay)]">
-                {view === "list" ? (
-                  <MewRecordRow
-                    cat={cat}
-                    rec={r}
-                    density={density}
-                    favorite={isFav(r)}
-                    onOpen={() => {
-                      playSound("select")
-                      pick(r.id)
-                    }}
-                  />
-                ) : (
-                  <CxCard
-                    cat={cat}
-                    rec={r}
-                    onOpen={() => {
-                      playSound("select")
-                      pick(r.id)
-                    }}
-                    view={view}
-                    cursorEnabled={cursorEnabled}
-                    playSound={playSound}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
+            {c === MEW_HOME ? t("roster.everything") : t(mewCatKey(c, "label"))}
+          </MewSeg>
+        ))}
+      </div>
 
-          {canLoadMore && (
-            <div className="mt-6 flex flex-col items-center gap-3">
-              <MewButton
-                onClick={loadMore}
-                className="mew-button--compact px-6"
-              >
-                {t("roster.loadMore")}
-              </MewButton>
-              <p className="text-11/[1.4] text-[color:var(--mwp-cream-dim)] [font-family:var(--mwf-hand)]">
-                {t("roster.loadMoreHint", { remaining: filtered.length - shown.length })}
-              </p>
+      {!home ? (
+        <MewList codex={codex} />
+      ) : !term ? (
+        <MewHome codex={codex} />
+      ) : groups.length ? (
+        groups.map((g) => (
+          <section key={g.cat} className="mp-sec">
+            <MewHeading
+              title={t(mewCatKey(g.cat, "label"))}
+              note={g.hits.length}
+              action={g.hits.length > GROUP_CAP && (
+                <button type="button" className="mp-lnk" onClick={() => pickCat(g.cat)}>{t("roster.seeAll", { n: g.hits.length })}</button>
+              )}
+            />
+            <div className="mp-grid">
+              {g.hits.slice(0, GROUP_CAP).map((r) => (
+                <MewIconTile key={r.id} cat={g.cat} rec={r} active={sel?.cat === g.cat && sel.id === r.id} favorite={isFav(g.cat, r)} onOpen={() => open(g.cat, r.id)} />
+              ))}
+            </div>
+          </section>
+        ))
+      ) : (
+        <NoResults codex={codex} />
+      )}
+    </>
+  )
+}
+
+function NoResults({ codex }: { codex: MewCodexModel }) {
+  const t = useToolT(MEWGENICS_NS)
+  return (
+    <MewState
+      icon="search"
+      title={t("roster.emptyTitle")}
+      lead={t("roster.emptyLead")}
+      action={<MewButton onClick={codex.clearAll}>{t("roster.clearFilters")}</MewButton>}
+    />
+  )
+}
+
+function FilterChips({ group, value, onPick }: { group: FilterGroup; value: string; onPick: (v: string) => void }) {
+  const t = useToolT(MEWGENICS_NS)
+  return (
+    <div className="mp-chips mp-scroll" role="group" aria-label={group.label}>
+      <MewChip on={!value} onClick={() => onPick("")}>{t("roster.filterAllOf", { label: group.label })}</MewChip>
+      {group.options.map((o) => (
+        <MewChip key={o.value} on={value === o.value} glyph={o.glyph} dot={o.glyph ? undefined : o.color} onClick={() => onPick(value === o.value ? "" : o.value)}>
+          {o.label}
+        </MewChip>
+      ))}
+    </div>
+  )
+}
+
+function MewList({ codex }: { codex: MewCodexModel }) {
+  const t = useToolT(MEWGENICS_NS)
+  const locale = useLocale()
+  const { cat, catDef, q, filters, setFilters, clearAll, filterOpts, sort, setSort, view, setView, filtered, shown, canLoadMore, loadMore, abilitiesLoading, numberedHidden, favCount, sel, open, isFav } = codex
+  const pick = (key: string) => (v: string) => setFilters({ ...filters, [key]: v })
+  const toggle = (key: string) => () => setFilters({ ...filters, [key]: filters[key] === "1" ? "" : "1" })
+  const [first, ...rest] = filterOpts
+  const narrowed = !!q || Object.values(filters).some(Boolean)
+
+  if (catDef?.remote && abilitiesLoading && !filtered.length) return <MewLoading label={t("roster.loadingAbilities")} />
+  if (catDef?.remote && MewData.remoteState.abilities === "error") {
+    return <MewState icon="alert" alert title={t("roster.abilitiesErrorTitle")} lead={t("roster.abilitiesErrorLead")} />
+  }
+
+  const isOpen = (r: MewRec) => sel?.cat === cat && sel.id === r.id
+
+  return (
+    <>
+      {first && <FilterChips group={first} value={filters[first.key] || ""} onPick={pick(first.key)} />}
+      <div className="mp-spread">
+        <div className="mp-row">
+          {rest.map((g) => <FilterChips key={g.key} group={g} value={filters[g.key] || ""} onPick={pick(g.key)} />)}
+          {(favCount > 0 || numberedHidden > 0 || filters.__numbered === "1" || filters.__fav === "1") && (
+            <div className="mp-chips">
+              {(favCount > 0 || filters.__fav === "1") && <MewChip on={filters.__fav === "1"} onClick={toggle("__fav")}>{t("roster.favoritesLabel", { count: favCount })}</MewChip>}
+              {(numberedHidden > 0 || filters.__numbered === "1") && <MewChip on={filters.__numbered === "1"} onClick={toggle("__numbered")}>{t("roster.mutationShowAll")}</MewChip>}
             </div>
           )}
-        </>
+        </div>
+        <div className="mp-row">
+          {cat === "abilities" && (
+            <div className="mp-segs" role="group" aria-label={t("roster.versionLabel")}>
+              <MewSeg small on={filters.__up !== "1"} onClick={() => setFilters({ ...filters, __up: "" })}>{t("roster.base")}</MewSeg>
+              <MewSeg small on={filters.__up === "1"} onClick={() => setFilters({ ...filters, __up: "1" })}>{t("roster.upgraded")}</MewSeg>
+            </div>
+          )}
+          <label className="mp-row">
+            <span className="mp-cap">{t("roster.sortLabel")}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              {(CX_SORT[cat] || []).map((s) => <option key={s.v} value={s.v}>{t(s.label)}</option>)}
+            </select>
+          </label>
+          <div className="mp-segs" role="group" aria-label={t("roster.viewLabel")}>
+            {VIEWS.map((v) => <MewSeg key={v} small on={view === v} onClick={() => setView(v)}>{t(`roster.view.${v}`)}</MewSeg>)}
+          </div>
+        </div>
+      </div>
+
+      <div className="mp-row" aria-live="polite">
+        <span className="mp-cap"><span className="mp-num">{filtered.length.toLocaleString(locale)}</span> {t("roster.results", { n: filtered.length })}</span>
+        {narrowed && <button type="button" className="mp-lnk mp-flush" onClick={clearAll}>{t("roster.clearFilters")}</button>}
+      </div>
+
+      {!filtered.length ? (
+        <NoResults codex={codex} />
+      ) : view === "rows" ? (
+        <MewTable cat={cat} list={shown} isOpen={isOpen} onOpen={(id) => open(cat, id)} />
+      ) : (
+        <div className={view === "icons" ? "mp-grid" : "mp-pgrid"}>
+          {shown.map((r) => {
+            const Face = view === "icons" ? MewIconTile : MewPaperCard
+            return <Face key={r.id} cat={cat} rec={r} active={isOpen(r)} favorite={isFav(cat, r)} onOpen={() => open(cat, r.id)} />
+          })}
+        </div>
       )}
+
+      {canLoadMore && (
+        <div className="mp-row mp-center">
+          <MewButton onClick={loadMore}>{t("roster.loadMoreOf", { shown: shown.length, total: filtered.length })}</MewButton>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** What each category lines up in columns; the rest show their badges. */
+const COLUMNS: Record<string, { label: string; get: (r: MewRec) => React.ReactNode }[]> = {
+  abilities: [
+    { label: "label.mana", get: (r) => mewMana("abilities", r) },
+    { label: "label.range", get: (r) => (r.target?.max_range ? `${r.target.min_range ?? 0}–${r.target.max_range}` : null) },
+    { label: "label.damage", get: (r) => r.dmg?.damage && r.dmg.damage !== "0" ? mewAmount(r.dmg.damage) : null },
+  ],
+  items: [{ label: "label.shield", get: (r) => r.shield }, { label: "label.durability", get: (r) => r.durability }],
+  characters: [{ label: "label.hp", get: (r) => r.hp }, { label: "label.move", get: (r) => r.move }],
+}
+
+function MewTable({ cat, list, isOpen, onOpen }: { cat: string; list: MewRec[]; isOpen: (r: MewRec) => boolean; onOpen: (id: string) => void }) {
+  const t = useToolT(MEWGENICS_NS)
+  const cols = COLUMNS[cat] || []
+  return (
+    <div className="mp-tblbox">
+      <table className="mp-tbl">
+        <thead>
+          <tr>
+            <th scope="col">{t("label.name")}</th>
+            <th scope="col">{t("label.type")}</th>
+            {cols.map((c) => <th key={c.label} scope="col">{t(c.label)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((r) => {
+            const text = mewPlain(t, r)
+            return (
+              <tr key={r.id} className={cn(isOpen(r) && "mp-on")}>
+                <td>
+                  <button type="button" className="mp-rowbtn" data-cxid={r.id} aria-current={isOpen(r) || undefined} onClick={() => onOpen(r.id)}>
+                    <MewMini cat={cat} rec={r} />
+                    <span>
+                      <span>{mewName(t, cat, r)}</span>
+                      {text && <span className="mp-txt">{text}</span>}
+                    </span>
+                  </button>
+                </td>
+                <td>{mewBadges(t, cat, r).filter((b) => b.kind !== "hp").map((b) => b.label).join(" · ") || "—"}</td>
+                {cols.map((c) => <td key={c.label} className="mp-num">{c.get(r) ?? "—"}</td>)}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
