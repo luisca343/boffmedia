@@ -35,6 +35,8 @@ changelog in the web and the app is published from **Administration → Changelo
   names each offending variable, instead of a stack trace containing a zod
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
+- Sign-in, sign-up, password and admin forms say what is wrong with a field
+  again. An invalid form used to do nothing when sent.
 
 ## [0.13.0] - 2026-12-26
 

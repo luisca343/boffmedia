@@ -1,5 +1,5 @@
 import { useForm, Controller } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
 import { Button, Field, Input, Textarea } from "@boffmedia/ui"

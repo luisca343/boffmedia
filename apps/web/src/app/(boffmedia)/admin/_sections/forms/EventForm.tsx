@@ -1,6 +1,6 @@
 import { useForm, useWatch, Controller } from "react-hook-form"
 import { useEffect, useState } from "react"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
 import { Button, Field, Input, Select, Textarea } from "@boffmedia/ui"

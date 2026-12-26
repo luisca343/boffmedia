@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useForm, Controller, type Resolver } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import { z } from "zod"
 import { useTranslations } from "next-intl"
 import { Button, Field, Icon, IconButton, Input, Select, Spinner, toast } from "@boffmedia/ui"
