@@ -95,9 +95,10 @@ producción por ese motivo.
 [`check-api-boot.sh`](../../scripts/deploy/check-api-boot.sh) arranca la API
 compilada con `NODE_ENV=production`, contra un MySQL vacío con todas las
 migraciones aplicadas, y exige lo mismo que `deploy.sh`: `/health` con estado
-`ok` y el catálogo de descargas. Después arranca el bot de Discord. Los
-contenedores están en una red de Docker sin salida, y el JAR de Pixelmon es uno
-mínimo creado para la prueba.
+`ok` y el catálogo de descargas. Después arranca el bot de Discord y espera a su
+segundo intento de conexión: sin Discord, el proceso debe seguir vivo y
+reintentar. Los contenedores están en una red de Docker sin salida, y el JAR de
+Pixelmon es uno mínimo creado para la prueba.
 
 - **Validate** lo ejecuta en cada solicitud, en el trabajo **API boots**, y por
   tanto antes de los dos despliegues.

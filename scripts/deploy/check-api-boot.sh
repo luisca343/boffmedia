@@ -64,7 +64,7 @@ wait_until() {
   while ((SECONDS < deadline)); do
     if "$@"; then return 0; fi
     if ! running "$name"; then
-      echo "::error::$name exited before it was ready." >&2
+      echo "::error::$name exited ($(docker inspect --format '{{.State.ExitCode}}' "$name")) before it was ready." >&2
       docker logs --tail 60 "$name" >&2 || true
       return 1
     fi
@@ -94,7 +94,15 @@ api_ready() {
   ' >/dev/null 2>&1
 }
 
-bot_ready() { docker logs "$ID-bot" 2>&1 | grep -q 'Discord bot process up'; }
+# Up, and past its first retry: with Discord unreachable the process has to stay
+# alive between attempts. Read into a variable, never `docker logs | grep -q`:
+# grep leaves at the first match, docker logs dies on the closed pipe if it still
+# had lines to write, and pipefail turns the match into a failure.
+bot_ready() {
+  local log
+  log="$(docker logs "$ID-bot" 2>&1)"
+  [[ "$log" == *'Discord bot process up'* && "$log" == *'Discord login failed (attempt 2)'* ]]
+}
 
 docker network create --internal "$ID" >/dev/null
 docker volume create "$ID" >/dev/null
@@ -140,7 +148,7 @@ wait_until "$ID-api" api_ready
 docker logs "$ID-api" 2>&1 | grep -o 'Boot complete in [^"]*' | head -1 | sed 's/^/  /' || true
 
 # The bot is a second entrypoint of the same image, with a module graph of its
-# own. Without a network its login fails, which it is built to survive.
+# own. Without a network its login fails, and it has to survive that and retry.
 echo "▸ Discord bot"
 start "$ID-bot" dist/discord-main.js "$@" -e DISCORD_BOT_ENABLED=true -e DISCORD_KEY=boot-check
 wait_until "$ID-bot" bot_ready
