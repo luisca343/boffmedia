@@ -27,6 +27,7 @@ const POLL_MS = 5000
 export function useGarage() {
   const mounted = useRef(true)
   const [capability, setCapability] = useState<GarageCapability>("checking")
+  const [serviceAvailable, setServiceAvailable] = useState(false)
   const [markerAvailable, setMarkerAvailable] = useState(false)
   const [garage, setGarage] = useState<RoadGarage | null>(null)
   const garageRef = useRef<RoadGarage | null>(null)
@@ -66,6 +67,7 @@ export function useGarage() {
         return
       }
       setMarkerAvailable(c.marker)
+      setServiceAvailable(c.service === true)
       setCapability("ready")
     })
     return () => {
@@ -118,5 +120,5 @@ export function useGarage() {
     [commit, read],
   )
 
-  return { capability, markerAvailable, garage, loadError, actionError, busy, setMark, retry: read }
+  return { capability, serviceAvailable, markerAvailable, garage, loadError, actionError, busy, setMark, retry: read }
 }
