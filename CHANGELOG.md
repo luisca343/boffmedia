@@ -36,6 +36,26 @@ changelog in the web and the app is published from **Administration → Changelo
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
 
+## [0.12.0] - 2026-12-26
+
+Versión de la web y la API. La Boffmedia App sigue en la 0.11.0.
+
+### Cambiado
+
+- **Mewgenics rediseñado de arriba abajo**, con aspecto de papel y tinta: cuatro
+  secciones (Códice, Clases, Aventura y Gatos) y un tema claro a juego.
+- **Códice:** un buscador para todas las categorías y una ficha que se abre al
+  lado de la lista. Los enlaces que ya habías copiado siguen funcionando.
+- Los hechizos mejorados se ven con un interruptor **Base / Mejorada**, sin
+  repetirse en la lista.
+- **Clases y Aventura** tienen página propia: estadísticas de cada collar, curva
+  de maná y habilidades; zonas por acto con sus eventos, probabilidades y
+  enemigos.
+
+### Corregido
+
+- Un enlace a un gato del creador abre ese gato en la web, no el de por defecto.
+
 ## [0.11.0] - 2026-12-21
 
 Una versión centrada en tus propios packs: crearlos, retocarlos y compartirlos
