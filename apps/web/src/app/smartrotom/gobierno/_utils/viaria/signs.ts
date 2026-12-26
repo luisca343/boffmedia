@@ -1,4 +1,6 @@
 import type { Asset, Network, Sign, SignDirection, SignRow } from "../../_types/viaria"
+import { withoutCauses } from "./impact"
+import { planTrip } from "./network"
 
 /** Destinations on one sign: one to four useful rows, as in the manual highway sign. */
 export const SIGN_ROWS_MIN = 1
@@ -81,6 +83,26 @@ export function signLinks(net: Network, signId: string): Asset[] {
 export function brokenSignRefs(net: Network): Asset[] {
   const known = new Set(net.signs.map((s) => s.id))
   return net.assets.filter((a) => a.signId !== null && !known.has(a.signId))
+}
+
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+
+/**
+ * Metres from a sign to a place, by the road ahead of whoever reads it. A sign outlives any closure, so today's are
+ * left out. Null when the network has no such place or no way on to it.
+ */
+export function signDistance(net: Network, sign: Pick<Asset, "segmentId" | "at" | "facing">, destination: string): number | null {
+  const seg = net.segments.find((s) => s.id === sign.segmentId)
+  const name = plain(destination)
+  if (!seg || !name) return null
+  const [end, left] = sign.facing === "ab" ? [seg.to, 100 - sign.at] : [seg.from, sign.at]
+  const open = withoutCauses(net)
+  const ways = net.nodes.flatMap((n) => {
+    if (!n.advertised || plain(n.name) !== name) return []
+    const plan = planTrip(open, end, n.id, { omitSegmentId: seg.id })
+    return plan.state === "sameNode" ? [0] : plan.state === "ready" ? [plan.trip.distance] : []
+  })
+  return ways.length > 0 ? Math.max(1, Math.round((seg.length * left) / 100 + Math.min(...ways))) : null
 }
 
 export type SignStage = "saved" | "assigned" | "live"

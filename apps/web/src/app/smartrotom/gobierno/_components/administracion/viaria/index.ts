@@ -1,6 +1,0 @@
-export * from "./plano"
-export * from "./carreteras"
-export * from "./inventario"
-export * from "./carteles"
-export * from "./rotondas"
-export * from "./ui"
