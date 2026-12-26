@@ -1,8 +1,9 @@
-import { Banner, Button, Progress } from "@boffmedia/ui"
+import { Banner, Button, Markdown, Progress } from "@boffmedia/ui"
 import { useEffect } from "react"
 
 import { useT } from "../i18n"
 import { dismissUpdate, installUpdate, startUpdateCheck, useUpdates } from "../services/updates"
+import { openTextLink } from "../utils/openTextLink"
 
 // Sits ABOVE the router, so it is visible on the sign-in screen too. It must
 // never gate sign-in: the check runs in the background and this renders nothing
@@ -64,7 +65,16 @@ export function UpdateBanner() {
               {t("availableMessage", { currentVersion: update?.currentVersion })}
             </p>
             {update?.notes ? (
-              <p className="whitespace-pre-line text-sm text-txt-dim">{update.notes}</p>
+              // The release notes are a section of the changelog, so they carry
+              // its headings and lists. Scaled down and scrollable: a long
+              // release must not push the app below the fold.
+              <Markdown
+                breaks
+                className="scroll max-h-48 max-w-none text-14 leading-6 text-txt-dim [&_h2]:mt-3 [&_h2]:text-14 [&_h3]:mt-3 [&_h3]:text-14 [&_ol]:my-1 [&_p]:my-1.5 [&_ul]:my-1"
+                onOpenLink={openTextLink}
+              >
+                {update.notes}
+              </Markdown>
             ) : null}
           </div>
         )}

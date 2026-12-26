@@ -53,6 +53,7 @@ import {
   isDesktop,
   launchPack,
   localPackGet,
+  localPackHandMods,
   onGameLog,
   onGameState,
   onInstallDone,
@@ -66,6 +67,7 @@ import {
   settingsSet,
   stopGame,
 } from "../runtime";
+import { pendingHandMods } from "../services/handMods";
 import { sessionBusyReason, type SessionBusyReason } from "./sessionGuard";
 import {
   appReducer,
@@ -75,6 +77,7 @@ import {
 } from "./appReducer";
 import { type UpdateQueueState } from "./updateQueue";
 import type {
+  HandMod,
   LogLine,
   PackEntry,
   Settings,
@@ -188,6 +191,10 @@ type Ctx = AppState & {
   /** Re-scan one pack's on-disk state (missing user files, randomizer gate). */
   refreshInstallState: (packId: string) => Promise<void>;
   play: (packId: string) => Promise<void>;
+  /** Set while {@link play} or {@link install} waits for that answer. */
+  handModsPrompt: HandModsPrompt | null;
+  /** True goes on with the launch or the install; false calls it off. */
+  answerHandMods: (go: boolean) => void;
   stop: () => void;
   clearLogs: () => void;
   patchSettings: (patch: Partial<Settings>) => void;
@@ -198,6 +205,15 @@ type Ctx = AppState & {
   /** Stop the queue and prevent further updates. */
   removeQueued: (packId:string) => void;
   stopUpdateQueue: () => void;
+};
+
+/** An own pack whose `mods/` folder was changed by hand, waiting for the player
+ *  to say what stays before a launch or an install puts the pack's files back. */
+export type HandModsPrompt = {
+  slug: string;
+  name: string;
+  action: "play" | "install";
+  items: HandMod[];
 };
 
 const AppContext = React.createContext<Ctx | null>(null);
@@ -1151,6 +1167,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return packManifest(packId);
   }, []);
 
+  const [handModsPrompt, setHandModsPrompt] = React.useState<HandModsPrompt | null>(null);
+  const handModsAnswer = React.useRef<((go: boolean) => void) | null>(null);
+  const answerHandMods = React.useCallback((go: boolean) => {
+    setHandModsPrompt(null);
+    handModsAnswer.current?.(go);
+    handModsAnswer.current = null;
+  }, []);
+
+  /** Installing and launching both put the pack's own files back, which undoes a
+   *  jar the player swapped in the folder. Resolves false when they call it off.
+   *  Managed packs are the server's and never ask. */
+  const confirmHandMods = React.useCallback(
+    async (packId: string, action: HandModsPrompt["action"]): Promise<boolean> => {
+      const entry = packsRef.current.find((p) => p.pack.id === packId);
+      if (!isDesktop() || entry?.origin !== "local") return true;
+      const { slug, name } = entry.pack;
+      const items = pendingHandMods(slug, await localPackHandMods(slug));
+      if (items.length === 0) return true;
+      return new Promise<boolean>((resolve) => {
+        handModsAnswer.current?.(false);
+        handModsAnswer.current = resolve;
+        setHandModsPrompt({ slug, name, action, items });
+      });
+    },
+    [],
+  );
+
   const install = React.useCallback(
     async (packId: string) => {
       // Every install downloads files, so offline it can only fail — and it
@@ -1169,6 +1212,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // StrictMode double-invoke would otherwise produce.
       if (busy.current.has(packId)) return;
       busy.current.add(packId);
+      if (!(await confirmHandMods(packId, "install"))) {
+        busy.current.delete(packId);
+        return;
+      }
       dispatch({ type: "install/start", packId });
       try {
         const manifest = await manifestFor(packId);
@@ -1240,7 +1287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         busy.current.delete(packId);
       }
     },
-    [log, manifestFor, signIn, refreshInstallState],
+    [log, manifestFor, signIn, refreshInstallState, confirmHandMods],
   );
 
   /** Wipe the managed files and install again. One action rather than two
@@ -1300,6 +1347,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: "game/state", game: { kind: "preparing", packId } });
       log({ level: "info", source: "app", text: "Preparando lanzamiento…" });
       try {
+        // Before the manifest is read: settling a difference rewrites it.
+        if (!(await confirmHandMods(packId, "play"))) {
+          dispatch({ type: "game/state", game: { kind: "idle" } });
+          return;
+        }
         // A launch re-verifies, so it emits install progress as well; the pack
         // card shows that until `game://state` flips to running.
         // The pid is already on its way as a `game://state` running event, and
@@ -1385,7 +1437,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         busy.current.delete(packId);
       }
     },
-    [log, manifestFor, refreshInstallState, signIn],
+    [log, manifestFor, refreshInstallState, signIn, confirmHandMods],
   );
 
   // Preferences live in a JSON file on the Rust side; the mock defaults only
@@ -1739,6 +1791,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     repair,
     refreshInstallState,
     play,
+    handModsPrompt,
+    answerHandMods,
     stop,
     clearLogs: () => { try { if (logKey) localStorage.removeItem(logKey); } catch { /* unavailable */ } dispatch({ type: "logs/clear" }); },
     patchSettings,

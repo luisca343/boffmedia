@@ -47,9 +47,11 @@ import {
   openUrl,
   packManifestCached,
 } from "../../runtime";
-import type { ModGraph, OptionalGroup } from "../../services/types";
-import { removeFile, replaceFile } from "../../services/localPackEdit";
+import type { HandJar, ModGraph, OptionalGroup } from "../../services/types";
+import { HAND_MODS_CHANGED, handModKey } from "../../services/handMods";
+import { adoptMod, removeFile, replaceFile } from "../../services/localPackEdit";
 import { formatBytes } from "../../utils/format";
+import { HandModsNotice, useHandMods } from "./HandMods";
 import { UpdateReview } from "./UpdateReview";
 import { type OpError, failureReason, toOpError } from "./updateFailure";
 import {
@@ -232,6 +234,19 @@ export function ContentTab({
       live = false;
     };
   }, [slug, pathsKey]);
+
+  // Jars swapped in the file explorer. Read again when the file set changes, and
+  // the rows follow in turn: a jar copied in while the tab is open is new here.
+  const th = useT("handMods");
+  const hand = useHandMods(slug, isLocal && !packPinned && !loading, `${refreshKey}|${pathsKey}`);
+  const handKey = hand.ready ? `${slug}|${hand.items.map(handModKey).join("|")}` : null;
+  const seenHandKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (handKey === null) return;
+    const seen = seenHandKey.current;
+    seenHandKey.current = handKey;
+    if (seen !== null && seen !== handKey && seen.startsWith(`${slug}|`)) reload();
+  }, [handKey, slug, reload]);
 
   const displayName = (path: string): string =>
     rows.find((r) => r.path === path)?.name ?? path.split("/").pop() ?? path;
@@ -700,6 +715,21 @@ export function ContentTab({
     }
   };
 
+  const addOwn = async (row: ContentRow, jar: HandJar) => {
+    setBusyPath(row.path);
+    try {
+      await adoptMod(slug, jar);
+      toast.success(th("addedToast", { name: row.name }));
+      window.dispatchEvent(new Event(HAND_MODS_CHANGED));
+      reload();
+      onChanged();
+    } catch (err) {
+      toast.error(failureReason(toOpError(err), t));
+    } finally {
+      setBusyPath(null);
+    }
+  };
+
   const remove = async (row: ContentRow) => {
     setBusyPath(row.path);
     try {
@@ -911,6 +941,17 @@ export function ContentTab({
           </div>
         </div>
       </Modal>
+
+      <HandModsNotice
+        slug={slug}
+        items={hand.pending}
+        lead={th("contentLead")}
+        disabled={writeBusy}
+        onSettled={() => {
+          reload();
+          onChanged();
+        }}
+      />
 
       {/* However it got this way. The badge alone reaches only a player who
           scrolls to that row, and a pack that will not start is worth saying
@@ -1129,7 +1170,19 @@ export function ContentTab({
             ].filter(Boolean).join(" · ");
             const canChooseVersion =
               versioned && (((row.kind === "modrinth" || row.kind === "curseforge") && !!row.projectId) || needsMatch(row));
+            // Still offered on a jar the player chose to keep out of the pack.
+            const own = row.manual
+              ? hand.items.find((item) => item.kind === "added" && item.file?.path === row.path)?.file
+              : undefined;
             const menuItems: MenuItem[] = [
+              ...(own
+                ? [{
+                    icon: "plus" as const,
+                    label: th("addAction"),
+                    disabled: writeBusy,
+                    onSelect: () => void addOwn(row, own),
+                  }]
+                : []),
               ...(versioned
                 ? [{
                     icon: "lock" as const,

@@ -13,6 +13,7 @@ import {
   Field,
   Icon,
   Input,
+  Markdown,
   Menu,
   Modal,
   Panel,
@@ -72,6 +73,7 @@ import {
 import { useApp } from "../state/app";
 import { formatBytes, formatDuration, formatWhen } from "../utils/format";
 import { LOADER_LABEL, PHASE_LABEL, STEP_GROUPS } from "../utils/labels";
+import { openTextLink } from "../utils/openTextLink";
 
 // The pack page follows the Modrinth app's information architecture — header,
 // tabs, dense content — in this launcher's own visual language.
@@ -1192,13 +1194,13 @@ export function PackDetail() {
       {tab === "info" && (
         <div className="grid gap-8 pb-6 [grid-template-columns:minmax(0,1fr)_minmax(280px,28%)] wsm:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-5">
-          {latest?.changelog && <div><h2 className="mb-3 font-display text-18 font-bold uppercase">{t("info.changelogLabel")} · {latest.name}</h2><p className="whitespace-pre-wrap">{latest.changelog}</p></div>}
+          {latest?.changelog && <div><h2 className="mb-3 font-display text-18 font-bold uppercase">{t("info.changelogLabel")} · {latest.name}</h2><Markdown breaks className="max-w-none" onOpenLink={openTextLink}>{latest.changelog}</Markdown></div>}
           {pack.summary && <p className="text-16">{pack.summary}</p>}
           {pack.description && (
             <Panel title={t("descriptionTitle")}>
-              <p className="whitespace-pre-wrap text-sm text-txt-muted">
+              <Markdown breaks className="max-w-none text-14 leading-6 text-txt-muted" onOpenLink={openTextLink}>
                 {pack.description}
-              </p>
+              </Markdown>
             </Panel>
           )}
           {/* The install-time step. Here rather than behind the Install button

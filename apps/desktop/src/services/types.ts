@@ -425,6 +425,33 @@ export type FeatureSetResult = {
 
 // ── Publishing a local pack ────────────────────────────────────────────────
 
+/** One side of a difference between the `mods/` folder and the pack. */
+export type HandJar = {
+  /** Instance-relative and without `.disabled`. */
+  path: string
+  sha512: string
+  size: number
+  /** From the jar's own metadata; null when it carries none. */
+  name: string | null
+  version: string | null
+}
+
+/** A mod changed by hand in the `mods/` folder of an own pack. */
+export type HandMod = {
+  /** `replaced`: the same mod in another version. `changed`: the pack's file
+   *  name with other contents. `added`: not in the pack. `missing`: in the pack
+   *  and installed by the launcher, but gone from the folder. */
+  kind: "replaced" | "changed" | "added" | "missing"
+  /** The jar in the folder. Null when `missing`. */
+  file: HandJar | null
+  /** The pack's entry. Null when `added`. */
+  pack: HandJar | null
+  /** The pack's own file is in the folder as well. */
+  packOnDisk: boolean
+  /** The launcher had installed the pack's file, so it can put it back now. */
+  packInstalled: boolean
+}
+
 /** The preflight the publish screen renders, before anything leaves the machine.
  *
  *  Every field answers a question worth having in advance: is the pack valid at
