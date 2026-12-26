@@ -40,21 +40,38 @@ changelog in the web and the app is published from **Administration → Changelo
 
 Versión de la web y la API. La Boffmedia App sigue en la 0.11.0.
 
+### Añadido
+
+- **SmartRotom · Garaje:** catálogo de vehículos e historial de los que has
+  tenido.
+- Desde el Garaje puedes **aparcar y guardar, pedir la grúa, desatascar el
+  coche y prestar las llaves**, cuando el servidor lo permite.
+- **SmartRotom · GPS:** mapa en relieve, buscador de pueblos y vehículos, ruta
+  paso a paso y modo noche.
+
 ### Cambiado
 
+- **SmartRotom · Garaje rediseñado:** cada vehículo con su imagen, dónde está,
+  el combustible que le queda y sus daños.
+- **SmartRotom · Gobierno, Red viaria** (administración): cinco secciones. Los
+  cierres avisan del desvío y de los pueblos que quedan aislados, los carteles
+  se ven mientras se escriben, y los partes y las obras están en una sola lista.
 - **Mewgenics rediseñado de arriba abajo**, con aspecto de papel y tinta: cuatro
   secciones (Códice, Clases, Aventura y Gatos) y un tema claro a juego.
-- **Códice:** un buscador para todas las categorías y una ficha que se abre al
-  lado de la lista. Los enlaces que ya habías copiado siguen funcionando.
+- **Mewgenics · Códice:** un buscador para todas las categorías y una ficha que
+  se abre al lado de la lista. Los enlaces que ya habías copiado siguen
+  funcionando.
 - Los hechizos mejorados se ven con un interruptor **Base / Mejorada**, sin
   repetirse en la lista.
-- **Clases y Aventura** tienen página propia: estadísticas de cada collar, curva
-  de maná y habilidades; zonas por acto con sus eventos, probabilidades y
-  enemigos.
+- **Mewgenics · Clases y Aventura** tienen página propia: estadísticas de cada
+  collar, curva de maná y habilidades; zonas por acto con sus eventos,
+  probabilidades y enemigos.
 
 ### Corregido
 
-- Un enlace a un gato del creador abre ese gato en la web, no el de por defecto.
+- **Red viaria:** el corte de un parte ya resuelto se puede levantar.
+- **Mewgenics:** un enlace a un gato del creador abre ese gato en la web, no el
+  de por defecto.
 
 ## [0.11.0] - 2026-12-21
 
