@@ -6,143 +6,116 @@ import { useTranslations } from "next-intl"
 import { openGarage } from "@/services/mcef/mcefApi"
 import { clearPendingRoadDestination, setPendingRoadDestination } from "@/services/mcef/roads/pendingDestination"
 import { useGarage } from "../_hooks/useGarage"
-import type { GarageVehicle } from "../_types/vehicle"
+import { useGarageService } from "../_hooks/useGarageService"
+import { useRoadPlan } from "../_hooks/useRoadPlan"
 import { garageErrorKey } from "../_utils/errors"
-import { resolveSelection } from "../_utils/selection"
-import { plotLabel, toGarageVehicle } from "../_utils/vehicle"
-import { GjButton, GjEmptyState } from "./ui"
-import { GarageBoard } from "./GarageBoard"
-import { VehicleRail } from "./VehicleRail"
-import { VehicleSheet } from "./VehicleSheet"
-import { Workshop } from "./Workshop"
+import { buildFleet } from "../_utils/fleet"
+import { GarageNotice } from "./GarageNotice"
+import { GarageFrame, GarageView } from "./GarageView"
+import { GjButton } from "./ui"
 
 const GPS_PATH = "/smartrotom/gps"
 
-/**
- * The garage screen: the bay with the selected vehicle, its navy file beside it, and the plaza rail
- * below (GarageBoard). Everything here is a view of the server snapshot; selection lives by `ref`.
- */
+/** Reads the garage, the service desk and the public roads from the game, and hands them to the view. */
 export function GarageScreen() {
   const t = useTranslations("garaje")
   const router = useRouter()
-  const { capability, markerAvailable, garage, loadError, actionError, busy, setMark, retry } = useGarage()
-  const [selectedRef, setSelectedRef] = React.useState<string | null>(null)
-  const [markedOnly, setMarkedOnly] = React.useState(false)
+  const { capability, serviceAvailable, markerAvailable, garage, loadError, actionError, busy, setMark, retry } = useGarage()
+  const ready = capability === "ready"
+  const [selectedKey, setSelectedKey] = React.useState<string | null>(null)
   const [classicFailed, setClassicFailed] = React.useState(false)
 
-  const vehicles: GarageVehicle[] = React.useMemo(() => (garage?.vehicles ?? []).map(toGarageVehicle), [garage])
-  const selectedId = resolveSelection(
-    vehicles.map((v) => v.ref),
-    selectedRef,
-  )
-  const selectedIndex = selectedId === null ? -1 : vehicles.findIndex((v) => v.ref === selectedId)
-  const selected = selectedIndex >= 0 ? vehicles[selectedIndex] : null
-  const busyForSelected = busy && selected && busy.ref === selected.ref ? (busy.marking ? "marking" : "unmarking") : null
+  // The desk needs the chosen code and the fleet needs what others lent, which only the desk knows. The chosen code
+  // is therefore read from the garage alone, or from the key itself when the vehicle is a borrowed one.
+  const own = React.useMemo(() => (garage ? buildFleet(garage) : []), [garage])
+  const chosen = own.find((e) => e.key === selectedKey)
+  const desk = useGarageService(ready && serviceAvailable, chosen ? chosen.code : (selectedKey ?? own[0]?.code))
+  const fleet = React.useMemo(() => (garage ? buildFleet(garage, desk.vehicles) : []), [garage, desk.vehicles])
+  const selected = fleet.find((e) => e.key === selectedKey) ?? fleet[0] ?? null
+  const { plan, player } = useRoadPlan(ready)
+
+  // A choice that is gone (sold, revoked) falls back to the first; with only borrowed vehicles the first is chosen
+  // outright, so the desk learns its code.
+  const orphan = selectedKey !== null && fleet.length > 0 && !fleet.some((e) => e.key === selectedKey)
+  const onlyBorrowed = selectedKey === null && own.length === 0 && fleet.length > 0
+  React.useEffect(() => {
+    if (orphan || onlyBorrowed) setSelectedKey(fleet[0].key)
+  }, [orphan, onlyBorrowed, fleet])
 
   const openGps = () => {
     clearPendingRoadDestination()
     router.push(GPS_PATH)
   }
-
   const routeTo = (ref: string) => {
-    const vehicle = vehicles.find((v) => v.ref === ref)
-    if (!vehicle) return
-    setPendingRoadDestination({ kind: "vehicle", ref, label: vehicle.model })
+    const entry = fleet.find((e) => e.vehicle?.ref === ref)
+    if (!entry) return
+    setPendingRoadDestination({ kind: "vehicle", ref, label: entry.model })
     router.push(GPS_PATH)
   }
-
   const openClassic = async () => {
     const res = await openGarage()
     setClassicFailed(Boolean(res.error) || res.status !== 200)
   }
 
-  const notices = (
-    <>
-      {!markerAvailable ? <p className="text-[0.875rem] font-semibold">{t("notices.noMarker")}</p> : null}
-      {actionError ? (
-        <p role="alert" className="text-[0.9375rem] font-semibold text-gj-coral">
-          {t(garageErrorKey(actionError))}
-        </p>
-      ) : null}
-      {loadError ? (
-        <p role="status" className="flex flex-wrap items-center gap-2 text-[0.9375rem] font-semibold text-gj-coral">
-          {t(garageErrorKey(loadError))}
-          <GjButton tone="ink" size="compact" onClick={() => void retry()}>
-            {t("errors.retry")}
-          </GjButton>
-        </p>
-      ) : null}
-    </>
-  )
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <h1 className="sr-only">{t("title")}</h1>
-
-      {capability === "checking" || capability === "unsupported" || (capability === "ready" && !garage) ? (
-        <div className="flex flex-col gap-4 p-6">
-          {capability === "checking" ? <GjEmptyState notice title={t("checking")} /> : null}
-
-          {capability === "unsupported" ? (
-            <GjEmptyState
-              notice
-              title={t("unsupported.title")}
-              body={t("unsupported.body")}
-              action={
-                <>
-                  <GjButton tone="ink" size="compact" onClick={() => void openClassic()}>
-                    {t("classic")}
-                  </GjButton>
-                  {classicFailed ? <p className="text-[0.875rem] text-gj-coral">{t("errors.generic")}</p> : null}
-                </>
-              }
-            />
-          ) : null}
-
-          {capability === "ready" && !garage && loadError ? (
-            <GjEmptyState
-              notice
-              title={t("errors.loadTitle")}
-              body={t(garageErrorKey(loadError))}
-              action={
-                <GjButton tone="accent" size="compact" onClick={() => void retry()}>
-                  {t("errors.retry")}
-                </GjButton>
-              }
-            />
-          ) : null}
-
-          {capability === "ready" && !garage && !loadError ? <GjEmptyState notice title={t("rail.syncing")} /> : null}
-        </div>
-      ) : null}
-
-      {capability === "ready" && garage ? (
-        <GarageBoard
-          workshop={<Workshop vehicle={selected} />}
-          sheet={
-            <VehicleSheet
-              vehicle={selected}
-              plot={selected ? plotLabel(selectedIndex) : ""}
-              busy={busyForSelected}
-              onRoute={routeTo}
-              onToggleMark={(ref, marked) => void setMark(ref, marked)}
-            />
-          }
-          notices={notices}
-          rail={
-            <VehicleRail
-              vehicles={vehicles}
-              selectedRef={selectedId}
-              onSelect={setSelectedRef}
-              markedOnly={markedOnly}
-              onMarkedOnlyChange={setMarkedOnly}
-              onOpenGps={openGps}
-              synced={garage.synced}
-              truncated={garage.truncated}
-            />
+  if (capability === "unsupported") {
+    return (
+      <GarageFrame tab="mine">
+        <GarageNotice
+          sign="!"
+          title={t("states.unsupportedTitle")}
+          body={t("states.unsupportedBody")}
+          action={
+            <>
+              <GjButton onClick={() => void openClassic()}>{t("states.classic")}</GjButton>
+              {classicFailed ? <p role="alert">{t("errors.generic")}</p> : null}
+            </>
           }
         />
+      </GarageFrame>
+    )
+  }
+  if (!garage) {
+    return (
+      <GarageFrame tab="mine" onOpenGps={ready ? openGps : undefined}>
+        {ready && loadError ? (
+          <GarageNotice sign="!" title={t("states.errorTitle")} body={t(garageErrorKey(loadError))} action={<GjButton onClick={() => void retry()}>{t("errors.retry")}</GjButton>} />
+        ) : (
+          <GarageNotice busy title={t("states.checking")} body={t("states.checkingBody")} />
+        )}
+      </GarageFrame>
+    )
+  }
+
+  const problem = actionError ?? loadError
+  const notices = problem ? (
+    <div role="alert" className="gj-banner">
+      <p>{t(garageErrorKey(problem))}</p>
+      {loadError ? (
+        <GjButton tone="outline" onClick={() => void retry()}>
+          {t("errors.retry")}
+        </GjButton>
       ) : null}
     </div>
+  ) : !markerAvailable ? (
+    <div className="gj-banner" data-calm>
+      <p>{t("notices.noMarker")}</p>
+    </div>
+  ) : null
+
+  return (
+    <GarageView
+      garage={garage}
+      fleet={fleet}
+      selected={selected}
+      onSelect={setSelectedKey}
+      desk={desk}
+      plan={plan}
+      player={player}
+      busyMark={busy}
+      onToggleMark={(ref, marked) => void setMark(ref, marked)}
+      onRoute={routeTo}
+      onOpenGps={openGps}
+      notices={notices}
+    />
   )
 }

@@ -19,6 +19,17 @@ describe("garage vehicle mapping", () => {
     expect(toGarageVehicle({ ...wire, x: Number.NaN, z: 3 }).position).toBeUndefined()
   })
 
+  it("keeps an empty tank and zero damage, but hides old or invalid measurements", () => {
+    const card = { ...wire, code: "7CA68D44", fuel: 0, damage: 0 }
+    expect(toGarageVehicle(card)).toMatchObject({ code: card.code, fuel: 0, damage: 0 })
+    expect(toGarageVehicle({ ...card, live: false })).toMatchObject({
+      code: card.code, fuel: undefined, damage: undefined, status: "lastSeen",
+    })
+    expect(toGarageVehicle({ ...card, fuel: Infinity, damage: NaN })).toMatchObject({
+      fuel: undefined, damage: undefined,
+    })
+  })
+
   it("rounds the distance and never goes negative", () => {
     expect(toGarageVehicle(wire).distance).toBe(12)
     expect(toGarageVehicle({ ...wire, distance: -3 }).distance).toBe(0)

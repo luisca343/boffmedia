@@ -1,4 +1,2 @@
-export { Workshop } from "./Workshop"
-export { VehicleArt } from "./VehicleArt"
-export { VehicleSheet } from "./VehicleSheet"
-export { VehicleRail } from "./VehicleRail"
+export { GarageScreen } from "./GarageScreen"
+export { GarageView } from "./GarageView"
