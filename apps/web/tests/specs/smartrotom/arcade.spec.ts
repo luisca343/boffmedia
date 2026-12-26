@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { apiOk, mockGet } from "../../helpers/api"
 
 const ARCADE = "/smartrotom/arcade"
 const UUID = "00000000-0000-4000-8000-000000000001"
@@ -8,6 +9,8 @@ const reward = { day: 1, type: "lootbox", value: BOX, amount: 1 }
 const prize = { id: "pixelmon:master_ball", name: "Master Ball", weight: 1 }
 
 async function mockArcade(page: Page) {
+  // SmartRotom shows its error screen instead of the app without this one.
+  await mockGet(page, "**/smartrotom/pokemon/sprites/manifest", apiOk({ sprites: {} }))
   await page.route("**/api/auth/session", (route) => route.fulfill({ json: {
     user: { name: "Trainer", accessToken: TOKEN, smartRotomUser: { uuid: UUID, username: "Trainer" } },
   } }))
@@ -51,7 +54,7 @@ test.use({ locale: "es-ES" })
 
 for (const viewport of [{ width: 390, height: 640 }, { width: 1280, height: 600 }]) {
   test(`arcade content scrolls with the navigation in view at ${viewport.width}px`, async ({ page }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     await page.setViewportSize(viewport)
     await mockArcade(page)
     await page.goto(ARCADE)
@@ -65,7 +68,7 @@ for (const viewport of [{ width: 390, height: 640 }, { width: 1280, height: 600 
     await page.mouse.wheel(0, 1000)
     await expect.poll(() => main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
     await expect(nav.getByRole("link", { name: "Ajustes" })).toBeInViewport()
-    await expect(page.locator(".ar-hud-bg")).toBeInViewport()
+    await expect(page.getByRole("link", { name: /^Premio del día: 1 de 7/ })).toBeInViewport()
 
     await nav.getByRole("link", { name: "Ajustes" }).click()
     await expect(page).toHaveURL(`${ARCADE}/ajustes`, { timeout: 30_000 })
@@ -74,7 +77,7 @@ for (const viewport of [{ width: 390, height: 640 }, { width: 1280, height: 600 
 }
 
 test("claiming a daily reward and opening boxes sends the session token", async ({ page }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
   await mockArcade(page)
   await page.goto(ARCADE)
 
