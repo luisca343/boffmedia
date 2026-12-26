@@ -5,7 +5,7 @@ import type { Network, ViariaResult } from "@/app/smartrotom/gobierno/_types/via
 import { gbCommands } from "./gb-reducers"
 
 /** The demo's one scheduled work («Renovación del firme»), which closes its own segment when started. */
-export const RECORRIDO_WORK = "w0"
+export const RECORRIDO_WORK = "6"
 
 /** The cut is reported on the work's own segment but is not linked to the work: it has its own source and cause. */
 export function recorridoCutDraft(net: Network): IssueDraft | null {

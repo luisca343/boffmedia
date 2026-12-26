@@ -94,7 +94,7 @@ const SCOPE_SKIN: Record<AppKey, string> = {
   // type and chrome ink. The app's OTHER material, the cream page, is not a canvas: it is
   // a surface INSIDE this one, and a paper specimen must be laid on a `<Leaf>` (below).
   ps: "font-ps text-ps-chrome-fg antialiased",
-  // Garaje's canvas is the cream paper of the workshop sheet; GPS is the same paper with its own ink.
+  // Garaje's canvas is the pale paper of its panels; GPS has its own paper and ink.
   gj: "bg-gj-paper font-gj text-gj-ink antialiased",
   gp: "bg-gp-paper font-gp text-gp-ink antialiased",
   // Gobierno's canvas is the warm gazette paper, the same `.gb-canvas` the Boletín shell paints.
