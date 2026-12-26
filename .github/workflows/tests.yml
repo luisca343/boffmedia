@@ -1,8 +1,8 @@
 name: Tests
 
 # The test suites that exist in this repo but were never wired to CI: vitest
-# across apps/web + the packages, `cargo test` for the Tauri crate, and the
-# Playwright e2e project.
+# across apps/web + the packages, `cargo test` for the Tauri crate, and the two
+# Playwright suites that need no account and no API.
 #
 # NOT here on purpose:
 #
@@ -13,6 +13,8 @@ name: Tests
 #    `workflow_call`, so a job added there gates every API and web release —
 #    a 10-minute Windows runner compiling Rust has no business blocking an API
 #    image that contains no Rust. These suites gate the PR, not the ship.
+#  - The Playwright specs that sign in. They write to a real environment, so
+#    they are started by hand: e2e-accounts.yml.
 #
 # Node 22.12 is the floor (root package.json `engines`), not 22: `require(esm)`
 # landed there, and below it jsdom's html-encoding-sniffer chain throws
@@ -164,9 +166,7 @@ jobs:
 
   # B7. The battle simulator, driven in a real browser against a real bundle.
   #
-  # BLOCKING, unlike the Playwright job below, and the difference is the whole
-  # reason this is a separate job: that one needs a deployed site and real
-  # accounts, while this one needs nothing. The suite drives a LOCAL AI battle,
+  # BLOCKING, because it needs nothing. The suite drives a LOCAL AI battle,
   # which runs the engine in a Web Worker inside the page — no relay, no API, no
   # network, no secrets. So it can be required, and it is.
   #
@@ -222,34 +222,26 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # NON-BLOCKING, and it has to be: every suite here needs a running site plus
-  # real accounts. The `chromium` project hits public pages, `chromium:auth`
-  # logs in as a player, and `chromium:admin` FAILS BY DESIGN unless its account
-  # actually carries WINGULL2_ADMIN — that hard failure is the whole point of the
-  # project, so it must not be able to turn a PR red until the credentials are
-  # genuinely in place.
+  # The site itself, driven in a real browser. BLOCKING, like the job above and
+  # for the same reason: it needs nothing from outside the runner.
   #
-  # To make this blocking, set these repository secrets and delete the
-  # `continue-on-error` line below:
-  #   BASE_URL              — the deployed environment to test. REQUIRED for this
-  #                           job to mean anything: playwright.config.ts defaults
-  #                           to http://localhost:3000 and starts `pnpm dev`, so
-  #                           with BASE_URL unset this suite tests a local server,
-  #                           not a deployment. It used to default to production,
-  #                           which made the readiness probe pass instantly and
-  #                           ran the whole suite — sign-in and PC drags included —
-  #                           against live data.
-  #   NEXT_PUBLIC_API       — the API that environment talks to
-  #   NEXT_PUBLIC_MC_WORLD  — the Minecraft world the SmartRotom specs assert against
-  #   TEST_USERNAME / TEST_PASSWORD              — an ordinary player account
-  #   TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD  — an account holding WINGULL2_ADMIN
-  # None of them are invented here: those are the names tests/auth.setup.ts,
-  # tests/admin.setup.ts and playwright.config.ts already read.
-  e2e:
-    name: E2E (Playwright, non-blocking)
+  # playwright.config.ts starts `next dev` here and runs the `chromium` project
+  # only. Those specs open public pages, or SmartRotom pages whose session is
+  # mocked, and answer every API call themselves. NEXT_PUBLIC_API points at a
+  # local port where nothing listens, and the browser cannot resolve any other
+  # host, so a forgotten mock fails its own test instead of reaching production.
+  #
+  # The values below are placeholders the web's env schema asks for, not secrets.
+  # Do not swap them for repository secrets: NEXT_PUBLIC_API there is PRODUCTION
+  # (the web deploy builds with it), and pointing this job at it is what kept it
+  # red on every PR without running a single test.
+  #
+  # The specs that sign in (`.auth`, `.admin`) need accounts and an API they can
+  # write to. They run by hand from e2e-accounts.yml.
+  web-e2e:
+    name: E2E (web, public pages)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    continue-on-error: true
 
     steps:
       - name: Checkout code
@@ -267,20 +259,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Says out loud which half of the matrix can actually run, so a green tick
-      # here is never mistaken for "the authenticated suites passed".
-      - name: Report which credentials are present
-        env:
-          TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
-          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
-        run: |
-          [ -n "$TEST_USERNAME" ] \
-            && echo "player credentials: present" \
-            || echo "::warning::TEST_USERNAME is unset — the .auth.spec.ts suites will not run."
-          [ -n "$TEST_ADMIN_USERNAME" ] \
-            && echo "admin credentials: present" \
-            || echo "::warning::TEST_ADMIN_USERNAME is unset — the .admin.spec.ts suites will fail by design."
-
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
@@ -290,22 +268,24 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
 
-      - name: Run Playwright
+      - name: Run the public e2e suite
         env:
-          BASE_URL: ${{ secrets.BASE_URL }}
-          NEXT_PUBLIC_API: ${{ secrets.NEXT_PUBLIC_API }}
-          NEXT_PUBLIC_MC_WORLD: ${{ secrets.NEXT_PUBLIC_MC_WORLD }}
-          TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
-          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
-          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
-        run: pnpm --filter web test
+          NEXT_TELEMETRY_DISABLED: 1
+          NEXT_PUBLIC_URL: http://localhost:3000
+          NEXT_PUBLIC_API: http://127.0.0.1:3333
+          NEXT_PUBLIC_SOCKET_URL: http://127.0.0.1:3334
+          NEXT_PUBLIC_MC_WORLD: 00000000-0000-4000-8000-000000000000
+          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_SECRET: e2e-placeholder
+          GOOGLE_CLIENT_ID: e2e-placeholder
+          GOOGLE_CLIENT_SECRET: e2e-placeholder
+        run: pnpm --filter web test:public
 
       - name: Upload the HTML report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: web-e2e-report
           path: apps/web/playwright-report
           retention-days: 7
           if-no-files-found: ignore

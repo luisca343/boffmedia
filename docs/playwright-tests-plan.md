@@ -13,7 +13,7 @@
 | Spec | Route | Domain |
 |---|---|---|
 | `specs/boffmedia/landing.spec.ts` | `/` | boffmedia public |
-| `specs/boffmedia/auth.spec.ts` | `/auth` | boffmedia public |
+| `specs/boffmedia/auth.spec.ts` | `/entrar` | boffmedia public |
 | `specs/boffmedia/events.spec.ts` | `/eventos` | boffmedia public |
 | `specs/boffmedia/leaderboard.spec.ts` | `/clasificacion` | boffmedia public |
 | `specs/boffmedia-auth/profile.auth.spec.ts` | `/perfil` | boffmedia auth |
@@ -25,10 +25,10 @@
 
 | Status | Spec | Route | Notes |
 |---|---|---|---|
-| ✅ | `specs/boffmedia/games.spec.ts` | `/juegos` | Mocks `GET /events/games`. 4 tests |
-| ✅ | `specs/boffmedia/event-detail.spec.ts` | `/eventos/[id]` | Mocks 4 endpoints. 6 tests |
-| ✅ | `specs/boffmedia/community.spec.ts` | `/community` | No API (construction page). 3 tests |
-| ✅ | `specs/boffmedia/tools.spec.ts` | `/herramientas` | No API (static data). 6 tests |
+| ✅ | `specs/boffmedia/games.spec.ts` | `/juegos` | Mocks `GET /events/games` |
+| ✅ | `specs/boffmedia/event-detail.spec.ts` | `/eventos/[id]` | Mocks 4 endpoints |
+| ✅ | `specs/boffmedia/community.spec.ts` | `/community` | Mocks events and leaderboards |
+| ✅ | `specs/boffmedia/tools.spec.ts` | `/herramientas` | No API (static data) |
 
 ---
 
@@ -77,7 +77,7 @@
 
 ## Infrastructure checklist
 
-- [x] `tests/helpers/api.ts` — `apiOk()`, `mockGet()`, `mockPost()`
+- [x] `tests/helpers/api.ts` — `mockApi()` for public specs (follows `NEXT_PUBLIC_API`), `apiOk()`, `apiFail()`, `mockGet()`, `mockPost()`
 - [x] `tests/fixtures/index.ts` — base page fixtures
 - [x] `tests/pages/base.page.ts`
 - [ ] Typed mock factories per domain (Phase 2)
