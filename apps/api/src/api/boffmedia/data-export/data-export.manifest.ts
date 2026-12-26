@@ -118,6 +118,7 @@ import {
   gobiernoParcelaHistorial,
   gobiernoPatrullaOficiales,
   gobiernoPujas,
+  gobiernoOficios,
   gobiernoServicio,
   gobiernoSubastas,
   gobiernoVias,
@@ -1373,6 +1374,15 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
       'Your votes in government consultas: which option you chose and when. Other voters and the counts are not included.',
   },
   {
+    table: 'rotom_gobierno_oficios',
+    section: 'government',
+    drizzle: gobiernoOficios,
+    ownedBy: [{ column: gobiernoOficios.uuid, key: 'mcUuid' }],
+    redact: ['grantedBy', 'revokedBy'],
+    meaning:
+      'The trades you hold or held, since when, and whether the game server has them.',
+  },
+  {
     table: 'rotom_gobierno_servicio',
     section: 'government',
     drizzle: gobiernoServicio,
@@ -1634,6 +1644,10 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
       'Technical receipts that stop a shop order from being charged twice: an operation id, a hash and the outcome. The purchase or sale itself is a Starbank transaction, which is exported for you.',
   },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
+  {
+    table: 'rotom_gobierno_oficios_servidor',
+    reason: 'When the game server last compared each trade. No player in it.',
+  },
   { table: 'rotom_bidkea_pieces', reason: 'Catalogue of Bidkea furniture.' },
   {
     table: 'rotom_bidkea_editions',

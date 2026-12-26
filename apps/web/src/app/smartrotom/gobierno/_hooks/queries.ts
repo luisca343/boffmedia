@@ -27,6 +27,7 @@ import type {
   NpcSkin,
   Obra,
   Oficial,
+  Oficio,
   Pago,
   Paged,
   Parcela,
@@ -90,6 +91,7 @@ export const gobKeys = {
   censo: (q?: Query) => ["gob", "censo", q ?? {}] as const,
   ciudadano: (uuid: string) => ["gob", "ciudadano", uuid] as const,
   oficiales: ["gob", "oficiales"] as const,
+  oficios: ["gob", "oficios"] as const,
   servicio: ["gob", "servicio"] as const,
   anuncios: (q?: Query) => ["gob", "anuncios", q ?? {}] as const,
   /** Consultas depend on who asks (counts, myVote), so the session identity is part of the key. */
@@ -248,6 +250,14 @@ export const useOficiales = () =>
         roles: currentRoles(o.roles),
         rank: o.rank && { ...o.rank, role: currentRole(o.rank.role) },
       })),
+  })
+
+/** The trades. While a change waits for the game server the list is read more often, so its arrival is seen. */
+export const useOficios = () =>
+  useQuery({
+    queryKey: gobKeys.oficios,
+    queryFn: () => GobiernoService.oficios() as Promise<Oficio[]>,
+    refetchInterval: (query) => (query.state.data?.some((o) => o.pending > 0) ? 15_000 : 60_000),
   })
 
 /** Officers on duty: the count for everyone, the roster (with the online dot) only for staff. */
@@ -778,6 +788,15 @@ export const useSetOfficerRoles = () => {
     { keys },
   )
 }
+
+/** Give or take a trade. The answer is the whole list, already with what the game server said. */
+export const useSetOficio = () =>
+  useGobMutation<{ id: string; uuid: string; give: boolean }, Oficio[]>(({ id, uuid, give }) => (give ? GobiernoService.giveOficio(id, uuid) : GobiernoService.takeOficio(id, uuid)), {
+    keys: [["gob", "oficios"]],
+  })
+
+/** Send again what the game server has not applied. */
+export const useOficiosRetry = () => useGobMutation<void, Oficio[]>(() => GobiernoService.retryOficios(), { keys: [["gob", "oficios"]] })
 
 /** Enter or leave duty. The server writes the bitácora line; nothing else changes. */
 export const useSetServicio = () =>

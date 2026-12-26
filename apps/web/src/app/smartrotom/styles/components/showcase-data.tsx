@@ -523,6 +523,16 @@ export const CHAPTERS: Chapter[] = [
       { id: "gb-red-fuera", label: "Fuera del juego" },
     ],
   },
+  {
+    name: "Oficios",
+    dom: "Gobierno",
+    app: "gb",
+    sections: [
+      { id: "gb-ofi-lista", label: "Quién tiene cada oficio" },
+      { id: "gb-ofi-espera", label: "El servidor no responde" },
+      { id: "gb-ofi-lectura", label: "Quien solo mira" },
+    ],
+  },
 ]
 
 export const DOMAIN_ORDER = [

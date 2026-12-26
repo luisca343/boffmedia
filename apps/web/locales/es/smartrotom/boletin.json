@@ -984,7 +984,8 @@
           "revoke": "Retiró",
           "remind": "Recordatorio de pago enviado",
           "withdraw": "Retirada por quien la presentó",
-          "withdrawOrder": "Retiró la orden"
+          "withdrawOrder": "Retiró la orden",
+          "import": "Ya estaba en el servidor"
         },
         "system": "Sistema",
         "reserved": "Reservado",
@@ -1829,7 +1830,8 @@
         "tabsLabel": "Secciones de Población",
         "tabs": {
           "registro": "Registro",
-          "oficiales": "Oficiales"
+          "oficiales": "Oficiales",
+          "oficios": "Oficios"
         },
         "registro": {
           "label": "Registro de personas",
@@ -1928,6 +1930,27 @@
             "ok": "Retirar la placa",
             "failed": "No se ha podido completar la retirada de la placa. Puede que parte del cambio se haya aplicado: la lista se ha actualizado, revísala antes de volver a intentarlo.",
             "flash": "Placa {badge} retirada a {name}."
+          },
+          "giveTrade": {
+            "kicker": "Oficio",
+            "title": "Dar el oficio de {trade}",
+            "intro": "Podrá ejercerlo en cuanto el servidor lo aplique, aunque ahora no esté jugando.",
+            "person": "A quién",
+            "personPlaceholder": "Nombre del ciudadano",
+            "personRequired": "Elige a quién se lo das.",
+            "already": "Ya tiene el oficio",
+            "ok": "Dar el oficio",
+            "okTo": "Dar el oficio a {name}",
+            "failed": "No se ha podido dar el oficio. No se ha cambiado nada.",
+            "flash": "{name} ya tiene el oficio de {trade}.",
+            "flashWaiting": "Guardado. {name} tendrá el oficio de {trade} cuando el servidor responda."
+          },
+          "takeTrade": {
+            "title": "Quitar el oficio a {name}",
+            "ok": "Quitar el oficio",
+            "failed": "No se ha podido quitar el oficio. No se ha cambiado nada.",
+            "flash": "{name} ya no tiene el oficio de {trade}.",
+            "flashWaiting": "Guardado. {name} perderá el oficio de {trade} cuando el servidor responda."
           }
         },
         "oficiales": {
@@ -1970,6 +1993,48 @@
               "l1": "Todo lo de Inspector.",
               "l2": "Tesorería y registro de pagos.",
               "l3": "Nombra oficiales y cambia rangos. Anuncios, consultas, normativa y eventos."
+            }
+          }
+        },
+        "oficios": {
+          "give": "Dar el oficio",
+          "take": "Quitar",
+          "takeFrom": "Quitar el oficio de {trade} a {name}",
+          "held": "{count, plural, one {Lo tiene # persona.} other {Lo tienen # personas.}}",
+          "today": "hoy, {time}",
+          "noName": "Sin nombre",
+          "imported": "Ya estaba en el servidor",
+          "applied": "Aplicado",
+          "waiting": "Esperando al servidor",
+          "tableLabel": "Quién tiene el oficio de {trade}",
+          "emptyTitle": "Nadie tiene el oficio de {trade} todavía",
+          "locked": "Solo el Alcalde y la administración dan y quitan oficios.",
+          "cols": {
+            "person": "Ciudadano",
+            "since": "Desde",
+            "by": "Lo dio",
+            "server": "En el servidor",
+            "actions": "Acciones"
+          },
+          "state": {
+            "same": "El servidor tiene los mismos oficios que esta lista.",
+            "never": "El servidor todavía no ha comprobado esta lista.",
+            "stale": "El servidor lleva un rato sin comprobar esta lista.",
+            "checked": "Última comprobación: {when}",
+            "waitingTitle": "El servidor no ha respondido.",
+            "waiting": "{count, plural, one {Hay un cambio en espera: se aplica solo en cuanto vuelva.} other {Hay # cambios en espera: se aplican solos en cuanto vuelva.}}",
+            "retry": "Volver a intentar"
+          },
+          "retryDone": "El servidor ya tiene todos los cambios.",
+          "retryFailed": "El servidor sigue sin responder. Los cambios se aplicarán solos cuando vuelva.",
+          "foot": "El cambio se nota en el juego sin volver a entrar. Cada oficio que se da o se quita queda en Auditoría.",
+          "footAdmin": "Los oficios son del juego. Ser administrador de la web no da ninguno, y tener uno no da acceso a la administración.",
+          "trades": {
+            "WINGULL2_MECANICO": {
+              "name": "Mecánico",
+              "can": "Puede fabricar coches en el taller.",
+              "empty": "Da el oficio a la primera persona y podrá fabricar coches al momento.",
+              "losing": "Dejará de poder fabricar coches. Los que tenga sin entregar se quedan donde están y ya no podrá usarlos: los entrega administración."
             }
           }
         }

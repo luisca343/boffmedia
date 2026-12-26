@@ -264,6 +264,26 @@ export interface Oficial extends Omit<GobiernoOficialEntity, "profilePicture" | 
   rank: Rank | null
 }
 
+// ─── Oficios ──────────────────────────────────────────────────────────────────
+
+export type OficioHolder = {
+  uuid: string
+  username: string | null
+  since: string
+  /** null: the game server already had it the first time the lists were compared. */
+  grantedBy: PlayerRef | null
+  /** The game server has it: only then does it count in the game. */
+  applied: boolean
+}
+
+export type Oficio = {
+  id: string
+  holders: OficioHolder[]
+  /** Changes the game server has not applied yet, removals too. */
+  pending: number
+  checkedAt: string | null
+}
+
 // ─── Gobierno ─────────────────────────────────────────────────────────────────
 
 export interface Anuncio extends Omit<GobiernoAnuncioEntity, "kind" | "town" | "author"> {

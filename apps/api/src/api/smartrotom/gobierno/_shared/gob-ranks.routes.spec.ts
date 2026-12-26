@@ -12,6 +12,7 @@ import { JusticiaController } from '../justicia/justicia.controller';
 import { MeController } from '../me/me.controller';
 import { NormativaController } from '../normativa/normativa.controller';
 import { NotasController } from '../notas/notas.controller';
+import { OficiosController } from '../poblacion/oficios/oficios.controller';
 import { PoblacionController } from '../poblacion/poblacion.controller';
 import { SeguridadController } from '../seguridad/seguridad.controller';
 import { UrbanismoController } from '../urbanismo/urbanismo.controller';
@@ -30,6 +31,7 @@ const CONTROLLERS: Ctor[] = [
   MeController,
   NormativaController,
   NotasController,
+  OficiosController,
   PoblacionController,
   SeguridadController,
   UrbanismoController,
@@ -118,6 +120,12 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     create: 'normativa',
     update: 'normativa',
   },
+  OficiosController: {
+    list: 'ver',
+    grant: 'nombrar',
+    revoke: 'nombrar',
+    retry: 'nombrar',
+  },
   PoblacionController: {
     grantRole: 'nombrar',
     revokeRole: 'nombrar',
@@ -139,6 +147,8 @@ const CITIZEN_WRITES = new Set([
   // The game server's closer (server token) or an Inspector+: the service checks which, there is no
   // rank decorator because the server carries no rank.
   'UrbanismoController.settleSubasta',
+  // The game server's comparison: server token only.
+  'OficiosController.sync',
   'EventosController.voteObra',
   // A citizen's vote: any signed-in identity; the voter is the session, never a body value.
   'ConsultasController.vote',

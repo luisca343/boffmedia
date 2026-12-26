@@ -6,6 +6,15 @@ Gestiona zonas, parcelas, expedientes y otros servicios públicos del juego. Sel
 - El layout aplica el control de acceso de Gobierno y la API autoriza cada operación. Urbanismo y Administración son secciones. La interfaz de Administración exige `WINGULL2_ADMIN` o `BOFF_ADMIN` e incluye apps de jugador, megafonía, notificaciones y señalización. Símbolo de entrada o consulta `InicioPage`. [Módulo API](../../../apps/api/src/api/smartrotom/gobierno).
 - `WINGULL2_ADMIN` es un rol de la web. El grupo `wingull2_admin` de LuckPerms se llama igual, pero es otra cosa: tener uno no da el otro y ninguna sincronización debe copiarlos.
 
+## Oficios
+
+**Despacho → Población → Oficios** da y quita oficios (`WINGULL2_MECANICO`). La tabla `rotom_gobierno_oficios` decide y el grupo de LuckPerms del mismo nombre, en minúsculas, la sigue.
+
+- Dar o quitar guarda el cambio y avisa al servidor con `POST /oficios` de Teras. Si no responde, la fila queda en espera y se aplica sola.
+- Teras compara su lista con `POST poblacion/oficios/servidor` al arrancar, al entrar alguien y cada cinco minutos. La primera vez se incorpora a quien ya tenía el grupo, y queda en Auditoría. Después, quien se añada a mano en LuckPerms se retira.
+- Para otro oficio: añádelo a `oficios.ts` en `packages/shared`, a `oficios.constants.ts` en la API, a `Oficio.java` en Teras y a los textos `poblacion.oficios.trades`. Crea antes su grupo en LuckPerms.
+- Necesita `WINGULL_API_TOKEN` igual que `httpToken` y `TERAS_API_TOKEN` igual que `apiToken`. Sin ellos no se aplica nada.
+
 Implementación en `648220a9a`. Consulta el [flujo de asignaciones](../smartrotom.md) para investigar disponibilidad y el [dossier](../wingull.md) para contexto de Wingull.
 
 ## Recorrido de mantenimiento

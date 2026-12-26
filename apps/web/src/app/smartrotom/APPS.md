@@ -60,6 +60,10 @@ administrative functions). No offline support.
 
 ---
 
+### Gobierno — Oficios
+`OficiosTab.tsx` joins Población › Oficios to its queries; `OficiosBoard.tsx` draws the trades and is what the catalogue
+shows. `_utils/oficios.ts` decides what can be said about the game server's list. The styles are in `oficios.css`.
+
 ### Gobierno — Red viaria
 **Route:** `/smartrotom/gobierno/admin/senalizacion` (`?tab=plano|vias|senales|conservacion|historial`, `?id=` opens one sign)  
 **Status:** Active  
