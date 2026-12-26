@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
 import { NotificationsModule } from '@api/boffmedia/notifications/notifications.module';
@@ -99,6 +100,8 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
 
 @Module({
   imports: [
+    // OficiosServerClient reads the address of the game server.
+    ConfigModule,
     DrizzleModule,
     WingullModule,
     // Megafonia also lands in the read-only ChatApp channel.
