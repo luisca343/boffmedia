@@ -4,7 +4,9 @@ import * as React from "react"
 import {
   Button,
   Chip,
+  Dialog,
   Empty,
+  Facts,
   Flash,
   IconButton,
   LoadError,
@@ -16,44 +18,24 @@ import {
   TextField,
   Why,
 } from "@/app/smartrotom/gobierno/_components/boletin"
-import { AuditDiff } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/AuditDiff"
-import { ClosureReview } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/ClosureReview"
-import { RestrictionList } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/RestrictionList"
-import { RoadLegend } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/RoadLegend"
-import { RoadStatus } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/RoadStatus"
-import { WorkStages } from "@/app/smartrotom/gobierno/_components/administracion/viaria/ui/WorkStages"
-import { segmentStatus } from "@/app/smartrotom/gobierno/_utils/viaria/status"
-import { closingFor } from "@/app/smartrotom/gobierno/_utils/viaria/causes"
+import { Stages } from "@/components/smartrotom/vial"
 import { Sample, Section } from "../showcase-shared"
-import { GB_DEMO } from "./gb-demo"
-
-const NET = GB_DEMO.network
-const nodeName = (id: string) => NET.nodes.find((n) => n.id === id)?.name ?? id
-const segmentOf = (id: string) => NET.segments.find((s) => s.id === id)
-const label = (segmentId: string) => {
-  const s = segmentOf(segmentId)
-  return s ? `${nodeName(s.from)} – ${nodeName(s.to)}` : segmentId
-}
-
 /**
  * The Gobierno primitives in the canonical job order. Every job is one Sample here: the Boletín kit's own
- * controls, and the road components with synthetic data from the 84 prototype (GB_DEMO, never production).
+ * controls. What only the roads use has its own chapter.
  */
 export function GbPrimitivasChapter() {
   const [loading, setLoading] = React.useState(false)
-  const [tab, setTab] = React.useState("red")
+  const [tab, setTab] = React.useState("plano")
   const [scope, setScope] = React.useState("both")
   const [layers, setLayers] = React.useState({ inventario: true, incidencias: false, obras: true })
   const [name, setName] = React.useState("Costa de Teras")
   const [code, setCode] = React.useState("W-34-LARGO")
   const [category, setCategory] = React.useState("nacional")
-  // The closure review opens first, so the catalogue shows the confirmation itself. Esc closes it.
-  const [dialog, setDialog] = React.useState<null | "close" | "open">("close")
+  // The dialog opens first, so the catalogue shows the confirmation itself. Esc closes it.
+  const [dialog, setDialog] = React.useState(true)
   const [reason, setReason] = React.useState("")
   const [flash, setFlash] = React.useState<string | null>(null)
-
-  const segClose = "s1"
-  const segOpen = "s7"
 
   return (
     <>
@@ -119,9 +101,9 @@ export function GbPrimitivasChapter() {
               value={tab}
               onChange={setTab}
               items={[
-                { id: "red", label: "Plano" },
-                { id: "carreteras", label: "Carreteras" },
-                { id: "inventario", label: "Inventario" },
+                { id: "plano", label: "Plano" },
+                { id: "vias", label: "Vías" },
+                { id: "senales", label: "Señales" },
               ]}
             />
             <Seg
@@ -145,76 +127,43 @@ export function GbPrimitivasChapter() {
         </Sample>
       </Section>
 
-      <Section id="gb-etiquetas" kicker="Primitivas" title="Etiquetas y paneles" lead={<>Cada estado de un tramo se dice con texto e icono. La ficha reúne el estado y todas sus causas, cada una con su motivo.</>}>
-        <Sample job="etiquetas" title="Abierto, cerrado, corte, pausa y pendiente" code="<RoadStatus status=… />" app="gb" canvas col>
-          <div className="flex flex-wrap gap-2">
-            <RoadStatus status="open" />
-            <RoadStatus status="closed" />
-            <RoadStatus status="cut" />
-            <RoadStatus status="paused" />
-            <RoadStatus status="pending" />
-          </div>
-          <RoadLegend />
+      <Section id="gb-etiquetas" kicker="Primitivas" title="Etiquetas y paneles" lead={<>Cada estado se dice con texto, además del color. La ficha reúne el estado y su motivo.</>}>
+        <Sample job="etiquetas" title="Tonos de etiqueta" code='<Tag tone="ok|bad|pend|live|neu" />' app="gb" canvas>
+          <Tag tone="ok">Abierto</Tag>
+          <Tag tone="bad">Cortado</Tag>
+          <Tag tone="pend">En pausa</Tag>
+          <Tag tone="live">Programada</Tag>
+          <Tag tone="neu">Cancelada</Tag>
         </Sample>
-        <Sample job="paneles" title="Ficha de tramo con sus causas" code="<RestrictionList causes=… />" app="gb" canvas>
+        <Sample job="paneles" title="Ficha" code="<Facts /> · <Section />" app="gb" canvas>
           <div className="w-full border border-solid p-4" style={{ borderColor: "var(--h)", background: "var(--p)" }}>
-            <p className="kick">Tramo · Costa de Teras</p>
-            <h4 className="h2" style={{ margin: "4px 0 10px" }}>
-              {label("s6")}
-            </h4>
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <RoadStatus status={segmentStatus(NET, "s6")} />
-              <Tag tone="neu">W-08</Tag>
-            </div>
-            <RestrictionList causes={closingFor(NET, "s6", "ab")} />
+            <p className="kick">Tramo</p>
+            <h4 className="h2" style={{ margin: "4px 0 10px" }}>Rotonda Sur – Villa Oeste</h4>
+            <Facts items={[{ label: "Longitud", value: "2,9 km" }, { label: "Límite pedido", value: "60 km/h" }, { label: "Titular", value: "Gobierno de Teras" }]} />
           </div>
         </Sample>
       </Section>
 
-      <Section id="gb-dialogo" kicker="Primitivas" title="Diálogo y avisos" lead={<>El cierre se confirma en un diálogo que nombra el tramo, los extremos, el sentido, el motivo y la versión. Nada se aplica al previsualizar.</>}>
-        <Sample job="dialogo" title="Cierre y reapertura con revisión" code="<ClosureReview mode=close|open />" app="gb" canvas col>
+      <Section id="gb-dialogo" kicker="Primitivas" title="Diálogo y avisos" lead={<>El diálogo nombra lo que se cambia y pide el motivo. Nada se aplica hasta confirmar.</>}>
+        <Sample job="dialogo" title="Confirmación con motivo" code="<Dialog okTone=dan />" app="gb" canvas col>
           <div className="relative flex min-h-[420px] w-full flex-wrap content-start gap-3">
-            <Button tone="dan" onClick={() => setDialog("close")}>Cerrar Rotonda Sur – Villa Oeste</Button>
-            <Button tone="pri" onClick={() => setDialog("open")}>Reabrir Faro – Puerto</Button>
-            {dialog === "close" && (
-              <ClosureReview
-                mode="close"
-                title={label(segClose)}
-                ends={[nodeName(segmentOf(segClose)?.from ?? ""), nodeName(segmentOf(segClose)?.to ?? "")]}
-                directions="Ambos sentidos"
-                scope="Tramo completo"
-                version={NET.version}
-                reason={reason}
-                onReasonChange={setReason}
-                remaining={[]}
-                onCancel={() => setDialog(null)}
-                onConfirm={() => {
-                  setDialog(null)
-                  setFlash("Tramo cerrado. Versión 18.")
+            <Button tone="dan" onClick={() => setDialog(true)}>Cerrar el tramo</Button>
+            {dialog && (
+              <Dialog
+                kicker="W-34 · 2,9 km"
+                title="Cerrar Rotonda Sur – Villa Oeste"
+                okLabel="Cerrar el tramo"
+                okTone="dan"
+                onClose={() => setDialog(false)}
+                onOk={() => {
+                  setDialog(false)
+                  setFlash("Tramo cerrado.")
                   setReason("")
                 }}
-              />
+              >
+                <TextField label="Motivo" value={reason} onChange={setReason} hint="Hasta 32 caracteres." maxLength={32} />
+              </Dialog>
             )}
-            {dialog === "open" && (
-              <ClosureReview
-                mode="open"
-                title={label(segOpen)}
-                ends={[nodeName(segmentOf(segOpen)?.from ?? ""), nodeName(segmentOf(segOpen)?.to ?? "")]}
-                directions="Ambos sentidos"
-                scope="Tramo completo"
-                version={NET.version}
-                reason={reason}
-                onReasonChange={setReason}
-                remaining={closingFor(NET, segOpen, "ab")}
-                cutRemains
-                onCancel={() => setDialog(null)}
-                onConfirm={() => setDialog(null)}
-              />
-            )}
-          </div>
-          <div className="mt-4 w-full border border-solid p-4" style={{ borderColor: "var(--h)" }}>
-            <p className="kick" style={{ marginBottom: 8 }}>Registro de la última actuación · versión {NET.audit.at(-1)?.version}</p>
-            <AuditDiff changes={NET.audit.at(-1)?.changes ?? []} />
           </div>
         </Sample>
         <Sample job="avisos" title="Aviso, solo lectura y conflicto de versión" code="<Flash /> · role=alert" app="gb" canvas col>
@@ -222,12 +171,9 @@ export function GbPrimitivasChapter() {
             {flash && <Flash message={flash} onClose={() => setFlash(null)} autoCloseMs={0} />}
             <Why icon="lock">Solo lectura: tu cargo no permite cambiar la red.</Why>
             <p role="alert" style={{ margin: 0, color: "var(--bad)" }}>
-              Versión 16 obsoleta: la red está en la 17. Revisa el tramo antes de confirmar.
+              La red cambió desde que la leíste. Se ha recargado: revisa el cierre antes de confirmarlo.
             </p>
-            <p role="status" style={{ margin: 0, color: "var(--pend)" }}>
-              Cerrar Faro – Puerto dejaría sin ruta a Faro. Revisa las alternativas antes de aplicar.
-            </p>
-            <Button tone="qui" onClick={() => setFlash("Acción registrada. Versión 18.")}>
+            <Button tone="qui" onClick={() => setFlash("Acción registrada.")}>
               Mostrar aviso de resultado
             </Button>
           </div>
@@ -235,11 +181,18 @@ export function GbPrimitivasChapter() {
       </Section>
 
       <Section id="gb-progreso" kicker="Primitivas" title="Progreso, carga y vacío" lead={<>El progreso de una obra son sus etapas confirmadas. No hay porcentajes inventados: si no hay medida, no hay barra.</>}>
-        <Sample job="progreso" title="Etapas de una obra" code="<WorkStages state=… closes />" app="gb" canvas col>
-          <div className="flex w-full flex-col gap-4">
-            <WorkStages state="active" closes />
-            <WorkStages state="cancelled" closes={false} />
-          </div>
+        <Sample job="progreso" title="Etapas de un parte" code="<Stages vertical />" app="gb" canvas col>
+          <Stages
+            vertical
+            label="Qué falta para cerrarlo"
+            current={2}
+            stages={[
+              { id: "reported", title: "Parte abierto" },
+              { id: "review", title: "Revisión" },
+              { id: "work", title: "Obra O-7", detail: "En marcha · Retirar la roca y rehacer el firme" },
+              { id: "solved", title: "Resuelto", detail: "Cuando termine la obra." },
+            ]}
+          />
         </Sample>
         <Sample job="vacio" title="Esqueleto, vacío, error y reintento" code="<Skeleton /> · <Empty /> · <LoadError />" app="gb" canvas col>
           <div className="grid w-full gap-4 md:grid-cols-3">

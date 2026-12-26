@@ -569,6 +569,11 @@ function samplePath(d: string): Point[] {
   return pts
 }
 
+// The registers number their records from one, each on its own.
+const issueId = (k: number) => String(k + 12)
+const workId = (k: number) => String(k + 6)
+const assetId = (k: number) => String(k + 21)
+
 function toNetwork(raw: Raw): Network {
   const roads: Road[] = raw.routes.map((r, k) => ({
     id: `r${k}`,
@@ -611,21 +616,21 @@ function toNetwork(raw: Raw): Network {
   })
 
   const issues: Issue[] = raw.issues.map((s, k) => ({
-    id: `i${k}`,
+    id: issueId(k),
     title: s.name,
     priority: ISSUE_PRIORITY[s.priority] ?? "normal",
     segmentId: `s${s.link}`,
-    assetId: s.asset >= 0 ? `a${s.asset}` : null,
+    assetId: s.asset >= 0 ? assetId(s.asset) : null,
     state: ISSUE_STATE[s.state] ?? "pending",
     cutConfirmed: s.cut === true,
     detail: s.info,
   }))
 
   const works: Work[] = raw.works.map((w, k) => ({
-    id: `w${k}`,
+    id: workId(k),
     title: w.name,
     segmentId: `s${w.link}`,
-    issueId: w.issue >= 0 ? `i${w.issue}` : null,
+    issueId: w.issue >= 0 ? issueId(w.issue) : null,
     closes: w.closes,
     state: WORK_STATE[w.state] ?? "scheduled",
     startDate: w.start,
@@ -656,23 +661,23 @@ function toNetwork(raw: Raw): Network {
         direction: "both",
         reason: issue >= 0 ? raw.issues[issue].info : "Corte físico",
         by: "Inspección · demo",
-        sourceId: issue >= 0 ? `i${issue}` : null,
+        sourceId: issue >= 0 ? issueId(issue) : null,
       })
     }
   })
 
   const assets: Asset[] = raw.assets.map((a, k) => ({
-    id: `a${k}`,
+    id: assetId(k),
     kind: ASSET_KINDS[a.kind] ?? "pavement",
     segmentId: `s${a.link}`,
     at: a.pos,
     facing: a.dir === 0 ? "ab" : "ba",
     state: ASSET_STATES[a.state] ?? "operational",
-    signId: a.sign > 0 ? `sg${a.sign}` : null,
+    signId: a.sign > 0 ? String(a.sign) : null,
   }))
 
   const signs: Sign[] = raw.signs.map((s) => ({
-    id: `sg${s.id}`,
+    id: String(s.id),
     name: s.name,
     roadCode: s.via,
     rows: s.rows.map(([destination, distance, dir]) => ({ destination, distance, direction: SIGN_DIRECTIONS[dir] ?? "straight" })),
@@ -682,13 +687,10 @@ function toNetwork(raw: Raw): Network {
     version: l.rev,
     at: `2026-12-17T${l.time}:00`,
     actor: l.who,
-    action: l.what,
-    targetId: `s${l.link}`,
+    action: raw.roads[l.link].broken ? "issue.cut" : "cause.add.manual",
+    targetId: raw.roads[l.link].broken ? issueId(raw.issues.findIndex((s) => s.link === l.link)) : `s${l.link}`,
     reason: l.why,
-    changes: [
-      { field: "state", before: l.before, after: l.after },
-      { field: "segment", before: null, after: l.where },
-    ],
+    changes: [{ field: "state", before: l.before, after: l.after }],
   }))
 
   return {

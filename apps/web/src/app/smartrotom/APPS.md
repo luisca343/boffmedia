@@ -60,6 +60,30 @@ administrative functions). No offline support.
 
 ---
 
+### Gobierno — Red viaria
+**Route:** `/smartrotom/gobierno/admin/senalizacion` (`?tab=plano|vias|senales|conservacion|historial`, `?id=` opens one sign)  
+**Status:** Active  
+The road network of Teras for `ROTOM_ADMIN`. `RedViaria.tsx` joins the page to `useViariaDesk`; `viaria/ViariaBoard.tsx`
+draws it and knows nothing of where the desk comes from, so the catalogue runs the same screen on sample data.
+
+- **Plano:** the network with its reports, works and signs. A stretch says why it is shut and what shutting it costs (the
+  way round, the towns left without a road); a roundabout numbers its exits as the GPS does; a trip can be tried out.
+- **Vías:** each road by code, its map and its line from end to end with the kilometre of every junction.
+- **Señales:** direction signs, written and drawn as they hang, and road equipment, with its state on the ground.
+- **Conservación:** reports and works in one list. A file says what is left and offers the next step.
+- **Historial:** what changed, from what to what, who did it and why.
+
+**Rules worth keeping:**
+- The network is read from the game (`ROAD_MAP_GET`). Outside it only Señales and Historial show: there is no copy.
+- The registers go first, the closure in the game after, naming its work or report. One that could not be placed is shown
+  and retried from a fresh read. Every write carries the revision that was read and is never forced.
+- Ending a work lifts its own closure only. The cut of a report stays until the report is solved, and then the road is
+  reopened by hand.
+- The road of a stretch comes from `via` on each link. A junction's inner name (`J9`) is never shown.
+- The former nine tabs still open the section where each of them lives now.
+
+---
+
 ### Arcade
 **Route:** `/smartrotom/arcade`  
 **Status:** Active  
@@ -143,7 +167,10 @@ News and daily events feed, themed around Furret. Shows server news, event annou
 ### Garaje
 **Route:** `/smartrotom/garaje`  
 **Status:** Built (dev83 T3), in-game only — DB registration pending by the owner  
-Private garage of the player's vehicles, served by the Teras contract v1 (`ROAD_CAPABILITIES`, `ROAD_GARAGE_GET`, `ROAD_MARK_SET`). Shows the holder's set only: «Localizado» or «Última ubicación conocida», never a relative time, never a place name. «Marcar» keeps several local marks («Mis marcas» filter); one JourneyMap marker is active at a time. «Cómo llegar» hands the vehicle to GPS through an in-memory value (no URL, no storage); «Abrir GPS» opens GPS without a destination. Without MCEF it shows the in-game notice; an old Teras shows «Actualiza Teras» with the classic garage button (`openGarage()`).
+Private garage of the player's vehicles, served by the Teras contract v1 (`ROAD_CAPABILITIES`, `ROAD_GARAGE_GET`, `ROAD_MARK_SET`, `ROAD_SERVICE`). One list holds everything of the player's: in the street, stored, under review and lent to them. The state is «Localizado» or «Última posición», never a relative time. «Cerca de {pueblo}» is worked out in the app from the public road network; the server never sends a place name.
+The sheet opens three panels: «Aparcar y guardar» (the player picks the car park, the server assigns the bay), «Pedir la grúa» (a quote first, then the confirmation) and «Llaves». Every write carries a single-use ticket and is never retried: when the answer is lost the app only reads again and says so. The tow truck's route is not published, so the map shows its position alone.
+«Marcar» keeps several local marks («Marcados» filter); one JourneyMap marker is active at a time. «Cómo llegar» hands the vehicle to GPS through an in-memory value (no URL, no storage); «Abrir GPS» opens GPS without a destination. Without MCEF it shows the in-game notice; an old Teras shows «Actualiza Teras» with the classic garage button (`openGarage()`).
+The vehicle art, the road map, the shields and the stages come from the road kit in `components/smartrotom/vial`, shared by the road apps.  
 **Registration:** no tile in the home screen (owner decision A). The owner adds the `rotom_apps` row with url `garaje`; no migration or seed was added by the code.
 
 ---
@@ -151,7 +178,9 @@ Private garage of the player's vehicles, served by the Teras contract v1 (`ROAD_
 ### GPS
 **Route:** `/smartrotom/gps`  
 **Status:** Built (dev83 T3), in-game only — no tile, no `rotom_apps` row  
-Route planner over the public Wingull network (`roadNetwork()`, read only: never `ROAD_MAP_APPLY`) with the real player position (`readPlayerPosition()`, never the placeholder). Destinations are advertised, labelled nodes plus the holder's private vehicle rows (pending from Garaje and marked vehicles). Preview and start use `ROAD_ROUTE_PREVIEW`, `ROAD_ROUTE_START`, `ROAD_ROUTE_STATE` and `ROAD_ROUTE_STOP`; when the car is off road the preview ends with an on-foot leg («Continúa a pie»). Active trips show the live guide and «Terminar ruta»; a new trip replaces the old one only when the server accepts it. Reached from Garaje («Abrir GPS», «Cómo llegar») and by its URL.
+Route planner over the public Wingull network (`roadNetwork()`, read only: never `ROAD_MAP_APPLY`) with the real player position (`readPlayerPosition()`, never the placeholder). Destinations are advertised, labelled nodes, one row per town, plus the holder's private vehicle rows (pending from Garaje and marked vehicles). They are sorted by road distance, worked out in the app; someone up to 600 blocks from a road is still told distances.
+Preview and start use `ROAD_ROUTE_PREVIEW`, `ROAD_ROUTE_START`, `ROAD_ROUTE_STATE` and `ROAD_ROUTE_STOP`. The steps of a route are read from the path Teras drew (`services/mcef/roads/trip.ts`) with the same turn and exit rules as the in-game sign; a path that is not on the network the phone holds shows its totals without steps. `RoadPreview.from` is the place the player is heading to, so «Desde» is worked out from the position instead.
+An active trip shows the sign, the step after it and what is left; «Buscar otro destino» keeps it running, and a new trip replaces the old one only when the server accepts it. When the car is off road the trip ends on foot. The day or night map is remembered in `localStorage` (`smartrotom.gps.night`). Reached from Garaje («Abrir GPS», «Cómo llegar») and by its URL.  
 **Registration:** no tile by decision — GPS is reached from Garaje and by URL only.
 
 ---

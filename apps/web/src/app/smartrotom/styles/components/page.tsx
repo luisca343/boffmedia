@@ -44,16 +44,13 @@ import { PsPrimitivasChapter } from "./_chapters/PsPrimitivasChapter"
 import { PsDocumentoChapter } from "./_chapters/PsDocumentoChapter"
 import { GjBasesChapter } from "./_chapters/GjBasesChapter"
 import { GjPrimitivasChapter } from "./_chapters/GjPrimitivasChapter"
-import { GjTallerChapter } from "./_chapters/GjTallerChapter"
+import { GjPlazaChapter } from "./_chapters/GjPlazaChapter"
 import { GpBasesChapter } from "./_chapters/GpBasesChapter"
 import { GpPrimitivasChapter } from "./_chapters/GpPrimitivasChapter"
 import { GpItinerarioChapter } from "./_chapters/GpItinerarioChapter"
 import { GbBasesChapter } from "./_chapters/GbBasesChapter"
 import { GbPrimitivasChapter } from "./_chapters/GbPrimitivasChapter"
 import { GbRedChapter } from "./_chapters/GbRedChapter"
-import { GbSenalizacionChapter } from "./_chapters/GbSenalizacionChapter"
-import { GbConservacionChapter } from "./_chapters/GbConservacionChapter"
-import { GbSupervisionChapter } from "./_chapters/GbSupervisionChapter"
 
 // Chapter names repeat across domains ("Bases" ×6), so views are keyed by `dom/name`.
 const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
@@ -93,16 +90,13 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Pasaporte/Documento": PsDocumentoChapter,
   "Garaje/Bases": GjBasesChapter,
   "Garaje/Primitivas": GjPrimitivasChapter,
-  "Garaje/Taller": GjTallerChapter,
+  "Garaje/Plaza": GjPlazaChapter,
   "GPS/Bases": GpBasesChapter,
   "GPS/Primitivas": GpPrimitivasChapter,
   "GPS/Itinerario": GpItinerarioChapter,
   "Gobierno/Bases": GbBasesChapter,
   "Gobierno/Primitivas": GbPrimitivasChapter,
   "Gobierno/Red viaria": GbRedChapter,
-  "Gobierno/Señalización": GbSenalizacionChapter,
-  "Gobierno/Conservación": GbConservacionChapter,
-  "Gobierno/Supervisión": GbSupervisionChapter,
 }
 
 // The URL is the state: `?c=<chapter slug>&s=<anchor id>`. A hash would make the browser scroll the
