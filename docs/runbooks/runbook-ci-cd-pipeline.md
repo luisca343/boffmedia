@@ -86,6 +86,26 @@ BuildKit. El servidor obtiene sus secretos de ejecución del archivo
 `web.env` montado. Los valores `NEXT_PUBLIC_*` quedan compilados en el
 cliente.
 
+## Arranque de la API
+
+Las pruebas unitarias montan cada pieza por separado, así que ninguna detecta un
+módulo que olvida importar otro. La 0.13.0 las pasó todas y no arrancó en
+producción por ese motivo.
+
+[`check-api-boot.sh`](../../scripts/deploy/check-api-boot.sh) arranca la API
+compilada con `NODE_ENV=production`, contra un MySQL vacío con todas las
+migraciones aplicadas, y exige lo mismo que `deploy.sh`: `/health` con estado
+`ok` y el catálogo de descargas. Después arranca el bot de Discord. Los
+contenedores están en una red de Docker sin salida, y el JAR de Pixelmon es uno
+mínimo creado para la prueba.
+
+- **Validate** lo ejecuta en cada solicitud, en el trabajo **API boots**, y por
+  tanto antes de los dos despliegues.
+- **Deploy API** lo repite con la imagen recién construida. Si no arranca, la
+  imagen no se publica.
+
+No comprueba la configuración real del host ni los datos de producción.
+
 ## Pruebas de navegador
 
 | Trabajo | Cuándo corre | Qué comprueba |
