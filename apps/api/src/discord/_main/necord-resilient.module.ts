@@ -83,9 +83,10 @@ export class ResilientNecordModule extends NecordModule {
     ResilientNecordModule.log.warn(
       `Discord login failed (attempt ${this.loginAttempt}) — retrying in ${delay}ms: ${message}`,
     );
-    // unref: a pending retry must never be the reason the process refuses to exit.
+    // Not unref'd: while Discord is unreachable this timer is the only thing the
+    // bot process has pending, and without it Node exits instead of retrying.
+    // Shutdown does not wait for it; onApplicationShutdown clears it.
     this.retryTimer = setTimeout(() => void this.attemptLogin(), delay);
-    this.retryTimer.unref?.();
   }
 }
 

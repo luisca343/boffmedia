@@ -67,7 +67,9 @@ for (const width of [1280, 390]) {
       await waitForHydration(menu);
       await menu.click();
     }
-    const switcher = toolShell.getByRole('button', { name: 'Cambiar de juego — Hytale' });
+    // By title, not by role and name: when the drawer opens under the pointer the
+    // rail counts as hovered, its label shows and the name becomes just «Hytale».
+    const switcher = toolShell.getByTitle('Cambiar de juego — Hytale');
     await expect(switcher).toBeVisible();
     await waitForHydration(switcher);
     await switcher.click();

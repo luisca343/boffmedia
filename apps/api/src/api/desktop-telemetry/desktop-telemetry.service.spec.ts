@@ -76,16 +76,16 @@ describe('DesktopTelemetryService', () => {
         code: 'launch',
       };
 
-      const before = Date.now();
-      await service.ingestEvent(dto);
+      // A fixed clock: the service reads it after the test does.
+      const now = Date.now();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+      await service.ingestEvent(dto).finally(() => clock.mockRestore());
 
       expect(repository.countEventsSince).toHaveBeenCalledTimes(1);
       const [installId, since] = repository.countEventsSince.mock.calls[0];
       expect(installId).toBe(validUuid);
       // The window is one hour back from now, not an all-time count.
-      const windowMs = before - since.getTime();
-      expect(windowMs).toBeGreaterThanOrEqual(60 * 60 * 1000);
-      expect(windowMs).toBeLessThan(60 * 60 * 1000 + 5000);
+      expect(since.getTime()).toBe(now - 60 * 60 * 1000);
     });
 
     it('should reject invalid UUID', async () => {
