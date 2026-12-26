@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForHydration } from '../../helpers/hydration';
 
 test.use({ locale: 'es-ES' });
 
@@ -53,7 +54,9 @@ for (const width of [1280, 390]) {
   test(`opens Hytale from the tools hub at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/herramientas');
-    await page.locator('main a[href="/hytale"]').first().click();
+    const hubLink = page.locator('main a[href="/hytale"]').first();
+    await waitForHydration(hubLink);
+    await hubLink.click();
     await expect(page).toHaveURL(/\/hytale$/);
 
     const toolShell = page.locator('[data-footer-flush]');
@@ -61,14 +64,18 @@ for (const width of [1280, 390]) {
     await expect(page).toHaveURL(/\/hytale\/seeds(?:#|$)/);
     if (width < 1024) {
       const menu = page.getByRole('button', { name: 'Abrir menú de herramientas' });
-      await expect(menu).toBeVisible();
+      await waitForHydration(menu);
       await menu.click();
     }
     const switcher = toolShell.getByRole('button', { name: 'Cambiar de juego — Hytale' });
     await expect(switcher).toBeVisible();
+    await waitForHydration(switcher);
     await switcher.click();
     await expect(toolShell.getByRole('link', { name: 'Minecraft', exact: true })).toBeVisible();
     await page.goBack();
+    // The viewer writes its state to the address while it is mounted, so only
+    // the URL left after it is gone counts.
+    await expect(page.locator('canvas.leaflet-hytale-raster')).toHaveCount(0);
     await expect(page).toHaveURL(/\/hytale$/);
   });
 }
