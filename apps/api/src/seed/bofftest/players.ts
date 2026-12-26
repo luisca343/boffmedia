@@ -152,7 +152,8 @@ export async function seedPlayers(tx: SeedTransaction): Promise<Player[]> {
     for (const { id, url } of apps) {
       if (
         appIds.has(id) ||
-        (url === 'gobierno' && !grants.some((role) => role === 'GOBIERNO'))
+        (url === 'gobierno' &&
+          !grants.some((role) => role === 'WINGULL2_GOBIERNO'))
       )
         continue;
       const order = firstFreeSlot(taken);

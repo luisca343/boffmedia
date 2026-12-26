@@ -984,7 +984,8 @@
           "revoke": "Revoked",
           "remind": "Payment reminder sent",
           "withdraw": "Withdrawn by whoever filed it",
-          "withdrawOrder": "Withdrew the order"
+          "withdrawOrder": "Withdrew the order",
+          "import": "Already on the server"
         },
         "system": "System",
         "reserved": "Withheld",
@@ -1829,7 +1830,8 @@
         "tabsLabel": "Population sections",
         "tabs": {
           "registro": "Registry",
-          "oficiales": "Officers"
+          "oficiales": "Officers",
+          "oficios": "Trades"
         },
         "registro": {
           "label": "People registry",
@@ -1928,6 +1930,27 @@
             "ok": "Take back the badge",
             "failed": "The badge removal could not be completed. Part of it may have been applied: the list was refreshed, check it before trying again.",
             "flash": "Badge {badge} taken back from {name}."
+          },
+          "giveTrade": {
+            "kicker": "Trade",
+            "title": "Give the {trade} trade",
+            "intro": "They can practise it as soon as the server applies it, even if they are not playing now.",
+            "person": "To whom",
+            "personPlaceholder": "Citizen's name",
+            "personRequired": "Choose who gets it.",
+            "already": "Already holds the trade",
+            "ok": "Give the trade",
+            "okTo": "Give the trade to {name}",
+            "failed": "The trade could not be given. Nothing was changed.",
+            "flash": "{name} now holds the {trade} trade.",
+            "flashWaiting": "Saved. {name} will hold the {trade} trade once the server answers."
+          },
+          "takeTrade": {
+            "title": "Remove the trade from {name}",
+            "ok": "Remove the trade",
+            "failed": "The trade could not be removed. Nothing was changed.",
+            "flash": "{name} no longer holds the {trade} trade.",
+            "flashWaiting": "Saved. {name} will lose the {trade} trade once the server answers."
           }
         },
         "oficiales": {
@@ -1970,6 +1993,48 @@
               "l1": "Everything an Inspector can do.",
               "l2": "Treasury and payment records.",
               "l3": "Appoint officers and change ranks. Notices, polls, rules and events."
+            }
+          }
+        },
+        "oficios": {
+          "give": "Give the trade",
+          "take": "Remove",
+          "takeFrom": "Remove the {trade} trade from {name}",
+          "held": "{count, plural, one {# person holds it.} other {# people hold it.}}",
+          "today": "today, {time}",
+          "noName": "No name",
+          "imported": "Already on the server",
+          "applied": "Applied",
+          "waiting": "Waiting for the server",
+          "tableLabel": "Who holds the {trade} trade",
+          "emptyTitle": "Nobody holds the {trade} trade yet",
+          "locked": "Only the Mayor and the administration give and remove trades.",
+          "cols": {
+            "person": "Citizen",
+            "since": "Since",
+            "by": "Given by",
+            "server": "On the server",
+            "actions": "Actions"
+          },
+          "state": {
+            "same": "The server has the same trades as this list.",
+            "never": "The server has not checked this list yet.",
+            "stale": "The server has not checked this list for a while.",
+            "checked": "Last check: {when}",
+            "waitingTitle": "The server has not answered.",
+            "waiting": "{count, plural, one {One change is waiting: it is applied by itself once the server is back.} other {# changes are waiting: they are applied by themselves once the server is back.}}",
+            "retry": "Try again"
+          },
+          "retryDone": "The server has every change now.",
+          "retryFailed": "The server is still not answering. The changes will be applied by themselves when it is back.",
+          "foot": "The change shows in the game without signing in again. Every trade given or removed is kept in the Audit log.",
+          "footAdmin": "Trades belong to the game. Being an administrator of the website gives none, and holding one gives no access to the administration.",
+          "trades": {
+            "WINGULL2_MECANICO": {
+              "name": "Mechanic",
+              "can": "Can build cars in the workshop.",
+              "empty": "Give the trade to the first person and they can build cars right away.",
+              "losing": "They will no longer be able to build cars. Any they have not handed over stay where they are and they can no longer use them: the administration hands them over."
             }
           }
         }

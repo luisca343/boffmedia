@@ -225,7 +225,7 @@ jobs:
   # NON-BLOCKING, and it has to be: every suite here needs a running site plus
   # real accounts. The `chromium` project hits public pages, `chromium:auth`
   # logs in as a player, and `chromium:admin` FAILS BY DESIGN unless its account
-  # actually carries ROTOM_ADMIN — that hard failure is the whole point of the
+  # actually carries WINGULL2_ADMIN — that hard failure is the whole point of the
   # project, so it must not be able to turn a PR red until the credentials are
   # genuinely in place.
   #
@@ -242,7 +242,7 @@ jobs:
   #   NEXT_PUBLIC_API       — the API that environment talks to
   #   NEXT_PUBLIC_MC_WORLD  — the Minecraft world the SmartRotom specs assert against
   #   TEST_USERNAME / TEST_PASSWORD              — an ordinary player account
-  #   TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD  — an account holding ROTOM_ADMIN
+  #   TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD  — an account holding WINGULL2_ADMIN
   # None of them are invented here: those are the names tests/auth.setup.ts,
   # tests/admin.setup.ts and playwright.config.ts already read.
   e2e:

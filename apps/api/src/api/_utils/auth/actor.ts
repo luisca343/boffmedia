@@ -120,7 +120,7 @@ export function adminTargetUuid(
 
   const roles = principal?.roles ?? [];
   const isAdmin =
-    roles.includes(USER_ROLES.ROTOM_ADMIN) ||
+    roles.includes(USER_ROLES.WINGULL2_ADMIN) ||
     roles.includes(USER_ROLES.BOFF_ADMIN);
   if (!isAdmin) {
     throw new ForbiddenException({

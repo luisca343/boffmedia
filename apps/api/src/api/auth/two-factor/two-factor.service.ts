@@ -55,7 +55,7 @@ export interface EnrolmentStart {
 /**
  * TOTP second factor for administrative accounts (RFC 6238).
  *
- * Scoped to admins on purpose: BOFF_ADMIN and ROTOM_ADMIN are the accounts whose
+ * Scoped to admins on purpose: BOFF_ADMIN and WINGULL2_ADMIN are the accounts whose
  * loss is a platform incident rather than a personal one, and forcing enrolment
  * is only defensible where it is genuinely mandatory. `holdsAdminRole` in
  * `roles.constants.ts` is the single place that decides who that is.

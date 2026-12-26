@@ -302,7 +302,7 @@ export function useCreateAccountMutation(uuid?: string | null) {
 
 /**
  * Renames a secondary account and/or replaces its picture. Both optional; the API refuses
- * anything but a secondary account the caller owns (or, for ROTOM_ADMIN, anyone's).
+ * anything but a secondary account the caller owns (or, for WINGULL2_ADMIN, anyone's).
  * Multipart even for a name-only edit so the picture never needs a second round trip.
  */
 export function useUpdateAccountMutation(uuid?: string | null) {

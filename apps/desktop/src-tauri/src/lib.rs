@@ -323,6 +323,8 @@ pub fn run() {
             install::instance_extra_delete,
             install::instance_install_files,
             install::replace::local_pack_replace_file,
+            install::hand_mods::local_pack_hand_mods,
+            install::hand_mods::local_pack_adopt_mod,
             browse::instance_browse,
             browse::instance_delete_path,
             browse::instance_path_size,

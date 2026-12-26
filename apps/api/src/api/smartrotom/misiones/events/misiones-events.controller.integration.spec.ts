@@ -141,7 +141,7 @@ describe('MisionesEventsController — guards and validation', () => {
 
   const token = (roles: string[], mcUuid?: string) =>
     jwt.sign({ sub: 1, username: 'tester', roles, mcUuid });
-  const staff = () => `Bearer ${token(['ROTOM_ADMIN'], STAFF_UUID)}`;
+  const staff = () => `Bearer ${token(['WINGULL2_ADMIN'], STAFF_UUID)}`;
   const player = () => `Bearer ${token([], STAFF_UUID)}`;
   const http = () => request(app.getHttpServer());
 
@@ -193,7 +193,7 @@ describe('MisionesEventsController — guards and validation', () => {
       repository.create.mockClear();
       await http()
         .post(BASE)
-        .set('Authorization', `Bearer ${token(['ROTOM_ADMIN'], undefined)}`)
+        .set('Authorization', `Bearer ${token(['WINGULL2_ADMIN'], undefined)}`)
         .send(VALID)
         .expect(403);
       expect(repository.create).not.toHaveBeenCalled();

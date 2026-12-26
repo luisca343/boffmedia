@@ -25,7 +25,7 @@ export const misionesEvents = mysqlTable(
     closesAt: timestamp('closes_at').notNull(),
     // Early close by staff; the public read also requires opens_at <= now < closes_at.
     closed: boolean('closed').notNull().default(false),
-    // The staff player's in-game uuid (ROTOM_ADMIN is a rotom_users role). No FK, like the
+    // The staff player's in-game uuid (WINGULL2_ADMIN is a rotom_users role). No FK, like the
     // other `created_by_uuid` columns in SmartRotomGobierno: a uuid, not a Boffmedia user id.
     createdByUuid: char('created_by_uuid', { length: 36 }).notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),

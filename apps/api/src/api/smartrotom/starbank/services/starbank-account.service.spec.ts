@@ -312,7 +312,7 @@ describe('StarbankAccountService', () => {
     });
 
     // So an inappropriate picture can be replaced without the owner.
-    it('lets ROTOM_ADMIN edit an account they do not own', async () => {
+    it('lets WINGULL2_ADMIN edit an account they do not own', async () => {
       accountRepository.findAccountOwnerUuid.mockResolvedValue('someone-else');
 
       await service.updateAccount(

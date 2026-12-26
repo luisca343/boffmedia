@@ -25,7 +25,7 @@ interface ResolvedSource {
   feedPlaylistId: string | null;
 }
 
-/** ROTOM_ADMIN curation of the server set. Checks upstream before saving. */
+/** WINGULL2_ADMIN curation of the server set. Checks upstream before saving. */
 @Injectable()
 export class SourcesService {
   constructor(

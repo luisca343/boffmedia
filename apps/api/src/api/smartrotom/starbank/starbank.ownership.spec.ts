@@ -241,11 +241,11 @@ describe('StarbankController — ownership (A15)', () => {
       expect(facade.getAllAccounts).not.toHaveBeenCalled();
     });
 
-    it('is readable by ROTOM_ADMIN', async () => {
+    it('is readable by WINGULL2_ADMIN', async () => {
       principal = {
         userId: 1,
         mcUuid: PLAYER_A,
-        roles: [USER_ROLES.ROTOM_ADMIN],
+        roles: [USER_ROLES.WINGULL2_ADMIN],
       };
       await request(app.getHttpServer())
         .get('/smartrotom/starbank/accounts')

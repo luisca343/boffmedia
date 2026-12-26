@@ -91,7 +91,7 @@ export class AppsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Post()
   @ApiOperation({ summary: 'Create a new app' })
   @ApiResponse({
@@ -105,7 +105,7 @@ export class AppsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Patch(':id')
   @ApiOperation({ summary: 'Update an app by ID' })
   @ApiResponse({
@@ -126,7 +126,7 @@ export class AppsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an app by ID' })
   @ApiResponse({
@@ -145,7 +145,7 @@ export class AppsController {
   // ==================== APP STATUS MANAGEMENT ====================
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Patch(':id/activate')
   @ApiOperation({ summary: 'Activate an app by ID' })
   @ApiResponse({
@@ -162,7 +162,7 @@ export class AppsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Patch(':id/deactivate')
   @ApiOperation({ summary: 'Deactivate an app by ID' })
   @ApiResponse({

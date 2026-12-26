@@ -15,6 +15,7 @@ import type {
   CrashDiagnosis,
   DeviceCode,
   GameVersion,
+  HandMod,
   LoaderVersion,
   LogLine,
   PackEntry,
@@ -662,6 +663,33 @@ export function mockExtraFiles(): ExtraFile[] {
       path: "mods/my-private-build.jar",
       size: 220_000,
       enabled: false,
+    },
+  ]
+}
+
+/** One difference of each kind, so the notice can be reviewed in a browser. */
+export function mockHandMods(): HandMod[] {
+  const jar = (path: string, name: string | null, version: string | null, fill: string) => ({
+    path, name, version, sha512: fill.repeat(128), size: 1_200_000,
+  })
+  return [
+    {
+      kind: "replaced", packOnDisk: false, packInstalled: true,
+      file: jar("mods/sodium-0.6.1.jar", "Sodium", "0.6.1", "d"),
+      pack: jar("mods/sodium-0.6.0.jar", "Sodium", "0.6.0", "a"),
+    },
+    {
+      kind: "changed", packOnDisk: false, packInstalled: true,
+      file: jar("mods/fabric-api-0.115.0.jar", "Fabric API", "0.115.0", "e"),
+      pack: jar("mods/fabric-api-0.115.0.jar", "Fabric API", "0.115.0", "f"),
+    },
+    {
+      kind: "added", packOnDisk: false, packInstalled: false, pack: null,
+      file: jar("mods/journeymap-neoforge-1.21.1-6.0.0.jar", "JourneyMap", "6.0.0", "c"),
+    },
+    {
+      kind: "missing", packOnDisk: false, packInstalled: true, file: null,
+      pack: jar("mods/legacy-tweaks.jar", null, null, "b"),
     },
   ]
 }

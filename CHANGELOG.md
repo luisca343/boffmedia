@@ -36,6 +36,29 @@ changelog in the web and the app is published from **Administration → Changelo
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
 
+## [0.13.0] - 2026-12-26
+
+Versión de la web, la API y la Boffmedia App.
+
+### Añadido
+
+- **Boffmedia App · Mods cambiados a mano:** si pones o cambias un mod en la
+  carpeta de un pack, la app lo reconoce y te deja sustituir el del pack,
+  añadirlo o descartarlo.
+- **SmartRotom · Gobierno, Oficios** (administración): da y quita oficios, como
+  el de mecánico, desde Población. El servidor aplica el cambio al momento,
+  aunque el jugador no esté conectado.
+
+### Cambiado
+
+- Los roles de Wingull pasan a llamarse `WINGULL2_`. Cada persona conserva los
+  que tenía.
+
+### Corregido
+
+- **Novedades de los packs:** títulos, listas y enlaces se ven con su formato en
+  la app y en la web, en vez de con los símbolos a la vista.
+
 ## [0.12.0] - 2026-12-26
 
 Versión de la web y la API. La Boffmedia App sigue en la 0.11.0.

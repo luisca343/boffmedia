@@ -8,7 +8,10 @@ const ACCUSED = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
 const OFFICER = 'cccccccc-3333-4333-8333-cccccccccccc';
 
 const citizen = (mcUuid?: string) => ({ mcUuid, roles: [] as string[] }) as any;
-const officer = { mcUuid: OFFICER, roles: [USER_ROLES.GOBIERNO] } as any;
+const officer = {
+  mcUuid: OFFICER,
+  roles: [USER_ROLES.WINGULL2_GOBIERNO],
+} as any;
 
 function build(open = true) {
   const repo = {
@@ -191,7 +194,7 @@ describe('NotasService.list — reporter masking for the accused', () => {
 
   const accusedStaff = {
     mcUuid: ACCUSED,
-    roles: [USER_ROLES.GOBIERNO],
+    roles: [USER_ROLES.WINGULL2_GOBIERNO],
   } as any;
 
   it("blanks the author of the reporter's notes when the viewer is the accused", async () => {

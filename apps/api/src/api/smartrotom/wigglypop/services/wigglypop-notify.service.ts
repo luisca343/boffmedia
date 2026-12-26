@@ -237,7 +237,7 @@ export class WigglypopNotifyService {
     );
   }
 
-  /** A trade incident was opened: the other side hears it, and every ROTOM_ADMIN has one to resolve. */
+  /** A trade incident was opened: the other side hears it, and every WINGULL2_ADMIN has one to resolve. */
   async tradeIncidentOpened(
     tradeId: number,
     title: string,
@@ -403,7 +403,7 @@ export class WigglypopNotifyService {
     }
   }
 
-  /** An incident was opened: the other side hears it, and every ROTOM_ADMIN has one to resolve. */
+  /** An incident was opened: the other side hears it, and every WINGULL2_ADMIN has one to resolve. */
   async incidentOpened(
     order: { id: number; code: string },
     openerUuid: string,

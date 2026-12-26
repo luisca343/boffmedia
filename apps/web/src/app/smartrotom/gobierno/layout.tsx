@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import "@/components/smartrotom/vial/vial.css"
 import "./viaria.css"
+import "./oficios.css"
 import { CatalogScope } from "@/i18n/CatalogScope"
 import { GobiernoRoot } from "./_components/GobiernoRoot"
 

@@ -269,12 +269,12 @@ function pasaporte(): string {
  *
  * One deliberate divergence from seed/default.ts: that script grants the admin every role
  * that exists *at the moment it runs*, which under seed:system is exactly these two,
- * because gobierno's GOB_* roles are created later. Naming them explicitly gets the same
+ * because gobierno's officer ranks are created later. Naming them explicitly gets the same
  * result without depending on the order these files are run in.
  */
 function admin(): string {
   const ADMIN_UUID = '00000000-0000-0000-0000-000000000001';
-  const ROLES = ['BOFF_ADMIN', 'ROTOM_ADMIN'];
+  const ROLES = ['BOFF_ADMIN', 'WINGULL2_ADMIN'];
   const APPS = ['ChatApp', 'StarBank', 'Pokedex'];
 
   return (

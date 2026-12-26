@@ -3,7 +3,7 @@ import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 
 // One rank table for the whole of Gobierno. The server is the only place that decides who may do
 // what; the web reads the answer from GET gobierno/me and never derives rank from roles.
-// 0 citizen · 1 Agente · 2 Inspector · 3 Alcalde. ROTOM_ADMIN / BOFF_ADMIN act as Alcalde.
+// 0 citizen · 1 Agente · 2 Inspector · 3 Alcalde. WINGULL2_ADMIN / BOFF_ADMIN act as Alcalde.
 
 export type GobRankLevel = 0 | 1 | 2 | 3;
 
@@ -60,19 +60,20 @@ export function isOnline(
 export function isGobAdmin(roles: readonly string[] | undefined): boolean {
   return (
     !!roles &&
-    (roles.includes(USER_ROLES.ROTOM_ADMIN) ||
+    (roles.includes(USER_ROLES.WINGULL2_ADMIN) ||
       roles.includes(USER_ROLES.BOFF_ADMIN))
   );
 }
 
 export function rankOf(roles: readonly string[] | undefined): GobRankLevel {
   if (!roles) return 0;
-  if (isGobAdmin(roles) || roles.includes(USER_ROLES.GOB_ALCALDE)) return 3;
-  if (roles.includes(USER_ROLES.GOB_INSPECTOR)) return 2;
-  // A bare GOBIERNO role (no title) is an Agente.
+  if (isGobAdmin(roles) || roles.includes(USER_ROLES.WINGULL2_ALCALDE))
+    return 3;
+  if (roles.includes(USER_ROLES.WINGULL2_INSPECTOR)) return 2;
+  // A bare WINGULL2_GOBIERNO role (no title) is an Agente.
   if (
-    roles.includes(USER_ROLES.GOB_AGENTE) ||
-    roles.includes(USER_ROLES.GOBIERNO)
+    roles.includes(USER_ROLES.WINGULL2_AGENTE) ||
+    roles.includes(USER_ROLES.WINGULL2_GOBIERNO)
   ) {
     return 1;
   }

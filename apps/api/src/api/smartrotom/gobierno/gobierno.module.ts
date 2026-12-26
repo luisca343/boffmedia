@@ -55,6 +55,10 @@ import { JusticiaController } from './justicia/justicia.controller';
 import { PoblacionRepository } from './poblacion/poblacion.repository';
 import { PoblacionService } from './poblacion/poblacion.service';
 import { PoblacionController } from './poblacion/poblacion.controller';
+import { OficiosRepository } from './poblacion/oficios/oficios.repository';
+import { OficiosServerClient } from './poblacion/oficios/oficios-server.client';
+import { OficiosService } from './poblacion/oficios/oficios.service';
+import { OficiosController } from './poblacion/oficios/oficios.controller';
 
 // General (anuncios / auditoria / counters)
 import { GeneralRepository } from './general/general.repository';
@@ -109,6 +113,7 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
     HaciendaController,
     JusticiaController,
     PoblacionController,
+    OficiosController,
     GeneralController,
     EventosController,
     AdministracionController,
@@ -163,6 +168,9 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
 
     PoblacionRepository,
     PoblacionService,
+    OficiosRepository,
+    OficiosServerClient,
+    OficiosService,
 
     GeneralRepository,
     GeneralService,

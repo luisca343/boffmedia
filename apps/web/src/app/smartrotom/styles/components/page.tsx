@@ -50,6 +50,7 @@ import { GpPrimitivasChapter } from "./_chapters/GpPrimitivasChapter"
 import { GpItinerarioChapter } from "./_chapters/GpItinerarioChapter"
 import { GbBasesChapter } from "./_chapters/GbBasesChapter"
 import { GbPrimitivasChapter } from "./_chapters/GbPrimitivasChapter"
+import { GbOficiosChapter } from "./_chapters/GbOficiosChapter"
 import { GbRedChapter } from "./_chapters/GbRedChapter"
 
 // Chapter names repeat across domains ("Bases" ×6), so views are keyed by `dom/name`.
@@ -97,6 +98,7 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Gobierno/Bases": GbBasesChapter,
   "Gobierno/Primitivas": GbPrimitivasChapter,
   "Gobierno/Red viaria": GbRedChapter,
+  "Gobierno/Oficios": GbOficiosChapter,
 }
 
 // The URL is the state: `?c=<chapter slug>&s=<anchor id>`. A hash would make the browser scroll the

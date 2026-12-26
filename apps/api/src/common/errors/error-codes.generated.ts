@@ -91,6 +91,8 @@ export const ApiErrorCode = {
   FURRET_POLL_CLOSED: 'FURRET_POLL_CLOSED',
   FURRET_POLL_LOCKED: 'FURRET_POLL_LOCKED',
   FURRET_SUBMISSION_QUOTA: 'FURRET_SUBMISSION_QUOTA',
+  GOB_CITIZEN_NOT_FOUND: 'GOB_CITIZEN_NOT_FOUND',
+  GOB_OFICIO_NOT_FOUND: 'GOB_OFICIO_NOT_FOUND',
   HYTALE_ENGINE_UNAVAILABLE: 'HYTALE_ENGINE_UNAVAILABLE',
   HYTALE_INVALID_SEED: 'HYTALE_INVALID_SEED',
   HYTALE_INVALID_TILE: 'HYTALE_INVALID_TILE',
@@ -292,6 +294,8 @@ export const API_ERROR_FALLBACK_ES: Record<ApiErrorCode, string> = {
     'Ya hay votos: la pregunta y las opciones no se pueden cambiar. Sí puedes abrir o cerrar la encuesta y cambiar cuándo cierra.',
   FURRET_SUBMISSION_QUOTA:
     'Ya enviaste esto en este número. Tu envío anterior sigue en la bandeja.',
+  GOB_CITIZEN_NOT_FOUND: 'Esa persona no está en el registro.',
+  GOB_OFICIO_NOT_FOUND: 'Ese oficio no existe.',
   HYTALE_ENGINE_UNAVAILABLE:
     'Esta versión del mapa no está disponible. Inténtalo más tarde.',
   HYTALE_INVALID_SEED: 'La semilla debe ser un entero válido de 64 bits.',

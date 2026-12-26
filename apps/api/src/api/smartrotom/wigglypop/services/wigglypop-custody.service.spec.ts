@@ -948,7 +948,7 @@ describe('WigglypopCustodyService', () => {
         );
       });
 
-      it('notifies the other party and every ROTOM_ADMIN', async () => {
+      it('notifies the other party and every WINGULL2_ADMIN', async () => {
         ordersRepository.findById.mockResolvedValue(
           makeOrder({ status: 'transferido', escrowTxId: 9001 }),
         );

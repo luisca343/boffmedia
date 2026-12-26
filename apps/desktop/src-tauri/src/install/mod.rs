@@ -23,6 +23,8 @@ pub mod deps;
 pub mod emulator;
 pub mod files;
 pub mod game;
+/// Mods the player changed by hand in the `mods/` folder of an own pack.
+pub mod hand_mods;
 pub mod initial;
 pub mod instance;
 pub mod replace;

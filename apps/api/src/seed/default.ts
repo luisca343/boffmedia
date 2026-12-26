@@ -26,7 +26,7 @@ export async function main() {
 
   // ── Roles ──────────────────────────────────────────────────────────────────
   logger.info('Seeding roles…');
-  for (const name of ['BOFF_ADMIN', 'ROTOM_ADMIN']) {
+  for (const name of ['BOFF_ADMIN', 'WINGULL2_ADMIN']) {
     await db
       .insert(boffMediaRoles)
       .values({ name })

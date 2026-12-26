@@ -301,6 +301,14 @@
       "es": "Ya enviaste esto en este número. Tu envío anterior sigue en la bandeja.",
       "where": "api/smartrotom/documents/services/furret-submission.service.ts"
     },
+    "GOB_CITIZEN_NOT_FOUND": {
+      "es": "Esa persona no está en el registro.",
+      "where": "smartrotom/gobierno/poblacion/oficios/oficios.service.ts"
+    },
+    "GOB_OFICIO_NOT_FOUND": {
+      "es": "Ese oficio no existe.",
+      "where": "smartrotom/gobierno/poblacion/oficios/oficios.service.ts"
+    },
     "HYTALE_ENGINE_UNAVAILABLE": {
       "es": "Esta versión del mapa no está disponible. Inténtalo más tarde.",
       "where": "api/boffmedia/herramientas/hytale/hytale.service.ts"

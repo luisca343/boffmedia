@@ -27,12 +27,12 @@ export const INSTITUTION_NAMES: Record<RookerInstitution, string> = {
 
 /**
  * Who may publish and pin as each institution. Liga Boff has no role of its own: staff of
- * the Liga hold ROTOM_ADMIN until the owner defines one (spec Q3). Holding ANY of the
+ * the Liga hold WINGULL2_ADMIN until the owner defines one (spec Q3). Holding ANY of the
  * listed roles is enough.
  */
 export const ROOKER_INSTITUTION_ROLES: Record<RookerInstitution, string[]> = {
-  gobierno: [USER_ROLES.GOBIERNO],
-  liga: [USER_ROLES.ROTOM_ADMIN],
+  gobierno: [USER_ROLES.WINGULL2_GOBIERNO],
+  liga: [USER_ROLES.WINGULL2_ADMIN],
 };
 
 /** Every uuid that belongs to an institution account, for people-list exclusions. */

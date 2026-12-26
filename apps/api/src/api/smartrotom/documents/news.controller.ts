@@ -75,7 +75,7 @@ export class NewsController {
   // otherwise read "all" as a news id.
   @Get('news/all')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Get all news including drafts (editorial)' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -221,7 +221,7 @@ export class NewsController {
 
   @Post('news')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Create new news' })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -260,7 +260,7 @@ export class NewsController {
 
   @Put('news/:newsId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Update news' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -309,7 +309,7 @@ export class NewsController {
 
   @Delete('news/:newsId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Delete news' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -328,7 +328,7 @@ export class NewsController {
 
   @Delete('news/comments/:commentId')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Delete a news comment' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -348,7 +348,7 @@ export class NewsController {
 
   @Post('newsstatus')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'Update news status (published and featured)' })
   @ApiResponse({
     status: HttpStatus.OK,
