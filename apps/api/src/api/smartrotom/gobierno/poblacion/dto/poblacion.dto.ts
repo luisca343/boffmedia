@@ -7,15 +7,15 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { currentRole, USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { BaseDto } from '@api/_utils/dto/base.dto';
 import { PagedQueryDto } from '../../_shared/dto/paged-query.dto';
 
 const GOBIERNO_ROLE_NAMES = [
-  USER_ROLES.GOBIERNO,
-  USER_ROLES.GOB_AGENTE,
-  USER_ROLES.GOB_INSPECTOR,
-  USER_ROLES.GOB_ALCALDE,
+  USER_ROLES.WINGULL2_GOBIERNO,
+  USER_ROLES.WINGULL2_AGENTE,
+  USER_ROLES.WINGULL2_INSPECTOR,
+  USER_ROLES.WINGULL2_ALCALDE,
 ] as const;
 
 export class ListCensoQueryDto extends PagedQueryDto {
@@ -58,6 +58,10 @@ export class ListCensoQueryDto extends PagedQueryDto {
 
 export class GrantRoleDto extends BaseDto {
   @ApiProperty({ enum: GOBIERNO_ROLE_NAMES })
+  // A page opened before the roles were renamed still sends the old name.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? currentRole(value) : value,
+  )
   @IsEnum(GOBIERNO_ROLE_NAMES)
   role: (typeof GOBIERNO_ROLE_NAMES)[number];
 

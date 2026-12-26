@@ -451,7 +451,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
       sub: 2,
       username: 'admin',
       email: 'admin@example.com',
-      roles: ['USER', 'ROTOM_ADMIN'],
+      roles: ['USER', 'WINGULL2_ADMIN'],
       mcUuid,
     })}`;
 
@@ -637,7 +637,7 @@ describe('WigglypopController — auth integration (real guard, real JWT, real o
     expect(orders.resolveIncident).not.toHaveBeenCalled();
   });
 
-  it('resolve: a ROTOM_ADMIN session reaches the service as itself', async () => {
+  it('resolve: a WINGULL2_ADMIN session reaches the service as itself', async () => {
     orders.resolveIncident.mockResolvedValue({ id: 1 });
 
     const res = await request(app.getHttpServer())

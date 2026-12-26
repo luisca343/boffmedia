@@ -122,7 +122,7 @@ describe('VgcMetaController — integration (ValidationPipe + GlobalExceptionFil
 
         username: 'tester',
 
-        roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
+        roles: ['BOFF_ADMIN', 'WINGULL2_ADMIN'],
 
         mcUuid: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
       };

@@ -154,6 +154,21 @@ resultado de ese job si lo inicias manualmente.
    disponible en `/app`, publica su anuncio en **Administración → Novedades**.
    Comprueba que aparece en `/changelog` y en **Novedades** del launcher de producción.
 
+### Migración 0053: nombres `WINGULL2_*`
+
+1. Despliega la API y comprueba su salud. Funciona con los nombres antiguos y
+   con los nuevos, tanto en la base como en las sesiones abiertas.
+2. Ejecuta `pnpm --filter api migrate`. Antes de la nueva API no: la anterior
+   no conoce los nombres nuevos y dejaría sin acceso a administradores y
+   oficiales.
+3. La web puede salir antes o después. Mientras la API sea la anterior, la web
+   nueva no puede nombrar ni destituir oficiales; el acceso no cambia.
+4. Para volver a una API anterior, ejecuta primero
+   [`0053_wingull2_role_names.down.sql`](../../apps/api/drizzle/rollback/0053_wingull2_role_names.down.sql).
+5. Los nombres antiguos se dejan de aceptar a partir del 1 de marzo de 2027:
+   quita `LEGACY_ROLE_NAMES` de `roles.constants.ts` y de
+   `packages/shared/src/roles.ts`, y lo que lo usa.
+
 ## Recuperar un despliegue
 
 El script conserva el contenedor previo con sus montajes y entorno hasta que

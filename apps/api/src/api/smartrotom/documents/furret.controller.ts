@@ -110,7 +110,7 @@ export class FurretController {
 
   @Patch('issues/:issue')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: "Save an issue's poll (editorial)" })
   @ApiParam({ name: 'issue', description: 'Issue number' })
   @ApiBody({ type: UpdateFurretIssueDto })
@@ -243,7 +243,7 @@ export class FurretController {
 
   @Get('submissions')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({ summary: 'List reader submissions of one kind (Buzón)' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -262,7 +262,7 @@ export class FurretController {
 
   @Patch('submissions/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({
     summary: 'Decide a submission: winner, finalist, published, dropped, reply',
   })
@@ -297,7 +297,7 @@ export class FurretController {
 
   @Get('news/:newsId/comments')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({
     summary:
       'List every comment of an article, hidden ones flagged (editorial)',
@@ -316,7 +316,7 @@ export class FurretController {
 
   @Patch('comments/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET)
   @ApiOperation({
     summary: 'Hide or show a reader comment (Ocultar / Mostrar)',
   })

@@ -32,7 +32,7 @@ export function FurretFooter() {
   const [email, setEmail] = useState("");
   const subscribe = useSubscribeNewsletter();
   const { hasRole } = useBoffSession();
-  const links = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET])
+  const links = hasRole([USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET])
     ? [...SECTIONS, { href: `${BASE}/editar`, labelKey: "nav.newsroom" }]
     : SECTIONS;
 

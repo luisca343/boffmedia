@@ -227,7 +227,7 @@ export const wigglypopOrders = mysqlTable(
     idempotencyKey: varchar('idempotency_key', { length: 255 }),
 
     // Incident (one per order): opened by the buyer or a line seller while the order is
-    // `transferido`, which moves it to `revision`; closed by a ROTOM_ADMIN with `liberar`
+    // `transferido`, which moves it to `revision`; closed by a WINGULL2_ADMIN with `liberar`
     // (pay the seller) or `devolver` (refund the buyer). All NULL until opened.
     incidentReason: mysqlEnum('incident_reason', WIGGLYPOP_INCIDENT_REASONS),
     incidentText: text('incident_text'),
@@ -391,7 +391,7 @@ export const wigglypopTradeOffers = mysqlTable(
     completedAt: timestamp('completed_at'),
 
     // Incident (one per trade), same shape as on an order: opened by either side once a
-    // delivery was marked, closed by a ROTOM_ADMIN. No money and no custody move: the
+    // delivery was marked, closed by a WINGULL2_ADMIN. No money and no custody move: the
     // server holds nothing, so the resolution only decides the trade's final status.
     incidentReason: mysqlEnum('incident_reason', WIGGLYPOP_INCIDENT_REASONS),
     incidentText: text('incident_text'),

@@ -27,7 +27,7 @@ SET @ADMIN_EMAIL         := 'admin@boffmedia.es';
 INSERT INTO boffmedia_roles (name) VALUES ('BOFF_ADMIN')
 ON DUPLICATE KEY UPDATE name = name;
 
-INSERT INTO boffmedia_roles (name) VALUES ('ROTOM_ADMIN')
+INSERT INTO boffmedia_roles (name) VALUES ('WINGULL2_ADMIN')
 ON DUPLICATE KEY UPDATE name = name;
 
 -- ── SmartRotom identity ────────────────────────────────────────────────────
@@ -50,7 +50,7 @@ INSERT INTO boffmedia_user_roles (user_id, role_id)
 SELECT u.id, r.id
 FROM boffmedia_users u, boffmedia_roles r
 WHERE u.username = 'admin'
-  AND r.name IN ('BOFF_ADMIN', 'ROTOM_ADMIN')
+  AND r.name IN ('BOFF_ADMIN', 'WINGULL2_ADMIN')
   AND NOT EXISTS (
     SELECT 1 FROM boffmedia_user_roles ur
     WHERE ur.user_id = u.id AND ur.role_id = r.id

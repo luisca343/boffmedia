@@ -10,6 +10,7 @@ import {
   WEBSITE_TOKEN_TYPES,
   tokenTypeOf,
 } from '@api/_utils/auth/token-types';
+import { currentRoles } from '@api/_utils/auth/roles.constants';
 import { env } from '@/config/env';
 
 @Injectable()
@@ -53,7 +54,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       userId: payload.sub,
       username: payload.username,
       email: payload.email,
-      roles: inGame ? [] : payload.roles,
+      // A token signed before the roles were renamed still carries their old names.
+      roles: inGame ? [] : currentRoles(payload.roles),
       ...(inGame && payload.mcUuid
         ? { [ROTOM_ROLES]: rotomRoles(payload.rotomRoles) }
         : {}),

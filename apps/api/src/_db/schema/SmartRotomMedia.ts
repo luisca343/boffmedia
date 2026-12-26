@@ -21,7 +21,7 @@ export const MEDIA_ITEM_KINDS = ['video', 'stream', 'clip'] as const;
 
 /**
  * The curated half of the MewTube / MewTwitch server set (RF-24): channels and
- * playlists a ROTOM_ADMIN allowed. Only ids are stored; titles and thumbnails
+ * playlists a WINGULL2_ADMIN allowed. Only ids are stored; titles and thumbnails
  * always come from the upstream API. Twitch rows are channels of kind
  * 'creator' only.
  */

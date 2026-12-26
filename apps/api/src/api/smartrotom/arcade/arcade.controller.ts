@@ -358,7 +358,7 @@ export class ArcadeController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('lootbox/give')
   @ApiOperation({ summary: 'Give lootbox to player' })

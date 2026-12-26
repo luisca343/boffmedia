@@ -9,17 +9,18 @@ import { townName } from "../../_utils/format"
 import { ChipGroup, Empty, Head, LoadError, LoadMore, Skeleton, Split, Tabs, Tag } from "../boletin"
 import { Dossier, STANDING_TONE } from "./Dossier"
 import { OficialesTab } from "./OficialesTab"
+import { OficiosTab } from "./OficiosTab"
 
-type TabId = "registro" | "oficiales"
-const TABS: TabId[] = ["registro", "oficiales"]
+type TabId = "registro" | "oficiales" | "oficios"
+const TABS: TabId[] = ["registro", "oficiales", "oficios"]
 type FilterId = "todos" | "online" | "sanciones"
 const FILTERS: FilterId[] = ["todos", "online", "sanciones"]
 const PAGE = 50
 
 /**
- * Despacho › Población: who is who in Teras. Two tabs (`?tab=`): Registro searches the whole census
+ * Despacho › Población: who is who in Teras. Three tabs (`?tab=`): Registro searches the whole census
  * on the server and opens a person's dossier (`?id=<uuid>`); Oficiales is the roster of badges, where
- * the Alcalde appoints and the rest read.
+ * the Alcalde appoints and the rest read; Oficios is who holds each trade of the game.
  */
 export function Poblacion() {
   const t = useTranslations("boletin.despacho.poblacion")
@@ -47,7 +48,7 @@ export function Poblacion() {
       </header>
       <Tabs label={t("tabsLabel")} idBase="gb-poblacion" items={TABS.map((x) => ({ id: x, label: t(`tabs.${x}`) }))} value={tab} onChange={(next) => router.push(link(next as TabId, null), { scroll: false })} />
       <div role="tabpanel" id="gb-poblacion-panel" aria-labelledby={`gb-poblacion-${tab}`} className="flex min-h-0 flex-1 flex-col">
-        {tab === "registro" ? <RegistroTab id={id} onSelect={(next) => router.push(link("registro", next), { scroll: false })} /> : <OficialesTab />}
+        {tab === "registro" ? <RegistroTab id={id} onSelect={(next) => router.push(link("registro", next), { scroll: false })} /> : tab === "oficiales" ? <OficialesTab /> : <OficiosTab />}
       </div>
     </div>
   )

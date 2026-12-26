@@ -78,7 +78,7 @@ export class MisionesController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('cache/refresh')
   @ApiOperation({ summary: 'Force refresh quest cache from external API' })
@@ -106,7 +106,7 @@ export class MisionesController {
   // ==================== NPC ENDPOINTS ====================
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('npcs')
   @ApiOperation({ summary: 'Update NPCs data in the system' })
@@ -171,7 +171,7 @@ export class MisionesController {
   // ==================== IMAGE ENDPOINTS ====================
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('images/upload')
   @ApiOperation({ summary: 'Upload custom NPC image' })

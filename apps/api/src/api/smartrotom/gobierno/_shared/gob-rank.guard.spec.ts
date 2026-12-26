@@ -45,13 +45,13 @@ describe('rankOf', () => {
   it.each([
     [[], 0],
     [undefined, 0],
-    [[USER_ROLES.GOBIERNO], 1],
-    [[USER_ROLES.GOB_AGENTE], 1],
-    [[USER_ROLES.GOB_INSPECTOR], 2],
-    [[USER_ROLES.GOB_ALCALDE], 3],
-    [[USER_ROLES.ROTOM_ADMIN], 3],
+    [[USER_ROLES.WINGULL2_GOBIERNO], 1],
+    [[USER_ROLES.WINGULL2_AGENTE], 1],
+    [[USER_ROLES.WINGULL2_INSPECTOR], 2],
+    [[USER_ROLES.WINGULL2_ALCALDE], 3],
+    [[USER_ROLES.WINGULL2_ADMIN], 3],
     [[USER_ROLES.BOFF_ADMIN], 3],
-    [[USER_ROLES.GOBIERNO, USER_ROLES.GOB_INSPECTOR], 2],
+    [[USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_INSPECTOR], 2],
   ])('%j -> %i', (roles, expected) => {
     expect(rankOf(roles as string[] | undefined)).toBe(expected);
   });
@@ -59,11 +59,11 @@ describe('rankOf', () => {
 
 describe('canDo', () => {
   it('explains the minimum rank', () => {
-    expect(canDo([USER_ROLES.GOB_AGENTE], 'anularMulta')).toEqual({
+    expect(canDo([USER_ROLES.WINGULL2_AGENTE], 'anularMulta')).toEqual({
       ok: false,
       why: 'Reservado a Inspector o superior.',
     });
-    expect(canDo([USER_ROLES.GOB_AGENTE], 'multar').ok).toBe(true);
+    expect(canDo([USER_ROLES.WINGULL2_AGENTE], 'multar').ok).toBe(true);
   });
 
   it('keeps the NEEDS table in the three tiers', () => {
@@ -79,16 +79,21 @@ describe('GobRankGuard', () => {
   });
 
   it.each([
-    ['agente', 'agente', USER_ROLES.GOB_AGENTE, true],
-    ['agente', 'inspector', USER_ROLES.GOB_AGENTE, false],
-    ['agente', 'alcalde', USER_ROLES.GOB_AGENTE, false],
-    ['inspector', 'agente', USER_ROLES.GOB_INSPECTOR, true],
-    ['inspector', 'inspector', USER_ROLES.GOB_INSPECTOR, true],
-    ['inspector', 'alcalde', USER_ROLES.GOB_INSPECTOR, false],
-    ['alcalde', 'alcalde', USER_ROLES.GOB_ALCALDE, true],
-    ['admin', 'alcalde', USER_ROLES.ROTOM_ADMIN, true],
-    ['bare GOBIERNO', 'agente', USER_ROLES.GOBIERNO, true],
-    ['bare GOBIERNO', 'inspector', USER_ROLES.GOBIERNO, false],
+    ['agente', 'agente', USER_ROLES.WINGULL2_AGENTE, true],
+    ['agente', 'inspector', USER_ROLES.WINGULL2_AGENTE, false],
+    ['agente', 'alcalde', USER_ROLES.WINGULL2_AGENTE, false],
+    ['inspector', 'agente', USER_ROLES.WINGULL2_INSPECTOR, true],
+    ['inspector', 'inspector', USER_ROLES.WINGULL2_INSPECTOR, true],
+    ['inspector', 'alcalde', USER_ROLES.WINGULL2_INSPECTOR, false],
+    ['alcalde', 'alcalde', USER_ROLES.WINGULL2_ALCALDE, true],
+    ['admin', 'alcalde', USER_ROLES.WINGULL2_ADMIN, true],
+    ['bare WINGULL2_GOBIERNO', 'agente', USER_ROLES.WINGULL2_GOBIERNO, true],
+    [
+      'bare WINGULL2_GOBIERNO',
+      'inspector',
+      USER_ROLES.WINGULL2_GOBIERNO,
+      false,
+    ],
   ] as const)('%s on the %s route -> %s', (_who, route, role, allowed) => {
     const { result } = run(route, { roles: [role], mcUuid: UUID });
     if (allowed) expect(result()).toBe(true);
@@ -105,13 +110,13 @@ describe('GobRankGuard', () => {
   });
 
   it('refuses a ranked session with no linked Minecraft account (ACTOR_NOT_SELF)', () => {
-    const { result } = run('agente', { roles: [USER_ROLES.GOB_ALCALDE] });
+    const { result } = run('agente', { roles: [USER_ROLES.WINGULL2_ALCALDE] });
     expect(codeOf(result)).toBe(ApiErrorCode.ACTOR_NOT_SELF);
   });
 
   it('sets req.gobRank for in-service checks', () => {
     const { req, result } = run('agente', {
-      roles: [USER_ROLES.GOB_INSPECTOR],
+      roles: [USER_ROLES.WINGULL2_INSPECTOR],
       mcUuid: UUID,
     });
     result();

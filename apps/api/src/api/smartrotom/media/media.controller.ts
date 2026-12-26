@@ -56,7 +56,7 @@ import {
 import { MediaSettingsDto, UpdateMediaSettingsDto } from './dto/settings.dto';
 
 /**
- * Curation (ROTOM_ADMIN), the caller's own link state and library (follows,
+ * Curation (WINGULL2_ADMIN), the caller's own link state and library (follows,
  * history, settings). Library routes read the owner from @CurrentMcUuid() only. No class-level
  * @Public(): every route here needs a session, and the owner always comes from
  * it, never from a path, query or body.
@@ -68,23 +68,23 @@ export class MediaController {
   constructor(private readonly media: MediaFacadeService) {}
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Get('admin/sources')
-  @ApiOperation({ summary: 'List the curated sources (ROTOM_ADMIN)' })
+  @ApiOperation({ summary: 'List the curated sources (WINGULL2_ADMIN)' })
   @ApiResponse({ status: HttpStatus.OK, type: [MediaSourceDto] })
   listSources(): Promise<MediaSourceDto[]> {
     return this.media.listSources();
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard, FullSessionGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('admin/sources')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
-      'Add a curated source after checking it exists upstream (ROTOM_ADMIN)',
+      'Add a curated source after checking it exists upstream (WINGULL2_ADMIN)',
   })
   @ApiResponse({ status: HttpStatus.CREATED, type: MediaSourceDto })
   @ApiResponse({
@@ -112,11 +112,11 @@ export class MediaController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard, FullSessionGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Delete('admin/sources/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Remove a curated source (ROTOM_ADMIN)' })
+  @ApiOperation({ summary: 'Remove a curated source (WINGULL2_ADMIN)' })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.NO_CONTENT })
   @ApiResponse({

@@ -320,6 +320,10 @@ export class GobiernoService {
   static oficiales = () => rotomGET<unknown>(`${POB}/oficiales`)
   static grantRole = (uuid: string, body: unknown) => rotomPOST<unknown>(`${POB}/oficiales/${uuid}/roles`, body)
   static revokeRole = (uuid: string, role: string) => rotomDELETE<unknown>(`${POB}/oficiales/${uuid}/roles/${role}`)
+  static oficios = () => rotomGET<unknown>(`${POB}/oficios`)
+  static giveOficio = (id: string, uuid: string) => rotomPOST<unknown>(`${POB}/oficios/${id}/${uuid}`, {})
+  static takeOficio = (id: string, uuid: string) => rotomDELETE<unknown>(`${POB}/oficios/${id}/${uuid}`)
+  static retryOficios = () => rotomPOST<unknown>(`${POB}/oficios/reintentar`, {})
 
   // ── Notas de caso ──────────────────────────────────────────────────────────
   /** Notes on one case, oldest first. Staff read any case; a citizen only their own. */

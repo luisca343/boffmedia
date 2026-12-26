@@ -14,16 +14,16 @@ import { Button, Dialog, Empty, GridHead, GridLine, Head, LoadError, PersonField
 import { useCensusSearch } from "../sede/ReportDialog"
 import { useLockText, useShell } from "../shell/ShellContext"
 
-/** The three ranks a person can be appointed to, lowest first. Every officer holds exactly one of these (plus, maybe, the base GOBIERNO role). */
-const RANK_ROLES = ["GOB_AGENTE", "GOB_INSPECTOR", "GOB_ALCALDE"] as const
+/** The three ranks a person can be appointed to, lowest first. Every officer holds exactly one of these (plus, maybe, the base WINGULL2_GOBIERNO role). */
+const RANK_ROLES = ["WINGULL2_AGENTE", "WINGULL2_INSPECTOR", "WINGULL2_ALCALDE"] as const
 type RankRole = (typeof RANK_ROLES)[number]
-const LEVEL: Record<string, number> = { GOB_AGENTE: 1, GOB_INSPECTOR: 2, GOB_ALCALDE: 3 }
+const LEVEL: Record<string, number> = { WINGULL2_AGENTE: 1, WINGULL2_INSPECTOR: 2, WINGULL2_ALCALDE: 3 }
 const COLUMNS = "minmax(0, 2fr) minmax(0, 1fr) 84px minmax(0, 1.4fr) auto"
 
 const levelOf = (o: Oficial) => (o.rank ? (LEVEL[o.rank.role] ?? 1) : 1)
 
 /** Every gobierno role the person holds, the base one last, so the title goes before the access. */
-const heldRoles = (o: Oficial) => [...o.roles].sort((a, b) => Number(a === "GOBIERNO") - Number(b === "GOBIERNO"))
+const heldRoles = (o: Oficial) => [...o.roles].sort((a, b) => Number(a === "WINGULL2_GOBIERNO") - Number(b === "WINGULL2_GOBIERNO"))
 
 /**
  * Población › Oficiales: who carries a badge, at which rank, and who is on duty. The Alcalde appoints,
@@ -42,7 +42,7 @@ export function OficialesTab() {
   const duty = useServicio()
 
   const list = useMemo(() => [...(officers.data ?? [])].sort((a, b) => levelOf(b) - levelOf(a) || a.username.localeCompare(b.username)), [officers.data])
-  const alcaldes = list.filter((o) => o.rank?.role === "GOB_ALCALDE").length
+  const alcaldes = list.filter((o) => o.rank?.role === "WINGULL2_ALCALDE").length
   const since = useMemo(() => new Map((duty.data?.officers ?? []).map((d) => [d.officer.uuid, d.since])), [duty.data])
 
   const appoint = gate(me, "nombrar", { offline: shell.offline, money: true })
@@ -85,7 +85,7 @@ export function OficialesTab() {
                   rankText={tr(o.rank ? RANK_KEY[o.rank.role] : "agente")}
                   since={since.get(o.uuid)}
                   isSelf={o.uuid === uuid}
-                  lastAlcalde={o.rank?.role === "GOB_ALCALDE" && alcaldes <= 1}
+                  lastAlcalde={o.rank?.role === "WINGULL2_ALCALDE" && alcaldes <= 1}
                   onOpen={() => router.push(`${hrefOf("registro")}?id=${encodeURIComponent(o.uuid)}`)}
                 />
               ))}
@@ -192,7 +192,7 @@ function AppointDialog({ officers, onClose }: { officers: Oficial[]; onClose: ()
   const set = useSetOfficerRoles()
   const [query, setQuery] = useState("")
   const [person, setPerson] = useState<{ uuid: string; name: string } | null>(null)
-  const [role, setRole] = useState<string>("GOB_AGENTE")
+  const [role, setRole] = useState<string>("WINGULL2_AGENTE")
   const [personError, setPersonError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const census = useCensusSearch(query)
@@ -244,7 +244,7 @@ function RankDialog({ officer, onClose }: { officer: Oficial; onClose: () => voi
   const shell = useShell()
   const set = useSetOfficerRoles()
   const current = officer.rank?.role ?? null
-  const [role, setRole] = useState<string>(current ?? "GOB_AGENTE")
+  const [role, setRole] = useState<string>(current ?? "WINGULL2_AGENTE")
   const [roleError, setRoleError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 

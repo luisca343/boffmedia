@@ -70,11 +70,15 @@ describe('Roles narrowing ratchet (W8)', () => {
         if (!roles.includes('BOFF_ADMIN')) return;
         // SmartRotom carries its own admin tiers. Where BOFF_ADMIN appears
         // NEXT TO one of them it is a platform-superuser fallback on a route
-        // whose real audience is ROTOM_ADMIN or GOBIERNO -- a different access
+        // whose real audience is WINGULL2_ADMIN or WINGULL2_GOBIERNO -- a different access
         // model from the eleven Boffmedia admin sections W8 is about, and one
         // the content/release split does not describe. Out of scope here
         // rather than silently exempt: narrowing those is its own decision.
-        if (roles.includes('ROTOM_ADMIN') || roles.includes('GOBIERNO')) return;
+        if (
+          roles.includes('WINGULL2_ADMIN') ||
+          roles.includes('WINGULL2_GOBIERNO')
+        )
+          return;
         // Naming a sub-role IS the declaration. Note this must be checked on
         // the captured argument list, not the whole line, or a comment
         // mentioning the constant would satisfy it.

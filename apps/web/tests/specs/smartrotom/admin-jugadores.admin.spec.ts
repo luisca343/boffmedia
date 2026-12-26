@@ -25,8 +25,8 @@ const offline = {
 const oficial = {
   uuid: online.uuid,
   username: online.username,
-  roles: ["GOB_INSPECTOR"],
-  rank: { role: "GOB_INSPECTOR", label: "Inspector", prefix: "I" },
+  roles: ["WINGULL2_INSPECTOR"],
+  rank: { role: "WINGULL2_INSPECTOR", label: "Inspector", prefix: "I" },
 }
 
 test.describe("Admin — Jugadores (Gobierno de Teras)", () => {

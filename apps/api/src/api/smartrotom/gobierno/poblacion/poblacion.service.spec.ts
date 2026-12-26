@@ -63,7 +63,7 @@ describe('PoblacionService census privacy', () => {
   it('an Agente sees standing and pending fines', async () => {
     const { service } = build();
     const out = await service.listCenso({} as any, {
-      roles: [USER_ROLES.GOBIERNO],
+      roles: [USER_ROLES.WINGULL2_GOBIERNO],
     });
     expect(out.items[0]).toMatchObject({
       standing: 'sancionado',
@@ -77,7 +77,7 @@ describe('PoblacionService census privacy', () => {
     expect(plain).not.toHaveProperty('standing');
     expect(plain).not.toHaveProperty('multasPendientes');
     const staff = await service.getCiudadano(CITIZEN, {
-      roles: [USER_ROLES.GOB_INSPECTOR],
+      roles: [USER_ROLES.WINGULL2_INSPECTOR],
     });
     expect(staff).toMatchObject({
       standing: 'sancionado',
@@ -89,7 +89,11 @@ describe('PoblacionService census privacy', () => {
 describe('PoblacionService.grantRole — actor from the session', () => {
   it('records the session officer', async () => {
     const { service, repo } = build();
-    await service.grantRole(CITIZEN, { role: 'GOB_AGENTE' } as any, OFFICER);
+    await service.grantRole(
+      CITIZEN,
+      { role: 'WINGULL2_AGENTE' } as any,
+      OFFICER,
+    );
     expect(repo.grantRole).toHaveBeenCalledWith(1, 9);
   });
 
@@ -98,7 +102,7 @@ describe('PoblacionService.grantRole — actor from the session', () => {
     const err = await service
       .grantRole(
         CITIZEN,
-        { role: 'GOB_AGENTE', actorUuid: IMPOSTOR } as any,
+        { role: 'WINGULL2_AGENTE', actorUuid: IMPOSTOR } as any,
         OFFICER,
       )
       .catch((e: unknown) => e);
@@ -137,8 +141,8 @@ describe('PoblacionService census online and filters', () => {
   it('filter=cargo restricts to the officer holders, for anyone', async () => {
     const { service, repo } = build();
     repo.listOfficerHolders.mockResolvedValue([
-      { uuid: OFFICER, role: USER_ROLES.GOB_AGENTE },
-      { uuid: OFFICER, role: USER_ROLES.GOBIERNO },
+      { uuid: OFFICER, role: USER_ROLES.WINGULL2_AGENTE },
+      { uuid: OFFICER, role: USER_ROLES.WINGULL2_GOBIERNO },
     ]);
     await service.listCenso({ filter: 'cargo' } as any, { roles: [] });
     expect(repo.listUsers.mock.calls[0][2].uuidIn).toEqual([OFFICER]);
@@ -151,7 +155,7 @@ describe('PoblacionService census online and filters', () => {
       { uuid: OFFICER, username: 'Brock', lastSeenAt: null },
     ]);
     const out = await service.listCenso({ filter: 'sanciones' } as any, {
-      roles: [USER_ROLES.GOBIERNO],
+      roles: [USER_ROLES.WINGULL2_GOBIERNO],
     });
     expect(out.items.map((i) => i.uuid)).toEqual([CITIZEN]);
     expect(out.total).toBe(1);
@@ -168,12 +172,12 @@ describe('PoblacionService census online and filters', () => {
 });
 
 describe('PoblacionService.revokeRole — guards', () => {
-  const ALCALDE = USER_ROLES.GOB_ALCALDE;
+  const ALCALDE = USER_ROLES.WINGULL2_ALCALDE;
 
   it('an officer cannot remove their own badge', async () => {
     const { service, repo } = build();
     const err = await service
-      .revokeRole(OFFICER, 'GOB_AGENTE', {} as any, OFFICER)
+      .revokeRole(OFFICER, 'WINGULL2_AGENTE', {} as any, OFFICER)
       .catch((e: unknown) => e);
     expect((err as any).getStatus()).toBe(403);
     expect(repo.revokeRole).not.toHaveBeenCalled();
@@ -195,7 +199,7 @@ describe('PoblacionService.revokeRole — guards', () => {
     const { service, repo } = build();
     repo.listOfficerHolders.mockResolvedValue([
       { uuid: IMPOSTOR, role: ALCALDE },
-      { uuid: CITIZEN, role: 'GOB_INSPECTOR' },
+      { uuid: CITIZEN, role: 'WINGULL2_INSPECTOR' },
     ]);
     await service.revokeRole(CITIZEN, ALCALDE, {} as any, OFFICER);
     expect(repo.revokeRole).toHaveBeenCalled();
@@ -215,10 +219,10 @@ describe('PoblacionService.revokeRole — guards', () => {
   it('keeping another post keeps the duty row', async () => {
     const { service, repo } = build();
     repo.listOfficerHolders.mockResolvedValue([
-      { uuid: CITIZEN, role: 'GOB_INSPECTOR' },
-      { uuid: CITIZEN, role: 'GOB_AGENTE' },
+      { uuid: CITIZEN, role: 'WINGULL2_INSPECTOR' },
+      { uuid: CITIZEN, role: 'WINGULL2_AGENTE' },
     ]);
-    await service.revokeRole(CITIZEN, 'GOB_INSPECTOR', {} as any, OFFICER);
+    await service.revokeRole(CITIZEN, 'WINGULL2_INSPECTOR', {} as any, OFFICER);
     expect(repo.revokeRole).toHaveBeenCalled();
     expect(repo.deleteServicio).not.toHaveBeenCalled();
   });

@@ -81,7 +81,7 @@ describe('MeService.me', () => {
 
   it('an Agente can multar but not anularMulta', async () => {
     const { service } = build();
-    const me = await service.me(user([USER_ROLES.GOB_AGENTE]));
+    const me = await service.me(user([USER_ROLES.WINGULL2_AGENTE]));
     expect(me.rank).toBe(1);
     expect(me.actions.multar.ok).toBe(true);
     expect(me.actions.anularMulta.ok).toBe(false);
@@ -90,7 +90,7 @@ describe('MeService.me', () => {
 
   it('an Inspector can anularMulta but not publicar', async () => {
     const { service } = build();
-    const me = await service.me(user([USER_ROLES.GOB_INSPECTOR]));
+    const me = await service.me(user([USER_ROLES.WINGULL2_INSPECTOR]));
     expect(me.rank).toBe(2);
     expect(me.actions.anularMulta.ok).toBe(true);
     expect(me.actions.publicar.ok).toBe(false);
@@ -98,21 +98,21 @@ describe('MeService.me', () => {
 
   it('an Alcalde can do everything', async () => {
     const { service } = build();
-    const me = await service.me(user([USER_ROLES.GOB_ALCALDE]));
+    const me = await service.me(user([USER_ROLES.WINGULL2_ALCALDE]));
     expect(me.rank).toBe(3);
     expect(Object.values(me.actions).every((a) => a.ok)).toBe(true);
   });
 
   it('an admin is rank 3 and flagged isAdmin', async () => {
     const { service } = build();
-    const me = await service.me(user([USER_ROLES.ROTOM_ADMIN]));
+    const me = await service.me(user([USER_ROLES.WINGULL2_ADMIN]));
     expect(me.rank).toBe(3);
     expect(me.isAdmin).toBe(true);
   });
 
   it('no linked Minecraft identity: uuid null, balance 0, every action off even for staff', async () => {
     const { service, treasury } = build();
-    const me = await service.me(user([USER_ROLES.GOB_ALCALDE], null));
+    const me = await service.me(user([USER_ROLES.WINGULL2_ALCALDE], null));
     expect(me.uuid).toBeNull();
     expect(me.balance).toBe(0);
     expect(Object.values(me.actions).every((a) => !a.ok)).toBe(true);

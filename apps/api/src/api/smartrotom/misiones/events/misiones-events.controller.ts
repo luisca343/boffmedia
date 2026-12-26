@@ -67,20 +67,20 @@ export class MisionesEventsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @ApiBearerAuth()
   @Get()
   @ApiOperation({ summary: 'List every event, newest first (staff)' })
   @ApiResponse({ status: HttpStatus.OK, type: [MisionesEventEntity] })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
-  @ApiForbiddenResponse({ description: 'Not ROTOM_ADMIN.' })
+  @ApiForbiddenResponse({ description: 'Not WINGULL2_ADMIN.' })
   async listAll(): Promise<MisionesEventEntity[]> {
     return this.eventsService.listAll();
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @ApiBearerAuth()
   @Post()
@@ -93,7 +93,7 @@ export class MisionesEventsController {
   })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
   @ApiForbiddenResponse({
-    description: 'Not ROTOM_ADMIN, or the account has no linked player.',
+    description: 'Not WINGULL2_ADMIN, or the account has no linked player.',
   })
   async create(
     @Body() dto: CreateMisionesEventDto,
@@ -103,7 +103,7 @@ export class MisionesEventsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @ApiBearerAuth()
   @Patch(':id')
@@ -118,7 +118,7 @@ export class MisionesEventsController {
       'Invalid field, unknown quest id, or a quest already in an overlapping open event.',
   })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
-  @ApiForbiddenResponse({ description: 'Not ROTOM_ADMIN.' })
+  @ApiForbiddenResponse({ description: 'Not WINGULL2_ADMIN.' })
   @ApiNotFoundResponse({ description: 'Unknown event.' })
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -128,7 +128,7 @@ export class MisionesEventsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @ApiBearerAuth()
   @Post(':id/close')
@@ -136,7 +136,7 @@ export class MisionesEventsController {
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.CREATED, type: MisionesEventEntity })
   @ApiUnauthorizedResponse({ description: 'No valid session.' })
-  @ApiForbiddenResponse({ description: 'Not ROTOM_ADMIN.' })
+  @ApiForbiddenResponse({ description: 'Not WINGULL2_ADMIN.' })
   @ApiNotFoundResponse({ description: 'Unknown event.' })
   async close(
     @Param('id', ParseIntPipe) id: number,

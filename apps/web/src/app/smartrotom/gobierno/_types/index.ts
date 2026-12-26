@@ -258,10 +258,30 @@ export type Servicio = { count: number; officers?: ServicioOfficer[] }
 export interface Oficial extends Omit<GobiernoOficialEntity, "profilePicture" | "rank"> {
   profilePicture?: string | null
   /**
-   * The highest GOB_* rank held, resolved server-side — null when the officer only holds the
-   * base GOBIERNO role. Rank has no table; the roles ARE the roster.
+   * The highest officer rank held, resolved server-side — null when the officer only holds the
+   * base WINGULL2_GOBIERNO role. Rank has no table; the roles ARE the roster.
    */
   rank: Rank | null
+}
+
+// ─── Oficios ──────────────────────────────────────────────────────────────────
+
+export type OficioHolder = {
+  uuid: string
+  username: string | null
+  since: string
+  /** null: the game server already had it the first time the lists were compared. */
+  grantedBy: PlayerRef | null
+  /** The game server has it: only then does it count in the game. */
+  applied: boolean
+}
+
+export type Oficio = {
+  id: string
+  holders: OficioHolder[]
+  /** Changes the game server has not applied yet, removals too. */
+  pending: number
+  checkedAt: string | null
 }
 
 // ─── Gobierno ─────────────────────────────────────────────────────────────────

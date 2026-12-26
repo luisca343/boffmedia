@@ -131,7 +131,10 @@ describe('Media controllers (guards, validation, delegation)', () => {
   });
 
   const http = () => request(app.getHttpServer());
-  const admin = { 'x-test-user': '5', 'x-test-roles': USER_ROLES.ROTOM_ADMIN };
+  const admin = {
+    'x-test-user': '5',
+    'x-test-roles': USER_ROLES.WINGULL2_ADMIN,
+  };
   const player = { 'x-test-user': '6', 'x-test-roles': '' };
   const source = {
     provider: 'youtube',
@@ -166,7 +169,7 @@ describe('Media controllers (guards, validation, delegation)', () => {
     });
   });
 
-  describe('admin sources (ROTOM_ADMIN)', () => {
+  describe('admin sources (WINGULL2_ADMIN)', () => {
     it('refuses a signed-out caller', async () => {
       expect((await http().get('/smartrotom/media/admin/sources')).status).toBe(
         403,
@@ -174,7 +177,7 @@ describe('Media controllers (guards, validation, delegation)', () => {
       expect(facade.listSources).not.toHaveBeenCalled();
     });
 
-    it('403 for a signed-in player without ROTOM_ADMIN on list, add and remove', async () => {
+    it('403 for a signed-in player without WINGULL2_ADMIN on list, add and remove', async () => {
       expect(
         (await http().get('/smartrotom/media/admin/sources').set(player))
           .status,
@@ -196,7 +199,7 @@ describe('Media controllers (guards, validation, delegation)', () => {
       expect(facade.removeSource).not.toHaveBeenCalled();
     });
 
-    it('ROTOM_ADMIN lists, adds with the session user as author, and removes', async () => {
+    it('WINGULL2_ADMIN lists, adds with the session user as author, and removes', async () => {
       facade.listSources.mockResolvedValue([]);
       expect(
         (await http().get('/smartrotom/media/admin/sources').set(admin)).status,

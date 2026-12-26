@@ -880,7 +880,7 @@ export class WigglypopTradingService {
     return this.toTradeEntity(updated, listing);
   }
 
-  /** One trade for a party to it or a ROTOM_ADMIN; anyone else gets a 404. */
+  /** One trade for a party to it or a WINGULL2_ADMIN; anyone else gets a 404. */
   async getTradeForViewer(
     id: number,
     viewer: { uuid: string; isAdmin: boolean },

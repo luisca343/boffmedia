@@ -97,7 +97,7 @@ const ACTION_ICON: Partial<Record<WpDealAction, IconName>> = {
  * One deal. Only the buttons the server will accept for this player in this state are shown
  * (they come from `dealFromOrder`): buyer escrow can only cancel, the seller delivers or
  * cancels, a `transferido` order is confirmed (buyer) or reported (either), `revision` is
- * waiting for a ROTOM_ADMIN, who rules with two buttons. «Cancelar» is not offered once the
+ * waiting for a WINGULL2_ADMIN, who rules with two buttons. «Cancelar» is not offered once the
  * seller may have handed the goods over. Chat and valoraciones arrive in a later slice.
  */
 function OrderDealDetail({ deal: d, onBack }: { deal: WpDeal; onBack: () => void }) {

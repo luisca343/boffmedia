@@ -507,14 +507,14 @@ export class WigglypopController {
   }
 
   // ownership-ok: the service checks the caller is the buyer, a seller on the order or a
-  // ROTOM_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
+  // WINGULL2_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
   @RequireSession()
   @Get('orders/:id')
   @ApiOperation({
-    summary: 'One order, for a party to it or a ROTOM_ADMIN',
+    summary: 'One order, for a party to it or a WINGULL2_ADMIN',
     description:
       'Backs the deal detail and a notification deep link. The buyer, any seller on one of ' +
-      'its lines and a ROTOM_ADMIN may read it; for anyone else it does not exist (404).',
+      'its lines and a WINGULL2_ADMIN may read it; for anyone else it does not exist (404).',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiResponse({ status: HttpStatus.OK, type: WigglypopOrderEntity })
@@ -608,7 +608,7 @@ export class WigglypopController {
     summary: 'Open the order’s one incident (buyer or seller)',
     description:
       'Only from `transferido`, once per order, by the buyer or a seller on it. Moves the ' +
-      'order to `revision`; the money stays in escrow until a ROTOM_ADMIN resolves it. ' +
+      'order to `revision`; the money stays in escrow until a WINGULL2_ADMIN resolves it. ' +
       'Refused with WP_ORDER_STATE_LOCKED in any other state.',
   })
   @ApiParam({ name: 'id', type: Number })
@@ -627,14 +627,14 @@ export class WigglypopController {
     return this.wigglypop.openIncident(id, dto, resolveActor(req));
   }
 
-  // ROTOM_ADMIN only, same guard stack as arcade's lootbox/give. The admin is read from the
+  // WINGULL2_ADMIN only, same guard stack as arcade's lootbox/give. The admin is read from the
   // session (@CurrentMcUuid), never from the body.
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('orders/:id/resolve')
   @ApiOperation({
-    summary: 'Resolve an order’s incident (ROTOM_ADMIN)',
+    summary: 'Resolve an order’s incident (WINGULL2_ADMIN)',
     description:
       '`liberar` pays the seller(s) and completes the order; `devolver` refunds the buyer ' +
       'and cancels the order and its listings. Refused with WP_ORDER_STATE_LOCKED unless the ' +
@@ -645,7 +645,7 @@ export class WigglypopController {
   @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopOrderEntity })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
-    description: 'Not a ROTOM_ADMIN.',
+    description: 'Not a WINGULL2_ADMIN.',
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,
@@ -972,11 +972,11 @@ export class WigglypopController {
   }
 
   // ownership-ok: the service checks the caller is the proposer, the listing owner or a
-  // ROTOM_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
+  // WINGULL2_ADMIN, and answers 404 (not 403) to anyone else so ids cannot be enumerated.
   @RequireSession()
   @Get('trades/:id')
   @ApiOperation({
-    summary: 'One trade, for a party to it or a ROTOM_ADMIN',
+    summary: 'One trade, for a party to it or a WINGULL2_ADMIN',
     description:
       'Backs the deal detail and a notification deep link (an admin reaches an incident this way).',
   })
@@ -1088,7 +1088,7 @@ export class WigglypopController {
     summary: 'Open the trade’s one incident (either side)',
     description:
       'Only from an accepted trade after a hand-over was marked, once. Moves it to `revision` ' +
-      'until a ROTOM_ADMIN resolves it. WP_TRADE_STATE_LOCKED in any other state.',
+      'until a WINGULL2_ADMIN resolves it. WP_TRADE_STATE_LOCKED in any other state.',
   })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: OpenIncidentDto })
@@ -1101,14 +1101,14 @@ export class WigglypopController {
     return this.wigglypop.openTradeIncident(id, dto, resolveActor(req));
   }
 
-  // ROTOM_ADMIN only, same guard stack as orders/:id/resolve. The admin is read from the
+  // WINGULL2_ADMIN only, same guard stack as orders/:id/resolve. The admin is read from the
   // session (@CurrentMcUuid), never from the body.
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('trades/:id/resolve')
   @ApiOperation({
-    summary: 'Resolve a trade’s incident (ROTOM_ADMIN)',
+    summary: 'Resolve a trade’s incident (WINGULL2_ADMIN)',
     description:
       'A status outcome only: nothing is held by the server, so no Pokémon or money moves. ' +
       '`liberar` completes the trade and sells the listing; `devolver` cancels the trade and ' +
@@ -1119,7 +1119,7 @@ export class WigglypopController {
   @ApiResponse({ status: HttpStatus.CREATED, type: WigglypopTradeOfferEntity })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
-    description: 'Not a ROTOM_ADMIN.',
+    description: 'Not a WINGULL2_ADMIN.',
   })
   @ApiResponse({
     status: HttpStatus.CONFLICT,

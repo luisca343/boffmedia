@@ -233,7 +233,7 @@ export class WigglypopFacadeService {
     return this.orders.cancel(id, actingUuidStrict(actorUuid, actor));
   }
 
-  /** One order for its buyer, a seller on it, or a ROTOM_ADMIN; anyone else gets a 404. */
+  /** One order for its buyer, a seller on it, or a WINGULL2_ADMIN; anyone else gets a 404. */
   getOrderForViewer(
     id: number,
     uuid: string,
@@ -241,7 +241,7 @@ export class WigglypopFacadeService {
   ): Promise<WigglypopOrderEntity> {
     return this.orders.getForViewer(id, {
       uuid,
-      isAdmin: roles.includes(USER_ROLES.ROTOM_ADMIN),
+      isAdmin: roles.includes(USER_ROLES.WINGULL2_ADMIN),
     });
   }
 
@@ -383,7 +383,7 @@ export class WigglypopFacadeService {
     return this.trading.listTradesForUser(uuid);
   }
 
-  /** One trade for a party to it or a ROTOM_ADMIN; anyone else gets a 404. */
+  /** One trade for a party to it or a WINGULL2_ADMIN; anyone else gets a 404. */
   getTradeForViewer(
     id: number,
     uuid: string,
@@ -391,7 +391,7 @@ export class WigglypopFacadeService {
   ): Promise<WigglypopTradeOfferEntity> {
     return this.trading.getTradeForViewer(id, {
       uuid,
-      isAdmin: roles.includes(USER_ROLES.ROTOM_ADMIN),
+      isAdmin: roles.includes(USER_ROLES.WINGULL2_ADMIN),
     });
   }
 
