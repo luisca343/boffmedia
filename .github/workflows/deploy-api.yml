@@ -37,7 +37,25 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push API image
+      # Load the image here and start it before anything is published. The push
+      # below repeats the build from the same builder, so it reuses every layer.
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          tags: boffmedia-server2:boot-check
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            IMAGE_TAG=${{ env.IMAGE_TAG }}
+          cache-from: type=gha
+
+      - name: Start the image against an empty database
+        run: bash scripts/deploy/check-api-boot.sh boffmedia-server2:boot-check
+
+      - name: Push API image
         uses: docker/build-push-action@v6
         with:
           context: .

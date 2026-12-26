@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 import fs from "fs"
 import path from "path"
+import { LOCAL_API } from "./tests/helpers/api"
 
 // Load .env.development.local when present (CI injects vars directly, so we
 // only set keys that aren't already in the environment).
@@ -37,14 +38,28 @@ if (fs.existsSync(envFile)) {
  *      environment there is nothing to start, and a readiness probe aimed at
  *      the remote host cannot tell you anything about a local process.
  *
+ * An EMPTY BASE_URL counts as unset. GitHub expands a secret that does not exist
+ * to "", and with `??` that empty string was a remote target: no server started
+ * and there was no page to open.
+ *
  * The banner prints the target on every run, because "which environment did
  * that green tick describe" is not a question a report should leave open.
  */
 const LOCAL_TARGET = "http://localhost:3000"
-const TARGET = process.env.BASE_URL ?? LOCAL_TARGET
+const TARGET = process.env.BASE_URL || LOCAL_TARGET
 // Anchored, and the host must END at a port, a path or the string's end --
 // `https://localhost.evil.com` contains "localhost" and is not local.
 const IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(TARGET)
+const IS_CI = !!process.env.CI
+
+/**
+ * The public specs answer every API call themselves, so against a local server
+ * their browser has no reason to leave the machine. Any other host fails to
+ * resolve: a call somebody forgot to mock breaks its own test instead of
+ * reaching a deployed API. `page.route` still answers for outside hosts, since
+ * it runs before the lookup.
+ */
+const OFFLINE_ARGS = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"]
 
 console.log(
   `[playwright] target ${TARGET} ` +
@@ -55,13 +70,14 @@ console.log(
 
 export default defineConfig({
   testDir: "./tests",
-  timeout: 30_000,
-  expect: { timeout: 5_000 },
+  // `next dev` compiles a route on its first visit, and a CI runner has two cores.
+  timeout: IS_CI ? 90_000 : 30_000,
+  expect: { timeout: IS_CI ? 15_000 : 5_000 },
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: [["html", { open: "never" }]],
+  forbidOnly: IS_CI,
+  retries: IS_CI ? 2 : 0,
+  workers: IS_CI ? 1 : undefined,
+  reporter: IS_CI ? [["list"], ["github"], ["html", { open: "never" }]] : [["html", { open: "never" }]],
   use: {
     baseURL: TARGET,
     trace: "on-first-retry",
@@ -85,10 +101,18 @@ export default defineConfig({
       testMatch: /admin\.setup\.ts/,
     },
 
-    // Public-page tests — no session required
+    // Public-page tests — no session, no account and no API: each spec mocks what
+    // its page reads. This is the project CI runs (`test:public`). Playwright only
+    // loads the spec files of the projects it was asked for, so the guards of the
+    // `.auth` specs stay out of this run.
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        // The specs assert Spanish copy, and the site follows Accept-Language.
+        locale: "es-ES",
+        launchOptions: { args: IS_LOCAL ? OFFLINE_ARGS : [] },
+      },
       testIgnore: [/auth\.setup\.ts/, /admin\.setup\.ts/, /\.auth\.spec\.ts/, /\.admin\.spec\.ts/],
     },
 
@@ -120,11 +144,11 @@ export default defineConfig({
     ? {
         command: "pnpm dev",
         url: TARGET,
-        timeout: 120_000,
-        reuseExistingServer: !process.env.CI,
+        timeout: IS_CI ? 300_000 : 120_000,
+        reuseExistingServer: !IS_CI,
         env: {
           ...process.env,
-          NEXT_PUBLIC_API: process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:3333",
+          NEXT_PUBLIC_API: process.env.NEXT_PUBLIC_API || LOCAL_API,
         },
       }
     : undefined,

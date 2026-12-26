@@ -1,44 +1,45 @@
 import { test, expect } from "../../fixtures"
-import { mockGet, apiOk } from "../../helpers/api"
+import { mockApi, apiOk } from "../../helpers/api"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-const LEADERBOARD_URL = "https://api.ficuslab.es/events/leaderboards"
-
+// Each metric has a different leader, so a sort that does nothing cannot pass.
 const mockPlayers = [
-  { userId: 1, nickname: "AshKetchum", totalPoints: 1500, medalPoints: 500, achievementPoints: 1000, medalCount: 5, achievementCount: 12 },
-  { userId: 2, nickname: "MistyWater", totalPoints: 1200, medalPoints: 300, achievementPoints: 900, medalCount: 3, achievementCount: 8 },
-  { userId: 3, nickname: "BrockRock", totalPoints: 900, medalPoints: 200, achievementPoints: 700, medalCount: 2, achievementCount: 6 },
+  { userId: 1, nickname: "AshKetchum", totalPoints: 1500, medalCount: 2, achievementCount: 6 },
+  { userId: 2, nickname: "MistyWater", totalPoints: 1200, medalCount: 5, achievementCount: 8 },
+  { userId: 3, nickname: "BrockRock", totalPoints: 900, medalCount: 3, achievementCount: 12 },
 ]
 
 test.describe("Leaderboard page", () => {
   test.beforeEach(async ({ leaderboardPage, page }) => {
-    await mockGet(page, LEADERBOARD_URL, apiOk(mockPlayers))
+    await mockApi(page, "/events/leaderboards", apiOk(mockPlayers))
     await leaderboardPage.goto()
   })
 
-  test("heading and tab navigation are visible", { tag: "@smoke" }, async ({ leaderboardPage }) => {
+  test("heading, search and sort controls are visible", { tag: "@smoke" }, async ({ leaderboardPage }) => {
     await expect(leaderboardPage.heading).toBeVisible()
-    await expect(leaderboardPage.generalTab).toBeVisible()
-    await expect(leaderboardPage.medalsTab).toBeVisible()
-    await expect(leaderboardPage.achievementsTab).toBeVisible()
-  })
-
-  test("search input is visible", async ({ leaderboardPage }) => {
     await expect(leaderboardPage.searchInput).toBeVisible()
+    await expect(leaderboardPage.sortButton("Puntos")).toHaveAttribute("aria-pressed", "true")
+    await expect(leaderboardPage.sortButton("Medallas")).toBeVisible()
+    await expect(leaderboardPage.sortButton("Logros")).toBeVisible()
   })
 
-  test("renders player names from API response", async ({ leaderboardPage }) => {
-    await expect(leaderboardPage.playerNames.filter({ hasText: "AshKetchum" })).toBeVisible()
+  test("ranks the players by points", async ({ leaderboardPage }) => {
+    await expect(leaderboardPage.rows).toContainText(["AshKetchum", "MistyWater", "BrockRock"])
   })
 
-  test("switching to Medals tab keeps heading visible", async ({ leaderboardPage }) => {
-    await leaderboardPage.medalsTab.click()
-    await expect(leaderboardPage.heading).toBeVisible()
+  test("sorting by medals or achievements reorders the board", async ({ leaderboardPage }) => {
+    await leaderboardPage.sortButton("Medallas").click()
+    await expect(leaderboardPage.rows).toContainText(["MistyWater", "BrockRock", "AshKetchum"])
+    await leaderboardPage.sortButton("Logros").click()
+    await expect(leaderboardPage.rows).toContainText(["BrockRock", "MistyWater", "AshKetchum"])
   })
 
-  test("switching to Achievements tab keeps heading visible", async ({ leaderboardPage }) => {
-    await leaderboardPage.achievementsTab.click()
-    await expect(leaderboardPage.heading).toBeVisible()
+  test("search finds one player and says when there is none", async ({ leaderboardPage }) => {
+    await leaderboardPage.searchInput.fill("misty")
+    await expect(leaderboardPage.rows).toHaveCount(1)
+    await expect(leaderboardPage.rows).toContainText(["MistyWater"])
+    await leaderboardPage.searchInput.fill("xyznotfound123")
+    await expect(leaderboardPage.noResults).toBeVisible()
   })
 })

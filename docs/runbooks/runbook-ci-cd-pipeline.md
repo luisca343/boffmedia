@@ -78,13 +78,63 @@ seed y la importación del paso 3.
 | Compilación web | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `NEXT_PUBLIC_API`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_URL`, `NEXT_PUBLIC_MC_WORLD`. Para Twitch, `NEXT_PUBLIC_TWITCH_CLIENT_ID` y `TWITCH_CLIENT_SECRET`. El nombre antiguo `NEXT_PUBLIC_TWITCH_CLIENT_SECRET` sigue admitido como origen del secreto de servidor. |
 | Configuración pública | `NEXT_PUBLIC_ENV` y `NEXT_PUBLIC_STATIC_URL` son opcionales. En GitHub pueden ser variables del repositorio. Usa las URL del entorno correspondiente. |
 | GitHub Actions para escritorio | `TAURI_SIGNING_PRIVATE_KEY` con el contenido de la clave y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si la clave tiene contraseña. El operador necesita acceso al panel de releases y 2FA configurado. |
-| GitHub Actions para Playwright | `BASE_URL` del entorno de pruebas, `NEXT_PUBLIC_API`, `NEXT_PUBLIC_MC_WORLD`, `TEST_USERNAME`, `TEST_PASSWORD`, `TEST_ADMIN_USERNAME` y `TEST_ADMIN_PASSWORD`. Los recorridos autenticados escriben en el entorno indicado. |
+| GitHub Actions para Playwright con cuentas | `TEST_USERNAME`, `TEST_PASSWORD`, `TEST_ADMIN_USERNAME` y `TEST_ADMIN_PASSWORD`, de cuentas del entorno de desarrollo. Solo los usa **E2E with accounts**. Consulta [Pruebas de navegador](#pruebas-de-navegador). |
 | Runtime | Consulta las plantillas de [API](../../apps/api/.env.example) y [web](../../apps/web/.env.example). La clave TOTP `SECRET_ENCRYPTION_KEY`, los secretos de sesión y las credenciales de las bases existentes deben corresponder al entorno. |
 
 El archivo de configuración que se usa al compilar web entra como secreto de
 BuildKit. El servidor obtiene sus secretos de ejecución del archivo
 `web.env` montado. Los valores `NEXT_PUBLIC_*` quedan compilados en el
 cliente.
+
+## Arranque de la API
+
+Las pruebas unitarias montan cada pieza por separado, así que ninguna detecta un
+módulo que olvida importar otro. La 0.13.0 las pasó todas y no arrancó en
+producción por ese motivo.
+
+[`check-api-boot.sh`](../../scripts/deploy/check-api-boot.sh) arranca la API
+compilada con `NODE_ENV=production`, contra un MySQL vacío con todas las
+migraciones aplicadas, y exige lo mismo que `deploy.sh`: `/health` con estado
+`ok` y el catálogo de descargas. Después arranca el bot de Discord. Los
+contenedores están en una red de Docker sin salida, y el JAR de Pixelmon es uno
+mínimo creado para la prueba.
+
+- **Validate** lo ejecuta en cada solicitud, en el trabajo **API boots**, y por
+  tanto antes de los dos despliegues.
+- **Deploy API** lo repite con la imagen recién construida. Si no arranca, la
+  imagen no se publica.
+
+No comprueba la configuración real del host ni los datos de producción.
+
+## Pruebas de navegador
+
+| Trabajo | Cuándo corre | Qué comprueba |
+|---|---|---|
+| **E2E (web, public pages)**, en `Tests` | En cada solicitud y en cada push a `master`. | Arranca la web en el propio runner y recorre las páginas públicas, el Arcade y el Pasaporte. Cada prueba simula las respuestas de la API que necesita. |
+| **E2E (battlesim, local AI path)**, en `Tests` | Igual. | Un combate local completo contra la IA. |
+| **E2E with accounts** | Solo a mano. | Las specs `.auth` o `.admin`, con una cuenta real en el entorno de desarrollo. Escriben datos. |
+
+El primer trabajo no usa secretos ni sale del runner. `NEXT_PUBLIC_API` apunta a
+un puerto local sin servicio y el navegador no resuelve ningún otro host, así
+que una petición sin simular hace fallar su prueba. No le pases el secreto
+`NEXT_PUBLIC_API` del repositorio: es el de producción, porque lo usa la
+compilación de la web.
+
+Para repetirlo en un equipo de desarrollo, ejecuta `pnpm --filter web test:public`.
+Playwright arranca `pnpm dev` si no hay una web en `http://localhost:3000`.
+
+Las capturas de la guía de estilo se omiten en GitHub, porque sus referencias
+son de Windows y cada sistema dibuja las fuentes de forma distinta.
+
+Para lanzar las specs con cuentas, guarda antes sus secretos y ejecuta:
+
+```bash
+gh workflow run e2e-accounts.yml -f project=chromium:auth -f mc_world=<uuid>
+```
+
+El flujo rechaza `boffmedia.es` y falla al principio si falta un secreto.
+`chromium:admin` no puede terminar todavía: las cuentas de administración piden
+el segundo factor y la preparación de la prueba no puede calcular el código.
 
 ## Activar el despliegue automático
 
@@ -137,7 +187,7 @@ resultado de ese job si lo inicias manualmente.
 ## Orden de publicación
 
 1. Confirma `Validate` y `Tests` de GitHub sobre el SHA de publicación,
-   incluida la integración MySQL, y revisa Playwright. Los jobs de GitLab
+   incluida la integración MySQL y los dos trabajos E2E. Los jobs de GitLab
    también ejecutan lint, tipos y pruebas unitarias antes de construir.
 2. Para publicar de forma manual, deja `BOFFMEDIA_AUTO_DEPLOY` desactivada en
    ambos sistemas. Pueden construir desde el mismo SHA.

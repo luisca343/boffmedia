@@ -1,5 +1,6 @@
 import fs from "fs"
 import { test, expect, type Page } from "@playwright/test"
+import { waitForHydration } from "../../helpers/hydration"
 
 /**
  * The /styles/components showcase as a regression surface for @boffmedia/ui.
@@ -52,6 +53,7 @@ async function openSection(page: Page, id: string, theme: "dark" | "light" = "da
   await page.goto(`${SHOWCASE}#${id}`, { waitUntil: "domcontentloaded" })
   const section = page.locator(`section#${id}`)
   await expect(section, `section #${id} never rendered — is it still in CHAPTERS?`).toBeVisible({ timeout: 20_000 })
+  await waitForHydration(section)
   await page.addStyleTag({ content: NO_MOTION })
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme)
   await page.evaluate(() => document.fonts.ready)
