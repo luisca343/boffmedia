@@ -1,0 +1,79 @@
+/* Kit vial: the pieces the road apps share (Garaje, GPS and Red viaria). Nothing here names an app's
+   colour: each app sets the --vl-* tokens on its own root. Only the road plates are fixed, because they are the
+   signs that hang in the world. */
+:root{--vl-ink:#1b1f22;--vl-sub:#5a6268;--vl-line:#d3d8da;--vl-surface:#fff;--vl-accent:#0b438f;--vl-radius:6px;
+  --vl-sign:"Overpass","Archivo","Arial",sans-serif;--vl-w:#be1230;--vl-n:#0b4a9e;--vl-r:#6e421b;--vl-s:#35702d}
+.vl-shield{display:inline-flex;align-items:center;justify-content:center;flex:none;height:22px;min-width:38px;padding:1px 7px 0;border-radius:4px;font:800 14px/1 var(--vl-sign);color:#fff;background:#59636b;box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px rgba(20,24,28,.28);white-space:nowrap}
+.vl-shield[data-kind=W]{background:var(--vl-w)}.vl-shield[data-kind=N]{background:var(--vl-n)}.vl-shield[data-kind=R]{background:var(--vl-r)}.vl-shield[data-kind=S]{background:var(--vl-s)}
+/* map */
+.vl-map{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.vl-map:active{cursor:grabbing}.vl-map[data-fixed]{cursor:default;touch-action:auto}
+.vl-map>svg{position:absolute;inset:0;display:block}
+.vl-terrain{position:absolute;max-width:none;pointer-events:none}
+.vl-map[data-skin=garaje]{background:#d2d6d4;--map-text:#1e2326;--map-halo:#eceeec;--map-casing:#7d8689;--map-road:#fff}
+.vl-map[data-skin=gps-day]{background:#a7cbe6;--map-text:#17323f;--map-halo:#f7f9f5;--map-casing:#5c82b8;--map-w:#b8606c;--map-n:#5c82b8;--map-r:#a98c66;--map-road:#fff;--map-way:#0a56c4;--map-way-edge:#fff}
+.vl-map[data-skin=gps-night]{background:#0b1826;--map-text:#d5e2ea;--map-halo:#101e2a;--map-casing:#35577f;--map-w:#7d3a47;--map-n:#35577f;--map-r:#5f4d37;--map-road:#8496a3;--map-way:#5cb4ff;--map-way-edge:#06121d}
+.vl-map[data-skin=boletin]{background:#d5dcd8;--map-text:#1a1814;--map-halo:#f7f3e6;--map-casing:#1a1814;--map-r:#7a745f;--map-road:#fff;--map-way:#2b5599;--map-way-edge:#fff}
+/* the Boletín draws roads as a printed plan does: a double line, a black one and a thin one */
+.vl-map[data-skin=boletin] .vl-road:is([data-kind=N],:not([data-kind])){stroke:#1a1814;stroke-width:2.4px}.vl-map[data-skin=boletin] .vl-road:is([data-kind=R],[data-kind=S]){stroke:#7a745f;stroke-width:1.8px}.vl-map[data-skin=boletin] .vl-casing:not([data-kind=W]){stroke:none}
+.vl-map[data-skin=boletin] .vl-place{font-family:"Newsreader",Georgia,serif;font-size:16.5px}.vl-map[data-skin=boletin] .vl-place:is([data-kind=hamlet],[data-kind=spot]){font-size:14px;font-style:italic}
+.vl-glow,.vl-picked,.vl-way-other,.vl-touch,.vl-casing,.vl-road,.vl-shut,.vl-way-edge,.vl-way-line{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vl-casing{stroke:var(--map-casing)}.vl-casing[data-kind=W]{stroke:var(--map-w,var(--map-casing))}.vl-casing[data-kind=N]{stroke:var(--map-n,var(--map-casing))}.vl-casing:is([data-kind=R],[data-kind=S]){stroke:var(--map-r,var(--map-casing))}
+.vl-way-edge{stroke:var(--map-way-edge,#fff);stroke-width:12}.vl-way-line{stroke:var(--map-way,var(--vl-accent));stroke-width:7.5}
+.vl-road{stroke:var(--map-road)}.vl-shut{stroke:#b3261e;stroke-width:4;stroke-dasharray:3 8}
+.vl-glow{stroke:#1d6b47;opacity:.3}.vl-picked{stroke:#e0a92e;opacity:.9}.vl-way-other{stroke:#1d6b47;stroke-width:5;stroke-dasharray:9 7}
+.vl-shut[data-tone=work]{stroke:#a8650a}
+.vl-touch{stroke:transparent;stroke-width:18;cursor:pointer;pointer-events:stroke}.vl-touch:hover{stroke:rgba(224,169,46,.45)}
+.vl-touch-node{fill:transparent;cursor:pointer}.vl-touch-node:hover{fill:rgba(224,169,46,.7)}
+.vl-mark circle{fill:#a8322e;stroke:#fff;stroke-width:2}.vl-mark path{fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round}.vl-mark[data-tone=work] circle{fill:#a8650a}.vl-mark[data-tone=work] path{stroke-width:1.8}.vl-mark{pointer-events:none}
+.vl-node[data-picked]{fill:#e0a92e;stroke:#1a1814;stroke-width:2}
+.vl-node{fill:var(--map-halo);stroke:var(--map-text);stroke-width:1.6}
+.vl-plate rect{fill:#59636b;stroke:#fff;stroke-width:1.4}.vl-plate text{font:800 12.5px var(--vl-sign);fill:#fff}
+.vl-plate[data-kind=W] rect{fill:var(--vl-w)}.vl-plate[data-kind=N] rect{fill:var(--vl-n)}.vl-plate[data-kind=R] rect{fill:var(--vl-r)}.vl-plate[data-kind=S] rect{fill:var(--vl-s)}
+.vl-place{font-weight:700;font-size:15px;fill:var(--map-text);stroke:var(--map-halo);stroke-width:4.5px;stroke-linejoin:round;paint-order:stroke}
+.vl-place:is([data-kind=hamlet],[data-kind=spot]){font-size:13px;font-weight:600;opacity:.86}.vl-place[data-kind=goal]{font-size:18px;font-weight:800}
+.vl-goal ellipse{fill:rgba(10,20,30,.35)}.vl-goal path{fill:var(--map-way,var(--vl-accent));stroke:#fff;stroke-width:2.5}.vl-goal circle{fill:#fff}
+.vl-pin path{fill:#57523f;stroke:#fff;stroke-width:2}.vl-pin text{font:700 12px var(--vl-sign);fill:#fff}
+.vl-pin[data-tone=mine] path{fill:var(--vl-accent)}.vl-pin:is([data-tone=free],[data-tone=good]) path{fill:#17704a}.vl-pin[data-tone=bad] path{fill:#a8322e}.vl-pin[data-tone=work] path{fill:#855608}.vl-pin[data-pick]{cursor:pointer}.vl-pin[data-pick]:focus-visible{outline:none}.vl-pin[data-pick]:focus-visible path{stroke:#1a1814;stroke-width:3}.vl-pin[data-active] path{stroke:var(--vl-ink)}
+.vl-player path{fill:#fff}.vl-player circle{fill:var(--map-way,var(--vl-accent));stroke:#fff;stroke-width:3}.vl-player .vl-player-halo{opacity:.2;stroke:none}
+.vl-map-controls{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;overflow:hidden;background:var(--vl-surface);border-radius:var(--vl-radius);box-shadow:0 1px 2px rgba(16,24,32,.2),0 6px 18px -8px rgba(16,24,32,.4)}
+.vl-map-controls button{display:grid;place-items:center;width:44px;height:44px;color:var(--vl-ink)}
+.vl-map-controls button+button{border-top:1px solid var(--vl-line)}
+.vl-map-controls button:hover{background:color-mix(in srgb,var(--vl-ink) 8%,transparent)}
+.vl-map-controls button:focus-visible{outline:3px solid var(--vl-ink);outline-offset:-3px}
+.vl-map-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.vl-scale{position:absolute;right:76px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-weight:700;font-size:12px;line-height:1;color:var(--map-text);text-shadow:0 0 3px var(--map-halo),0 0 3px var(--map-halo);pointer-events:none}
+.vl-scale i{display:block;height:5px;border:1.5px solid var(--map-text);border-top:0}
+/* manoeuvre: drawn in the text's colour; --vl-road is the road that is not taken */
+.vl-turn,.vl-roundabout{display:block;width:100%;height:100%}
+.vl-turn path{fill:none;stroke:currentColor;stroke-width:7;stroke-linejoin:round}
+.vl-roundabout .vl-arm{fill:none;stroke:var(--vl-road,#b3c0cc);stroke-width:11}.vl-roundabout .vl-way{fill:none;stroke:currentColor;stroke-width:9;stroke-linejoin:round}
+.vl-turn .vl-solid,.vl-roundabout .vl-solid{fill:currentColor;stroke:none;fill-rule:evenodd}
+.vl-arm[data-state=shut]{stroke:#c98f88;stroke-dasharray:4 4}
+.vl-arm-number circle{fill:#fff;stroke:currentColor;stroke-width:1.2}.vl-arm-number text{font:700 10px var(--vl-sign);fill:currentColor}.vl-arm-number[data-state=exit] circle{fill:var(--vl-accent)}.vl-arm-number[data-state=shut] circle{fill:#a8322e}.vl-arm-number:is([data-state=exit],[data-state=shut]) text{fill:#fff}
+/* direction sign: 1em is the letter of a line */
+.vl-sign{display:inline-flex;flex-direction:column;min-width:min(100%,13em);max-width:100%;padding:.2em;border-radius:.45em;background:#0b438f;color:#fff;font-family:var(--vl-sign);font-weight:700;line-height:1.1;box-shadow:inset 0 0 0 .1em #fff,0 0 0 2px #0b438f}
+.vl-sign[data-tone=brown]{background:var(--vl-r);box-shadow:inset 0 0 0 .1em #fff,0 0 0 2px var(--vl-r)}
+.vl-sign-road{padding:.4em .6em 0}.vl-sign .vl-shield{height:1.55em;min-width:0;padding:.12em .5em 0;font-size:.72em}
+.vl-sign-line{display:grid;grid-template-columns:1.1em minmax(0,1fr) auto;gap:.55em;align-items:center;padding:.42em .6em .34em}.vl-sign-line+.vl-sign-line{margin:0 .1em;border-top:1.5px solid rgba(255,255,255,.75)}
+.vl-sign-line span{overflow-wrap:anywhere}.vl-sign-line small{font-size:.8em;font-weight:600;white-space:nowrap}
+.vl-sign-arrow{display:block;width:1.1em;height:1.1em}.vl-sign-arrow path{fill:none;stroke:currentColor;stroke-width:7}.vl-sign-arrow .vl-solid{fill:currentColor;stroke:none}
+.vl-roadside{display:block;width:100%;height:100%}.vl-roadside text{font-family:var(--vl-sign);font-weight:800}
+/* vehicle */
+.vl-vehicle{position:relative;display:block;width:100%;max-width:100%}
+.vl-vehicle img,.vl-vehicle svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vl-vehicle-shadow{position:absolute;left:3%;right:1%;bottom:-3%;height:20%;border-radius:50%;background:radial-gradient(closest-side,rgba(14,18,20,.62),rgba(14,18,20,.28) 58%,transparent);filter:blur(5px)}
+.vl-vehicle[data-view=side] .vl-vehicle-shadow{left:1%;right:1%;bottom:-3px;height:9px;filter:blur(2px)}
+.vl-vehicle .vl-vehicle-reflection{top:93%;transform:scaleY(-1);opacity:.16;filter:blur(2px);mask-image:linear-gradient(0deg,#000,transparent 42%)}
+/* stages */
+.vl-stages{display:flex;margin:0;padding:0;list-style:none}
+.vl-stages li{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding-right:8px}
+.vl-stages i{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--vl-surface);border:2px solid var(--vl-line)}
+.vl-stages i svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:2.4;opacity:0}
+.vl-stages li::after{content:"";position:absolute;top:10px;left:22px;right:0;height:3px;background:var(--vl-line)}.vl-stages li:last-child::after{display:none}
+.vl-stages [data-state=done] i{background:var(--vl-accent);border-color:var(--vl-accent)}.vl-stages [data-state=done] svg{opacity:1}.vl-stages [data-state=done]::after{background:var(--vl-accent)}
+.vl-stages [data-state=now] i{border:6px solid var(--vl-accent)}
+.vl-stages b{display:block;font-size:14px;line-height:1.25;font-weight:600;color:var(--vl-sub)}.vl-stages [data-state=now] b{font-weight:800;color:var(--vl-ink)}
+.vl-stages small{display:block;margin-top:2px;font-size:12.5px;color:var(--vl-sub)}
+.vl-stages[data-vertical]{flex-direction:column}.vl-stages[data-vertical] li{flex-direction:row;gap:12px;padding:0 0 16px}
+.vl-stages[data-vertical] li::after{top:22px;bottom:0;left:9.5px;right:auto;width:3px;height:auto}
