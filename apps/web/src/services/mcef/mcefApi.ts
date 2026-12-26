@@ -14,10 +14,11 @@ export type RoadNode = { cell: { x: number; z: number }; label: string; group: s
 // Wingull Roads SL5 (additive). `causes` is absent on a server that predates it: read `closed` both ways then.
 // `direction` is 'AB' (from link.a to link.b), 'BA' or 'both'. Keys (`x,z/cara>x,z/cara`, or `x,z/cara` for an access)
 // name the link in restriction ops; `key` is absent when the server does not publish it.
+// `via` is the road the link belongs to, as its signs write it ("N-20"); empty or absent when it is not known.
 export type RoadCauseKind = 'manual' | 'work' | 'issue' | 'cut' | 'legacy';
 export type RoadCauseDirection = 'both' | 'AB' | 'BA';
 export type RoadCause = { id: string; kind: RoadCauseKind | string; direction: RoadCauseDirection; reason: string; key?: string };
-export type RoadLink = { a: number; b: number; length: number; closed: boolean; broken: boolean; path: number[]; key?: string; causes?: RoadCause[] };
+export type RoadLink = { a: number; b: number; length: number; closed: boolean; broken: boolean; path: number[]; key?: string; causes?: RoadCause[]; via?: string };
 /** `revision` is the network revision expected by restriction ops; absent on a server that predates SL5. */
 export type RoadView = { version: string; nodes: RoadNode[]; links: RoadLink[]; revision?: number };
 export type RoadEdit = { version: string; index: number; enabled: boolean } & (
@@ -699,9 +700,29 @@ export function roadRestrictionErrorCode(error: string | undefined): RoadRestric
     return (code as RoadRestrictionErrorCode | undefined) ?? 'unknown';
 }
 
-export type RoadCapabilities = { contract: 1; garage: boolean; navigation: boolean; marker: boolean };
+export type RoadCapabilities = { contract: 1; service?: boolean; garage: boolean; navigation: boolean; marker: boolean };
+
+export type GarageModel = {
+    id: string;
+    name: string;
+    family: "suv" | "mpv" | "car" | "van" | "bus" | "scooter" | "truck" | "boat" | "recovery";
+    seats: number;
+    available: boolean;
+};
+
+export type GarageFile = {
+    model: string;
+    code: string;
+    state: "STORED" | "RESERVED" | "REVIEW" | "UNKNOWN";
+    reason?: string;
+};
 
 export type RoadVehicle = {
+    code?: string;
+    modelId?: string;
+    observed?: number;
+    fuel?: number;
+    damage?: number;
     ref: string;
     model: string;
     live: boolean;
@@ -716,6 +737,9 @@ export type RoadVehicle = {
 };
 
 export type RoadGarage = {
+    catalog?: GarageModel[];
+    files?: GarageFile[];
+    history?: string[];
     revision: string;
     synced: boolean;
     truncated: boolean;
@@ -801,4 +825,45 @@ export async function roadRouteState(): Promise<QueryResult<RoadRouteState>> {
 export async function roadRouteStop(trip: string): Promise<QueryResult<{ stopped: boolean }>> {
     if (!isMinecraft()) return { status: 503 };
     return mcefQuery<{ stopped: boolean }>('ROAD_ROUTE_STOP', { trip });
+}
+
+
+export type ServiceAction = "read" | "tow" | "unstick" | "confirm" | "accept" | "cancel" | "board" | "stay" | "retry"
+  | "store" | "release" | "lend" | "cargo" | "help" | "revoke" | "leave"
+export type ServiceRequest = { action: ServiceAction; ref?: string; ticket?: string; value?: string; name?: string }
+export type ServiceVehicle = { ref: string; code: string; model: string; state: string; owner: boolean; active: boolean }
+export type ServiceFrame = {
+  enabled: true
+  ref?: string
+  ticket?: string
+  result: "read" | "ok" | "denied" | "stale"
+  /** Why the last action was turned down, already in the player's words. Absent on older servers. */
+  message?: string
+  towWait: number
+  unstickWait: number
+  canHelp: boolean
+  busy: boolean
+  close: boolean
+  kind: string
+  truncated?: boolean
+  vehicles: ServiceVehicle[]
+  bays: { id: string; x: number; z: number; blocks: number; status: string; nearby: boolean; parked: boolean }[]
+  loans: { name: string; until: number; help: boolean; cargo: boolean }[]
+  receipt?: { time: number; ok: boolean; tow: boolean; destination: string; message?: string }
+  job?: {
+    number: string; remaining?: number; eta?: number; phase: string; tow: boolean; destination: string; travel: boolean; physical: boolean; assisted: boolean
+    x?: number; z?: number; blocks?: number; loaded?: boolean; stopped?: boolean; alternative?: string; reason?: string
+  }
+}
+
+// Never retry a write on timeout. A fresh read recovers the open incident or receipt.
+export async function roadService(input: ServiceRequest): Promise<ServiceFrame | "unsupported" | null> {
+  if (!isMinecraft()) return "unsupported"
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 6500) })
+  const { action, ref, ticket, value, name } = input
+  const res = await Promise.race([mcefQuery<ServiceFrame | {enabled:false}>("ROAD_SERVICE", {action,ref,ticket,value,name}), timeout])
+    .finally(() => clearTimeout(timer))
+  if (!res?.data || res.error) return null
+  return res.data.enabled ? res.data : "unsupported"
 }

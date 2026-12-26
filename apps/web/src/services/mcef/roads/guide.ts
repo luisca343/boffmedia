@@ -1,8 +1,8 @@
 import type { RoadLink, RoadNode, RoadView } from "@/services/mcef/mcefApi"
 import { shortestRoute, type Itinerary } from "./route"
 
-type Point = { x: number; z: number }
-type Fix = Point & {
+export type Point = { x: number; z: number }
+export type Fix = Point & {
   link: number
   distance: number
   fraction: number
@@ -37,12 +37,11 @@ function project(point: Point, path: number[], link: number): Fix | null {
   return best && total > 0 ? { ...best, fraction: best.fraction / total } : null
 }
 
-// Split only the occupied edge. Using the closest junction instead could skip
-// a curve or send the driver back along a different parallel road.
-export function navigate(view: RoadView, point: Point, destination: number) {
+/** The road nearest to a point. A tie goes to an open one; `open` leaves the closed ones out. */
+export function nearestRoad(view: RoadView, point: Point, open = false): Fix | null {
   let nearest: Fix | null = null
   for (const [i, edge] of view.links.entries()) {
-    if (edge.broken || edge.path.length % 2 !== 0) continue
+    if (edge.broken || edge.path.length % 2 !== 0 || (open && edge.closed)) continue
     const fix = project(point, edge.path, i)
     if (
       fix &&
@@ -52,30 +51,27 @@ export function navigate(view: RoadView, point: Point, destination: number) {
     )
       nearest = fix
   }
-  if (!nearest || !(nearest.distance <= 12)) return { state: "offRoad" } as const
-  const { link, fraction, index, x, z } = nearest
+  return nearest
+}
+
+/** The network with one link cut at a point of it, and that point as a new last node. */
+export function splitAt(view: RoadView, { link, fraction, index, x, z }: Fix): { view: RoadView; node: number } {
   const edge = view.links[link]
-  if (edge.closed) return { state: "onClosed" } as const
-  const start = view.nodes.length
+  const node = view.nodes.length
   const length = Math.round(edge.length * fraction)
   const links = [...view.links]
-  links[link] = {
-    ...edge,
-    b: start,
-    length,
-    path: [...edge.path.slice(0, index), x, z],
-  }
-  links.push({
-    ...edge,
-    a: start,
-    length: edge.length - length,
-    path: [x, z, ...edge.path.slice(index)],
-  })
-  const split = {
-    ...view,
-    nodes: [...view.nodes, { ...view.nodes[edge.a], cell: { x, z } }],
-    links,
-  }
+  links[link] = { ...edge, b: node, length, path: [...edge.path.slice(0, index), x, z] }
+  links.push({ ...edge, a: node, length: edge.length - length, path: [x, z, ...edge.path.slice(index)] })
+  return { view: { ...view, nodes: [...view.nodes, { ...view.nodes[edge.a], cell: { x, z } }], links }, node }
+}
+
+// Split only the occupied edge. Using the closest junction instead could skip
+// a curve or send the driver back along a different parallel road.
+export function navigate(view: RoadView, point: Point, destination: number) {
+  const nearest = nearestRoad(view, point)
+  if (!nearest || !(nearest.distance <= 12)) return { state: "offRoad" } as const
+  if (view.links[nearest.link].closed) return { state: "onClosed" } as const
+  const { view: split, node: start } = splitAt(view, nearest)
   const route = shortestRoute(split, start, destination)
   if (!route) return { state: "unreachable" } as const
   const next = route.nodes[1]
@@ -83,14 +79,15 @@ export function navigate(view: RoadView, point: Point, destination: number) {
     state: "ready",
     distance: route.distance,
     next,
-    remaining: links[route.links[0]].length,
+    remaining: split.links[route.links[0]].length,
     turn: maneuver(split, route, 1),
     exit: roundaboutExit(split, route, 1),
     fix: nearest,
   } as const
 }
 
-function tangent(edge: RoadLink, at: number) {
+/** Which way a link leaves one of its ends, in radians on the map. */
+export function bearing(edge: RoadLink, at: number) {
   const p = edge.path
   const step = edge.a === at ? 2 : -2
   const start = step > 0 ? 0 : p.length - 2
@@ -118,16 +115,16 @@ export function roundaboutExit(view: RoadView, route: Itinerary, i: number) {
   if (i <= 0 || i >= route.nodes.length - 1) return null
   const node = route.nodes[i]
   if (!roundabout(view.nodes[node])) return null
-  const entry = tangent(view.links[route.links[i - 1]], node)
-  const exit = tangent(view.links[route.links[i]], node)
+  const entry = bearing(view.links[route.links[i - 1]], node)
+  const exit = bearing(view.links[route.links[i]], node)
   if (entry === null || exit === null) return null
   const sweep = positive(entry - exit)
   const arms: number[] = []
   view.links.forEach((link, k) => {
     if (k === route.links[i - 1] || (link.a !== node && link.b !== node) || link.path.length < 4) return
-    const bearing = tangent(link, node)
-    if (bearing === null) return
-    const turn = positive(entry - bearing)
+    const angle = bearing(link, node)
+    if (angle === null) return
+    const turn = positive(entry - angle)
     if (turn > 0.18 && turn < sweep - 0.18 && arms.every((arm) => Math.abs(arm - turn) >= 0.18)) arms.push(turn)
   })
   return arms.length + 1
@@ -136,8 +133,8 @@ export function roundaboutExit(view: RoadView, route: Itinerary, i: number) {
 export function maneuver(view: RoadView, route: Itinerary, i: number) {
   if (i === route.nodes.length - 1) return "arrive"
   if (roundaboutExit(view, route, i) !== null) return "roundabout"
-  const a = tangent(view.links[route.links[i - 1]], route.nodes[i])
-  const b = tangent(view.links[route.links[i]], route.nodes[i])
+  const a = bearing(view.links[route.links[i - 1]], route.nodes[i])
+  const b = bearing(view.links[route.links[i]], route.nodes[i])
   if (a === null || b === null) return "junction"
   // Minecraft +Z is south, so increasing angles are clockwise.
   const delta = Math.atan2(Math.sin(b - a - Math.PI), Math.cos(b - a - Math.PI))

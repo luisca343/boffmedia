@@ -703,12 +703,11 @@ const config: Config = {
         // (Spline Sans Mono) is the OCR voice — the MRZ strip, record codes,
         // dates, captions. Setting a value in the wrong one is the fastest way to
         // make the document read like an app instead of a passport.
-        // Wingull Garaje and GPS. Archivo is the UI voice; Luckiest Guy only on the Garaje sign.
-        gj: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
-        "gj-display": ["Luckiest Guy", "Archivo Black", "sans-serif"],
-        "gj-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
-        gp: ["Archivo", "Helvetica Neue", "Arial", "sans-serif"],
-        "gp-mono": ["IBM Plex Mono", "ui-monospace", "monospace"],
+        // Wingull Garaje and GPS. Garaje speaks in Archivo with its width axis (Bidkea keeps the plain file) and
+        // paints in Saira Stencil One; GPS speaks in Overpass, the letter of the road signs.
+        gj: ["Archivo Width", "Archivo", "Helvetica Neue", "Arial", "sans-serif"],
+        "gj-paint": ["Saira Stencil One", "Saira Condensed", "sans-serif"],
+        gp: ["Overpass", "Helvetica Neue", "Arial", "sans-serif"],
         ps: ["Public Sans", "ui-sans-serif", "system-ui", "sans-serif"],
         "ps-display": ["Cinzel", "Playfair Display", "serif"],
         "ps-ceremony": ["Marcellus", "Cormorant Garamond", "serif"],
@@ -1936,11 +1935,13 @@ const config: Config = {
         gj: {
           ink: "rgb(var(--gj-ink) / <alpha-value>)",
           paper: "rgb(var(--gj-paper) / <alpha-value>)",
-          "paper-2": "rgb(var(--gj-paper-2) / <alpha-value>)",
-          yellow: "rgb(var(--gj-yellow) / <alpha-value>)",
-          coral: "rgb(var(--gj-coral) / <alpha-value>)",
-          available: "rgb(var(--gj-available) / <alpha-value>)",
-          last: "rgb(var(--gj-last) / <alpha-value>)",
+          wall: "rgb(var(--gj-wall) / <alpha-value>)",
+          muted: "rgb(var(--gj-muted) / <alpha-value>)",
+          line: "rgb(var(--gj-line) / <alpha-value>)",
+          oxide: "rgb(var(--gj-oxide) / <alpha-value>)",
+          "oxide-dk": "rgb(var(--gj-oxide-dk) / <alpha-value>)",
+          ok: "rgb(var(--gj-ok) / <alpha-value>)",
+          care: "rgb(var(--gj-care) / <alpha-value>)",
         },
         // GPS (Wingull, SmartRotom) — `.gp-app`.
         gp: {
@@ -1948,8 +1949,9 @@ const config: Config = {
           paper: "rgb(var(--gp-paper) / <alpha-value>)",
           route: "rgb(var(--gp-route) / <alpha-value>)",
           "route-dk": "rgb(var(--gp-route-dk) / <alpha-value>)",
-          water: "rgb(var(--gp-water) / <alpha-value>)",
-          green: "rgb(var(--gp-green) / <alpha-value>)",
+          muted: "rgb(var(--gp-muted) / <alpha-value>)",
+          line: "rgb(var(--gp-line) / <alpha-value>)",
+          soft: "rgb(var(--gp-soft) / <alpha-value>)",
         },
         ps: {
           // ── The desk ──────────────────────────────────────────────────────
@@ -2761,24 +2763,27 @@ const config: Config = {
     plugin(({ addBase }) => {
       addBase({
         ".gj-app": {
-          "--gj-ink": "25 28 57",
-          "--gj-paper": "255 245 218",
-          "--gj-paper-2": "244 232 198",
-          "--gj-yellow": "255 220 73",
-          "--gj-coral": "214 58 55",
-          "--gj-available": "16 100 83",
-          "--gj-last": "158 63 11",
+          "--gj-ink": "27 33 36",
+          "--gj-paper": "245 246 244",
+          "--gj-wall": "223 227 225",
+          "--gj-muted": "86 96 101",
+          "--gj-line": "205 211 209",
+          "--gj-oxide": "207 58 20",
+          "--gj-oxide-dk": "172 45 13",
+          "--gj-ok": "23 112 74",
+          "--gj-care": "154 95 9",
         },
         ".gp-app": {
-          "--gp-ink": "24 55 74",
-          "--gp-paper": "255 254 247",
-          "--gp-route": "97 52 207",
-          "--gp-route-dk": "62 30 140",
-          "--gp-water": "117 206 230",
-          "--gp-green": "182 221 160",
+          "--gp-ink": "16 32 46",
+          "--gp-paper": "255 255 255",
+          "--gp-muted": "82 98 112",
+          "--gp-line": "213 221 227",
+          "--gp-soft": "237 242 246",
+          "--gp-route": "11 67 143",
+          "--gp-route-dk": "7 48 106",
         },
-        ".gj-app :focus-visible, .gp-app :focus-visible": {
-          outline: "3px solid rgb(var(--gj-ink))",
+        ".gp-app :focus-visible": {
+          outline: "3px solid rgb(var(--gp-ink))",
           outlineOffset: "2px",
         },
         "@media (prefers-reduced-motion: reduce)": {
