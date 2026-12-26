@@ -37,6 +37,8 @@ changelog in the web and the app is published from **Administration → Changelo
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
 - Sign-in, sign-up, password and admin forms say what is wrong with a field
   again. An invalid form used to do nothing when sent.
+- Going back from the Hytale seed map no longer leaves the map's settings in the
+  address of the previous page.
 
 ## [0.13.0] - 2026-12-26
 
