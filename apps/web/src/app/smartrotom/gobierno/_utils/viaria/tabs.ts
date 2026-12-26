@@ -1,19 +1,26 @@
-/** Tabs of «Red viaria», in the prototype's order. The `?tab=` parameter accepts only these names. */
-export const VIARIA_TABS = ["red", "carreteras", "inventario", "carteles", "rotondas", "incidencias", "obras", "gps", "historial"] as const
+/** The five sections of «Red viaria». `?tab=` accepts only these names and the older ones below. */
+export const VIARIA_TABS = ["plano", "vias", "senales", "conservacion", "historial"] as const
 export type ViariaTab = (typeof VIARIA_TABS)[number]
 
-/** Every tab reads live data now: the Roads network, the signs, or the Gobierno API for the registers. */
-export const LIVE_TABS: readonly ViariaTab[] = VIARIA_TABS
-
-/** The historical landing: a link without `tab` (for example `?id=…`) opens Carteles, as it always did. */
-export const DEFAULT_VIARIA_TAB: ViariaTab = "carteles"
-
-/** The allowed tab for a raw parameter, or null when the parameter is absent or not on the list. */
-export function parseViariaTab(raw: string | null | undefined): ViariaTab | null {
-  return (VIARIA_TABS as readonly string[]).includes(raw ?? "") ? (raw as ViariaTab) : null
+/** Where each of the former nine sections lives now, so a saved link still opens the right place. */
+const FORMER: Record<string, ViariaTab> = {
+  red: "plano",
+  rotondas: "plano",
+  gps: "plano",
+  carreteras: "vias",
+  inventario: "senales",
+  carteles: "senales",
+  incidencias: "conservacion",
+  obras: "conservacion",
 }
 
-/** The tab to show: the allowed parameter, else the historical landing. Never a foreign value. */
-export function viariaTabOf(raw: string | null | undefined): ViariaTab {
-  return parseViariaTab(raw) ?? DEFAULT_VIARIA_TAB
+/** The section a link asks for, or null when it names none. */
+export function parseViariaTab(raw: string | null | undefined): ViariaTab | null {
+  if (!raw) return null
+  return (VIARIA_TABS as readonly string[]).includes(raw) ? (raw as ViariaTab) : Object.hasOwn(FORMER, raw) ? FORMER[raw] : null
+}
+
+/** The section to show. A link with only `?id=` is a shared sign and opens Señales, as it always did. */
+export function viariaTabOf(raw: string | null | undefined, signId?: string | null): ViariaTab {
+  return parseViariaTab(raw) ?? (signId ? "senales" : "plano")
 }

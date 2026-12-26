@@ -192,7 +192,8 @@ export function pendingClosures(map: RoadMap, works: readonly Work[], issues: re
     if (done && has(w.segmentId, "work", w.id)) out.push({ kind: "work", id: w.id, want: "absent" })
   }
   for (const i of issues) {
-    if (i.cutConfirmed && !has(i.segmentId, "cut", i.id)) out.push({ kind: "cut", id: i.id, want: "present" })
+    // A solved report no longer asks for its cut: from then on the road can be reopened, and stays open.
+    if (i.cutConfirmed && i.state !== "resolved" && !has(i.segmentId, "cut", i.id)) out.push({ kind: "cut", id: i.id, want: "present" })
   }
   return out
 }

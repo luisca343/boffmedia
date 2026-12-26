@@ -1,28 +1,22 @@
 import { describe, expect, it } from "vitest"
-import { DEFAULT_VIARIA_TAB, LIVE_TABS, VIARIA_TABS, parseViariaTab, viariaTabOf } from "./tabs"
+import { VIARIA_TABS, parseViariaTab, viariaTabOf } from "./tabs"
 
 describe("tab allow-list", () => {
-  it("keeps the prototype order", () => {
-    expect(VIARIA_TABS).toEqual(["red", "carreteras", "inventario", "carteles", "rotondas", "incidencias", "obras", "gps", "historial"])
-  })
-
-  it("accepts every listed tab and nothing else", () => {
+  it("accepts every section and nothing else", () => {
     for (const tab of VIARIA_TABS) expect(parseViariaTab(tab)).toBe(tab)
-    expect(parseViariaTab("RED")).toBeNull()
-    expect(parseViariaTab("admin")).toBeNull()
-    expect(parseViariaTab("../etc")).toBeNull()
-    expect(parseViariaTab("")).toBeNull()
-    expect(parseViariaTab(null)).toBeNull()
+    for (const raw of ["PLANO", "admin", "../etc", "toString", "", null]) expect(parseViariaTab(raw)).toBeNull()
   })
 
-  it("opens Carteles with no parameter, as the historical link did", () => {
-    expect(DEFAULT_VIARIA_TAB).toBe("carteles")
-    expect(viariaTabOf(null)).toBe("carteles")
-    expect(viariaTabOf("unknown")).toBe("carteles")
-    expect(viariaTabOf("red")).toBe("red")
+  it("takes the former nine to where they live now", () => {
+    expect(["red", "carreteras", "inventario", "carteles", "rotondas", "incidencias", "obras", "gps", "historial"].map(parseViariaTab)).toEqual([
+      "plano", "vias", "senales", "senales", "plano", "conservacion", "conservacion", "plano", "historial",
+    ])
   })
 
-  it("has no tab left waiting for its registry", () => {
-    expect(LIVE_TABS).toEqual(VIARIA_TABS)
+  it("opens the plan, or Señales for a link to one sign", () => {
+    expect(viariaTabOf(null)).toBe("plano")
+    expect(viariaTabOf("unknown")).toBe("plano")
+    expect(viariaTabOf(null, "12")).toBe("senales")
+    expect(viariaTabOf("historial", "12")).toBe("historial")
   })
 })
