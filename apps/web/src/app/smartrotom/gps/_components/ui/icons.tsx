@@ -1,88 +1,24 @@
 import * as React from "react"
 
-/** Glyphs for GPS. Outline strokes in currentColor; decorative (the names sit beside them). */
-const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const
-
-export function GpNavIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d="M12 3 20 20.5 12 16.5 4 20.5Z" />
-    </svg>
-  )
-}
-
-export function GpPinIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z" />
-      <circle cx="12" cy="10" r="2.4" />
-    </svg>
-  )
-}
-
-export function GpCarIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d="M5 16v-4.5l2-4.5h10l2 4.5V16" />
-      <path d="M3.5 16h17" />
-      <circle cx="7.5" cy="16.5" r="1.6" />
-      <circle cx="16.5" cy="16.5" r="1.6" />
-    </svg>
-  )
-}
-
-export function GpSearchIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4.5 4.5" />
-    </svg>
-  )
-}
-
-export function GpChevronIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
-}
-
-export function GpCloseIcon({ className }: { className?: string }) {
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  )
-}
-
-/** The guide's manoeuvre glyph. `arrive` reuses the pin; a roundabout is a ring with its exit arrow. */
-export function GpManeuverIcon({
-  kind,
-  className,
-}: {
-  kind: "straight" | "left" | "right" | "turnAround" | "roundabout" | "arrive"
-  className?: string
-}) {
-  if (kind === "arrive") return <GpPinIcon className={className} />
-  if (kind === "roundabout") {
-    return (
-      <svg aria-hidden {...base} className={className}>
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 3.5v5M10 5.5l2-2 2 2" />
-      </svg>
-    )
-  }
-  return (
-    <svg aria-hidden {...base} className={className}>
-      <path d={MANEUVER_PATH[kind]} />
-    </svg>
-  )
-}
-
-const MANEUVER_PATH = {
-  straight: "M12 19V5M6 11l6-6 6 6",
-  left: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v5",
-  right: "M15 14l5-5-5-5M20 9H10a6 6 0 0 0-6 6v5",
-  turnAround: "M8 19v-8a4 4 0 0 1 8 0v9M13 16l3 3 3-3",
+/** Glyphs of GPS: outline strokes in currentColor, always beside their name or on a labelled button. */
+const PATHS = {
+  search: "M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM16 16l5 5",
+  close: "M6 6l12 12M18 6L6 18",
+  back: "M15 5l-7 7 7 7",
+  vehicle: "M4 16v-4l2-5h12l2 5v4M3 16h18M7 16v2M17 16v2M7 12.5h10",
+  town: "M4 20V11l5-4 5 4v9M14 20V6l6 3v11M2.5 20h19M8 20v-4h2v4",
+  spot: "M2.5 19 9 8l4 6.5 2.5-3.5 6 8ZM18 5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z",
+  start: "M12 3 20 20.5 12 16.5 4 20.5Z",
+  day: "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9M12 2v2.5M12 19.5V22M2 12h2.500M19.5 12H22M5 5l1.8 1.800M17.2 17.200L19 19M19 5l-1.8 1.800M6.8 17.200L5 19",
+  night: "M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500Z",
 } as const
+
+export type GpIconName = keyof typeof PATHS
+
+export function GpIcon({ name, solid }: { name: GpIconName; solid?: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="gp-icon" data-solid={solid || undefined}>
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

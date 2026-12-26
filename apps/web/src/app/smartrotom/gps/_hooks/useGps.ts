@@ -24,27 +24,29 @@ import {
   peekPendingRoadDestination,
   type PendingRoadDestination,
 } from "@/services/mcef/roads/pendingDestination"
-import { buildDestinations, type DestinationEntry } from "../_utils/destinations"
+import type { PlanPoint } from "@/components/smartrotom/vial"
+import { buildDestinations, type Destination } from "../_utils/destinations"
 import { previewIsStale } from "../_utils/errors"
 import { createRequestGate } from "../_utils/requestGate"
 
 export type GpsCapability = "checking" | "unsupported" | "ready"
 
 const ROUTE_POLL_MS = 3000
+const OVERWORLD = "minecraft:overworld"
 
 /**
- * GPS's session state. Reads the network, the real player position (never the placeholder) and the
+ * GPS's session. Reads the network, the real player position (never the placeholder) and the
  * holder's marked vehicles; starts, previews and stops routes through Teras. Each preview answer is
  * gated by a request token, so a replaced selection never paints over the new one.
  */
-export function useGps(vehicleMeta: string) {
+export function useGps() {
   const mounted = useRef(true)
   const [capability, setCapability] = useState<GpsCapability>("checking")
   const [network, setNetwork] = useState<RoadView | null>(null)
   const [networkError, setNetworkError] = useState<RoadFailureCode | null>(null)
-  const [position, setPosition] = useState<PlayerPosition | null>(null)
+  const [here, setHere] = useState<PlanPoint | null>(null)
   const [positionFailed, setPositionFailed] = useState(false)
-  const [marked, setMarked] = useState<RoadVehicle[]>([])
+  const [vehicles, setVehicles] = useState<RoadVehicle[]>([])
   const [pending, setPending] = useState<PendingRoadDestination | null>(() => peekPendingRoadDestination())
   const [active, setActive] = useState<RoadRouteState | null>(null)
   const [routeError, setRouteError] = useState<RoadFailureCode | null>(null)
@@ -78,14 +80,16 @@ export function useGps(vehicleMeta: string) {
     const res = await readPlayerPosition()
     if (!mounted.current) return
     // Real position only. A failed read leaves the origin unknown rather than inventing one.
-    setPositionFailed(res.error !== undefined || !res.data)
-    setPosition(res.error || !res.data ? null : res.data)
+    const found: PlayerPosition | null = res.error || !res.data ? null : res.data
+    setPositionFailed(found === null)
+    const next = found && (!found.dimension || found.dimension === OVERWORLD) ? { x: Math.round(found.x), z: Math.round(found.z) } : null
+    setHere((old) => (old && next && old.x === next.x && old.z === next.z ? old : next))
   }, [])
 
-  const loadMarked = useCallback(async () => {
+  const loadVehicles = useCallback(async () => {
     const res = await roadGarageGet()
     if (!mounted.current || res.error || !res.data) return
-    setMarked(res.data.vehicles.filter((v) => v.marked))
+    setVehicles(res.data.vehicles)
   }, [])
 
   const refreshRoute = useCallback(async () => {
@@ -125,13 +129,14 @@ export function useGps(vehicleMeta: string) {
     if (capability !== "ready") return
     void loadNetwork()
     void loadPosition()
-    void loadMarked()
+    void loadVehicles()
     void refreshRoute()
-  }, [capability, loadNetwork, loadPosition, loadMarked, refreshRoute])
+  }, [capability, loadNetwork, loadPosition, loadVehicles, refreshRoute])
 
   usePollWhileVisible(
     () => {
       void refreshRoute()
+      void loadPosition()
     },
     ROUTE_POLL_MS,
     capability === "ready" && active?.active === true && !suspended,
@@ -144,6 +149,7 @@ export function useGps(vehicleMeta: string) {
       if (document.visibilityState !== "visible") return
       setSuspended(false)
       void refreshRoute()
+      void loadPosition()
     }
     document.addEventListener("visibilitychange", resume)
     window.addEventListener("focus", resume)
@@ -153,21 +159,17 @@ export function useGps(vehicleMeta: string) {
       window.removeEventListener("focus", resume)
       window.removeEventListener("pageshow", resume)
     }
-  }, [suspended, refreshRoute])
+  }, [suspended, refreshRoute, loadPosition])
 
-  const entries: DestinationEntry[] = useMemo(
-    () =>
-      buildDestinations({
-        network,
-        markedVehicles: marked.map((v) => ({ ref: v.ref, model: v.model })),
-        pending: pending ? { ref: pending.ref, model: pending.label } : null,
-        vehicleMeta,
-      }),
-    [network, marked, pending, vehicleMeta],
-  )
+  // The vehicle handed over by Garaje stays listed while it is the one chosen, marked or not.
+  const handed = pending?.ref ?? (selectedKey?.startsWith("vehicle:") ? selectedKey.slice(8) : null)
+  const destinations = useMemo((): Destination[] => {
+    const rows = vehicles.filter((v) => v.marked || v.ref === handed).map((v) => ({ ref: v.ref, model: v.model, at: { x: v.x, z: v.z } }))
+    return buildDestinations({ network, vehicles: rows, pending: pending ? { ref: pending.ref, model: pending.label } : null, here })
+  }, [network, vehicles, pending, handed, here])
 
   const choose = useCallback(
-    async (entry: DestinationEntry) => {
+    async (entry: Destination) => {
       const token = gate.current.next()
       setSelectedKey(entry.key)
       setPreview(null)
@@ -192,12 +194,12 @@ export function useGps(vehicleMeta: string) {
   // The Garaje hand-off selects its vehicle once, then the pending value is spent.
   useEffect(() => {
     if (!pending || capability !== "ready") return
-    const entry = entries.find((e) => e.key === `vehicle:${pending.ref}`)
+    const entry = destinations.find((e) => e.key === `vehicle:${pending.ref}`)
     if (!entry) return
     clearPendingRoadDestination()
     setPending(null)
     void choose(entry)
-  }, [pending, entries, capability, choose])
+  }, [pending, destinations, capability, choose])
 
   const clearSelection = useCallback(() => {
     gate.current.cancel()
@@ -247,9 +249,9 @@ export function useGps(vehicleMeta: string) {
     network,
     networkError,
     reloadNetwork: loadNetwork,
-    position,
+    here,
     positionFailed,
-    entries,
+    destinations,
     selectedKey,
     preview,
     previewError,
