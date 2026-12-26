@@ -2,78 +2,120 @@
   "gps": {
     "title": "GPS",
     "backGarage": "My garage",
-    "checking": "Preparing GPS…",
+    "checking": "Getting the GPS ready…",
     "unsupported": {
-      "title": "Update Teras to use GPS",
-      "body": "This version of the mod does not have SmartRotom navigation. Go back to the garage meanwhile."
+      "title": "Update Teras to use the GPS",
+      "body": "Your version of the mod does not have SmartRotom navigation.",
+      "action": "Back to the garage"
     },
     "destinations": {
       "title": "Destinations",
-      "list": "Destinations",
-      "myVehicle": "My vehicle",
+      "group": {
+        "vehicle": "Your marked vehicles",
+        "town": "Towns and villages",
+        "spot": "Viewpoints and places"
+      },
+      "myVehicle": "Your vehicle",
+      "near": "Near {place}",
       "loading": "Loading the road network…",
-      "noMatches": "No destination matches the search.",
-      "show": "Show list"
+      "noMatches": "No destination has that name.",
+      "noMatchesHint": "Try the name of a town, a village or a viewpoint."
     },
     "search": {
       "label": "Search destination",
-      "placeholder": "Search destination",
+      "placeholder": "Where to?",
       "clear": "Clear search"
     },
     "map": {
       "label": "Road map",
-      "origin": "You",
-      "destination": "Destination",
-      "cut": "Cut road",
-      "closed": "Closed road",
-      "north": "North",
-      "show": "Show map"
+      "player": "You",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "centre": "Centre",
+      "useDay": "Use the day map",
+      "useNight": "Use the night map"
     },
     "position": {
-      "missing": "We cannot read your position in the game. Open SmartRotom inside the game."
+      "missing": "We cannot read your position, so distances are missing."
     },
     "network": {
-      "retry": "Retry"
+      "retry": "Try again",
+      "downTitle": "The road network is not answering",
+      "downBody": "Without it we cannot work out routes. It usually comes back in a few seconds."
     },
     "route": {
-      "destination": "Destination",
-      "calculating": "Calculating the route…",
-      "noRoute": "There is no route to this destination with the current network.",
-      "distance": "Distance",
-      "blocks": "{count} blocks",
-      "walk": "Continue on foot {count} m",
-      "time": "Time",
-      "from": "From",
+      "offRoadTitle": "Get to the road first",
+      "title": "Route",
+      "offRoadBody": "The {road} is {distance} {compass}. We can guide you from there.",
+      "offRoadBodyPlain": "The nearest one is {distance} {compass}. We can guide you from there.",
+      "change": "Change destination",
+      "from": "From {place}",
+      "fromHere": "From where you are",
+      "by": "on the {road}",
+      "calculating": "Working out the route…",
       "start": "Start route",
       "starting": "Starting…",
-      "close": "Close summary"
+      "other": "Choose another destination",
+      "cutTitle": "You cannot get there by road right now",
+      "failedTitle": "We could not work out the route"
+    },
+    "step": {
+      "depart": "Start the route",
+      "departFrom": "Leave {place}",
+      "straight": "Go straight on",
+      "left": "Turn left",
+      "right": "Turn right",
+      "turnAround": "Turn around",
+      "roundabout": "Enter the roundabout",
+      "roundaboutExit": "Roundabout, exit {exit}",
+      "arrive": "You arrive at {place}",
+      "walk": "Walk to the vehicle",
+      "toward": "towards {place}"
     },
     "active": {
       "title": "Active route",
-      "stop": "End route",
-      "stopping": "Ending…"
+      "time": "of travel",
+      "until": "to {place}",
+      "destination": "destination",
+      "stop": "End",
+      "close": "Close",
+      "stopping": "Ending…",
+      "other": "Search another destination",
+      "back": "Back to the route"
     },
     "guide": {
       "ready": "Follow the route",
-      "waiting": "Waiting for the network…",
+      "now": "Now",
+      "then": "Then",
+      "after": "{order} in {distance}",
+      "walk": "Carry on walking",
       "arrived": "You have arrived",
       "offRoad": "Off the road",
-      "closed": "Guide closed",
-      "noRoute": "No active route",
-      "walk": "Continue on foot {distance} m",
-      "ahead": "In {distance} m: {maneuver}",
-      "road": "On {road}",
-      "distance": "{distance} m",
-      "remaining": "{distance} m left",
-      "maneuvers": {
-        "straight": "Go straight",
-        "left": "Turn left",
-        "right": "Turn right",
-        "turnAround": "Turn around",
-        "roundabout": "At the roundabout",
-        "roundaboutExit": "At the roundabout, take exit {exit}",
-        "arrive": "You reach the destination"
-      }
+      "offRoadBody": "Get back on the road to follow the route.",
+      "wayBackRoad": "Go back to the {road}, {distance} {compass}",
+      "wayBack": "Go back to the road, {distance} {compass}",
+      "closed": "Road closed",
+      "closedBody": "Turn around and take an open road.",
+      "noRoute": "No open way left",
+      "noRouteBody": "The closures cut you off from the destination.",
+      "waiting": "Waiting for the network",
+      "waitingBody": "The route goes on as soon as it answers."
+    },
+    "compass": {
+      "n": "to the north",
+      "ne": "to the northeast",
+      "e": "to the east",
+      "se": "to the southeast",
+      "s": "to the south",
+      "sw": "to the southwest",
+      "w": "to the west",
+      "nw": "to the northwest"
+    },
+    "units": {
+      "m": "{value} m",
+      "km": "{value} km",
+      "min": "{value} min",
+      "s": "{value} s"
     },
     "errors": {
       "phoneClosed": "Open SmartRotom in the game to use navigation.",
@@ -87,7 +129,6 @@
       "unknownVehicle": "That vehicle is no longer in your garage.",
       "notOverworld": "Return to the overworld to use GPS.",
       "generic": "Something went wrong. Try again."
-    },
-    "brand": "Wingull"
+    }
   }
 }
