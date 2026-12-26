@@ -415,7 +415,7 @@ describe('WigglypopOrdersService', () => {
     it.each([
       ['the buyer', 'buyer-uuid', false],
       ['a seller on a line', 'seller-uuid', false],
-      ['a ROTOM_ADMIN', 'someone-else', true],
+      ['a WINGULL2_ADMIN', 'someone-else', true],
     ])('admits %s', async (_who, uuid, isAdmin) => {
       const entity = await service.getForViewer(1, { uuid, isAdmin });
       expect(entity.id).toBe(1);

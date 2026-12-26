@@ -14,7 +14,7 @@ const REASONS: WpIncidentReason[] = ["no_recibido", "distinto", "otro"]
 /**
  * Open the incident of a delivered order (or, with `trade`, of a trade after a handover was
  * marked: no money is held there, the dialog says the team will review it). It freezes the
- * deal until a ROTOM_ADMIN rules, so the text is required (the server's own min/max from `useConfig`) and the
+ * deal until a WINGULL2_ADMIN rules, so the text is required (the server's own min/max from `useConfig`) and the
  * dialog says plainly what the click does. A failure is mapped from its code and shown
  * here; what the player typed stays.
  */

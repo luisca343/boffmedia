@@ -8,7 +8,7 @@ import { useResolveIncident, useResolveTrade } from "../../_hooks/queries"
 import { Button, Icon, Modal, ModalHead } from "../ui"
 
 /**
- * ROTOM_ADMIN's ruling on an incident, behind one confirmation that names what moves and
+ * WINGULL2_ADMIN's ruling on an incident, behind one confirmation that names what moves and
  * to whom: `liberar` pays the seller, `devolver` refunds the buyer. It cannot be undone,
  * and nothing resolves on its own: no deal leaves `revision` without this click.
  */

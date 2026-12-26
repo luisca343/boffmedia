@@ -7,7 +7,10 @@ const BEN = 'cccccccc-3333-4333-8333-cccccccccccc';
 
 const HOUR = 3600 * 1000;
 const citizen = (mcUuid?: string) => ({ mcUuid, roles: [] as string[] }) as any;
-const agente = { mcUuid: ALCALDE, roles: [USER_ROLES.GOBIERNO] } as any;
+const agente = {
+  mcUuid: ALCALDE,
+  roles: [USER_ROLES.WINGULL2_GOBIERNO],
+} as any;
 
 // An in-memory repository with the real rules the SQL gives: one row per (consulta, voter).
 function build(over: { status?: 'open' | 'closed'; expiresAt?: Date } = {}) {

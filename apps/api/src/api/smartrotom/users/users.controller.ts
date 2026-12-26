@@ -42,10 +42,10 @@ import { UserValidationResult } from './entities/user-validation-result.entity';
 // signed-in player, because ChatApp's group picker legitimately lists players.
 // `@Public()` here would make the whole username/uuid roster enumerable by
 // anyone on the internet, while `POST batch` — the same data in one call —
-// demands ROTOM_ADMIN. The singular and batch forms must agree.
+// demands WINGULL2_ADMIN. The singular and batch forms must agree.
 //
 // Writes that create or mutate a user (`POST /`, `PATCH :id`, `DELETE :id`,
-// `find-or-create`, `initialize`) are ROTOM_ADMIN.
+// `find-or-create`, `initialize`) are WINGULL2_ADMIN.
 //
 // No route carries `@Public()`, including the admin ones where it would be
 // inert: `@Public()` only stands down the global JwtAuthGuard, so next to an
@@ -72,7 +72,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Post()
   @ApiOperation({ summary: 'Create a new user' })
   @ApiResponse({
@@ -143,8 +143,8 @@ export class UsersController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
-  // ownership-ok: role-gated - @Roles(ROTOM_ADMIN). Not reachable by an ordinary
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  // ownership-ok: role-gated - @Roles(WINGULL2_ADMIN). Not reachable by an ordinary
   // player at all.
   @Patch(':id')
   @ApiOperation({ summary: 'Update a user by ID' })
@@ -173,15 +173,15 @@ export class UsersController {
     ) as unknown as RotomUser;
   }
 
-  // ownership-ok: role-gated - @Roles(ROTOM_ADMIN).
+  // ownership-ok: role-gated - @Roles(WINGULL2_ADMIN).
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Delete a user by ID (ROTOM_ADMIN only)' })
+  @ApiOperation({ summary: 'Delete a user by ID (WINGULL2_ADMIN only)' })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
-    description: 'Requires the ROTOM_ADMIN role.',
+    description: 'Requires the WINGULL2_ADMIN role.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -209,7 +209,7 @@ export class UsersController {
   // ==================== ENHANCED OPERATIONS ====================
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Post('find-or-create')
   @ApiOperation({ summary: 'Find or create a user' })
   @ApiResponse({
@@ -238,7 +238,7 @@ export class UsersController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Post('initialize')
   @ApiOperation({ summary: 'Initialize user and accounts' })
   @ApiResponse({

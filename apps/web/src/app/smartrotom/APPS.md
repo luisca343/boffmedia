@@ -16,8 +16,8 @@ Apps are registered in the database (`rotom_apps` table) and assigned to players
 **Route:** `/smartrotom/gobierno/admin/*` (was `/smartrotom/admin`)  
 **Status:** Active — moved, not standalone  
 The old standalone Admin panel was absorbed as the "Administración" department of the
-Gobierno de Teras app (`/smartrotom/gobierno`), gated behind `ROTOM_ADMIN` in addition to
-the base `GOBIERNO` role. Reached via the Gobierno sidebar, not a home-screen tile of its
+Gobierno de Teras app (`/smartrotom/gobierno`), gated behind `WINGULL2_ADMIN` in addition to
+the base `WINGULL2_GOBIERNO` role. Reached via the Gobierno sidebar, not a home-screen tile of its
 own — its 8 tools: Jugadores, Megafonía (ex ArceuSpeak), Notificaciones (ex NotifyBell),
 Señalización (ex carteles/OGT Explorer), Skins NPC, Apps de jugador, Rendimiento, Actividad
 (ex logs). The `rotom_apps` row that used to link a home-screen tile to `/smartrotom/admin`
@@ -55,7 +55,7 @@ status, and renders a table of all parcelas with owner, coordinates, and editabl
   patrullas, bitacora and tasas for the other Gobierno sections)
 
 **Capabilities:** Both tools are web UI only — staff manage plots and land from this admin
-dashboard. The tools require authentication and the `GOBIERNO` role (+ `ROTOM_ADMIN` for
+dashboard. The tools require authentication and the `WINGULL2_GOBIERNO` role (+ `WINGULL2_ADMIN` for
 administrative functions). No offline support.
 
 ---
@@ -63,7 +63,7 @@ administrative functions). No offline support.
 ### Gobierno — Red viaria
 **Route:** `/smartrotom/gobierno/admin/senalizacion` (`?tab=plano|vias|senales|conservacion|historial`, `?id=` opens one sign)  
 **Status:** Active  
-The road network of Teras for `ROTOM_ADMIN`. `RedViaria.tsx` joins the page to `useViariaDesk`; `viaria/ViariaBoard.tsx`
+The road network of Teras for `WINGULL2_ADMIN`. `RedViaria.tsx` joins the page to `useViariaDesk`; `viaria/ViariaBoard.tsx`
 draws it and knows nothing of where the desk comes from, so the catalogue runs the same screen on sample data.
 
 - **Plano:** the network with its reports, works and signs. A stretch says why it is shut and what shutting it costs (the
@@ -266,7 +266,7 @@ Embeds the external Wingull map at `https://mapawingull.boffmedia.es` using the 
 ### MewTube
 **Route:** `/smartrotom/mewtube`  
 **Status:** Active  
-YouTube viewer that leads with the server's own content: home (featured, continue watching, server rails, weekly ranking, trending), search, channels (`/channel/[id]`), watch page (`/video/[id]`, optional `?list=`), Cortos (`/shorts`), Biblioteca (`/library`: watch later, likes, history, following; `/history` redirects there) and staff source curation (`/admin`, ROTOM_ADMIN). YouTube data comes through the server proxy `/api/youtube` (allow-listed, key server-side); account data (follows, saved videos, history, ranking, server rails) through the API module `smartrotom/media`. Server rails read `rotom_media_sources`: empty table, no rails. History is per account for players and device-only otherwise, imported once on first sign-in. Persistent mini-player while browsing. Own kit in `mewtube/_components/ui`, tokens `mtb-*` (`.mtb-app`); nothing visual is shared with MewTwitch. Every data region shows loading, empty, error (with code) or offline. Inside the game, a failing player falls back to thumbnail, title, a youtube.com link and "Copiar enlace". Server comments, alerts and Watch Party were removed on 2026-12-07; YouTube comments are read-only.
+YouTube viewer that leads with the server's own content: home (featured, continue watching, server rails, weekly ranking, trending), search, channels (`/channel/[id]`), watch page (`/video/[id]`, optional `?list=`), Cortos (`/shorts`), Biblioteca (`/library`: watch later, likes, history, following; `/history` redirects there) and staff source curation (`/admin`, WINGULL2_ADMIN). YouTube data comes through the server proxy `/api/youtube` (allow-listed, key server-side); account data (follows, saved videos, history, ranking, server rails) through the API module `smartrotom/media`. Server rails read `rotom_media_sources`: empty table, no rails. History is per account for players and device-only otherwise, imported once on first sign-in. Persistent mini-player while browsing. Own kit in `mewtube/_components/ui`, tokens `mtb-*` (`.mtb-app`); nothing visual is shared with MewTwitch. Every data region shows loading, empty, error (with code) or offline. Inside the game, a failing player falls back to thumbnail, title, a youtube.com link and "Copiar enlace". Server comments, alerts and Watch Party were removed on 2026-12-07; YouTube comments are read-only.
 
 ---
 

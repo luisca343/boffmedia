@@ -216,7 +216,7 @@ export class LigaController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('tournament')
   @ApiOperation({ summary: 'Create a new tournament' })

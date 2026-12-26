@@ -46,7 +46,7 @@ describe('AppsController — integration (ValidationPipe + GlobalExceptionFilter
   const ADMIN_PRINCIPAL = {
     userId: 1,
     username: 'tester',
-    roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
+    roles: ['BOFF_ADMIN', 'WINGULL2_ADMIN'],
     mcUuid: SELF_UUID,
   };
   let principal: Record<string, unknown> = { ...ADMIN_PRINCIPAL };
@@ -317,7 +317,7 @@ describe('AppsController — integration (ValidationPipe + GlobalExceptionFilter
     });
 
     it('403s a NON-admin that names another player, rather than silently using their own dock', async () => {
-      principal = { ...ADMIN_PRINCIPAL, roles: ['GOBIERNO'] };
+      principal = { ...ADMIN_PRINCIPAL, roles: ['WINGULL2_GOBIERNO'] };
 
       const res = await request(app.getHttpServer())
         .post('/smartrotom/apps/player')
@@ -378,7 +378,7 @@ describe('AppsController — integration (ValidationPipe + GlobalExceptionFilter
     });
 
     it('403s a non-admin naming another player', async () => {
-      principal = { ...ADMIN_PRINCIPAL, roles: ['GOBIERNO'] };
+      principal = { ...ADMIN_PRINCIPAL, roles: ['WINGULL2_GOBIERNO'] };
 
       const res = await request(app.getHttpServer())
         .post('/smartrotom/apps/player/add')

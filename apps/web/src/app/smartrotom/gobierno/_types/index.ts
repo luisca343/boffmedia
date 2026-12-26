@@ -258,8 +258,8 @@ export type Servicio = { count: number; officers?: ServicioOfficer[] }
 export interface Oficial extends Omit<GobiernoOficialEntity, "profilePicture" | "rank"> {
   profilePicture?: string | null
   /**
-   * The highest GOB_* rank held, resolved server-side — null when the officer only holds the
-   * base GOBIERNO role. Rank has no table; the roles ARE the roster.
+   * The highest officer rank held, resolved server-side — null when the officer only holds the
+   * base WINGULL2_GOBIERNO role. Rank has no table; the roles ARE the roster.
    */
   rank: Rank | null
 }

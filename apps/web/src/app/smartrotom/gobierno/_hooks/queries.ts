@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { currentRole, currentRoles } from "@boffmedia/shared/roles"
 import { GobiernoService } from "@/services/api/smartrotom/gobiernoService"
 import type { Captura, CapturasResponse, PagedList } from "../_utils/eventos"
 import type {
@@ -238,7 +239,16 @@ export const useCiudadano = (uuid: string | null) =>
   })
 
 export const useOficiales = () =>
-  useQuery({ queryKey: gobKeys.oficiales, queryFn: () => GobiernoService.oficiales() as Promise<Oficial[]> })
+  useQuery({
+    queryKey: gobKeys.oficiales,
+    // An API still on the previous version answers with the names the roles had before.
+    queryFn: async () =>
+      ((await GobiernoService.oficiales()) as Oficial[]).map((o) => ({
+        ...o,
+        roles: currentRoles(o.roles),
+        rank: o.rank && { ...o.rank, role: currentRole(o.rank.role) },
+      })),
+  })
 
 /** Officers on duty: the count for everyone, the roster (with the online dot) only for staff. */
 export const useServicio = () =>

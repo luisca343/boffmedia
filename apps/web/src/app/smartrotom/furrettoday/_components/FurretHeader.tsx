@@ -21,7 +21,7 @@ export function FurretHeader() {
   const { hasRole } = useBoffSession();
 
   const inNewsroom = pathname.startsWith(`${BASE}/editar`);
-  const isStaff = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET]);
+  const isStaff = hasRole([USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET]);
 
   const items = [
     { href: BASE, label: t("home") },

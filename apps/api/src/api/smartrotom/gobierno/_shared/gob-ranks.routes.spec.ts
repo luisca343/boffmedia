@@ -145,7 +145,7 @@ const CITIZEN_WRITES = new Set([
   'EventosController.registerCaptura',
 ]);
 
-// The hacienda tasas write routes intentionally keep @Roles(GOBIERNO): tax data is hidden-only
+// The hacienda tasas write routes intentionally keep @Roles(WINGULL2_GOBIERNO): tax data is hidden-only
 // (owner D13, tasas untouched), so they are outside the rank table.
 const TASAS_ROLES = new Set([
   'HaciendaController.createTasa',
@@ -197,7 +197,7 @@ describe('Gobierno route ranks', () => {
         if (
           c === AdministracionController &&
           roles.length > 0 &&
-          !roles.includes(USER_ROLES.GOBIERNO)
+          !roles.includes(USER_ROLES.WINGULL2_GOBIERNO)
         ) {
           continue;
         }
@@ -207,14 +207,14 @@ describe('Gobierno route ranks', () => {
     expect(stray).toEqual([]);
   });
 
-  it('no @Roles(GOBIERNO) is left except the three hacienda tasas writes', () => {
+  it('no @Roles(WINGULL2_GOBIERNO) is left except the three hacienda tasas writes', () => {
     const left: string[] = [];
     for (const c of CONTROLLERS) {
-      if (rolesOf(c.prototype).includes(USER_ROLES.GOBIERNO)) {
+      if (rolesOf(c.prototype).includes(USER_ROLES.WINGULL2_GOBIERNO)) {
         left.push(`${c.name} (class)`);
       }
       for (const h of handlers(c)) {
-        if (rolesOf(h.fn).includes(USER_ROLES.GOBIERNO)) {
+        if (rolesOf(h.fn).includes(USER_ROLES.WINGULL2_GOBIERNO)) {
           left.push(`${c.name}.${h.name}`);
         }
       }

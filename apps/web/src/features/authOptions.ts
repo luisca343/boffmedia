@@ -7,7 +7,7 @@ import TwitchProvider, { TwitchProfile } from "next-auth/providers/twitch";
 import { env } from "@/config/env";
 import { boffPOST } from '@/services/boffAPI';
 import { BoffUser } from "@/types";
-import type { UserRole } from "@boffmedia/shared/roles";
+import { currentRoles, type UserRole } from "@boffmedia/shared/roles";
 import { AuthError, AUTH_ERROR_CODES, handleAuthError } from '@/utils/auth-errors';
 import { CookiesOptions } from "next-auth";
 import type { AuthLoginResponseEntity, AuthRefreshResponseEntity } from "@boffmedia/shared";
@@ -265,7 +265,7 @@ export const authOptions: NextAuthOptions = {
               name: user.username,
               email: user.email,
               // Without these the MC session carries no roles/mcUuid — role-gated
-              // features (e.g. ROTOM_ADMIN) silently reject every Minecraft login.
+              // features (e.g. WINGULL2_ADMIN) silently reject every Minecraft login.
               roles: user.roles as UserRole[],
               mcUuid: user.mcUuid ?? undefined,
               accessToken: response.access_token,
@@ -540,7 +540,8 @@ export const authOptions: NextAuthOptions = {
         id: token.id as string,
         email: token.email as string,
         name: token.name as string,
-        roles: token.roles as UserRole[],
+        // A cookie lives for thirty days, so it may still hold the names the roles had when it was made.
+        roles: currentRoles(token.roles) as UserRole[],
         smartRotomUser: token.smartRotomUser as {
           username: string;
           uuid: string;

@@ -67,12 +67,12 @@ describe('RolesGuard', () => {
       .mockImplementation((key, targets) => {
         expect(key).toBe(ROLES_METADATA_KEY);
         expect(targets).toHaveLength(2);
-        return [USER_ROLES.ROTOM_ADMIN] as never;
+        return [USER_ROLES.WINGULL2_ADMIN] as never;
       });
     const scoped = new RolesGuard(reflector);
     const proto = AdminController.prototype as { handler: () => void };
     const ctx = contextFor(
-      { roles: [USER_ROLES.ROTOM_ADMIN] },
+      { roles: [USER_ROLES.WINGULL2_ADMIN] },
       proto.handler,
       AdminController as never,
     );

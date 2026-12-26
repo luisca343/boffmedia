@@ -83,18 +83,22 @@ const GOB = INSTITUTION_UUIDS.gobierno;
 const LIGA = INSTITUTION_UUIDS.liga;
 
 describe('institution role map', () => {
-  it('Gobierno <- GOBIERNO and Liga <- ROTOM_ADMIN (spec Q3)', () => {
-    expect(ROOKER_INSTITUTION_ROLES.gobierno).toEqual([USER_ROLES.GOBIERNO]);
-    expect(ROOKER_INSTITUTION_ROLES.liga).toEqual([USER_ROLES.ROTOM_ADMIN]);
+  it('Gobierno <- WINGULL2_GOBIERNO and Liga <- WINGULL2_ADMIN (spec Q3)', () => {
+    expect(ROOKER_INSTITUTION_ROLES.gobierno).toEqual([
+      USER_ROLES.WINGULL2_GOBIERNO,
+    ]);
+    expect(ROOKER_INSTITUTION_ROLES.liga).toEqual([USER_ROLES.WINGULL2_ADMIN]);
   });
 
   it('holds only what the roles grant; no roles holds nothing', () => {
-    expect(institutionsHeldBy([USER_ROLES.GOBIERNO])).toEqual(['gobierno']);
-    expect(institutionsHeldBy([USER_ROLES.ROTOM_ADMIN])).toEqual(['liga']);
+    expect(institutionsHeldBy([USER_ROLES.WINGULL2_GOBIERNO])).toEqual([
+      'gobierno',
+    ]);
+    expect(institutionsHeldBy([USER_ROLES.WINGULL2_ADMIN])).toEqual(['liga']);
     expect(institutionsHeldBy([])).toEqual([]);
     expect(institutionsHeldBy(undefined)).toEqual([]);
     // A rank title is not the institution role.
-    expect(institutionsHeldBy([USER_ROLES.GOB_ALCALDE])).toEqual([]);
+    expect(institutionsHeldBy([USER_ROLES.WINGULL2_ALCALDE])).toEqual([]);
   });
 
   it('maps an institution uuid back to its institution, a player to null', () => {
@@ -219,8 +223,8 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
       .send({ uuid: PLAYER_A, text: 'Aviso oficial', ...body });
 
   describe('publish as an institution', () => {
-    it('a GOBIERNO holder publishes as Gobierno: the author is the institution account', async () => {
-      await publish(bearer([USER_ROLES.GOBIERNO]), {
+    it('a WINGULL2_GOBIERNO holder publishes as Gobierno: the author is the institution account', async () => {
+      await publish(bearer([USER_ROLES.WINGULL2_GOBIERNO]), {
         asInstitution: 'gobierno',
       }).expect(201);
       expect(repo.createPost).toHaveBeenCalledWith(
@@ -228,8 +232,8 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
       );
     });
 
-    it('a ROTOM_ADMIN holder publishes as Liga Boff', async () => {
-      await publish(bearer([USER_ROLES.ROTOM_ADMIN]), {
+    it('a WINGULL2_ADMIN holder publishes as Liga Boff', async () => {
+      await publish(bearer([USER_ROLES.WINGULL2_ADMIN]), {
         asInstitution: 'liga',
       }).expect(201);
       expect(repo.createPost).toHaveBeenCalledWith(
@@ -238,7 +242,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
     });
 
     it('without asInstitution the author is the session player, even for staff', async () => {
-      await publish(bearer([USER_ROLES.GOBIERNO]), {}).expect(201);
+      await publish(bearer([USER_ROLES.WINGULL2_GOBIERNO]), {}).expect(201);
       expect(repo.createPost).toHaveBeenCalledWith(
         expect.objectContaining({ uuid: PLAYER_A }),
       );
@@ -246,10 +250,10 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
 
     it('a forged asInstitution is a 403 and nothing is written', async () => {
       await publish(bearer([]), { asInstitution: 'gobierno' }).expect(403);
-      await publish(bearer([USER_ROLES.GOBIERNO]), {
+      await publish(bearer([USER_ROLES.WINGULL2_GOBIERNO]), {
         asInstitution: 'liga',
       }).expect(403);
-      await publish(bearer([USER_ROLES.ROTOM_ADMIN]), {
+      await publish(bearer([USER_ROLES.WINGULL2_ADMIN]), {
         asInstitution: 'gobierno',
       }).expect(403);
       expect(repo.createPost).not.toHaveBeenCalled();
@@ -261,7 +265,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
     });
 
     it('an unknown institution is a 400', async () => {
-      await publish(bearer([USER_ROLES.GOBIERNO]), {
+      await publish(bearer([USER_ROLES.WINGULL2_GOBIERNO]), {
         asInstitution: 'clan',
       }).expect(400);
       expect(repo.createPost).not.toHaveBeenCalled();
@@ -269,7 +273,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
 
     it('409 when the institution account has not been seeded', async () => {
       repo.findProfileByUuid.mockResolvedValue(null);
-      await publish(bearer([USER_ROLES.GOBIERNO]), {
+      await publish(bearer([USER_ROLES.WINGULL2_GOBIERNO]), {
         asInstitution: 'gobierno',
       }).expect(409);
       expect(repo.createPost).not.toHaveBeenCalled();
@@ -290,7 +294,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         pinned: false,
       });
-      await pin(bearer([USER_ROLES.GOBIERNO])).expect(200);
+      await pin(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(200);
       expect(repo.setPinned).toHaveBeenCalledWith(70, true);
 
       repo.findPost.mockResolvedValue({
@@ -299,7 +303,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         pinned: true,
       });
-      await pin(bearer([USER_ROLES.GOBIERNO])).expect(200);
+      await pin(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(200);
       expect(repo.setPinned).toHaveBeenLastCalledWith(70, false);
     });
 
@@ -321,7 +325,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         pinned: false,
       });
-      await pin(bearer([USER_ROLES.ROTOM_ADMIN])).expect(403);
+      await pin(bearer([USER_ROLES.WINGULL2_ADMIN])).expect(403);
       expect(repo.setPinned).not.toHaveBeenCalled();
     });
 
@@ -332,9 +336,9 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         pinned: false,
       });
-      await pin(bearer([USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN])).expect(
-        403,
-      );
+      await pin(
+        bearer([USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN]),
+      ).expect(403);
       expect(repo.setPinned).not.toHaveBeenCalled();
     });
 
@@ -345,9 +349,9 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: 5,
         pinned: false,
       });
-      await pin(bearer([USER_ROLES.GOBIERNO])).expect(400);
+      await pin(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(400);
       repo.findPost.mockResolvedValue(null);
-      await pin(bearer([USER_ROLES.GOBIERNO])).expect(404);
+      await pin(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(404);
       expect(repo.setPinned).not.toHaveBeenCalled();
     });
 
@@ -371,7 +375,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
 
     it('staff of the institution deletes and restores its trino', async () => {
       repo.findPost.mockResolvedValue({ id: 70, uuid: GOB, parentId: null });
-      await del(bearer([USER_ROLES.GOBIERNO])).expect(200);
+      await del(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(200);
       expect(repo.softDelete).toHaveBeenCalledWith(70);
 
       repo.findPostAny.mockResolvedValue({
@@ -380,7 +384,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         deletedAt: new Date(),
       });
-      await restore(bearer([USER_ROLES.GOBIERNO])).expect(200);
+      await restore(bearer([USER_ROLES.WINGULL2_GOBIERNO])).expect(200);
       expect(repo.restore).toHaveBeenCalledWith(70);
     });
 
@@ -392,7 +396,7 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         parentId: null,
         deletedAt: new Date(),
       });
-      for (const roles of [[], [USER_ROLES.ROTOM_ADMIN]]) {
+      for (const roles of [[], [USER_ROLES.WINGULL2_ADMIN]]) {
         await del(bearer(roles)).expect(403);
         await restore(bearer(roles)).expect(403);
       }
@@ -406,9 +410,9 @@ describe('Rooker institutions over HTTP (real service, fake repository)', () => 
         uuid: PLAYER_B,
         parentId: null,
       });
-      await del(bearer([USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN])).expect(
-        403,
-      );
+      await del(
+        bearer([USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN]),
+      ).expect(403);
       expect(repo.softDelete).not.toHaveBeenCalled();
     });
   });

@@ -18,7 +18,7 @@ import { EmptyState, Skeleton } from "../_components/ui";
 export default function EditarLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("furrettoday.access");
   const { hasRole, status } = useBoffSession();
-  const canManageNews = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET]);
+  const canManageNews = hasRole([USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET]);
 
   if (status === "loading") {
     return (

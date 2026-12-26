@@ -27,6 +27,7 @@ import {
 } from '@/_db/schema/BoffMedia';
 import type { AuditAction } from './types/packs.types';
 import { AuditService } from '@api/_repositories/audit.service';
+import { currentRoles } from '@api/_utils/auth/roles.constants';
 
 /**
  * Who is asking for a pack. The Boffmedia account is the real principal;
@@ -61,7 +62,7 @@ export class PacksRepository {
         eq(boffMediaUserRoles.roleId, boffMediaRoles.id),
       )
       .where(eq(boffMediaUserRoles.userId, userId));
-    return rows.map((r) => r.name);
+    return currentRoles(rows.map((r) => r.name));
   }
 
   /** Current launcher revocation counter, or null if the account is gone. Single

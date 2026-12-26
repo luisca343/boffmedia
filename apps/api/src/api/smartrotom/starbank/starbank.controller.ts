@@ -352,7 +352,7 @@ export class StarbankController {
     );
   }
 
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Get('accounts')
   @ApiOperation({
     summary: 'Get all accounts (admin only)',
@@ -727,7 +727,7 @@ export class StarbankController {
     summary: 'Rename a secondary account and/or replace its picture',
     description:
       'Both fields are optional. Only SECONDARY accounts are editable: MAIN represents the ' +
-      'player and house accounts belong to nobody. The owner may edit their own; ROTOM_ADMIN ' +
+      'player and house accounts belong to nobody. The owner may edit their own; WINGULL2_ADMIN ' +
       'may edit any, so an inappropriate picture can be replaced without them.',
   })
   @ApiParam({ name: 'id', type: Number })
@@ -758,7 +758,9 @@ export class StarbankController {
       ? null
       : {
           uuid: actor.mcUuid,
-          isAdmin: Boolean(req.user?.roles?.includes(USER_ROLES.ROTOM_ADMIN)),
+          isAdmin: Boolean(
+            req.user?.roles?.includes(USER_ROLES.WINGULL2_ADMIN),
+          ),
         };
 
     // Ownership is checked before the file is written, so a caller who may not edit this

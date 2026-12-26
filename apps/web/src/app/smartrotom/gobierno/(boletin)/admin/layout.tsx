@@ -8,7 +8,7 @@ import { useGobMe } from "../../_hooks/useGobMe"
 import { GOBIERNO_ROOT } from "../../_utils/boletinNav"
 
 /**
- * Administración is for ROTOM_ADMIN / BOFF_ADMIN. `me.isAdmin` comes from the server, and nothing under
+ * Administración is for WINGULL2_ADMIN / BOFF_ADMIN. `me.isAdmin` comes from the server, and nothing under
  * /admin renders (so no Administración query mounts) until `me` has answered and said the caller may be here.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {

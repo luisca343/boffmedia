@@ -76,7 +76,7 @@ export default defineConfig({
       testMatch: /auth\.setup\.ts/,
     },
 
-    // Runs once to log in as a ROTOM_ADMIN account and save session to .auth/admin.json.
+    // Runs once to log in as a WINGULL2_ADMIN account and save session to .auth/admin.json.
     // Unlike `setup` it FAILS when the credentials are missing or the account lacks the
     // role — an admin suite that silently degrades to a non-admin session is the bug
     // this project exists to close.
@@ -103,7 +103,7 @@ export default defineConfig({
       testMatch: /.*\.auth\.spec\.ts/,
     },
 
-    // Administración tests — require a session that actually carries ROTOM_ADMIN.
+    // Administración tests — require a session that actually carries WINGULL2_ADMIN.
     {
       name: "chromium:admin",
       use: {

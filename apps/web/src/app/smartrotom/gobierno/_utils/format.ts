@@ -43,9 +43,9 @@ export const townName = (raw: string | null | undefined): string => {
 export const badgeOf = (userId: number | null | undefined, prefix = "G"): string =>
   `${prefix}-${String(userId ?? 0).padStart(3, "0")}`
 
-/** A gobierno role by its key under `boletin.ranks`. The base GOBIERNO role (no title) reads as an Agente, as the server ranks it. */
+/** A gobierno role by its key under `boletin.ranks`. The base WINGULL2_GOBIERNO role (no title) reads as an Agente, as the server ranks it. */
 export const RANK_KEY: Record<string, "agente" | "inspector" | "alcalde"> = {
-  GOB_AGENTE: "agente",
-  GOB_INSPECTOR: "inspector",
-  GOB_ALCALDE: "alcalde",
+  WINGULL2_AGENTE: "agente",
+  WINGULL2_INSPECTOR: "inspector",
+  WINGULL2_ALCALDE: "alcalde",
 }

@@ -389,7 +389,7 @@ export class WingullController {
   // runs under @Public() (see the note on the controller).
   @Get('performance')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get server performance data' })
   @ApiResponse({

@@ -75,7 +75,7 @@ export default function FurretTodayHome() {
   const { hasRole } = useBoffSession();
   const [newsletterOpen, setNewsletterOpen] = useState(false);
 
-  const isStaff = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET]);
+  const isStaff = hasRole([USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET]);
 
   const voteItem = poll?.hasPoll && !poll.closed && poll.question
     ? tp("tickerVote", { question: poll.question })

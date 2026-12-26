@@ -741,12 +741,12 @@
       "BOFF_ADMIN": "Admin",
       "BOFF_ADMIN_CONTENT": "Moderator",
       "BOFF_ADMIN_RELEASE": "Releases",
-      "ROTOM_ADMIN": "SmartRotom admin",
-      "ROTOM_FURRET": "Furret",
-      "GOBIERNO": "Government",
-      "GOB_AGENTE": "Agent",
-      "GOB_INSPECTOR": "Inspector",
-      "GOB_ALCALDE": "Mayor",
+      "WINGULL2_ADMIN": "SmartRotom admin",
+      "WINGULL2_FURRET": "Furret",
+      "WINGULL2_GOBIERNO": "Government",
+      "WINGULL2_AGENTE": "Agent",
+      "WINGULL2_INSPECTOR": "Inspector",
+      "WINGULL2_ALCALDE": "Mayor",
       "other": "Member"
     },
     "blog": {

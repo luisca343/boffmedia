@@ -115,7 +115,7 @@ export class NotificationsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @RequireSession()
   @Post('send')
   @HttpCode(HttpStatus.CREATED)
