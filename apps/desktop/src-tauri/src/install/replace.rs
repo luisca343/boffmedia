@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn changed() -> InstallFailure {
+pub(super) fn changed() -> InstallFailure {
     InstallFailure::message(
         "El pack o el archivo ha cambiado. Vuelve a abrir el contenido del pack.",
     )
@@ -26,7 +26,7 @@ fn in_use(_: &std::io::Error) -> bool {
     false
 }
 
-fn io(e: std::io::Error) -> InstallFailure {
+pub(super) fn io(e: std::io::Error) -> InstallFailure {
     let message = format!("No se pudo sustituir el archivo: {e}");
     if in_use(&e) {
         InstallFailure::with_code(message, "file_in_use")
@@ -35,14 +35,14 @@ fn io(e: std::io::Error) -> InstallFailure {
     }
 }
 
-fn plan(manifest: &PackManifest) -> Result<resolve::PlannedMinecraft, InstallFailure> {
+pub(super) fn plan(manifest: &PackManifest) -> Result<resolve::PlannedMinecraft, InstallFailure> {
     match resolve::plan(manifest)? {
         resolve::PlannedGame::Minecraft(p) => Ok(p),
         _ => Err(changed()),
     }
 }
 
-fn target<'a>(
+pub(super) fn target<'a>(
     plan: &'a resolve::PlannedMinecraft,
     path: &str,
 ) -> Result<&'a resolve::PlannedFile, InstallFailure> {
@@ -53,13 +53,14 @@ fn target<'a>(
 }
 
 // Only the selected entry, its feature references and the revision may change.
-fn validate_delta(
+// Without `old` the entry is new, and everything else has to stay as it was.
+pub(super) fn validate_delta(
     before: &PackManifest,
     after: &PackManifest,
-    old: &str,
+    old: Option<&str>,
     new: &str,
 ) -> Result<(), InstallFailure> {
-    let rest = |manifest: &PackManifest, path: &str| {
+    let rest = |manifest: &PackManifest, path: Option<&str>| {
         let mut value = serde_json::to_value(manifest).map_err(|_| changed())?;
         let version = value["version"].as_object_mut().ok_or_else(changed)?;
         version.remove("id");
@@ -68,24 +69,26 @@ fn validate_delta(
             .get_mut("files")
             .and_then(|v| v.as_array_mut())
             .ok_or_else(changed)?;
-        let index = files
-            .iter()
-            .position(|f| {
-                f["path"]
-                    .as_str()
-                    .is_some_and(|p| instance::normalise(p) == path)
-            })
-            .ok_or_else(changed)?;
-        files.remove(index);
+        if let Some(path) = path {
+            let index = files
+                .iter()
+                .position(|f| {
+                    f["path"]
+                        .as_str()
+                        .is_some_and(|p| instance::normalise(p) == path)
+                })
+                .ok_or_else(changed)?;
+            files.remove(index);
+        }
         Ok::<_, InstallFailure>(value)
     };
-    if rest(before, old)? != rest(after, new)? {
+    if rest(before, old)? != rest(after, Some(new))? {
         return Err(changed());
     }
     Ok(())
 }
 
-fn checked_path(root: &Path, path: &str) -> Result<PathBuf, InstallFailure> {
+pub(super) fn checked_path(root: &Path, path: &str) -> Result<PathBuf, InstallFailure> {
     let (folder, name) = path.split_once('/').ok_or_else(changed)?;
     if !matches!(folder, "mods" | "resourcepacks" | "shaderpacks")
         || name.contains('/')
@@ -166,7 +169,7 @@ pub async fn local_pack_replace_file(
     {
         return Err(changed());
     }
-    validate_delta(&current, &next, &old_path, &new_path)?;
+    validate_delta(&current, &next, Some(&old_path), &new_path)?;
     target(&before, &old_path)?;
     let file = target(&after, &new_path)?;
     if !matches!(
@@ -336,7 +339,7 @@ fn apply_staged(
     Ok(())
 }
 
-fn commit_metadata(
+pub(super) fn commit_metadata(
     stage: &Path,
     entries: &[(&PathBuf, Vec<u8>)],
     save: impl FnOnce() -> Result<(), InstallFailure>,
@@ -427,7 +430,7 @@ mod tests {
             };
             let current = manifest("v1", "mods/a.jar", &old);
             let next = manifest("v2", "mods/b.jar", &staged);
-            validate_delta(&current, &next, "mods/a.jar", "mods/b.jar").unwrap();
+            validate_delta(&current, &next, Some("mods/a.jar"), "mods/b.jar").unwrap();
             local_packs::write_manifest_atomic(&dir, &current).unwrap();
             fs::write(
                 &paths.marker,

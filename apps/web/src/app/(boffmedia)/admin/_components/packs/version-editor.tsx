@@ -9,6 +9,7 @@ import {
   Field,
   Icon,
   Input,
+  Markdown,
   type OptionalGroup,
   OptionalGroupsEditor,
   Seg,
@@ -1170,7 +1171,6 @@ export function VersionEditor({
                 String(optionalGroups.reduce((n, g) => n + g.features.length, 0)),
               ],
               [t("notes"), notes || "—"],
-              [t("changelog"), changelog || "—"],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -1182,6 +1182,19 @@ export function VersionEditor({
                 <dd className="ml-auto truncate font-mono text-12 text-txt">{value}</dd>
               </div>
             ))}
+            {/* As the players will read it, not the text box again. */}
+            <div className="col-span-full border border-solid border-line bg-panel px-3 py-2">
+              <dt className="font-display text-11 font-bold uppercase tracking-caps text-txt-dim">
+                {t("changelog")}
+              </dt>
+              <dd className="mt-2 text-14 text-txt">
+                {changelog.trim() ? (
+                  <Markdown breaks className="max-w-none text-14 leading-6">{changelog}</Markdown>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
             <div className="col-span-full">
               <AvPill tone="info" icon="check">
                 {t("reviewLead")}
