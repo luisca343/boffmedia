@@ -31,7 +31,7 @@ import {
 // only, and from the one component that mounts it, so the wiring cannot be
 // forgotten by a future caller.
 import "@/lib/catalog-runtime"
-import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
+import { overrideFileEntry, uploadOverrideBlob, uploadPercent } from "./upload-blob"
 
 /** A resolved PackFile plus the display metadata the picker needs. `path` is
  *  editable: `mods/` is only the default, some jars belong elsewhere. */
@@ -91,6 +91,7 @@ export function ModSelector({
   const [url, setUrl] = useState("")
   const [urlBusy, setUrlBusy] = useState(false)
   const [uploadBusy, setUploadBusy] = useState(false)
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null)
   const uploadRef = useRef<HTMLInputElement>(null)
 
   const gameVersion = minecraft.trim()
@@ -464,9 +465,13 @@ export function ModSelector({
       try {
         const entries: SelectedMod[] = []
         for (const file of Array.from(list)) {
-          const result = await uploadOverrideBlob(file)
+          setUploadStatus(file.name)
+          const result = await uploadOverrideBlob(file, (_state, progress) => {
+            if (progress !== undefined) setUploadStatus(`${file.name} · ${uploadPercent(progress)}`)
+          })
           if (!result.ok) {
-            toast({ tone: "bad", title: t("blobFailed"), msg: file.name })
+            const reason = result.message ?? t("importFailedUpload")
+            toast({ tone: "bad", title: t("blobFailed"), msg: `${file.name} · ${reason}` })
             continue
           }
           const entry = overrideFileEntry(
@@ -488,6 +493,7 @@ export function ModSelector({
         appendAll(entries)
       } finally {
         setUploadBusy(false)
+        setUploadStatus(null)
       }
     },
     [appendAll, t, uploadBusy],
@@ -566,6 +572,9 @@ export function ModSelector({
               >
                 {t("chooseJars")}
               </Button>
+              {uploadStatus && (
+                <p className="mt-1 break-all font-mono text-11 text-txt-muted">{uploadStatus}</p>
+              )}
               <input
                 ref={uploadRef}
                 type="file"

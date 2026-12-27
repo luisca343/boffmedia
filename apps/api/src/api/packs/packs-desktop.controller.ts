@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   HttpStatus,
   Param,
   Patch,
@@ -26,11 +27,19 @@ import { AuthPrincipal } from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { UploadFacadeService } from '../boffmedia/util/upload/upload.facade.service';
 import {
+  BlobPartQueryDto,
+  CompleteBlobUploadDto,
   CreatePackDto,
   CreatePackVersionDto,
+  StartBlobUploadDto,
   UpdatePackDto,
 } from './dto/packs.dto';
-import { BlobUploadEntity, PackIdEntity } from './entities/packs.entity';
+import {
+  BlobPartEntity,
+  BlobUploadEntity,
+  BlobUploadStartEntity,
+  PackIdEntity,
+} from './entities/packs.entity';
 import { DesktopAdminGuard } from './guards/desktop-admin.guard';
 import type { DesktopRequest } from './guards/desktop-auth.guard';
 import { PacksDownloadsService } from './packs-downloads.service';
@@ -174,6 +183,75 @@ export class PacksDesktopController {
   @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadEntity })
   async uploadBlob(@Req() req: DesktopRequest): Promise<BlobUploadEntity> {
     return this.downloads.storeBlob(req, this.desktopPrincipal(req).userId);
+  }
+
+  // A file over 100 MB cannot arrive as one request: Cloudflare refuses the
+  // body. These four routes take it in parts; see PacksDownloadsService.
+
+  @Post('blobs/uploads')
+  @ApiOperation({ summary: 'Empezar una subida por trozos' })
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadStartEntity })
+  async startBlobUpload(
+    @Body() dto: StartBlobUploadDto,
+    @Req() req: DesktopRequest,
+  ): Promise<BlobUploadStartEntity> {
+    return this.downloads.startUpload(
+      dto.size,
+      this.desktopPrincipal(req).userId,
+    );
+  }
+
+  @Post('blobs/uploads/:uploadId/parts')
+  @ApiOperation({
+    summary: 'Subir un trozo',
+    description:
+      'Cuerpo binario en crudo. Repetir un trozo con el mismo `offset` lo sustituye.',
+  })
+  @ApiConsumes('application/octet-stream')
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobPartEntity })
+  async uploadBlobPart(
+    @Param('uploadId') uploadId: string,
+    @Query() query: BlobPartQueryDto,
+    @Req() req: DesktopRequest,
+  ): Promise<BlobPartEntity> {
+    return this.downloads.receivePart(
+      uploadId,
+      query.offset,
+      req,
+      this.desktopPrincipal(req).userId,
+    );
+  }
+
+  @Post('blobs/uploads/:uploadId/complete')
+  @ApiOperation({
+    summary: 'Terminar una subida por trozos',
+    description:
+      'El servidor calcula el sha512 del archivo montado y solo lo publica si coincide con el anunciado.',
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadEntity })
+  async completeBlobUpload(
+    @Param('uploadId') uploadId: string,
+    @Body() dto: CompleteBlobUploadDto,
+    @Req() req: DesktopRequest,
+  ): Promise<BlobUploadEntity> {
+    return this.downloads.completeUpload(
+      uploadId,
+      dto.sha512,
+      this.desktopPrincipal(req).userId,
+    );
+  }
+
+  @Delete('blobs/uploads/:uploadId')
+  @ApiOperation({ summary: 'Descartar una subida por trozos' })
+  async abortBlobUpload(
+    @Param('uploadId') uploadId: string,
+    @Req() req: DesktopRequest,
+  ): Promise<{ success: true }> {
+    await this.downloads.abortUpload(
+      uploadId,
+      this.desktopPrincipal(req).userId,
+    );
+    return { success: true };
   }
 
   // ── Icon and gallery images (D2) ─────────────────────────────────────────

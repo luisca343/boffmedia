@@ -28,7 +28,7 @@ import {
 import { judgeJvmArg } from "@boffmedia/pack-schema"
 import { type FailedUpload, parsePackArchive } from "./import-pack"
 import { type FileEnv, ModSelector, type SelectedMod } from "./mod-selector"
-import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
+import { overrideFileEntry, uploadOverrideBlob, uploadPercent } from "./upload-blob"
 import { useGameVersions, useLoaderVersions } from "./use-version-meta"
 import { VersionCombobox, type ComboOption } from "./version-combobox"
 import { BundledWorldsEditor } from "./bundled-worlds-editor"
@@ -77,6 +77,7 @@ type Upload = {
   /** Target path inside the instance, forward slashes, no leading "./". */
   path: string
   state: "pending" | "hashing" | "uploading" | "reused" | "done" | "error"
+  /** How much is up, or why it failed. */
   detail?: string
 }
 
@@ -531,22 +532,23 @@ export function VersionEditor({
       const overrides: unknown[] = []
       for (const upload of uploads) {
         patch(upload.path, { state: "hashing", detail: undefined })
-        const result = await uploadOverrideBlob(upload.file, (state) =>
-          patch(upload.path, { state }),
+        const result = await uploadOverrideBlob(upload.file, (state, progress) =>
+          patch(upload.path, {
+            state,
+            detail: progress === undefined ? undefined : uploadPercent(progress),
+          }),
         )
         if (!result.ok) {
-          const detail = result.tooLarge
-            ? t("importFailedTooLarge", { size: Math.ceil(upload.file.size / 1_000_000) })
-            : result.message
+          const detail = result.message ?? t("importFailedUpload")
           patch(upload.path, { state: "error", detail })
-          toast({ tone: "bad", title: t("blobFailed"), msg: upload.path })
+          toast({ tone: "bad", title: t("blobFailed"), msg: `${upload.path} · ${detail}` })
           return
         }
         overrides.push({
           ...(overrideFileEntry(upload.path, result.sha512, result.fileSize) as object),
           ...(envFor(upload.path) ? { env: envFor(upload.path) } : {}),
         })
-        patch(upload.path, { state: result.reused ? "reused" : "done" })
+        patch(upload.path, { state: result.reused ? "reused" : "done", detail: undefined })
       }
 
       // The mods are already resolved (sha512 + size came back from the catalog
@@ -651,9 +653,7 @@ export function VersionEditor({
           <span key={file.path} className="break-all">
             <span className="font-mono text-12">{file.path}</span>
             {" · "}
-            {file.tooLarge
-              ? t("importFailedTooLarge", { size: Math.ceil(file.fileSize / 1_000_000) })
-              : t("importFailedUpload")}
+            {file.message ?? t("importFailedUpload")}
           </span>
         ))}
       </span>
@@ -1063,6 +1063,15 @@ export function VersionEditor({
                         <span className="ml-auto shrink-0 font-mono text-11 text-txt-dim">
                           {Math.max(1, Math.round(upload.file.size / 1024))} KB
                         </span>
+                        {upload.detail && (
+                          <span
+                            className={
+                              upload.state === "error" ? "text-11 text-bad" : "font-mono text-11 text-txt-dim"
+                            }
+                          >
+                            {upload.detail}
+                          </span>
+                        )}
                         <Badge tone={upload.state === "error" ? "bad" : "info"}>
                           {t(`uploadState.${upload.state}`)}
                         </Badge>

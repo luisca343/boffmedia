@@ -197,6 +197,18 @@ export class BlobUploadEntity {
   @ApiProperty() size!: number;
 }
 
+export class BlobUploadStartEntity {
+  @ApiProperty() uploadId!: string;
+
+  @ApiProperty({ description: 'Bytes que debe llevar cada trozo' })
+  partSize!: number;
+}
+
+export class BlobPartEntity {
+  @ApiProperty({ description: 'Bytes del archivo guardados hasta ahora' })
+  received!: number;
+}
+
 export class ModSearchHitEntity {
   @ApiProperty({ enum: ['curseforge', 'modrinth'] })
   platform!: 'curseforge' | 'modrinth';

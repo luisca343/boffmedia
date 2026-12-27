@@ -41,6 +41,9 @@ import {
   CatalogFilesQueryDto,
   CatalogProjectsQueryDto,
   CatalogSearchQueryDto,
+  BlobPartQueryDto,
+  CompleteBlobUploadDto,
+  StartBlobUploadDto,
   LoaderVersionsQueryDto,
   CreatePackInviteDto,
   CreatePackDto,
@@ -54,7 +57,9 @@ import {
   PackAccessEntity,
   UserSearchHitEntity,
   AdminPackEntity,
+  BlobPartEntity,
   BlobUploadEntity,
+  BlobUploadStartEntity,
   CategoryEntity,
   GameVersionEntity,
   InviteCodeEntity,
@@ -166,6 +171,66 @@ export class PacksController {
     @CurrentUser() actor: AuthPrincipal,
   ): Promise<BlobUploadEntity> {
     return this.downloads.storeBlob(req, actor.userId);
+  }
+
+  // A file over 100 MB cannot arrive as one request: Cloudflare refuses the
+  // body. These four routes take it in parts; see PacksDownloadsService.
+
+  @Post('blobs/uploads')
+  @ApiOperation({ summary: 'Empezar una subida por trozos' })
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadStartEntity })
+  async startBlobUpload(
+    @Body() dto: StartBlobUploadDto,
+    @CurrentUser() actor: AuthPrincipal,
+  ): Promise<BlobUploadStartEntity> {
+    return this.downloads.startUpload(dto.size, actor.userId);
+  }
+
+  @Post('blobs/uploads/:uploadId/parts')
+  @ApiOperation({
+    summary: 'Subir un trozo',
+    description:
+      'Cuerpo binario en crudo. Repetir un trozo con el mismo `offset` lo sustituye.',
+  })
+  @ApiConsumes('application/octet-stream')
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobPartEntity })
+  async uploadBlobPart(
+    @Param('uploadId') uploadId: string,
+    @Query() query: BlobPartQueryDto,
+    @Req() req: Request,
+    @CurrentUser() actor: AuthPrincipal,
+  ): Promise<BlobPartEntity> {
+    return this.downloads.receivePart(
+      uploadId,
+      query.offset,
+      req,
+      actor.userId,
+    );
+  }
+
+  @Post('blobs/uploads/:uploadId/complete')
+  @ApiOperation({
+    summary: 'Terminar una subida por trozos',
+    description:
+      'El servidor calcula el sha512 del archivo montado y solo lo publica si coincide con el anunciado.',
+  })
+  @ApiResponse({ status: HttpStatus.CREATED, type: BlobUploadEntity })
+  async completeBlobUpload(
+    @Param('uploadId') uploadId: string,
+    @Body() dto: CompleteBlobUploadDto,
+    @CurrentUser() actor: AuthPrincipal,
+  ): Promise<BlobUploadEntity> {
+    return this.downloads.completeUpload(uploadId, dto.sha512, actor.userId);
+  }
+
+  @Delete('blobs/uploads/:uploadId')
+  @ApiOperation({ summary: 'Descartar una subida por trozos' })
+  async abortBlobUpload(
+    @Param('uploadId') uploadId: string,
+    @CurrentUser() actor: AuthPrincipal,
+  ): Promise<{ success: true }> {
+    await this.downloads.abortUpload(uploadId, actor.userId);
+    return { success: true };
   }
 
   // ── Mod catalog ──────────────────────────────────────────────────────────
