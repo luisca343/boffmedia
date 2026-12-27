@@ -1,6 +1,6 @@
 {
   "packRoots": [
-    "Pixelmon-9.4.3.jar!/data/pixelmon",
+    "Pixelmon-9.4.5.jar!/data/pixelmon",
     "public/smartrotom/packs/datapack/data/pixelmon"
   ],
   "pkmnSim": "0.9.38",
@@ -9,10 +9,10 @@
     "sourceOnly": 45
   },
   "forms": {
-    "total": 1490,
+    "total": 1493,
     "derived": 1315,
-    "override": 44,
-    "deliberateNonMapping": 205,
+    "override": 47,
+    "deliberateNonMapping": 208,
     "unmapped": 0,
     "residual": []
   },
@@ -26,11 +26,11 @@
     "residual": []
   },
   "abilities": {
-    "total": 313,
+    "total": 314,
     "derived": 302,
-    "override": 11,
+    "override": 12,
     "unmapped": 0,
-    "deliberate": 5,
+    "deliberate": 6,
     "resolved": 308,
     "residual": []
   },

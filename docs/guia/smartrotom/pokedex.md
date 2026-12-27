@@ -14,6 +14,15 @@ La entrada canónica es `/smartrotom/pokedex`, con un layout que monta `usePoked
 | Localización | La ficha muestra condiciones por especie y forma. El acceso inverso agrupa por bioma visible y permite ocultar vistos o capturados entre los resultados. `PokemonDataManagementService.initializeData` carga los datos del catálogo, movimientos y spawns. [Datos de aparición](../../../apps/api/src/api/smartrotom/pokemon/services/data/spawn-data.service.ts) · [Biomas](../../../apps/web/src/app/smartrotom/pokedex/localizacion/page.tsx) · [Detalle](<../../../apps/web/src/app/smartrotom/pokedex/localizacion/[...id]/page.tsx>). |
 | Apariciones cercanas | El hub y `SpawnsPage` llaman a `getSpawns` de MCEF. La lista detallada se refresca cada 30 segundos y permite excluir vistos o capturados. Fuera de Minecraft el puente devuelve ejemplos. [Puente](../../../apps/web/src/services/mcef/mcefApi.ts) · [Pantalla](../../../apps/web/src/app/smartrotom/pokedex/spawns/page.tsx). |
 
+## Actualizar Pixelmon
+
+Añade el JAR a `public/smartrotom/packs` y reinicia la API, que elige la versión más alta. Después revisa dos cosas:
+
+- **Biomas.** `public/smartrotom/data/biomes` guarda los biomas instalados (`biomes.json`) y las categorías ya resueltas (`registry/`). Solo se aplican si el `sha256` de `registry/source.json` es el del JAR activo. Si no coincide, la API lista también biomas que el servidor no tiene. Regenera la lista con los mods del servidor y cambia la huella en la misma entrega que el JAR.
+- **Personalizaciones.** Un archivo de `packs/datapack` sustituye entero al oficial con la misma ruta. Los que coinciden con algo que cambió salen en `conflicts`, dentro de `var/pixelmon/changes.json`. Fusiona ahí las formas y apariciones nuevas.
+
+Los nombres de formas, biomas y habilidades nuevos van en `apps/web/locales/*/smartrotom/pokedex` y necesitan desplegar la web.
+
 ## Modelos 3D
 
 SmartRotom ofrece «Ver en 3D» en la ficha web cuando el sprite se mostraría (especie vista o capturada) y existe un modelo para el género y la paleta elegidos en la sección de variantes. En escritorio ya no hay pestaña «Pokédex 3D». Los modelos viven en `public/smartrotom/models/v2/`: un `index.json`, un fragmento por especie en `species/<dex>.<hash>.json` y los binarios comprimidos con hash en `assets/`. El cliente descarga el índice y solo el fragmento de la especie abierta. La ruta `v1` ya no se referencia.

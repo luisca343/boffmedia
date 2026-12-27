@@ -205,6 +205,9 @@ export const FORM_OVERRIDES = {
   "chandelure::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
   "drampa::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
   "zeraora::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "magearna::mega": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "magearna::megaoriginal": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
+  "lucario::megaz": { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
 };
 
 /**
@@ -259,6 +262,7 @@ export const ABILITY_OVERRIDES = {
   },
   revenant: { to: null, kind: "sourceOnly", reason: "SmartRotom custom ability" },
   iaido: { to: null, kind: "sourceOnly", reason: "SmartRotom custom ability" },
+  aura_guard: { to: null, kind: "pixelmonOnly", reason: "Absent from @pkmn/sim 0.9.38" },
   coming_soon: { to: null, kind: "ignore", reason: "Pixelmon placeholder" },
   error: { to: null, kind: "ignore", reason: "Pixelmon placeholder" },
   test: { to: null, kind: "ignore", reason: "Pixelmon placeholder" },
