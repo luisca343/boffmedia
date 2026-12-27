@@ -2,7 +2,12 @@ import JSZip from "jszip"
 import { PacksService, type PackLoader } from "@/services/api/boffmedia/packsService"
 import type { OptionalGroup } from "@boffmedia/ui"
 import type { FileEnv, SelectedMod } from "./mod-selector"
-import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
+import {
+  type OnUploadState,
+  overrideFileEntry,
+  uploadOverrideBlob,
+  uploadPercent,
+} from "./upload-blob"
 
 // Importing an existing pack archive. Two formats, and they differ in the one
 // way that matters here: a .mrpack lists sha512 + size + download URL for every
@@ -29,7 +34,8 @@ export type ImportResult = {
   runtime?: { memoryMib?: number; jvmArgs?: string[] }
 }
 
-export type FailedUpload = { path: string; fileSize: number; tooLarge: boolean }
+/** `message` is the server's reason, absent when the connection failed. */
+export type FailedUpload = { path: string; message?: string }
 
 interface MrpackIndex {
   name?: string
@@ -293,15 +299,19 @@ async function importBoffmedia(
   const uploaded: SelectedMod[] = []
   const failed: FailedUpload[] = []
   for (const [index, entry] of overrides.entries()) {
-    onProgress(`${index + 1}/${overrides.length} · ${entry.path}`)
+    const label = `${index + 1}/${overrides.length} · ${entry.path}`
+    onProgress(label)
     const fileName = entry.path.split("/").pop() ?? entry.path
     const bytes = zip.file(`overrides/${entry.path}`) ?? zip.file(`client-overrides/${entry.path}`)
     let sha512 = entry.blobSha512
     let fileSize = entry.fileSize
     if (bytes) {
-      const result = await uploadOverrideBlob(await bytes.async("blob"))
+      const result = await uploadOverrideBlob(
+        await bytes.async("blob"),
+        fileProgress(label, onProgress),
+      )
       if (!result.ok) {
-        failed.push({ path: entry.path, fileSize, tooLarge: result.tooLarge ?? false })
+        failed.push({ path: entry.path, message: result.message })
         continue
       }
       sha512 = result.sha512
@@ -310,7 +320,7 @@ async function importBoffmedia(
       // Not in the archive: usable only if the server already holds the blob.
       const status = await PacksService.blobStatus(entry.blobSha512).catch(() => null)
       if (!status?.success || !status.data?.present) {
-        failed.push({ path: entry.path, fileSize, tooLarge: false })
+        failed.push({ path: entry.path })
         continue
       }
     }
@@ -404,6 +414,13 @@ async function importCurseforge(
   }
 }
 
+/** Adds how much of a large file is up to the running import line. */
+function fileProgress(label: string, onProgress: (message: string) => void): OnUploadState {
+  return (_state, progress) => {
+    if (progress !== undefined) onProgress(`${label} · ${uploadPercent(progress)}`)
+  }
+}
+
 /** Everything under overrides/ is OUR bytes: it has to be uploaded as a blob
  *  before a manifest can reference it. */
 async function uploadOverrides(
@@ -427,11 +444,14 @@ async function uploadOverrides(
 
   const uploaded: SelectedMod[] = []
   for (const [index, entry] of entries.entries()) {
-    onProgress(`${index + 1}/${entries.length} · ${entry.path}`)
-    const blob = await entry.zipEntry.async("blob")
-    const result = await uploadOverrideBlob(blob)
+    const label = `${index + 1}/${entries.length} · ${entry.path}`
+    onProgress(label)
+    const result = await uploadOverrideBlob(
+      await entry.zipEntry.async("blob"),
+      fileProgress(label, onProgress),
+    )
     if (!result.ok) {
-      failed.push({ path: entry.path, fileSize: blob.size, tooLarge: result.tooLarge ?? false })
+      failed.push({ path: entry.path, message: result.message })
       continue
     }
     const manifestEntry = overrideFileEntry(entry.path, result.sha512, result.fileSize)

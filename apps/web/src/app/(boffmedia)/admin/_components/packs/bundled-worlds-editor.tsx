@@ -3,8 +3,8 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, Field, Icon, Input, toast } from "@boffmedia/ui"
-import { type BundledWorld, PacksService } from "@/services/api/boffmedia/packsService"
-import { sha512Hex } from "./upload-blob"
+import type { BundledWorld } from "@/services/api/boffmedia/packsService"
+import { uploadOverrideBlob, uploadPercent } from "./upload-blob"
 
 export function BundledWorldsEditor({
   value,
@@ -16,6 +16,7 @@ export function BundledWorldsEditor({
   const t = useTranslations("admin.packs")
   const [folder, setFolder] = useState("")
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState<number>()
   const zipInputRef = useRef<HTMLInputElement>(null)
 
   const folderExists = value.some((w) => w.folder.toLowerCase() === folder.toLowerCase())
@@ -33,22 +34,11 @@ export function BundledWorldsEditor({
 
     setUploading(true)
     try {
-      // Hash and check if already stored
-      const sha512 = await sha512Hex(file)
-      const status = await PacksService.blobStatus(sha512)
-
-      let uploadSha512 = sha512
-      let size = file.size
-
-      if (!status.success || !status.data?.present) {
-        // Upload the file
-        const uploadRes = await PacksService.uploadBlob(file)
-        if (!uploadRes.success || !uploadRes.data) {
-          toast({ tone: "bad", title: t("worlds.label"), msg: uploadRes.userMessage })
-          return
-        }
-        uploadSha512 = uploadRes.data.sha512
-        size = uploadRes.data.size
+      const result = await uploadOverrideBlob(file, (_state, done) => setProgress(done))
+      if (!result.ok) {
+        const reason = result.message ?? t("importFailedUpload")
+        toast({ tone: "bad", title: t("blobFailed"), msg: `${file.name} · ${reason}` })
+        return
       }
 
       // Add to worlds list
@@ -56,10 +46,10 @@ export function BundledWorldsEditor({
         folder: folder.trim(),
         source: {
           kind: 'override',
-          blobSha512: uploadSha512,
+          blobSha512: result.sha512,
         },
-        sizeBytes: size,
-        sha512: uploadSha512,
+        sizeBytes: result.fileSize,
+        sha512: result.sha512,
       }
 
       onChange([...value, newWorld])
@@ -67,6 +57,7 @@ export function BundledWorldsEditor({
       toast({ tone: "ok", title: t("worlds.label"), msg: t("worlds.worldsEdited") })
     } finally {
       setUploading(false)
+      setProgress(undefined)
     }
   }
 
@@ -99,7 +90,7 @@ export function BundledWorldsEditor({
           disabled={uploading || !folder.trim() || folderExists || value.length >= 1}
           onClick={() => zipInputRef.current?.click()}
         >
-          {t("worlds.upload")}
+          {progress === undefined ? t("worlds.upload") : uploadPercent(progress)}
         </Button>
         <input
           ref={zipInputRef}

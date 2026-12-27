@@ -352,11 +352,46 @@ export class PacksService {
   /** Upload one override file. The returned sha512 is the SERVER's hash of the
    *  bytes it received — that is the value a manifest must reference, never one
    *  computed here, or the launcher's verification fails after download. */
-  static uploadBlob(file: Blob) {
+  static uploadBlob(file: Blob, signal?: AbortSignal) {
     return apiAuthedAutoBinaryPOST<{ sha512: string; size: number }>(
       '/packs/admin/blobs',
       file,
+      undefined,
+      signal,
     );
+  }
+
+  /** The same upload in parts, for files the proxy refuses as one request. */
+  static startBlobUpload(size: number) {
+    return apiAuthedAutoPOST<{ uploadId: string; partSize: number }>(
+      '/packs/admin/blobs/uploads',
+      { size },
+    );
+  }
+
+  static uploadBlobPart(
+    uploadId: string,
+    offset: number,
+    part: Blob,
+    signal?: AbortSignal,
+  ) {
+    return apiAuthedAutoBinaryPOST<{ received: number }>(
+      `/packs/admin/blobs/uploads/${uploadId}/parts?offset=${offset}`,
+      part,
+      undefined,
+      signal,
+    );
+  }
+
+  static completeBlobUpload(uploadId: string, sha512: string) {
+    return apiAuthedAutoPOST<{ sha512: string; size: number }>(
+      `/packs/admin/blobs/uploads/${uploadId}/complete`,
+      { sha512 },
+    );
+  }
+
+  static abortBlobUpload(uploadId: string) {
+    return apiAuthedAutoDELETE<void>(`/packs/admin/blobs/uploads/${uploadId}`);
   }
 
   // ── Mod catalog ──────────────────────────────────────────────────────────

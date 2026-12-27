@@ -64,6 +64,10 @@ pub struct ApiState {
     /// add-account poll leaves roster.active last-write-wins and the wrong
     /// account dispatched to the renderer.
     session_op: Mutex<()>,
+    /// The address of a test's own server. Tests cannot go through BOFF_API_URL:
+    /// it is process-wide, and losing a race for it sends them to the real API.
+    #[cfg(test)]
+    test_base: Option<String>,
 }
 
 impl Default for ApiState {
@@ -87,11 +91,31 @@ impl Default for ApiState {
             token: Mutex::new(None),
             pending: Mutex::new(None),
             session_op: Mutex::new(()),
+            #[cfg(test)]
+            test_base: None,
         }
     }
 }
 
 impl ApiState {
+    /// A signed-in state that talks to a test's own server.
+    #[cfg(test)]
+    pub(crate) fn for_test(base: &str) -> Self {
+        Self {
+            token: Mutex::new(Some("session".to_string())),
+            test_base: Some(base.to_string()),
+            ..Self::default()
+        }
+    }
+
+    fn base_url(&self) -> String {
+        #[cfg(test)]
+        if let Some(base) = &self.test_base {
+            return base.clone();
+        }
+        base_url()
+    }
+
     /// Called on sign-out: the next request must not reuse the previous
     /// player's entitlements, and the stored credential must not outlive them.
     pub async fn forget_session(&self) {
@@ -119,8 +143,8 @@ impl ApiState {
 // filter writes its own body — so the two are decoded separately.
 
 #[derive(Deserialize)]
-struct Envelope<T> {
-    data: T,
+pub(crate) struct Envelope<T> {
+    pub(crate) data: T,
 }
 
 #[derive(Deserialize)]
@@ -1148,7 +1172,7 @@ async fn authed(
     build: impl Fn(&reqwest::Client, &str) -> reqwest::RequestBuilder,
 ) -> Result<reqwest::Response, ApiError> {
     let token = current_token(api).await?;
-    let res = build(&api.http, &base_url())
+    let res = build(&api.http, &api.base_url())
         .bearer_auth(&token)
         .send()
         .await?;
@@ -1179,10 +1203,29 @@ pub async fn authed_post_json(
     path: &str,
     body: &impl Serialize,
 ) -> Result<reqwest::Response, ApiError> {
+    authed_post_json_within(api, path, body, CONTROL_TIMEOUT).await
+}
+
+/// The same, for the call whose answer takes longer than a control-plane one:
+/// finishing an upload makes the server hash the whole file first.
+pub async fn authed_post_json_within(
+    api: &ApiState,
+    path: &str,
+    body: &impl Serialize,
+    timeout: std::time::Duration,
+) -> Result<reqwest::Response, ApiError> {
     authed(api, |http, base| {
         http.post(format!("{base}{path}"))
-            .timeout(CONTROL_TIMEOUT)
+            .timeout(timeout)
             .json(body)
+    })
+    .await
+}
+
+/// Authenticated DELETE.
+pub async fn authed_delete(api: &ApiState, path: &str) -> Result<reqwest::Response, ApiError> {
+    authed(api, |http, base| {
+        http.delete(format!("{base}{path}")).timeout(CONTROL_TIMEOUT)
     })
     .await
 }
@@ -1209,16 +1252,18 @@ pub async fn authed_post_empty(api: &ApiState, path: &str) -> Result<reqwest::Re
     .await
 }
 
-/// Authenticated POST of raw bytes. Deliberately WITHOUT `CONTROL_TIMEOUT`: a
-/// blob upload is not a control-plane call, and a 200 MB override on a slow
-/// connection would trip a 20-second ceiling every time.
+/// Authenticated POST of raw bytes. The caller sets the timeout: a blob upload
+/// is not a control-plane call, and a large part on a slow connection would trip
+/// `CONTROL_TIMEOUT` every time.
 pub async fn authed_post_bytes(
     api: &ApiState,
     path: &str,
     bytes: Vec<u8>,
+    timeout: std::time::Duration,
 ) -> Result<reqwest::Response, ApiError> {
     authed(api, move |http, base| {
         http.post(format!("{base}{path}"))
+            .timeout(timeout)
             .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
             .body(bytes.clone())
     })
