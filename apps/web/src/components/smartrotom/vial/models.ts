@@ -7,6 +7,8 @@ import elgyemHero from "./_art/elgyem-hero.webp"
 import elgyemSide from "./_art/elgyem-side.webp"
 import luxonHero from "./_art/luxon-hero.webp"
 import luxonSide from "./_art/luxon-side.webp"
+import meowtaHero from "./_art/meowta-hero.webp"
+import meowtaSide from "./_art/meowta-side.webp"
 import mudstangHero from "./_art/mudstang-hero.webp"
 import mudstangSide from "./_art/mudstang-side.webp"
 import ponchuHero from "./_art/ponchu-hero.webp"
@@ -36,6 +38,7 @@ const MODELS: readonly VehicleModel[] = [
   { id: "trueon", full: "Totoyota Spritzer Trueon", make: "Totoyota", name: "Spritzer Trueon", short: "Trueon", hero: trueonHero, side: trueonSide },
   { id: "celereon", full: "Kyundai Celereon", make: "Kyundai", name: "Celereon", short: "Celereon", hero: celereonHero, side: celereonSide },
   { id: "mudstang", full: "Shelbok Mudstang T.G. 500", make: "Shelbok", name: "Mudstang T.G. 500", short: "Mudstang", hero: mudstangHero, side: mudstangSide },
+  { id: "meowta", full: "Mawzda Meowta XM-5", make: "Mawzda", name: "Meowta XM-5", short: "Meowta", hero: meowtaHero, side: meowtaSide },
   { id: "transporygon", full: "Vulpswagen Transporygon", make: "Vulpswagen", name: "Transporygon", short: "Transporygon", hero: transporygonHero, side: transporygonSide },
   { id: "ponchu", full: "Hinorashi Ponchu", make: "Hinorashi", name: "Ponchu", short: "Ponchu", hero: ponchuHero, side: ponchuSide },
   { id: "vespiquen", full: "Vespiquen 125", make: "", name: "Vespiquen 125", short: "Vespiquen 125", hero: vespiquenHero, side: vespiquenSide },

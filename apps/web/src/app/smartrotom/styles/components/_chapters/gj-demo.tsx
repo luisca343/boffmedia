@@ -16,6 +16,7 @@ export const GJ_CATALOG: GarageModel[] = [
   model("tauran", "Vulpswagen Tauran", "mpv", 5),
   model("luxon", "Kyundai Luxon", "suv", 5),
   model("mudstang", "Shelbok Mudstang T.G. 500", "car", 4),
+  model("meowta", "Mawzda Meowta XM-5", "car", 2),
   model("transporygon", "Vulpswagen Transporygon", "van", 3),
   model("elgyem", "Isuzubat Elgyem", "truck", 3),
   model("ponchu", "Hinorashi Ponchu", "bus", 29),
