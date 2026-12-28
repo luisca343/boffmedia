@@ -45,6 +45,13 @@ export const RELEASE_TAG: Record<ReleaseState, AvStatus> = {
   published: { icon: "check", tone: "neutral" },
 }
 
+export const TCGP_SET_TAG: Record<string, AvStatus> = {
+  ok: { icon: "check", tone: "neutral" },
+  "images-partial": { icon: "image", tone: "warn" },
+  "cards-partial": { icon: "cards", tone: "warn" },
+  missing: { icon: "x", tone: "bad" },
+}
+
 export const TOURNAMENT_TAG: Record<string, AvStatus> = {
   live: { icon: "play", tone: "accent" },
   registration: { icon: "userPlus", tone: "ok" },

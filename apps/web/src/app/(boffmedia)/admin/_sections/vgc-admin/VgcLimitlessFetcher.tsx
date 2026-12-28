@@ -2,20 +2,30 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select, Icon, Spinner, toast, Table } from "@boffmedia/ui"
-import { AvPanel, AvAlert, AvProgressBar, AvPill } from "../../_components/ui/av-kit"
+import { Banner, Button, Empty, Field, Input, LoadingState, Select, Table, toast } from "@boffmedia/ui"
+import { AvCell, AvJobStatusTag, AvProgressBar, formatAdminDate, type AvJobStatus } from "../../_components/ui/av-kit"
+import { AV_FORM, AvFormActions, AvSidePanel, AvToolbar } from "../../_components/ui/av-frame"
 import {
   ChampionsRegulation,
   LimitlessTournament,
   LimitlessImportJobStatus,
   VgcMetaService,
 } from "@/services/api/boffmedia/vgcService"
+import { orThrow, userMessageFrom } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import { usePolling } from "../../_components/hooks/usePolling"
+import type { VgcSource } from "./VgcMetaPanel"
 
 const POLLING_INTERVAL_MS = 3000
 
-export function VgcLimitlessFetcher() {
+const JOB: Record<string, { status: AvJobStatus; label: string }> = {
+  pending: { status: "queued", label: "limitless.statusPending" },
+  running: { status: "running", label: "limitless.statusRunning" },
+  done: { status: "done", label: "limitless.statusDone" },
+  error: { status: "error", label: "limitless.statusError" },
+}
+
+export function useVgcLimitless(): VgcSource {
   const t = useTranslations("admin.vgc")
   const { session } = useBoffSession()
   const token = session?.user?.accessToken ?? ""
@@ -28,7 +38,8 @@ export function VgcLimitlessFetcher() {
   const [error, setError] = useState<string | null>(null)
   const [tournaments, setTournaments] = useState<LimitlessTournament[]>([])
   const [loadingList, setLoadingList] = useState(false)
-  const [pollingEnabled, setPollingEnabled] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
 
   const loadTournaments = (regId = regulationId) => {
     if (!regId) {
@@ -39,7 +50,10 @@ export function VgcLimitlessFetcher() {
     VgcMetaService.getLimitlessTournaments(regId)
       .then((res) => setTournaments(res.data ?? []))
       .catch(() => {})
-      .finally(() => setLoadingList(false))
+      .finally(() => {
+        setLoadingList(false)
+        setLoaded(true)
+      })
   }
 
   const loadRegulations = () => {
@@ -113,17 +127,18 @@ export function VgcLimitlessFetcher() {
     setSubmitting(true)
     setError(null)
     try {
-      const res = await VgcMetaService.importLimitlessTournament(url.trim(), regulationId, token, max)
-      const tournamentId = res.data?.tournamentId
+      const data = await orThrow(VgcMetaService.importLimitlessTournament(url.trim(), regulationId, token, max))
+      const tournamentId = data?.tournamentId
       if (tournamentId) {
         const msg = t("limitless.startedOk", { id: tournamentId })
         toast({ msg, tone: "ok" })
         setUrl("")
         setMaxPlayers("")
+        setPanelOpen(false)
         loadTournaments()
       }
     } catch (e: unknown) {
-      const msg = (e as { message?: string })?.message ?? t("limitless.startErr")
+      const msg = userMessageFrom(e, t("limitless.startErr"))
       setError(msg)
       toast({ msg, tone: "bad" })
     } finally {
@@ -131,82 +146,151 @@ export function VgcLimitlessFetcher() {
     }
   }
 
-  return (
-    <div className="space-y-4 max-w-3xl">
-      <p className="text-14 text-txt-muted">
-        {t.rich("limitless.intro", {
+  const regulationOptions = regulations.map((r) => ({ value: r.id, label: r.name }))
+  const running = tournaments.filter((tournament) => tournament.status === "running").length
+  const alert = error && (
+    <Banner tone="bad" className="mb-4">
+      {error}
+    </Banner>
+  )
+
+  return {
+    count: loaded ? tournaments.length : undefined,
+    meta: loaded && (
+      <>
+        <span>{t("limitless.count", { count: tournaments.length })}</span>
+        {running > 0 && <span>{t("limitless.runningCount", { count: running })}</span>}
+      </>
+    ),
+    actions: (
+      <Button
+        icon="download"
+        variant={panelOpen ? "default" : "pri"}
+        disabled={panelOpen}
+        onClick={() => {
+          setError(null)
+          setPanelOpen(true)
+        }}
+      >
+        {t("limitless.importTitle")}
+      </Button>
+    ),
+    side: (
+      <AvSidePanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        title={t("limitless.importTitle")}
+        description={t.rich("limitless.intro", {
           a: (chunks) => (
-            <a href="https://play.limitlesstcg.com" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline focus-ring">
+            <a href="https://play.limitlesstcg.com" target="_blank" rel="noopener noreferrer" className="text-accent-fg hover:underline focus-ring">
               {chunks}
             </a>
           ),
         })}
-      </p>
-
-      <AvPanel title={t("limitless.importTitle")} icon="upload">
-        <div className="space-y-3">
+      >
+        <form
+          noValidate
+          className={AV_FORM}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleSubmit()
+          }}
+        >
           <Field label={t("limitless.urlLabel")}>
             <Input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://play.limitlesstcg.com/tournament/..." />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <Select
+            label={t("limitless.regulation")}
+            hint={regulations.length === 0 ? t("limitless.noRegulation") : undefined}
+            value={regulationId}
+            options={regulationOptions}
+            onChange={setRegulationId}
+          />
+          <Field label={t("limitless.maxPlayers")} hint={t("limitless.maxPlayersHint")}>
+            <Input type="number" min={1} value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} placeholder={t("limitless.maxPlayersPlaceholder")} />
+          </Field>
+          {alert}
+          <AvFormActions
+            submitLabel={submitting ? t("limitless.importing") : t("limitless.import")}
+            submitting={submitting}
+            disabled={!url.trim() || !regulationId}
+            onCancel={() => setPanelOpen(false)}
+          />
+        </form>
+      </AvSidePanel>
+    ),
+    body: (
+      <>
+        {!panelOpen && alert}
+        {regulations.length > 0 && (
+          <AvToolbar>
             <Select
               label={t("limitless.regulation")}
+              labelPosition="inside"
               value={regulationId}
-              options={regulations.map((r) => ({ value: r.id, label: r.name }))}
               onChange={setRegulationId}
+              options={regulationOptions}
+              className="w-auto max-w-full"
             />
-            <Field label={t("limitless.maxPlayers")}>
-              <Input type="number" min={1} value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} placeholder={t("limitless.maxPlayersPlaceholder")} />
-            </Field>
-          </div>
-        </div>
-        <div className="mt-4">
-          <Button variant="pri" icon="upload" loading={submitting} disabled={submitting || !url.trim() || !regulationId} onClick={handleSubmit} className="w-full">
-            {submitting ? t("limitless.importing") : t("limitless.import")}
-          </Button>
-        </div>
-        {error && <AvAlert tone="bad" className="mt-3">{error}</AvAlert>}
-      </AvPanel>
-
-      <AvPanel title={t("limitless.importedTitle")} icon="database" flush>
-        <Table
-          columns={[
-            { label: t("limitless.colTournament"), key: "tournament", fold: "title" },
-            { label: t("limitless.colStatus"), key: "status", fold: "status" },
-            { label: t("limitless.colPlayers"), key: "players", fold: "value" },
-            { label: t("limitless.colLoaded"), key: "loaded", fold: "meta" },
-          ]}
-          rows={[...tournaments]
-            .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-            .map((tournament) => ({
-              tournament: (
-                <div>
-                  <p className="text-12 font-medium">{tournament.name ?? tournament.limitlessId}</p>
-                  <p className="text-txt-dim text-11 font-mono">{tournament.date ?? "—"} · {tournament.format ?? "—"}</p>
-                  {tournament.errorMessage && <p className="text-bad text-11 mt-0.5 truncate max-w-xs">{tournament.errorMessage}</p>}
-                </div>
-              ),
-              status: (
-                <div className="space-y-1.5">
-                  {tournament.status === "running" && <AvPill tone="warn">{t("limitless.statusRunning")}</AvPill>}
-                  {tournament.status === "done" && <AvPill tone="ok" icon="check">{t("limitless.statusDone")}</AvPill>}
-                  {tournament.status === "error" && <AvPill tone="bad" icon="alert">{t("limitless.statusError")}</AvPill>}
-                  {tournament.status === "pending" && <AvPill tone="neutral">{t("limitless.statusPending")}</AvPill>}
-                  {tournament.status === "running" && tournament.total > 0 && (
-                    <div className="w-32">
-                      <AvProgressBar value={tournament.progress} max={tournament.total} label={`${tournament.progress}/${tournament.total}`} />
+          </AvToolbar>
+        )}
+        {tournaments.length === 0 ? (
+          loadingList ? (
+            <LoadingState size="panel" title={t("loading")} />
+          ) : error ? null : (
+            <Empty
+              size="panel"
+              icon="trophy"
+              title={t("limitless.empty")}
+              description={t(regulations.length > 0 ? "limitless.emptyLead" : "limitless.noRegulation")}
+            />
+          )
+        ) : (
+          <Table
+            dense
+            foldBelow="lg"
+            columns={[
+              { label: t("limitless.colTournament"), key: "tournament", width: "46%", className: "max-w-0", fold: "title" },
+              { label: t("limitless.colPlayers"), key: "players", align: "right", className: "whitespace-nowrap tabular-nums", fold: "meta" },
+              { label: t("limitless.colLoaded"), key: "loaded", align: "right", className: "whitespace-nowrap tabular-nums", fold: "meta" },
+              { label: t("limitless.colStatus"), key: "status", width: "22%", fold: "status" },
+            ]}
+            rows={[...tournaments]
+              .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+              .map((tournament) => {
+                const job = JOB[tournament.status]
+                return {
+                  id: String(tournament.id),
+                  tournament: (
+                    <div className="py-2">
+                      <AvCell
+                        className="py-0"
+                        title={tournament.name ?? tournament.limitlessId}
+                        sub={[tournament.date && formatAdminDate(tournament.date), tournament.format].filter(Boolean).join(", ") || undefined}
+                      />
+                      {tournament.errorMessage && (
+                        <p className="m-0 truncate font-body text-13 font-normal leading-snug text-bad-fg" title={tournament.errorMessage}>
+                          {tournament.errorMessage}
+                        </p>
+                      )}
                     </div>
-                  )}
-                </div>
-              ),
-              players: <span className="text-12 text-txt-muted">{tournament.playerCount ?? "—"}</span>,
-              loaded: <span className="text-12 text-txt-muted font-mono">{tournament.progress ? `${tournament.progress}/${tournament.total}` : "—"}</span>,
-            }))}
-          rowKey={(_, i) => i}
-        />
-      </AvPanel>
-
-      <p className="text-12 text-txt-dim">{t("limitless.source")}</p>
-    </div>
-  )
+                  ),
+                  players: tournament.playerCount ?? "—",
+                  loaded: tournament.progress ? t("progress", { have: tournament.progress, total: tournament.total }) : "—",
+                  status: (
+                    <div className="flex flex-col gap-1.5">
+                      <AvJobStatusTag status={job?.status ?? "idle"} label={job ? t(job.label) : tournament.status} />
+                      {tournament.status === "running" && tournament.total > 0 && (
+                        <AvProgressBar value={tournament.progress} max={tournament.total} className="w-32" />
+                      )}
+                    </div>
+                  ),
+                }
+              })}
+            rowKey={(r) => String(r.id)}
+          />
+        )}
+      </>
+    ),
+  }
 }
