@@ -17,6 +17,7 @@ import {
   CreateShopTransactionDto,
   SettleShopDto,
 } from './dto/create-shop-transaction.dto';
+import { SettleMovementDto } from './dto/settle-movement.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from './dto/trainer-defeat-money.dto';
 import { StarBankAccount } from './entities/starbank-account.entity';
@@ -313,6 +314,11 @@ export class StarbankFacadeService {
   // balance push could reach the game before its inventory is ready.
   settleShop(dto: SettleShopDto) {
     return this.transactionService.settleShop(dto);
+  }
+
+  // No balance push here either: the receipt already carries the new balance.
+  settleMovement(dto: SettleMovementDto) {
+    return this.transactionService.settleMovement(dto);
   }
 
   async shop(shopData: CreateShopTransactionDto): Promise<void> {

@@ -332,7 +332,7 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     operationId: string,
     accountId: number,
     data: CreateTransactionData,
-    details: [string, string, string, number, number],
+    details: (string | number)[],
   ) {
     const receipts = starBankShopReceipts;
     const fingerprint = createHash('sha256')
