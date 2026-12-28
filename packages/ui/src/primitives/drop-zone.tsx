@@ -3,7 +3,7 @@
 import * as React from "react"
 import { cn } from "../cn"
 import { CAPTION_11 } from "./caption"
-import { Badge } from "./badge"
+import { StatusTag } from "./tag"
 import { Icon, type IconName } from "./icon"
 
 /** The loaded file, already formatted for display — the caller owns the units. */
@@ -21,7 +21,7 @@ export interface DropZoneProps {
   label: string
   /** Mono sub-line in the empty state, typically the accepted extensions. */
   description?: string
-  /** Badge text once a file is loaded. */
+  /** Status text once a file is loaded. */
   loadedLabel: string
   /** Icon for the loaded row. */
   loadedIcon?: IconName
@@ -72,7 +72,7 @@ export function DropZone({
             {file.meta ? ` · ${file.meta}` : ""}
           </span>
         </span>
-        <Badge tone="ok">{loadedLabel}</Badge>
+        <StatusTag icon="check">{loadedLabel}</StatusTag>
       </button>
     )
   }

@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Badge, Button, Icon, LoadingState } from "@boffmedia/ui"
+import { LoadingState, StatusTag } from "@boffmedia/ui"
 import { AdminCrud } from "../_components/ui/av-crud"
-import { AvPanel, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
+import { AvCell, formatAdminDate } from "../_components/ui/av-kit"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { orThrow } from "@/services/http/core"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventForm } from "./forms/EventForm"
 import { EventAdminPanel } from "./events/EventAdminPanel"
-import { EVENT_STATUS, RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { AvFrame } from "../_components/ui/av-frame"
+import { EVENT_TAG, RANDOMIZER_TAG, UNKNOWN_TAG, type AvStatus } from "../_components/ui/av-status"
 import { naiveToUtc } from "@/lib/timezone-utils"
 import type { Event as EventType } from "@boffmedia/shared"
 import type { RandomizerConfig } from "@/services/api/boffmedia/randomizer.types"
@@ -47,6 +48,9 @@ const RANDOMIZER_STATUS_KEY: Record<RandomizerConfig["status"], string> = {
   closed: "statusClosed",
   published: "statusPublished",
 }
+
+/** The launcher cannot resolve this configuration, whatever its status says. */
+const RANDOMIZER_BROKEN: AvStatus = { icon: "alert", tone: "warn" }
 
 export function EventsAdmin() {
   const t = useTranslations("admin.events")
@@ -83,9 +87,9 @@ export function EventsAdmin() {
 
   if (manageParam && isLoading) {
     return (
-      <AvPanel>
+      <AvFrame title={t("title")}>
         <LoadingState size="panel" />
-      </AvPanel>
+      </AvFrame>
     )
   }
 
@@ -94,91 +98,82 @@ export function EventsAdmin() {
   }
 
   return (
-    <div>
-      <AvSectionHead title={t("title")} description={t("desc")} />
-      <AdminCrud<EventType>
-        useList={useEventsList}
-        FormComponent={EventForm}
-        onCreate={async (data: any) => {
-          const { gameId, packId, ...rest } = data
-          // orThrow: the http helpers return an envelope instead of throwing, so
-          // without it a 400 was reported to the admin as "created OK".
-          // CRITICAL: Convert naive wall-clock input (from datetime-local) to UTC.
-          // The admin enters times in Europe/Madrid timezone. We must convert to UTC
-          // before sending to the API to ensure correct storage regardless of server TZ.
-          await orThrow(EventsService.createEvent({
-            ...rest,
-            gameId,
-            // The Select yields "" for "no pack"; the column is nullable.
-            packId: packId || null,
-            icon: data.icon || "",
-            banner: data.banner || "",
-            // Empty datetime inputs mean "undated", not "invalid" — send null.
-            // Convert naive Madrid times to UTC.
-            startDate: naiveToUtc(data.startDate || null),
-            endDate: naiveToUtc(data.endDate || data.startDate || null),
-          }))
-        }}
-        onUpdate={async (id, data: any) => {
-          const { packId, ...rest } = data
-          // Convert naive Madrid times to UTC (see onCreate for explanation).
-          await orThrow(EventsService.updateEvent(Number(id), {
-            ...rest,
-            packId: packId || null,
-            startDate: naiveToUtc(data.startDate || null),
-            endDate: naiveToUtc(data.endDate || null),
-          }))
-        }}
-        onDelete={async (id) => {
-          await orThrow(EventsService.deleteEvent(Number(id)))
-        }}
-        searchFields={["title", "description"]}
-        entityName={{ singular: t("singular"), plural: t("plural") }}
-        viewHref={(e) => `/eventos/${e.id}`}
-        columns={[
-          { key: "title", label: t("colEvent"), render: (e) => (
-            <div className="flex items-center gap-3">
-              <div className="cut-seal seal-8 cut-seal-edge w-9 h-9 bg-panel-2 border border-solid border-line flex items-center justify-center shrink-0">
-                {e.icon ? (
-                  <img src={e.icon} alt={e.title} className="w-full h-full object-cover" />
-                ) : (
-                  <Icon name="calendar" size={16} className="text-txt-dim" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <span className="font-medium">{e.title}</span>
-                {e.parentEventName && <p className="text-12/4 text-txt-dim font-mono">{e.parentEventName}</p>}
-              </div>
-            </div>
-          )},
-          { key: "gameName", label: t("colGame"), render: (e) => (
-            <span className="text-14/5 text-txt-muted">{e.gameName ?? "—"}</span>
-          )},
-          { key: "status", label: t("colStatus"), render: (e) => (
-            <Badge {...statusBadge(EVENT_STATUS[e.status])}>{statusLabel(e.status)}</Badge>
-          )},
-          { key: "randomizer", label: tr("colRandomizer"), render: (e) => {
-            const cfg = summaries?.get(Number(e.id))
-            return cfg ? (
-              <Badge {...(cfg.launcherResolvable === false ? { tone: "warn" as const } : statusBadge(RANDOMIZER_STATUS[cfg.status]))}>
-                {tr(RANDOMIZER_STATUS_KEY[cfg.status])}
-              </Badge>
-            ) : (
-              <span className="text-txt-dim text-14/5">—</span>
-            )
-          }},
-          { key: "startDate", label: t("colStart"), render: (e) => (
-            <span className="text-14/5 text-txt-muted font-mono">
-              {formatAdminDate(e.startDate)}
-            </span>
-          )},
-        ]}
-        rowActions={(e) => (
-          <Button size="sm" variant="ghost" icon="settings" onClick={() => openManage(e)}>
-            {t("manage")}
-          </Button>
-        )}
-      />
-    </div>
+    <AdminCrud<EventType>
+      title={t("title")}
+      summary={(items) => {
+        const active = items.filter((e) => e.status === "active").length
+        return active > 0 && <span>{t("activeCount", { count: active })}</span>
+      }}
+      useList={useEventsList}
+      FormComponent={EventForm}
+      onCreate={async (data: any) => {
+        const { gameId, packId, ...rest } = data
+        // orThrow: the http helpers return an envelope instead of throwing, so
+        // without it a 400 was reported to the admin as "created OK".
+        // CRITICAL: Convert naive wall-clock input (from datetime-local) to UTC.
+        // The admin enters times in Europe/Madrid timezone. We must convert to UTC
+        // before sending to the API to ensure correct storage regardless of server TZ.
+        await orThrow(EventsService.createEvent({
+          ...rest,
+          gameId,
+          // The Select yields "" for "no pack"; the column is nullable.
+          packId: packId || null,
+          icon: data.icon || "",
+          banner: data.banner || "",
+          // Empty datetime inputs mean "undated", not "invalid" — send null.
+          // Convert naive Madrid times to UTC.
+          startDate: naiveToUtc(data.startDate || null),
+          endDate: naiveToUtc(data.endDate || data.startDate || null),
+        }))
+      }}
+      onUpdate={async (id, data: any) => {
+        const { packId, ...rest } = data
+        // Convert naive Madrid times to UTC (see onCreate for explanation).
+        await orThrow(EventsService.updateEvent(Number(id), {
+          ...rest,
+          packId: packId || null,
+          startDate: naiveToUtc(data.startDate || null),
+          endDate: naiveToUtc(data.endDate || null),
+        }))
+      }}
+      onDelete={async (id) => {
+        await orThrow(EventsService.deleteEvent(Number(id)))
+      }}
+      searchFields={["title", "description"]}
+      entityName={{ singular: t("singular"), plural: t("plural") }}
+      itemName={(e) => e.title}
+      filters={[
+        {
+          key: "status",
+          label: t("colStatus"),
+          allLabel: t("allStatuses"),
+          inline: true,
+          options: Object.keys(EVENT_TAG).map((s) => ({ value: s, label: statusLabel(s) })),
+          get: (e) => e.status,
+        },
+      ]}
+      viewHref={(e) => `/eventos/${e.id}`}
+      columns={[
+        { key: "title", label: t("colEvent"), sortable: true, render: (e) => (
+          <AvCell image={e.icon} icon="calendar" title={e.title} sub={[e.gameName, e.parentEventName].filter(Boolean).join(" · ")} />
+        )},
+        { key: "status", label: t("colStatus"), fold: "status", render: (e) => (
+          <StatusTag {...(EVENT_TAG[e.status] ?? UNKNOWN_TAG)}>{statusLabel(e.status)}</StatusTag>
+        )},
+        { key: "randomizer", label: tr("colRandomizer"), render: (e) => {
+          const cfg = summaries?.get(Number(e.id))
+          if (!cfg) return <span className="text-13 text-txt-dim">{summaries ? t("noRandomizer") : "—"}</span>
+          return (
+            <StatusTag {...(cfg.launcherResolvable === false ? RANDOMIZER_BROKEN : (RANDOMIZER_TAG[cfg.status] ?? UNKNOWN_TAG))}>
+              {tr(RANDOMIZER_STATUS_KEY[cfg.status])}
+            </StatusTag>
+          )
+        }},
+        { key: "startDate", label: t("colStart"), sortable: true, sortValue: (e) => (e.startDate ? Date.parse(e.startDate) : 0), render: (e) => (
+          <span className="whitespace-nowrap">{formatAdminDate(e.startDate)}</span>
+        )},
+      ]}
+      primaryAction={{ label: t("manage"), onSelect: openManage }}
+    />
   )
 }

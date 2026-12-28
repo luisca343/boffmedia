@@ -11,13 +11,17 @@ import {
   DISPLAY_VOICE,
   Icon,
   Panel,
+  IconButton,
+  Menu,
+  type MenuItem,
+  type IconButtonProps,
   StatChip,
+  StatusTag,
   TONE_STYLE,
   Toggle,
   type IconName,
   type Tone,
 } from "@boffmedia/ui"
-import { JOB_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
 
 /**
  * Admin «Señal» kit — the `av-*` broadcast control-room vocabulary on Tailwind
@@ -167,6 +171,65 @@ export function AvStateIcon({
   )
 }
 
+/* ---- row actions ----------------------------------------------------------- */
+
+/**
+ * An icon action on a row or a header: quiet, and grown to a 44px target on a
+ * phone. Keep the order edit, copy, delete, more, so the hand learns it.
+ */
+export function AvAction({ className, ...props }: Omit<IconButtonProps, "variant" | "size" | "voice">) {
+  return (
+    <IconButton variant="ghost" size="sm" voice="quiet" className={cn("max-md:size-11", className)} {...props} />
+  )
+}
+
+/** The actions of one row, at its right edge. */
+export function AvRowActions({ children }: { children: React.ReactNode }) {
+  return <div className="flex items-center justify-end gap-0.5">{children}</div>
+}
+
+/** The rest of a row's or a record's actions, behind the three dots. */
+export function AvMoreMenu({ items, label }: { items: MenuItem[]; label?: string }) {
+  const t = useTranslations("admin.crud")
+  return <Menu align="end" items={items} trigger={<AvAction name="more" aria-label={label ?? t("moreActions")} />} />
+}
+
+/* ---- identity cell --------------------------------------------------------- */
+
+/** What a row is about: a picture or glyph, its name and one quiet line. */
+export function AvCell({
+  image,
+  icon,
+  title,
+  sub,
+  className,
+}: {
+  /** Picture URL; falls back to `icon`. */
+  image?: string | null
+  icon?: IconName
+  title: React.ReactNode
+  sub?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-3 py-2", className)}>
+      {(image || icon) && (
+        <span className="grid size-9 shrink-0 place-items-center overflow-hidden bg-panel-2 text-txt-muted">
+          {image ? (
+            <img src={image} alt="" className="size-full object-cover" />
+          ) : (
+            icon && <Icon name={icon} size={16} aria-hidden />
+          )}
+        </span>
+      )}
+      <span className="block min-w-0">
+        <span className="block font-body text-14 font-semibold leading-snug text-txt">{title}</span>
+        {sub && <span className="block truncate font-body text-13 font-normal leading-snug text-txt-dim">{sub}</span>}
+      </span>
+    </div>
+  )
+}
+
 /* ---- alert ----------------------------------------------------------------- */
 
 export function AvAlert({
@@ -236,7 +299,7 @@ export function AvViewLink({
         title={a11y}
         aria-label={a11y}
         className={cn(
-          "inline-flex size-control-sm items-center justify-center border border-solid border-line-2 text-txt-muted transition-colors duration-fast hover:text-accent hover:border-accent-line focus-edge",
+          "inline-flex size-control-sm items-center justify-center text-txt-muted transition-colors duration-fast hover:text-txt focus-ring max-md:size-11",
           className,
         )}
       >
@@ -458,10 +521,19 @@ export function AvStickyBar({
 
 export type AvJobStatus = "idle" | "queued" | "running" | "done" | "error" | "cancelled"
 
-export function AvJobStatusPill({ status, label }: { status: AvJobStatus; label?: React.ReactNode }) {
+const JOB_TAG: Record<AvJobStatus, { icon: IconName; tone: Tone }> = {
+  idle: { icon: "moon", tone: "neutral" },
+  queued: { icon: "clock", tone: "neutral" },
+  running: { icon: "refresh", tone: "accent" },
+  done: { icon: "check", tone: "neutral" },
+  error: { icon: "alert", tone: "bad" },
+  cancelled: { icon: "x", tone: "neutral" },
+}
+
+/** Where a background job stands. Only one that is running or broken is coloured. */
+export function AvJobStatusTag({ status, label }: { status: AvJobStatus; label?: React.ReactNode }) {
   const t = useTranslations("admin.job")
-  const displayLabel = label ?? t(`status.${status}`)
-  return <Badge {...statusBadge(JOB_STATUS[status])}>{displayLabel}</Badge>
+  return <StatusTag {...JOB_TAG[status]}>{label ?? t(`status.${status}`)}</StatusTag>
 }
 
 export function AvJobPanel({
@@ -486,7 +558,7 @@ export function AvJobPanel({
   return (
     <AvPanel
       title={title}
-      aside={<AvJobStatusPill status={status} />}
+      aside={<AvJobStatusTag status={status} />}
       className={className}
       bodyClassName="flex flex-col gap-4"
     >

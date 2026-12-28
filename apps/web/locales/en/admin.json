@@ -108,9 +108,9 @@
       "desktop": "App"
     },
     "crud": {
+      "moreActions": "More actions",
       "count": "{count} {plural}",
       "searchPlaceholder": "Search {plural}…",
-      "new": "New",
       "newEntity": "New {singular}",
       "actions": "Actions",
       "viewAction": "View page",
@@ -126,44 +126,40 @@
       "noResultsTitle": "No results",
       "noResultsLead": "Try different search terms.",
       "clearSearch": "Clear search",
-      "createTitle": "Create {singular}",
-      "createDesc": "Fill in the form to add a new {singular}.",
       "creating": "Creating…",
       "createSubmit": "Create {singular}",
-      "editTitle": "Edit {singular}",
-      "editDesc": "Update the information for the selected {singular}.",
       "updating": "Updating…",
       "saveChanges": "Save changes",
-      "deleteTitle": "Confirm deletion",
+      "deleteTitle": "Delete “{name}”?",
       "deleteConfirm": "Are you sure you want to delete this {singular}? This action cannot be undone.",
       "createdOk": "{singular} created successfully.",
       "createdErr": "Failed to create {singular}.",
       "updatedOk": "{singular} updated successfully.",
       "updatedErr": "Failed to update {singular}.",
       "deletedOk": "{singular} deleted successfully.",
-      "deletedErr": "Failed to delete {singular}."
+      "deletedErr": "Failed to delete {singular}.",
+      "closePanel": "Close panel",
+      "discardTitle": "You have unsaved changes",
+      "discardLead": "If you continue, what you typed in the panel is lost.",
+      "discardAction": "Discard changes"
     },
     "games": {
-      "title": "Games management",
-      "desc": "Manage the games available for events.",
+      "title": "Games",
       "singular": "game",
       "plural": "games",
       "colGame": "Game",
-      "colDescription": "Description",
-      "colDate": "Date"
+      "colDate": "Added"
     },
     "events": {
-      "title": "Events management",
-      "desc": "Manage the portal events.",
+      "title": "Events",
       "singular": "event",
       "plural": "events",
       "colEvent": "Event",
-      "colGame": "Game",
       "colStatus": "Status",
       "colStart": "Start",
       "statusUpcoming": "Upcoming",
-      "statusActive": "Active",
-      "statusCompleted": "Completed",
+      "statusActive": "In progress",
+      "statusCompleted": "Finished",
       "panel": {
         "desc": "Configuration, members and invites for this event.",
         "back": "Back",
@@ -221,28 +217,51 @@
         "revoke": "Revoke",
         "actionError": "Could not complete the action."
       },
-      "manage": "Manage"
+      "manage": "Manage",
+      "activeCount": "{count, plural, one {# in progress} other {# in progress}}",
+      "allStatuses": "All",
+      "noRandomizer": "Not used"
     },
     "teams": {
-      "title": "Teams management",
-      "desc": "Manage the event teams.",
+      "title": "Teams",
       "singular": "team",
       "plural": "teams",
       "colTeam": "Team",
-      "colEventId": "Event ID",
       "colStatus": "Status",
-      "colPoints": "Points"
+      "colPoints": "Points",
+      "colEvent": "Event",
+      "allEvents": "All events",
+      "status": {
+        "active": "Playing",
+        "disqualified": "Disqualified",
+        "withdrew": "Withdrew"
+      }
     },
     "achievements": {
-      "title": "Achievements management",
-      "desc": "Manage the portal achievements and medals.",
+      "title": "Achievements",
       "singular": "achievement",
       "plural": "achievements",
       "colAchievement": "Achievement",
-      "colPoints": "Pts",
+      "colPoints": "Points",
       "colRarity": "Rarity",
       "colCategory": "Category",
-      "eventFallback": "Event #{id}"
+      "eventFallback": "Event #{id}",
+      "totalPoints": "{count, plural, one {# point in total} other {# points in total}}",
+      "allCategories": "All categories",
+      "allRarities": "All rarities",
+      "rarity": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum",
+        "diamond": "Diamond"
+      },
+      "category": {
+        "competition": "Competition",
+        "challenge": "Challenge",
+        "participation": "Participation",
+        "achievement": "Achievement"
+      }
     },
     "form": {
       "cancel": "Cancel",

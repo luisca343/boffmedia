@@ -79,6 +79,11 @@ const NAV_META: {
   },
 ];
 
+/** Sections built on AvFrame: they fill the viewport and scroll inside. */
+const FRAMED = new Set([
+  "packs", "games", "events", "teams", "achievements",
+]);
+
 const VALID_SECTIONS = NAV_META.flatMap((g) => g.items.map((i) => i.id));
 
 function AdminContent() {
@@ -156,9 +161,7 @@ function AdminContent() {
       section={section}
       onNavigate={navigate}
       loading={status === "loading"}
-      // Packs is an app, not a document: it wants the whole viewport, pads its
-      // own panes and manages its own scrolling. The rest keep the padding.
-      fluid={section === "packs"}
+      fluid={FRAMED.has(section)}
     >
       {section === "games" && <GamesAdmin />}
       {section === "events" && <EventsAdmin />}

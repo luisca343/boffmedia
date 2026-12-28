@@ -20,7 +20,7 @@ import {
   AvProgressBar,
   AvStickyBar,
   AvJobPanel,
-  AvJobStatusPill,
+  AvJobStatusTag,
   formatAdminDate,
 } from "@/app/(boffmedia)/admin/_components/ui/av-kit"
 import {
@@ -273,7 +273,7 @@ export function AdminChapter() {
         id="admjobs"
         kicker="Admin"
         title="Trabajos y progreso"
-        lead={<>Componentes para operaciones de larga duración: <code>AvProgressBar</code> para el progreso visual, <code>AvJobStatusPill</code> para el estado, y <code>AvJobPanel</code> como panel estándar para un trabajo con progreso, estado y acciones.</>}
+        lead={<>Componentes para operaciones de larga duración: <code>AvProgressBar</code> para el progreso visual, <code>AvJobStatusTag</code> para el estado, y <code>AvJobPanel</code> como panel estándar para un trabajo con progreso, estado y acciones.</>}
         states={{ none: "compuesto", see: "botones" }}
       >
         <Sample title="Barra de progreso" code="<AvProgressBar value max tone label>" col>
@@ -296,14 +296,14 @@ export function AdminChapter() {
             </div>
           </div>
         </Sample>
-        <Sample title="Píldoras de estado de trabajo" code="<AvJobStatusPill status>" col>
+        <Sample title="Estados de trabajo" code="<AvJobStatusTag status>" col>
           <div className="flex flex-wrap gap-2">
-            <AvJobStatusPill status="idle" />
-            <AvJobStatusPill status="queued" />
-            <AvJobStatusPill status="running" />
-            <AvJobStatusPill status="done" />
-            <AvJobStatusPill status="error" />
-            <AvJobStatusPill status="cancelled" />
+            <AvJobStatusTag status="idle" />
+            <AvJobStatusTag status="queued" />
+            <AvJobStatusTag status="running" />
+            <AvJobStatusTag status="done" />
+            <AvJobStatusTag status="error" />
+            <AvJobStatusTag status="cancelled" />
           </div>
         </Sample>
         <Sample title="Panel de trabajo" code="<AvJobPanel title status progress actions>" col>

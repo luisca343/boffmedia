@@ -3,7 +3,8 @@ import { useEffect, useState } from "react"
 import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select, Textarea } from "@boffmedia/ui"
+import { Field, Input, Select, Textarea } from "@boffmedia/ui"
+import { AV_FORM, AvFormActions } from "../../_components/ui/av-frame"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { useGetGames } from "@/hooks/events/useGetGames"
@@ -98,7 +99,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
   ]
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+    <form onSubmit={handleSubmit(onSubmit)} className={AV_FORM}>
       {!parentEvent && (
         <Controller
           control={control}
@@ -143,7 +144,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
         )}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Field label={t("event.startLabel")} hint={t("event.dateHint")} error={errors.startDate?.message}>
           <Input type="datetime-local" {...register("startDate")} />
         </Field>
@@ -152,7 +153,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
         </Field>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Controller
           control={control}
           name="type"
@@ -188,7 +189,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Controller
           control={control}
           name="status"
@@ -258,10 +259,7 @@ export function EventForm({ defaultValues, isSubmitting, onSubmit, onCancel, sub
         )}
       />
 
-      <div className="flex justify-end gap-2.5 pt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
-        <Button type="submit" variant="pri" loading={isSubmitting} disabled={isSubmitting || isLoadingGames}>{submitLabel}</Button>
-      </div>
+      <AvFormActions submitLabel={submitLabel} submitting={isSubmitting} disabled={isLoadingGames} onCancel={onCancel} />
     </form>
   )
 }

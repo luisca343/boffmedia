@@ -47,6 +47,8 @@ export interface TableProps {
   /** Row key. Defaults to the index, which is fine for static rows and wrong
    *  for rows that reorder — pass the record's id then. */
   rowKey?: (row: Record<string, React.ReactNode>, index: number) => React.Key
+  /** Marks the row open in a detail pane: raised, with the accent rule. */
+  isCurrent?: (row: Record<string, React.ReactNode>, index: number) => boolean
   /** Controlled sort. The table draws the affordance and reports intent; it
    *  does NOT reorder `rows` — sorting a column may mean comparing something
    *  other than the rendered node, which only the caller knows. */
@@ -76,6 +78,9 @@ export const TABLE_SORT_BUTTON =
 export const TABLE_SORTED = "text-accent-bright"
 export const TABLE_NUM = "text-right font-mono text-14 font-semibold tabular-nums"
 
+/** The current row: raised, with a 3px accent rule drawn inside so nothing shifts. */
+const TABLE_CURRENT = "bg-panel-2 shadow-[inset_3px_0_0_var(--accent)]"
+
 /** The aria-sort value for a header cell. */
 export function ariaSort(sorted: boolean, dir: SortDir): "ascending" | "descending" | undefined {
   return sorted ? (dir === 1 ? "ascending" : "descending") : undefined
@@ -93,7 +98,7 @@ export function SortGlyph({ sorted, dir }: { sorted: boolean; dir?: SortDir }) {
   )
 }
 
-export function Table({ columns, rows, dense, rowKey, sort, onSortChange, foldBelow = "sm", className }: TableProps) {
+export function Table({ columns, rows, dense, rowKey, isCurrent, sort, onSortChange, foldBelow = "sm", className }: TableProps) {
   const alignOf = (c: TableColumn) => ALIGN[c.align ?? (c.numeric ? "right" : "left")]
   const keyOf = (r: Record<string, React.ReactNode>, i: number) => (rowKey ? rowKey(r, i) : i)
 
@@ -151,7 +156,11 @@ export function Table({ columns, rows, dense, rowKey, sort, onSortChange, foldBe
             {rows.map((r, i) => (
               <tr
                 key={keyOf(r, i)}
-                className="border-b border-solid border-line transition-colors duration-fast ease-std last:border-b-0 hover:bg-panel-2"
+                aria-current={isCurrent?.(r, i) || undefined}
+                className={cn(
+                  "border-b border-solid border-line transition-colors duration-fast ease-std last:border-b-0 hover:bg-panel-2",
+                  isCurrent?.(r, i) && TABLE_CURRENT,
+                )}
               >
                 {columns.map((c) => (
                   <td
@@ -207,7 +216,11 @@ export function Table({ columns, rows, dense, rowKey, sort, onSortChange, foldBe
             {rows.map((r, i) => (
               <li
                 key={keyOf(r, i)}
-                className="flex flex-col gap-1.5 border-b border-solid border-line px-[0.875rem] py-3 last:border-b-0"
+                aria-current={isCurrent?.(r, i) || undefined}
+                className={cn(
+                  "flex flex-col gap-1.5 border-b border-solid border-line px-[0.875rem] py-3 last:border-b-0",
+                  isCurrent?.(r, i) && TABLE_CURRENT,
+                )}
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 text-15 font-semibold">{titleCol ? r[titleCol.key] : null}</span>

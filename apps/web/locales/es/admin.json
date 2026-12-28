@@ -108,9 +108,9 @@
       "desktop": "App"
     },
     "crud": {
+      "moreActions": "Más acciones",
       "count": "{count} {plural}",
       "searchPlaceholder": "Buscar {plural}…",
-      "new": "Nuevo",
       "newEntity": "Nuevo {singular}",
       "actions": "Acciones",
       "viewAction": "Ver página",
@@ -126,44 +126,40 @@
       "noResultsTitle": "Sin resultados",
       "noResultsLead": "Prueba con otros términos de búsqueda.",
       "clearSearch": "Limpiar búsqueda",
-      "createTitle": "Crear {singular}",
-      "createDesc": "Completa el formulario para añadir un nuevo {singular}.",
       "creating": "Creando…",
       "createSubmit": "Crear {singular}",
-      "editTitle": "Editar {singular}",
-      "editDesc": "Actualiza la información del {singular} seleccionado.",
       "updating": "Actualizando…",
       "saveChanges": "Guardar cambios",
-      "deleteTitle": "Confirmar eliminación",
+      "deleteTitle": "¿Eliminar «{name}»?",
       "deleteConfirm": "¿Seguro que deseas eliminar este {singular}? Esta acción no se puede deshacer.",
       "createdOk": "{singular} creado con éxito.",
       "createdErr": "Error al crear {singular}.",
       "updatedOk": "{singular} actualizado con éxito.",
       "updatedErr": "Error al actualizar {singular}.",
       "deletedOk": "{singular} eliminado con éxito.",
-      "deletedErr": "Error al eliminar {singular}."
+      "deletedErr": "Error al eliminar {singular}.",
+      "closePanel": "Cerrar panel",
+      "discardTitle": "Hay cambios sin guardar",
+      "discardLead": "Si sigues, se pierde lo que has escrito en el panel.",
+      "discardAction": "Descartar cambios"
     },
     "games": {
-      "title": "Gestión de juegos",
-      "desc": "Administra los juegos disponibles para eventos.",
+      "title": "Juegos",
       "singular": "juego",
       "plural": "juegos",
       "colGame": "Juego",
-      "colDescription": "Descripción",
-      "colDate": "Fecha"
+      "colDate": "Añadido"
     },
     "events": {
-      "title": "Gestión de eventos",
-      "desc": "Administra los eventos del portal.",
+      "title": "Eventos",
       "singular": "evento",
       "plural": "eventos",
       "colEvent": "Evento",
-      "colGame": "Juego",
       "colStatus": "Estado",
       "colStart": "Inicio",
       "statusUpcoming": "Próximo",
-      "statusActive": "Activo",
-      "statusCompleted": "Completado",
+      "statusActive": "En curso",
+      "statusCompleted": "Terminado",
       "panel": {
         "desc": "Configuración, miembros e invitaciones de este evento.",
         "back": "Volver",
@@ -221,28 +217,51 @@
         "revoke": "Revocar",
         "actionError": "No se pudo completar la acción."
       },
-      "manage": "Gestionar"
+      "manage": "Gestionar",
+      "activeCount": "{count, plural, one {# en curso} other {# en curso}}",
+      "allStatuses": "Todos",
+      "noRandomizer": "No usa"
     },
     "teams": {
-      "title": "Gestión de equipos",
-      "desc": "Administra los equipos de los eventos.",
+      "title": "Equipos",
       "singular": "equipo",
       "plural": "equipos",
       "colTeam": "Equipo",
-      "colEventId": "Evento ID",
       "colStatus": "Estado",
-      "colPoints": "Puntos"
+      "colPoints": "Puntos",
+      "colEvent": "Evento",
+      "allEvents": "Todos los eventos",
+      "status": {
+        "active": "En juego",
+        "disqualified": "Descalificado",
+        "withdrew": "Retirado"
+      }
     },
     "achievements": {
-      "title": "Gestión de logros",
-      "desc": "Administra los logros y medallas del portal.",
+      "title": "Logros",
       "singular": "logro",
       "plural": "logros",
       "colAchievement": "Logro",
-      "colPoints": "Pts",
+      "colPoints": "Puntos",
       "colRarity": "Rareza",
       "colCategory": "Categoría",
-      "eventFallback": "Evento #{id}"
+      "eventFallback": "Evento #{id}",
+      "totalPoints": "{count, plural, one {# punto en total} other {# puntos en total}}",
+      "allCategories": "Todas las categorías",
+      "allRarities": "Todas las rarezas",
+      "rarity": {
+        "bronze": "Bronce",
+        "silver": "Plata",
+        "gold": "Oro",
+        "platinum": "Platino",
+        "diamond": "Diamante"
+      },
+      "category": {
+        "competition": "Competición",
+        "challenge": "Desafío",
+        "participation": "Participación",
+        "achievement": "Logro"
+      }
     },
     "form": {
       "cancel": "Cancelar",
