@@ -143,6 +143,8 @@ export interface Issue {
   /** Corte físico confirmado. La causa `cut` se crea al confirmarlo. */
   cutConfirmed: boolean
   detail: string
+  /** What backs the report: a note or a link. */
+  evidence?: string
 }
 
 export const WORK_STATES = ["scheduled", "active", "paused", "finished", "cancelled"] as const

@@ -9,7 +9,7 @@ import { ConservacionView } from "./conservacion/ConservacionView"
 import { HistorialView } from "./historial/HistorialView"
 import { PlanoView } from "./plano/PlanoView"
 import { SenalesView } from "./senales/SenalesView"
-import type { Goto, ViariaState } from "./state"
+import type { Goto, ReportSeed, ViariaState } from "./state"
 import { Problem, useOrder } from "./ui"
 import { ViasView } from "./vias/ViasView"
 
@@ -49,7 +49,7 @@ export function ViariaBoard({
   onDownload: (json: string) => void
 }) {
   const t = useTranslations("boletin.viaria")
-  const [report, setReport] = React.useState<string | null>(null)
+  const [report, setReport] = React.useState<ReportSeed | null>(null)
   const pending = useOrder()
 
   const goto: Goto = (to) =>
@@ -58,7 +58,7 @@ export function ViariaBoard({
       if (to.tab === "vias") onState({ vias: { roadId: to.roadId, open: true } })
       if (to.tab === "senales") onState({ senales: { ...state.senales, filter: "all", key: to.key, open: true } })
       if (to.tab === "conservacion") onState({ conservacion: { ...state.conservacion, key: to.key, open: true } })
-      if (to.tab === "new-report") setReport(to.segmentId)
+      if (to.tab === "new-report") setReport({ segmentId: to.segmentId, assetId: to.assetId ?? null })
       onTab(to.tab === "new-report" ? "conservacion" : to.tab)
     })
 
