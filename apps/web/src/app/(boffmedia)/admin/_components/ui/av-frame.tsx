@@ -21,6 +21,7 @@ export function AvFrame({
   flush,
   children,
   bodyClassName,
+  headerClassName,
 }: {
   title: React.ReactNode
   /** Counts and anything that needs attention, as plain text under the title. */
@@ -38,10 +39,11 @@ export function AvFrame({
   flush?: boolean
   children: React.ReactNode
   bodyClassName?: string
+  headerClassName?: string
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className={cn("shrink-0 border-b border-solid border-line px-7 pt-5 max-md:px-4 max-md:pt-4", !tabs && "pb-[1.125rem] max-md:pb-4")}>
+      <header className={cn("shrink-0 border-b border-solid border-line px-7 pt-5 max-md:px-4 max-md:pt-4", !tabs && "pb-[1.125rem] max-md:pb-4", headerClassName)}>
         {back && (
           <Button variant="ghost" size="sm" voice="quiet" icon="arrowLeft" className="-ml-3 mb-1" onClick={back.onClick}>
             {back.label}

@@ -1,143 +1,26 @@
 import * as React from "react"
-import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 import { useTranslations } from "next-intl"
 import {
-  Badge,
   Banner,
   Button,
-  CAPTION,
   CAPTION_11,
-  DISPLAY_VOICE,
   Icon,
-  Panel,
   IconButton,
   Menu,
   type MenuItem,
   type IconButtonProps,
-  StatChip,
   StatusTag,
   TONE_STYLE,
-  Toggle,
   type IconName,
   type Tone,
 } from "@boffmedia/ui"
 
 /**
- * Admin «Señal» kit — the `av-*` broadcast control-room vocabulary on Tailwind
- * + v3 tokens. Dense panels, diagonal cuts, mono data, orange as the live
- * signal. Shared across every admin section.
+ * The small `av-*` pieces every admin section shares: states, row actions, the
+ * identity cell, alerts, progress and dates. The layout is in `av-frame.tsx`.
+ * Orange is for the main action and for what is running now.
  */
-
-/* ---- section head ---------------------------------------------------------- */
-
-export function AvSectionHead({
-  title,
-  description,
-  actions,
-}: {
-  title: React.ReactNode
-  description?: React.ReactNode
-  actions?: React.ReactNode
-}) {
-  return (
-    <div className={cn("mb-5", actions && "flex items-start justify-between gap-[1.125rem] flex-wrap")}>
-      <div className="min-w-0">
-        <h2 className={cn(DISPLAY_VOICE, "not-italic text-28 md:text-32")}>{title}</h2>
-        {description && (
-          <p className="mt-2 text-txt-muted max-w-[74ch] text-15 leading-[1.5] text-pretty">{description}</p>
-        )}
-      </div>
-      {actions && <div className="flex gap-2 shrink-0 flex-wrap">{actions}</div>}
-    </div>
-  )
-}
-
-/* ---- dense panel ----------------------------------------------------------- */
-
-export interface AvPanelProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
-  title?: React.ReactNode
-  icon?: IconName
-  aside?: React.ReactNode
-  flush?: boolean
-  bodyClassName?: string
-}
-
-export function AvPanel({ title, icon, aside, flush, className, bodyClassName, children, ...rest }: AvPanelProps) {
-  return (
-    <Panel
-      title={title}
-      media={icon && <Icon name={icon} size={16} className="text-accent" aria-hidden />}
-      aside={aside}
-      bodyClassName={cn(flush ? "px-4 py-1.5" : "p-4", bodyClassName)}
-      className={cn("mb-[1.125rem]", className)}
-      {...rest}
-    >
-      {children}
-    </Panel>
-  )
-}
-
-/* ---- KPI cards ------------------------------------------------------------- */
-
-export function AvKpis({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn(
-        "grid gap-3 mb-[1.125rem] [grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr))]",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
-export function AvKpi({
-  label,
-  value,
-  live,
-  foot,
-}: {
-  label: React.ReactNode
-  value: React.ReactNode
-  /** Kept so call sites compile; ignored (StatChip shows an icon only at size sm). */
-  icon?: IconName
-  live?: boolean
-  foot?: React.ReactNode
-}) {
-  return (
-    <StatChip
-      size="md"
-      tone={live ? "accent" : "neutral"}
-      value={value}
-      label={label}
-      delta={foot ? <span className="mt-1 flex flex-wrap items-center gap-2">{foot}</span> : undefined}
-      className="min-w-0"
-    />
-  )
-}
-
-/* ---- pill ------------------------------------------------------------------ */
-
-export function AvPill({
-  tone = "neutral",
-  icon,
-  children,
-  className,
-}: {
-  tone?: Tone
-  icon?: IconName
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <Badge tone={tone} className={className}>
-      {icon && <Icon name={icon} size={12} aria-hidden />}
-      {children}
-    </Badge>
-  )
-}
 
 /* ---- state icon ------------------------------------------------------------ */
 
@@ -259,20 +142,6 @@ export function AvAlert({
   )
 }
 
-/* ---- live dot -------------------------------------------------------------- */
-
-export function AvLiveDot({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-block w-[0.4375rem] h-[0.4375rem] rounded-full bg-ok",
-        "animate-[bm-pulse_1.8s_ease-out_infinite] motion-reduce:animate-none",
-        className,
-      )}
-    />
-  )
-}
-
 /* ---- view link -------------------------------------------------------------- */
 
 /**
@@ -328,78 +197,6 @@ export function AvViewLink({
     >
       {text}
     </Button>
-  )
-}
-
-/* ---- inline metric grid ---------------------------------------------------- */
-
-export function AvMetrics({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(5.75rem,1fr))]", className)}>
-      {children}
-    </div>
-  )
-}
-
-export function AvMetric({
-  value,
-  label,
-  tone,
-}: {
-  value: React.ReactNode
-  label: React.ReactNode
-  tone?: "accent" | "ok" | "bad"
-}) {
-  return <StatChip size="sm" tone={tone ?? "neutral"} value={value} label={label} />
-}
-
-/* ---- switch row ------------------------------------------------------------ */
-
-/**
- * A window an operator opens and closes — registration, check-in, invites.
- * The reading is the point: a button labelled "Cerrar" is a claim about state,
- * and when that claim was wrong there was nowhere to notice it. Here the state
- * is printed beside the control that flips it.
- */
-export function AvSwitchRow({
-  label,
-  checked,
-  reading,
-  description,
-  action,
-  onChange,
-  className,
-}: {
-  label: React.ReactNode
-  checked: boolean
-  /** What the switch currently reads — "Abierta", "Cerrado", "12 restantes". */
-  reading: React.ReactNode
-  description?: React.ReactNode
-  /** The control that changes it, on the `sm` chassis. */
-  action?: React.ReactNode
-  /** When given, the row also renders a Toggle that calls it. */
-  onChange?: (checked: boolean) => void
-  className?: string
-}) {
-  return (
-    <div className={cn("flex items-center gap-3 border-b border-dashed border-line py-2.5 last:border-b-0", className)}>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className={cn("h-[0.4375rem] w-[0.4375rem] flex-none rounded-full", checked ? "bg-ok" : "bg-line-2")} />
-          <span className={cn(CAPTION_11, "text-txt")}>{label}</span>
-          <span className={cn(CAPTION, checked ? "text-ok" : "text-txt-dim")}>{reading}</span>
-        </div>
-        {description && <p className="m-0 mt-0.5 font-body text-12 leading-[1.4] text-txt-dim">{description}</p>}
-      </div>
-      {action}
-      {onChange && (
-        <Toggle
-          checked={checked}
-          onChange={onChange}
-          aria-label={typeof label === "string" ? label : undefined}
-        />
-      )}
-    </div>
   )
 }
 
@@ -497,33 +294,6 @@ export function AvProgressBar({
   )
 }
 
-/* ---- sticky action bar ----------------------------------------------------- */
-
-export function AvStickyBar({
-  open,
-  children,
-  className,
-}: {
-  open: boolean
-  children: React.ReactNode
-  className?: string
-}) {
-  const [target, setTarget] = React.useState<HTMLElement | null>(null)
-
-  React.useEffect(() => {
-    setTarget(document.body)
-  }, [])
-
-  if (!open || !target) return null
-
-  return createPortal(
-    <div className={cn("fixed inset-x-0 bottom-0 z-drawer border-t border-solid border-line-2 bg-[color-mix(in_srgb,var(--panel)_96%,transparent)] backdrop-blur", className)}>
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-4 px-4 py-3">{children}</div>
-    </div>,
-    target,
-  )
-}
-
 /* ---- job status ------------------------------------------------------------ */
 
 export type AvJobStatus = "idle" | "queued" | "running" | "done" | "error" | "cancelled"
@@ -541,52 +311,6 @@ const JOB_TAG: Record<AvJobStatus, { icon: IconName; tone: Tone }> = {
 export function AvJobStatusTag({ status, label }: { status: AvJobStatus; label?: React.ReactNode }) {
   const t = useTranslations("admin.job")
   return <StatusTag {...JOB_TAG[status]}>{label ?? t(`status.${status}`)}</StatusTag>
-}
-
-export function AvJobPanel({
-  title,
-  description,
-  status,
-  progress,
-  actions,
-  meta,
-  children,
-  className,
-}: {
-  title: React.ReactNode
-  description?: React.ReactNode
-  status: AvJobStatus
-  progress?: { value: number; max?: number; label?: React.ReactNode }
-  actions?: React.ReactNode
-  meta?: React.ReactNode
-  children?: React.ReactNode
-  className?: string
-}) {
-  return (
-    <AvPanel
-      title={title}
-      aside={<AvJobStatusTag status={status} />}
-      className={className}
-      bodyClassName="flex flex-col gap-4"
-    >
-      {description && <p className="text-13 text-txt-muted">{description}</p>}
-
-      {progress && (
-        <AvProgressBar
-          value={progress.value}
-          max={progress.max}
-          tone={status === "done" ? "ok" : status === "error" ? "bad" : "accent"}
-          label={progress.label}
-        />
-      )}
-
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-
-      {meta && <AvMetrics>{meta}</AvMetrics>}
-
-      {children}
-    </AvPanel>
-  )
 }
 
 /* ---- date formatter -------------------------------------------------------- */

@@ -24,9 +24,6 @@ interface AvShellProps {
   onNavigate: (id: string) => void
   children: React.ReactNode
   loading?: boolean
-  /** Drops the reading-measure cap and hands the section the full viewport
-   *  height, for app-like sections (Packs) rather than document-like ones. */
-  fluid?: boolean
 }
 
 /** The grouped section list, shared by the desktop rail and the mobile menu. */
@@ -73,7 +70,7 @@ function NavGroups({
   )
 }
 
-export function AvShell({ nav, section, onNavigate, children, loading, fluid }: AvShellProps) {
+export function AvShell({ nav, section, onNavigate, children, loading }: AvShellProps) {
   const t = useTranslations("admin.shell")
   const [menuOpen, setMenuOpen] = React.useState(false)
   const menuId = React.useId()
@@ -104,19 +101,16 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
         </nav>
       </aside>
 
-      {/* A fluid section is exactly the viewport minus the Navbar, like the rail.
+      {/* A section is exactly the viewport minus the Navbar, like the rail.
           h-full is not enough: no ancestor has a definite height, so it grew
           with its content and the panes never scrolled on their own. */}
-      <div className={cn("min-w-0", fluid && "flex h-[calc(100dvh_-_var(--nav-h))] flex-col overflow-hidden")}>
+      <div className="flex h-[calc(100dvh_-_var(--nav-h))] min-w-0 flex-col overflow-hidden">
         {/* Mobile: one 52px bar naming where you are, which opens the whole menu.
             It floats over the content instead of pushing it, so opening it never
-            loses the scroll position. A fluid section never scrolls, and its
-            overflow-hidden would make a sticky bar pin inside itself. */}
+            loses the scroll position. The column itself never scrolls, so the bar
+            has nothing to stick to. */}
         <div
-          className={cn(
-            "md:hidden z-sticky shrink-0 bg-base-2",
-            fluid ? "relative" : "sticky top-[var(--nav-h)]",
-          )}
+          className="relative z-sticky shrink-0 bg-base-2 md:hidden"
           onKeyDown={(e) => {
             if (e.key !== "Escape" || !menuOpen) return
             setMenuOpen(false)
@@ -158,15 +152,9 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
           </nav>
         </div>
 
-        <div
-          className={cn(
-            // min-h-0 is what lets a fluid child actually scroll inside the
-            // column instead of stretching it past the viewport; it also runs
-            // edge to edge and pads its own panes. Every section spans the full
-            // column width now — no reading-measure cap.
-            fluid ? "flex min-h-0 flex-1 flex-col" : "p-[1.625rem] max-md:p-[18px_16px]",
-          )}
-        >
+        {/* min-h-0 is what lets a section scroll inside the column instead of
+            stretching it past the viewport. */}
+        <div className="flex min-h-0 flex-1 flex-col">
           {loading ? (
             <div className="flex items-center justify-center min-h-[60vh]">
               <Spinner size={30} className="text-accent" />

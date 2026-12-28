@@ -79,25 +79,6 @@ const NAV_META: {
   },
 ];
 
-/** Sections built on AvFrame: they fill the viewport and scroll inside. */
-const FRAMED = new Set([
-  "manga-config",
-  "manga-library",
-  "manga-downloader",
-  "mhwilds-anatomy",
-  "vgc-meta",
-  "tcgp",
-  "tools",
-  "security",
-  "audit",
-  "changelog",
-  "moderation",
-  "tournaments",
-  "releases",
-  "randomizer",
-  "packs", "games", "events", "teams", "achievements",
-]);
-
 const VALID_SECTIONS = NAV_META.flatMap((g) => g.items.map((i) => i.id));
 
 function AdminContent() {
@@ -175,7 +156,6 @@ function AdminContent() {
       section={section}
       onNavigate={navigate}
       loading={status === "loading"}
-      fluid={FRAMED.has(section)}
     >
       {section === "games" && <GamesAdmin />}
       {section === "events" && <EventsAdmin />}

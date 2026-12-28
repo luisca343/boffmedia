@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
 import { Button, ConfirmDialog, Empty, Field, Icon, IconButton, type IconName, Input, LoadingState, Menu, type MenuItem, PackListItem, SearchInput, StatusTag, Table, Tabs, CAPTION, CAPTION_11, DISPLAY_VOICE, toast } from "@boffmedia/ui"
 import { ADMIN_ENV } from "../_components/ui/av-env"
-import { AvSectionHead, AvStateIcon, formatAdminDate } from "../_components/ui/av-kit"
+import { AvFrame } from "../_components/ui/av-frame"
+import { AvStateIcon, formatAdminDate } from "../_components/ui/av-kit"
 import { cn } from "@/lib/utils"
 import { useStepUp } from "../_components/hooks/useStepUp"
 import { PackForm } from "../_components/packs/pack-form"
@@ -720,30 +721,21 @@ export function PacksAdmin() {
   const newVersion = () => go({ view: "new-version", version: null })
 
   return (
-    // The whole section is a fixed-height app: header, then two columns that
-    // scroll independently. Nothing here scrolls the page.
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div
-        className={cn(
-          "shrink-0 border-b border-solid border-line px-7 pt-5 max-md:px-4",
-          detailOpen && "max-[1360px]:hidden",
-        )}
-      >
-        <AvSectionHead
-          title={t("packs")}
-          description={
-            packs && (
-              <span className="flex flex-wrap gap-x-4 gap-y-1 text-14">
-                <span>{t("totalPacks", { count: totals.packs })}</span>
-                <span>{t("totalVersions", { count: totals.versions })}</span>
-                <span>{t("totalGrants", { count: totals.grants })}</span>
-              </span>
-            )
-          }
-        />
-      </div>
-
-      <div className="grid min-h-0 flex-1 [grid-template-columns:18.75rem_minmax(0,1fr)] [grid-template-rows:minmax(0,1fr)] max-[1360px]:[grid-template-columns:minmax(0,1fr)]">
+    <AvFrame
+      flush
+      title={t("packs")}
+      headerClassName={cn(detailOpen && "max-[1360px]:hidden")}
+      meta={
+        packs && (
+          <>
+            <span>{t("totalPacks", { count: totals.packs })}</span>
+            <span>{t("totalVersions", { count: totals.versions })}</span>
+            <span>{t("totalGrants", { count: totals.grants })}</span>
+          </>
+        )
+      }
+    >
+      <div className="grid min-h-0 min-w-0 flex-1 [grid-template-columns:18.75rem_minmax(0,1fr)] [grid-template-rows:minmax(0,1fr)] max-[1360px]:[grid-template-columns:minmax(0,1fr)]">
         <section
           aria-label={t("packs")}
           className={cn(
@@ -973,6 +965,6 @@ export function PacksAdmin() {
           )}
         </section>
       </div>
-    </div>
+    </AvFrame>
   )
 }

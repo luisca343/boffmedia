@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, Input, toast } from "@boffmedia/ui"
+import { Button, Field, Input, toast } from "@boffmedia/ui"
 import { type AdminPack, PacksService } from "@/services/api/boffmedia/packsService"
+import { EditorGroup } from "./pack-editor-kit"
 
 /** The pack-level Quick Play target. Setting a host makes the pack a "server
  *  pack" (the launcher shows the type banner and can auto-join on launch);
@@ -46,14 +47,7 @@ export function PackServerEditor({ pack, onSaved }: { pack: AdminPack; onSaved: 
   }
 
   return (
-    <section className="border border-solid border-line bg-panel-2 p-3">
-      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Icon name="server" size={14} className="text-accent" />
-        <h3 className="font-display text-12 font-bold not-italic uppercase tracking-caps text-txt">
-          {t("serverSection")}
-        </h3>
-        <span className="basis-full text-13 text-txt-dim">{t("serverSectionLead")}</span>
-      </div>
+    <EditorGroup title={t("serverSection")} lead={t("serverSectionLead")}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[13.75rem] flex-1">
           <Field label={t("serverHost")} hint={t("serverHostHint")}>
@@ -76,6 +70,6 @@ export function PackServerEditor({ pack, onSaved }: { pack: AdminPack; onSaved: 
           {t("serverSave")}
         </Button>
       </div>
-    </section>
+    </EditorGroup>
   )
 }
