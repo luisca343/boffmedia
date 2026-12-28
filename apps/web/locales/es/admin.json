@@ -141,7 +141,8 @@
       "closePanel": "Cerrar panel",
       "discardTitle": "Hay cambios sin guardar",
       "discardLead": "Si sigues, se pierde lo que has escrito en el panel.",
-      "discardAction": "Descartar cambios"
+      "discardAction": "Descartar cambios",
+      "new": "Nuevo"
     },
     "games": {
       "title": "Juegos",

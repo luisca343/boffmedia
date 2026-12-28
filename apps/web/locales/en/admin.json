@@ -141,7 +141,8 @@
       "closePanel": "Close panel",
       "discardTitle": "You have unsaved changes",
       "discardLead": "If you continue, what you typed in the panel is lost.",
-      "discardAction": "Discard changes"
+      "discardAction": "Discard changes",
+      "new": "New"
     },
     "games": {
       "title": "Games",
