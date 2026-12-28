@@ -91,6 +91,8 @@ const UNRELATED = [
   'apps/web/src/app/smartrotom/arcade/_utils/claim.ts',
   // Taxi: a trip's phase; "rejected" is the driver refusing the trip.
   'apps/web/src/app/smartrotom/taxi/_hooks/useTrip.ts',
+  // Red viaria: how the road desk loaded (a fetch state with offline).
+  'apps/web/src/app/smartrotom/gobierno/_hooks/useViariaDesk.ts',
 ];
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.next', 'coverage', '.vite', 'test-results']);

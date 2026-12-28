@@ -64,7 +64,7 @@ export function SpawnTable({ spawns }: { spawns: SpawnInfo[] }) {
             <div className="min-w-0">
               <div className="flex items-start gap-2 text-[0.9375rem] font-semibold leading-snug text-pk-surface-50">
                 <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-pk-surface-500" />
-                <span>{biomas.join(", ") || t("spawn_unknown_biome")}</span>
+                <span>{biomas.join(", ") || t(spawn.spawnType === "caverock" ? "spawn_any_cave" : "spawn_unknown_biome")}</span>
               </div>
               <ul className="m-0 mt-1.5 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 pl-6 text-[0.75rem] text-pk-surface-300">
                 {conditions.map((c, i) => (

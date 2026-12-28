@@ -3,8 +3,9 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, Field, Icon, Input, toast } from "@boffmedia/ui"
-import { type BundledWorld, PacksService } from "@/services/api/boffmedia/packsService"
-import { sha512Hex } from "./upload-blob"
+import type { BundledWorld } from "@/services/api/boffmedia/packsService"
+import { AvAction } from "../ui/av-kit"
+import { uploadOverrideBlob, uploadPercent } from "./upload-blob"
 
 export function BundledWorldsEditor({
   value,
@@ -16,6 +17,7 @@ export function BundledWorldsEditor({
   const t = useTranslations("admin.packs")
   const [folder, setFolder] = useState("")
   const [uploading, setUploading] = useState(false)
+  const [progress, setProgress] = useState<number>()
   const zipInputRef = useRef<HTMLInputElement>(null)
 
   const folderExists = value.some((w) => w.folder.toLowerCase() === folder.toLowerCase())
@@ -33,22 +35,11 @@ export function BundledWorldsEditor({
 
     setUploading(true)
     try {
-      // Hash and check if already stored
-      const sha512 = await sha512Hex(file)
-      const status = await PacksService.blobStatus(sha512)
-
-      let uploadSha512 = sha512
-      let size = file.size
-
-      if (!status.success || !status.data?.present) {
-        // Upload the file
-        const uploadRes = await PacksService.uploadBlob(file)
-        if (!uploadRes.success || !uploadRes.data) {
-          toast({ tone: "bad", title: t("worlds.label"), msg: uploadRes.userMessage })
-          return
-        }
-        uploadSha512 = uploadRes.data.sha512
-        size = uploadRes.data.size
+      const result = await uploadOverrideBlob(file, (_state, done) => setProgress(done))
+      if (!result.ok) {
+        const reason = result.message ?? t("importFailedUpload")
+        toast({ tone: "bad", title: t("blobFailed"), msg: `${file.name} · ${reason}` })
+        return
       }
 
       // Add to worlds list
@@ -56,10 +47,10 @@ export function BundledWorldsEditor({
         folder: folder.trim(),
         source: {
           kind: 'override',
-          blobSha512: uploadSha512,
+          blobSha512: result.sha512,
         },
-        sizeBytes: size,
-        sha512: uploadSha512,
+        sizeBytes: result.fileSize,
+        sha512: result.sha512,
       }
 
       onChange([...value, newWorld])
@@ -67,6 +58,7 @@ export function BundledWorldsEditor({
       toast({ tone: "ok", title: t("worlds.label"), msg: t("worlds.worldsEdited") })
     } finally {
       setUploading(false)
+      setProgress(undefined)
     }
   }
 
@@ -76,8 +68,6 @@ export function BundledWorldsEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-12 text-txt-dim">{t("worlds.help")}</p>
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Field label={t("worlds.folder")} hint={t("worlds.folderHint")}>
@@ -88,7 +78,7 @@ export function BundledWorldsEditor({
               disabled={uploading}
             />
             {folderExists && (
-              <p className="mt-1 text-11 text-bad">{t("worlds.duplicateFolder")}</p>
+              <p className="mt-1 text-13 text-bad-text">{t("worlds.duplicateFolder")}</p>
             )}
           </Field>
         </div>
@@ -99,7 +89,7 @@ export function BundledWorldsEditor({
           disabled={uploading || !folder.trim() || folderExists || value.length >= 1}
           onClick={() => zipInputRef.current?.click()}
         >
-          {t("worlds.upload")}
+          {progress === undefined ? t("worlds.upload") : uploadPercent(progress)}
         </Button>
         <input
           ref={zipInputRef}
@@ -114,34 +104,27 @@ export function BundledWorldsEditor({
       </div>
 
       {value.length > 0 && (
-        <div className="bm-scroll max-h-[50vh] flex flex-col gap-2 overflow-auto pr-1">
+        <div className="flex flex-col border-t border-solid border-line">
           {value.map((world, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2"
+              className="flex items-center gap-3 border-b border-solid border-line py-2.5"
             >
               <Icon name="folder" size={16} className="shrink-0 text-txt-dim" />
               <div className="min-w-0 flex-1">
-                <div className="font-mono text-12 font-semibold text-txt">{world.folder}</div>
-                <div className="font-mono text-11 text-txt-dim">
+                <div className="truncate font-body text-14 font-semibold text-txt">{world.folder}</div>
+                <div className="font-body text-13 text-txt-dim">
                   {Math.max(1, Math.round(world.sizeBytes / 1024 / 1024))} MB
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="trash"
-                onClick={() => removeWorld(idx)}
-              >
-                {t("worlds.remove")}
-              </Button>
+              <AvAction name="trash" aria-label={t("worlds.remove")} onClick={() => removeWorld(idx)} />
             </div>
           ))}
         </div>
       )}
 
       {value.length === 0 && (
-        <p className="text-12 text-txt-muted">{t("worlds.none")}</p>
+        <p className="text-13 text-txt-muted">{t("worlds.none")}</p>
       )}
     </div>
   )

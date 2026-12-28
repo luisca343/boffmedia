@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { SocketsModule } from '@api/_utils/sockets/sockets.module';
 import { NotificationsModule } from '@api/boffmedia/notifications/notifications.module';
@@ -55,6 +56,10 @@ import { JusticiaController } from './justicia/justicia.controller';
 import { PoblacionRepository } from './poblacion/poblacion.repository';
 import { PoblacionService } from './poblacion/poblacion.service';
 import { PoblacionController } from './poblacion/poblacion.controller';
+import { OficiosRepository } from './poblacion/oficios/oficios.repository';
+import { OficiosServerClient } from './poblacion/oficios/oficios-server.client';
+import { OficiosService } from './poblacion/oficios/oficios.service';
+import { OficiosController } from './poblacion/oficios/oficios.controller';
 
 // General (anuncios / auditoria / counters)
 import { GeneralRepository } from './general/general.repository';
@@ -95,6 +100,8 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
 
 @Module({
   imports: [
+    // OficiosServerClient reads the address of the game server.
+    ConfigModule,
     DrizzleModule,
     WingullModule,
     // Megafonia also lands in the read-only ChatApp channel.
@@ -109,6 +116,7 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
     HaciendaController,
     JusticiaController,
     PoblacionController,
+    OficiosController,
     GeneralController,
     EventosController,
     AdministracionController,
@@ -163,6 +171,9 @@ import { IncidenciasController } from './administracion/viaria/incidencias.contr
 
     PoblacionRepository,
     PoblacionService,
+    OficiosRepository,
+    OficiosServerClient,
+    OficiosService,
 
     GeneralRepository,
     GeneralService,

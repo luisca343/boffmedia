@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import type { DesktopDownloadEntity } from "@boffmedia/shared"
-import { Banner, Button, CAPTION, CAPTION_11, CodeBlock, Empty, Icon, LoadingState, Panel, SectionHeader, ToolHeader, cn, type IconName } from "@boffmedia/ui"
+import { Banner, Button, CAPTION, CAPTION_11, CodeBlock, Empty, Icon, LoadingState, Markdown, Panel, SectionHeader, ToolHeader, cn, type IconName } from "@boffmedia/ui"
 import { PageFrame } from "@/components/boffmedia/ui/layout/PageFrame"
 
 import { DesktopDownloadsService } from "@/services/api/boffmedia/desktopDownloadsService"
@@ -229,7 +229,7 @@ export function AppDownloadView() {
 
           {primary?.notes && (
             <Panel title={t("notesTitle", { version: primary.version })} className="mb-8">
-              <p className="whitespace-pre-wrap font-body text-15/[1.6] text-txt-muted">{primary.notes}</p>
+              <Markdown breaks className="max-w-none text-txt-muted">{primary.notes}</Markdown>
             </Panel>
           )}
 

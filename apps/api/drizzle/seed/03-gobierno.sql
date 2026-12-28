@@ -9,16 +9,16 @@
 
 -- ── Roles ──────────────────────────────────────────────────────────────────
 
-INSERT INTO boffmedia_roles (name) VALUES ('GOBIERNO')
+INSERT INTO boffmedia_roles (name) VALUES ('WINGULL2_GOBIERNO')
 ON DUPLICATE KEY UPDATE name = name;
 
-INSERT INTO boffmedia_roles (name) VALUES ('GOB_AGENTE')
+INSERT INTO boffmedia_roles (name) VALUES ('WINGULL2_AGENTE')
 ON DUPLICATE KEY UPDATE name = name;
 
-INSERT INTO boffmedia_roles (name) VALUES ('GOB_INSPECTOR')
+INSERT INTO boffmedia_roles (name) VALUES ('WINGULL2_INSPECTOR')
 ON DUPLICATE KEY UPDATE name = name;
 
-INSERT INTO boffmedia_roles (name) VALUES ('GOB_ALCALDE')
+INSERT INTO boffmedia_roles (name) VALUES ('WINGULL2_ALCALDE')
 ON DUPLICATE KEY UPDATE name = name;
 
 -- ── Tasas ──────────────────────────────────────────────────────────────────

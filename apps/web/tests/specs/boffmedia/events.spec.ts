@@ -1,25 +1,32 @@
 import { test, expect } from "../../fixtures"
-import { mockGet, apiOk } from "../../helpers/api"
+import { mockApi, apiFail, apiOk } from "../../helpers/api"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-const EVENTS_URL = "https://api.ficuslab.es/events"
-
-const mockEvent = {
-  id: 1,
-  title: "Torneo de Minecraft",
-  description: "Compite en el mejor torneo de Minecraft",
-  status: "upcoming",
-  startDate: "2026-06-01T00:00:00.000Z",
-  endDate: "2026-06-07T00:00:00.000Z",
-  game: { title: "Minecraft", type: "survival" },
-  bannerUrl: null,
-  type: "tournament",
-}
+const mockEvents = [
+  {
+    id: 1,
+    title: "Torneo de Minecraft",
+    description: "Compite en el mejor torneo de Minecraft",
+    status: "upcoming",
+    startDate: "2099-06-01T00:00:00.000Z",
+    endDate: "2099-06-07T00:00:00.000Z",
+    gameName: "Minecraft",
+  },
+  {
+    id: 2,
+    title: "Liga Pixelmon",
+    description: "Combates por equipos",
+    status: "active",
+    startDate: "2026-01-01T00:00:00.000Z",
+    endDate: "2099-02-01T00:00:00.000Z",
+    gameName: "Pixelmon",
+  },
+]
 
 test.describe("Events page — with events", () => {
   test.beforeEach(async ({ eventsPage, page }) => {
-    await mockGet(page, EVENTS_URL, apiOk([mockEvent]))
+    await mockApi(page, "/events", apiOk(mockEvents))
     await eventsPage.goto()
   })
 
@@ -28,22 +35,34 @@ test.describe("Events page — with events", () => {
     await expect(eventsPage.searchInput).toBeVisible()
   })
 
-  test("renders event title from API response", async ({ eventsPage }) => {
-    await expect(eventsPage.eventTitles.filter({ hasText: "Torneo de Minecraft" })).toBeVisible()
+  test("lists the events from the API, the running one first", async ({ eventsPage }) => {
+    await expect(eventsPage.eventTitles).toHaveText(["Liga Pixelmon", "Torneo de Minecraft"])
   })
 
-  test("renders a See Details link for each event", async ({ eventsPage }) => {
-    await expect(eventsPage.seeDetailsLinks.first()).toBeVisible()
+  test("each event links to its own page", async ({ page }) => {
+    await expect(page.locator('a[href="/eventos/1"]')).toContainText("Torneo de Minecraft")
+  })
+
+  test("search narrows the list and says when nothing matches", async ({ eventsPage }) => {
+    await expect(eventsPage.eventTitles).toHaveCount(2)
+    await eventsPage.searchInput.fill("pixelmon")
+    await expect(eventsPage.eventTitles).toHaveText(["Liga Pixelmon"])
+    await eventsPage.searchInput.fill("xyznotfound123")
+    await expect(eventsPage.emptyMessage).toBeVisible()
   })
 })
 
-test.describe("Events page — empty state", () => {
-  test.beforeEach(async ({ eventsPage, page }) => {
-    await mockGet(page, EVENTS_URL, apiOk([]))
+test.describe("Events page — nothing to list", () => {
+  test("shows empty state when no events exist", async ({ eventsPage, page }) => {
+    await mockApi(page, "/events", apiOk([]))
     await eventsPage.goto()
+    await expect(eventsPage.emptyMessage).toBeVisible()
   })
 
-  test("shows empty state when no events exist", async ({ eventsPage }) => {
-    await expect(eventsPage.noEventsMessage).toBeVisible()
+  test("a failed load is an error, not an empty list", async ({ eventsPage, page }) => {
+    await mockApi(page, "/events", apiFail(400), 400)
+    await eventsPage.goto()
+    await expect(eventsPage.errorHeading).toBeVisible()
+    await expect(eventsPage.emptyMessage).toHaveCount(0)
   })
 })

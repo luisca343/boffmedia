@@ -1,10 +1,12 @@
 "use client"
 
 import type { ReactNode } from "react"
+import "@/components/smartrotom/vial/vial.css"
+import "./gps.css"
 
 /**
  * The GPS scope root: every `gp-*` colour token is declared on `.gp-app` (Tailwind base layer).
- * Same height contract as the other SmartRotom apps; the plan fills the space above the RotomNav.
+ * Same height contract as the other SmartRotom apps; the map fills the space above the RotomNav.
  */
 export default function GpsLayoutClient({ children }: { children: ReactNode }) {
   return (

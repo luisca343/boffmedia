@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import { z } from "zod"
 import { useRouter } from "next/navigation"
 import Image from "next/image"

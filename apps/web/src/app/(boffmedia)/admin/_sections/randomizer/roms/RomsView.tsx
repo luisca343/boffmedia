@@ -1,36 +1,29 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Empty, IconButton, LoadingState, Modal, toast } from "@boffmedia/ui"
-import { AvPanel, AvSectionHead } from "../../../_components/ui/av-kit"
+import { Button, Empty, LoadingState, Modal, Table, toast } from "@boffmedia/ui"
+import { AvFrame } from "../../../_components/ui/av-frame"
+import { AvAction, AvCell, AvRowActions } from "../../../_components/ui/av-kit"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { RomUploadModal } from "./RomUploadModal"
 import type { RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
 
-export function RomsView() {
+export function RomsView({
+  frame,
+  roms,
+  onReload,
+}: {
+  /** Title and tabs of the section, shared by its three views. */
+  frame: Pick<React.ComponentProps<typeof AvFrame>, "title" | "tabs">
+  /** `null` while loading. */
+  roms: RandomizerRom[] | null
+  onReload: () => Promise<void>
+}) {
   const t = useTranslations("randomizer.events")
-  const [roms, setRoms] = useState<RandomizerRom[]>([])
-  const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState<number | null>(null)
   const [romToDelete, setRomToDelete] = useState<RandomizerRom | null>(null)
   const [showUploadForm, setShowUploadForm] = useState(false)
-
-  useEffect(() => {
-    loadRoms()
-  }, [])
-
-  const loadRoms = async () => {
-    setLoading(true)
-    try {
-      const res = await RandomizerService.listRoms()
-      setRoms(res.success ? res.data || [] : [])
-    } catch (err) {
-      toast({ tone: "bad", title: t("romsLoadError"), msg: String(err) })
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleDelete = async (romId: number) => {
     setRomToDelete(null)
@@ -39,7 +32,7 @@ export function RomsView() {
       const res = await RandomizerService.deleteRom(romId)
       if (res.success) {
         toast({ tone: "ok", title: t("romsDeleteSuccess") })
-        await loadRoms()
+        await onReload()
       } else {
         toast({ tone: "bad", title: t("romsDeleteError"), msg: res.userMessage })
       }
@@ -61,60 +54,49 @@ export function RomsView() {
   const truncateSha512 = (sha512: string): string => sha512.substring(0, 16) + "…"
 
   return (
-    <div className="space-y-5">
-      <AvSectionHead
-        title={t("romsTab")}
-        description={t("romsDesc")}
-        actions={
-          <Button
-            onClick={() => setShowUploadForm(true)}
-            variant="pri"
-            size="sm"
-          >
-            {t("romsUploadButton")}
-          </Button>
-        }
-      />
-
-      {loading ? (
-        <AvPanel>
-          <LoadingState size="panel" title={t("romsLoading")} />
-        </AvPanel>
+    <AvFrame
+      {...frame}
+      meta={t("romsDesc")}
+      actions={
+        <Button variant="pri" icon="upload" onClick={() => setShowUploadForm(true)}>
+          {t("romsUploadButton")}
+        </Button>
+      }
+    >
+      {roms === null ? (
+        <LoadingState size="panel" title={t("romsLoading")} />
       ) : roms.length === 0 ? (
-        <AvPanel>
-          <Empty size="inline" title={t("romsEmpty")} />
-        </AvPanel>
+        <Empty size="panel" icon="cube" title={t("romsEmpty")} />
       ) : (
-        <AvPanel>
-          <div className="space-y-2">
-            {roms.map((rom) => (
-              <div
-                key={rom.id}
-                className="flex items-center justify-between p-3 bg-panel-2 rounded border border-solid border-line hover:border-line-2 transition-colors"
-              >
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold text-txt">{rom.name}</h4>
-                  <div className="flex items-center gap-3 mt-1 text-12 text-txt-muted font-mono">
-                    <span className="uppercase font-bold">{rom.gamePlatform}</span>
-                    <span>{truncateSha512(rom.sha512)}</span>
-                    <span className="text-line-2">·</span>
-                    <span>{formatFileSize(rom.fileSize)}</span>
-                    <span className="text-line-2">·</span>
-                    <span>{t("romsReferencedBy", { count: rom.referencedBy })}</span>
-                  </div>
-                </div>
-                <IconButton
+        <Table
+          dense
+          foldBelow="lg"
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "rom", label: t("romsColName"), width: "46%", className: "max-w-0", fold: "title" },
+            { key: "platform", label: t("romsColPlatform"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "size", label: t("romsColSize"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "uses", label: t("romsColUses"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "actions", label: t("delete"), srOnly: true, align: "right", fold: "value" },
+          ]}
+          rows={roms.map((rom) => ({
+            id: String(rom.id),
+            rom: <AvCell icon="cube" title={rom.name} sub={truncateSha512(rom.sha512)} />,
+            platform: rom.gamePlatform.toUpperCase(),
+            size: formatFileSize(rom.fileSize),
+            uses: t("romsReferencedBy", { count: rom.referencedBy }),
+            actions: (
+              <AvRowActions>
+                <AvAction
                   name="trash"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setRomToDelete(rom)}
-                  disabled={deleting === rom.id}
                   aria-label={t("romsDeleteTooltip")}
+                  disabled={deleting === rom.id}
+                  onClick={() => setRomToDelete(rom)}
                 />
-              </div>
-            ))}
-          </div>
-        </AvPanel>
+              </AvRowActions>
+            ),
+          }))}
+        />
       )}
 
       <RomUploadModal
@@ -122,7 +104,7 @@ export function RomsView() {
         onClose={() => setShowUploadForm(false)}
         onUploaded={() => {
           setShowUploadForm(false)
-          loadRoms()
+          void onReload()
         }}
       />
 
@@ -164,6 +146,6 @@ export function RomsView() {
           )}
         </p>
       </Modal>
-    </div>
+    </AvFrame>
   )
 }

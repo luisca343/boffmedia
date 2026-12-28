@@ -1,9 +1,20 @@
 import { createHash } from 'crypto';
-import { mkdtemp, readdir, rm } from 'fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  utimes,
+  writeFile,
+} from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Readable } from 'stream';
 import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
   ServiceUnavailableException,
   PayloadTooLargeException,
 } from '@nestjs/common';
@@ -257,5 +268,229 @@ describe('PacksDownloadsService — A17 behavioral tests', () => {
         mockUploadsRepository.getDailyUploadSizeBytes,
       ).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('PacksDownloadsService — uploads in parts', () => {
+  const quotaBytes = env.UPLOAD_DAILY_QUOTA_MB * 1024 * 1024;
+  const file = Buffer.from('a jar that arrives in three parts');
+  const sha512 = createHash('sha512').update(file).digest('hex');
+  const OWNER = 7;
+
+  let service: PacksDownloadsService;
+  let dir: string;
+  let laboon: jest.SpiedFunction<typeof paths.laboonPath>;
+  let uploads: {
+    getDailyUploadSizeBytes: jest.Mock;
+    registerBlobUpload: jest.Mock;
+  };
+  let mockStatfs: jest.Mock;
+
+  const staged = () => readdir(join(dir, 'pack-blobs', 'tmp'));
+  const part = (bytes: Buffer) => Readable.from([bytes]);
+  /** A connection that delivers some bytes and then dies. */
+  const cutAfter = (bytes: Buffer) =>
+    Readable.from(
+      (async function* () {
+        yield bytes;
+        throw new Error('ECONNRESET');
+      })(),
+    );
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'pack-blobs-parts-'));
+    laboon = jest
+      .spyOn(paths, 'laboonPath')
+      .mockImplementation((...segments) => join(dir, ...segments));
+    uploads = {
+      getDailyUploadSizeBytes: jest.fn().mockResolvedValue(0),
+      registerBlobUpload: jest.fn(
+        (_userId: number, _size: number, publish: () => Promise<void>) =>
+          publish(),
+      ),
+    };
+    service = new PacksDownloadsService({} as never, uploads as never);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- Access mocked fs/promises for testing
+    mockStatfs = require('fs/promises').statfs as jest.Mock;
+    mockStatfs.mockResolvedValue({ bavail: 100 * 1024 * 1024, bsize: 1024 });
+  });
+
+  afterEach(async () => {
+    laboon.mockRestore();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('assembles the parts into one blob named after its own hash', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    await service.receivePart(uploadId, 0, part(file.subarray(0, 10)), OWNER);
+    await service.receivePart(uploadId, 10, part(file.subarray(10, 20)), OWNER);
+    await expect(
+      service.receivePart(uploadId, 20, part(file.subarray(20)), OWNER),
+    ).resolves.toEqual({ received: file.length });
+
+    // Not served before it is complete.
+    await expect(service.blobSize(sha512)).resolves.toBeNull();
+    await expect(
+      service.completeUpload(uploadId, sha512.toUpperCase(), OWNER),
+    ).resolves.toEqual({ sha512, size: file.length });
+
+    const stored = join(
+      dir,
+      'pack-blobs',
+      sha512.slice(0, 2),
+      sha512.slice(2, 4),
+      sha512,
+    );
+    await expect(readFile(stored)).resolves.toEqual(file);
+    await expect(staged()).resolves.toEqual([]);
+    expect(uploads.registerBlobUpload).toHaveBeenCalledTimes(1);
+    expect(uploads.registerBlobUpload).toHaveBeenCalledWith(
+      OWNER,
+      file.length,
+      expect.any(Function),
+    );
+  });
+
+  it('tells clients to send parts the proxy accepts', async () => {
+    const { partSize } = await service.startUpload(file.length, OWNER);
+    expect(partSize).toBeLessThan(100_000_000);
+  });
+
+  it('refuses a file whose hash is not the announced one, and keeps nothing', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    const damaged = Buffer.from(file);
+    damaged[3] ^= 1;
+    await service.receivePart(uploadId, 0, part(damaged), OWNER);
+
+    await expect(
+      service.completeUpload(uploadId, sha512, OWNER),
+    ).rejects.toThrow(BadRequestException);
+    await expect(service.blobSize(sha512)).resolves.toBeNull();
+    await expect(staged()).resolves.toEqual([]);
+    expect(uploads.registerBlobUpload).not.toHaveBeenCalled();
+  });
+
+  it('continues after a part is cut halfway', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    await service.receivePart(uploadId, 0, part(file.subarray(0, 10)), OWNER);
+    await expect(
+      service.receivePart(
+        uploadId,
+        10,
+        cutAfter(Buffer.from('garbage')),
+        OWNER,
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    // A new instance: the upload also outlives an API restart.
+    service = new PacksDownloadsService({} as never, uploads as never);
+    await service.receivePart(uploadId, 10, part(file.subarray(10)), OWNER);
+    await expect(
+      service.completeUpload(uploadId, sha512, OWNER),
+    ).resolves.toEqual({ sha512, size: file.length });
+  });
+
+  it('does not publish an incomplete file, nor accept a gap or extra bytes', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    await service.receivePart(uploadId, 0, part(file.subarray(0, 10)), OWNER);
+    await expect(
+      service.completeUpload(uploadId, sha512, OWNER),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.receivePart(uploadId, 11, part(file.subarray(11)), OWNER),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.receivePart(uploadId, 10, part(file), OWNER),
+    ).rejects.toThrow(BadRequestException);
+    await expect(service.blobSize(sha512)).resolves.toBeNull();
+  });
+
+  it('takes one request at a time per upload', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    const slow = new Readable({ read() {} });
+    const first = service.receivePart(uploadId, 0, slow, OWNER);
+    await expect(
+      service.receivePart(uploadId, 0, part(file), OWNER),
+    ).rejects.toThrow(ConflictException);
+    slow.push(file);
+    slow.push(null);
+    await expect(first).resolves.toEqual({ received: file.length });
+  });
+
+  it('keeps an upload out of reach of other accounts, and never treats an id as a path', async () => {
+    const { uploadId } = await service.startUpload(file.length, OWNER);
+    await expect(
+      service.receivePart(uploadId, 0, part(file), OWNER + 1),
+    ).rejects.toThrow(NotFoundException);
+    await service.abortUpload(uploadId, OWNER + 1);
+    await expect(staged()).resolves.toHaveLength(1);
+    await expect(
+      service.abortUpload('../../../etc/passwd', OWNER),
+    ).rejects.toThrow(NotFoundException);
+
+    await service.abortUpload(uploadId, OWNER);
+    await expect(staged()).resolves.toEqual([]);
+  });
+
+  describe('limits', () => {
+    it('refuses at the start a file over the size ceiling or the remaining quota', async () => {
+      await expect(
+        service.startUpload(512 * 1024 * 1024 + 1, OWNER),
+      ).rejects.toThrow(PayloadTooLargeException);
+      uploads.getDailyUploadSizeBytes.mockResolvedValue(quotaBytes - 10);
+      await expect(service.startUpload(11, OWNER)).rejects.toThrow(
+        PayloadTooLargeException,
+      );
+      await expect(staged()).resolves.toEqual([]);
+    });
+
+    it('counts the uploads still open against the quota, only for their owner', async () => {
+      uploads.getDailyUploadSizeBytes.mockResolvedValue(quotaBytes - 100);
+      await service.startUpload(60, OWNER);
+      await expect(service.startUpload(60, OWNER)).rejects.toThrow(
+        PayloadTooLargeException,
+      );
+      await expect(service.startUpload(60, OWNER + 1)).resolves.toBeDefined();
+    });
+
+    it('drops the file when the quota ran out before publishing', async () => {
+      const { uploadId } = await service.startUpload(file.length, OWNER);
+      await service.receivePart(uploadId, 0, part(file), OWNER);
+      uploads.registerBlobUpload.mockRejectedValue(
+        new PayloadTooLargeException(),
+      );
+      await expect(
+        service.completeUpload(uploadId, sha512, OWNER),
+      ).rejects.toThrow(PayloadTooLargeException);
+      await expect(service.blobSize(sha512)).resolves.toBeNull();
+      await expect(staged()).resolves.toEqual([]);
+    });
+
+    it('checks free disk space at the start, with the file counted, and on every part', async () => {
+      const minimum = env.UPLOAD_MIN_FREE_SPACE_MB * 1024 * 1024;
+      mockStatfs.mockResolvedValue({ bavail: minimum + 10, bsize: 1 });
+      await expect(service.startUpload(11, OWNER)).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      const { uploadId } = await service.startUpload(10, OWNER);
+      mockStatfs.mockResolvedValue({ bavail: minimum - 1, bsize: 1 });
+      await expect(
+        service.receivePart(uploadId, 0, part(Buffer.alloc(10)), OWNER),
+      ).rejects.toThrow(ServiceUnavailableException);
+    });
+  });
+
+  it('sweeps abandoned staging files and leaves the ones in use', async () => {
+    const tmp = join(dir, 'pack-blobs', 'tmp');
+    await mkdir(tmp, { recursive: true });
+    const { uploadId: old } = await service.startUpload(5, OWNER);
+    const { uploadId: live } = await service.startUpload(5, OWNER);
+    await writeFile(join(tmp, 'crashed.part'), 'x');
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await utimes(join(tmp, `${OWNER}-${old}.upload`), yesterday, yesterday);
+    await utimes(join(tmp, 'crashed.part'), yesterday, yesterday);
+
+    await service.sweepAbandonedUploads();
+    await expect(staged()).resolves.toEqual([`${OWNER}-${live}.upload`]);
   });
 });

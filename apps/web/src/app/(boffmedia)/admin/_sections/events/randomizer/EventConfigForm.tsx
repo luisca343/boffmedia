@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useForm, Controller, type Resolver } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import { z } from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, IconButton, Input, Select, Spinner, toast } from "@boffmedia/ui"
-import { AvPanel } from "../../../_components/ui/av-kit"
+import { Button, Field, Icon, IconButton, Input, Select, toast } from "@boffmedia/ui"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { PacksService } from "@/services/api/boffmedia/packsService"
 import { RomUploadModal } from "../../randomizer/roms/RomUploadModal"
@@ -172,8 +171,8 @@ export function EventConfigForm({ config, eventId, onSaved, onCancel }: EventCon
   }
 
   return (
-    <AvPanel>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <>
+      <form onSubmit={handleSubmit(onSubmit)} className="grid max-w-[40rem] gap-5">
         <div className="space-y-2">
           <Controller
             control={control}
@@ -330,8 +329,8 @@ export function EventConfigForm({ config, eventId, onSaved, onCancel }: EventCon
         </Field>
 
         <div className="pt-2 flex items-center gap-2">
-          <Button type="submit" disabled={submitting}>
-            {submitting && <Spinner size={16} />}
+          {/* With a draft in place, opening it for claims is the main action. */}
+          <Button type="submit" variant={isEdit ? "default" : "pri"} loading={submitting}>
             {isEdit ? t("save") : t("create")}
           </Button>
           {onCancel && (
@@ -352,6 +351,6 @@ export function EventConfigForm({ config, eventId, onSaved, onCancel }: EventCon
           setValue("romId", String(rom.id), { shouldValidate: true })
         }}
       />
-    </AvPanel>
+    </>
   )
 }

@@ -1,15 +1,12 @@
 import { test, expect } from "../../fixtures"
-import { mockGet, apiOk } from "../../helpers/api"
+import { mockApi, apiOk } from "../../helpers/api"
 
 test.use({ storageState: { cookies: [], origins: [] } })
-
-const GAMES_URL = "https://api.ficuslab.es/events/games"
 
 const mockGame = {
   id: 1,
   title: "Minecraft",
   description: "El juego de construcción más popular",
-  active: 1,
   deletedAt: null,
   icon: null,
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -17,7 +14,7 @@ const mockGame = {
 
 test.describe("Games page — with games", () => {
   test.beforeEach(async ({ gamesPage, page }) => {
-    await mockGet(page, GAMES_URL, apiOk([mockGame]))
+    await mockApi(page, "/events/games", apiOk([mockGame]))
     await gamesPage.goto()
   })
 
@@ -26,22 +23,16 @@ test.describe("Games page — with games", () => {
     await expect(gamesPage.searchInput).toBeVisible()
   })
 
-  test("renders game title from API response", async ({ page }) => {
-    await expect(page.getByText("Minecraft").first()).toBeVisible()
-  })
-
-  test("renders a Ver Eventos link for each game", async ({ gamesPage }) => {
-    await expect(gamesPage.verEventosLinks.first()).toBeVisible()
+  test("renders each game from the API, linked to its page", async ({ gamesPage, page }) => {
+    await expect(gamesPage.gameTitles).toHaveText(["Minecraft"])
+    await expect(page.locator('a[href="/juegos/1"]')).toContainText("El juego de construcción más popular")
   })
 })
 
 test.describe("Games page — empty state", () => {
-  test.beforeEach(async ({ gamesPage, page }) => {
-    await mockGet(page, GAMES_URL, apiOk([]))
+  test("shows empty state when no games exist", async ({ gamesPage, page }) => {
+    await mockApi(page, "/events/games", apiOk([]))
     await gamesPage.goto()
-  })
-
-  test("shows empty state when no games exist", async ({ gamesPage }) => {
-    await expect(gamesPage.noGamesMessage).toBeVisible()
+    await expect(gamesPage.emptyMessage).toBeVisible()
   })
 })

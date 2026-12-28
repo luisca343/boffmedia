@@ -1,37 +1,55 @@
 "use client"
 
+import { Maneuver, RoadShield } from "@/components/smartrotom/vial"
 import { Sample, Section, Swatches } from "../showcase-shared"
+import { GpBench } from "./gp-demo"
 
-/** GPS foundations: the paper, the route violet and the two map colours. */
+/** GPS foundations: the blue road sign, the letter of the roads and the plates that hang in the world. */
 export function GpBasesChapter() {
   return (
     <>
-      <Section id="gp-color" kicker="GPS" title="Color" lead={<>Tinta azul petróleo sobre papel. La ruta es violeta con un contorno más oscuro. El agua y la vegetación solo aparecen en el mapa del juego, nunca en el plano.</>}>
-        <Sample title="Paleta" code="bg-gp-ink · bg-gp-paper · bg-gp-route · bg-gp-water" app="gp" canvas={false}>
+      <Section id="gp-color" kicker="GPS" title="Color" lead={<>El azul de los paneles de carretera, con su filete blanco, sobre hojas blancas. De noche cambian la hoja y el mapa; las señales siguen siendo las mismas.</>}>
+        <Sample title="Paleta" code="bg-gp-route · bg-gp-paper · bg-gp-ink" app="gp" canvas={false}>
           <Swatches
             tokens={[
+              ["bg-gp-route", "Señal y ruta"],
+              ["bg-gp-route-dk", "Señal, pulsada"],
+              ["bg-gp-paper", "Hoja"],
+              ["bg-gp-soft", "Fila señalada"],
+              ["bg-gp-line", "Línea"],
+              ["bg-gp-muted", "Texto secundario"],
               ["bg-gp-ink", "Tinta"],
-              ["bg-gp-paper", "Papel"],
-              ["bg-gp-route", "Ruta"],
-              ["bg-gp-route-dk", "Ruta, contorno"],
-              ["bg-gp-water", "Agua"],
-              ["bg-gp-green", "Vegetación"],
             ]}
           />
         </Sample>
       </Section>
-      <Section id="gp-tipografia" kicker="GPS" title="Tipografía" lead={<>Archivo para los textos y IBM Plex Mono para distancias y referencias cortas.</>}>
-        <Sample title="Voces" code="font-gp · font-gp-mono" app="gp" canvas>
+      <Section id="gp-tipografia" kicker="GPS" title="Tipografía" lead={<>Overpass, la letra de las carreteras, en toda la app. Las distancias van en metros y kilómetros, como en los paneles del juego.</>}>
+        <Sample title="Voces" code="font-gp" app="gp" canvas>
           <div className="flex w-full flex-col gap-3">
-            <p className="font-gp text-[1.125rem] font-semibold">Pueblo Tulipán</p>
-            <p className="font-gp-mono text-[0.875rem]">Distancia 60 bloques</p>
+            <p className="text-[4.25rem] font-extrabold leading-none">1,1 km</p>
+            <p className="text-[1.625rem] font-bold leading-tight">Rotonda, 2.ª salida</p>
+            <p>hacia Doku</p>
           </div>
         </Sample>
       </Section>
-      <Section id="gp-geometria" kicker="GPS" title="Geometría" lead={<>Panel con radio amplio, controles redondos de 52 px y botón principal de 56 px.</>}>
-        <Sample title="Radios" code="rounded-[29px] · rounded-full" app="gp" canvas>
-          <div className="h-16 w-56 rounded-[29px] bg-gp-paper shadow-[0_10px_30px_-12px_rgb(24_55_74/0.5)]" />
-          <div className="h-[52px] w-[52px] rounded-full border-2 border-solid border-gp-ink bg-gp-paper" />
+      <Section id="gp-geometria" kicker="GPS" title="Señales" lead={<>Placas de vía y maniobras son piezas del kit vial: iguales en Garaje, GPS y Red viaria. La rotonda se dibuja con sus brazos reales.</>}>
+        <Sample title="Placas" code='<RoadShield code="W-1" />' app="gp" canvas>
+          <RoadShield code="W-1" />
+          <RoadShield code="N-25" />
+          <RoadShield code="R-41" />
+          <RoadShield code="S-2" />
+        </Sample>
+        <Sample title="Maniobras" code="<Maneuver kind arms />" app="gp" canvas>
+          <GpBench className="flex flex-wrap gap-6 text-gp-route">
+            {(["straight", "left", "right", "turnAround", "arrive", "walk"] as const).map((kind) => (
+              <span key={kind} className="h-14 w-14">
+                <Maneuver kind={kind} />
+              </span>
+            ))}
+            <span className="h-14 w-14">
+              <Maneuver kind="roundabout" arms={{ entry: Math.PI / 2, exit: -Math.PI / 2, others: [0.2, Math.PI - 0.5] }} />
+            </span>
+          </GpBench>
         </Sample>
       </Section>
     </>

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, Empty, LoadingState } from "@boffmedia/ui"
-import { AvPanel, AvSectionHead } from "../../../_components/ui/av-kit"
-import { RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { Button, Empty, LoadingState, Seg, StatusTag } from "@boffmedia/ui"
+import { AvGroup } from "../../../_components/ui/av-frame"
+import { RANDOMIZER_TAG, UNKNOWN_TAG } from "../../../_components/ui/av-status"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventConfigForm } from "./EventConfigForm"
 import { ConfigSummaryCard } from "./ConfigSummaryCard"
@@ -21,13 +21,13 @@ const STATUS_KEY: Record<RandomizerConfig["status"], string> = {
 
 interface EventRandomizerPanelProps {
   event: EventType
-  onBack: () => void
-  /** Rendered inside EventAdminPanel, which already owns the header and tabs. */
-  embedded?: boolean
+  /** Something to know before configuring it, e.g. that the event is not active. */
+  notice?: string
 }
 
-export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomizerPanelProps) {
+export function EventRandomizerPanel({ event, notice }: EventRandomizerPanelProps) {
   const t = useTranslations("randomizer.eventPanel")
+  const te = useTranslations("admin.events.panel")
   const eventId = Number(event.id)
   const [config, setConfig] = useState<RandomizerConfig | null>(null)
   const [loading, setLoading] = useState(true)
@@ -63,73 +63,56 @@ export function EventRandomizerPanel({ event, onBack, embedded }: EventRandomize
   }, [loadConfig])
 
   return (
-    <div>
-      {!embedded && (
-        <AvSectionHead
-          title={event.title}
-          actions={
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge {...statusBadge(config ? RANDOMIZER_STATUS[config.status] : undefined)}>
-                {config ? t(STATUS_KEY[config.status]) : t("statusNone")}
-              </Badge>
-              <Button variant="ghost" size="sm" icon="back" onClick={onBack}>
-                {t("back")}
-              </Button>
-            </div>
-          }
+    <AvGroup
+      title={t("colRandomizer")}
+      description={te("randomizerSectionDesc")}
+      action={
+        config && (
+          <StatusTag {...(RANDOMIZER_TAG[config.status] ?? UNKNOWN_TAG)}>{t(STATUS_KEY[config.status])}</StatusTag>
+        )
+      }
+    >
+      {notice && (
+        <StatusTag icon="alert" tone="warn" className="mt-3 whitespace-normal leading-snug">
+          {notice}
+        </StatusTag>
+      )}
+
+      {/* Two views only make sense once the event actually has a randomizer. */}
+      {config && (
+        <Seg
+          className="mt-4"
+          size="md"
+          voice="quiet"
+          aria-label={t("colRandomizer")}
+          value={tab}
+          onChange={(next) => setTab(next as "setup" | "assignments")}
+          options={[
+            { value: "setup", label: t("tabSetup") },
+            { value: "assignments", label: t("tabAssignments") },
+          ]}
         />
       )}
 
-      {/* Tabs only make sense once the event actually has a randomizer —
-          before that there is one action, not two views. */}
-      {(config || adding) && (
-        <div className="flex gap-2 mb-5 items-center">
-          {embedded && (
-            <Badge {...statusBadge(config ? RANDOMIZER_STATUS[config.status] : undefined)} className="mr-1">
-              {config ? t(STATUS_KEY[config.status]) : t("statusNone")}
-            </Badge>
-          )}
-          <Button
-            variant={tab === "setup" ? "pri" : "ghost"}
-            size="sm"
-            onClick={() => setTab("setup")}
-          >
-            {t("tabSetup")}
-          </Button>
-          <Button
-            variant={tab === "assignments" ? "pri" : "ghost"}
-            size="sm"
-            onClick={() => setTab("assignments")}
-            disabled={!config}
-          >
-            {t("tabAssignments")}
-          </Button>
-        </div>
-      )}
-
-      {loading ? (
-        <AvPanel>
+      <div className="mt-4">
+        {loading ? (
           <LoadingState size="panel" title={t("loading")} />
-        </AvPanel>
-      ) : !config && !adding ? (
-        <Empty size="panel" icon="dice" title={t("empty.title")} description={t("empty.lead")}>
-          <Button variant="pri" icon="plus" onClick={() => setAdding(true)}>
-            {t("empty.add")}
-          </Button>
-        </Empty>
-      ) : tab === "setup" ? (
-        config ? (
-          <ConfigSummaryCard config={config} onChanged={loadConfig} />
+        ) : !config && !adding ? (
+          <Empty size="panel" icon="dice" title={t("empty.title")} description={t("empty.lead")}>
+            <Button variant="pri" icon="plus" onClick={() => setAdding(true)}>
+              {t("empty.add")}
+            </Button>
+          </Empty>
+        ) : tab === "setup" ? (
+          config ? (
+            <ConfigSummaryCard config={config} onChanged={loadConfig} />
+          ) : (
+            <EventConfigForm eventId={eventId} onSaved={loadConfig} onCancel={() => setAdding(false)} />
+          )
         ) : (
-          <EventConfigForm
-            eventId={eventId}
-            onSaved={loadConfig}
-            onCancel={() => setAdding(false)}
-          />
-        )
-      ) : (
-        config && <AssignmentsPanel configId={config.id} />
-      )}
-    </div>
+          config && <AssignmentsPanel configId={config.id} />
+        )}
+      </div>
+    </AvGroup>
   )
 }

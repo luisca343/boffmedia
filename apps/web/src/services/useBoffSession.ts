@@ -22,7 +22,7 @@ export const useBoffSession = () => {
   }
 
   function isRotomAdmin() {
-    return hasRole(USER_ROLES.ROTOM_ADMIN)
+    return hasRole(USER_ROLES.WINGULL2_ADMIN)
   }
 
   function getMinecraftUUID() {

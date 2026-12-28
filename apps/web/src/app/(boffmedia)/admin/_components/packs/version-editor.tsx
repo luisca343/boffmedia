@@ -1,23 +1,23 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
-  Badge,
   Banner,
   Button,
+  Empty,
   Field,
-  Icon,
   Input,
+  Markdown,
   type OptionalGroup,
   OptionalGroupsEditor,
   Seg,
   Select,
+  StatusTag,
   Textarea,
   toast,
 } from "@boffmedia/ui"
-import { cn } from "@/lib/utils"
-import { AvPanel, AvPill } from "../ui/av-kit"
+import { AvAction } from "../ui/av-kit"
 import {
   type AdminPack,
   type PackLoader,
@@ -27,7 +27,8 @@ import {
 import { judgeJvmArg } from "@boffmedia/pack-schema"
 import { type FailedUpload, parsePackArchive } from "./import-pack"
 import { type FileEnv, ModSelector, type SelectedMod } from "./mod-selector"
-import { overrideFileEntry, uploadOverrideBlob } from "./upload-blob"
+import { overrideFileEntry, uploadOverrideBlob, uploadPercent } from "./upload-blob"
+import { EditorFacts, EditorFrame, EditorGroup, EditorGroups, EditorSteps } from "./pack-editor-kit"
 import { useGameVersions, useLoaderVersions } from "./use-version-meta"
 import { VersionCombobox, type ComboOption } from "./version-combobox"
 import { BundledWorldsEditor } from "./bundled-worlds-editor"
@@ -76,6 +77,7 @@ type Upload = {
   /** Target path inside the instance, forward slashes, no leading "./". */
   path: string
   state: "pending" | "hashing" | "uploading" | "reused" | "done" | "error"
+  /** How much is up, or why it failed. */
   detail?: string
 }
 
@@ -130,61 +132,6 @@ function toSelected(files: unknown[]): SelectedMod[] {
         env: file.env,
       }
     })
-}
-
-/** Shared by both arms of the editor: an emulator version is cut through the
- *  same wizard as a Minecraft one, with its own step set. */
-function StepRail<S extends string>({
-  steps,
-  step,
-  onGo,
-  reachable,
-  stepValid,
-  label,
-}: {
-  steps: readonly S[]
-  step: S
-  onGo: (next: S) => void
-  /** next-intl cannot narrow a generic `step.${S}` key, so the caller resolves
-   *  the label for its own step set. */
-  label: (s: S) => string
-  /** How far the form is currently valid — steps beyond it are not clickable. */
-  reachable: number
-  /** Whether a given step's required fields are currently valid. */
-  stepValid: (s: S) => boolean
-}) {
-  return (
-    <ol className="flex flex-wrap items-center gap-1">
-      {steps.map((s, i) => {
-        const current = s === step
-        const done = stepValid(s) && i < steps.indexOf(step)
-        const enabled = i <= reachable
-        return (
-          <li key={s} className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={!enabled}
-              onClick={() => onGo(s)}
-              className={[
-                "flex items-center gap-2 border-2 border-solid px-3 py-1.5 transition-colors duration-fast focus-edge",
-                current
-                  ? "border-accent bg-accent-soft text-txt"
-                  : enabled
-                    ? "border-transparent text-txt-dim hover:border-line-2"
-                    : "border-transparent text-txt-muted opacity-50",
-              ].join(" ")}
-            >
-              <span className="font-mono text-11">{done ? "✓" : i + 1}</span>
-              <span className="font-display text-11 font-bold uppercase tracking-caps">
-                {label(s)}
-              </span>
-            </button>
-            {i < steps.length - 1 && <span className="text-txt-muted">·</span>}
-          </li>
-        )
-      })}
-    </ol>
-  )
 }
 
 export function VersionEditor({
@@ -454,16 +401,6 @@ export function VersionEditor({
   const reachable = !metadataValid ? 0 : !extraValid ? 2 : STEPS.length - 1
   const canSubmit = metadataValid && extraValid && !busy
 
-  /** Whether a step's required fields are currently filled in correctly. */
-  const stepValid = (s: Step): boolean => {
-    if (s === "metadata") return metadataValid
-    if (s === "mods") return true
-    if (s === "files") return extraValid
-    if (s === "worlds") return true
-    if (s === "review") return canSubmit
-    return false
-  }
-
   const stepIndex = STEPS.indexOf(step)
   const canAdvance = stepIndex <= reachable - 1
 
@@ -530,22 +467,23 @@ export function VersionEditor({
       const overrides: unknown[] = []
       for (const upload of uploads) {
         patch(upload.path, { state: "hashing", detail: undefined })
-        const result = await uploadOverrideBlob(upload.file, (state) =>
-          patch(upload.path, { state }),
+        const result = await uploadOverrideBlob(upload.file, (state, progress) =>
+          patch(upload.path, {
+            state,
+            detail: progress === undefined ? undefined : uploadPercent(progress),
+          }),
         )
         if (!result.ok) {
-          const detail = result.tooLarge
-            ? t("importFailedTooLarge", { size: Math.ceil(upload.file.size / 1_000_000) })
-            : result.message
+          const detail = result.message ?? t("importFailedUpload")
           patch(upload.path, { state: "error", detail })
-          toast({ tone: "bad", title: t("blobFailed"), msg: upload.path })
+          toast({ tone: "bad", title: t("blobFailed"), msg: `${upload.path} · ${detail}` })
           return
         }
         overrides.push({
           ...(overrideFileEntry(upload.path, result.sha512, result.fileSize) as object),
           ...(envFor(upload.path) ? { env: envFor(upload.path) } : {}),
         })
-        patch(upload.path, { state: result.reused ? "reused" : "done" })
+        patch(upload.path, { state: result.reused ? "reused" : "done", detail: undefined })
       }
 
       // The mods are already resolved (sha512 + size came back from the catalog
@@ -648,11 +586,9 @@ export function VersionEditor({
       <span className="mt-2 flex flex-col gap-1">
         {importFailed.map((file) => (
           <span key={file.path} className="break-all">
-            <span className="font-mono text-12">{file.path}</span>
+            <span className="font-mono text-13">{file.path}</span>
             {" · "}
-            {file.tooLarge
-              ? t("importFailedTooLarge", { size: Math.ceil(file.fileSize / 1_000_000) })
-              : t("importFailedUpload")}
+            {file.message ?? t("importFailedUpload")}
           </span>
         ))}
       </span>
@@ -673,300 +609,235 @@ export function VersionEditor({
     ? EMULATOR_STEPS.length - 1
     : EMULATOR_STEPS.findIndex((s) => !emuValid[s])
 
-  return (
-    <AvPanel
-      title={title}
-      icon="layers"
-      className="mb-0 flex h-full min-h-0 flex-col"
-      bodyClassName="flex min-h-0 flex-1 flex-col"
-      aside={
-        prefilling ? (
-          <span className="font-mono text-11 text-txt-muted">{t("loading")}</span>
-        ) : undefined
-      }
-    >
-      {isNonMc ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 pb-16">
-          <div className="flex flex-col items-center gap-3">
-            <span className="grid size-16 place-items-center rounded-lg border-2 border-dashed border-line-2 bg-panel text-txt-muted">
-              <Icon name="lock" size={32} />
-            </span>
-            <h2 className="font-display text-18 font-bold text-txt">
-              {t("editorNotYetAvailable")}
-            </h2>
-            <p className="max-w-[50ch] text-center text-14 text-txt-dim">
-              {t("editorComingSoon", { gameType: t(`gameType.${pack.gameType}`) })}
-            </p>
-          </div>
-          <Button variant="ghost" onClick={onClose}>
-            {t("cancel")}
-          </Button>
-        </div>
-      ) : isEmulator ? (
-      <div className="flex min-h-0 flex-1 flex-col gap-5">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <StepRail
+  /** The bar both wizards end in: back on the left, on or out on the right. */
+  const footerOf = (index: number, onBack: () => void, main: ReactNode) => (
+    <>
+      <Button variant="ghost" voice="quiet" icon="back" className="-ml-3" disabled={index === 0} onClick={onBack}>
+        {t("back")}
+      </Button>
+      <span className="ml-auto flex items-center gap-2">
+        {/* A phone has no room for it, and "back to the pack" above does the same. */}
+        <Button className="max-md:hidden" onClick={onClose}>
+          {t("cancel")}
+        </Button>
+        {main}
+      </span>
+    </>
+  )
+  const lead = prefilling ? t("loading") : undefined
+
+  if (isNonMc) {
+    return (
+      <EditorFrame title={title} footer={<Button className="ml-auto" onClick={onClose}>{t("cancel")}</Button>}>
+        <Empty
+          size="panel"
+          icon="lock"
+          title={t("editorNotYetAvailable")}
+          description={t("editorComingSoon", { gameType: t(`gameType.${pack.gameType}`) })}
+        />
+      </EditorFrame>
+    )
+  }
+
+  if (isEmulator) {
+    return (
+      <EditorFrame
+        title={title}
+        lead={lead}
+        steps={
+          <EditorSteps
             steps={EMULATOR_STEPS}
             step={emuStep}
             onGo={setEmuStep}
             reachable={emuReachable}
-            stepValid={(s) => emuValid[s]}
             label={(s) => t(`emulatorStep.${s}`)}
+            position={t("stepOf", { n: emuStepIndex + 1, total: EMULATOR_STEPS.length })}
           />
-          <span className="font-mono text-11 text-txt-dim">
-            {t("stepOf", { n: emuStepIndex + 1, total: EMULATOR_STEPS.length })}
-          </span>
-        </div>
-
-        <div className="min-h-0 flex-1 bm-scroll overflow-auto pr-1">
-          <EmulatorEditor
-            key={emuInitial ? "prefilled" : "blank"}
-            initialName={name}
-            initial={emuInitial ?? undefined}
-            previousKind={emuInitial?.kind}
-            step={emuStep}
-            onValidity={setEmuValid}
-            submitRef={emuSubmit}
-            onSave={(data) => {
-              setName(data.name)
-              setEmulatorData(data)
-              void submit(data)
-            }}
-          />
-        </div>
-
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line pt-4">
-          <Button
-            variant="ghost"
-            icon="back"
-            disabled={emuStepIndex === 0}
-            onClick={() => setEmuStep(EMULATOR_STEPS[emuStepIndex - 1])}
-          >
-            {t("back")}
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              {t("cancel")}
+        }
+        footer={footerOf(
+          emuStepIndex,
+          () => setEmuStep(EMULATOR_STEPS[emuStepIndex - 1]),
+          emuStep === "review" ? (
+            <Button
+              variant="pri"
+              icon="check"
+              loading={busy}
+              disabled={!emuValid.metadata || !emuValid.rom}
+              onClick={() => emuSubmit.current?.()}
+            >
+              {mode === "edit" ? t("saveVersion") : t("create")}
             </Button>
-            {emuStep === "review" ? (
-              <Button
-                variant="pri"
-                icon="check"
-                loading={busy}
-                disabled={!emuValid.metadata || !emuValid.rom}
-                onClick={() => emuSubmit.current?.()}
-              >
-                {mode === "edit" ? t("saveVersion") : t("create")}
-              </Button>
-            ) : (
-              <Button
-                variant="pri"
-                icon="chevronRight"
-                disabled={!emuValid[emuStep]}
-                onClick={() => setEmuStep(EMULATOR_STEPS[emuStepIndex + 1])}
-              >
-                {t("continue")}
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-      ) : (
-      <div className="flex min-h-0 flex-1 flex-col gap-5">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <StepRail
-            steps={STEPS}
-            step={step}
-            onGo={setStep}
-            reachable={reachable}
-            stepValid={stepValid}
-            label={(s) => t(`step.${s}`)}
-          />
-          <span className="font-mono text-11 text-txt-dim">
-            {t("stepOf", { n: stepIndex + 1, total: STEPS.length })}
-          </span>
-        </div>
+          ) : (
+            <Button
+              variant="pri"
+              icon="chevronRight"
+              disabled={!emuValid[emuStep]}
+              onClick={() => setEmuStep(EMULATOR_STEPS[emuStepIndex + 1])}
+            >
+              {t("continue")}
+            </Button>
+          ),
+        )}
+      >
+        <EmulatorEditor
+          key={emuInitial ? "prefilled" : "blank"}
+          initialName={name}
+          initial={emuInitial ?? undefined}
+          previousKind={emuInitial?.kind}
+          step={emuStep}
+          onValidity={setEmuValid}
+          submitRef={emuSubmit}
+          onSave={(data) => {
+            setName(data.name)
+            setEmulatorData(data)
+            void submit(data)
+          }}
+        />
+      </EditorFrame>
+    )
+  }
 
-        {/* The step body is the only scroller, so the rail and the Back/Next
-            bar stay put. Mods manages its own panes and must not double-scroll. */}
-        <div
-          className={cn(
-            "min-h-0 flex-1",
-            step === "mods" ? "flex flex-col" : "bm-scroll overflow-auto pr-1",
-          )}
-        >
-        {step === "metadata" && (
-          <div className="flex flex-col gap-5">
-            <div className="flex gap-3 border border-solid border-accent-line bg-accent-soft px-4 py-4">
-              <span className="grid size-8 shrink-0 place-items-center border border-solid border-accent-line bg-panel text-accent">
-                <span className="font-mono text-12 font-bold">01</span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-15 font-bold uppercase tracking-display text-txt">
-                  {t("metadataLeadTitle")}
-                </p>
-                <p className="mt-1 max-w-[66ch] text-13 leading-[1.5] text-txt-dim">
-                  {t("metadataLead")}
-                </p>
-              </div>
+  return (
+    <EditorFrame
+      title={title}
+      lead={lead}
+      // Mods manages its own panes and must not double-scroll.
+      fixed={step === "mods"}
+      steps={
+        <EditorSteps
+          steps={STEPS}
+          step={step}
+          onGo={setStep}
+          reachable={reachable}
+          label={(s) => t(`step.${s}`)}
+          position={t("stepOf", { n: stepIndex + 1, total: STEPS.length })}
+        />
+      }
+      footer={footerOf(
+        stepIndex,
+        () => setStep(STEPS[stepIndex - 1]),
+        step === "review" ? (
+          <Button variant="pri" icon="check" loading={busy} disabled={!canSubmit} onClick={() => void submit()}>
+            {mode === "edit" ? t("saveVersion") : t("create")}
+          </Button>
+        ) : (
+          <Button variant="pri" icon="chevronRight" disabled={!canAdvance} onClick={() => setStep(STEPS[stepIndex + 1])}>
+            {t("continue")}
+          </Button>
+        ),
+      )}
+    >
+      {step === "metadata" && (
+        <EditorGroups>
+          <EditorGroup title={t("versionIdentity")} lead={t("versionIdentityLead")}>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+              <Field label={t("versionName")} hint={t("versionNameHint")}>
+                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="1.4.2" />
+              </Field>
+              <Field label={t("notes")}>
+                <Textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t("notesPlaceholder")}
+                />
+              </Field>
             </div>
 
-            <section className="border border-solid border-line bg-panel-2 p-4">
-              <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-                  <Icon name="edit" size={15} />
-                </span>
-                <div>
-                  <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-                    {t("versionIdentity")}
-                  </h3>
-                  <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-                    {t("versionIdentityLead")}
-                  </p>
-                </div>
-              </div>
+            <div className="mt-4 grid gap-4">
+              <Field label={t("changelog")} hint={t("changelogHint")}>
+                <Textarea
+                  rows={4}
+                  value={changelog}
+                  onChange={(e) => setChangelog(e.target.value)}
+                  placeholder={t("changelogPlaceholder")}
+                />
+              </Field>
+            </div>
+          </EditorGroup>
 
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                <Field label={t("versionName")} hint={t("versionNameHint")}>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="1.4.2" />
-                </Field>
-                <Field label={t("notes")}>
-                  <Textarea
-                    rows={3}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={t("notesPlaceholder")}
-                  />
-                </Field>
-              </div>
-
-              <div className="mt-4 grid gap-4">
-                <Field label={t("changelog")} hint={t("changelogHint")}>
-                  <Textarea
-                    rows={4}
-                    value={changelog}
-                    onChange={(e) => setChangelog(e.target.value)}
-                    placeholder={t("changelogPlaceholder")}
-                  />
-                </Field>
-              </div>
-            </section>
-
-            <section className="border border-solid border-line bg-panel-2 p-4">
-              <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-                  <Icon name="settings" size={15} />
-                </span>
-                <div>
-                  <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-                    {t("runtimeSection")}
-                  </h3>
-                  <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-                    {t("runtimeSectionLead")}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-3">
-                <Field label={t("minecraft")} hint={t("minecraftHint")}>
-                  <div className="flex flex-col gap-2">
-                    <VersionCombobox
-                      value={minecraft}
-                      onChange={setMinecraft}
-                      options={minecraftOptions}
-                      loading={loadingGame}
-                      placeholder="1.21.4"
-                    />
-                    <Seg
-                      value={showSnapshots ? "all" : "release"}
-                      onChange={(v) => setShowSnapshots(v === "all")}
-                      options={[
-                        { value: "release", label: t("releasesOnly") },
-                        { value: "all", label: t("includeSnapshots") },
-                      ]}
-                    />
-                  </div>
-                </Field>
-                <Field label={t("loader")}>
-                  <Select value={loader} options={LOADERS} onChange={setLoader} />
-                </Field>
-                <Field
-                  label={t("loaderVersion")}
-                  hint={loaderVersions.length === 0 && !loadingLoader ? t("noLoaderBuilds") : undefined}
-                >
+          <EditorGroup title={t("runtimeSection")} lead={t("runtimeSectionLead")}>
+            <div className="grid gap-4 lg:grid-cols-3">
+              <Field label={t("minecraft")} hint={t("minecraftHint")}>
+                <div className="flex flex-col gap-2">
                   <VersionCombobox
-                    value={loaderVersion}
-                    onChange={setLoaderVersion}
-                    options={loaderOptions}
-                    loading={loadingLoader}
-                    disabled={!loader || !minecraft.trim()}
-                    placeholder="21.4.30"
+                    aria-label={t("minecraft")}
+                    value={minecraft}
+                    onChange={setMinecraft}
+                    options={minecraftOptions}
+                    loading={loadingGame}
+                    placeholder="1.21.4"
                   />
-                </Field>
-              </div>
-            </section>
-            {/* A RECOMMENDATION the launcher seeds an instance with once, not a
-                setting it enforces — see `runtime::seed_from_pack`. Editing it
-                later cannot re-tune anyone who already installed the pack, which
-                is why the lead says so rather than leaving the author to guess. */}
-            <section className="border border-solid border-line bg-panel-2 p-4">
-              <div className="mb-4 flex items-start gap-3">
-                <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-                  <Icon name="sliders" size={15} />
-                </span>
-                <div>
-                  <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-                    {t("jvmSection")}
-                  </h3>
-                  <p className="mt-1 max-w-[80ch] text-12 leading-[1.45] text-txt-dim">
-                    {t("jvmSectionLead")}
-                  </p>
+                  <Seg
+                    value={showSnapshots ? "all" : "release"}
+                    onChange={(v) => setShowSnapshots(v === "all")}
+                    options={[
+                      { value: "release", label: t("releasesOnly") },
+                      { value: "all", label: t("includeSnapshots") },
+                    ]}
+                  />
                 </div>
-              </div>
+              </Field>
+              <Field label={t("loader")}>
+                <Select value={loader} options={LOADERS} onChange={setLoader} />
+              </Field>
+              <Field
+                label={t("loaderVersion")}
+                hint={loaderVersions.length === 0 && !loadingLoader ? t("noLoaderBuilds") : undefined}
+              >
+                <VersionCombobox
+                  value={loaderVersion}
+                  onChange={setLoaderVersion}
+                  options={loaderOptions}
+                  loading={loadingLoader}
+                  disabled={!loader || !minecraft.trim()}
+                  placeholder="21.4.30"
+                />
+              </Field>
+            </div>
+          </EditorGroup>
 
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.5fr)]">
-                <Field label={t("jvmMemory")} hint={t("jvmMemoryHint")}>
-                  <Input
-                    type="number"
-                    min={512}
-                    max={65536}
-                    step={512}
-                    value={jvmMemory}
-                    onChange={(e) => setJvmMemory(e.target.value)}
-                    placeholder="8192"
-                  />
-                </Field>
-                <Field label={t("jvmArgs")} hint={t("jvmArgsHint")}>
-                  <Input
-                    value={jvmArgs}
-                    onChange={(e) => setJvmArgs(e.target.value)}
-                    placeholder={t("jvmArgsPlaceholder")}
-                  />
-                </Field>
-              </div>
-              {/* Named, not silently dropped: the API would reject the publish
-                  anyway, and finding out at submit time with a path like
-                  `version.runtime.jvmArgs.3` is a worse way to learn it. */}
-              {rejectedJvmArgs.length > 0 && (
-                <p className="mt-3 text-12 leading-[1.45] text-bad" role="alert">
-                  {t("jvmArgsRejected", { args: rejectedJvmArgs.join(" ") })}
-                </p>
-              )}
-            </section>
+          {/* A RECOMMENDATION the launcher seeds an instance with once, not a
+              setting it enforces — see `runtime::seed_from_pack`. Editing it
+              later cannot re-tune anyone who already installed the pack, which
+              is why the lead says so rather than leaving the author to guess. */}
+          <EditorGroup title={t("jvmSection")} lead={t("jvmSectionLead")}>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.5fr)]">
+              <Field label={t("jvmMemory")} hint={t("jvmMemoryHint")}>
+                <Input
+                  type="number"
+                  min={512}
+                  max={65536}
+                  step={512}
+                  value={jvmMemory}
+                  onChange={(e) => setJvmMemory(e.target.value)}
+                  placeholder="8192"
+                />
+              </Field>
+              <Field label={t("jvmArgs")} hint={t("jvmArgsHint")}>
+                <Input
+                  value={jvmArgs}
+                  onChange={(e) => setJvmArgs(e.target.value)}
+                  placeholder={t("jvmArgsPlaceholder")}
+                />
+              </Field>
+            </div>
+            {/* Named, not silently dropped: the API would reject the publish
+                anyway, and finding out at submit time with a path like
+                `version.runtime.jvmArgs.3` is a worse way to learn it. */}
+            {rejectedJvmArgs.length > 0 && (
+              <p className="mt-3 text-13 leading-[1.45] text-bad" role="alert">
+                {t("jvmArgsRejected", { args: rejectedJvmArgs.join(" ") })}
+              </p>
+            )}
+          </EditorGroup>
 
-            <section className="flex flex-wrap items-center gap-3 border border-dashed border-line-2 bg-panel-2 px-4 py-3">
-              <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-                <Icon name="upload" size={15} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-13 font-bold uppercase tracking-display text-txt">
-                  {t("importSection")}
-                </p>
-                <p className="mt-1 text-12 leading-[1.4] text-txt-dim">{t("importSectionLead")}</p>
-              </div>
+          <EditorGroup
+            title={t("importSection")}
+            lead={t("importSectionLead")}
+            aside={
               <Button
                 size="sm"
-                variant="ghost"
                 icon="upload"
                 loading={importing !== null}
                 disabled={importing !== null || busy}
@@ -974,191 +845,170 @@ export function VersionEditor({
               >
                 {t("importArchive")}
               </Button>
-              {importing && <span className="basis-full font-mono text-11 text-txt-muted">{importing}</span>}
+            }
+          >
+            {importing && <p className="font-body text-13 text-txt-muted" role="status">{importing}</p>}
+            <input
+              ref={archiveRef}
+              type="file"
+              accept=".mrpack,.zip"
+              hidden
+              onChange={(e) => {
+                void importArchive(e.target.files?.[0])
+                e.target.value = ""
+              }}
+            />
+          </EditorGroup>
+          {failedNotice}
+        </EditorGroups>
+      )}
+
+      {step === "mods" && (
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <p className="shrink-0 font-body text-13 text-txt-dim">{t("modsHint")}</p>
+          <div className="min-h-0 flex-1">
+            <ModSelector
+              value={mods}
+              onChange={onModsChange}
+              minecraft={minecraft}
+              loader={loader}
+            />
+          </div>
+        </div>
+      )}
+
+      {step === "files" && (
+        <EditorGroups>
+          <EditorGroup title={t("overrides")} lead={t("overridesHint")}>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-[13.75rem]">
+                  <Field label={t("prefix")}>
+                    <Input
+                      value={prefix}
+                      onChange={(e) => setPrefix(e.target.value)}
+                      placeholder="config"
+                    />
+                  </Field>
+                </div>
+                <Button size="sm" icon="plus" onClick={() => filesRef.current?.click()}>
+                  {t("addFiles")}
+                </Button>
+                <Button size="sm" icon="plus" onClick={() => folderRef.current?.click()}>
+                  {t("addFolder")}
+                </Button>
+              </div>
+
               <input
-                ref={archiveRef}
+                ref={filesRef}
                 type="file"
-                accept=".mrpack,.zip"
+                multiple
                 hidden
                 onChange={(e) => {
-                  void importArchive(e.target.files?.[0])
+                  pick(e.target.files)
                   e.target.value = ""
                 }}
               />
-            </section>
-            {failedNotice}
-          </div>
-        )}
-
-        {step === "mods" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-2">
-            <p className="shrink-0 font-body text-12 text-txt-dim">{t("modsHint")}</p>
-            <div className="min-h-0 flex-1">
-              <ModSelector
-                value={mods}
-                onChange={onModsChange}
-                minecraft={minecraft}
-                loader={loader}
+              <input
+                ref={folderRef}
+                type="file"
+                hidden
+                // Not in React's typings; the attribute is what makes the browser
+                // hand back a whole tree with webkitRelativePath set.
+                {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+                onChange={(e) => {
+                  pick(e.target.files)
+                  e.target.value = ""
+                }}
               />
-            </div>
-          </div>
-        )}
 
-        {step === "files" && (
-          <div className="grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(26.25rem,1fr))]">
-            <Field label={t("overrides")} hint={t("overridesHint")}>
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="w-[13.75rem]">
-                    <Field label={t("prefix")}>
-                      <Input
-                        value={prefix}
-                        onChange={(e) => setPrefix(e.target.value)}
-                        placeholder="config"
-                      />
-                    </Field>
-                  </div>
-                  <Button size="sm" icon="plus" onClick={() => filesRef.current?.click()}>
-                    {t("addFiles")}
-                  </Button>
-                  <Button size="sm" icon="plus" onClick={() => folderRef.current?.click()}>
-                    {t("addFolder")}
-                  </Button>
-                </div>
-
-                <input
-                  ref={filesRef}
-                  type="file"
-                  multiple
-                  hidden
-                  onChange={(e) => {
-                    pick(e.target.files)
-                    e.target.value = ""
-                  }}
-                />
-                <input
-                  ref={folderRef}
-                  type="file"
-                  hidden
-                  // Not in React's typings; the attribute is what makes the browser
-                  // hand back a whole tree with webkitRelativePath set.
-                  {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
-                  onChange={(e) => {
-                    pick(e.target.files)
-                    e.target.value = ""
-                  }}
-                />
-
-                {uploads.length > 0 && (
-                  <ul className="bm-scroll flex max-h-[50vh] flex-col gap-1 overflow-auto pr-1">
-                    {uploads.map((upload) => (
-                      <li
-                        key={upload.path}
-                        className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2"
-                      >
-                        <span className="truncate font-mono text-11 text-txt-muted">
-                          {upload.path}
-                        </span>
-                        <span className="ml-auto shrink-0 font-mono text-11 text-txt-dim">
-                          {Math.max(1, Math.round(upload.file.size / 1024))} KB
-                        </span>
-                        <Badge tone={upload.state === "error" ? "bad" : "info"}>
-                          {t(`uploadState.${upload.state}`)}
-                        </Badge>
-                        <button
-                          type="button"
-                          className="inline-flex min-h-6 shrink-0 items-center font-mono text-11 text-txt-dim hover:text-bad focus-ring"
-                          onClick={() =>
-                            setUploads((current) => current.filter((u) => u.path !== upload.path))
+              {uploads.length > 0 && (
+                <ul className="m-0 flex list-none flex-col border-t border-solid border-line p-0">
+                  {uploads.map((upload) => (
+                    <li
+                      key={upload.path}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-solid border-line py-2"
+                    >
+                      <span className="min-w-0 truncate font-body text-13 text-txt-muted">
+                        {upload.path}
+                      </span>
+                      <span className="ml-auto shrink-0 font-body text-13 text-txt-dim">
+                        {Math.max(1, Math.round(upload.file.size / 1024))} KB
+                      </span>
+                      {upload.detail && (
+                        <span
+                          className={
+                            upload.state === "error" ? "text-13 text-bad" : "font-body text-13 text-txt-dim"
                           }
                         >
-                          ×
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </Field>
+                          {upload.detail}
+                        </span>
+                      )}
+                      <StatusTag
+                        tone={upload.state === "error" ? "bad" : "neutral"}
+                        icon={upload.state === "error" ? "alert" : undefined}
+                      >
+                        {t(`uploadState.${upload.state}`)}
+                      </StatusTag>
+                      <AvAction
+                        name="x"
+                        aria-label={t("remove")}
+                        onClick={() =>
+                          setUploads((current) => current.filter((u) => u.path !== upload.path))
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </EditorGroup>
 
-            <Field
-              label={t("advancedJson")}
-              hint={t("advancedJsonHint")}
-              error={extraValid ? undefined : t("modsInvalid")}
-            >
+          <EditorGroup title={t("advancedJson")} lead={t("advancedJsonHint")}>
+            <Field error={extraValid ? undefined : t("modsInvalid")}>
               <Textarea
                 rows={5}
-                className="font-mono text-12"
+                className="font-mono text-13"
+                aria-label={t("advancedJson")}
                 value={extraJson}
                 onChange={(e) => setExtraJson(e.target.value)}
                 placeholder='[{"path":"mods/sodium.jar","sha512":"…","fileSize":123,"source":{"kind":"modrinth","projectId":"AANobbMI","versionId":"…"}}]'
               />
             </Field>
-          </div>
-        )}
+          </EditorGroup>
+        </EditorGroups>
+      )}
 
-        {step === "worlds" && (
-          <div className="flex flex-col gap-5">
-            <div className="flex gap-3 border border-solid border-accent-line bg-accent-soft px-4 py-4">
-              <span className="grid size-8 shrink-0 place-items-center border border-solid border-accent-line bg-panel text-accent">
-                <span className="font-mono text-12 font-bold">04</span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-15 font-bold uppercase tracking-display text-txt">
-                  {t("worlds.label")}
-                </p>
-                <p className="mt-1 max-w-[66ch] text-13 leading-[1.5] text-txt-dim">
-                  Optionally include pre-generated Minecraft worlds with this version.
-                </p>
-              </div>
-            </div>
+      {step === "worlds" && (
+        <EditorGroup title={t("worlds.label")} lead={t("worlds.help")}>
+          <BundledWorldsEditor value={worlds} onChange={setWorlds} />
+        </EditorGroup>
+      )}
 
-            <section className="border border-solid border-line bg-panel-2 p-4">
-              <BundledWorldsEditor value={worlds} onChange={setWorlds} />
-            </section>
-          </div>
-        )}
+      {step === "optional" && (
+        <EditorGroup title={t("optionalEditor.label")} lead={t("optionalEditor.lead")}>
+          {/* `onFilesChange` is omitted on purpose: this form assembles its
+              files[] at submit, so `env` is derived from the groups there
+              rather than tracked in a second place that could disagree. */}
+          <OptionalGroupsEditor
+            groups={optionalGroups}
+            onChange={setOptionalGroups}
+            files={candidatePaths}
+            t={t}
+          />
+        </EditorGroup>
+      )}
 
-        {step === "optional" && (
-          <div className="flex flex-col gap-5">
-            <div className="flex gap-3 border border-solid border-accent-line bg-accent-soft px-4 py-4">
-              <span className="grid size-8 shrink-0 place-items-center border border-solid border-accent-line bg-panel text-accent">
-                <span className="font-mono text-12 font-bold">05</span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-display text-15 font-bold uppercase tracking-display text-txt">
-                  {t("optionalEditor.label")}
-                </p>
-                <p className="mt-1 max-w-[66ch] text-13 leading-[1.5] text-txt-dim">
-                  {t("optionalEditor.lead")}
-                </p>
-              </div>
-            </div>
-
-            <section className="border border-solid border-line bg-panel-2 p-4">
-              {/* `onFilesChange` is omitted on purpose: this form assembles its
-                  files[] at submit, so `env` is derived from the groups there
-                  rather than tracked in a second place that could disagree. */}
-              <OptionalGroupsEditor
-                groups={optionalGroups}
-                onChange={setOptionalGroups}
-                files={candidatePaths}
-                t={t}
-              />
-            </section>
-          </div>
-        )}
-
-        {step === "review" && (
-          <div className="flex flex-col gap-3">
+      {step === "review" && (
+        <div className="flex flex-col gap-3">
           {failedNotice}
           {candidatePaths.length === 0 && (
             <Banner tone="warn" title={t("emptyVersionTitle")}>
               {t("emptyVersionLead")}
             </Banner>
           )}
-          <dl className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(18.75rem,1fr))]">
-            {[
+          <EditorFacts
+            rows={[
               [t("versionName"), name],
               [t("minecraft"), minecraft],
               [t("loader"), loader ? `${loader} ${loaderVersion}` : t("vanilla")],
@@ -1170,68 +1020,20 @@ export function VersionEditor({
                 String(optionalGroups.reduce((n, g) => n + g.features.length, 0)),
               ],
               [t("notes"), notes || "—"],
-              [t("changelog"), changelog || "—"],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2"
-              >
-                <dt className="font-display text-11 font-bold uppercase tracking-caps text-txt-dim">
-                  {label}
-                </dt>
-                <dd className="ml-auto truncate font-mono text-12 text-txt">{value}</dd>
-              </div>
-            ))}
-            <div className="col-span-full">
-              <AvPill tone="info" icon="check">
-                {t("reviewLead")}
-              </AvPill>
-            </div>
-          </dl>
-          </div>
-        )}
-
+              // As the players will read it, not the text box again.
+              [
+                t("changelog"),
+                changelog.trim() ? (
+                  <Markdown breaks className="max-w-none text-14 leading-6">{changelog}</Markdown>
+                ) : (
+                  "—"
+                ),
+              ],
+            ]}
+          />
+          <p className="font-body text-13 text-txt-muted">{t("reviewLead")}</p>
         </div>
-
-        {/* sticky: below 1100px the admin grid scrolls the whole panel, so a
-            plain footer ends up under the mod list instead of on screen. */}
-        <div className="sticky bottom-0 z-sticky flex shrink-0 items-center gap-2 border-t border-line bg-panel pt-4 pb-1">
-          <Button
-            variant="ghost"
-            icon="back"
-            disabled={stepIndex === 0}
-            onClick={() => setStep(STEPS[stepIndex - 1])}
-          >
-            {t("back")}
-          </Button>
-          <span className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-            {step === "review" ? (
-              <Button
-                variant="pri"
-                icon="check"
-                loading={busy}
-                disabled={!canSubmit}
-                onClick={() => void submit()}
-              >
-                {mode === "edit" ? t("saveVersion") : t("create")}
-              </Button>
-            ) : (
-              <Button
-                variant="pri"
-                icon="chevronRight"
-                disabled={!canAdvance}
-                onClick={() => setStep(STEPS[stepIndex + 1])}
-              >
-                {t("continue")}
-              </Button>
-            )}
-          </span>
-        </div>
-      </div>
       )}
-    </AvPanel>
+    </EditorFrame>
   )
 }

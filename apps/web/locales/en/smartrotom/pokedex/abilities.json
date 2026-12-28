@@ -27,6 +27,8 @@
   "ability_AsOne_description": "This Ability combines the effects of both Calyrex's Unnerve Ability and its rides Neigh.",
   "ability_AuraBreak": "Aura Break",
   "ability_AuraBreak_description": "The effects of \"Aura\" Abilities are reversed.",
+  "ability_AuraGuard": "Aura Guard",
+  "ability_AuraGuard_description": "Halves the damage taken from moves that make direct contact.",
   "ability_BadDreams": "Bad Dreams",
   "ability_BadDreams_description": "Reduces the HP of sleeping opposing Pokémon.",
   "ability_BallFetch": "Ball Fetch",

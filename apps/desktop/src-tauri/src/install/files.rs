@@ -171,6 +171,15 @@ pub fn local_blob_path(layout: &Layout, sha512: &str) -> PathBuf {
     layout.local_blobs_dir().join(prefix).join(sha512)
 }
 
+/// Where this machine keeps a pack file's bytes outside the instance, if it
+/// does. Both stores are addressed by the hash of what they hold.
+pub(crate) fn stored_blob(layout: &Layout, sha512: &str) -> Option<PathBuf> {
+    let sha512 = sha512.to_lowercase();
+    [local_blob_path(layout, &sha512), cache_path(layout, &sha512)]
+        .into_iter()
+        .find(|path| path.is_file())
+}
+
 /// Store `bytes` in the local blob store under their own sha512, and return
 /// that hash. Content-addressed, so re-importing the same pack twice writes
 /// nothing the second time and two packs sharing a config share one blob.

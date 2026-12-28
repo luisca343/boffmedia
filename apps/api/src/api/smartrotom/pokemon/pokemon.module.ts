@@ -1,3 +1,4 @@
+import { initializePixelmon } from './pixelmon-cache';
 import { Module, OnModuleInit, forwardRef } from '@nestjs/common';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
@@ -91,7 +92,12 @@ export class PokemonModule implements OnModuleInit {
   async onModuleInit() {
     logger.info('Initializing Pokemon service...');
     try {
-      await this.pokemonFacadeService.initializeService();
+      const result = await initializePixelmon(() =>
+        this.pokemonFacadeService.initializeService(),
+      );
+      if (result.fallback)
+        logger.warn({ reason: result.reason }, 'Using last valid Pixelmon JAR');
+      logger.info({ build: result.active }, 'Pixelmon JAR selected');
       logger.info('Pokemon service initialized successfully');
     } catch (error: any) {
       logger.error({ err: error }, 'Failed to initialize Pokemon service:');

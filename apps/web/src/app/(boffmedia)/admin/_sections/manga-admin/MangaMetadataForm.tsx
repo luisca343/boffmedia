@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, CAPTION, Field, Input, Select } from "@boffmedia/ui";
-import { cn } from "@/lib/utils";
+import { Button, Field, Input, Select } from "@boffmedia/ui";
 import { useMangaStore, type EpubMetadata } from "@/stores/useMangaStore";
+import { AV_FORM, AvFormActions } from "../../_components/ui/av-frame";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -26,9 +26,11 @@ function autoSort(name: string): string {
 
 interface Props {
   seriesSlug: string;
+  /** Closes the panel the form sits in. */
+  onClose: () => void;
 }
 
-export default function MangaMetadataForm({ seriesSlug }: Props) {
+export default function MangaMetadataForm({ seriesSlug, onClose }: Props) {
   const t = useTranslations("admin.manga.metadata");
   const seriesMetadata = useMangaStore((s) => s.seriesMetadata);
   const setSeriesMetadata = useMangaStore((s) => s.setSeriesMetadata);
@@ -84,9 +86,7 @@ export default function MangaMetadataForm({ seriesSlug }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className={cn(CAPTION, "text-txt-dim")}>{t("heading")}</p>
-
+    <form className={AV_FORM} onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
       <Field label={t("title")}>
         <Input {...field("title")} />
       </Field>
@@ -105,7 +105,7 @@ export default function MangaMetadataForm({ seriesSlug }: Props) {
         />
         <div className="mt-1.5 flex items-center gap-1.5">
           <Input {...field("authorSort")} placeholder={t("sortPlaceholder")} className="flex-1" />
-          <Button size="sm" variant="ghost" onClick={() => setForm((f) => ({ ...f, authorSort: autoSort(f.author ?? "") }))}>
+          <Button size="sm" variant="ghost" voice="quiet" onClick={() => setForm((f) => ({ ...f, authorSort: autoSort(f.author ?? "") }))}>
             {t("autoSort")}
           </Button>
         </div>
@@ -118,7 +118,7 @@ export default function MangaMetadataForm({ seriesSlug }: Props) {
         />
         <div className="mt-1.5 flex items-center gap-1.5">
           <Input {...field("illustratorSort")} placeholder={t("sortPlaceholder")} className="flex-1" />
-          <Button size="sm" variant="ghost" onClick={() => setForm((f) => ({ ...f, illustratorSort: autoSort(f.illustrator ?? "") }))}>
+          <Button size="sm" variant="ghost" voice="quiet" onClick={() => setForm((f) => ({ ...f, illustratorSort: autoSort(f.illustrator ?? "") }))}>
             {t("autoSort")}
           </Button>
         </div>
@@ -137,9 +137,7 @@ export default function MangaMetadataForm({ seriesSlug }: Props) {
         <Input value={subjectsText} onChange={(e) => setSubjectsText(e.target.value)} placeholder={t("subjectsHint")} />
       </Field>
 
-      <Button variant="pri" icon={saved ? "check" : undefined} onClick={handleSave} className="w-full">
-        {saved ? t("saved") : t("save")}
-      </Button>
-    </div>
+      <AvFormActions submitLabel={saved ? t("saved") : t("save")} onCancel={onClose} />
+    </form>
   );
 }

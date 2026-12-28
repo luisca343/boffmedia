@@ -147,6 +147,7 @@ export async function apiAuthedAutoBinaryPOST<T>(
   url: string,
   body: Blob | ArrayBuffer,
   extraHeaders?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<ApiResponse<T>> {
   const res = await fetch(`${getApiUrl()}${url}`, {
     method: "POST",
@@ -156,6 +157,7 @@ export async function apiAuthedAutoBinaryPOST<T>(
       Authorization: `Bearer ${await sessionToken()}`,
     },
     body,
+    signal,
   });
   if (!res.ok) return parseErrorEnvelope<T>(res);
   return parseOkEnvelope<T>(res);

@@ -31,7 +31,7 @@ export function TratosView() {
   const uuid = useWpUuid()
   const ask = useLoginPrompt((s) => s.ask)
   const { hasRole } = useBoffSession()
-  const isAdmin = hasRole([USER_ROLES.ROTOM_ADMIN])
+  const isAdmin = hasRole([USER_ROLES.WINGULL2_ADMIN])
   const [filter, setFilter] = useState<WpDealFilter>("todo")
 
   const { data: orders, isLoading, isError, refetch } = useOrders()

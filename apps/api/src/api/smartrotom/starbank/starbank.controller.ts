@@ -5,7 +5,9 @@ import {
   Delete,
   Get,
   Param,
+  NotFoundException,
   ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -41,7 +43,10 @@ import { StarbankFacadeService } from './starbank.facade.service';
 // Import DTOs
 import { CreateMainAccountDto } from './dto/create-main-account.dto';
 import { TrainerDefeatMoneyDto } from './dto/trainer-defeat-money.dto';
-import { CreateShopTransactionDto } from './dto/create-shop-transaction.dto';
+import {
+  CreateShopTransactionDto,
+  SettleShopDto,
+} from './dto/create-shop-transaction.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
@@ -347,7 +352,7 @@ export class StarbankController {
     );
   }
 
-  @Roles(USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
   @Get('accounts')
   @ApiOperation({
     summary: 'Get all accounts (admin only)',
@@ -722,7 +727,7 @@ export class StarbankController {
     summary: 'Rename a secondary account and/or replace its picture',
     description:
       'Both fields are optional. Only SECONDARY accounts are editable: MAIN represents the ' +
-      'player and house accounts belong to nobody. The owner may edit their own; ROTOM_ADMIN ' +
+      'player and house accounts belong to nobody. The owner may edit their own; WINGULL2_ADMIN ' +
       'may edit any, so an inappropriate picture can be replaced without them.',
   })
   @ApiParam({ name: 'id', type: Number })
@@ -753,7 +758,9 @@ export class StarbankController {
       ? null
       : {
           uuid: actor.mcUuid,
-          isAdmin: Boolean(req.user?.roles?.includes(USER_ROLES.ROTOM_ADMIN)),
+          isAdmin: Boolean(
+            req.user?.roles?.includes(USER_ROLES.WINGULL2_ADMIN),
+          ),
         };
 
     // Ownership is checked before the file is written, so a caller who may not edit this
@@ -840,6 +847,23 @@ export class StarbankController {
     @CurrentMcUuid() uuid: string,
   ): Promise<StarBankAccount[]> {
     return await this.starbankFacadeService.getAccounts(uuid);
+  }
+
+  // ownership-ok: only the game server reaches this. GameServerAuthGuard checks its
+  // opaque Bearer, and players keep the session-only route below.
+  @Public()
+  @UseGuards(GameServerAuthGuard)
+  @Get('server/balance/:uuid')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Read the main account balance for the game server',
+  })
+  async getServerBalance(
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+  ): Promise<{ balance: number }> {
+    const main = await this.starbankFacadeService.getMainAccount(uuid);
+    if (!main) throw new NotFoundException('Main account not found');
+    return { balance: main.balance };
   }
 
   // ownership-ok: the path uuid is discarded; the service is called with @CurrentMcUuid().
@@ -1028,6 +1052,16 @@ export class StarbankController {
     @Body(ValidationPipe) shopDto: CreateShopTransactionDto,
   ): Promise<void> {
     return await this.starbankFacadeService.shop(shopDto);
+  }
+
+  @Public()
+  @Post('shop/settle')
+  @UseGuards(GameServerAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Settle or recover one game inventory operation' })
+  @ApiBearerAuth()
+  async settleShop(@Body(ValidationPipe) dto: SettleShopDto) {
+    return this.starbankFacadeService.settleShop(dto);
   }
 
   // @Public() is REQUIRED here and is not a loosening. The class-level

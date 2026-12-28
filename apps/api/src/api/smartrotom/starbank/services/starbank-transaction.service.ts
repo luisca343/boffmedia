@@ -15,7 +15,10 @@ import {
 } from '@api/_utils/repositories/interfaces/repository.token';
 import { TransactionType } from '../enums/transaction-type.enum';
 import { CreateTransferDto } from '../dto/create-transfer.dto';
-import { CreateShopTransactionDto } from '../dto/create-shop-transaction.dto';
+import {
+  CreateShopTransactionDto,
+  SettleShopDto,
+} from '../dto/create-shop-transaction.dto';
 import { TransferFromMainDto } from '../dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from '../dto/trainer-defeat-money.dto';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
@@ -314,6 +317,38 @@ export class StarbankTransactionService {
     }
 
     return { balance: result.newBalance ?? balance, delta: result.delta ?? 0 };
+  }
+
+  async settleShop(dto: SettleShopDto) {
+    const buy = dto.operation === TransactionType.COMPRA;
+    const amount = dto.unitPrice * dto.count;
+    if (
+      (!buy && dto.operation !== TransactionType.VENTA) ||
+      !Number.isSafeInteger(dto.unitPrice) ||
+      dto.unitPrice <= 0 ||
+      !Number.isSafeInteger(dto.count) ||
+      dto.count <= 0 ||
+      !Number.isSafeInteger(amount)
+    ) {
+      throw new BadRequestException('Invalid shop order');
+    }
+    const main = await this.accountRepository.findUserMainAccount(dto.uuid);
+    if (!main) throw new NotFoundException('Main account not found');
+    const system = await this.systemAccountId();
+    // Never pre-check the balance here. A replay may have spent the last dollar.
+    const receipt = await this.transactionRepository.settleShop(
+      dto.operationId,
+      main.id,
+      {
+        from: buy ? main.id : system,
+        to: buy ? system : main.id,
+        amount,
+        reason: `${buy ? 'Compra' : 'Venta'} de ${dto.count} ${dto.itemName} a ${dto.npcName}`,
+        type: buy ? TransactionType.COMPRA : TransactionType.VENTA,
+      },
+      [dto.uuid, dto.itemName, dto.npcName, dto.unitPrice, dto.count],
+    );
+    return { operationId: dto.operationId, ...receipt };
   }
 
   async processShopTransaction(

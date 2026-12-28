@@ -2,311 +2,220 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, CAPTION, CAPTION_11, Field, Input, Select, Button, Modal, SearchInput, Empty, LoadingState, Icon, toast, Table, type SortState } from "@boffmedia/ui"
-import { AvSectionHead, AvViewLink, formatAdminDate } from "../../_components/ui/av-kit"
-import { TnFormatBadge } from "@/components/boffmedia/ui/tournaments"
-import { statusBadge } from "@/components/boffmedia/ui/events/status-map"
-import { TN_STATUS_TONE, tnPhaseOfLife } from "@/components/boffmedia/ui/tournaments/tn-status"
-import { cn } from "@/lib/utils"
-import { useTournaments } from "@/hooks/tournaments/useTournaments"
 import {
-  TournamentsService,
-  type TnFormat,
-  type TnKind,
-  type TnTeamsheetVisibility,
-  type TnPhaseInput,
-} from "@/services/api/boffmedia/tournamentsService"
-import { FORMATS, KINDS } from "./constants"
-import { PhasesEditor } from "./PhasesEditor"
+  Banner,
+  Button,
+  ConfirmDialog,
+  Empty,
+  LoadingState,
+  SearchInput,
+  Select,
+  Table,
+  type SortState,
+} from "@boffmedia/ui"
+import { AvFrame, AvSidePanel, AvToolbar } from "../../_components/ui/av-frame"
+import { AvAction, AvMoreMenu, AvProgressBar, AvRowActions } from "../../_components/ui/av-kit"
+import { sortTournaments, tnPhaseOfLife, type TnPhaseOfLife } from "@/components/boffmedia/ui/tournaments/tn-status"
+import { useTournaments } from "@/hooks/tournaments/useTournaments"
+import type { TournamentSummaryApi } from "@/services/api/boffmedia/tournamentsService"
+import { FORMATS } from "./constants"
+import { CreateForm } from "./CreateForm"
+import type { ManageTab } from "./Manage"
+import { TournamentTag, TwoLines, useTournamentDate } from "./parts"
 
-export function ListAndCreate({ onSelect }: { onSelect: (slug: string) => void }) {
+const STATES: TnPhaseOfLife[] = ["live", "registration", "upcoming", "draft", "completed", "cancelled"]
+
+export function ListAndCreate({ onSelect }: { onSelect: (slug: string, tab?: ManageTab) => void }) {
   const t = useTranslations("tournaments")
-  const tAdminCrud = useTranslations("admin.crud")
+  const tc = useTranslations("admin.crud")
   const { tournaments, isLoading, error, refetch } = useTournaments()
+  const date = useTournamentDate()
 
-  // Search state
   const [searchTerm, setSearchTerm] = useState("")
+  const [state, setState] = useState("")
+  const [format, setFormat] = useState("")
   const [sort, setSort] = useState<SortState | null>(null)
 
-  // Create modal state
   const [createOpen, setCreateOpen] = useState(false)
-  const [name, setName] = useState("")
-  const [format, setFormat] = useState<TnFormat>("single")
-  const [kind, setKind] = useState<TnKind>("solo")
-  const [bestOf, setBestOf] = useState(1)
-  const [metric, setMetric] = useState<"score" | "time">("score")
-  const [unit, setUnit] = useState("pts")
-  const [groupCount, setGroupCount] = useState(2)
-  const [advanceCount, setAdvanceCount] = useState(2)
-  const [maxParticipants, setMaxParticipants] = useState<number | "">("")
-  const [teamsheetRequired, setTeamsheetRequired] = useState(false)
-  const [teamsheetVisibility, setTeamsheetVisibility] = useState<TnTeamsheetVisibility>("private")
-  const [phases, setPhases] = useState<TnPhaseInput[]>([])
-  const [busy, setBusy] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  // What the click that would lose the form was for: closing it, or opening a row.
+  const [discard, setDiscard] = useState<{ run: () => void } | null>(null)
+  const guard = (run: () => void) => (createOpen && dirty ? setDiscard({ run }) : run())
+  const closeCreate = () => { setCreateOpen(false); setDirty(false) }
+  const open = (tn: TournamentSummaryApi, tab?: ManageTab) => guard(() => onSelect(tn.slug, tab))
 
-  // Filter tournaments by name or slug
-  let filtered = tournaments
-    ? searchTerm
-      ? tournaments.filter((tn) =>
-          tn.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          tn.slug.toLowerCase().includes(searchTerm.toLowerCase()),
-        )
-      : tournaments
-    : []
-
+  const term = searchTerm.trim().toLowerCase()
+  const narrowed = term !== "" || state !== "" || format !== ""
+  const filtered = sortTournaments(tournaments).filter(
+    (tn) =>
+      (!term || tn.name.toLowerCase().includes(term) || tn.slug.toLowerCase().includes(term)) &&
+      (!state || tnPhaseOfLife(tn.status, tn.registrationOpen) === state) &&
+      (!format || tn.format === format),
+  )
   if (sort) {
-    filtered = [...filtered].sort((a, b) => {
-      let aVal: string | number | null = null
-      let bVal: string | number | null = null
-
-      if (sort.key === "name") {
-        aVal = a.name.toLowerCase()
-        bVal = b.name.toLowerCase()
-      } else if (sort.key === "startDate") {
-        aVal = a.startDate ? new Date(a.startDate).getTime() : 0
-        bVal = b.startDate ? new Date(b.startDate).getTime() : 0
-      }
-
-      if (typeof aVal === "string" && typeof bVal === "string") {
-        return aVal.localeCompare(bVal) * sort.dir
-      }
-      if (typeof aVal === "number" && typeof bVal === "number") {
-        return (aVal - bVal) * sort.dir
-      }
-      return 0
-    })
-  }
-
-  const resetForm = () => {
-    setName("")
-    setFormat("single")
-    setKind("solo")
-    setBestOf(1)
-    setMetric("score")
-    setUnit("pts")
-    setGroupCount(2)
-    setAdvanceCount(2)
-    setMaxParticipants("")
-    setTeamsheetRequired(false)
-    setTeamsheetVisibility("private")
-    setPhases([])
-  }
-
-  const create = async () => {
-    if (!name.trim()) return toast.error(t("nameRequired"))
-    setBusy(true)
-    const headlineFormat = phases.length > 0 ? phases[phases.length - 1].format : format
-    const body: Record<string, unknown> = {
-      name: name.trim(),
-      format: headlineFormat,
-      competitorKind: kind,
-      bestOf,
-      registrationOpen: true,
-      teamsheetRequired,
-      teamsheetVisibility,
-    }
-    if (headlineFormat === "leaderboard") { body.metric = metric; body.unit = unit }
-    if (headlineFormat === "groups") { body.groupCount = groupCount; body.advanceCount = advanceCount }
-    if (maxParticipants !== "") body.maxParticipants = maxParticipants
-    if (phases.length > 0) body.phases = phases
-    const r = await TournamentsService.create(body)
-    setBusy(false)
-    if (r.error || !r.data) return toast.error(r.error ?? t("nameRequired"))
-    toast.success(t("tournamentCreated"))
-    resetForm()
-    refetch()
-    setCreateOpen(false)
-    onSelect(r.data.slug)
-  }
-
-  const handleCloseModal = () => {
-    if (!busy) {
-      resetForm()
-      setCreateOpen(false)
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <div className="grid gap-5">
-        <AvSectionHead title={t("title")} description={t("subtitle")} />
-        <div className="bg-panel border border-solid border-line">
-          <LoadingState size="panel" title={tAdminCrud("loading", { plural: t("plural") })} />
-        </div>
-      </div>
+    const time = (tn: TournamentSummaryApi) => (tn.startDate ? new Date(tn.startDate).getTime() : 0)
+    filtered.sort((a, b) =>
+      (sort.key === "startDate" ? time(a) - time(b) : a.name.toLowerCase().localeCompare(b.name.toLowerCase())) * sort.dir,
     )
   }
 
-  if (error) {
-    return (
-      <div className="grid gap-5">
-        <AvSectionHead title={t("title")} description={t("subtitle")} />
-        <div className="text-center py-10 bg-panel border border-solid border-line">
-          <span className="grid place-items-center w-12 h-12 mx-auto mb-4 text-accent bg-accent-soft border border-solid border-accent-line">
-            <Icon name="alert" size={24} />
-          </span>
-          <h3 className="text-18/7 font-bold mb-2">{tAdminCrud("errorTitle", { plural: t("plural") })}</h3>
-          <p className="text-14/5 text-txt-muted mb-6">{error}</p>
-          <Button icon="refresh" onClick={refetch}>
-            {tAdminCrud("retry")}
-          </Button>
-        </div>
-      </div>
+  const live = tournaments.filter((tn) => tn.status === "live").length
+  const loaded = !isLoading && !error
+
+  const entrants = (tn: TournamentSummaryApi) =>
+    tn.maxParticipants ? (
+      <span className="flex items-center gap-3">
+        <span className="min-w-14 whitespace-nowrap tabular-nums">
+          {tn.participantCount} / {tn.maxParticipants}
+        </span>
+        <AvProgressBar value={tn.participantCount} max={tn.maxParticipants} tone="neutral" className="w-[4.5rem] max-lg:hidden" />
+      </span>
+    ) : (
+      <span className="tabular-nums">{tn.participantCount}</span>
     )
+
+  const startDate = (tn: TournamentSummaryApi) => {
+    const text = date(tn.startDate)
+    if (text) return text
+    // Only a tournament still to be played is missing its date.
+    const ahead = tn.status === "draft" || tn.status === "registration"
+    return <span className={ahead ? "text-warn-fg" : "text-txt-dim"}>{t("noDate")}</span>
   }
 
   return (
-    <div className="grid gap-5">
-      <AvSectionHead title={t("title")} description={t("subtitle")} />
-
-      {/* Resource header */}
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <span className={cn(CAPTION_11, "text-txt-muted shrink-0")}>
-          {tAdminCrud("count", { count: filtered.length, plural: t("plural") })}
-        </span>
+    <AvFrame
+      title={t("title")}
+      meta={
+        loaded && (
+          <>
+            <span>{t("listCount", { count: tournaments.length })}</span>
+            {live > 0 && <span>{t("listLive", { count: live })}</span>}
+          </>
+        )
+      }
+      actions={
+        <Button icon="plus" variant={createOpen ? "default" : "pri"} disabled={createOpen} onClick={() => setCreateOpen(true)}>
+          {t("newTournament")}
+        </Button>
+      }
+      side={
+        <AvSidePanel open={createOpen} onClose={() => guard(closeCreate)} title={t("newTournament")}>
+          <CreateForm
+            onDirty={() => setDirty(true)}
+            onCancel={() => guard(closeCreate)}
+            onCreated={(slug) => { closeCreate(); refetch(); onSelect(slug) }}
+          />
+        </AvSidePanel>
+      }
+    >
+      <AvToolbar>
         <SearchInput
           value={searchTerm}
           onChange={setSearchTerm}
           placeholder={t("searchTournaments")}
-          size="sm"
-          className="flex-1 min-w-[12.5rem] max-w-[25rem]"
+          className="min-w-[12.5rem] max-w-[23.75rem] flex-1"
         />
-        <Button icon="plus" variant="pri" size="sm" className="ml-auto" onClick={() => setCreateOpen(true)}>
-          {tAdminCrud("new")}
-        </Button>
-      </div>
+        <Select
+          aria-label={t("colStatus")}
+          value={state}
+          onChange={setState}
+          options={[{ value: "", label: t("allStates") }, ...STATES.map((s) => ({ value: s, label: t(`statusLabel.${s}`) }))]}
+          className="w-auto"
+        />
+        <Select
+          aria-label={t("colFormat")}
+          value={format}
+          onChange={setFormat}
+          options={[{ value: "", label: t("allFormats") }, ...FORMATS.map((f) => ({ value: f, label: t(`formatLabel.${f}`) }))]}
+          className="w-auto"
+        />
+      </AvToolbar>
 
-      {/* List or empty state */}
-      {filtered.length === 0 ? (
-        <Empty size="panel"
-          icon="search"
-          title={searchTerm ? tAdminCrud("noResultsTitle") : tAdminCrud("emptyTitle", { plural: t("plural") })}
-          description={searchTerm ? tAdminCrud("noResultsLead") : tAdminCrud("emptyLead", { singular: t("singular") })}
+      {error ? (
+        <Banner tone="bad" title={tc("errorTitle", { plural: t("plural") })}>
+          <p>{error}</p>
+          <Button size="sm" icon="refresh" className="mt-3" onClick={refetch}>
+            {tc("retry")}
+          </Button>
+        </Banner>
+      ) : isLoading ? (
+        <LoadingState size="panel" title={tc("loading", { plural: t("plural") })} />
+      ) : filtered.length === 0 ? (
+        <Empty
+          size="panel"
+          icon={narrowed ? "search" : "sword"}
+          title={narrowed ? tc("noResultsTitle") : tc("emptyTitle", { plural: t("plural") })}
+          description={narrowed ? tc("noResultsLead") : tc("emptyLead", { singular: t("singular") })}
         >
-          {searchTerm ? (
-            <Button variant="ghost" onClick={() => setSearchTerm("")}>
-              {tAdminCrud("clearSearch")}
-            </Button>
-          ) : (
-            <Button variant="pri" icon="plus" onClick={() => setCreateOpen(true)}>
-              {tAdminCrud("newEntity", { singular: t("singular") })}
+          {narrowed && (
+            <Button variant="ghost" onClick={() => { setSearchTerm(""); setState(""); setFormat("") }}>
+              {tc("clearSearch")}
             </Button>
           )}
         </Empty>
       ) : (
         <Table
+          dense
+          foldBelow="lg"
           columns={[
-            { key: "name", label: t("colName"), sortable: true, fold: "title" },
-            { key: "format", label: t("colFormat"), fold: "meta" },
-            { key: "status", label: t("colStatus"), fold: "status" },
-            { key: "entrants", label: t("colEntrants"), fold: "value" },
-            { key: "startDate", label: t("colDate"), sortable: true, fold: "meta" },
-            { key: "actions", label: tAdminCrud("actions"), width: "92px", fold: "meta" },
+            { key: "name", label: t("colName"), width: "36%", className: "max-w-0", sortable: true, fold: "title" },
+            { key: "status", label: t("colStatus"), className: "whitespace-nowrap", fold: "status" },
+            { key: "entrants", label: t("colEntrants"), fold: "meta" },
+            { key: "startDate", label: t("colDate"), className: "whitespace-nowrap", sortable: true, fold: "meta" },
+            { key: "actions", label: tc("actions"), srOnly: true, align: "right", fold: "value" },
           ]}
           rows={filtered.map((tn) => ({
-            id: tn.id,
+            id: String(tn.id),
             name: (
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-medium">{tn.name}</span>
-                <span className={cn(CAPTION, "text-txt-dim shrink-0")}>{tn.slug}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => open(tn)}
+                className="focus-ring group/open block w-full min-w-0 py-2 text-left"
+              >
+                <TwoLines
+                  title={<span className="block truncate group-hover/open:text-accent-bright">{tn.name}</span>}
+                  sub={
+                    <span className="block truncate font-normal text-txt-dim">
+                      {[t(`formatLabel.${tn.format}`), tn.gameTitle].filter(Boolean).join(" · ")}
+                    </span>
+                  }
+                />
+              </button>
             ),
-            format: <TnFormatBadge format={tn.format} size="sm" />,
-            status: <Badge {...statusBadge(TN_STATUS_TONE[tnPhaseOfLife(tn.status, tn.registrationOpen)])}>{t(`statusLabel.${tn.status}`)}</Badge>,
-            entrants: <span className="text-14/5 text-txt-muted">{tn.participantCount}</span>,
-            startDate: <span className="text-14/5 text-txt-muted font-mono">{formatAdminDate(tn.startDate)}</span>,
+            status: <TournamentTag status={tn.status} registrationOpen={tn.registrationOpen} />,
+            entrants: entrants(tn),
+            startDate: startDate(tn),
             actions: (
-              <div className="flex justify-end items-center gap-1.5">
-                <Button size="sm" variant="default" onClick={() => onSelect(tn.slug)}>
-                  {t("manage")}
-                </Button>
-                <AvViewLink href={`/torneos/${tn.slug}`} compact aria-label={tAdminCrud("viewAction")} />
-              </div>
+              <AvRowActions>
+                {tn.status === "live" ? (
+                  <Button size="sm" className="mr-1.5" onClick={() => open(tn)}>{t("open")}</Button>
+                ) : (
+                  <AvAction name="edit" aria-label={t("editConfig")} onClick={() => open(tn, "config")} />
+                )}
+                <AvMoreMenu
+                  items={[
+                    { label: t("open"), icon: "arrowRight", onSelect: () => open(tn) },
+                    { label: t("editConfig"), icon: "edit", onSelect: () => open(tn, "config") },
+                    { label: tc("viewAction"), icon: "external", onSelect: () => window.open(`/torneos/${tn.slug}`, "_blank", "noreferrer") },
+                  ]}
+                />
+              </AvRowActions>
             ),
           }))}
-          rowKey={(r) => String((r as any).id)}
+          rowKey={(r) => String(r.id)}
           sort={sort}
           onSortChange={setSort}
         />
       )}
 
-      {/* Create modal */}
-      <Modal open={createOpen} onClose={handleCloseModal} title={t("newTournament")}>
-        <p className="text-13 text-txt-muted mb-3">{t("createTournamentDesc")}</p>
-        <div className="grid gap-3 sm:grid-cols-2 max-h-[60vh] overflow-y-auto">
-          <Field label={t("name")}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Copa Boffmedia" />
-          </Field>
-          <Field label={t("format")}>
-            <Select value={format} options={[...FORMATS]} onChange={(v) => setFormat(v as TnFormat)} />
-          </Field>
-          <Field label={t("competitorType")}>
-            <Select value={kind} options={[...KINDS]} onChange={(v) => setKind(v as TnKind)} />
-          </Field>
-          <Field label={t("bestOf")}>
-            <Input type="number" min={1} value={bestOf} onChange={(e) => setBestOf(Math.max(1, +e.target.value || 1))} />
-          </Field>
-          {format === "leaderboard" && (
-            <>
-              <Field label={t("metric")}>
-                <Select value={metric} options={["score", "time"]} onChange={(v) => setMetric(v as "score" | "time")} />
-              </Field>
-              <Field label={t("unit")}>
-                <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="pts" />
-              </Field>
-            </>
-          )}
-          {format === "groups" && (
-            <>
-              <Field label={t("groupCount")}>
-                <Input type="number" min={1} value={groupCount} onChange={(e) => setGroupCount(Math.max(1, +e.target.value || 1))} />
-              </Field>
-              <Field label={t("advancePerGroup")}>
-                <Input type="number" min={1} value={advanceCount} onChange={(e) => setAdvanceCount(Math.max(1, +e.target.value || 1))} />
-              </Field>
-            </>
-          )}
-          <Field label={t("maxParticipantsOpt")}>
-            <Input type="number" min={2} value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value === "" ? "" : Math.max(2, +e.target.value))} />
-          </Field>
-          {teamsheetRequired && (
-            <Field label={t("teamsheetVisibility")}>
-              <Select
-                value={teamsheetVisibility}
-                options={[
-                  { value: "private", label: t("teamsheetVisPrivate") },
-                  { value: "participants", label: t("teamsheetVisParticipants") },
-                  { value: "public", label: t("teamsheetVisPublic") },
-                ]}
-                onChange={(v) => setTeamsheetVisibility(v as TnTeamsheetVisibility)}
-              />
-            </Field>
-          )}
-          <Field label={t("teamsheetRequired")}>
-            <Select
-              value={teamsheetRequired ? "yes" : "no"}
-              options={[
-                { value: "no", label: t("teamsheetOptional") },
-                { value: "yes", label: t("teamsheetMandatory") },
-              ]}
-              onChange={(v) => setTeamsheetRequired(v === "yes")}
-            />
-          </Field>
-        </div>
-
-        <div className="mt-4 max-h-[40vh] overflow-y-auto">
-          <PhasesEditor phases={phases} onChange={setPhases} />
-        </div>
-
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={handleCloseModal} disabled={busy}>
-            {tAdminCrud("cancel")}
-          </Button>
-          <Button variant="pri" size="sm" icon="plus" disabled={busy} loading={busy} onClick={create}>
-            {t("createTournament")}
-          </Button>
-        </div>
-      </Modal>
-    </div>
+      <ConfirmDialog
+        open={discard !== null}
+        title={tc("discardTitle")}
+        body={tc("discardLead")}
+        confirmLabel={tc("discardAction")}
+        onClose={() => setDiscard(null)}
+        onConfirm={() => { setDiscard(null); discard?.run() }}
+      />
+    </AvFrame>
   )
 }

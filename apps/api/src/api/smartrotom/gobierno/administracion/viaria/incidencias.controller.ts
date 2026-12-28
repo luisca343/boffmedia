@@ -42,7 +42,7 @@ import {
 @ApiTags('SmartRotom | Gobierno | Administracion | Viaria')
 @Controller('smartrotom/gobierno/administracion/viaria')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+@Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
 @ApiBearerAuth()
 export class IncidenciasController {
   constructor(private readonly incidenciasService: IncidenciasService) {}
@@ -70,7 +70,7 @@ export class IncidenciasController {
 
   @Post('incidencias')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({
     summary: 'Report an incident (deduplicated per asset anomaly)',
   })
@@ -89,7 +89,7 @@ export class IncidenciasController {
 
   @Patch('incidencias/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Edit an incident (requires expectedRevision)' })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: UpdateIncidenciaDto })
@@ -108,7 +108,7 @@ export class IncidenciasController {
 
   @Post('incidencias/:id/transiciones')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Move an incident: revisar, resolver or reabrir' })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: TransitionIncidenciaDto })
@@ -149,7 +149,7 @@ export class IncidenciasController {
 
   @Post('obras')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Schedule a work' })
   @ApiBody({ type: CreateObraDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoObraEntity })
@@ -166,7 +166,7 @@ export class IncidenciasController {
 
   @Post('obras/:id/transiciones')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({
     summary: 'Move a work: iniciar, pausar, reanudar, finalizar or cancelar',
   })

@@ -423,7 +423,7 @@ export interface WpDeal {
   state: WpDealState
   turn: WpDealTurn
   group: WpDealGroup
-  /** The viewer is the buyer (kind `compra`), a line seller (`venta`), or a ROTOM_ADMIN who is neither. */
+  /** The viewer is the buyer (kind `compra`), a line seller (`venta`), or a WINGULL2_ADMIN who is neither. */
   side: "buyer" | "seller" | "admin"
   /** The other player, for «Esperando a <name>». */
   counterpart: { uuid: string; name: string }
@@ -510,7 +510,7 @@ export interface WpTradeDeal {
   state: WpTradeDealState
   turn: WpDealTurn
   group: WpDealGroup
-  /** `owner` holds the listing, `proposer` offered a Pokémon, `admin` is a ROTOM_ADMIN who is neither. */
+  /** `owner` holds the listing, `proposer` offered a Pokémon, `admin` is a WINGULL2_ADMIN who is neither. */
   side: "owner" | "proposer" | "admin"
   counterpart: { uuid: string; name: string }
   /** Propuesta · Acordado · Intercambio, in the same three-step line as an order. */

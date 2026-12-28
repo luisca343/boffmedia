@@ -12,20 +12,23 @@ test.describe("Tools page", () => {
     await expect(toolsPage.searchInput).toBeVisible()
   })
 
-  test("Pokémon category is visible", async ({ toolsPage }) => {
-    await expect(toolsPage.pokemonCategory).toBeVisible()
+  for (const game of ["Pokémon", "Monster Hunter Wilds", "Minecraft", "Hytale", "Otras Herramientas"]) {
+    test(`${game} has its section`, async ({ toolsPage }) => {
+      await expect(toolsPage.gameHeading(game)).toBeVisible()
+    })
+  }
+
+  test("search replaces the sections with the matching tools", async ({ toolsPage }) => {
+    await toolsPage.searchInput.fill("hytale")
+    await expect(toolsPage.resultsHeading).toBeVisible()
+    await expect(toolsPage.main.locator('a[href^="/hytale"]').first()).toBeVisible()
+    await expect(toolsPage.main.locator('a[href^="/mhwilds"]')).toHaveCount(0)
   })
 
-  test("Monster Hunter Wilds category is visible", async ({ toolsPage }) => {
-    await expect(toolsPage.mhwildsCategory).toBeVisible()
-  })
-
-  test("Otros category is visible", async ({ toolsPage }) => {
-    await expect(toolsPage.otrosCategory).toBeVisible()
-  })
-
-  test("search with no match shows empty state", async ({ toolsPage }) => {
+  test("search with no match shows the empty state and can be cleared", async ({ toolsPage }) => {
     await toolsPage.searchInput.fill("xyznotfound123")
-    await expect(toolsPage.noResultsMessage).toBeVisible()
+    await expect(toolsPage.noResultsHeading).toBeVisible()
+    await toolsPage.clearSearchButton.click()
+    await expect(toolsPage.gameHeading("Pokémon")).toBeVisible()
   })
 })

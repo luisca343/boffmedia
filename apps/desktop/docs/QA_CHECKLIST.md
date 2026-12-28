@@ -50,6 +50,7 @@ of the test, not a failure.
 - [ ] Import a third-party `.mrpack` (file and URL); overrides install; renamed-on-collision notice shows.
 - [ ] Export a pack to `.mrpack`; re-import the export cleanly.
 - [ ] Duplicate a local pack; the copy installs independently.
+- [ ] Swap a mod by hand in `mods/` (new version in, old one out): Content, Jugar and Publicar all say so; «Sustituir» leaves one jar and the pack carries the new version. Repeat with «Descartar», and with a same-name jar.
 
 ## 6. Backups, worlds, files
 - [ ] Create an instance backup and a single-world backup; both restore.

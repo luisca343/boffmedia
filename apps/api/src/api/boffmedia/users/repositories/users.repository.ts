@@ -20,6 +20,7 @@ import { CreateUserDto } from '../dto/create-user.dto';
 import { Logger } from 'nestjs-pino';
 import { DEFAULT_PROFILE_PICTURE } from '../users.constants';
 import { throwIfDatabaseUnavailable } from '@api/_utils/database-availability';
+import { currentRoles } from '@api/_utils/auth/roles.constants';
 
 @Injectable()
 export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
@@ -529,9 +530,9 @@ export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
         .where(eq(boffMediaUserRoles.userId, userId))
         .execute();
 
-      return data
-        .map((d: { role: string | null }) => d.role ?? '')
-        .filter(Boolean);
+      return currentRoles(
+        data.map((d: { role: string | null }) => d.role ?? '').filter(Boolean),
+      );
     } catch (error: any) {
       this.logger.error(`Failed to get user roles for user ${userId}:`, error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;

@@ -218,6 +218,8 @@ export function SegField({
 export interface PersonResult {
   name: string
   note?: string
+  /** Found, but not to be chosen: `note` says why. */
+  locked?: boolean
 }
 
 /**
@@ -271,7 +273,7 @@ export function PersonField({
           {results.length > 0 && (
             <div>
               {results.map((r) => (
-                <button key={r.name} type="button" className="res" onClick={() => onPick(r.name)}>
+                <button key={r.name} type="button" className="res disabled:cursor-not-allowed disabled:text-[var(--m)]" disabled={r.locked} onClick={() => onPick(r.name)}>
                   <Head name={r.name} size={24} />
                   <span className="gb-b gb-grow">{r.name}</span>
                   {r.note && <span className="mut">{r.note}</span>}

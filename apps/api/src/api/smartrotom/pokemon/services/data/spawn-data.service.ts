@@ -1,10 +1,10 @@
+import { wingullPath } from '../../pixelmon-paths';
 import { Injectable } from '@nestjs/common';
 import { BaseDataService } from './base-data.service';
 import { PokemonDataService } from './pokemon-data.service';
 import { SpawnInfos } from '../../interfaces/pokemon.interface';
 import { SpawnInfo } from '../../entities/pokemon-spawn.entity';
 import { Logger } from 'nestjs-pino';
-import { publicPath } from '@/config/paths';
 import { BiomeTagService } from './biome-tag.service';
 import { readBiomeKeys } from '../../utils/biome-keys';
 
@@ -35,8 +35,15 @@ export class SpawnDataService extends BaseDataService {
 
   async loadSpawnData() {
     const startingTime = Date.now();
+    this.spawnByPokemon = {};
+    this.spawnByDex = {};
+    this.spawnByForm = {};
+    this.spawnByPalette = {};
+    this.spawnByPokemonAndForm = {};
+    this.spawnByBiome = {};
+    this.spawnByResolvedBiome = {};
 
-    // Categories are tag references in 9.4.0, so the tag table has to exist
+    // Categories are tag references in 9.4.3, so the tag table has to exist
     // before any spawnInfo is indexed against it.
     await this.biomeTagService.loadBiomeTags();
 
@@ -56,14 +63,8 @@ export class SpawnDataService extends BaseDataService {
     ];
 
     for (const folder of folders) {
-      const defaultDir = publicPath(
-        'smartrotom/packs/default_datapack_9.4.0/data/pixelmon/spawning',
-        folder,
-      );
-      const publicDir = publicPath(
-        'smartrotom/packs/datapack/data/pixelmon/spawning',
-        folder,
-      );
+      const defaultDir = 'data/pixelmon/spawning/' + folder;
+      const publicDir = wingullPath('data/pixelmon/spawning', folder);
 
       const spawnData = await this.readJsonFiles(defaultDir, publicDir);
 
@@ -76,48 +77,70 @@ export class SpawnDataService extends BaseDataService {
   }
 
   private processSpawnInfos(data: SpawnInfos, folder: string) {
-    const bannedFolders = ['legendaries', 'megas', 'npcs', 'grass'];
-    if (bannedFolders.includes(folder)) return;
+    if (folder === 'npcs') return;
 
     data.spawnInfos.forEach((spawnInfo: any) => {
       if (spawnInfo.typeID !== 'pokemon') return;
 
-      const species = spawnInfo.spec.split('species:')[1].toLowerCase();
+      // Greninja lists palette before form. Read the fields independently.
+      const fields: Record<string, string> = Object.fromEntries(
+        String(spawnInfo.spec)
+          .toLowerCase()
+          .trim()
+          .split(/\s+/)
+          .map((token) => token.split(':', 2)),
+      );
+      const speciesName = fields.species;
+      if (!speciesName) return;
+      const pokemon = this.pokemonDataService.getSpeciesByName(speciesName);
+      const form =
+        fields.form || fields.f || pokemon?.defaultForms?.[0] || 'base';
+      const palette = fields.palette;
       const biomes = readBiomeKeys(spawnInfo.condition);
-
-      const regex =
-        /(?<species>[\w-]+)(?: form:(?<form>\w+))?(?: palette:(?<palette>\w+))?/;
-      const match = species.match(regex);
-      const speciesName = match?.groups?.species;
-      const form = match?.groups?.form || 'base';
-      const palette = match?.groups?.palette;
-
-      const pokemonID = `${speciesName!.toLowerCase()}_${form.toLowerCase()}`;
+      const pokemonID = speciesName + '_' + form;
       spawnInfo.spawnType = folder;
-      spawnInfo.pokemonName = speciesName!;
+      spawnInfo.pokemonName = speciesName;
       spawnInfo.pokemonForm = form;
       spawnInfo.pokemonPalette = palette;
       spawnInfo.gender =
         this.pokemonDataService.getSpeciesByNameWithForm(pokemonID)?.gender;
-      spawnInfo.pokemonDex =
-        this.pokemonDataService.getSpeciesByName(speciesName!)?.dex || 0;
+      spawnInfo.pokemonDex = pokemon?.dex || 0;
 
       this.addSpawnInfoToBiomes(biomes, spawnInfo);
       this.addSpawnInfoToCollections(speciesName, form, pokemonID, spawnInfo);
     });
   }
 
+  private excludedBiomes(spawn: SpawnInfo): Set<string> {
+    const anti = (
+      spawn as SpawnInfo & { anticondition?: { biomes?: string[] } }
+    ).anticondition;
+    // Keep conditional vetoes for the live scanner. Weather and time can change.
+    if (!anti || Object.keys(anti).some((key) => key !== 'biomes'))
+      return new Set();
+    return new Set(
+      readBiomeKeys(anti).flatMap((b) =>
+        this.biomeTagService.resolveBiomeReference(b),
+      ),
+    );
+  }
+
   private addSpawnInfoToBiomes(
     biomes: string[] | undefined,
     spawnInfo: SpawnInfo,
   ) {
+    const excluded = this.excludedBiomes(spawnInfo);
     biomes?.forEach((biome) => {
+      if (excluded.has(biome)) return;
+      const resolvedIds = this.biomeTagService.resolveBiomeReference(biome);
+      if (isConcreteBiomeId(biome) && !resolvedIds.length) return;
       if (!this.spawnByBiome[biome]) this.spawnByBiome[biome] = [];
       this.spawnByBiome[biome].push(spawnInfo);
 
       // A category covers many biomes and many categories overlap, so the same
       // spawnInfo reaches one biome more than once - dedupe on the way in.
-      this.biomeTagService.resolveBiomeReference(biome).forEach((resolved) => {
+      resolvedIds.forEach((resolved) => {
+        if (excluded.has(resolved)) return;
         if (!this.spawnByResolvedBiome[resolved]) {
           this.spawnByResolvedBiome[resolved] = [];
         }
@@ -239,7 +262,7 @@ export class SpawnDataService extends BaseDataService {
         for (const resolved of this.biomeTagService.resolveBiomeReference(
           biome,
         )) {
-          out.add(resolved);
+          if (!this.excludedBiomes(spawnInfo).has(resolved)) out.add(resolved);
         }
       }
     }
@@ -332,8 +355,9 @@ export class SpawnDataService extends BaseDataService {
       } else {
         this.addTimes(pokemonAcc[id], spawn);
         pokemonAcc[id].rarity += spawn.rarity;
-        pokemonAcc[id].percentage =
-          (pokemonAcc[id].rarity / totals[spawn.spawnType]) * 100;
+        pokemonAcc[id].percentage = totals[spawn.spawnType]
+          ? (pokemonAcc[id].rarity / totals[spawn.spawnType]) * 100
+          : 0;
       }
     }
 
@@ -392,7 +416,7 @@ export class SpawnDataService extends BaseDataService {
       form: spawn.pokemonForm,
       palette: spawn.pokemonPalette ?? '',
       rarity: spawn.rarity,
-      percentage: (spawn.rarity / total) * 100,
+      percentage: total ? (spawn.rarity / total) * 100 : 0,
     };
   }
 }

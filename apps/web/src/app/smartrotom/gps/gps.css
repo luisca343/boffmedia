@@ -1,0 +1,129 @@
+/* GPS, «Panel»: the blue road sign of Teras turned into an interface. Overpass is the letter of the roads.
+   The tokens live on .gp-app (tailwind.config.ts); the night theme changes them here. .gp-root is the size container:
+   854 x 480 in the game and a phone column are told by the box of the app, never by the window. GpsView.tsx keeps the
+   same two steps for the space the map has left. */
+.gp-root{--ink:rgb(var(--gp-ink));--muted:rgb(var(--gp-muted));--line:rgb(var(--gp-line));--sheet:rgb(var(--gp-paper));--soft:rgb(var(--gp-soft));--blue:rgb(var(--gp-route));--blue-dk:rgb(var(--gp-route-dk));--rule:#fff;
+  --vl-ink:var(--ink);--vl-sub:var(--muted);--vl-line:var(--line);--vl-surface:var(--sheet);--vl-accent:var(--blue);--vl-radius:8px;--vl-road:#b3c0cc;
+  container:gp/size;position:relative;flex:1;min-height:0;height:100%;overflow:hidden;background:#a7cbe6;color:var(--ink);font:600 16px/1.35 "Overpass","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.gp-root[data-theme=night]{--gp-ink:234 241 246;--gp-paper:18 34 49;--gp-muted:163 181 195;--gp-line:43 63 80;--gp-soft:27 48 66;--gp-route:14 74 156;--gp-route-dk:10 46 98;--vl-road:#40586b;background:#0b1826}
+.gp-root *{box-sizing:border-box}
+:where(.gp-root) :is(h1,h2,h3,p,ol){margin:0;padding:0}
+.gp-root ol{list-style:none}.gp-root i{font-style:normal}
+:where(.gp-root) button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+:where(.gp-root) button:disabled{cursor:not-allowed}
+.gp-root :is(button,input):focus-visible{outline:3px solid #e9a400;outline-offset:2px}
+.gp-icon{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gp-icon[data-solid]{fill:currentColor}
+.gp-far{font-weight:700;white-space:nowrap}
+.gp-root[data-theme=night] :is(.gp-sheet,.gp-bar,.gp-corner button,.gp-card,.vl-map-controls){outline:1px solid #35506a}
+.gp-root[data-theme=night] .gp-corner button:focus-visible{outline:3px solid #e9a400}
+/* button: a small plate with its white rule */
+.gp-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:3px 24px 0;border-radius:7px;background:var(--blue);color:#fff;font-size:18px;font-weight:700;line-height:1.15;box-shadow:inset 0 0 0 2.5px var(--blue),inset 0 0 0 4px var(--rule)}
+.gp-btn-wide{width:100%}
+.gp-btn:hover:not(:disabled){background:var(--blue-dk);box-shadow:inset 0 0 0 2.5px var(--blue-dk),inset 0 0 0 4px var(--rule)}
+.gp-btn:active:not(:disabled){transform:translateY(1px)}
+.gp-btn:disabled{opacity:.62}
+.gp-btn[data-tone=outline]{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--muted)}
+.gp-btn[data-tone=outline]:hover:not(:disabled){background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink)}
+.gp-root[data-theme=night] .gp-btn[data-tone=accent]{--blue:#1559b8;--blue-dk:#1a66cf}
+/* sheet */
+.gp-sheet{position:absolute;left:20px;top:20px;bottom:20px;z-index:3;width:392px;display:flex;flex-direction:column;overflow:hidden;background:var(--sheet);border-radius:10px;box-shadow:0 1px 2px rgba(10,25,40,.22),0 18px 44px -18px rgba(10,25,40,.55)}
+.gp-search{flex:none;display:flex;align-items:center;gap:12px;height:64px;padding:0 10px 0 20px;background:var(--blue);color:#fff}
+.gp-search:focus-within{box-shadow:inset 0 0 0 3px #fff}
+.gp-search input{flex:1;min-width:0;height:100%;border:0;background:none;color:#fff;font:700 20px/1 "Overpass","Helvetica Neue",Arial,sans-serif;padding:4px 0 0}
+.gp-search input:focus-visible{outline:0}.gp-search input::placeholder{color:#d3e0f0;opacity:1}
+:is(.gp-search,.gp-goal) button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:6px}
+:is(.gp-search,.gp-goal) button:hover{background:rgba(255,255,255,.16)}
+.gp-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.gp-list h2{padding:18px 20px 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.gp-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:60px;padding:8px 20px}
+.gp-row:hover{background:var(--soft)}.gp-row:focus-visible{outline-offset:-3px}
+.gp-row-sign{--plate:var(--blue);display:grid;place-items:center;width:36px;height:36px;border-radius:5px;background:var(--plate);color:#fff;box-shadow:inset 0 0 0 2px var(--plate),inset 0 0 0 3.2px #fff}
+.gp-row[data-group=spot] .gp-row-sign{--plate:var(--vl-r)}.gp-row[data-group=vehicle] .gp-row-sign{--plate:#cf3a14}
+.gp-row-sign .gp-icon{width:20px;height:20px}
+.gp-row b{display:block;font-size:17.5px;font-weight:700;line-height:1.2}
+.gp-row small{display:block;font-size:14px;color:var(--muted)}.gp-row small:empty{display:none}
+.gp-empty{padding:26px 22px;color:var(--muted)}.gp-empty b{display:block;margin-bottom:4px;font-size:18px;color:var(--ink)}
+.gp-notice{padding:12px 20px;background:var(--soft);font-size:14.5px}
+.gp-sheet-link{flex:none;display:flex;align-items:center;gap:12px;height:56px;padding:0 22px;border-top:1px solid var(--line);font-weight:700}
+.gp-sheet-link:hover{background:var(--soft)}.gp-sheet-link:focus-visible{outline-offset:-3px}
+.gp-goal{flex:none;display:flex;align-items:center;gap:6px;padding:14px 20px 12px 8px;background:var(--blue);color:#fff}
+.gp-goal>div{min-width:0}.gp-goal h2{padding-top:4px;font-size:30px;font-weight:800;line-height:1.08;overflow-wrap:anywhere}.gp-goal p{font-size:15px;color:#d3e0f0}
+.gp-total{flex:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.gp-total b{font-size:32px;font-weight:800;line-height:1}.gp-total span{font-size:17px;color:var(--muted)}
+.gp-total span+span::before{content:"";display:inline-block;width:4px;height:4px;margin-right:12px;border-radius:50%;background:currentColor;vertical-align:4px}
+.gp-steps{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.gp-steps li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:64px;padding:8px 20px}
+.gp-steps li+li{box-shadow:inset 0 1px 0 var(--line)}
+.gp-turn{width:42px;height:42px;color:var(--blue)}.gp-turn .vl-turn{padding:7px}.gp-root[data-theme=night] .gp-turn{color:#fff}
+.gp-steps b{display:block;font-size:16.5px;font-weight:700;line-height:1.2}
+.gp-steps small{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:14.5px;color:var(--muted)}.gp-steps small:empty{display:none}
+.gp-steps .vl-shield{height:19px;min-width:0;padding:1px 5px 0;font-size:12px}
+.gp-foot{flex:none;display:grid;gap:10px;padding:14px 20px 18px;border-top:1px solid var(--line)}.gp-foot p{font-size:15px;line-height:1.3}
+.gp-stop{padding:26px 22px}
+.gp-walk{display:block;width:64px;height:64px;padding:11px;border-radius:9px;background:#0b5e3c;color:#fff;box-shadow:inset 0 0 0 3px #0b5e3c,inset 0 0 0 5px #fff}
+.gp-no-entry{position:relative;display:block;width:64px;height:64px;border-radius:50%;background:var(--vl-w);box-shadow:0 0 0 3px var(--sheet),0 0 0 4px var(--line)}
+.gp-no-entry::after{content:"";position:absolute;left:19%;right:19%;top:41%;height:18%;background:#fff}
+.gp-stop h3{margin-top:18px;font-size:22px;font-weight:800;line-height:1.15;text-wrap:balance}.gp-stop p{margin:10px 0 20px;color:var(--muted)}
+/* the sign of a trip, and the next step hanging below it */
+.gp-guide{position:absolute;left:20px;top:20px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:min(760px,calc(100% - 120px))}
+.gp-sign{--plate:var(--blue);--rule:#fff;position:relative;z-index:1;display:flex;align-items:center;gap:26px;min-width:560px;max-width:100%;padding:24px 38px 22px 28px;border-radius:18px;background:var(--plate);color:#fff;--vl-road:rgba(255,255,255,.34);box-shadow:inset 0 0 0 4px var(--plate),inset 0 0 0 7.5px var(--rule),0 18px 44px -16px rgba(6,20,40,.7)}
+.gp-sign-turn{flex:none;width:132px;height:132px}
+.gp-sign-text{display:flex;flex-direction:column;min-width:0}
+.gp-sign-text>b{padding-top:8px;font-size:68px;font-weight:800;line-height:.95;letter-spacing:-.02em}
+.gp-sign-text>span{font-size:26px;font-weight:700;line-height:1.15}
+.gp-sign-text>.gp-sign-road{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:24px}
+.gp-sign .vl-shield{height:30px;padding:2px 10px 0;margin-top:-3px;border-radius:5px;font-size:19px}
+.gp-sign[data-words] .gp-sign-text>b{font-size:42px;letter-spacing:-.01em;line-height:1.02}.gp-sign[data-words] .gp-sign-text>span{margin-top:6px;font-size:22px}.gp-sign[data-words] .gp-sign-turn{width:96px;height:96px}
+.gp-sign[data-look=walk]{--plate:#0b5e3c}
+.gp-sign[data-look=care]{--plate:#1b1f22;--rule:#f2b21b;color:#ffd15c}.gp-sign[data-look=care] .gp-sign-text>span{color:#fff}
+.gp-then{display:flex;align-items:center;gap:12px;max-width:calc(100% - 48px);min-height:62px;margin:-10px 0 0 24px;padding:14px 24px 2px 18px;border-radius:0 0 12px 12px;background:var(--blue-dk);color:#fff;--vl-road:rgba(255,255,255,.34);font-size:18px}
+.gp-then>span{color:#c3d5ea}.gp-then i{flex:none;width:30px;height:30px}.gp-then b{min-width:0;font-weight:700;line-height:1.15}
+.gp-bar{position:absolute;left:20px;bottom:20px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px 34px;max-width:calc(100% - 100px);padding:12px 12px 12px 26px;background:var(--sheet);border-radius:10px;box-shadow:0 1px 2px rgba(10,25,40,.22),0 14px 36px -16px rgba(10,25,40,.6)}
+.gp-bar div{min-width:0}.gp-bar b{display:block;padding-top:4px;font-size:28px;font-weight:800;line-height:1}
+.gp-bar small{display:block;font-size:14.5px;color:var(--muted)}.gp-bar p{flex-basis:100%;font-size:14.5px}
+.gp-card{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));padding:28px 30px 30px;background:var(--sheet);border-radius:12px;box-shadow:0 24px 60px -20px rgba(10,25,40,.6)}
+.gp-card h2{font-size:26px;font-weight:800;line-height:1.12;text-wrap:balance}.gp-card p{margin-top:10px;font-size:17px;color:var(--muted)}.gp-card .gp-btn{margin-top:22px}
+.gp-corner{position:absolute;right:16px;top:16px;z-index:3;display:flex;flex-direction:column;gap:10px}
+.gp-corner button{display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--sheet);box-shadow:0 1px 2px rgba(16,24,32,.2),0 6px 18px -8px rgba(16,24,32,.4)}
+.gp-corner button:hover{background:var(--soft)}
+/* the game window */
+@container gp (max-height:560px) and (min-width:721px){
+.gp-sheet{left:0;top:0;bottom:0;width:292px;border-radius:0}
+.gp-search{height:46px;padding:0 4px 0 14px}.gp-search input{font-size:16px}
+.gp-list h2{padding:10px 14px 3px;font-size:13px}
+.gp-row{min-height:44px;padding:4px 14px;grid-template-columns:28px minmax(0,1fr) auto;gap:10px}
+.gp-row-sign{width:28px;height:28px}.gp-row-sign .gp-icon{width:16px;height:16px}
+.gp-row b{font-size:15px}.gp-row small{font-size:12.5px}.gp-row .gp-far{font-size:14px}
+.gp-sheet-link{height:44px;padding:0 14px;font-size:14.5px}.gp-notice{padding:8px 14px;font-size:13px}.gp-empty{padding:16px 14px;font-size:14px}.gp-empty b{font-size:16px}
+.gp-goal{padding:7px 14px 6px 2px}.gp-goal h2{font-size:21px}.gp-goal p{font-size:13px}
+.gp-total{padding:9px 14px 7px;gap:2px 9px}.gp-total b{font-size:22px}.gp-total span{font-size:14px}.gp-total span+span::before{margin-right:9px}
+.gp-steps li{min-height:46px;padding:4px 14px;grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
+.gp-turn{width:32px;height:32px}.gp-turn .vl-turn{padding:5px}
+.gp-steps b{font-size:14px}.gp-steps small{margin-top:1px;font-size:12.5px}.gp-steps .gp-far{font-size:13.5px}
+.gp-foot{gap:6px;padding:8px 14px 10px}.gp-foot p{font-size:13px}
+.gp-btn{min-height:42px;padding:3px 18px 0;font-size:16px}
+.gp-stop{padding:14px}.gp-no-entry,.gp-walk{width:44px;height:44px}.gp-walk{padding:7px}.gp-stop h3{margin-top:10px;font-size:17px}.gp-stop p{margin:6px 0 12px;font-size:13.5px}
+.gp-guide{left:12px;top:12px}
+.gp-sign{min-width:0;gap:14px;padding:13px 22px 11px 16px;border-radius:12px;box-shadow:inset 0 0 0 3px var(--plate),inset 0 0 0 5px var(--rule),0 12px 30px -14px #000}
+.gp-sign-turn{width:76px;height:76px}.gp-sign-text>b{font-size:38px}.gp-sign-text>span{font-size:17px}
+.gp-sign-text>.gp-sign-road{gap:8px;margin-top:6px;font-size:16px}.gp-sign .vl-shield{height:22px;padding:1px 7px 0;font-size:14px}
+.gp-sign[data-words] .gp-sign-text>b{font-size:26px}.gp-sign[data-words] .gp-sign-text>span{margin-top:3px;font-size:16px}.gp-sign[data-words] .gp-sign-turn{width:60px;height:60px}
+.gp-then{max-width:none;white-space:nowrap;gap:8px;min-height:40px;margin:-8px 0 0 16px;padding:10px 16px 0 12px;font-size:14px}.gp-then i{width:22px;height:22px}
+.gp-bar{left:12px;bottom:12px;gap:4px 20px;padding:7px 7px 7px 16px}.gp-bar b{font-size:20px}.gp-bar small{font-size:12.5px}
+.gp-card{padding:20px 22px 22px}.gp-card h2{font-size:21px}.gp-card p{font-size:15px}
+}
+/* the phone column */
+@container gp (max-width:720px){
+.gp-sheet{left:0;right:0;top:auto;bottom:0;width:auto;height:56%;border-radius:14px 14px 0 0}
+[data-phase=list]>.gp-sheet{height:62%}
+.vl-map-controls{top:72px;bottom:auto}.vl-scale{display:none}
+[data-phase=trip]>.vl-map .vl-map-controls{top:auto;bottom:116px}
+[data-phase=trip]>.gp-corner{top:auto;bottom:262px}
+.gp-guide{left:10px;right:10px;top:10px;max-width:none}
+.gp-sign{width:100%;min-width:0;gap:16px;padding:18px 22px 16px 18px;border-radius:14px}
+.gp-sign-turn{width:92px;height:92px}.gp-sign-text>b{font-size:46px}.gp-sign-text>span{font-size:19px}
+.gp-sign-text>.gp-sign-road{margin-top:8px;font-size:18px}
+.gp-sign[data-words] .gp-sign-text>b{font-size:29px}.gp-sign[data-words] .gp-sign-text>span{font-size:17.5px}.gp-sign[data-words] .gp-sign-turn{width:64px;height:64px}
+.gp-then{margin-left:16px;max-width:calc(100% - 32px);gap:9px;padding-inline:14px;font-size:15px;min-height:52px}
+.gp-bar{left:10px;right:10px;bottom:10px;max-width:none;gap:6px 22px;padding-left:20px}.gp-bar b{font-size:24px}.gp-bar .gp-btn{margin-left:auto;padding-inline:16px}
+}

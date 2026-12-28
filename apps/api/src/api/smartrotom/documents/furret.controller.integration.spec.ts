@@ -158,11 +158,11 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
   const base = '/smartrotom/documents/furret';
   const staff = {
     'x-test-user': '5',
-    'x-test-roles': USER_ROLES.ROTOM_FURRET,
+    'x-test-roles': USER_ROLES.WINGULL2_FURRET,
   };
   const admin = {
     'x-test-user': '4',
-    'x-test-roles': USER_ROLES.ROTOM_ADMIN,
+    'x-test-roles': USER_ROLES.WINGULL2_ADMIN,
   };
   const roleless = { 'x-test-user': '6', 'x-test-roles': '' };
   const player = { 'x-test-user': '7', 'x-test-uuid': UUID };
@@ -216,7 +216,7 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
       expect(facade.updateIssue).not.toHaveBeenCalled();
     });
 
-    it('delegates for ROTOM_FURRET and ROTOM_ADMIN', async () => {
+    it('delegates for WINGULL2_FURRET and WINGULL2_ADMIN', async () => {
       facade.updateIssue.mockResolvedValue({ kind: 'ok', state: STATE });
       expect(
         (await http().patch(`${base}/issues/5`).set(staff).send(body)).status,
@@ -478,7 +478,7 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
       expect(facade.listComments).not.toHaveBeenCalled();
     });
 
-    it('GET: ROTOM_FURRET and ROTOM_ADMIN get the staff-inclusive list', async () => {
+    it('GET: WINGULL2_FURRET and WINGULL2_ADMIN get the staff-inclusive list', async () => {
       facade.listComments.mockResolvedValue([COMMENT]);
       const res = await http().get(`${base}/news/9/comments`).set(staff);
       expect(res.status).toBe(200);
@@ -531,7 +531,7 @@ describe('FurretController (guards, validation, delegation, throttle)', () => {
       expect(facade.listSubmissions).not.toHaveBeenCalled();
     });
 
-    it('GET: ROTOM_FURRET and ROTOM_ADMIN list; issue defaults to latest', async () => {
+    it('GET: WINGULL2_FURRET and WINGULL2_ADMIN list; issue defaults to latest', async () => {
       facade.listSubmissions.mockResolvedValue([]);
       expect(
         (await http().get(`${base}/submissions?kind=foto`).set(staff)).status,
@@ -756,7 +756,7 @@ describe('POST furret/submissions: multipart through the real middleware config'
   it('the middleware is really in the chain: a JSON write without `server` is 403', async () => {
     const res = await http()
       .patch(`${base}/submissions/9`)
-      .set({ 'x-test-user': '5', 'x-test-roles': USER_ROLES.ROTOM_FURRET })
+      .set({ 'x-test-user': '5', 'x-test-roles': USER_ROLES.WINGULL2_FURRET })
       .send({ status: 'winner' });
     expect(res.status).toBe(403);
   });

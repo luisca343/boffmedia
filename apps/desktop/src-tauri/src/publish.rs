@@ -19,7 +19,10 @@
 //! written into it would round-trip into the next version's payload and start
 //! claiming to be something the author never set.
 
+use std::future::Future;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +34,20 @@ use crate::pack::{PackManifest, PackManifestVersionFilesItemSource as Source};
 use crate::settings;
 
 const SIDECAR_FILE: &str = "published.json";
+
+/// Larger blobs go up in parts: Cloudflare, in front of the API, refuses bodies
+/// over 100 MB.
+const SINGLE_REQUEST_LIMIT: u64 = 16 * 1024 * 1024;
+
+/// No upload request may hang for good: after this it counts as a failed attempt.
+const UPLOAD_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// Waits before the second and third attempts at one request.
+const RETRY_DELAYS: [Duration; 2] = if cfg!(test) {
+    [Duration::ZERO, Duration::ZERO]
+} else {
+    [Duration::from_secs(2), Duration::from_secs(10)]
+};
 
 /// What a previous publish of this pack recorded.
 ///
@@ -272,8 +289,8 @@ async fn missing_blobs(api: &ApiState, hashes: &[String]) -> Result<Vec<String>,
     if !res.status().is_success() {
         return Err(api::response_error(res, "No se pudo consultar los blobs").await);
     }
-    let body: Body = res.json().await?;
-    Ok(body.missing)
+    let body: api::Envelope<Body> = res.json().await?;
+    Ok(body.data.missing)
 }
 
 fn icon_bytes(dir: &Path) -> Option<(Vec<u8>, String)> {
@@ -320,20 +337,7 @@ pub async fn run(
     let hashes = override_hashes(&manifest);
     let missing = missing_blobs(api, &hashes).await.map_err(as_failure)?;
     for sha in &missing {
-        let path = local_blob_path(&layout, sha);
-        let bytes = std::fs::read(&path).map_err(|e| {
-            InstallFailure::message(format!(
-                "Falta el archivo «{sha}» en el almacén local ({e}). Reimporta el pack."
-            ))
-        })?;
-        let res = api::authed_post_bytes(api, "/packs/desktop/blobs", bytes)
-            .await
-            .map_err(as_failure)?;
-        if !res.status().is_success() {
-            return Err(as_failure(
-                api::response_error(res, "No se pudo subir un archivo").await,
-            ));
-        }
+        upload_blob(api, &local_blob_path(&layout, sha), sha).await?;
     }
 
     // ── 2. icon (D2) ─────────────────────────────────────────────────────
@@ -493,6 +497,129 @@ fn loader_of(
     None
 }
 
+/// Send one blob from the local store, whole or in parts depending on its size.
+async fn upload_blob(api: &ApiState, path: &Path, sha: &str) -> Result<(), InstallFailure> {
+    let unreadable = |e: std::io::Error| {
+        InstallFailure::message(format!(
+            "Falta el archivo «{sha}» en el almacén local ({e}). Reimporta el pack."
+        ))
+    };
+    let mut file = std::fs::File::open(path).map_err(unreadable)?;
+    let size = file.metadata().map_err(unreadable)?.len();
+    if size > SINGLE_REQUEST_LIMIT {
+        return upload_in_parts(api, &mut file, size, sha).await;
+    }
+
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).map_err(unreadable)?;
+    retrying(|| {
+        api::authed_post_bytes(api, "/packs/desktop/blobs", bytes.clone(), UPLOAD_TIMEOUT)
+    })
+    .await
+    .map_err(as_failure)?;
+    Ok(())
+}
+
+async fn upload_in_parts(
+    api: &ApiState,
+    file: &mut std::fs::File,
+    size: u64,
+    sha: &str,
+) -> Result<(), InstallFailure> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Started {
+        upload_id: String,
+        part_size: u64,
+    }
+    let body = serde_json::json!({ "size": size });
+    let started: api::Envelope<Started> =
+        retrying(|| api::authed_post_json(api, "/packs/desktop/blobs/uploads", &body))
+            .await
+            .map_err(as_failure)?
+            .json()
+            .await
+            .map_err(|e| InstallFailure::message(format!("Respuesta inesperada del servidor: {e}")))?;
+    let Started { upload_id, part_size } = started.data;
+    let upload = format!("/packs/desktop/blobs/uploads/{upload_id}");
+
+    let sent = send_parts(api, file, size, part_size.max(1), &upload, sha).await;
+    if sent.is_err() {
+        // Best effort: the server sweeps whatever is left behind.
+        let _ = api::authed_delete(api, &upload).await;
+    }
+    sent
+}
+
+async fn send_parts(
+    api: &ApiState,
+    file: &mut std::fs::File,
+    size: u64,
+    part_size: u64,
+    upload: &str,
+    sha: &str,
+) -> Result<(), InstallFailure> {
+    let mut offset = 0;
+    while offset < size {
+        let mut part = vec![0; part_size.min(size - offset) as usize];
+        file.seek(SeekFrom::Start(offset))
+            .and_then(|_| file.read_exact(&mut part))
+            .map_err(|e| {
+                InstallFailure::message(format!("No se pudo leer el archivo «{sha}»: {e}"))
+            })?;
+        let url = format!("{upload}/parts?offset={offset}");
+        retrying(|| api::authed_post_bytes(api, &url, part.clone(), UPLOAD_TIMEOUT))
+            .await
+            .map_err(as_failure)?;
+        offset += part.len() as u64;
+    }
+
+    let url = format!("{upload}/complete");
+    let body = serde_json::json!({ "sha512": sha });
+    let Err(err) =
+        retrying(|| api::authed_post_json_within(api, &url, &body, UPLOAD_TIMEOUT)).await
+    else {
+        return Ok(());
+    };
+    // The first answer can get lost after the server has already published the
+    // file; the second attempt then finds no upload, but the blob is there.
+    match missing_blobs(api, &[sha.to_string()]).await {
+        Ok(missing) if missing.is_empty() => Ok(()),
+        _ => Err(as_failure(err)),
+    }
+}
+
+/// Repeat a request that failed for a reason that may pass: the network, a
+/// timeout, the rate limit or the server. Any other refusal is final.
+async fn retrying<F, Fut>(send: F) -> Result<reqwest::Response, ApiError>
+where
+    F: Fn() -> Fut,
+    Fut: Future<Output = Result<reqwest::Response, ApiError>>,
+{
+    let mut delays = RETRY_DELAYS.into_iter();
+    loop {
+        let err = match send().await {
+            Ok(res) if res.status().is_success() => return Ok(res),
+            Ok(res) => api::response_error(res, "No se pudo subir un archivo").await,
+            Err(err) => err,
+        };
+        let delay = match err {
+            // 429: the API counts requests per minute.
+            ApiError::Http { status: 429, .. } => delays.next().map(|_| Duration::from_secs(61)),
+            // 409: the server has not yet noticed that the previous attempt died.
+            ApiError::Http { status: 409, .. }
+            | ApiError::Unreachable { .. }
+            | ApiError::ServerDown { .. }
+            | ApiError::Message(_) => delays.next(),
+            _ => None,
+        };
+        match delay {
+            Some(delay) => tokio::time::sleep(delay).await,
+            None => return Err(err),
+        }
+    }
+}
+
 async fn upload_image(
     api: &ApiState,
     bytes: Vec<u8>,
@@ -506,8 +633,8 @@ async fn upload_image(
     if !res.status().is_success() {
         return Err(api::response_error(res, "No se pudo subir la imagen").await);
     }
-    let body: Body = res.json().await?;
-    Ok(body.url)
+    let body: api::Envelope<Body> = res.json().await?;
+    Ok(body.data.url)
 }
 
 /// Every write route answers `{ id }` inside the API's success envelope.
@@ -588,4 +715,122 @@ pub async fn pack_publish(
 ) -> Result<PublishResult, InstallFailure> {
     let dir = crate::local_packs::safe_local_dir(&app, &slug)?;
     run(&app, &api, &dir, publish).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    type Requests = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
+    /// An API on a real socket. `answer` gets the request line without the HTTP
+    /// version and how many times that same line has been seen before.
+    async fn fake_api(answer: fn(&str, usize) -> (u16, &'static str)) -> (String, Requests) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let requests = Requests::default();
+        let seen = requests.clone();
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut raw = Vec::new();
+                let head_end = loop {
+                    if let Some(at) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                        break at + 4;
+                    }
+                    if socket.read_buf(&mut raw).await.unwrap_or(0) == 0 {
+                        return;
+                    }
+                };
+                let head = String::from_utf8_lossy(&raw[..head_end]).to_lowercase();
+                let length: usize = head
+                    .lines()
+                    .find_map(|l| l.strip_prefix("content-length: "))
+                    .map_or(0, |v| v.parse().unwrap());
+                while raw.len() < head_end + length {
+                    socket.read_buf(&mut raw).await.unwrap();
+                }
+                let line = String::from_utf8_lossy(&raw[..head_end]);
+                let line = line.split(" HTTP/").next().unwrap().to_string();
+                let before = {
+                    let mut seen = seen.lock().unwrap();
+                    let before = seen.iter().filter(|(l, _)| *l == line).count();
+                    seen.push((line.clone(), raw[head_end..].to_vec()));
+                    before
+                };
+                let (status, body) = answer(&line, before);
+                let _ = socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} X\r\ncontent-type: application/json\r\n\
+                             content-length: {}\r\nconnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            }
+        });
+        (base, requests)
+    }
+
+    fn lines(requests: &Requests) -> Vec<String> {
+        requests.lock().unwrap().iter().map(|(l, _)| l.clone()).collect()
+    }
+
+    #[tokio::test]
+    async fn a_large_blob_goes_up_in_parts_and_a_refusal_is_reported() {
+        const UPLOADS: &str = "/packs/desktop/blobs/uploads";
+        let path = std::env::temp_dir().join(format!("boff-parts-{}", uuid::Uuid::new_v4()));
+        std::fs::write(&path, b"0123456789").unwrap();
+        let mut file = std::fs::File::open(&path).unwrap();
+
+        // The second part fails once and is repeated.
+        let (base, requests) = fake_api(|line, before| match (line, before) {
+            ("POST /packs/desktop/blobs/uploads", _) => {
+                (201, r#"{"success":true,"data":{"uploadId":"u1","partSize":4}}"#)
+            }
+            ("POST /packs/desktop/blobs/uploads/u1/parts?offset=4", 0) => (503, "{}"),
+            _ => (201, r#"{"success":true,"data":{}}"#),
+        })
+        .await;
+        upload_in_parts(&ApiState::for_test(&base), &mut file, 10, "abc")
+            .await
+            .unwrap();
+        assert_eq!(
+            lines(&requests),
+            [
+                format!("POST {UPLOADS}"),
+                format!("POST {UPLOADS}/u1/parts?offset=0"),
+                format!("POST {UPLOADS}/u1/parts?offset=4"),
+                format!("POST {UPLOADS}/u1/parts?offset=4"),
+                format!("POST {UPLOADS}/u1/parts?offset=8"),
+                format!("POST {UPLOADS}/u1/complete"),
+            ]
+        );
+        let sent: Vec<Vec<u8>> = requests.lock().unwrap().iter().map(|(_, b)| b.clone()).collect();
+        assert_eq!(sent[1], b"0123");
+        assert_eq!(sent[3], b"4567");
+        assert_eq!(sent[4], b"89");
+
+        // A damaged file: the reason reaches the author and the parts are dropped.
+        let (base, requests) = fake_api(|line, _| {
+            if line.ends_with("/complete") {
+                (400, r#"{"userMessage":"El archivo ha llegado dañado."}"#)
+            } else if line.ends_with("/present") {
+                (201, r#"{"success":true,"data":{"missing":["abc"]}}"#)
+            } else {
+                (201, r#"{"success":true,"data":{"uploadId":"u2","partSize":16}}"#)
+            }
+        })
+        .await;
+        let err = upload_in_parts(&ApiState::for_test(&base), &mut file, 10, "abc")
+            .await
+            .unwrap_err();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(err.message, "El archivo ha llegado dañado.");
+        assert_eq!(lines(&requests).last().unwrap(), &format!("DELETE {UPLOADS}/u2"));
+    }
 }

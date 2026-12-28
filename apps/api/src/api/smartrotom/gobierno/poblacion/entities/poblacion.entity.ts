@@ -58,7 +58,7 @@ export class GobiernoCensoListEntity {
 }
 
 export class GobiernoOficialRankEntity {
-  @ApiProperty({ example: 'GOB_ALCALDE' })
+  @ApiProperty({ example: 'WINGULL2_ALCALDE' })
   role: string;
 
   @ApiProperty({ example: 'Alcalde' })
@@ -81,14 +81,17 @@ export class GobiernoOficialEntity {
   @ApiPropertyOptional({ nullable: true })
   profilePicture?: string | null;
 
-  @ApiProperty({ type: [String], example: ['GOBIERNO', 'GOB_AGENTE'] })
+  @ApiProperty({
+    type: [String],
+    example: ['WINGULL2_GOBIERNO', 'WINGULL2_AGENTE'],
+  })
   roles: string[];
 
   @ApiPropertyOptional({
     type: GobiernoOficialRankEntity,
     nullable: true,
     description:
-      'Highest GOB_* rank held — null if the officer only holds the base GOBIERNO role',
+      'Highest officer rank held — null if the officer only holds the base WINGULL2_GOBIERNO role',
   })
   rank?: GobiernoOficialRankEntity | null;
 }

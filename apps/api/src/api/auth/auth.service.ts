@@ -7,7 +7,10 @@ import { Logger } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { ApiErrorCode, userError } from '@/common/errors/user-error';
 import { TOKEN_TYPE } from '@api/_utils/auth/token-types';
-import { holdsAdminRole } from '@api/_utils/auth/roles.constants';
+import {
+  holdsAdminRole,
+  rolesForClients,
+} from '@api/_utils/auth/roles.constants';
 import { RefreshTokensRepository } from './repositories/refresh-tokens.repository';
 import { TwoFactorRepository } from './two-factor/two-factor.repository';
 
@@ -171,9 +174,9 @@ export class AuthService {
       username: user.name,
       sub: user.id,
       email: user.email,
-      roles: isIngame ? [] : user.roles,
+      roles: isIngame ? [] : rolesForClients(user.roles),
       ...(isIngame && provenMinecraft && user.mcUuid
-        ? { rotomRoles: rotomRoles(user.roles) }
+        ? { rotomRoles: rolesForClients(rotomRoles(user.roles)) }
         : {}),
       mcUuid: user.mcUuid,
       sv: sessionVersion,
@@ -194,7 +197,7 @@ export class AuthService {
         id: user.id,
         username: user.name,
         email: user.email,
-        roles: isIngame ? (payload.rotomRoles ?? []) : user.roles,
+        roles: isIngame ? (payload.rotomRoles ?? []) : payload.roles,
         mcUuid: user.mcUuid,
         smartRotomUser: user.smartRotomUser || {},
       },
@@ -371,8 +374,10 @@ export class AuthService {
         username: user.username,
         sub: user.id,
         email: user.email,
-        ...(provenMinecraft ? { rotomRoles: rotomRoles(roles) } : {}),
-        roles: scope === TOKEN_TYPE.INGAME ? [] : roles,
+        ...(provenMinecraft
+          ? { rotomRoles: rolesForClients(rotomRoles(roles)) }
+          : {}),
+        roles: scope === TOKEN_TYPE.INGAME ? [] : rolesForClients(roles),
         mcUuid: user.uuid,
         sv: sessionVersion,
       };
@@ -390,7 +395,7 @@ export class AuthService {
           id: user.id,
           name: user.username,
           email: user.email,
-          roles: scope ? (newPayload.rotomRoles ?? []) : roles,
+          roles: scope ? (newPayload.rotomRoles ?? []) : newPayload.roles,
           image: user.profilePicture || null,
           smartRotomUser: smartRotomUser
             ? {

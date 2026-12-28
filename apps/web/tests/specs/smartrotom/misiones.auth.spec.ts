@@ -835,10 +835,10 @@ async function mockOpenEvents(page: Page, events: MockEvent[]) {
   )
 }
 
-/** The real test session plus ROTOM_ADMIN, so the staff sign and page open without a second account. */
+/** The real test session plus WINGULL2_ADMIN, so the staff sign and page open without a second account. */
 async function asStaff(page: Page) {
   const session = await page.request.get("/api/auth/session").then((res) => res.json())
-  const body = { ...session, user: { ...session.user, roles: [...new Set([...(session.user.roles ?? []), "ROTOM_ADMIN"])] } }
+  const body = { ...session, user: { ...session.user, roles: [...new Set([...(session.user.roles ?? []), "WINGULL2_ADMIN"])] } }
   await page.route("**/api/auth/session", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }))
 }
 

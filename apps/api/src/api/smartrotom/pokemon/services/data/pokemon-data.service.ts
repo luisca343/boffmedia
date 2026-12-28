@@ -1,3 +1,4 @@
+import { wingullPath } from '../../pixelmon-paths';
 import { Injectable } from '@nestjs/common';
 import { BaseDataService } from './base-data.service';
 import { MoveDataService } from './move-data.service';
@@ -8,7 +9,6 @@ import {
 } from '../../interfaces/pokemon.interface';
 import { promises as fsPromises } from 'fs';
 import { Logger } from 'nestjs-pino';
-import { publicPath } from '@/config/paths';
 
 export interface EvoTreeNode {
   pkm: string;
@@ -49,13 +49,10 @@ export class PokemonDataService extends BaseDataService {
 
   async loadPokemonData() {
     const startingTime = Date.now();
-    const defaultDir = publicPath(
-      'smartrotom/packs/default_datapack_9.4.0/data/pixelmon/species',
-    );
-    const publicDir = publicPath(
-      'smartrotom/packs/datapack/data/pixelmon/species',
-    );
+    const defaultDir = 'data/pixelmon/species';
+    const publicDir = wingullPath('data/pixelmon/species');
 
+    this.customSpeciesFiles.clear();
     try {
       const publicFiles = await fsPromises.readdir(publicDir);
       publicFiles.forEach((file) => {
@@ -72,6 +69,19 @@ export class PokemonDataService extends BaseDataService {
 
     const pokemonData = await this.readJsonFiles(defaultDir, publicDir);
 
+    this.species = [];
+    this.speciesByDex = {};
+    this.speciesByName = {};
+    this.speciesByNameWithForm = {};
+    this.speciesByNameFormPalette = {};
+    this.speciesByForm = {};
+    this.speciesByPalette = {};
+    this.speciesByType = {};
+    this.speciesByEggGroup = {};
+    this.speciesByAbility = {};
+    this.speciesByMove = {};
+    this.finalForms = {};
+    this.wordleData = [];
     pokemonData.forEach((data: Pokemon) => {
       const isCustom = this.isFileCustom(`${data.name.toLowerCase()}.json`);
       this.processSpecies(data, isCustom);
@@ -107,6 +117,8 @@ export class PokemonDataService extends BaseDataService {
     const formName = form.name || 'base';
     const nameWithForm = `${species.name.toLowerCase()}_${formName.toLowerCase()}`;
 
+    form.index = _index;
+    form.genderProperties ??= species.forms[0]?.genderProperties;
     let type1 = form.types ? form.types[0] : species.forms[0].types[0];
     let type2 = form.types ? form.types[1] : species.forms[0].types[1];
 
@@ -194,6 +206,9 @@ export class PokemonDataService extends BaseDataService {
   }
 
   private addMoveToSpecies(move: string, speciesID: number, formName: string) {
+    // The JAR uses alternate capitalisation in a few official learnsets.
+    if (move === 'U-Turn') move = 'U-turn';
+    if (move === 'Roar Of Time') move = 'Roar of Time';
     if (!this.speciesByMove[move]) {
       this.speciesByMove[move] = [];
     }

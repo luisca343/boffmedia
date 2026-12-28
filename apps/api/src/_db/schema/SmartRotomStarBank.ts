@@ -341,3 +341,15 @@ export const starBankPaymentRequests = mysqlTable(
 
 export type StarBankPaymentRequest =
   typeof starBankPaymentRequests.$inferSelect;
+
+// A refusal must survive retries too. No FK cascade: never reuse an old operation
+// after deleting a ledger entry. A null decision exists only inside the writer.
+export const starBankShopReceipts = mysqlTable('rotom_starbank_shop_receipts', {
+  operationId: char('operation_id', { length: 36 }).primaryKey(),
+  fingerprint: char('fingerprint', { length: 64 }).notNull(),
+  decision: mysqlEnum('decision', ['accepted', 'rejected']),
+  transactionId: int('transaction_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export type StarBankShopReceipt = typeof starBankShopReceipts.$inferSelect;

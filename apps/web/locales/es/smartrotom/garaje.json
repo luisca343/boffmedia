@@ -2,58 +2,293 @@
   "garaje": {
     "title": "Garaje",
     "openGps": "Abrir GPS",
-    "classic": "Abrir garaje clásico",
-    "checking": "Preparando tu garaje…",
-    "unsupported": {
-      "title": "Actualiza Teras para usar Garaje",
-      "body": "Esta versión del mod no tiene el garaje de SmartRotom. Mientras tanto puedes abrir el garaje clásico."
+    "tabs": {
+      "label": "Secciones del garaje",
+      "mine": "Mis vehículos",
+      "catalog": "Catálogo",
+      "history": "Historial"
     },
-    "workshop": {
-      "sign": "GARAJE",
-      "emptyTitle": "Ningún vehículo en la bahía",
-      "emptyBody": "Elige una plaza para ver su ficha."
+    "units": {
+      "m": "{value} m",
+      "km": "{value} km"
+    },
+    "list": {
+      "title": "Mis vehículos",
+      "marked": "Marcados",
+      "noMarks": "Marca un vehículo desde su ficha para verlo aquí.",
+      "isMarked": "Marcado",
+      "truncated": "Hay más de los que caben: se muestran {count}.",
+      "group": {
+        "street": "En la calle",
+        "stored": "Guardados",
+        "review": "En revisión",
+        "borrowed": "Prestados a ti"
+      }
+    },
+    "state": {
+      "driving": "Lo conduces tú",
+      "live": "Localizado",
+      "lastSeen": "Última posición",
+      "stored": "Guardado",
+      "leaving": "Salida en preparación",
+      "review": "En revisión",
+      "lost": "Sin ubicación confirmada",
+      "borrowed": "Prestado"
+    },
+    "facts": {
+      "code": "Bastidor",
+      "fuel": "Combustible",
+      "fuelValue": "{count, number} mB",
+      "damage": "Daño",
+      "noDamage": "Ninguno",
+      "seats": "{count, plural, one {# plaza} other {# plazas}}"
+    },
+    "family": {
+      "suv": "Todocamino",
+      "mpv": "Monovolumen",
+      "car": "Turismo",
+      "van": "Furgoneta",
+      "bus": "Autobús",
+      "scooter": "Moto",
+      "truck": "Camión",
+      "boat": "Embarcación",
+      "recovery": "Grúa de plataforma"
+    },
+    "map": {
+      "label": "Mapa de carreteras",
+      "player": "Tú",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "centre": "Centrar",
+      "site": "Aparcamiento {name}",
+      "truck": "La grúa",
+      "truckMark": "G"
     },
     "sheet": {
-      "none": "Elige una plaza para ver su ficha.",
-      "plot": "Plaza {plot}",
-      "pinned": "Marcador activo",
-      "placeUnnamed": "Ubicación sin nombre",
-      "distance": "A {blocks} bloques en línea recta",
-      "kicker": "Mi vehículo",
-      "stamp": "N.º {plot}",
-      "note": "Ubicación de tu vehículo en el mapa"
-    },
-    "status": {
-      "live": "Localizado",
-      "lastSeen": "Última ubicación conocida",
-      "driving": "Conduces este coche"
-    },
-    "actions": {
+      "label": "Ficha del vehículo",
+      "back": "Volver a la ficha",
+      "list": "Mis vehículos",
+      "near": "Cerca de {place}",
+      "somewhere": "En el mapa",
+      "distance": "A {distance} · X {x} · Z {z}",
+      "distanceOnly": "A {distance} de ti",
+      "moved": "Pudo moverse desde entonces.",
       "route": "Cómo llegar",
       "mark": "Marcar",
-      "unmark": "Quitar",
-      "marking": "Marcando…",
-      "unmarking": "Quitando…",
+      "unmark": "Marcado",
       "markLabel": "Marcar {model}",
-      "unmarkLabel": "Quitar {model} de Mis marcas"
+      "unmarkLabel": "Quitar la marca de {model}",
+      "saving": "Guardando…",
+      "storedTitle": "En custodia, con su carga",
+      "storedBody": "No ocupa plaza. Puedes sacarlo en cualquier aparcamiento compatible, aunque no sea donde lo guardaste.",
+      "storedAction": "Elegir dónde sacarlo",
+      "leavingTitle": "Se está preparando la salida",
+      "leavingBody": "El servidor ha reservado una plaza. Aparecerá en la calle en un momento.",
+      "reviewTitle": "Lo está revisando administración",
+      "reviewDuplicate": "Dos vehículos coinciden en la misma salida. Tu ficha y su carga se conservan mientras se comprueba.",
+      "reviewIdentity": "Hay que verificar la identidad del vehículo. Tu ficha y su carga se conservan mientras tanto.",
+      "reviewCode": "Si te lo piden, da este bastidor",
+      "lostTitle": "No sabemos dónde está",
+      "lostBody": "El servidor conserva la ficha, pero no puede confirmar su ubicación. Avisa a administración con este bastidor.",
+      "borrowedTitle": "Tienes su llave",
+      "borrowedBody": "Puedes conducirlo. Su dueño decide si también puedes abrir la carga o pedir la grúa."
     },
-    "rail": {
-      "markedFilter": "Mis marcas · {count}",
-      "truncated": "{count} mostrados (lote limitado)",
-      "syncing": "Consultando tus vehículos…",
-      "noMarksTitle": "Sin marcas todavía",
-      "noMarksBody": "Marca un coche para verlo aquí.",
-      "noVehiclesTitle": "No tienes vehículos registrados aquí",
-      "noVehiclesBody": "Consigue un coche y aparecerá en tu garaje.",
-      "label": "Vehículos",
-      "markedLabel": "Marcado",
-      "title": "Mis vehículos · {count}"
+    "action": {
+      "parking": "Aparcar y guardar",
+      "parkingHint": "Aparcamientos cercanos y sus plazas",
+      "tow": "Pedir la grúa",
+      "towHint": "Lo recoge y lo lleva a un aparcamiento",
+      "towActive": "Grúa en marcha",
+      "towActiveHint": "Sigue el aviso",
+      "keys": "Prestar llaves",
+      "keysHint": "Quién puede conducirlo",
+      "myKey": "Tu llave",
+      "myKeyHint": "Hasta cuándo la tienes y qué incluye",
+      "off": "Este servidor no tiene el servicio activo",
+      "needsStreet": "El vehículo tiene que estar en la calle"
+    },
+    "job": {
+      "banner": "Aviso en curso · {model}"
+    },
+    "desk": {
+      "loading": "Consultando al servidor…",
+      "refresh": "Comprobar ahora",
+      "confirm": "Confirmar",
+      "back": "Volver",
+      "notice": {
+        "recovered": "La respuesta se perdió por el camino. Esto es lo que hay ahora: compruébalo antes de repetir la acción.",
+        "lost": "No ha llegado la respuesta. Comprobamos el estado antes de dejarte repetir la acción.",
+        "denied": "El servidor no lo ha aceptado. Comprueba dónde estás y tus permisos.",
+        "stale": "Algo ha cambiado mientras decidías. Revisa la ficha y vuelve a intentarlo.",
+        "ok": "Hecho."
+      }
+    },
+    "parking": {
+      "storeTitle": "Aparcar y guardar",
+      "releaseTitle": "Sacar del garaje",
+      "storeLead": "Aparca en una plaza y ponte junto a la entrada. Al guardarlo, la plaza queda libre y la carga sigue dentro.",
+      "releaseLead": "Ponte junto a la entrada de un aparcamiento con sitio. La plaza la asigna el servidor.",
+      "none": "No hay aparcamientos para este tipo de vehículo.",
+      "distance": "A {distance}",
+      "distanceNear": "A {distance} · {place}",
+      "free": "{count, plural, =0 {Sin sitio} one {# libre} other {# libres}}",
+      "store": "Guardar aquí",
+      "release": "Sacar aquí",
+      "askStore": "¿Guardar {model} en {site}?",
+      "askRelease": "¿Sacar {model} en {site}?",
+      "bay": "Plaza {bay}",
+      "bayFallback": "Plaza",
+      "status": {
+        "free": "Libre",
+        "held": "Reservada",
+        "full": "Zona llena",
+        "occupied": "Ocupada",
+        "blocked": "Sin acceso",
+        "unknown": "Sin comprobar",
+        "parked": "Aquí está"
+      }
+    },
+    "tow": {
+      "title": "Pedir la grúa",
+      "activeTitle": "Asistencia",
+      "meanwhile": "¿Qué haces mientras tanto?",
+      "ride": "Ir en la cabina",
+      "rideHint": "Subes con el gruista hasta el aparcamiento.",
+      "stay": "Quedarme aquí",
+      "stayHint": "La grúa se lleva el vehículo sola.",
+      "before": "Antes de pedirla",
+      "needClose": "Ponte a 10 bloques o menos",
+      "needEmpty": "Deja el vehículo vacío y apagado",
+      "needLoose": "Suelta el remolque, si lleva",
+      "ask": "Pedir la grúa",
+      "unstick": "Solo desatascarlo",
+      "unstickWait": "Solo desatascarlo · espera {time}",
+      "wait": "Podrás pedirla en {time}",
+      "why": {
+        "busy": "Ya hay otra operación con este vehículo.",
+        "street": "La asistencia necesita el vehículo en la calle.",
+        "access": "Tu llave no incluye pedir la grúa.",
+        "far": "Acércate a 10 bloques o menos para pedirla."
+      },
+      "number": "Aviso",
+      "kind": "Servicio",
+      "kindTow": "Remolque",
+      "kindUnstick": "Desatasco",
+      "destination": "Destino",
+      "onSite": "En el sitio",
+      "you": "Tú",
+      "youRide": "Vas en la cabina",
+      "youStay": "Te quedas aquí",
+      "truck": "La grúa",
+      "left": "Le queda",
+      "loaded": "Con tu vehículo enganchado",
+      "stopped": "Parada",
+      "arrives": "Llega en {time}",
+      "last": "Último aviso",
+      "lastOk": "Completado",
+      "lastClosed": "Cerrado sin entrega",
+      "stages": {
+        "label": "Etapas del remolque",
+        "approach": "De camino",
+        "pickup": "Recogida",
+        "road": "Traslado",
+        "drop": "Entrega"
+      },
+      "phase": {
+        "quote": "Revisa el aviso",
+        "dispatch": "Aviso recibido",
+        "drive": "La grúa está en camino",
+        "offer": "Traslado asistido",
+        "ready": "Asistencia en curso",
+        "desplegar": "Baja la plataforma",
+        "izar": "Sube tu vehículo",
+        "recoger": "Asegura la carga",
+        "viaje": "Comprueba la ruta",
+        "boarding": "Sube, la grúa espera",
+        "return": "De camino al aparcamiento",
+        "bajar": "Baja la plataforma",
+        "soltar": "Descarga tu vehículo",
+        "cerrar": "Recoge la plataforma",
+        "settle": "Comprueba la plaza",
+        "paused": "La grúa se ha parado",
+        "review": "Lo revisa administración",
+        "handoff": "Últimos pasos",
+        "unknown": "Asistencia en curso"
+      },
+      "hint": {
+        "quote": "Todavía no se ha pedido nada. Confirma si el destino te va bien.",
+        "boarding": "Acércate a la puerta del acompañante. Si no subes en 30 segundos, sigue sola.",
+        "assisted": "El vehículo pasa por la custodia del garaje y aparece en el destino con su carga.",
+        "paused": "La grúa espera donde está. Prueba a volver a intentarlo.",
+        "review": "El aviso queda parado mientras se comprueba.",
+        "default": "Puedes seguir usando el móvil. El aviso continúa."
+      },
+      "do": {
+        "confirm": "Confirmar el aviso",
+        "board": "Subir a la cabina",
+        "stay": "Prefiero quedarme aquí",
+        "accept": "Aceptar el traslado",
+        "acceptOther": "Cambiar el destino a {site}",
+        "retry": "Volver a intentarlo",
+        "cancel": "Cancelar el aviso"
+      }
+    },
+    "keys": {
+      "title": "Llaves",
+      "myTitle": "Tu llave",
+      "lead": "Quien tiene llave puede conducirlo. Lo demás lo decides tú para cada persona.",
+      "myLead": "Puedes conducirlo mientras tengas la llave. El resto lo decide su dueño.",
+      "none": "Nadie más tiene llave.",
+      "until": "Hasta el {date}",
+      "forever": "Hasta que la retires",
+      "foreverMine": "Hasta que su dueño la retire",
+      "cargo": "Abrir la carga",
+      "help": "Pedir la grúa",
+      "allowed": "Sí",
+      "notAllowed": "No",
+      "remove": "Retirar",
+      "removeLabel": "Retirar la llave a {name}",
+      "give": "Prestar a otra persona",
+      "player": "Nombre del jugador, conectado ahora",
+      "placeholder": "Nombre en el juego",
+      "duration": "Duración",
+      "day": "24 horas",
+      "always": "Hasta que la retire",
+      "lend": "Prestar llave",
+      "leave": "Devolver la llave",
+      "left": "{count, plural, =0 {No quedan llaves por prestar.} one {Queda # llave de {max}.} other {Quedan # llaves de {max}.}}",
+      "copies": "Una copia física sigue abriendo la puerta hasta que cambies la cerradura.",
+      "askLend": "¿Prestar {model} a {name}?",
+      "askRemove": "¿Retirar la llave a {name}?",
+      "askLeave": "¿Devolver la llave de {model}? Dejarás de poder conducirlo."
+    },
+    "catalog": {
+      "title": "Catálogo",
+      "lead": "Los modelos de Teras, a la misma escala. El acabado es de referencia.",
+      "planned": "En desarrollo"
+    },
+    "history": {
+      "title": "Historial",
+      "lead": "Lo que has conducido en este servidor. Solo lo ves tú, y no acredita que sea tuyo.",
+      "empty": "Todavía no has conducido ningún vehículo aquí."
     },
     "notices": {
-      "noMarker": "Sin JourneyMap no hay marcador en el mapa; la guía sigue disponible."
+      "noMarker": "Sin JourneyMap no hay marcador en el mapa del juego. Lo demás funciona igual."
+    },
+    "states": {
+      "checking": "Preparando tu garaje",
+      "checkingBody": "Preguntamos al juego dónde está cada vehículo.",
+      "syncing": "Buscando tus vehículos",
+      "syncingBody": "El servidor todavía está enviando tu garaje.",
+      "emptyTitle": "Esta plaza espera tu primer vehículo",
+      "emptyBody": "Cuando coloques uno en el mundo quedará a tu nombre y aparecerá aquí.",
+      "emptyAction": "Ver el catálogo",
+      "unsupportedTitle": "Actualiza Teras para usar el Garaje",
+      "unsupportedBody": "Tu versión del mod no trae el garaje de SmartRotom. Mientras tanto puedes usar el clásico.",
+      "classic": "Abrir el garaje clásico",
+      "errorTitle": "No hemos podido cargar tu garaje"
     },
     "errors": {
-      "loadTitle": "No pudimos cargar tu garaje",
       "retry": "Reintentar",
       "phoneClosed": "Abre SmartRotom en el juego para usar el garaje.",
       "noClient": "Abre SmartRotom en el juego.",

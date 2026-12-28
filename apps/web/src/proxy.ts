@@ -14,6 +14,17 @@ export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const originalPath = url.pathname;
 
+  // The operator drops the mod here for the API, never for distribution.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(originalPath);
+  } catch {
+    return new NextResponse(null, { status: 400 });
+  }
+  if (/^\/(?:smartrotom\/packs\/)?pixelmon[^/]*\.jar[. ]*\/?$/i.test(decoded)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
   // Skip public files
   if (PUBLIC_FILE.test(originalPath) || isPathPrefix(originalPath, '/_next')) return;
 

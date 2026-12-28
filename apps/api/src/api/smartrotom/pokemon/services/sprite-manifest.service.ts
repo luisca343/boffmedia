@@ -1,3 +1,5 @@
+import { cacheRoot } from '../pixelmon-paths';
+import { hasResource } from '../pixelmon-archive';
 import { Injectable, Logger } from '@nestjs/common';
 import { SpriteManifest } from '../interfaces/sprite-manifest.interface';
 import { PokemonDataService } from './data/pokemon-data.service';
@@ -13,14 +15,12 @@ export class SpriteManifestService extends BaseDataService {
   private manifest: SpriteManifest;
 
   // Base paths for resourcepacks
-  private readonly DEFAULT_RESOURCEPACK_PATH = publicPath(
-    'smartrotom/packs/default_resourcepack_9.4.0',
-  );
   private readonly CUSTOM_RESOURCEPACK_PATH = publicPath(
     'smartrotom/packs/resourcepack',
   );
-  private readonly MANIFEST_PATH = publicPath(
-    'smartrotom/packs/sprite-manifest.json',
+  private readonly MANIFEST_PATH = path.join(
+    cacheRoot(),
+    'sprite-manifest.json',
   );
 
   constructor(private readonly pokemonDataService: PokemonDataService) {
@@ -31,7 +31,10 @@ export class SpriteManifestService extends BaseDataService {
    * Load the sprite manifest
    */
   async loadSpriteManifest(): Promise<void> {
-    await this.loadOrGenerateManifest();
+    // Rebuild after loading the overlay, including when only Wingull changed.
+    if (this.pokemonDataService.getAllSpecies()?.length)
+      await this.generateManifest();
+    else await this.loadOrGenerateManifest();
   }
 
   /**
@@ -194,16 +197,12 @@ export class SpriteManifestService extends BaseDataService {
     const key = `${pokemonId}:${formName}:${paletteName}`;
 
     try {
-      // Handle special case for Minior
-      const spriteResource =
-        pokemonId === 774
-          ? 'pixelmon:pokemon/774_minior/all/meteor/none/sprite.png'
-          : palette?.sprite?.resource || palette?.sprite;
-
+      if (this.manifest.sprites[key]) return;
+      const spriteResource = palette?.sprite?.resource || palette?.sprite;
       if (!spriteResource) {
         // Use missingno as fallback
         this.manifest.sprites[key] = {
-          path: '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
+          path: '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
           isDefault: true,
         };
         this.manifest.count.default++;
@@ -212,11 +211,13 @@ export class SpriteManifestService extends BaseDataService {
       }
 
       // Extract the path from the resource
-      const resourcePath = `assets/pixelmon/textures/${spriteResource.split(':')[1]}`;
-      const defaultResourcePath = path.join(
-        this.DEFAULT_RESOURCEPACK_PATH,
-        resourcePath,
-      );
+      let resourcePath = `assets/pixelmon/textures/${spriteResource.split(':')[1]}`;
+      // These four 9.4.3 palette entries reference sprites absent from the JAR.
+      if (pokemonId === 1022 || pokemonId === 1023) {
+        resourcePath = resourcePath.replace('/base/neon/', '/base/none/');
+      }
+      if (pokemonId === 1024)
+        resourcePath = resourcePath.replace('/stellar/', '/normal/');
       const customResourcePath = path.join(
         this.CUSTOM_RESOURCEPACK_PATH,
         resourcePath,
@@ -227,20 +228,20 @@ export class SpriteManifestService extends BaseDataService {
       let isDefault: boolean;
 
       if (fs.existsSync(customResourcePath)) {
-        finalPath = path.join('/smartrotom/packs/resourcepack', resourcePath);
-        isDefault = false;
-        this.manifest.count.custom++;
-      } else if (fs.existsSync(defaultResourcePath)) {
-        finalPath = path.join(
-          '/smartrotom/packs/default_resourcepack_9.4.0',
+        finalPath = path.posix.join(
+          '/smartrotom/packs/resourcepack',
           resourcePath,
         );
+        isDefault = false;
+        this.manifest.count.custom++;
+      } else if (hasResource(resourcePath)) {
+        finalPath = path.posix.join('/smartrotom/packs/pixelmon', resourcePath);
         isDefault = true;
         this.manifest.count.default++;
       } else {
         // Fallback to missingno if sprite not found
         finalPath =
-          '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+          '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
         isDefault = true;
         this.manifest.count.default++;
       }
@@ -254,7 +255,7 @@ export class SpriteManifestService extends BaseDataService {
       this.logger.warn(`Failed to process sprite for ${key}: ${error.message}`);
       // Add a fallback entry
       this.manifest.sprites[key] = {
-        path: '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
+        path: '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png',
         isDefault: true,
       };
       this.manifest.count.default++;
@@ -291,7 +292,7 @@ export class SpriteManifestService extends BaseDataService {
   ): string {
     // Ensure manifest is loaded
     if (!this.manifest || !this.manifest.sprites) {
-      return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+      return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
     }
 
     const key = `${pokemonId}:${formName}:${paletteName}`;
@@ -320,7 +321,7 @@ export class SpriteManifestService extends BaseDataService {
     }
 
     // Fallback to missingno
-    return '/smartrotom/packs/default_resourcepack_9.4.0/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
+    return '/smartrotom/packs/pixelmon/assets/pixelmon/textures/pokemon/000_missingno/all/base/none/sprite.png';
   }
 
   /**

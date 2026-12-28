@@ -2,117 +2,152 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import type { GarageVehicle } from "../_types/vehicle"
-import { formatBlock } from "../_utils/vehicle"
-import { GjButton, GjStatus, GjTicket } from "./ui"
-import { GjFlagIcon, GjNavIcon } from "./ui/icons"
+import { placeNear, RoadMap, type Plan, type PlanPoint } from "@/components/smartrotom/vial"
+import { useDistance } from "../_hooks/useDistance"
+import { useMapLabels } from "../_hooks/useMapLabels"
+import type { FleetEntry, GaragePanel } from "../_types/fleet"
+import { GjButton, GjIcon, type GjIconName } from "./ui"
+
+type Action = { panel: GaragePanel; icon: GjIconName; title: string; hint: string; disabled: boolean }
+
+/** Beyond this the player and the vehicle do not fit one small map: it shows the vehicle's surroundings instead. */
+const TOGETHER = 3000
 
 /**
- * The navy file of the vehicle (design 81). The ticket states where the car is: «Localizado» while
- * it is loaded, «Última ubicación conocida» otherwise, never a relative time. The place is always
- * «Ubicación sin nombre»; coordinates appear only when the server sent them (the owner). No paint
- * line: the colour is part of the drawing, not a fact the game reports. `busy` locks both actions
- * while a mark is being saved or removed, so nothing is sent twice.
+ * The sheet of the chosen vehicle: where it is and how to get there, then what can be done with it. A vehicle on file
+ * says what the server is doing with it instead of a position. `desk` is false when the server has no vehicle service.
  */
 export function VehicleSheet({
-  vehicle,
-  plot,
+  entry,
+  index,
+  plan,
+  player,
+  desk,
+  jobActive,
   busy = null,
   onRoute,
   onToggleMark,
-  routeDisabled = false,
+  onOpen,
 }: {
-  vehicle: GarageVehicle | null
-  plot: string
+  entry: FleetEntry
+  index: number
+  plan: Plan | null
+  player: PlanPoint | null
+  desk: boolean
+  jobActive: boolean
   busy?: "marking" | "unmarking" | null
   onRoute: (ref: string) => void
   onToggleMark: (ref: string, marked: boolean) => void
-  routeDisabled?: boolean
+  onOpen: (panel: GaragePanel) => void
 }) {
-  const t = useTranslations("garaje")
-  if (!vehicle) {
-    return (
-      <section className="flex h-full min-h-0 flex-col justify-center gap-3 bg-gj-ink p-[35px] text-gj-paper">
-        <p className="font-gj-display text-[1.5rem] leading-tight">{t("sheet.none")}</p>
-      </section>
-    )
-  }
-  const statusLabel = vehicle.status === "lastSeen" ? t("status.lastSeen") : t("status.live")
-  const loading = busy !== null
+  const t = useTranslations("garaje.sheet")
+  const ta = useTranslations("garaje.action")
+  const distance = useDistance()
+  const labels = useMapLabels()
+  const id = React.useId()
+  const { vehicle } = entry
+  const position = vehicle?.position
+  const place = position ? placeNear(plan, position) : null
+
+  const inWorld = entry.group === "street" || entry.group === "borrowed"
+  const hint = (own: string, street = false) => (!desk ? ta("off") : street && !inWorld ? ta("needsStreet") : own)
+  const actions: Action[] = !inWorld || !entry.code
+    ? []
+    : [
+        ...(entry.owned ? [{ panel: "parking" as const, icon: "parking" as const, title: ta("parking"), hint: hint(ta("parkingHint")), disabled: !desk }] : []),
+        { panel: "tow", icon: "tow", title: jobActive ? ta("towActive") : ta("tow"), hint: hint(jobActive ? ta("towActiveHint") : ta("towHint"), true), disabled: !desk },
+        { panel: "keys", icon: "key", title: entry.owned ? ta("keys") : ta("myKey"), hint: hint(entry.owned ? ta("keysHint") : ta("myKeyHint")), disabled: !desk },
+      ]
+
   return (
-    <section
-      aria-labelledby="gj-sheet-title"
-      className="flex h-full min-h-0 flex-col justify-between gap-4 overflow-hidden bg-gj-ink px-[35px] py-7 text-gj-paper max-[759px]:p-5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <p className="font-gj-mono text-[0.8125rem] font-bold uppercase tracking-[0.14em]">{t("sheet.kicker")}</p>
-        <span className="-rotate-[3deg] bg-gj-yellow px-3 py-1 font-gj-mono text-[0.9375rem] font-bold text-gj-ink shadow-[3px_3px_0_0_#FFF5DA]">
-          {t("sheet.stamp", { plot })}
-        </span>
-      </div>
-
-      <div className="min-w-0">
-        <h2 id="gj-sheet-title" className="font-gj text-[clamp(3rem,5.4vw,4.25rem)] font-extrabold italic leading-[0.95] tracking-[-0.015em] [overflow-wrap:anywhere]">
-          {vehicle.model}
-        </h2>
-        {vehicle.pinned || vehicle.status === "driving" ? (
-          <p className="mt-2 flex flex-wrap gap-3">
-            {vehicle.status === "driving" ? (
-              <GjStatus tone="driving" className="text-gj-paper">
-                {t("status.driving")}
-              </GjStatus>
-            ) : null}
-            {vehicle.pinned ? (
-              <GjStatus tone="neutral" className="text-gj-paper">
-                {t("sheet.pinned")}
-              </GjStatus>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
-
-      <GjTicket labelledBy="gj-ticket-title">
-        <GjStatus tone={vehicle.status} className="text-[0.8125rem] uppercase tracking-[0.1em]">
-          <span id="gj-ticket-title">{statusLabel}</span>
-        </GjStatus>
-        <p className="font-gj text-[1.625rem] font-extrabold leading-tight">{t("sheet.placeUnnamed")}</p>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[0.9375rem]">
-          <span>{t("sheet.distance", { blocks: Math.round(vehicle.distance) })}</span>
-          {vehicle.position ? (
-            <span className="font-gj-mono text-[0.8125rem] font-semibold">
-              X {formatBlock(vehicle.position.x)} · Z {formatBlock(vehicle.position.z)}
-            </span>
+    <>
+      {vehicle ? (
+        <section className="gj-where" aria-labelledby={id}>
+          {position ? (
+            <div className="gj-where-map">
+              <RoadMap
+                plan={plan}
+                skin="garaje"
+                focus={player && vehicle.distance <= TOGETHER ? [position, player] : [position]}
+                maxScale={vehicle.distance <= TOGETHER ? 0.85 : 0.09}
+                insets={{ top: 56, right: 50, bottom: 34, left: 50 }}
+                pins={[{ id: entry.key, at: position, text: String(index + 1), tone: "mine", active: true, label: entry.model }]}
+                player={vehicle.distance <= TOGETHER ? player : null}
+                labels={labels}
+                controls={false}
+              />
+            </div>
           ) : null}
-        </div>
-      </GjTicket>
+          <div className="gj-block">
+            <h3 id={id}>{place ? t("near", { place }) : t("somewhere")}</h3>
+            <p>{position ? t("distance", { distance: distance(vehicle.distance), x: position.x, z: position.z }) : t("distanceOnly", { distance: distance(vehicle.distance) })}</p>
+            {entry.state === "lastSeen" ? <p>{t("moved")}</p> : null}
+            <div className="gj-pair">
+              <GjButton onClick={() => onRoute(vehicle.ref)}>{t("route")}</GjButton>
+              <GjButton
+                tone="outline"
+                pressed={vehicle.marked}
+                loading={busy !== null}
+                aria-label={vehicle.marked ? t("unmarkLabel", { model: entry.model }) : t("markLabel", { model: entry.model })}
+                onClick={() => onToggleMark(vehicle.ref, !vehicle.marked)}
+              >
+                <GjIcon name="flag" />
+                {busy ? t("saving") : vehicle.marked ? t("unmark") : t("mark")}
+              </GjButton>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
-      <div className="flex flex-wrap gap-3">
-        <GjButton tone="accent" size="lg" className="min-w-[200px] flex-1" disabled={routeDisabled} onClick={() => onRoute(vehicle.ref)}>
-          <GjNavIcon className="h-5 w-5" />
-          {t("actions.route")}
-        </GjButton>
-        <GjButton
-          tone="dark"
-          size="lg"
-          className="min-w-[150px]"
-          pressed={vehicle.marked}
-          loading={loading}
-          aria-label={vehicle.marked ? t("actions.unmarkLabel", { model: vehicle.model }) : t("actions.markLabel", { model: vehicle.model })}
-          onClick={() => onToggleMark(vehicle.ref, !vehicle.marked)}
-        >
-          <GjFlagIcon className="h-5 w-5" />
-          {loading ? (busy === "marking" ? t("actions.marking") : t("actions.unmarking")) : vehicle.marked ? t("actions.unmark") : t("actions.mark")}
-        </GjButton>
-      </div>
+      {entry.state === "stored" ? (
+        <section className="gj-block">
+          <h3>{t("storedTitle")}</h3>
+          <p>{t("storedBody")}</p>
+          <GjButton wide disabled={!desk} onClick={() => onOpen("parking")}>
+            {t("storedAction")}
+          </GjButton>
+          {!desk ? <p>{ta("off")}</p> : null}
+        </section>
+      ) : null}
+      {entry.state === "leaving" ? (
+        <section className="gj-block">
+          <h3>{t("leavingTitle")}</h3>
+          <p>{t("leavingBody")}</p>
+        </section>
+      ) : null}
+      {entry.group === "review" ? (
+        <section className="gj-block">
+          <h3>{entry.state === "review" ? t("reviewTitle") : t("lostTitle")}</h3>
+          <p>{entry.state === "lost" ? t("lostBody") : entry.reason === "DUPLICATE" ? t("reviewDuplicate") : t("reviewIdentity")}</p>
+          <p className="gj-code">
+            {t("reviewCode")}
+            <b>{entry.code}</b>
+          </p>
+        </section>
+      ) : null}
+      {entry.state === "borrowed" ? (
+        <section className="gj-block">
+          <h3>{t("borrowedTitle")}</h3>
+          <p>{t("borrowedBody")}</p>
+        </section>
+      ) : null}
 
-      <div className="flex items-end justify-between gap-4">
-        <p className="text-[0.875rem] text-gj-paper/85">{t("sheet.note")}</p>
-        <span
-          aria-hidden
-          className="h-3 w-24 shrink-0 opacity-80"
-          style={{ backgroundImage: "repeating-linear-gradient(-45deg, rgb(var(--gj-paper)) 0 4px, transparent 4px 9px)" }}
-        />
-      </div>
-    </section>
+      {actions.length > 0 ? (
+        <ul className="gj-actions">
+          {actions.map((a) => (
+            <li key={a.panel}>
+              <button type="button" disabled={a.disabled} onClick={() => onOpen(a.panel)}>
+                <GjIcon name={a.icon} />
+                <span>
+                  <b>{a.title}</b>
+                  <small>{a.hint}</small>
+                </span>
+                <GjIcon name="next" className="gj-icon gj-next" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
   )
 }

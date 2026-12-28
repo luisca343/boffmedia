@@ -1,28 +1,64 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog, Empty, Icon, IconButton, Input, LoadingState, Tabs, toast } from "@boffmedia/ui"
-import { AvPanel, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
+import { Button, ConfirmDialog, Empty, LoadingState, SearchInput, Table, Tabs, toast } from "@boffmedia/ui"
+import { AvFrame, AvToolbar } from "../_components/ui/av-frame"
+import { AvAction, AvCell, AvMoreMenu, AvRowActions, formatAdminDate } from "../_components/ui/av-kit"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
-import type { RandomizerPreset } from "@/services/api/boffmedia/randomizer.types"
+import type { RandomizerPreset, RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
 import { RandomizerEditor } from "./randomizer/randomizer-editor"
 import { QuickRandomizeModal } from "./randomizer/QuickRandomizeModal"
 import { totalChanged } from "./randomizer/_components/catalog-view"
 import { RomsView } from "./randomizer/roms/RomsView"
 
-/**
- * Presets list view with create/edit/delete/import/export actions.
- */
-function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void }) {
+/** The stored presets: load one in the editor, run it, export it or delete it. */
+function PresetsView({
+  frame,
+  presets,
+  onReload,
+  onLoad,
+  onNew,
+}: {
+  /** Title and tabs of the section, shared by its three views. */
+  frame: Pick<React.ComponentProps<typeof AvFrame>, "title" | "tabs">
+  /** `null` while loading. */
+  presets: RandomizerPreset[] | null
+  onReload: () => Promise<void>
+  onLoad: (preset: RandomizerPreset) => void
+  onNew: () => void
+}) {
   const t = useTranslations("randomizer")
-  const [presets, setPresets] = useState<RandomizerPreset[] | null>(null)
-  const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [deleting, setDeleting] = useState<string | null>(null)
   const [presetToDelete, setPresetToDelete] = useState<RandomizerPreset | null>(null)
   const [randomizing, setRandomizing] = useState<RandomizerPreset | null>(null)
+
+  const pickImport = () => {
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = ".rnqs"
+    input.onchange = () => {
+      const file = input.files?.[0]
+      if (file) void handleImport(file)
+    }
+    input.click()
+  }
+
+  const handleImport = async (file: File) => {
+    try {
+      const res = await RandomizerService.importRnqs(file)
+      if (res.success) {
+        toast({ tone: "ok", title: t("chrome.presetImported") })
+        await onReload()
+      } else {
+        toast({ tone: "bad", title: t("chrome.importError"), msg: res.userMessage })
+      }
+    } catch (err) {
+      toast({ tone: "bad", title: t("chrome.importError"), msg: String(err) })
+    }
+  }
 
   const handleExport = async (preset: RandomizerPreset) => {
     try {
@@ -40,23 +76,6 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
     }
   }
 
-  useEffect(() => {
-    loadPresets()
-  }, [])
-
-  const loadPresets = async () => {
-    setLoading(true)
-    try {
-      const res = await RandomizerService.listPresets()
-      setPresets(res.success ? res.data || [] : [])
-    } catch (err) {
-      toast({ tone: "bad", title: t("chrome.errorLoadingPresets"), msg: String(err) })
-      setPresets([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const handleDelete = async (id: string) => {
     setPresetToDelete(null)
     setDeleting(id)
@@ -64,7 +83,7 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
       const res = await RandomizerService.deletePreset(id)
       if (res.success) {
         toast({ tone: "ok", title: t("chrome.presetDeleted") })
-        await loadPresets()
+        await onReload()
       } else {
         toast({ tone: "bad", title: t("chrome.deleteError"), msg: res.userMessage })
       }
@@ -80,81 +99,72 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
   ) || []
 
   return (
-    <div className="space-y-5">
-      <AvPanel>
-        <div className="flex items-center gap-3">
-          <Input
-            placeholder={t("chrome.searchPresets")}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.currentTarget.value)}
-            className="flex-1 min-w-0"
-          />
-          <Button variant="ghost" size="sm" icon="refresh" onClick={() => loadPresets()} loading={loading} className="shrink-0">
-            {t("chrome.refresh")}
+    <AvFrame
+      {...frame}
+      meta={t("chrome.presetsLead")}
+      actions={
+        <>
+          <AvAction name="refresh" aria-label={t("chrome.refresh")} onClick={() => void onReload()} />
+          <AvAction name="upload" aria-label={t("chrome.importRnqs")} onClick={pickImport} />
+          <Button variant="pri" icon="plus" onClick={onNew}>
+            {t("chrome.newPreset")}
           </Button>
-        </div>
-      </AvPanel>
-
-      {loading && !presets ? (
-        <AvPanel>
-          <LoadingState size="panel" title={t("chrome.loadingPresets")} />
-        </AvPanel>
-      ) : filtered.length === 0 ? (
-        <Empty size="panel"
-          title={t("chrome.noPresets")}
-          description={t("chrome.noPresetsDesc")}
-          icon="puzzle"
+        </>
+      }
+    >
+      <AvToolbar>
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder={t("chrome.searchPresets")}
+          className="min-w-[12.5rem] max-w-[23.75rem] flex-1"
         />
+      </AvToolbar>
+
+      {!presets ? (
+        <LoadingState size="panel" title={t("chrome.loadingPresets")} />
+      ) : filtered.length === 0 ? (
+        <Empty size="panel" title={t("chrome.noPresets")} description={t("chrome.noPresetsDesc")} icon="puzzle" />
       ) : (
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(18.75rem,1fr))]">
-          {filtered.map((preset) => {
-            const count = totalChanged(preset.settingsJson as unknown as Record<string, unknown>)
-            return (
-              <article
-                key={preset.id}
-                className="flex flex-col border border-solid border-line bg-panel transition-colors hover:border-line-2"
-              >
-                <div className="p-4 flex-1">
-                  <h4 className="font-display font-extrabold italic uppercase text-20 tracking-text leading-tight">
-                    {preset.name}
-                  </h4>
-                  {preset.description && (
-                    <p className="mt-2 text-txt-muted text-13 leading-[1.45]">{preset.description}</p>
-                  )}
-                  <div className="flex items-center gap-1.5 mt-3 font-mono text-11 text-txt-dim">
-                    <Icon name="settings" size={13} />
-                    <span>{t("chrome.nSettings", { count })}</span>
-                    <span className="text-line-2">·</span>
-                    <span>{formatAdminDate(preset.updatedAt)}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 p-3 border-t border-solid border-line bg-panel-2">
-                  <Button size="sm" variant="pri" icon="play" onClick={() => setRandomizing(preset)}>
-                    {t("quick.run")}
-                  </Button>
-                  <Button size="sm" variant="default" className="mr-auto" onClick={() => onLoad(preset)}>
-                    {t("chrome.load")}
-                  </Button>
-                  <IconButton
-                    name="download"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("chrome.exportRnqs")}
-                    onClick={() => handleExport(preset)}
-                  />
-                  <IconButton
-                    name="trash"
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("chrome.delete")}
-                    onClick={() => setPresetToDelete(preset)}
-                    disabled={deleting === preset.id}
-                  />
-                </div>
-              </article>
-            )
-          })}
-        </div>
+        <Table
+          dense
+          foldBelow="lg"
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "preset", label: t("chrome.colPreset"), width: "46%", className: "max-w-0", fold: "title" },
+            { key: "settings", label: t("chrome.colChanges"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "updated", label: t("chrome.colUpdated"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "actions", label: t("chrome.colActions"), srOnly: true, align: "right", fold: "value" },
+          ]}
+          rows={filtered.map((preset) => ({
+            id: preset.id,
+            preset: <AvCell icon="dice" title={preset.name} sub={preset.description} />,
+            settings: t("chrome.nSettings", {
+              count: totalChanged(preset.settingsJson as unknown as Record<string, unknown>),
+            }),
+            updated: formatAdminDate(preset.updatedAt),
+            actions: (
+              <AvRowActions>
+                <Button size="sm" className="mr-1.5" onClick={() => onLoad(preset)}>
+                  {t("chrome.load")}
+                </Button>
+                <AvMoreMenu
+                  items={[
+                    { label: t("quick.title"), icon: "play", onSelect: () => setRandomizing(preset) },
+                    { label: t("chrome.exportRnqs"), icon: "download", onSelect: () => void handleExport(preset) },
+                    {
+                      label: t("chrome.delete"),
+                      icon: "trash",
+                      danger: true,
+                      disabled: deleting === preset.id,
+                      onSelect: () => setPresetToDelete(preset),
+                    },
+                  ]}
+                />
+              </AvRowActions>
+            ),
+          }))}
+        />
       )}
 
       {randomizing && (
@@ -172,7 +182,7 @@ function PresetsView({ onLoad }: { onLoad: (preset: RandomizerPreset) => void })
         onClose={() => setPresetToDelete(null)}
         onConfirm={() => presetToDelete && handleDelete(presetToDelete.id)}
       />
-    </div>
+    </AvFrame>
   )
 }
 
@@ -183,9 +193,36 @@ export function RandomizerAdmin() {
   const t = useTranslations("randomizer")
   const searchParams = useSearchParams()
   const router = useRouter()
+  const [presets, setPresets] = useState<RandomizerPreset[] | null>(null)
+  const [roms, setRoms] = useState<RandomizerRom[] | null>(null)
   const [presetToLoad, setPresetToLoad] = useState<RandomizerPreset | null>(null)
 
   const view = searchParams.get("view") ?? "presets"
+
+  const loadPresets = useCallback(async () => {
+    try {
+      const res = await RandomizerService.listPresets()
+      setPresets(res.success ? res.data || [] : [])
+    } catch (err) {
+      toast({ tone: "bad", title: t("chrome.errorLoadingPresets"), msg: String(err) })
+      setPresets([])
+    }
+  }, [t])
+
+  const loadRoms = useCallback(async () => {
+    try {
+      const res = await RandomizerService.listRoms()
+      setRoms(res.success ? res.data || [] : [])
+    } catch (err) {
+      toast({ tone: "bad", title: t("events.romsLoadError"), msg: String(err) })
+      setRoms([])
+    }
+  }, [t])
+
+  useEffect(() => {
+    void loadPresets()
+    void loadRoms()
+  }, [loadPresets, loadRoms])
 
   const handleViewChange = (newView: string) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -199,35 +236,43 @@ export function RandomizerAdmin() {
     toast({ tone: "ok", title: t("chrome.presetApplied", { name: preset.name }) })
   }
 
-  return (
-    <div>
-      <AvSectionHead
-        title={t("title")}
-        description={t("desc")}
+  const frame = {
+    title: t("title"),
+    tabs: (
+      <Tabs
+        value={view}
+        onChange={handleViewChange}
+        tabs={[
+          { value: "presets", label: t("chrome.presets"), count: presets?.length },
+          { value: "editor", label: t("chrome.editor") },
+          { value: "roms", label: t("chrome.roms"), count: roms?.length },
+        ]}
       />
+    ),
+  }
 
-      <div className="mb-5 shrink-0">
-        <Tabs
-          value={view}
-          onChange={handleViewChange}
-          tabs={[
-            { value: "presets", label: t("chrome.presets") },
-            { value: "editor", label: t("chrome.editor") },
-            { value: "roms", label: t("chrome.roms") },
-          ]}
-        />
-      </div>
-
-      <div>
-        {view === "presets" && <PresetsView onLoad={handleLoadPreset} />}
-        {view === "editor" && (
-          <RandomizerEditor
-            key={presetToLoad?.id ?? "blank"}
-            initialSettings={presetToLoad?.settingsJson}
-          />
-        )}
-        {view === "roms" && <RomsView />}
-      </div>
-    </div>
+  if (view === "editor") {
+    return (
+      <RandomizerEditor
+        key={presetToLoad?.id ?? "blank"}
+        frame={frame}
+        initialSettings={presetToLoad?.settingsJson}
+        presets={presets ?? []}
+        onPresetSaved={() => void loadPresets()}
+      />
+    )
+  }
+  if (view === "roms") return <RomsView frame={frame} roms={roms} onReload={loadRoms} />
+  return (
+    <PresetsView
+      frame={frame}
+      presets={presets}
+      onReload={loadPresets}
+      onLoad={handleLoadPreset}
+      onNew={() => {
+        setPresetToLoad(null)
+        handleViewChange("editor")
+      }}
+    />
   )
 }

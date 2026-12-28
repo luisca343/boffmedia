@@ -44,7 +44,7 @@ import {
 @ApiTags('SmartRotom | Gobierno | Administracion | Viaria')
 @Controller('smartrotom/gobierno/administracion/viaria')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+@Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
 @ApiBearerAuth()
 export class ViariaController {
   constructor(private readonly viariaService: ViariaService) {}
@@ -72,7 +72,7 @@ export class ViariaController {
 
   @Post('vias')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Register a road' })
   @ApiBody({ type: CreateViaDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoViaEntity })
@@ -85,7 +85,7 @@ export class ViariaController {
 
   @Patch('vias/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Edit a road (requires expectedRevision)' })
   @ApiParam({ name: 'id', type: Number })
   @ApiBody({ type: UpdateViaDto })
@@ -104,7 +104,7 @@ export class ViariaController {
 
   @Delete('vias/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({
     summary: 'Withdraw a road (logical, requires expectedRevision)',
   })
@@ -146,7 +146,7 @@ export class ViariaController {
 
   @Post('activos')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({ summary: 'Register an inventory asset' })
   @ApiBody({ type: CreateActivoDto })
   @ApiResponse({ status: HttpStatus.CREATED, type: GobiernoActivoEntity })
@@ -159,7 +159,7 @@ export class ViariaController {
 
   @Patch('activos/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({
     summary: 'Edit an inventory asset (requires expectedRevision)',
   })
@@ -180,7 +180,7 @@ export class ViariaController {
 
   @Delete('activos/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.ROTOM_ADMIN, USER_ROLES.BOFF_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_ADMIN, USER_ROLES.BOFF_ADMIN)
   @ApiOperation({
     summary: 'Withdraw an asset (logical, requires expectedRevision)',
   })

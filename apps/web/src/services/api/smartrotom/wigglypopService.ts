@@ -136,7 +136,7 @@ export class WigglypopService {
   ): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders`, body, { "Idempotency-Key": idempotencyKey })
   }
-  /** One order, for its buyer, a line seller or a ROTOM_ADMIN (404 for anyone else). */
+  /** One order, for its buyer, a line seller or a WINGULL2_ADMIN (404 for anyone else). */
   static getOrder<T>(id: number): Promise<T> {
     return rotomGETOrThrow<T>(`${BASE}/orders/${id}`)
   }
@@ -161,7 +161,7 @@ export class WigglypopService {
   ): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders/${id}/incident`, body)
   }
-  /** ROTOM_ADMIN only: `liberar` pays the seller, `devolver` refunds the buyer. */
+  /** WINGULL2_ADMIN only: `liberar` pays the seller, `devolver` refunds the buyer. */
   static resolveIncident<T>(id: number, body: { resolution: string }): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/orders/${id}/resolve`, body)
   }
@@ -240,7 +240,7 @@ export class WigglypopService {
   static getUserTrades<T>(uuid: string): Promise<T> {
     return rotomAuthedGETOrThrow<T>(`${BASE}/trades/user/${uuid}`)
   }
-  /** One trade, for a party or a ROTOM_ADMIN (an admin opening an incident from a notification). */
+  /** One trade, for a party or a WINGULL2_ADMIN (an admin opening an incident from a notification). */
   static getTrade<T>(id: number): Promise<T> {
     return rotomAuthedGETOrThrow<T>(`${BASE}/trades/${id}`)
   }
@@ -269,7 +269,7 @@ export class WigglypopService {
   ): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/incident`, body)
   }
-  /** ROTOM_ADMIN only: `liberar` completes the trade (listing sold), `devolver` cancels it. No money or Pokémon moves. */
+  /** WINGULL2_ADMIN only: `liberar` completes the trade (listing sold), `devolver` cancels it. No money or Pokémon moves. */
   static resolveTrade<T>(id: number, body: { resolution: string }): Promise<T> {
     return rotomAuthedPOSTOrThrow<T>(`${BASE}/trades/${id}/resolve`, body)
   }

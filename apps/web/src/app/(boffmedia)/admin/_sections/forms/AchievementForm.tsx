@@ -1,8 +1,9 @@
 import { useForm, Controller } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select, Textarea } from "@boffmedia/ui"
+import { Field, Input, Select, Textarea } from "@boffmedia/ui"
+import { AV_FORM, AvFormActions } from "../../_components/ui/av-frame"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { CreateEventAchievementDto as CreateAchievementDto } from "@boffmedia/shared"
 
@@ -50,7 +51,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
   ]
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+    <form onSubmit={handleSubmit(onSubmit)} className={AV_FORM}>
       <Field label={t("achievement.nameLabel")} hint={t("achievement.nameHint")} error={errors.name?.message}>
         <Input placeholder={t("achievement.namePlaceholder")} {...register("name")} />
       </Field>
@@ -75,7 +76,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
         )}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Field label={t("achievement.pointsLabel")} hint={t("achievement.pointsHint")} error={errors.points?.message}>
           <Input type="number" placeholder="100" {...register("points", { valueAsNumber: true })} />
         </Field>
@@ -88,7 +89,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
         <Input placeholder="/icons/achievement.png" {...register("icon")} />
       </Field>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Controller
           control={control}
           name="itemType"
@@ -122,7 +123,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-4">
         <Controller
           control={control}
           name="rarity"
@@ -147,10 +148,7 @@ export function AchievementForm({ defaultValues, isSubmitting, onSubmit, onCance
         <Input type="number" placeholder="0" {...register("order", { valueAsNumber: true })} />
       </Field>
 
-      <div className="flex justify-end gap-2.5 pt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
-        <Button type="submit" variant="pri" loading={isSubmitting} disabled={isSubmitting || isLoadingEvents}>{submitLabel}</Button>
-      </div>
+      <AvFormActions submitLabel={submitLabel} submitting={isSubmitting} disabled={isLoadingEvents} onCancel={onCancel} />
     </form>
   )
 }

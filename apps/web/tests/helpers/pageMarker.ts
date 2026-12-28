@@ -20,7 +20,7 @@ export async function expectOnPage(page: Page, urlPattern: RegExp, marker: strin
   expect(page.url(), `landed on the wrong URL — expected ${urlPattern}`).toMatch(urlPattern)
 }
 
-/** The marker `gobierno/admin/layout.tsx` renders only after the ROTOM_ADMIN gate passes. */
+/** The marker `gobierno/admin/layout.tsx` renders only after the WINGULL2_ADMIN gate passes. */
 export const ADMIN_MARKER = "[data-admin-surface='gobierno']"
 
 /**

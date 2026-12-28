@@ -429,7 +429,7 @@ export class WigglypopOrdersService {
 
   /**
    * One order, for someone who is allowed to see it: the buyer, a seller on one of its lines,
-   * or a ROTOM_ADMIN (who reaches a deal from an incident notification). Anyone else gets a
+   * or a WINGULL2_ADMIN (who reaches a deal from an incident notification). Anyone else gets a
    * 404, not a 403, so order ids cannot be enumerated.
    */
   async getForViewer(

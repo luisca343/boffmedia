@@ -54,7 +54,7 @@ const HEAD_CLASS = "ms-lab border-b border-solid border-[rgba(47,79,127,.28)] pb
 const FIELD_CLASS =
   "[color-scheme:light] h-10 w-full min-w-0 rounded-[2px] border border-[#8A6A32] bg-[rgba(255,252,240,.78)] px-2.5 text-[16px] text-ms-ink-1 aria-[invalid=true]:border-[#A32B12] aria-[invalid=true]:border-2"
 
-/** Anyone who is not ROTOM_ADMIN reads this: no request is made, and the form is not on the page. */
+/** Anyone who is not WINGULL2_ADMIN reads this: no request is made, and the form is not on the page. */
 function NotAllowed() {
   const t = useTranslations("misiones.eventsAdmin")
   return (
@@ -70,7 +70,7 @@ function NotAllowed() {
 /**
  * Eventos — the staff page (RF-38). A ledger: one line per event on the account-book paper the board already
  * uses for long lists, and the form for a new or edited event on a plain slip pinned above it. Reached from the
- * rail's «Eventos» sign (ROTOM_ADMIN only); anyone else opening the URL gets the not-allowed memo.
+ * rail's «Eventos» sign (WINGULL2_ADMIN only); anyone else opening the URL gets the not-allowed memo.
  */
 export default function EventsAdminPage() {
   const t = useTranslations("misiones.eventsAdmin")

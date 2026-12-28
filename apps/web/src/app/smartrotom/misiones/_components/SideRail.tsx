@@ -17,7 +17,7 @@ const SECTIONS = [
   { href: `${ROOT}/mazmorra`, key: "mazmorra" },
 ] as const
 
-/** The staff sign at the rail's foot (SL8, OI-08): only ROTOM_ADMIN sees it; the page behind it says no to anyone else. */
+/** The staff sign at the rail's foot (SL8, OI-08): only WINGULL2_ADMIN sees it; the page behind it says no to anyone else. */
 const STAFF = { href: `${ROOT}/admin`, key: "events" } as const
 
 /** Whether to hang the staff sign. Nothing renders until the session has loaded, so it never flashes for a player. */

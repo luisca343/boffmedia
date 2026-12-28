@@ -319,7 +319,7 @@ describe('HaciendaService — rank rules', () => {
     const { service, repo } = build();
     await service.listMultas({} as any, {
       mcUuid: OFFICER,
-      roles: [USER_ROLES.GOBIERNO],
+      roles: [USER_ROLES.WINGULL2_GOBIERNO],
     });
     expect(repo.listMultas).toHaveBeenCalledTimes(1);
   });

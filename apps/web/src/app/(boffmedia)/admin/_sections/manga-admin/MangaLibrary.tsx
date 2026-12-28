@@ -3,12 +3,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button, CAPTION_11, Icon, Spinner, Checkbox, Empty } from "@boffmedia/ui";
+import { Button, Checkbox, Empty, Icon, Input, LoadingState, PackListItem, SearchInput, StatusTag, Table } from "@boffmedia/ui";
 import { cn } from "@/lib/utils";
-import { ScrapeService } from "@/services/api/boffmedia/scrapeService";
+import { ScrapeService, type ChapterPageInfo } from "@/services/api/boffmedia/scrapeService";
+import { apiAuthedAutoGET } from "@/services/boffAPI";
 import { useMangaStore } from "@/stores/useMangaStore";
-import { AvSectionHead, AvPanel, AvPill, AvStickyBar } from "../../_components/ui/av-kit";
-import { MgCard } from "./ui/mg-kit";
+import { AvFrame, AvSidePanel, AvToolbar } from "../../_components/ui/av-frame";
+import { AvAction, AvMoreMenu, AvProgressBar, AvRowActions, AvStateIcon } from "../../_components/ui/av-kit";
+import { MgCover, MgPanes, MgSeriesHead } from "./ui/mg-kit";
 import MangaMetadataForm from "./MangaMetadataForm";
 
 interface BulkState {
@@ -19,120 +21,79 @@ interface BulkState {
   finished: boolean;
 }
 
-interface ChapterDef {
-  slug: string;
-  hasCbz: boolean;
-  hasEpub: boolean;
-  imageCount: number;
-}
+const NO_PAGES: ChapterPageInfo[] = [];
+const NO_EXCLUSIONS: number[] = [];
 
-/* ---- chapter row with expandable page picker ------------------------------ */
+/** How each series is followed, as set in the manga settings. */
+const FOLLOW_ICON = { ongoing: "play", completed: "check", hiatus: "pause" } as const;
+type FollowStatus = keyof typeof FOLLOW_ICON;
 
-function ChapterRow({
-  chapter, seriesSlug, isSelected, isExpanded, isConverted, isExporting, isLoading, hasError,
-  onToggleSelect, onToggleExpand,
-}: {
-  chapter: ChapterDef;
+/* ---- page picker ----------------------------------------------------------- */
+
+function PagePicker({ seriesSlug, chapterSlug, isLoading, hasError }: {
   seriesSlug: string;
-  isSelected: boolean;
-  isExpanded: boolean;
-  isConverted: boolean;
-  isExporting: boolean;
+  chapterSlug: string;
   isLoading: boolean;
   hasError: boolean;
-  onToggleSelect: () => void;
-  onToggleExpand: () => void;
 }) {
   const t = useTranslations("admin.manga.library");
 
-  const chapterPages = useMangaStore((s) => s.chapterPages[chapter.slug] ?? []);
+  const chapterPages = useMangaStore((s) => s.chapterPages[chapterSlug] ?? NO_PAGES);
   const togglePage = useMangaStore((s) => s.togglePage);
   const setPages = useMangaStore((s) => s.setPages);
-  const excludedArr = useMangaStore((s) => s.pageSelections[chapter.slug] ?? []);
+  const excludedArr = useMangaStore((s) => s.pageSelections[chapterSlug] ?? NO_EXCLUSIONS);
   const excludedSet = useMemo(() => new Set<number>(excludedArr), [excludedArr]);
 
-  const totalPages = chapterPages.length || chapter.imageCount;
-  const includedCount = chapterPages.length ? chapterPages.length - excludedSet.size : chapter.imageCount;
-  const hasEpub = chapter.hasEpub || isConverted;
+  const keepAll = () => setPages(chapterSlug, []);
+  const excludeAll = () => setPages(chapterSlug, chapterPages.map((p) => p.index));
+  const invertSelection = () =>
+    setPages(chapterSlug, chapterPages.map((p) => p.index).filter((i) => !excludedSet.has(i)));
 
-  const keepAll = useCallback(() => setPages(chapter.slug, []), [chapter.slug, setPages]);
-  const excludeAll = useCallback(() => {
-    if (chapterPages.length) setPages(chapter.slug, chapterPages.map((p) => p.index));
-  }, [chapter.slug, chapterPages, setPages]);
-  const invertSelection = useCallback(() => {
-    if (chapterPages.length)
-      setPages(chapter.slug, chapterPages.map((p) => p.index).filter((i) => !excludedSet.has(i)));
-  }, [chapter.slug, chapterPages, excludedSet, setPages]);
+  if (isLoading) return <LoadingState size="panel" />;
+  if (hasError) return <p className="font-body text-14 text-bad-text">{t("pagesError")}</p>;
+  if (chapterPages.length === 0) return <p className="font-body text-14 text-txt-muted">{t("noPages")}</p>;
 
   return (
-    <div className={cn(
-      "border border-solid transition-colors",
-      isSelected ? "border-accent-line bg-accent-soft" : "border-line bg-base-2 hover:border-line-2",
-    )}>
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <Checkbox checked={isSelected} onChange={onToggleSelect} disabled={isExporting} />
-        <button type="button" onClick={onToggleExpand} className="group focus-ring flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={isExpanded}>
-          <Icon name="code" size={13} className={cn("shrink-0 transition-colors", isSelected ? "text-accent" : "text-txt-dim group-hover:text-txt")} />
-          <span className={cn("flex-1 truncate text-14 font-medium transition-colors", isSelected ? "text-accent" : "text-txt")}>
-            {chapter.slug}
-          </span>
-        </button>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="font-mono text-10 tabular-nums text-txt-dim">
-            {isExpanded && chapterPages.length > 0 ? `${includedCount}/${totalPages}` : t("pagesN", { n: totalPages })}
-          </span>
-          {chapter.hasCbz && <AvPill tone="neutral">{t("cbz")}</AvPill>}
-          {hasEpub && <AvPill tone="accent">{t("epub")}</AvPill>}
-          <button onClick={onToggleExpand} tabIndex={-1} aria-hidden className="text-txt-dim transition-colors hover:text-txt">
-            <Icon name="chevronDown" size={14} className={cn("transition-transform duration-med", isExpanded && "rotate-180")} />
-          </button>
-        </div>
+    <div className="pb-5">
+      <p className="mb-3 font-body text-14 text-txt" role="status">
+        {t("includedOfN", { included: chapterPages.length - excludedSet.size, total: chapterPages.length })}
+      </p>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Button size="sm" onClick={keepAll}>{t("includeAll")}</Button>
+        <Button size="sm" onClick={excludeAll}>{t("excludeAll")}</Button>
+        <Button size="sm" onClick={invertSelection}>{t("invert")}</Button>
       </div>
-
-      {isExpanded && (
-        <div className="flex flex-col gap-2.5 border-t border-solid border-line px-3 py-3">
-          {isLoading ? (
-            <div className="flex items-center gap-2 py-1 text-12 text-txt-muted">
-              <Spinner size={14} className="text-accent" />{t("loadingPages")}
-            </div>
-          ) : hasError ? (
-            <p className="py-1 text-12 text-bad">{t("pagesError")}</p>
-          ) : chapterPages.length === 0 ? (
-            <p className="py-1 text-12 text-txt-dim">{t("noPages")}</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button type="button" onClick={keepAll} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("includeAll")}</button>
-                <button type="button" onClick={excludeAll} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("excludeAll")}</button>
-                <button type="button" onClick={invertSelection} className="inline-flex min-h-6 items-center focus-ring border border-solid border-line px-2 py-0.5 text-11 text-txt-muted transition-colors hover:border-line-2 hover:text-txt">{t("invert")}</button>
-                {excludedSet.size > 0 && <span className="ml-auto text-11 text-bad">{t("excludedN", { n: excludedSet.size })}</span>}
-              </div>
-              <div role="group" className="grid grid-cols-6 gap-1 sm:grid-cols-8 md:grid-cols-10">
-                {chapterPages.map((page) => {
-                  const excluded = excludedSet.has(page.index);
-                  return (
-                    <button
-                      key={page.index}
-                      type="button"
-                      onClick={() => togglePage(chapter.slug, page.index)}
-                      className="focus-ring relative aspect-[2/3] overflow-hidden"
-                      aria-pressed={excluded}
-                    >
-                      <img src={ScrapeService.getChapterImageUrl(seriesSlug, chapter.slug, page.index)} alt="" className="h-full w-full object-cover" loading="lazy" />
-                      <span className="absolute inset-x-0 bottom-0 bg-black/60 py-px text-center text-[0.4375rem] leading-none text-white">{page.index + 1}</span>
-                      {excluded ? (
-                        <div className="absolute inset-0 grid place-items-center bg-bad/80"><Icon name="eye" size={11} className="text-white" /></div>
-                      ) : (
-                        <div className="absolute inset-0 transition-colors hover:bg-white/10" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      <div role="group" aria-label={t("pages")} className="grid grid-cols-4 gap-2">
+        {chapterPages.map((page) => {
+          const excluded = excludedSet.has(page.index);
+          return (
+            <button
+              key={page.index}
+              type="button"
+              onClick={() => togglePage(chapterSlug, page.index)}
+              className="focus-ring group/page text-center"
+              aria-label={t("includePage", { n: page.index + 1 })}
+              aria-pressed={!excluded}
+            >
+              <span className={cn(
+                "relative grid aspect-[2/3] place-items-center overflow-hidden border border-solid bg-panel-2",
+                excluded ? "border-bad" : "border-line group-hover/page:border-line-2",
+              )}>
+                <img
+                  src={ScrapeService.getChapterImageUrl(seriesSlug, chapterSlug, page.index)}
+                  alt=""
+                  className={cn("absolute inset-0 size-full object-cover", excluded && "opacity-25")}
+                  loading="lazy"
+                />
+                {excluded && <Icon name="eyeOff" size={20} className="relative text-bad" aria-hidden />}
+              </span>
+              <span className={cn("mt-1 block font-body text-13 tabular-nums", excluded ? "text-bad-text line-through" : "text-txt-muted")}>
+                {page.index + 1}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -141,6 +102,7 @@ function ChapterRow({
 
 function MangaLibraryInner() {
   const t = useTranslations("admin.manga.library");
+  const tConfig = useTranslations("admin.manga.config");
   const [refreshingLibrary, setRefreshingLibrary] = useState(false);
   const [errorRefreshing, setErrorRefreshing] = useState(false);
   const router = useRouter();
@@ -159,7 +121,9 @@ function MangaLibraryInner() {
   const selectedSeries = library?.series.find((s) => s.slug === seriesSlug) ?? null;
 
   const [loadingLibrary, setLoadingLibrary] = useState(!library);
-  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState("");
+  /** What the side panel shows: the series' metadata, or the pages of a chapter. */
+  const [panel, setPanel] = useState<{ kind: "metadata" } | { kind: "pages"; chapter: string } | null>(null);
   const [loadingChapters, setLoadingChapters] = useState<Set<string>>(new Set());
   const [errorChapters, setErrorChapters] = useState<Set<string>>(new Set());
   const [selectedChapters, setSelectedChapters] = useState<Set<string>>(new Set());
@@ -172,31 +136,22 @@ function MangaLibraryInner() {
   const [patching, setPatching] = useState(false);
   const [patchResult, setPatchResult] = useState<{ updated: number; total: number } | null>(null);
 
+  // Only decorates the list: without it the names and counts are still right.
+  const [follow, setFollow] = useState<Record<string, { status?: FollowStatus }>>({});
+  useEffect(() => {
+    apiAuthedAutoGET<{ series: Record<string, { status?: FollowStatus }> }>("/boffmedia/herramientas/scrape/manga/config").then((res) => {
+      if (res.success && res.data) setFollow(res.data.series ?? {});
+    });
+  }, []);
+
   const prevSeriesRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (prevSeriesRef.current !== seriesSlug) {
-      setExpandedChapters(new Set());
+      setPanel(null);
       setSelectedChapters(new Set());
       setBulk(null);
-    }
-  }, [seriesSlug]);
-
-  useEffect(() => {
-    const wasInLibrary = prevSeriesRef.current === null;
-    const isInLibrary = seriesSlug === null;
-    if (wasInLibrary && !isInLibrary) {
-      try {
-        sessionStorage.setItem("admin.manga.libraryScrollY", String(window.scrollY));
-      } catch {}
-    } else if (!wasInLibrary && isInLibrary) {
-      try {
-        const saved = sessionStorage.getItem("admin.manga.libraryScrollY");
-        if (saved) {
-          const y = parseInt(saved, 10);
-          requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" }));
-        }
-      } catch {}
+      setPatchResult(null);
     }
     prevSeriesRef.current = seriesSlug;
   }, [seriesSlug]);
@@ -224,14 +179,9 @@ function MangaLibraryInner() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
-  async function toggleExpand(chapterSlug: string) {
-    const isExpanded = expandedChapters.has(chapterSlug);
-    setExpandedChapters((prev) => {
-      const next = new Set(prev);
-      isExpanded ? next.delete(chapterSlug) : next.add(chapterSlug);
-      return next;
-    });
-    if (!isExpanded && !chapterPagesMap[chapterSlug]) {
+  async function openPages(chapterSlug: string) {
+    setPanel({ kind: "pages", chapter: chapterSlug });
+    if (!chapterPagesMap[chapterSlug]) {
       setLoadingChapters((prev) => new Set([...prev, chapterSlug]));
       setErrorChapters((prev) => { const next = new Set(prev); next.delete(chapterSlug); return next; });
       const res = await ScrapeService.getChapterPageList(seriesSlug!, chapterSlug);
@@ -364,164 +314,265 @@ function MangaLibraryInner() {
     }
   };
 
-  const exportBar = exportSummary ? (
-    <AvStickyBar open={true}>
-      <>
-        <div className="min-w-0 flex-1">
-          <p className="text-14 font-semibold text-txt">{t("selectedN", { count: exportSummary.count })}</p>
-          <p className="font-mono text-11 text-txt-muted">
-            {exportSummary.totalIncluded < exportSummary.totalPages
-              ? t("includedOfN", { included: exportSummary.totalIncluded, total: exportSummary.totalPages })
-              : t("includedN", { n: exportSummary.totalIncluded })}
-          </p>
-        </div>
+  const convertedSet = converted.get(selectedSeries?.slug ?? "") ?? new Set<string>();
+  const hasEpub = (c: { slug: string; hasEpub: boolean }) => c.hasEpub || convertedSet.has(c.slug);
+  const exporting = !!bulk && !bulk.finished;
+  const epubSlugs = (selectedSeries?.chapters ?? []).filter((c) => selectedChapters.has(c.slug) && hasEpub(c)).map((c) => c.slug);
+  const allSelected = !!selectedSeries?.chapters.length && selectedChapters.size === selectedSeries.chapters.length;
 
-        {bulk && !bulk.finished && (
-          <div className="flex shrink-0 flex-col items-end">
-            <span className="font-mono text-11 text-txt-muted">{bulk.done}/{bulk.total}</span>
-            {bulk.currentSlug && <span className="max-w-[8rem] truncate text-10 text-txt-dim">{bulk.currentSlug}</span>}
-          </div>
+  const needle = query.trim().toLowerCase();
+  const visibleSeries = (library?.series ?? []).filter((s) => s.slug.toLowerCase().includes(needle));
+
+  const footer = exportSummary && (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="font-body text-14 font-semibold text-txt">{t("selectedN", { count: exportSummary.count })}</span>
+        <span className="font-body text-14 text-txt-muted">
+          {exportSummary.totalIncluded < exportSummary.totalPages
+            ? t("includedOfN", { included: exportSummary.totalIncluded, total: exportSummary.totalPages })
+            : t("pagesN", { n: exportSummary.totalIncluded })}
+        </span>
+        {exporting && (
+          <span className="flex items-center gap-3 font-body text-14 text-txt-muted">
+            <AvProgressBar className="w-28" value={bulk.done} max={bulk.total} />
+            {t("exportingN", { done: bulk.done, total: bulk.total })}
+          </span>
         )}
         {bulk?.finished && (
-          <span className="shrink-0"><AvPill tone={bulk.errors.length ? "warn" : "ok"} icon="check">
-            {t("okN", { n: bulk.done - bulk.errors.length })}{bulk.errors.length > 0 ? ` · ${t("errN", { n: bulk.errors.length })}` : ""}
-          </AvPill></span>
+          <>
+            <StatusTag tone="ok" icon="check">{t("okN", { n: bulk.done - bulk.errors.length })}</StatusTag>
+            {bulk.errors.length > 0 && (
+              <StatusTag tone="bad" icon="alert" title={bulk.errors.join(", ")}>{t("errN", { n: bulk.errors.length })}</StatusTag>
+            )}
+          </>
         )}
+      </div>
 
+      <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2 max-md:ml-0">
         <Checkbox checked={includeCover} onChange={setIncludeCover} label={t("cover")} />
-        <button type="button" onClick={() => setShowAdvanced((v) => !v)} aria-expanded={showAdvanced} className={cn(CAPTION_11, "inline-flex min-h-6 shrink-0 items-center text-txt-dim transition-colors hover:text-txt focus-ring")}>
-          {showAdvanced ? t("basic") : t("advanced")}
-        </button>
-
-        {(() => {
-          const convertedSet = converted.get(selectedSeries?.slug ?? "") ?? new Set<string>();
-          const epubSlugs = (selectedSeries?.chapters ?? [])
-            .filter((c) => selectedChapters.has(c.slug) && (c.hasEpub || convertedSet.has(c.slug)))
-            .map((c) => c.slug);
-          return epubSlugs.length > 0 ? (
-            <Button size="sm" onClick={() => handlePatchMetadata(epubSlugs)} loading={patching} disabled={patching || (!!bulk && !bulk.finished)}>
-              {patching ? t("updatingMetadata") : t("updateMetadata")}
-            </Button>
-          ) : null;
-        })()}
-
-        <Button variant="pri" size="sm" icon="code" onClick={handleBulkExport} loading={!!bulk && !bulk.finished} disabled={!!bulk && !bulk.finished}>
-          {bulk && !bulk.finished ? t("processing") : allEpubOnly ? t("updateEpub") : t("exportSelected")}
+        <Button variant="ghost" voice="quiet" size="sm" aria-expanded={showAdvanced} onClick={() => setShowAdvanced((v) => !v)}>
+          {t("advanced")}
         </Button>
-      </>
-    </AvStickyBar>
-  ) : null;
+        {epubSlugs.length > 0 && (
+          <Button onClick={() => handlePatchMetadata(epubSlugs)} loading={patching} disabled={patching || exporting}>
+            {patching ? t("updatingMetadata") : t("updateMetadata")}
+          </Button>
+        )}
+        {/* While the metadata panel is open, saving it is the main action. */}
+        <Button
+          variant={panel?.kind === "metadata" ? "default" : "pri"}
+          icon="book"
+          onClick={handleBulkExport}
+          loading={exporting}
+          disabled={exporting}
+        >
+          {exporting ? t("processing") : allEpubOnly ? t("updateEpub") : t("exportSelected")}
+        </Button>
+      </div>
+
+      {showAdvanced && (
+        <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-solid border-line pt-3 font-body text-14 text-txt-muted">
+          <span>{t("patternNote")}</span>
+          {([["removeFirst", removeFirst, setRemoveFirst], ["removeLast", removeLast, setRemoveLast]] as const).map(([key, value, set]) => (
+            <label key={key} className="flex items-center gap-2">
+              {t(key)}
+              <Input
+                size="sm" type="number" min={0} value={value} disabled={exporting}
+                onChange={(e) => set(Math.max(0, parseInt(e.target.value) || 0))}
+                className="w-16 text-center"
+              />
+            </label>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  /** Pages of a chapter, counting the ones left out by hand. */
+  const pagesOf = (slug: string, imageCount: number) => {
+    const total = chapterPagesMap[slug]?.length || imageCount;
+    const out = chapterPagesMap[slug] ? (pageSelections[slug]?.length ?? 0) : 0;
+    return out > 0 ? t("pagesKept", { included: total - out, total }) : total;
+  };
+
+  const formatsOf = (c: { slug: string; hasCbz: boolean; hasEpub: boolean }) => {
+    const formats = [c.hasCbz && t("cbz"), hasEpub(c) && t("epub")].filter(Boolean);
+    return hasEpub(c)
+      ? <StatusTag icon="check">{formats.join(" + ")}</StatusTag>
+      : <span className="text-13 font-normal text-txt-dim">{formats.join(" + ")}</span>;
+  };
 
   return (
-    <div className="pb-32">
-      {/* ── LIBRARY VIEW ── */}
-      {!seriesSlug && (
+    <AvFrame
+      flush
+      title={t("title")}
+      meta={
         <>
-          <AvSectionHead
-            title={t("title")}
-            actions={
-              <div className="flex items-center gap-2">
-                {errorRefreshing && <span className="text-11 text-bad">{t("refreshError")}</span>}
-                <Button variant="ghost" icon="refresh" onClick={() => doRefresh()} loading={refreshingLibrary} disabled={refreshingLibrary}>
-                  {t("refresh")}
-                </Button>
-              </div>
-            }
-          />
-          {loadingLibrary ? (
-            <div className="py-8"><Spinner size={18} className="text-accent" /></div>
-          ) : !library?.series.length ? (
-            <Empty size="panel" icon="book" title={t("noSeries")} />
-          ) : (
-            <div className="grid gap-[0.875rem] [grid-template-columns:repeat(auto-fill,minmax(9.375rem,1fr))]">
-              {library.series.map((series) => (
-                <MgCard
-                  key={series.slug}
-                  title={series.slug}
-                  meta={t("chaptersN", { count: series.chapters.length })}
-                  onClick={() => openSeries(series.slug)}
-                />
-              ))}
-            </div>
+          {library && (
+            <>
+              <span>{t("seriesN", { count: library.totalSeries })}</span>
+              <span>{t("chaptersN", { count: library.totalChapters })}</span>
+              <span>{t("pagesN", { n: library.series.reduce((n, s) => n + s.totalImages, 0) })}</span>
+            </>
           )}
+          {errorRefreshing && <StatusTag tone="bad" icon="alert">{t("refreshError")}</StatusTag>}
         </>
-      )}
-
-      {/* ── SERIES VIEW ── */}
-      {seriesSlug && (
-        <>
-          <div className="mb-5">
-            <Button size="sm" variant="ghost" icon="back" onClick={goToLibrary}>{t("backToLibrary")}</Button>
-            <AvSectionHead
-              title={seriesSlug}
+      }
+      actions={
+        <AvAction name="refresh" aria-label={t("refresh")} disabled={refreshingLibrary} onClick={() => doRefresh()} />
+      }
+      footer={footer}
+      side={
+        seriesSlug && selectedSeries && (
+          panel?.kind === "pages" ? (
+            <AvSidePanel
+              key={panel.chapter}
+              open
+              onClose={() => setPanel(null)}
+              title={t("pagesOfChapter", { name: panel.chapter })}
+              description={t("pagesLead")}
+            >
+              <PagePicker
+                seriesSlug={seriesSlug}
+                chapterSlug={panel.chapter}
+                isLoading={loadingChapters.has(panel.chapter)}
+                hasError={errorChapters.has(panel.chapter)}
+              />
+            </AvSidePanel>
+          ) : (
+            <AvSidePanel
+              key={seriesSlug}
+              open={panel?.kind === "metadata"}
+              onClose={() => setPanel(null)}
+              title={t("metadata")}
+              description={seriesSlug}
+            >
+              <MangaMetadataForm seriesSlug={seriesSlug} onClose={() => setPanel(null)} />
+            </AvSidePanel>
+          )
+        )
+      }
+    >
+      <MgPanes
+        listLabel={t("title")}
+        detailOpen={!!seriesSlug}
+        list={
+          <>
+            <div className="shrink-0 border-b border-solid border-line px-4 py-3.5">
+              <SearchInput value={query} onChange={setQuery} placeholder={t("filterSeries")} />
+            </div>
+            <div className="bm-scroll min-h-0 flex-1 overflow-y-auto">
+              {loadingLibrary ? (
+                <LoadingState size="panel" />
+              ) : !library?.series.length ? (
+                <Empty size="panel" icon="book" title={t("noSeries")} />
+              ) : visibleSeries.length === 0 ? (
+                <Empty size="panel" icon="search" title={t("noMatches")} />
+              ) : (
+                visibleSeries.map((series) => {
+                  const status = follow[series.slug]?.status;
+                  return (
+                    <PackListItem
+                      key={series.slug}
+                      selected={series.slug === seriesSlug}
+                      onClick={() => { if (series.slug !== seriesSlug) openSeries(series.slug); }}
+                      media={<MgCover />}
+                      name={series.slug}
+                      meta={t("chaptersN", { count: series.chapters.length })}
+                      trailing={status && <AvStateIcon icon={FOLLOW_ICON[status]} label={tConfig(`status_${status}`)} />}
+                    />
+                  );
+                })
+              )}
+            </div>
+          </>
+        }
+      >
+        {seriesSlug && (
+          <Button size="sm" variant="ghost" voice="quiet" icon="arrowLeft" className="-ml-3 mb-1 hidden max-[1360px]:inline-flex" onClick={goToLibrary}>
+            {t("backToLibrary")}
+          </Button>
+        )}
+        {!seriesSlug ? (
+          <Empty size="panel" icon="book" title={t("pickSeries")} />
+        ) : loadingLibrary ? (
+          <LoadingState size="panel" />
+        ) : !selectedSeries ? (
+          <Empty size="panel" icon="book" title={t("notFound")} description={seriesSlug} />
+        ) : (
+          <>
+            <MgSeriesHead
+              title={selectedSeries.slug}
+              meta={
+                <>
+                  {seriesMetadata[seriesSlug]?.author && <span>{seriesMetadata[seriesSlug].author}</span>}
+                  <span>{t("chaptersN", { count: selectedSeries.chapters.length })}</span>
+                  <span>{t("pagesN", { n: selectedSeries.totalImages })}</span>
+                  {patching && <span>{t("applying")}</span>}
+                  {patchResult && !patching && (
+                    <span role="status">{t("epubUpdatedN", { updated: patchResult.updated, total: patchResult.total })}</span>
+                  )}
+                </>
+              }
               actions={
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={refreshingLibrary ? undefined : "refresh"}
-                  onClick={() => doRefresh(seriesSlug)}
-                  disabled={refreshingLibrary}
-                  loading={refreshingLibrary}
-                >
-                  {t("refresh")}
-                </Button>
+                <>
+                  <AvAction name="edit" aria-label={t("metadata")} onClick={() => setPanel({ kind: "metadata" })} />
+                  <AvMoreMenu
+                    items={[
+                      { label: t("applyAllEpub"), icon: "tag", disabled: patching, onSelect: () => handlePatchMetadata() },
+                      { label: t("refreshSeries"), icon: "refresh", disabled: refreshingLibrary, onSelect: () => doRefresh(seriesSlug) },
+                    ]}
+                  />
+                </>
               }
             />
-          </div>
-
-          {loadingLibrary || !selectedSeries ? (
-            <div className="py-8"><Spinner size={18} className="text-accent" /></div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <AvPanel title={t("metadata")} icon="edit">
-                <MangaMetadataForm seriesSlug={seriesSlug} />
-                <div className="mt-3 flex items-center gap-3 border-t border-solid border-line pt-3">
-                  <Button variant="ghost" onClick={() => handlePatchMetadata()} loading={patching} disabled={patching}>
-                    {patching ? t("applying") : t("applyAllEpub")}
+            {selectedSeries.chapters.length === 0 ? (
+              <Empty size="panel" icon="book" title={t("noChapters")} />
+            ) : (
+              <>
+                <AvToolbar>
+                  <Button size="sm" variant="ghost" voice="quiet" className="-ml-3" onClick={toggleSelectAll}>
+                    {allSelected ? t("deselectAll") : t("selectAll")}
                   </Button>
-                  {patchResult && <p className="text-12 text-txt-muted">{t("epubUpdatedN", { updated: patchResult.updated, total: patchResult.total })}</p>}
-                </div>
-              </AvPanel>
-
-              {selectedSeries.chapters.length > 0 && (
-                <div className="flex items-center gap-3 px-1">
-                  <Checkbox
-                    checked={selectedChapters.size === selectedSeries.chapters.length && selectedSeries.chapters.length > 0}
-                    onChange={toggleSelectAll}
-                    label={selectedChapters.size === selectedSeries.chapters.length && selectedSeries.chapters.length > 0 ? t("deselectAll") : t("selectAll")}
-                  />
-                  {selectedChapters.size > 0 && <AvPill tone="accent">{t("selectedN", { count: selectedChapters.size })}</AvPill>}
-                </div>
-              )}
-
-              {selectedSeries.chapters.length === 0 ? (
-                <p className="px-1 text-13 text-txt-muted">{t("noChapters")}</p>
-              ) : (
-                <div className="flex flex-col gap-1.5">
-                  {selectedSeries.chapters.map((ch) => (
-                    <ChapterRow
-                      key={ch.slug}
-                      chapter={ch}
-                      seriesSlug={seriesSlug}
-                      isSelected={selectedChapters.has(ch.slug)}
-                      isExpanded={expandedChapters.has(ch.slug)}
-                      isConverted={!!converted.get(seriesSlug)?.has(ch.slug)}
-                      isExporting={!!bulk && !bulk.finished}
-                      isLoading={loadingChapters.has(ch.slug)}
-                      hasError={errorChapters.has(ch.slug)}
-                      onToggleSelect={() => toggleChapterSelect(ch.slug)}
-                      onToggleExpand={() => toggleExpand(ch.slug)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-
-      {exportBar}
-    </div>
+                </AvToolbar>
+                <Table
+                  dense
+                  foldBelow="lg"
+                  rowKey={(_, i) => selectedSeries.chapters[i].slug}
+                  isCurrent={(_, i) => panel?.kind === "pages" && panel.chapter === selectedSeries.chapters[i].slug}
+                  columns={[
+                    // Below `lg` this column is the row's title, so the box and the name are one target.
+                    { key: "pick", label: t("select"), srOnly: true, width: "3.5rem", fold: "title" },
+                    { key: "chapter", label: t("colChapter"), className: "font-semibold", fold: "hide" },
+                    { key: "pages", label: t("pages"), numeric: true, width: "8rem", className: "whitespace-nowrap", fold: "meta" },
+                    { key: "formats", label: t("colFormats"), width: "11rem", fold: "meta" },
+                    { key: "actions", label: t("colActions"), srOnly: true, width: "4rem", align: "right", fold: "value" },
+                  ]}
+                  rows={selectedSeries.chapters.map((ch) => ({
+                    pick: (
+                      <Checkbox
+                        checked={selectedChapters.has(ch.slug)}
+                        disabled={exporting}
+                        onChange={() => toggleChapterSelect(ch.slug)}
+                        label={<span className="lg:sr-only">{ch.slug}</span>}
+                      />
+                    ),
+                    chapter: ch.slug,
+                    pages: pagesOf(ch.slug, ch.imageCount),
+                    formats: formatsOf(ch),
+                    actions: (
+                      <AvRowActions>
+                        <AvAction name="image" aria-label={t("choosePages", { name: ch.slug })} onClick={() => openPages(ch.slug)} />
+                      </AvRowActions>
+                    ),
+                  }))}
+                />
+              </>
+            )}
+          </>
+        )}
+      </MgPanes>
+    </AvFrame>
   );
 }
 

@@ -22,7 +22,7 @@ import {
   TextLink,
 } from "./ui"
 
-/** The curation panel lives in MewTube's kit (D-46); both wall headers link to it for ROTOM_ADMIN. */
+/** The curation panel lives in MewTube's kit (D-46); both wall headers link to it for WINGULL2_ADMIN. */
 const ADMIN_HREF = "/smartrotom/mewtube/admin"
 
 /**

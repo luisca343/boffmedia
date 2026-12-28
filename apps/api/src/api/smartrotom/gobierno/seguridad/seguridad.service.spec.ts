@@ -326,7 +326,7 @@ describe('SeguridadService — servicio (duty)', () => {
     expect(citizen).toEqual({ count: 1 });
     const anonymous = await service.getServicio(undefined);
     expect(anonymous).not.toHaveProperty('officers');
-    const staff = await service.getServicio({ roles: ['GOBIERNO'] });
+    const staff = await service.getServicio({ roles: ['WINGULL2_GOBIERNO'] });
     expect(staff.count).toBe(1);
     expect(staff.officers?.[0]).toMatchObject({
       officer: { uuid: PLAYER, username: 'Ash' },

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from "react"
 
 import { ToastStack } from "@boffmedia/ui"
 
+import { HandModsGate } from "./components/pack/HandMods"
 import { Shell } from "./components/Shell"
 import { Titlebar } from "./components/Titlebar"
 import { UpdateBanner } from "./components/UpdateBanner"
@@ -115,6 +116,7 @@ export function App() {
         <div className="min-h-0 flex-1">
           <Router />
         </div>
+        <HandModsGate />
       </div>
       <ToastStack />
       </ToolAccessHostProvider>

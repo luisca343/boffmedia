@@ -116,7 +116,7 @@ export function useNewsroom() {
 /**
  * Editorial. The only caller that receives unpublished drafts, and the only one
  * that sends credentials — `/documents/news/all` is role-guarded to
- * ROTOM_ADMIN / ROTOM_FURRET. Kept on its own cache key so a draft can never
+ * WINGULL2_ADMIN / WINGULL2_FURRET. Kept on its own cache key so a draft can never
  * reach a reader screen through a shared entry.
  */
 export function useNewsroomEditor() {

@@ -1,8 +1,9 @@
 import { useForm, Controller } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Textarea } from "@boffmedia/ui"
+import { Field, Input, Textarea } from "@boffmedia/ui"
+import { AV_FORM, AvFormActions } from "../../_components/ui/av-frame"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 
 const gameSchema = z.object({
@@ -33,7 +34,7 @@ export function GameForm({ defaultValues, isSubmitting, onSubmit, onCancel, subm
   })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+    <form onSubmit={handleSubmit(onSubmit)} className={AV_FORM}>
       <Field label={t("game.titleLabel")} hint={t("game.titleHint")} error={errors.title?.message ? tv("titleMin") : undefined}>
         <Input placeholder={t("game.titlePlaceholder")} {...register("title")} />
       </Field>
@@ -59,10 +60,7 @@ export function GameForm({ defaultValues, isSubmitting, onSubmit, onCancel, subm
         )}
       />
 
-      <div className="flex justify-end gap-2.5 pt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
-        <Button type="submit" variant="pri" loading={isSubmitting} disabled={isSubmitting}>{submitLabel}</Button>
-      </div>
+      <AvFormActions submitLabel={submitLabel} submitting={isSubmitting} onCancel={onCancel} />
     </form>
   )
 }

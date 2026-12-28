@@ -19,10 +19,10 @@ const logger = pino({ name: 'gobierno-seed' });
 // rates (captura) have no fixed `amount`; what's actually collected always derives from the
 // StarBank ledger, never from this column.
 export const GOB_ROLES = [
-  'GOBIERNO',
-  'GOB_AGENTE',
-  'GOB_INSPECTOR',
-  'GOB_ALCALDE',
+  'WINGULL2_GOBIERNO',
+  'WINGULL2_AGENTE',
+  'WINGULL2_INSPECTOR',
+  'WINGULL2_ALCALDE',
 ] as const;
 
 export const TASAS = [

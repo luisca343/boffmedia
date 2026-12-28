@@ -12,6 +12,7 @@ import { JusticiaController } from '../justicia/justicia.controller';
 import { MeController } from '../me/me.controller';
 import { NormativaController } from '../normativa/normativa.controller';
 import { NotasController } from '../notas/notas.controller';
+import { OficiosController } from '../poblacion/oficios/oficios.controller';
 import { PoblacionController } from '../poblacion/poblacion.controller';
 import { SeguridadController } from '../seguridad/seguridad.controller';
 import { UrbanismoController } from '../urbanismo/urbanismo.controller';
@@ -30,6 +31,7 @@ const CONTROLLERS: Ctor[] = [
   MeController,
   NormativaController,
   NotasController,
+  OficiosController,
   PoblacionController,
   SeguridadController,
   UrbanismoController,
@@ -118,6 +120,12 @@ const EXPECTED: Record<string, Record<string, GobNeedKey>> = {
     create: 'normativa',
     update: 'normativa',
   },
+  OficiosController: {
+    list: 'ver',
+    grant: 'nombrar',
+    revoke: 'nombrar',
+    retry: 'nombrar',
+  },
   PoblacionController: {
     grantRole: 'nombrar',
     revokeRole: 'nombrar',
@@ -139,13 +147,15 @@ const CITIZEN_WRITES = new Set([
   // The game server's closer (server token) or an Inspector+: the service checks which, there is no
   // rank decorator because the server carries no rank.
   'UrbanismoController.settleSubasta',
+  // The game server's comparison: server token only.
+  'OficiosController.sync',
   'EventosController.voteObra',
   // A citizen's vote: any signed-in identity; the voter is the session, never a body value.
   'ConsultasController.vote',
   'EventosController.registerCaptura',
 ]);
 
-// The hacienda tasas write routes intentionally keep @Roles(GOBIERNO): tax data is hidden-only
+// The hacienda tasas write routes intentionally keep @Roles(WINGULL2_GOBIERNO): tax data is hidden-only
 // (owner D13, tasas untouched), so they are outside the rank table.
 const TASAS_ROLES = new Set([
   'HaciendaController.createTasa',
@@ -197,7 +207,7 @@ describe('Gobierno route ranks', () => {
         if (
           c === AdministracionController &&
           roles.length > 0 &&
-          !roles.includes(USER_ROLES.GOBIERNO)
+          !roles.includes(USER_ROLES.WINGULL2_GOBIERNO)
         ) {
           continue;
         }
@@ -207,14 +217,14 @@ describe('Gobierno route ranks', () => {
     expect(stray).toEqual([]);
   });
 
-  it('no @Roles(GOBIERNO) is left except the three hacienda tasas writes', () => {
+  it('no @Roles(WINGULL2_GOBIERNO) is left except the three hacienda tasas writes', () => {
     const left: string[] = [];
     for (const c of CONTROLLERS) {
-      if (rolesOf(c.prototype).includes(USER_ROLES.GOBIERNO)) {
+      if (rolesOf(c.prototype).includes(USER_ROLES.WINGULL2_GOBIERNO)) {
         left.push(`${c.name} (class)`);
       }
       for (const h of handlers(c)) {
-        if (rolesOf(h.fn).includes(USER_ROLES.GOBIERNO)) {
+        if (rolesOf(h.fn).includes(USER_ROLES.WINGULL2_GOBIERNO)) {
           left.push(`${c.name}.${h.name}`);
         }
       }

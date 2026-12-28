@@ -92,7 +92,7 @@ export class WingullService {
     /**
     * Get server performance data
     */
-    // Authed, not anonymous: the route is gated to ROTOM_ADMIN / BOFF_ADMIN
+    // Authed, not anonymous: the route is gated to WINGULL2_ADMIN / BOFF_ADMIN
     // (Gobierno > Administracion > Rendimiento) and 401s without a Bearer.
     static getPerformance() {
         return wingullAuthedGET<Performance>('/performance');

@@ -471,7 +471,7 @@ Pre-existing, unrelated to v5, and left alone by this cycle.
    cookie options, not at a dead route.
 
 2. **`tests/admin.setup.ts` cannot pass now that admin 2FA is mandatory.** It performs a credentials
-   login and asserts the session carries `ROTOM_ADMIN` or `BOFF_ADMIN`. After `0e77dc038`, an admin's
+   login and asserts the session carries `WINGULL2_ADMIN` or `BOFF_ADMIN`. After `0e77dc038`, an admin's
    credentials login returns a *pending* session with `roles: []`. The assertion fails loudly with a
    message instructing the operator to grant a role the account already holds. Its comment about the
    localhost cookie workaround ("nothing to work around now") also now describes a flow that ends at

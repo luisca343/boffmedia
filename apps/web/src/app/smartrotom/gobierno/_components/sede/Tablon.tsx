@@ -10,7 +10,7 @@ import { badgeOf, townName } from "../../_utils/format"
 import { BackButton, Button, ChipGroup, DetailPane, Empty, Head, LoadError, Rows, Skeleton, Split, Tag, type Tone } from "../boletin"
 
 const KIND_TONE: Record<Anuncio["kind"], Tone> = { anuncio: "neu", alerta: "bad", evento: "live" }
-const RANK_KEY: Record<string, "agente" | "inspector" | "alcalde"> = { GOB_AGENTE: "agente", GOB_INSPECTOR: "inspector", GOB_ALCALDE: "alcalde" }
+const RANK_KEY: Record<string, "agente" | "inspector" | "alcalde"> = { WINGULL2_AGENTE: "agente", WINGULL2_INSPECTOR: "inspector", WINGULL2_ALCALDE: "alcalde" }
 const STANDFIRST_MAX = 220
 
 const paragraphs = (body: string) =>

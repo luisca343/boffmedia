@@ -2,6 +2,7 @@
 
 import { useCallback } from "react"
 import { useTranslations } from "next-intl"
+import { currentRole } from "@boffmedia/shared/roles"
 
 /**
  * Account roles arrive as machine keys (`BOFF_ADMIN`) or, from the forum's
@@ -15,7 +16,7 @@ export function useRoleLabel() {
   const t = useTranslations("common.roles")
   return useCallback(
     (role: string | null | undefined): string => {
-      const key = role ? ALIASES[role] ?? role : "MEMBER"
+      const key = role ? ALIASES[role] ?? currentRole(role) : "MEMBER"
       return t.has(key) ? t(key) : t("other")
     },
     [t],

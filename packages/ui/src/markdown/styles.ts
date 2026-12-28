@@ -77,6 +77,19 @@ export const MARKDOWN_LAYOUT_CLASS = [
 ].join(" ")
 
 /**
+ * Single line breaks inside a paragraph stay visible, as in the text box they
+ * were typed in. Markdown folds them into a space, which would run together the
+ * lines of a text written without Markdown.
+ *
+ * A hard break renders as `<br>` plus the newline itself, so the `<br>` is
+ * hidden to keep it from counting twice.
+ */
+export const MARKDOWN_BREAKS_CLASS = [
+  "[&_p]:whitespace-pre-line",
+  "[&_br]:hidden",
+].join(" ")
+
+/**
  * Chrome for highlighted fenced code.
  *
  * Shiki supplies the token colors using `light-dark()`. These rules bind that

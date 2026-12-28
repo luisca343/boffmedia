@@ -13,7 +13,7 @@ export type GobiernoOficialEntity = {
     profilePicture?: string | null;
     roles: Array<string>;
     /**
-     * Highest GOB_* rank held — null if the officer only holds the base GOBIERNO role
+     * Highest officer rank held — null if the officer only holds the base WINGULL2_GOBIERNO role
      */
     rank?: GobiernoOficialRankEntity | null;
 };

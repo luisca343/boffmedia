@@ -20,7 +20,7 @@ import defaultSettings from "../default-settings"
  * The form itself (react-hook-form `RandomizerSettings`) stays the single source
  * of truth for values — this context only carries the *presentation* layer the
  * master-detail redesign needs: which fields differ from their defaults (drives
- * the orange left-bar highlight, rail count badges and the summary drawer),
+ * the undo button on a row, the category counts and the summary drawer),
  * density, the active category, search query, and the gating-reason / warning
  * lookups that the control rows render inline.
  * ------------------------------------------------------------------------- */
@@ -114,7 +114,7 @@ function sameAsDefault(field: string, value: unknown): boolean {
 export function RandomizerUiProvider({
   children,
   deps,
-  initialDensity = "compact",
+  initialDensity = "comfortable",
   initialCat = "general",
 }: {
   children: ReactNode

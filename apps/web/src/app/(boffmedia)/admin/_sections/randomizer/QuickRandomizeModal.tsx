@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Icon, Input, Modal, Select, Spinner, toast } from "@boffmedia/ui"
+import { Button, Field, Input, Modal, Select, Spinner, toast } from "@boffmedia/ui"
+import { AvFilePick } from "../../_components/ui/av-file-pick"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerPreset } from "@/services/api/boffmedia/randomizer.types"
 
@@ -25,19 +26,10 @@ export function QuickRandomizeModal({
   const [file, setFile] = useState<File | null>(null)
   const [running, setRunning] = useState(false)
 
-  const pickFile = () => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.accept = ".gba,.nds"
-    input.onchange = (e) => {
-      const f = (e.target as HTMLInputElement).files?.[0]
-      if (f) {
-        setFile(f)
-        if (f.name.toLowerCase().endsWith(".nds")) setPlatform("nds")
-        else if (f.name.toLowerCase().endsWith(".gba")) setPlatform("gba")
-      }
-    }
-    input.click()
+  const takeFile = (next: File) => {
+    setFile(next)
+    if (next.name.toLowerCase().endsWith(".nds")) setPlatform("nds")
+    else if (next.name.toLowerCase().endsWith(".gba")) setPlatform("gba")
   }
 
   const handleRun = async () => {
@@ -76,7 +68,6 @@ export function QuickRandomizeModal({
       onClose={() => !running && onClose()}
       size="sm"
       title={t("title")}
-      aside={<span className="font-mono text-11 text-txt-muted truncate">{preset.name}</span>}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={running}>
@@ -90,17 +81,16 @@ export function QuickRandomizeModal({
       }
     >
       <div className="space-y-4">
-        <button
-          type="button"
-          onClick={pickFile}
+        <p className="font-body text-14 text-txt-muted">{preset.name}</p>
+        <AvFilePick
+          label={t("dropZone")}
+          hint=".gba, .nds"
+          accept=".gba,.nds"
+          icon="cube"
+          file={file}
           disabled={running}
-          className="w-full flex flex-col items-center gap-2 py-6 px-4 border-2 border-dashed border-line hover:border-accent hover:bg-panel-2 transition-colors disabled:opacity-disabled cursor-pointer bg-transparent focus-ring"
-        >
-          <Icon name="upload" size={22} className="text-txt-muted" />
-          <p className="text-14/5 text-txt-muted">
-            {file ? file.name : t("dropZone")}
-          </p>
-        </button>
+          onChange={takeFile}
+        />
 
         <Select
           label={t("platform")}

@@ -262,6 +262,91 @@ fn parse_toml(body: &str) -> (Vec<String>, Vec<String>) {
     (provides, requires)
 }
 
+/// Who a jar says it is. What tells a new version of a mod apart from another
+/// mod: the file name cannot, because the version is part of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ModIdentity {
+    /// Mod ids in the order the jar declares them. Empty for a plain library.
+    pub ids: Vec<String>,
+    pub name: Option<String>,
+    pub version: Option<String>,
+}
+
+/// Read a jar's identity. Unlike the dependency graph this also understands
+/// Fabric and Quilt jars. Nested jars are left out: a bundled copy of a library
+/// does not make the jar a version of that library.
+pub fn identity(path: &Path) -> ModIdentity {
+    std::fs::File::open(path)
+        .ok()
+        .and_then(|file| zip::ZipArchive::new(file).ok())
+        .map(|mut zip| identity_of(&mut zip))
+        .unwrap_or_default()
+}
+
+fn identity_of<R: Read + std::io::Seek>(zip: &mut zip::ZipArchive<R>) -> ModIdentity {
+    for file in ["META-INF/neoforge.mods.toml", "META-INF/mods.toml"] {
+        let Some(doc) = read_entry(zip, file)
+            .and_then(|body| strip_comments(&body).parse::<toml::Table>().ok())
+        else {
+            continue;
+        };
+        let Some(mods) = doc.get("mods").and_then(|m| m.as_array()) else {
+            continue;
+        };
+        let text = |item: &toml::Value, key: &str| {
+            item.get(key).and_then(|v| v.as_str()).map(str::to_owned)
+        };
+        let ids: Vec<String> = mods.iter().filter_map(|m| text(m, "modId")).collect();
+        let Some(first) = mods.first().filter(|_| !ids.is_empty()) else {
+            continue;
+        };
+        // `${file.jarVersion}` is the loader's own placeholder for the version
+        // in the jar's manifest.
+        let version = match text(first, "version") {
+            Some(v) if v.contains("${") => jar_version(zip),
+            other => other,
+        };
+        return ModIdentity {
+            ids,
+            name: text(first, "displayName"),
+            version,
+        };
+    }
+
+    for (file, id, name, version) in [
+        ("fabric.mod.json", "/id", "/name", "/version"),
+        (
+            "quilt.mod.json",
+            "/quilt_loader/id",
+            "/quilt_loader/metadata/name",
+            "/quilt_loader/version",
+        ),
+    ] {
+        let Some(doc) = read_entry(zip, file)
+            .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok())
+        else {
+            continue;
+        };
+        let text = |pointer: &str| doc.pointer(pointer).and_then(|v| v.as_str()).map(str::to_owned);
+        if let Some(id) = text(id) {
+            return ModIdentity {
+                ids: vec![id],
+                name: text(name),
+                version: text(version),
+            };
+        }
+    }
+    ModIdentity::default()
+}
+
+fn jar_version<R: Read + std::io::Seek>(zip: &mut zip::ZipArchive<R>) -> Option<String> {
+    read_entry(zip, "META-INF/MANIFEST.MF")?
+        .lines()
+        .find_map(|line| line.strip_prefix("Implementation-Version:"))
+        .map(|version| version.trim().to_owned())
+        .filter(|version| !version.is_empty())
+}
+
 fn read_jar(path: &Path, rel: &str, enabled: bool) -> ModJar {
     let mut jar = ModJar {
         path: rel.to_owned(),
@@ -653,6 +738,58 @@ mandatory=true
 side="CLIENT"
 "#);
         assert_eq!(required, ["clientlib"]);
+    }
+
+    fn identity_in(entries: &[(&str, &str)]) -> ModIdentity {
+        use std::io::Write as _;
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, body) in entries {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(body.as_bytes()).unwrap();
+        }
+        let mut archive = zip::ZipArchive::new(zip.finish().unwrap()).unwrap();
+        identity_of(&mut archive)
+    }
+
+    #[test]
+    fn identity_reads_every_loader_format() {
+        let neoforge = identity_in(&[(
+            "META-INF/neoforge.mods.toml",
+            "[[mods]]\nmodId = \"teras\"\nversion = \"0.3.0\"\ndisplayName = \"Teras\"\n",
+        )]);
+        assert_eq!(neoforge.ids, ["teras"]);
+        assert_eq!(neoforge.name.as_deref(), Some("Teras"));
+        assert_eq!(neoforge.version.as_deref(), Some("0.3.0"));
+
+        let fabric = identity_in(&[(
+            "fabric.mod.json",
+            r#"{"id":"sodium","name":"Sodium","version":"0.6.0"}"#,
+        )]);
+        assert_eq!(fabric.ids, ["sodium"]);
+        assert_eq!(fabric.version.as_deref(), Some("0.6.0"));
+
+        let quilt = identity_in(&[(
+            "quilt.mod.json",
+            r#"{"quilt_loader":{"id":"okzoomer","version":"5.0","metadata":{"name":"Ok Zoomer"}}}"#,
+        )]);
+        assert_eq!(quilt.ids, ["okzoomer"]);
+        assert_eq!(quilt.name.as_deref(), Some("Ok Zoomer"));
+    }
+
+    #[test]
+    fn identity_resolves_the_loader_version_placeholder() {
+        let toml = "[[mods]]\nmodId=\"demo\"\nversion=\"${file.jarVersion}\"\n";
+        let with = identity_in(&[
+            ("META-INF/mods.toml", toml),
+            ("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nImplementation-Version: 1.2.3\r\n"),
+        ]);
+        assert_eq!(with.version.as_deref(), Some("1.2.3"));
+        assert_eq!(identity_in(&[("META-INF/mods.toml", toml)]).version, None);
+    }
+
+    #[test]
+    fn a_library_jar_has_no_identity() {
+        assert_eq!(identity_in(&[("readme.txt", "x")]), ModIdentity::default());
     }
 
     #[test]

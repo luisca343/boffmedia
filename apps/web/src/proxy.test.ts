@@ -12,6 +12,15 @@ const publishedPathname = (res: Response | undefined) =>
   res?.headers.get(`x-middleware-request-${PATHNAME_HEADER}`)
 
 describe("proxy", () => {
+  it.each([
+    "/Pixelmon-1.21.1-9.4.3-universal.jar",
+    "/smartrotom/packs/Pixelmon-1.21.1-9.4.3-universal.jar",
+    "/%50ixelmon-1.21.1-9.4.3-universal%2EJAR",
+  ])("blocks the server JAR before static file serving at %s", async (path) => {
+    const res = await proxy(request("https://boffmedia.es" + path))
+    expect(res?.status).toBe(404)
+  })
+
   it("publishes the pathname so route-scoped messages engage", async () => {
     const res = await proxy(request("https://boffmedia.es/smartrotom/pokedex/entrada/25"))
     expect(publishedPathname(res)).toBe("/smartrotom/pokedex/entrada/25")

@@ -84,6 +84,8 @@
     "MEDIA_YOUTUBE_UNAVAILABLE": "YouTube no responde ahora mismo. No se ha podido cargar el contenido del servidor.",
     "MEDIA_ITEM_INVALID": "No hemos reconocido ese vídeo, directo o clip.",
     "MEDIA_FOLLOW_LIMIT": "Has llegado al máximo de canales que se pueden seguir. Deja de seguir alguno para añadir otro.",
-    "MEDIA_SAVED_LIMIT": "Tu lista está llena. Quita algún vídeo para guardar otro."
+    "MEDIA_SAVED_LIMIT": "Tu lista está llena. Quita algún vídeo para guardar otro.",
+    "GOB_CITIZEN_NOT_FOUND": "Esa persona no está en el registro.",
+    "GOB_OFICIO_NOT_FOUND": "Ese oficio no existe."
   }
 }

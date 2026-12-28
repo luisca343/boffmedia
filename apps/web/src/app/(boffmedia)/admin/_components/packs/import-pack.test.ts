@@ -135,7 +135,7 @@ describe("parsePackArchive with a Boffmedia pack", () => {
     const result = await parsePackArchive(await archive(), () => {})
     if ("error" in result) throw new Error(result.error)
     expect(result.mods.map((m) => m.path)).toEqual(["mods/sodium.jar"])
-    expect(result.failed.map((f) => f.path)).toEqual(["mods/huge.jar"])
+    expect(result.failed).toEqual([{ path: "mods/huge.jar" }])
     expect(result.optionalGroups?.[0].features.map((f) => f.id)).toEqual(["sodium"])
   })
 
@@ -151,6 +151,17 @@ describe("parsePackArchive with a Boffmedia pack", () => {
     expect(result.mods).toHaveLength(2)
     expect(result.mods[0].env).toEqual({ client: "optional", server: "required" })
     expect(result.optionalGroups?.[0].features).toHaveLength(2)
+  })
+
+  it("says why the server refused a file", async () => {
+    vi.mocked(PacksService.uploadBlob).mockResolvedValue({
+      success: false,
+      statusCode: 413,
+      userMessage: "Sin cuota",
+    })
+    const result = await parsePackArchive(await archive(), () => {})
+    if ("error" in result) throw new Error(result.error)
+    expect(result.failed).toEqual([{ path: "mods/huge.jar", message: "Sin cuota" }])
   })
 
   it("drops a requirement on a feature that did not make it", () => {

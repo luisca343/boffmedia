@@ -251,7 +251,7 @@ export class HaciendaService {
 
     // Authorization: only the issuing official or an admin can edit a fine.
     // The GameOrUserAuthGuard ensures actor.mcUuid is the signed-in player.
-    // ROTOM_ADMIN bypasses the official check (role-based authorization is enforced
+    // WINGULL2_ADMIN bypasses the official check (role-based authorization is enforced
     // at the controller guard level; here we just confirm the actor is authorized).
     // A session with no linked mcUuid cannot be matched to the issuer, so it is refused.
     assertActorHasIdentity(actor);

@@ -49,7 +49,7 @@ export function useServerChannelIds() {
   })
 }
 
-/** Curated sources, ROTOM_ADMIN only; anyone else never calls the route. */
+/** Curated sources, WINGULL2_ADMIN only; anyone else never calls the route. */
 export function useAdminSources() {
   const { isRotomAdmin } = useMediaIdentity()
   return useQuery({

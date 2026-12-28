@@ -12,6 +12,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { currentRoles } from '@api/_utils/auth/roles.constants';
 import {
   boffMediaUsers,
   boffMediaRoles,
@@ -151,7 +152,7 @@ export class PublicProfileRepository {
         eq(boffMediaRoles.id, boffMediaUserRoles.roleId),
       )
       .where(eq(boffMediaUserRoles.userId, userId));
-    return roles.map((r) => r.name);
+    return currentRoles(roles.map((r) => r.name));
   }
 
   /**

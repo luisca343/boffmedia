@@ -2,35 +2,45 @@ import { test, expect } from "../../fixtures"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
+// Same policy as the API: length, both cases, a digit and a symbol.
+const VALID_PASSWORD = "Volt4ge!Trail"
+
 test.describe("Login form", () => {
   test.beforeEach(async ({ authPage }) => {
     await authPage.goto()
   })
 
   test("renders heading, fields, and submit button", { tag: "@smoke" }, async ({ authPage }) => {
-    await expect(authPage.heading).toHaveText("Iniciar Sesión")
+    await expect(authPage.heading).toHaveText("Iniciar sesión")
     await expect(authPage.usernameInput).toBeVisible()
     await expect(authPage.passwordInput).toBeVisible()
-    await expect(authPage.signInButton).toBeVisible()
+    await expect(authPage.submitButton).toHaveText("Entrar")
   })
 
-  test("shows username required error on empty submit", async ({ authPage }) => {
-    await authPage.signInButton.click()
-    await expect(authPage.usernameRequiredError).toBeVisible()
+  test("asks for both fields on an empty submit", async ({ authPage, page }) => {
+    await authPage.submitButton.click()
+    await expect(page.getByText("El usuario es obligatorio")).toBeVisible()
+    await expect(page.getByText("La contraseña es obligatoria")).toBeVisible()
   })
 
-  test("shows password length error when password is too short", async ({ authPage }) => {
-    await authPage.usernameInput.fill("AshKetchum")
-    await authPage.passwordInput.fill("short")
-    await authPage.signInButton.click()
-    await expect(authPage.passwordLengthError).toBeVisible()
-  })
+  test("is busy while signing in, then reports rejected credentials", async ({ authPage, page }) => {
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => { answer = resolve })
+    await page.route("**/api/auth/callback/boffmedia**", async (route) => {
+      await held
+      await route.fulfill({
+        status: 401,
+        json: { url: new URL("/api/auth/error?error=CredentialsSignin", page.url()).href },
+      })
+    })
 
-  test("button switches to Processing while submitting valid credentials", async ({ authPage }) => {
-    await authPage.usernameInput.fill("AshKetchum")
-    await authPage.passwordInput.fill("validpassword")
-    await authPage.signInButton.click()
-    await expect(authPage.processingButton).toBeVisible()
+    await authPage.submitLogin("AshKetchum", "not-the-password")
+    await expect(authPage.submitButton).toHaveAttribute("aria-busy", "true")
+
+    answer()
+    await expect(page.getByText("Usuario o contraseña incorrectos")).toBeVisible()
+    await expect(authPage.submitButton).toBeEnabled()
+    await expect(page).toHaveURL(/\/entrar$/)
   })
 })
 
@@ -40,16 +50,21 @@ test.describe("Register form", () => {
   })
 
   test("renders heading and all register fields", { tag: "@smoke" }, async ({ authPage }) => {
-    await expect(authPage.heading).toHaveText("Registrarse")
+    await expect(authPage.heading).toHaveText("Crear cuenta")
     await expect(authPage.usernameInput).toBeVisible()
     await expect(authPage.emailInput).toBeVisible()
     await expect(authPage.passwordInput).toBeVisible()
     await expect(authPage.confirmPasswordInput).toBeVisible()
-    await expect(authPage.registerButton).toBeVisible()
+    await expect(authPage.submitButton).toHaveText("Crear cuenta")
   })
 
-  test("shows password mismatch error when passwords differ", async ({ authPage }) => {
-    await authPage.submitRegister("AshKetchum", "ash@pokemon.com", "validpassword1", "different123")
-    await expect(authPage.passwordMismatchError).toBeVisible()
+  test("refuses a password that breaks the policy", async ({ authPage, page }) => {
+    await authPage.submitRegister("AshKetchum", "ash@example.com", "short", "short")
+    await expect(page.getByText("La contraseña no cumple los requisitos")).toBeVisible()
+  })
+
+  test("shows password mismatch error when passwords differ", async ({ authPage, page }) => {
+    await authPage.submitRegister("AshKetchum", "ash@example.com", VALID_PASSWORD, `${VALID_PASSWORD}2`)
+    await expect(page.getByText("Las contraseñas no coinciden")).toBeVisible()
   })
 })

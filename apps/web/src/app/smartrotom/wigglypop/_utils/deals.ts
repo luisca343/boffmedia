@@ -31,7 +31,7 @@ import type {
  *
  *   escrow      buyer: cancel                       seller: «Ya lo he entregado», cancel
  *   transferido buyer: confirm, «No lo he recibido» seller: «Abrir incidencia»
- *   revision    nobody, until a ROTOM_ADMIN resolves the incident
+ *   revision    nobody, until a WINGULL2_ADMIN resolves the incident
  *   completado / cancelado: history
  *
  * Cancel is NOT offered from `transferido`: the seller may already have handed the goods
@@ -438,7 +438,7 @@ function tradeSteps(state: WpTradeDealState): { steps: WpDealStep[]; at: number 
  *   acordado   each side: «Yo he entregado» (once), then «Confirmar recepción» once the OTHER side
  *              has delivered; «Abrir incidencia» as soon as anything was delivered; «Cancelar» only
  *              while nobody has delivered. Both confirmed -> completada (the server decides).
- *   revision   waits for a ROTOM_ADMIN: complete the trade on paper or cancel it
+ *   revision   waits for a WINGULL2_ADMIN: complete the trade on paper or cancel it
  *
  * The viewer's turn is: owner on a pending proposal; on an agreed trade, whoever still owes a handover
  * or a confirmation. `null` when the viewer is neither party nor an admin.

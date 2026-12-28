@@ -463,6 +463,33 @@ export class CatalogProjectsQueryDto {
   ids!: string;
 }
 
+export class StartBlobUploadDto {
+  @ApiProperty({ example: 120_600_000, description: 'Tamaño total en bytes' })
+  @IsInt()
+  @Min(1)
+  size!: number;
+}
+
+export class BlobPartQueryDto {
+  @ApiProperty({
+    example: 16_777_216,
+    description: 'Byte del archivo en el que empieza este trozo',
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset!: number;
+}
+
+export class CompleteBlobUploadDto {
+  @ApiProperty({
+    description:
+      'Huella del archivo según el cliente. Solo se compara con la que calcula el servidor.',
+  })
+  @Matches(/^[a-f0-9]{128}$/i)
+  sha512!: string;
+}
+
 export class LoaderVersionsQueryDto {
   @ApiProperty({ enum: META_LOADERS })
   @IsIn(META_LOADERS)

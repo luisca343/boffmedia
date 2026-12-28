@@ -84,6 +84,8 @@
     "MEDIA_YOUTUBE_UNAVAILABLE": "YouTube is not responding right now. The server's content could not be loaded.",
     "MEDIA_ITEM_INVALID": "We did not recognise that video, stream or clip.",
     "MEDIA_FOLLOW_LIMIT": "You have reached the maximum number of followed channels. Unfollow one to add another.",
-    "MEDIA_SAVED_LIMIT": "Your list is full. Remove a video to save another."
+    "MEDIA_SAVED_LIMIT": "Your list is full. Remove a video to save another.",
+    "GOB_CITIZEN_NOT_FOUND": "That person is not in the registry.",
+    "GOB_OFICIO_NOT_FOUND": "That trade does not exist."
   }
 }

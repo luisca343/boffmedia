@@ -72,7 +72,7 @@ describe('FicusAIController — integration (ValidationPipe + GlobalExceptionFil
 
         username: 'tester',
 
-        roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
+        roles: ['BOFF_ADMIN', 'WINGULL2_ADMIN'],
 
         // `x-test-unlinked` stands for an account that never linked a
         // Minecraft account: its JWT carries no mcUuid claim.

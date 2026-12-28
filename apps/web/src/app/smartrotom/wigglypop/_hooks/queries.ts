@@ -292,7 +292,7 @@ export function useConfig() {
 /**
  * One order by id: for a deal opened from a notification link that is not in the
  * player's own list (an admin resolving someone else's incident). 404 for anyone who
- * is not the buyer, a line seller or a ROTOM_ADMIN.
+ * is not the buyer, a line seller or a WINGULL2_ADMIN.
  */
 export function useOrder(id: number | null) {
   const byDex = useSpeciesByDex()
@@ -794,7 +794,7 @@ export function useOpenIncident() {
   })
 }
 
-/** ROTOM_ADMIN: pay the seller (`liberar`) or refund the buyer (`devolver`). Errors stay on the mutation. */
+/** WINGULL2_ADMIN: pay the seller (`liberar`) or refund the buyer (`devolver`). Errors stay on the mutation. */
 export function useResolveIncident() {
   const t = useTranslations("wigglypop")
   const invalidate = useInvalidateAfterMoney()
@@ -1142,7 +1142,7 @@ export function useOpenTradeIncident() {
   })
 }
 
-/** ROTOM_ADMIN: complete the trade on paper or call it off. Errors stay on the mutation. */
+/** WINGULL2_ADMIN: complete the trade on paper or call it off. Errors stay on the mutation. */
 export function useResolveTrade() {
   const t = useTranslations("wigglypop")
   const invalidate = useInvalidateAfterTrade()

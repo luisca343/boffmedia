@@ -63,6 +63,10 @@ const nextConfig = {
     async rewrites() {
         return [
             {
+                source: '/smartrotom/packs/pixelmon/:path*',
+                destination: `${process.env.NEXT_PUBLIC_API}/smartrotom/packs/pixelmon/:path*`,
+            },
+            {
                 source: '/uploads/:path*',
                 destination: `${process.env.NEXT_PUBLIC_API}/uploads/:path*`,
             },
@@ -120,6 +124,7 @@ const nextConfig = {
             { source: '/smartrotom/packs/:path*', headers: immutable },
             { source: '/smartrotom/packs/resourcepack/:path*', headers: mutablePackAssets },
             { source: '/smartrotom/packs/sprite-manifest.json', headers: mutablePackAssets },
+            { source: '/smartrotom/packs/pixelmon/:path*', headers: mutablePackAssets },
             // Pixelmon 3D models (v2): binaries are content-hashed (immutable); the index and
             // species shards are revalidated so a publish becomes visible within minutes.
             { source: '/smartrotom/models/v2/assets/:path*', headers: immutable },

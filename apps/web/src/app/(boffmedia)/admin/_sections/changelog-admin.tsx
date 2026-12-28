@@ -1,9 +1,28 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useFormatter, useTranslations } from "next-intl"
 import type { ChangelogAdminItemEntity, ChangelogTranslationInputDto, CreateChangelogDto, UpdateChangelogDto } from "@boffmedia/shared"
-import { Button, CAPTION, ChangelogFeed, Field, Icon, Input, LoadingState, Seg, Select, Textarea, type Tone } from "@boffmedia/ui"
+import {
+  Banner,
+  Button,
+  ChangelogFeed,
+  ConfirmDialog,
+  Empty,
+  Field,
+  Icon,
+  IconButton,
+  type IconName,
+  Input,
+  LoadingState,
+  PackListItem,
+  SearchInput,
+  Select,
+  StatusTag,
+  Tabs,
+  Textarea,
+  toast,
+} from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 
 import {
@@ -11,7 +30,10 @@ import {
   type AdminChangelogPlatform,
   type AdminChangelogProduct,
 } from "@/services/api/boffmedia/changelogAdminService"
-import { AvAlert, AvPanel, AvPill, AvSectionHead } from "../_components/ui/av-kit"
+import { AvFrame } from "../_components/ui/av-frame"
+import { AvAction, AvStateIcon } from "../_components/ui/av-kit"
+import { CHANGELOG_TAG, UNKNOWN_TAG } from "../_components/ui/av-status"
+import { useTwoPane } from "../_components/hooks/useTwoPane"
 
 type Locale = "es" | "en"
 type TranslationStatus = "draft" | "translated" | "reviewed"
@@ -111,22 +133,32 @@ function toInput(draft: Draft): CreateChangelogDto {
   }
 }
 
-function statusTone(status: string): Tone {
-  if (status === "published") return "ok"
-  if (status === "unpublished") return "warn"
-  return "neutral"
+const PLATFORM_ICON: Record<AdminChangelogPlatform, IconName> = {
+  all: "layers",
+  web: "globe",
+  desktop: "monitor",
 }
+
+const HEADING = "font-display font-bold not-italic normal-case leading-tight text-txt"
+
+/** What the detail pane holds: nothing, a blank entry, or an entry by id. */
+type Opened = number | "new" | null
 
 export function ChangelogAdmin() {
   const t = useTranslations("admin.changelog")
+  const format = useFormatter()
+  const twoPane = useTwoPane()
   const [rows, setRows] = useState<ChangelogAdminItemEntity[]>([])
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [opened, setOpened] = useState<Opened>(null)
+  const selectedId = typeof opened === "number" ? opened : null
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [locale, setLocale] = useState<Locale>("es")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const selected = useMemo(
     () => rows.find((row) => row.id === selectedId) ?? null,
@@ -135,17 +167,19 @@ export function ChangelogAdmin() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
+    setLoadError(null)
     try {
       const response = await ChangelogAdminService.list()
       if (!response.success || !response.data) {
-        setError(response.userMessage ?? t("loadFailed"))
+        setLoadError(response.userMessage ?? t("loadFailed"))
         return
       }
       setRows(response.data)
-      setSelectedId((current) => current && response.data?.some((row) => row.id === current) ? current : null)
+      setOpened((current) =>
+        current === "new" || response.data?.some((row) => row.id === current) ? current : null,
+      )
     } catch {
-      setError(t("loadFailed"))
+      setLoadError(t("loadFailed"))
     } finally {
       setLoading(false)
     }
@@ -156,17 +190,16 @@ export function ChangelogAdmin() {
   }, [load])
 
   const choose = (row: ChangelogAdminItemEntity) => {
-    setSelectedId(row.id)
+    setOpened(row.id)
     setDraft(draftFromRow(row))
     setLocale("es")
-    setNotice(null)
+    setError(null)
   }
 
   const createNew = () => {
-    setSelectedId(null)
+    setOpened("new")
     setDraft(emptyDraft())
     setLocale("es")
-    setNotice(null)
     setError(null)
   }
 
@@ -183,7 +216,6 @@ export function ChangelogAdmin() {
   const save = async () => {
     setSaving(true)
     setError(null)
-    setNotice(null)
     try {
       const input = toInput(draft)
       const response = selectedId
@@ -197,9 +229,9 @@ export function ChangelogAdmin() {
         const next = current.filter((row) => row.id !== response.data?.id)
         return [response.data!, ...next]
       })
-      setSelectedId(response.data.id)
+      setOpened(response.data.id)
       setDraft(draftFromRow(response.data))
-      setNotice(t("saved"))
+      toast({ tone: "ok", title: t("saved") })
     } catch {
       setError(t("saveFailed"))
     } finally {
@@ -209,10 +241,8 @@ export function ChangelogAdmin() {
 
   const runAction = async (action: "publish" | "unpublish" | "delete") => {
     if (!selectedId) return
-    if (action === "delete" && !window.confirm(t("confirmDelete"))) return
     setSaving(true)
     setError(null)
-    setNotice(null)
     try {
       if (action === "delete") {
         const response = await ChangelogAdminService.remove(selectedId)
@@ -221,9 +251,21 @@ export function ChangelogAdmin() {
           return
         }
         setRows((current) => current.filter((row) => row.id !== selectedId))
-        createNew()
-        setNotice(t("deleted"))
+        setOpened(null)
+        toast({ tone: "ok", title: t("deleted") })
         return
+      }
+      const dirty = selected !== null &&
+        JSON.stringify(toInput(draft)) !== JSON.stringify(toInput(draftFromRow(selected)))
+      // Publishing sends out what is on screen, so pending edits are saved first.
+      if (action === "publish" && dirty) {
+        const saved = await ChangelogAdminService.update(selectedId, toInput(draft) as UpdateChangelogDto)
+        if (!saved.success || !saved.data) {
+          setError(saved.userMessage ?? t("saveFailed"))
+          return
+        }
+        const row = saved.data
+        setRows((current) => current.map((item) => (item.id === row.id ? row : item)))
       }
       const response = action === "publish"
         ? await ChangelogAdminService.publish(selectedId)
@@ -233,12 +275,14 @@ export function ChangelogAdmin() {
         return
       }
       setRows((current) => [response.data!, ...current.filter((row) => row.id !== selectedId)])
-      setDraft(draftFromRow(response.data))
-      setNotice(t(action === "publish" ? "published" : "unpublished"))
+      // Withdrawing saves nothing: edits still pending stay on screen.
+      if (action === "publish" || !dirty) setDraft(draftFromRow(response.data))
+      toast({ tone: "ok", title: t(action === "publish" ? "published" : "unpublished") })
     } catch {
       setError(t("actionFailed"))
     } finally {
       setSaving(false)
+      setConfirmDelete(false)
     }
   }
 
@@ -256,136 +300,265 @@ export function ChangelogAdmin() {
     }))
   }
 
-  return (
-    <div className="space-y-6">
-      <AvSectionHead
-        title={t("title")}
-        description={t("description")}
-        actions={<Button type="button" onClick={createNew} icon="plus" variant="pri" size="sm">{t("newEntry")}</Button>}
-      />
+  const day = (iso: string) => {
+    const date = new Date(iso)
+    const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric"
+    return format.dateTime(date, { day: "numeric", month: "short", year })
+  }
+  const nameOf = (row: ChangelogAdminItemEntity) =>
+    row.translations.find((translation) => translation.locale === "es")?.title ||
+    row.translations.find((translation) => translation.title)?.title ||
+    `#${row.id}`
+  const statusName = (status: string) =>
+    t(status === "published" ? "publishedStatus" : status === "unpublished" ? "unpublishedStatus" : "draft")
 
-      {error && <AvAlert tone="bad">{error}</AvAlert>}
-      {notice && <AvAlert tone="ok">{notice}</AvAlert>}
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return rows
+    return rows.filter((row) =>
+      [row.version ?? "", ...row.translations.map((translation) => translation.title)].some((text) =>
+        text.toLowerCase().includes(needle),
+      ),
+    )
+  }, [rows, query])
+  const tally = (status: string) => rows.filter((row) => row.status === status).length
 
-      <div className="grid gap-5 xl:grid-cols-[18rem_minmax(0,1fr)]">
-        <AvPanel
-          title={t("title")}
-          icon="list"
-          aside={<AvPill tone="neutral">{rows.length}</AvPill>}
-          bodyClassName="p-0"
-        >
-      <div className="max-h-[42rem] overflow-y-auto bg-base-2 p-2.5 bm-scroll">
-            {loading && (
-              <LoadingState size="panel" title={t("loading")} />
+  const isEmpty = (value: TranslationDraft) => !value.title.trim() && !value.body.trim()
+  const productOptions = PRODUCTS.map((value) => ({ value, label: t(value) }))
+  const platformOptions = PLATFORMS.map((value) => ({ value, label: t(`platformName.${value}`) }))
+
+  const title = selected ? nameOf(selected) : t("newEntry")
+  const facts = selected && (
+    <>
+      <StatusTag {...(CHANGELOG_TAG[selected.status] ?? UNKNOWN_TAG)}>{statusName(selected.status)}</StatusTag>
+      <span>{t("savedAgo", { time: format.relativeTime(new Date(selected.updatedAt), new Date()) })}</span>
+    </>
+  )
+
+  const remove = selected?.status === "draft" && (
+    <AvAction name="trash" aria-label={t("delete")} disabled={saving} onClick={() => setConfirmDelete(true)} />
+  )
+  // One main action: publishing what is not out yet, saving what already is.
+  const publishable = selected !== null && selected.status !== "published"
+  const buttons = (
+    <>
+      {selected?.status === "published" && (
+        <Button disabled={saving} onClick={() => void runAction("unpublish")}>{t("unpublish")}</Button>
+      )}
+      <Button variant={publishable ? "default" : "pri"} disabled={saving} onClick={() => void save()}>
+        {saving ? t("saving") : !selected ? t("create") : publishable ? t("save") : t("saveChanges")}
+      </Button>
+      {publishable && (
+        <Button variant="pri" icon="megaphone" disabled={saving} onClick={() => void runAction("publish")}>
+          {t("publish")}
+        </Button>
+      )}
+    </>
+  )
+
+  const tabs = (
+    <Tabs
+      aria-label={t("translations")}
+      className={cn(twoPane && "px-7")}
+      value={locale}
+      onChange={(value) => setLocale(value as Locale)}
+      tabs={LOCALES.map((value) => ({
+        value,
+        label: (
+          <>
+            {t(value === "es" ? "spanish" : "english")}
+            {isEmpty(draft.translations[value]) && LOCALES.some((other) => !isEmpty(draft.translations[other])) && (
+              <StatusTag tone="warn" className="ml-2 normal-case tracking-normal">{t("untranslated")}</StatusTag>
             )}
-            {!loading && rows.length === 0 && <p className="p-4 text-14 text-txt-muted">{t("selectEntry")}</p>}
-            {rows.map((row) => {
-              const spanish = row.translations.find((translation) => translation.locale === "es")
-              const selectedRow = selectedId === row.id
-              return (
-                <button
-                  key={row.id}
-                  type="button"
-                  onClick={() => choose(row)}
-                  aria-current={selectedRow ? "true" : undefined}
-                  className={cn(
-                    "group relative mb-2 flex min-h-[4.75rem] w-full items-center gap-3 overflow-hidden border border-solid p-3 text-left transition-[border-color,background,transform] last:mb-0 focus-inset",
-                    selectedRow
-                      ? "border-accent bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
-                      : "border-line bg-panel hover:-translate-y-px hover:border-accent-line hover:bg-panel-2",
-                  )}
-                >
-                  <span className={cn(
-                    "grid h-10 w-10 shrink-0 place-items-center border border-solid bg-base-2",
-                    selectedRow ? "border-accent text-accent" : "border-line-2 text-txt-dim",
-                  )}>
-                    <Icon name="book" size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1 py-0.5">
-                    <span className="flex min-w-0 items-start gap-2">
-                      <span className="min-w-0 flex-1 truncate font-display text-13 font-bold uppercase text-txt">{spanish?.title || `#${row.id}`}</span>
-                      <AvPill tone={statusTone(row.status)}>{t(row.status === "published" ? "publishedStatus" : row.status === "unpublished" ? "unpublishedStatus" : "draft")}</AvPill>
-                    </span>
-                    <span className={cn(CAPTION, "mt-1 block truncate text-txt-dim")}>{t(row.product)} · {t(row.platform)}</span>
-                  </span>
-                  <Icon name="arrow" size={14} className="shrink-0 text-txt-dim transition-transform duration-med group-hover:translate-x-0.5 group-hover:text-accent" />
-                </button>
-              )
-            })}
-          </div>
-        </AvPanel>
+          </>
+        ),
+      }))}
+    />
+  )
 
-        <AvPanel className="min-w-0">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-            <div>
-              <p className={cn(CAPTION, "text-accent")}>{selected ? t("editEntry") : t("newEntry")}</p>
-              <h2 className="mt-1 font-display text-20/7 font-bold uppercase text-txt">{selected ? `#${selected.id}` : t("newEntry")}</h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {selected?.status === "draft" && <Button type="button" size="sm" variant="danger" disabled={saving} onClick={() => void runAction("delete")}>{t("delete")}</Button>}
-              {selected && selected.status === "published" && <Button type="button" size="sm" disabled={saving} onClick={() => void runAction("unpublish")}>{t("unpublish")}</Button>}
-              {selected && selected.status !== "published" && <Button type="button" size="sm" variant="pri" disabled={saving} onClick={() => void runAction("publish")}>{t("publish")}</Button>}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Select label={t("product")} value={draft.product} onChange={(value) => setDraft((current) => ({ ...current, product: value as AdminChangelogProduct }))} options={PRODUCTS.map((value) => ({ value, label: t(value) }))} />
-            <Select label={t("platform")} value={draft.platform} onChange={(value) => setDraft((current) => ({ ...current, platform: value as AdminChangelogPlatform }))} options={PLATFORMS.map((value) => ({ value, label: t(value) }))} />
-            <Field label={t("version")}><Input value={draft.version} onChange={(event) => setDraft((current) => ({ ...current, version: event.target.value }))} maxLength={32} /></Field>
-          </div>
-
-          <div className="mt-7 flex items-center gap-2 border-b border-line pb-2">
-            <span className={cn(CAPTION, "mr-2 text-txt-dim")}>{t("translations")}</span>
-            <Seg
-              aria-label={t("translations")}
-              value={locale}
-              onChange={(value) => setLocale(value as Locale)}
-              options={LOCALES.map((value) => ({ value, label: value === "es" ? t("spanish") : t("english") }))}
+  const list = (
+    <section
+      aria-label={t("title")}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col",
+        twoPane ? "w-[18.75rem] shrink-0 border-r border-solid border-line" : "flex-1",
+      )}
+    >
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-solid border-line px-4 py-3.5">
+        <SearchInput value={query} onChange={setQuery} placeholder={t("search")} className="flex-1" />
+        <IconButton
+          name="plus"
+          variant="ghost"
+          voice="quiet"
+          aria-label={t("newEntry")}
+          disabled={opened === "new"}
+          onClick={createNew}
+        />
+      </div>
+      <div className="bm-scroll min-h-0 flex-1 overflow-y-auto">
+        {loadError ? (
+          <Banner tone="bad" className="m-4" title={loadError}>
+            <Button size="sm" icon="refresh" className="mt-2" onClick={() => void load()}>
+              {t("retry")}
+            </Button>
+          </Banner>
+        ) : loading ? (
+          <LoadingState size="panel" title={t("loading")} />
+        ) : rows.length === 0 ? (
+          <Empty size="panel" icon="megaphone" title={t("emptyTitle")} description={t("emptyLead")} />
+        ) : filtered.length === 0 ? (
+          <Empty size="panel" icon="search" title={t("noMatches")} />
+        ) : (
+          filtered.map((row) => (
+            <PackListItem
+              key={row.id}
+              selected={selectedId === row.id}
+              onClick={() => choose(row)}
+              media={<Icon name={PLATFORM_ICON[row.platform] ?? "layers"} size={18} />}
+              name={nameOf(row)}
+              meta={[
+                [t(`platformShort.${row.platform}`), row.version].filter(Boolean).join(" "),
+                row.status === "published" && row.publishedAt
+                  ? day(row.publishedAt)
+                  : t(row.status === "unpublished" ? "withdrawnNote" : "draftNote"),
+                t(row.product === "all" ? "allProducts" : row.product),
+              ].join(" · ")}
+              trailing={
+                row.status !== "published" && (
+                  <AvStateIcon {...(CHANGELOG_TAG[row.status] ?? UNKNOWN_TAG)} label={statusName(row.status)} />
+                )
+              }
             />
+          ))
+        )}
+      </div>
+    </section>
+  )
+
+  const current = draft.translations[locale]
+  const form = (
+    <div className="bm-scroll min-h-0 flex-1 overflow-y-auto px-7 py-5 max-md:px-4 max-md:py-4">
+      {error && <Banner tone="bad" className="mb-4">{error}</Banner>}
+      <div className="grid items-start gap-x-7 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
+        <div className="grid min-w-0 gap-4">
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem]">
+            <Select label={t("product")} value={draft.product} onChange={(value) => setDraft((prev) => ({ ...prev, product: value as AdminChangelogProduct }))} options={productOptions} />
+            <Select label={t("platform")} value={draft.platform} onChange={(value) => setDraft((prev) => ({ ...prev, platform: value as AdminChangelogPlatform }))} options={platformOptions} />
+            <Field label={t("version")}><Input value={draft.version} onChange={(event) => setDraft((prev) => ({ ...prev, version: event.target.value }))} maxLength={32} /></Field>
           </div>
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <div className="space-y-4">
-              <Field label={t("titleLabel")}><Input value={draft.translations[locale].title} onChange={(event) => updateTranslation("title", event.target.value)} maxLength={255} /></Field>
-              <Field label={t("summaryLabel")}><Input value={draft.translations[locale].summary} onChange={(event) => updateTranslation("summary", event.target.value)} /></Field>
-              <Field label={t("ctaLabel")}><Input value={draft.translations[locale].ctaLabel} onChange={(event) => updateTranslation("ctaLabel", event.target.value)} maxLength={255} /></Field>
-              <Field label={t("bodyLabel")}><Textarea value={draft.translations[locale].body} onChange={(event) => updateTranslation("body", event.target.value)} rows={15} className="font-mono text-14/6" /></Field>
-              <Select label={`${t("translations")} - ${t("status")}`} value={draft.translations[locale].status} onChange={(value) => updateTranslation("status", value)} options={TRANSLATION_STATUSES.map((value) => ({ value, label: value === "reviewed" ? t("reviewed") : value === "translated" ? t("translated") : t("draft") }))} />
-            </div>
-            <div className="min-w-0">
-              <p className={cn(CAPTION, "mb-3 text-txt-dim")}>{t("preview")}</p>
-              <ChangelogFeed
-                compact
-                items={[{
-                  id: "preview",
-                  title: draft.translations[locale].title || "...",
-                  version: draft.version.trim() ? `${t("version")} ${draft.version.trim()}` : undefined,
-                  platform: t(draft.platform),
-                  summary: draft.translations[locale].summary || undefined,
-                  body: draft.translations[locale].body || "...",
-                }]}
-              />
-            </div>
+          <Field label={t("titleLabel")}><Input value={current.title} onChange={(event) => updateTranslation("title", event.target.value)} maxLength={255} /></Field>
+          <Field label={t("summaryLabel")}><Input value={current.summary} onChange={(event) => updateTranslation("summary", event.target.value)} /></Field>
+          <Field label={t("bodyLabel")} hint={t("bodyHint")}><Textarea value={current.body} onChange={(event) => updateTranslation("body", event.target.value)} rows={11} className="font-mono text-14/6" /></Field>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <Field label={t("ctaLabel")}><Input value={current.ctaLabel} onChange={(event) => updateTranslation("ctaLabel", event.target.value)} maxLength={255} /></Field>
+            <Select label={t("translationStatus")} value={current.status} onChange={(value) => updateTranslation("status", value)} options={TRANSLATION_STATUSES.map((value) => ({ value, label: t(value) }))} />
           </div>
 
-          <div className="mt-7 border-t border-line pt-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-display text-14/5 font-bold uppercase text-txt">{t("ctas")}</h3><Button type="button" size="sm" onClick={addCta}>{t("addCta")}</Button></div>
-            <div className="space-y-3">
-              {draft.ctas.map((cta, index) => (
-                <div key={`${index}-${cta.product}-${cta.platform}`} className="grid gap-2 border border-line bg-base-2 p-3 sm:grid-cols-[1fr_1fr_2fr_auto] sm:items-end">
-                  <Select size="sm" label={t("ctaProduct")} value={cta.product} onChange={(value) => updateCta(index, "product", value)} options={PRODUCTS.map((value) => ({ value, label: t(value) }))} />
-                  <Select size="sm" label={t("ctaPlatform")} value={cta.platform} onChange={(value) => updateCta(index, "platform", value)} options={PLATFORMS.map((value) => ({ value, label: t(value) }))} />
-                  <Field label={t("ctaUrl")}><Input size="sm" value={cta.url} onChange={(event) => updateCta(index, "url", event.target.value)} maxLength={512} /></Field>
-                  <Button type="button" size="sm" variant="danger" onClick={() => setDraft((current) => ({ ...current, ctas: current.ctas.filter((_, i) => i !== index) }))}>{t("removeCta")}</Button>
-                </div>
-              ))}
-              {draft.ctas.length === 0 && <p className="text-14 text-txt-muted">{t("selectEntry")}</p>}
+          <div className="mt-2">
+            <div className="flex items-center justify-between gap-3 border-b border-solid border-line pb-2">
+              <h4 className={cn(HEADING, "text-18")}>{t("ctas")}</h4>
+              <Button size="sm" icon="plus" onClick={addCta}>{t("addCta")}</Button>
             </div>
+            {draft.ctas.length === 0 && <p className="pt-3 font-body text-14 text-txt-muted">{t("noCtas")}</p>}
+            {draft.ctas.map((cta, index) => (
+              <div key={index} className="grid items-end gap-2.5 border-b border-solid border-line py-3 [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <Select size="sm" label={t("product")} value={cta.product} onChange={(value) => updateCta(index, "product", value)} options={productOptions} />
+                <Select size="sm" label={t("platform")} value={cta.platform} onChange={(value) => updateCta(index, "platform", value)} options={platformOptions} />
+                <AvAction
+                  name="trash"
+                  aria-label={t("removeCta")}
+                  onClick={() => setDraft((prev) => ({ ...prev, ctas: prev.ctas.filter((_, i) => i !== index) }))}
+                />
+                <Field label={t("ctaUrl")} className="col-span-2"><Input size="sm" value={cta.url} onChange={(event) => updateCta(index, "url", event.target.value)} maxLength={512} /></Field>
+              </div>
+            ))}
           </div>
+        </div>
 
-          <div className="mt-7 flex justify-end border-t border-line pt-5"><Button type="button" variant="pri" disabled={saving} onClick={() => void save()}>{saving ? t("saving") : selected ? t("save") : t("create")}</Button></div>
-        </AvPanel>
+        <div className="min-w-0">
+          <h4 className={cn(HEADING, "mb-3 text-18")}>{t("preview")}</h4>
+          <ChangelogFeed
+            compact
+            items={[{
+              id: "preview",
+              title: current.title || "...",
+              version: draft.version.trim() ? `${t("version")} ${draft.version.trim()}` : undefined,
+              platform: t(`platformName.${draft.platform}`),
+              summary: current.summary || undefined,
+              body: current.body || "...",
+            }]}
+          />
+        </div>
       </div>
     </div>
+  )
+
+  const alone = !twoPane && opened !== null
+
+  return (
+    <AvFrame
+      flush
+      title={alone ? <span className="normal-case">{title}</span> : t("title")}
+      back={alone ? { label: t("title"), onClick: () => setOpened(null) } : undefined}
+      meta={
+        alone ? (
+          facts
+        ) : rows.length > 0 ? (
+          <>
+            <span>{t("countPublished", { count: tally("published") })}</span>
+            {tally("draft") > 0 && <span>{t("countDraft", { count: tally("draft") })}</span>}
+            {tally("unpublished") > 0 && <span>{t("countWithdrawn", { count: tally("unpublished") })}</span>}
+          </>
+        ) : undefined
+      }
+      actions={alone ? remove || undefined : undefined}
+      tabs={alone ? tabs : undefined}
+      footer={alone ? <div className="flex flex-1 justify-end gap-2 max-md:[&>*]:flex-1">{buttons}</div> : undefined}
+    >
+      {!alone && list}
+
+      {opened !== null ? (
+        <section aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {twoPane && (
+            <>
+              <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-3 px-7 pb-2 pt-4">
+                <div className="min-w-0">
+                  <h3 className={cn(HEADING, "break-words text-22")}>{title}</h3>
+                  {facts && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-body text-13 text-txt-muted">
+                      {facts}
+                    </div>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {remove}
+                  {buttons}
+                </div>
+              </header>
+              {tabs}
+            </>
+          )}
+          {form}
+        </section>
+      ) : (
+        twoPane && (
+          <div className="grid min-h-0 flex-1 place-items-center">
+            <Empty size="panel" icon="megaphone" title={t("selectTitle")} description={t("selectEntry")} />
+          </div>
+        )
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title={t("confirmDelete", { name: title })}
+        body={t("confirmDeleteLead")}
+        confirmLabel={t("delete")}
+        tone="bad"
+        busy={saving}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => void runAction("delete")}
+      />
+    </AvFrame>
   )
 }

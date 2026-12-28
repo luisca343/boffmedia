@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useBoffSession } from "@/services/useBoffSession";
+import { ModerationService } from "@/services/api/boffmedia/moderationService";
 import { USER_ROLES } from "@boffmedia/shared/roles";
 import { AvShell, type AvNavGroup } from "../_components/ui/av-shell";
 import type { IconName } from "@boffmedia/ui";
@@ -40,8 +41,8 @@ const NAV_META: {
       { id: "teams", labelKey: "teams", icon: "users" },
       { id: "achievements", labelKey: "achievements", icon: "trophy" },
       { id: "tournaments", labelKey: "tournaments", icon: "sword" },
-      { id: "moderation", labelKey: "moderation", icon: "shield" },
-      { id: "changelog", labelKey: "changelog", icon: "list" },
+      { id: "moderation", labelKey: "moderation", icon: "flag" },
+      { id: "changelog", labelKey: "changelog", icon: "megaphone" },
     ],
   },
   {
@@ -49,20 +50,20 @@ const NAV_META: {
     items: [
       { id: "packs", labelKey: "packs", icon: "cube" },
       { id: "releases", labelKey: "releases", icon: "upload" },
-      { id: "randomizer", labelKey: "randomizer", icon: "sparkles" },
+      { id: "randomizer", labelKey: "randomizer", icon: "dice" },
     ],
   },
   {
     labelKey: "account",
     items: [
-      { id: "security", labelKey: "security", icon: "shield" },
-      { id: "audit", labelKey: "audit", icon: "list" },
+      { id: "security", labelKey: "security", icon: "key" },
+      { id: "audit", labelKey: "audit", icon: "history" },
     ],
   },
   {
     labelKey: "tools",
     items: [
-      { id: "tools", labelKey: "toolAccess", icon: "settings" },
+      { id: "tools", labelKey: "toolAccess", icon: "sliders" },
       { id: "tcgp", labelKey: "tcgp", icon: "cards" },
       { id: "vgc-meta", labelKey: "vgcMeta", icon: "chart" },
       { id: "mhwilds-anatomy", labelKey: "mhwildsAnatomy", icon: "crosshair" },
@@ -98,10 +99,38 @@ function AdminContent() {
       ? "games"
       : "changelog";
 
+  // Open reports, shown beside Moderation. Asked again on every section change,
+  // so the figure is right after working through the queue.
+  const [openReports, setOpenReports] = useState(0);
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let live = true;
+    ModerationService.queue({ status: "open", limit: 1 })
+      .then((res) => {
+        if (live && res.success) setOpenReports(res.data?.total ?? 0);
+      })
+      // The count is a hint: failing to load it must not disturb the console.
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [isSuperAdmin, section]);
+
   const nav: AvNavGroup[] = NAV_META.map((g) => {
     let items = g.items
       .filter((i) => isSuperAdmin || i.id === "changelog")
-      .map((i) => ({ id: i.id, label: t(i.labelKey), icon: i.icon }));
+      .map((i) => ({
+        id: i.id,
+        label: t(i.labelKey),
+        icon: i.icon,
+        badge:
+          i.id === "moderation" && openReports > 0 ? (
+            <>
+              <span aria-hidden>{openReports}</span>
+              <span className="sr-only">{t("pendingReports", { count: openReports })}</span>
+            </>
+          ) : undefined,
+      }));
 
     // Filter out audit if user doesn't have permission
     if (g.labelKey === "account" && !isSuperAdmin) {
@@ -127,9 +156,6 @@ function AdminContent() {
       section={section}
       onNavigate={navigate}
       loading={status === "loading"}
-      // Packs is an app, not a document: it wants the whole viewport and
-      // manages its own scrolling. The rest keep the reading measure.
-      fluid={section === "packs"}
     >
       {section === "games" && <GamesAdmin />}
       {section === "events" && <EventsAdmin />}

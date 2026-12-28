@@ -16,20 +16,13 @@ import {
 } from "@boffmedia/ui";
 
 import { useLocale, useT } from "../i18n";
-import { openUrl, webBaseUrl } from "../runtime";
 import {
   cacheChangelog,
   loadChangelog,
   markChangelogSeen,
 } from "../services/changelog";
 import { useApp } from "../state/app";
-
-function openChangelogUrl(url: string): void {
-  const destination = url.startsWith("/") || url.startsWith("#")
-    ? new URL(url, webBaseUrl()).toString()
-    : url;
-  void openUrl(destination).catch(() => undefined);
-}
+import { openTextLink } from "../utils/openTextLink";
 
 export function Changelog() {
   const t = useT("changelog");
@@ -136,8 +129,8 @@ export function Changelog() {
                   ? { label: item.translation.ctaLabel, url: item.cta.url }
                   : undefined,
             }))}
-            onOpenCta={openChangelogUrl}
-            onOpenLink={openChangelogUrl}
+            onOpenCta={openTextLink}
+            onOpenLink={openTextLink}
           />
         )}
       </div>

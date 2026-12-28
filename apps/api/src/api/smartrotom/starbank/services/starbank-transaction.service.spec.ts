@@ -43,6 +43,7 @@ describe('StarbankTransactionService', () => {
   let houseAccounts: { resolveAccountId: jest.Mock };
   let transactionRepository: {
     create: jest.Mock;
+    settleShop: jest.Mock;
     createInTransaction: jest.Mock;
     findByAccountId: jest.Mock;
     findByUserUuid: jest.Mock;
@@ -73,6 +74,7 @@ describe('StarbankTransactionService', () => {
 
     transactionRepository = {
       create: jest.fn(),
+      settleShop: jest.fn(),
       createInTransaction: jest.fn(),
       findByAccountId: jest.fn(),
       findByUserUuid: jest.fn(),
@@ -321,6 +323,50 @@ describe('StarbankTransactionService', () => {
       expect(transactionRepository.create).toHaveBeenCalled();
     });
   });
+
+  it.each(['COMPRA', 'VENTA'])(
+    'settles %s using the durable decision even with zero cached balance',
+    async (operation) => {
+      accountRepository.findUserMainAccount.mockResolvedValue(
+        mockAccount(1, 0),
+      );
+      houseAccounts.resolveAccountId.mockResolvedValue(SYSTEM_ID);
+      transactionRepository.settleShop.mockResolvedValue({
+        decision: 'accepted',
+        balance: 0,
+        transactionId: 8,
+      });
+      const dto = {
+        operationId: 'id',
+        uuid: 'player',
+        unitPrice: 50,
+        count: 2,
+        itemName: 'Ball',
+        npcName: 'NPC',
+        operation,
+      };
+      expect(await service.settleShop(dto)).toEqual({
+        operationId: 'id',
+        decision: 'accepted',
+        balance: 0,
+        transactionId: 8,
+      });
+      expect(transactionRepository.settleShop).toHaveBeenCalledWith(
+        'id',
+        1,
+        expect.objectContaining({
+          amount: 100,
+          type: operation,
+          from: operation === 'COMPRA' ? 1 : SYSTEM_ID,
+          to: operation === 'COMPRA' ? SYSTEM_ID : 1,
+        }),
+        ['player', 'Ball', 'NPC', 50, 2],
+      );
+      await expect(
+        service.settleShop({ ...dto, unitPrice: Number.MAX_SAFE_INTEGER }),
+      ).rejects.toThrow();
+    },
+  );
 
   describe('processShopTransaction()', () => {
     const mainAccount = { id: 10, balance: 1000 };

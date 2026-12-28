@@ -3,6 +3,10 @@
 // validate process.env before .env was ever read. tsc happens to keep source
 // order; this form is correct under both.
 import 'dotenv/config';
+import {
+  denyPixelmonJar,
+  pixelmonAssets,
+} from './api/smartrotom/pokemon/pixelmon-assets';
 
 import { env } from './config/env';
 import { allowedOrigins } from './config/cors-origins';
@@ -111,6 +115,8 @@ async function bootstrap() {
     }),
   );
   app.use('/blog', express.static(publicPath('blog'), staticOpts('1h')));
+  app.use('/public', denyPixelmonJar);
+  app.use('/smartrotom', pixelmonAssets);
   app.use(
     '/smartrotom',
     express.static(publicPath('smartrotom'), {

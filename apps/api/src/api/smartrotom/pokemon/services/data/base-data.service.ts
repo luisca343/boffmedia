@@ -1,3 +1,4 @@
+import { archive } from '../../pixelmon-archive';
 import { Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -30,7 +31,7 @@ export class BaseDataService {
     defaultDir: string,
     publicDir: string,
   ): Promise<any[]> {
-    const defaultFiles = await this.readdirIfPresent(defaultDir);
+    const defaultFiles = archive().files(defaultDir);
     const publicFiles = await this.readdirIfPresent(publicDir);
     const allFiles = [...new Set([...defaultFiles, ...publicFiles])];
 
@@ -38,13 +39,9 @@ export class BaseDataService {
       allFiles.map(async (file) => {
         if (!file.endsWith('.json')) return null;
         const filePath = path.join(publicDir, file);
-        const defaultFilePath = path.join(defaultDir, file);
-        const data = JSON.parse(
-          await fsPromises.readFile(
-            fs.existsSync(filePath) ? filePath : defaultFilePath,
-            'utf8',
-          ),
-        );
+        if (!fs.existsSync(filePath))
+          return archive().json(path.posix.join(defaultDir, file));
+        const data = JSON.parse(await fsPromises.readFile(filePath, 'utf8'));
         return data;
       }),
     );

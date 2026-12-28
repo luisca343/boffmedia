@@ -25,6 +25,23 @@ const link = (a: number, b: number, extra: Partial<RoadLink> = {}): RoadLink => 
 
 const cause = (id: string, direction: RoadCause["direction"], kind = "manual"): RoadCause => ({ id, kind, direction, reason: "Obra", key: "0,0/s>40,0/w" })
 
+describe("the road of a link", () => {
+  const nodes = [node(0, 0, { group: "J9", road: "" }), node(40, 0, { group: "J4", road: "" })]
+  const roadsOf = (links: RoadLink[], own = nodes) => {
+    const { net } = roadViewToMap({ version: "v1", nodes: own, links })
+    return [net.roads.map((r) => r.code), net.segments.map((s) => s.roadId)]
+  }
+
+  it("believes the link when the server tells it", () => {
+    expect(roadsOf([link(0, 1, { via: "W-3" }), link(0, 1, { via: "" })])).toEqual([["W-3"], ["road:W-3", ""]])
+  })
+
+  it("never takes the inner name of a junction for a road", () => {
+    expect(roadsOf([link(0, 1)])).toEqual([[], [""]])
+    expect(roadsOf([link(0, 1)], [node(0, 0), nodes[1]])).toEqual([["A-1"], ["road:A-1"]])
+  })
+})
+
 describe("roadViewToMap with causes (SL5 server)", () => {
   const view: RoadView = {
     version: "v4",

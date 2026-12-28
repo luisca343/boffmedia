@@ -1,5 +1,5 @@
-import { Senalizacion } from "../../../_components/administracion/Senalizacion"
+import { RedViaria } from "../../../_components/administracion/RedViaria"
 
-export default function SenalizacionPage() {
-  return <Senalizacion />
+export default function RedViariaPage() {
+  return <RedViaria />
 }

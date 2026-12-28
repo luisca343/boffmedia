@@ -6,6 +6,7 @@ import { useT } from "../../i18n"
 import { packPublish, packPublishPlan } from "../../runtime"
 import type { PublishPlan } from "../../services/types"
 import { formatBytes } from "../../utils/format"
+import { HandModsNotice, useHandMods } from "./HandMods"
 
 // The publish screen: a preflight, then two buttons.
 //
@@ -36,6 +37,10 @@ export function PublishDialog({
   const [plan, setPlan] = useState<PublishPlan | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
+  const th = useT("handMods")
+  // Settling a difference rewrites the manifest, and with it the plan.
+  const [revision, setRevision] = useState(0)
+  const hand = useHandMods(slug, open)
 
   useEffect(() => {
     if (!open) return
@@ -55,7 +60,7 @@ export function PublishDialog({
     return () => {
       live = false
     }
-  }, [slug, open, t])
+  }, [slug, open, t, revision])
 
   const run = async (publish: boolean) => {
     setBusy(true)
@@ -75,7 +80,7 @@ export function PublishDialog({
     }
   }
 
-  const blocked = !plan || plan.errors.length > 0
+  const blocked = !plan || plan.errors.length > 0 || hand.loading
 
   return (
     <Modal open={open} onClose={onClose} title={t("title")}>
@@ -134,6 +139,19 @@ export function PublishDialog({
                 />
               </dl>
 
+              {/* What would silently not be published: the upload is the
+                  pack's list, so a jar swapped by hand stays behind. */}
+              <HandModsNotice
+                slug={slug}
+                items={hand.pending}
+                lead={th("publishLead")}
+                disabled={busy}
+                onSettled={() => {
+                  setRevision((n) => n + 1)
+                  onPublished?.()
+                }}
+              />
+
               {plan.warnings.length > 0 && (
                 <section className="flex flex-col gap-2 border border-solid border-line bg-panel-2 p-3">
                   <h3 className="flex items-center gap-2 font-display text-13 font-bold uppercase tracking-display">
@@ -163,13 +181,13 @@ export function PublishDialog({
                 {t("saveDraft")}
               </Button>
               <Button
-                variant="pri"
+                variant={hand.pending.length > 0 ? "default" : "pri"}
                 icon="upload"
                 disabled={blocked || busy}
                 loading={busy}
                 onClick={() => void run(true)}
               >
-                {t("publish")}
+                {t(hand.pending.length > 0 ? "publishAnyway" : "publish")}
               </Button>
             </span>
           </div>

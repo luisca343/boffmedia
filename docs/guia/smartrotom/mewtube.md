@@ -3,7 +3,7 @@
 Vídeo de YouTube dentro de SmartRotom, con el contenido del servidor primero: inicio, búsqueda, canales, reproductor, Cortos y Biblioteca. [Catálogo SmartRotom](../smartrotom.md).
 
 - Ruta canónica `/smartrotom/mewtube`. App para jugadores según asignación y permisos. [Entrada](../../../apps/web/src/app/smartrotom/mewtube/page.tsx).
-- Rutas: `/` (inicio), `/search?q=`, `/channel/[id]`, `/video/[id]` (admite `?list=` para una lista de reproducción), `/shorts`, `/library` y `/admin` (solo `ROTOM_ADMIN`). `/history` sigue existiendo y lleva a la Biblioteca.
+- Rutas: `/` (inicio), `/search?q=`, `/channel/[id]`, `/video/[id]` (admite `?list=` para una lista de reproducción), `/shorts`, `/library` y `/admin` (solo `WINGULL2_ADMIN`). `/history` sigue existiendo y lleva a la Biblioteca.
 - Los datos de YouTube vienen del proxy del servidor `/api/youtube` ([ruta](../../../apps/web/src/app/api/youtube/route.ts)), que guarda la clave fuera del navegador y solo reenvía recursos y parámetros permitidos. Un fallo se devuelve con un cuerpo único (`source`, `code`, `status`, `endpoint`).
 - Lo propio de la cuenta (seguidos, Ver más tarde, Me gusta, historial, ranking, carriles del servidor) vive en la API, módulo `smartrotom/media` ([controlador](../../../apps/api/src/api/smartrotom/media/media.controller.ts), [MewTube](../../../apps/api/src/api/smartrotom/media/mewtube.controller.ts)).
 

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Field, Input, Icon, Spinner, Toggle, type Tone } from "@boffmedia/ui";
-import { cn } from "@/lib/utils";
+import { Button, Empty, Input, LoadingState, Select, StatusTag, Table, Toggle } from "@boffmedia/ui";
 import { apiAuthedAutoGET, apiAuthedAutoPATCH, apiAuthedAutoPOST } from "@/services/boffAPI";
-import { AvSectionHead, AvPanel, AvPill, formatAdminDate } from "../../_components/ui/av-kit";
+import { AvFrame } from "../../_components/ui/av-frame";
+import { formatAdminDate } from "../../_components/ui/av-kit";
 
 type SeriesStatus = "ongoing" | "completed" | "hiatus";
 
@@ -21,11 +21,29 @@ interface MangaConfigData {
 }
 
 const STATUSES: SeriesStatus[] = ["ongoing", "completed", "hiatus"];
-const STATUS_TONE: Record<SeriesStatus, Tone> = {
-  ongoing: "ok",
-  completed: "accent",
-  hiatus: "warn",
+
+/** The schedules worth a name; any other expression is typed by hand. */
+const PRESETS: Record<string, string> = {
+  sixHours: "0 */6 * * *",
+  twice: "0 9,21 * * *",
+  daily: "0 3 * * *",
+  weekly: "0 3 * * 1",
 };
+
+/** One setting: what it does on the left, its control on the right. */
+function SettingRow({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-solid border-line py-3.5">
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="font-body text-14 font-semibold text-txt">{title}</p>
+        <p className="mt-0.5 font-body text-13 leading-snug text-txt-muted">{hint}</p>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+const GROUP = "border-b border-solid border-line-2 pb-2.5 font-display text-20 font-bold normal-case not-italic leading-tight text-txt";
 
 export default function MangaConfig() {
   const t = useTranslations("admin.manga.config");
@@ -70,7 +88,7 @@ export default function MangaConfig() {
     setTriggering(true);
     setTriggerMessage(null);
     const res = await apiAuthedAutoPOST<{ message: string }>("/boffmedia/herramientas/scrape/manga/cron/run", {});
-    setTriggerMessage(res.success && res.data ? res.data.message : t("runError"));
+    setTriggerMessage(res.success ? t("runStarted") : t("runError"));
     setTriggering(false);
   }
 
@@ -89,97 +107,105 @@ export default function MangaConfig() {
 
   const seriesEntries = Object.entries(config?.series ?? {});
 
+  const lastChecked = seriesEntries.map(([, c]) => c.lastChecked ?? "").sort().pop();
+  const preset = Object.keys(PRESETS).find((k) => PRESETS[k] === cronSchedule.trim()) ?? "custom";
+  const dirty = !!config && cronSchedule.trim() !== config.cron.schedule;
+
   return (
-    <div className="max-w-3xl">
-      <AvSectionHead title={t("title")} description={t("sub")} />
-
-      {/* Auto-update / cron */}
-      <AvPanel title={t("autoUpdate")} icon="refresh">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-14 font-medium text-txt">{t("cronTask")}</p>
-              <p className="mt-0.5 text-12 text-txt-dim">{t("cronDesc")}</p>
-            </div>
-            {loading ? (
-              <Spinner size={16} className="text-accent" />
-            ) : (
-              <Toggle
-                checked={!!config?.cron.enabled}
-                onChange={handleCronToggle}
-                aria-label={t("cronTask")}
-              />
-            )}
-          </div>
-
-          <div className="flex items-end gap-2">
-            <Field label={t("cronExpr")} className="flex-1">
-              <Input
-                value={cronSchedule}
-                onChange={(e) => setCronSchedule(e.target.value)}
-                placeholder="0 3 * * *"
-                disabled={loading}
-                className="font-mono"
-              />
-            </Field>
-            <Button onClick={handleSaveSchedule} loading={savingCron} disabled={savingCron || loading || !cronSchedule.trim()}>
+    <AvFrame
+      title={t("title")}
+      meta={config && (
+        <>
+          {config.cron.enabled
+            ? <StatusTag tone="ok" icon="clock">{t("cronOn")}</StatusTag>
+            : <StatusTag icon="pause">{t("cronOff")}</StatusTag>}
+          {lastChecked && <span>{t("checked", { date: formatAdminDate(lastChecked, { time: true }) })}</span>}
+          {triggerMessage && <span role="status">{triggerMessage}</span>}
+        </>
+      )}
+      actions={
+        <Button icon="refresh" onClick={handleRunNow} loading={triggering} disabled={triggering || loading}>
+          {triggering ? t("running") : t("runNow")}
+        </Button>
+      }
+      footer={dirty && (
+        <>
+          <StatusTag tone="warn" icon="edit">{t("unsaved")}</StatusTag>
+          <div className="ml-auto flex items-center gap-2">
+            <Button onClick={() => setCronSchedule(config.cron.schedule)} disabled={savingCron}>{t("discard")}</Button>
+            <Button variant="pri" icon="check" onClick={handleSaveSchedule} loading={savingCron} disabled={savingCron || !cronSchedule.trim()}>
               {t("save")}
             </Button>
           </div>
-          <p className="-mt-2 font-mono text-11 text-txt-dim">
-            {t("cronDefault")} <span className="text-accent">0 3 * * *</span>
-          </p>
+        </>
+      )}
+    >
+      {loading ? (
+        <LoadingState size="panel" />
+      ) : (
+        <>
+          <h3 className={GROUP}>{t("autoUpdate")}</h3>
+          <SettingRow title={t("cronTask")} hint={t("cronDesc")}>
+            <Toggle checked={!!config?.cron.enabled} onChange={handleCronToggle} aria-label={t("cronTask")} />
+          </SettingRow>
+          <SettingRow title={t("cronExpr")} hint={t("cronHint")}>
+            <Select
+              aria-label={t("cronExpr")}
+              value={preset}
+              onChange={(v) => { if (v !== "custom") setCronSchedule(PRESETS[v]); }}
+              options={[...Object.keys(PRESETS), "custom"].map((v) => ({ value: v, label: t(`preset_${v}`) }))}
+              className="w-56"
+            />
+            <Input
+              aria-label={t("cronExact")}
+              value={cronSchedule}
+              onChange={(e) => setCronSchedule(e.target.value)}
+              placeholder="0 3 * * *"
+              className="w-40 font-mono"
+            />
+          </SettingRow>
 
-          <div className="flex items-center gap-3 border-t border-solid border-line pt-3">
-            <Button variant="ghost" icon="play" onClick={handleRunNow} loading={triggering} disabled={triggering || loading}>
-              {triggering ? t("running") : t("runNow")}
-            </Button>
-            {triggerMessage && <p className="text-12 text-txt-muted">{triggerMessage}</p>}
-          </div>
-        </div>
-      </AvPanel>
-
-      {/* Series status */}
-      <AvPanel title={t("seriesStatus")} icon="book">
-        {loading ? (
-          <div className="flex items-center gap-2 py-2 text-13 text-txt-muted">
-            <Spinner size={16} className="text-accent" />
-            {t("loadingConfig")}
-          </div>
-        ) : seriesEntries.length === 0 ? (
-          <div className="flex items-center gap-2 py-4 text-13 text-txt-muted">
-            <Icon name="book" size={15} />
-            <span>{t("noSeries")}</span>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {seriesEntries.map(([slug, cfg]) => {
-              const status = cfg.status ?? "ongoing";
-              return (
-                <div key={slug} className="flex items-center gap-3 border border-solid border-line bg-base-2 px-3 py-2.5">
-                  <Icon name="book" size={14} className="shrink-0 text-txt-dim" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-14 font-medium text-txt">{slug}</p>
-                    {cfg.lastChecked && (
-                      <p className="mt-0.5 flex items-center gap-1 font-mono text-10 text-txt-dim">
-                        <Icon name="clock" size={11} />
-                        {t("checked", { date: formatAdminDate(cfg.lastChecked, { time: true }) })}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    {STATUSES.map((s) => (
-                      <button key={s} type="button" aria-pressed={status === s} onClick={() => handleStatusChange(slug, s)} className={cn("focus-ring", status !== s && "opacity-45 transition-opacity hover:opacity-80")}>
-                        <AvPill tone={status === s ? STATUS_TONE[s] : "neutral"}>{t(`status_${s}`)}</AvPill>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </AvPanel>
-    </div>
+          <h3 className={`${GROUP} mt-8`}>{t("seriesStatus")}</h3>
+          {seriesEntries.length === 0 ? (
+            <Empty size="panel" icon="book" title={t("noSeries")} />
+          ) : (
+            <Table
+              dense
+              foldBelow="lg"
+              className="mt-4"
+              rowKey={(_, i) => seriesEntries[i][0]}
+              columns={[
+                { key: "series", label: t("colSeries"), className: "py-2 font-semibold", fold: "title" },
+                { key: "checks", label: t("colChecks"), width: "16%", fold: "hide" },
+                { key: "last", label: t("colLast"), width: "22%", className: "whitespace-nowrap", fold: "meta" },
+                { key: "status", label: t("colStatus"), width: "11rem", fold: "value" },
+              ]}
+              rows={seriesEntries.map(([slug, cfg]) => {
+                const status = cfg.status ?? "ongoing";
+                // Same rule as the task: a series that is over, paused or without a source is skipped.
+                const checks = status === "ongoing" && !!cfg.sourceUrl;
+                return {
+                  series: slug,
+                  checks: <span className={checks ? undefined : "text-txt-dim"}>{checks ? t("yes") : t("no")}</span>,
+                  last: cfg.lastChecked
+                    ? formatAdminDate(cfg.lastChecked, { time: true })
+                    : <span className="text-txt-dim">{t("never")}</span>,
+                  status: (
+                    <Select
+                      size="sm"
+                      aria-label={t("statusOf", { name: slug })}
+                      value={status}
+                      options={STATUSES.map((s) => ({ value: s, label: t(`status_${s}`) }))}
+                      onChange={(v) => handleStatusChange(slug, v as SeriesStatus)}
+                      className="w-32"
+                    />
+                  ),
+                };
+              })}
+            />
+          )}
+        </>
+      )}
+    </AvFrame>
   );
 }

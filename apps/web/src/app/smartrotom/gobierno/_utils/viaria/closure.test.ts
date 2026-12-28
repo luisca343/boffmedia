@@ -241,6 +241,8 @@ describe("pendingClosures", () => {
 
   it("lists a confirmed cut without its cause", () => {
     expect(pendingClosures(mapWith([]), [], [issue({ id: "4", cutConfirmed: true })])).toEqual([{ kind: "cut", id: "4", want: "present" }])
+    // Solved: the road may be open again, so its cut is no longer asked for.
+    expect(pendingClosures(mapWith([]), [], [issue({ id: "4", cutConfirmed: true, state: "resolved" })])).toEqual([])
   })
 })
 

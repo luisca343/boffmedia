@@ -2,58 +2,293 @@
   "garaje": {
     "title": "Garage",
     "openGps": "Open GPS",
-    "classic": "Open classic garage",
-    "checking": "Preparing your garage…",
-    "unsupported": {
-      "title": "Update Teras to use the Garage",
-      "body": "This version of the mod does not have the SmartRotom garage. You can open the classic garage meanwhile."
+    "tabs": {
+      "label": "Garage sections",
+      "mine": "My vehicles",
+      "catalog": "Catalogue",
+      "history": "History"
     },
-    "workshop": {
-      "sign": "GARAGE",
-      "emptyTitle": "No vehicle in the bay",
-      "emptyBody": "Pick a plot to see its ticket."
+    "units": {
+      "m": "{value} m",
+      "km": "{value} km"
+    },
+    "list": {
+      "title": "My vehicles",
+      "marked": "Marked",
+      "noMarks": "Mark a vehicle from its sheet to see it here.",
+      "isMarked": "Marked",
+      "truncated": "There are more than fit: showing {count}.",
+      "group": {
+        "street": "Out in the world",
+        "stored": "Stored",
+        "review": "Under review",
+        "borrowed": "Lent to you"
+      }
+    },
+    "state": {
+      "driving": "You are driving it",
+      "live": "Located",
+      "lastSeen": "Last position",
+      "stored": "Stored",
+      "leaving": "Getting ready to leave",
+      "review": "Under review",
+      "lost": "Location not confirmed",
+      "borrowed": "Borrowed"
+    },
+    "facts": {
+      "code": "Chassis",
+      "fuel": "Fuel",
+      "fuelValue": "{count, number} mB",
+      "damage": "Damage",
+      "noDamage": "None",
+      "seats": "{count, plural, one {# seat} other {# seats}}"
+    },
+    "family": {
+      "suv": "SUV",
+      "mpv": "MPV",
+      "car": "Car",
+      "van": "Van",
+      "bus": "Bus",
+      "scooter": "Scooter",
+      "truck": "Lorry",
+      "boat": "Boat",
+      "recovery": "Flatbed tow truck"
+    },
+    "map": {
+      "label": "Road map",
+      "player": "You",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "centre": "Centre",
+      "site": "{name} car park",
+      "truck": "The tow truck",
+      "truckMark": "T"
     },
     "sheet": {
-      "none": "Pick a plot to see its ticket.",
-      "plot": "Plot {plot}",
-      "pinned": "Active marker",
-      "placeUnnamed": "Unnamed location",
-      "distance": "{blocks} blocks away in a straight line",
-      "kicker": "My vehicle",
-      "stamp": "No. {plot}",
-      "note": "Your vehicle's location on the map"
-    },
-    "status": {
-      "live": "Located",
-      "lastSeen": "Last known location",
-      "driving": "You are driving this car"
-    },
-    "actions": {
+      "label": "Vehicle sheet",
+      "back": "Back to the sheet",
+      "list": "My vehicles",
+      "near": "Near {place}",
+      "somewhere": "On the map",
+      "distance": "{distance} away · X {x} · Z {z}",
+      "distanceOnly": "{distance} from you",
+      "moved": "It may have moved since then.",
       "route": "Directions",
       "mark": "Mark",
-      "unmark": "Remove",
-      "marking": "Marking…",
-      "unmarking": "Removing…",
+      "unmark": "Marked",
       "markLabel": "Mark {model}",
-      "unmarkLabel": "Remove {model} from My marks"
+      "unmarkLabel": "Remove the mark from {model}",
+      "saving": "Saving…",
+      "storedTitle": "In custody, with its cargo",
+      "storedBody": "It takes up no bay. You can take it out at any suitable car park, even if you stored it somewhere else.",
+      "storedAction": "Choose where to take it out",
+      "leavingTitle": "Getting it ready",
+      "leavingBody": "The server has reserved a bay. It will be out in the world in a moment.",
+      "reviewTitle": "Administration is reviewing it",
+      "reviewDuplicate": "Two vehicles match the same exit. Your record and its cargo are kept while it is checked.",
+      "reviewIdentity": "The vehicle's identity has to be verified. Your record and its cargo are kept meanwhile.",
+      "reviewCode": "If asked, give this chassis code",
+      "lostTitle": "We do not know where it is",
+      "lostBody": "The server keeps the record but cannot confirm its location. Tell administration this chassis code.",
+      "borrowedTitle": "You have its key",
+      "borrowedBody": "You can drive it. Its owner decides whether you can also open the cargo or call the tow truck."
     },
-    "rail": {
-      "markedFilter": "My marks · {count}",
-      "truncated": "{count} shown (limited batch)",
-      "syncing": "Checking your vehicles…",
-      "noMarksTitle": "No marks yet",
-      "noMarksBody": "Mark a car to see it here.",
-      "noVehiclesTitle": "You have no vehicles registered here",
-      "noVehiclesBody": "Get a car and it will appear in your garage.",
-      "label": "Vehicles",
-      "markedLabel": "Marked",
-      "title": "My vehicles · {count}"
+    "action": {
+      "parking": "Park and store",
+      "parkingHint": "Nearby car parks and their bays",
+      "tow": "Call the tow truck",
+      "towHint": "It picks the vehicle up and takes it to a car park",
+      "towActive": "Tow under way",
+      "towActiveHint": "Follow the job",
+      "keys": "Lend keys",
+      "keysHint": "Who can drive it",
+      "myKey": "Your key",
+      "myKeyHint": "How long you have it and what it covers",
+      "off": "This server does not have the service on",
+      "needsStreet": "The vehicle has to be out in the world"
+    },
+    "job": {
+      "banner": "Job under way · {model}"
+    },
+    "desk": {
+      "loading": "Asking the server…",
+      "refresh": "Check now",
+      "confirm": "Confirm",
+      "back": "Back",
+      "notice": {
+        "recovered": "The answer got lost on the way. This is how things stand now: check it before repeating the action.",
+        "lost": "The answer did not arrive. We are checking what happened before letting you repeat it.",
+        "denied": "The server did not accept it. Check where you are and your permissions.",
+        "stale": "Something changed while you were deciding. Check the sheet and try again.",
+        "ok": "Done."
+      }
+    },
+    "parking": {
+      "storeTitle": "Park and store",
+      "releaseTitle": "Take it out",
+      "storeLead": "Park in a bay and stand by the entrance. Storing it frees the bay and keeps the cargo inside.",
+      "releaseLead": "Stand by the entrance of a car park with room. The server assigns the bay.",
+      "none": "There are no car parks for this kind of vehicle.",
+      "distance": "{distance} away",
+      "distanceNear": "{distance} away · {place}",
+      "free": "{count, plural, =0 {Full} one {# free} other {# free}}",
+      "store": "Store it here",
+      "release": "Take it out here",
+      "askStore": "Store {model} at {site}?",
+      "askRelease": "Take {model} out at {site}?",
+      "bay": "Bay {bay}",
+      "bayFallback": "Bay",
+      "status": {
+        "free": "Free",
+        "held": "Reserved",
+        "full": "Zone full",
+        "occupied": "Taken",
+        "blocked": "No access",
+        "unknown": "Not checked",
+        "parked": "It is here"
+      }
+    },
+    "tow": {
+      "title": "Call the tow truck",
+      "activeTitle": "Assistance",
+      "meanwhile": "What will you do meanwhile?",
+      "ride": "Ride in the cab",
+      "rideHint": "You travel with the driver to the car park.",
+      "stay": "Stay here",
+      "stayHint": "The truck takes the vehicle on its own.",
+      "before": "Before you call",
+      "needClose": "Stand within 10 blocks",
+      "needEmpty": "Leave the vehicle empty and switched off",
+      "needLoose": "Unhitch the trailer, if it has one",
+      "ask": "Call the tow truck",
+      "unstick": "Just free it",
+      "unstickWait": "Just free it · wait {time}",
+      "wait": "You can call it in {time}",
+      "why": {
+        "busy": "Another operation is already running on this vehicle.",
+        "street": "Assistance needs the vehicle out in the world.",
+        "access": "Your key does not cover calling the tow truck.",
+        "far": "Get within 10 blocks to call it."
+      },
+      "number": "Job",
+      "kind": "Service",
+      "kindTow": "Tow",
+      "kindUnstick": "Free it",
+      "destination": "Destination",
+      "onSite": "On the spot",
+      "you": "You",
+      "youRide": "You ride in the cab",
+      "youStay": "You stay here",
+      "truck": "The truck",
+      "left": "Still to go",
+      "loaded": "With your vehicle on board",
+      "stopped": "Stopped",
+      "arrives": "Arrives in {time}",
+      "last": "Last job",
+      "lastOk": "Completed",
+      "lastClosed": "Closed without delivery",
+      "stages": {
+        "label": "Stages of the tow",
+        "approach": "On its way",
+        "pickup": "Pick-up",
+        "road": "Transfer",
+        "drop": "Delivery"
+      },
+      "phase": {
+        "quote": "Check the job",
+        "dispatch": "Job received",
+        "drive": "The tow truck is on its way",
+        "offer": "Assisted transfer",
+        "ready": "Assistance under way",
+        "desplegar": "Lowering the platform",
+        "izar": "Loading your vehicle",
+        "recoger": "Securing the load",
+        "viaje": "Checking the route",
+        "boarding": "Get in, the truck is waiting",
+        "return": "On its way to the car park",
+        "bajar": "Lowering the platform",
+        "soltar": "Unloading your vehicle",
+        "cerrar": "Folding the platform",
+        "settle": "Checking the bay",
+        "paused": "The truck has stopped",
+        "review": "Administration is reviewing it",
+        "handoff": "Last steps",
+        "unknown": "Assistance under way"
+      },
+      "hint": {
+        "quote": "Nothing has been called yet. Confirm if the destination suits you.",
+        "boarding": "Go to the passenger door. If you do not get in within 30 seconds, it carries on alone.",
+        "assisted": "The vehicle goes through garage custody and appears at the destination with its cargo.",
+        "paused": "The truck is waiting where it is. Try again.",
+        "review": "The job is on hold while it is checked.",
+        "default": "You can keep using your phone. The job carries on."
+      },
+      "do": {
+        "confirm": "Confirm the job",
+        "board": "Get in the cab",
+        "stay": "I would rather stay here",
+        "accept": "Accept the transfer",
+        "acceptOther": "Change the destination to {site}",
+        "retry": "Try again",
+        "cancel": "Cancel the job"
+      }
+    },
+    "keys": {
+      "title": "Keys",
+      "myTitle": "Your key",
+      "lead": "Whoever has a key can drive it. The rest you decide for each person.",
+      "myLead": "You can drive it while you have the key. Its owner decides the rest.",
+      "none": "Nobody else has a key.",
+      "until": "Until {date}",
+      "forever": "Until you take it back",
+      "foreverMine": "Until its owner takes it back",
+      "cargo": "Open the cargo",
+      "help": "Call the tow truck",
+      "allowed": "Yes",
+      "notAllowed": "No",
+      "remove": "Take back",
+      "removeLabel": "Take the key back from {name}",
+      "give": "Lend to someone else",
+      "player": "Player name, online now",
+      "placeholder": "In-game name",
+      "duration": "Duration",
+      "day": "24 hours",
+      "always": "Until I take it back",
+      "lend": "Lend key",
+      "leave": "Give the key back",
+      "left": "{count, plural, =0 {No keys left to lend.} one {# key left of {max}.} other {# keys left of {max}.}}",
+      "copies": "A physical copy still opens the door until you change the lock.",
+      "askLend": "Lend {model} to {name}?",
+      "askRemove": "Take the key back from {name}?",
+      "askLeave": "Give back the key to {model}? You will no longer be able to drive it."
+    },
+    "catalog": {
+      "title": "Catalogue",
+      "lead": "The Teras models, all at the same scale. The finish is for reference.",
+      "planned": "In development"
+    },
+    "history": {
+      "title": "History",
+      "lead": "What you have driven on this server. Only you see it, and it does not prove ownership.",
+      "empty": "You have not driven any vehicle here yet."
     },
     "notices": {
-      "noMarker": "Without JourneyMap there is no marker on the map; the guide still works."
+      "noMarker": "Without JourneyMap there is no marker on the in-game map. Everything else works."
+    },
+    "states": {
+      "checking": "Getting your garage ready",
+      "checkingBody": "Asking the game where each vehicle is.",
+      "syncing": "Looking for your vehicles",
+      "syncingBody": "The server is still sending your garage.",
+      "emptyTitle": "This bay is waiting for your first vehicle",
+      "emptyBody": "When you place one in the world it will be yours and appear here.",
+      "emptyAction": "See the catalogue",
+      "unsupportedTitle": "Update Teras to use Garage",
+      "unsupportedBody": "Your version of the mod does not include the SmartRotom garage. You can use the classic one meanwhile.",
+      "classic": "Open the classic garage",
+      "errorTitle": "We could not load your garage"
     },
     "errors": {
-      "loadTitle": "We could not load your garage",
       "retry": "Retry",
       "phoneClosed": "Open SmartRotom in the game to use the garage.",
       "noClient": "Open SmartRotom in the game.",

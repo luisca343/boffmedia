@@ -4,16 +4,27 @@ import { useCallback, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { GobiernoService, type ViariaAuditoriaPage, type ViariaAccionIncidenciaApi, type ViariaAccionObraApi, type ViariaAnomaliaApi } from "@/services/api/smartrotom/gobiernoService"
 import { useCarteles } from "./queries"
-import type { AssetState } from "../_types/viaria"
+import type { AssetKind, AssetState } from "../_types/viaria"
 import type { RoadDraft } from "../_utils/viaria/roads"
 import type { IssueDraft } from "../_utils/viaria/issues"
 import type { WorkDraft } from "../_utils/viaria/works"
+import { cartelDirection, type SignDraft } from "../_utils/viaria/signs"
 import { apiErrorCode, assetStateToApi, incidentWriteOf, viaWriteOf, workWriteOf, type ViariaRecords } from "../_utils/viaria/apiMapper"
 
 export const VIARIA_RECORDS_KEY = ["gob", "viaria", "records"] as const
 
 /** A write's answer: the stable code on a failure (null for a message the server did not classify), never a text. */
 export type WriteResult<T = unknown> = { ok: true; data: T } | { ok: false; code: string | null }
+
+/** Something that stands by a road, as it is entered in the inventory. */
+export interface AssetDraft {
+  kind: AssetKind
+  segmentId: string
+  /** Percent of the segment from its start. */
+  at: number
+  facing: "ab" | "ba"
+  signId: string | null
+}
 
 /** The records the Gobierno registers hold: vías, activos, incidencias, obras, carteles and the ledger of the red. */
 export interface ViariaRecordsState {
@@ -23,8 +34,11 @@ export interface ViariaRecordsState {
   retry: () => void
   createRoad: (draft: RoadDraft) => Promise<WriteResult>
   updateRoad: (viaId: number, draft: RoadDraft, expectedRevision: string) => Promise<WriteResult>
+  createAsset: (draft: AssetDraft, segmentKey: string) => Promise<WriteResult<{ id: number }>>
   setAssetState: (assetId: number, state: AssetState, expectedRevision: string) => Promise<WriteResult>
   withdrawAsset: (assetId: number, expectedRevision: string) => Promise<WriteResult>
+  saveSign: (draft: SignDraft) => Promise<WriteResult<{ id: number }>>
+  removeSign: (signId: number) => Promise<WriteResult>
   reportIncident: (draft: IssueDraft, segmentKey: string, anomaly: ViariaAnomaliaApi | null) => Promise<WriteResult<{ id: number }>>
   confirmIncidentCut: (incidentId: number, expectedRevision: string) => Promise<WriteResult>
   transitionIncident: (incidentId: number, action: ViariaAccionIncidenciaApi, expectedRevision: string) => Promise<WriteResult>
@@ -53,7 +67,9 @@ export function useViariaRecords(opts: { registers: boolean; ledger: boolean }):
     enabled: opts.ledger,
   })
 
-  const invalidate = useCallback(() => qc.invalidateQueries({ queryKey: VIARIA_RECORDS_KEY }), [qc])
+  const invalidate = useCallback(async () => {
+    await Promise.all([qc.invalidateQueries({ queryKey: VIARIA_RECORDS_KEY }), qc.invalidateQueries({ queryKey: ["gob", "carteles"] })])
+  }, [qc])
 
   /** One write at a time. A success reloads what it changed; a conflict reloads too, so the next write is current. */
   const write = useCallback(
@@ -99,6 +115,20 @@ export function useViariaRecords(opts: { registers: boolean; ledger: boolean }):
     retry: () => void invalidate(),
     createRoad: (draft) => write(() => GobiernoService.viariaCreateVia(viaWriteOf(draft))),
     updateRoad: (viaId, draft, expectedRevision) => write(() => GobiernoService.viariaUpdateVia(viaId, { ...viaWriteOf(draft), expectedRevision })),
+    createAsset: (draft, segmentKey) =>
+      write(() =>
+        GobiernoService.viariaCreateActivo({ type: draft.kind, segmentKey, positionPercent: draft.at, direction: draft.facing, signId: draft.signId === null ? null : Number(draft.signId) }) as Promise<{ id: number }>,
+      ),
+    saveSign: (draft) => {
+      const body = {
+        name: draft.name.trim(),
+        highway: draft.roadCode.trim(),
+        // `dist` travels as a number; the author comes from the session, never from here.
+        destinations: draft.rows.map((r) => ({ dest: r.destination.trim(), dist: Number(r.distance), dir: cartelDirection(r.direction) })),
+      }
+      return write(() => (draft.id === null ? GobiernoService.createCartel(body) : GobiernoService.updateCartel(Number(draft.id), body)) as Promise<{ id: number }>)
+    },
+    removeSign: (signId) => write(() => GobiernoService.deleteCartel(signId)),
     setAssetState: (assetId, state, expectedRevision) => write(() => GobiernoService.viariaUpdateActivo(assetId, { state: assetStateToApi(state), expectedRevision })),
     withdrawAsset: (assetId, expectedRevision) => write(() => GobiernoService.viariaWithdrawActivo(assetId, expectedRevision)),
     reportIncident: (draft, segmentKey, anomaly) =>

@@ -1,6 +1,7 @@
 name: Validate
 
-# Shared release gate for type-checking the full workspace and running API tests.
+# Shared release gate for type-checking the full workspace, running the API tests
+# and starting the compiled API.
 # The web package also type-checks independently before bundling its image.
 #
 # `pnpm lint` is not eslint — it chains six check-* scripts that encode rules
@@ -74,3 +75,41 @@ jobs:
         run: |
           docker info --format "{{.ServerVersion}}"
           pnpm --filter api test:integration
+
+  # The other two jobs never build AppModule: the suites mount one provider at a
+  # time, so a missing import passes them all and stops the API at boot. This
+  # compiles the API and starts it with NODE_ENV=production against an empty
+  # MySQL with every migration applied, on a network with no way out. It belongs
+  # here, in front of both deploys, because nothing after it would catch that.
+  api-boot:
+    name: API boots (production build + MySQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The heap apps/api/Dockerfile gives the same command.
+      - name: Compile the API
+        env:
+          NODE_OPTIONS: --max-old-space-size=3072
+        run: pnpm --filter api build
+
+      # node:24-slim is the base of the production image.
+      - name: Start the API and the Discord bot
+        run: |
+          bash scripts/deploy/check-api-boot.sh node:24-slim \
+            -v "$PWD:$PWD" -w "$PWD/apps/api"

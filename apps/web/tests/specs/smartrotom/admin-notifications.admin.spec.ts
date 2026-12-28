@@ -27,7 +27,7 @@ const mockNotificationResponse = {
 test.describe("Admin — Send Notification page (Gobierno de Teras)", () => {
   // The guard this suite previously lacked. Every other test here reaches the page via
   // `adminNotificationsPage.goto()`, which now asserts the same marker — but this one
-  // states the contract outright: without ROTOM_ADMIN the layout redirects to
+  // states the contract outright: without WINGULL2_ADMIN the layout redirects to
   // /smartrotom/gobierno and the marker is never rendered, so a bounced run fails here
   // instead of asserting on whatever page it landed on.
   test("is actually on the authorised admin surface", { tag: "@smoke" }, async ({ page }) => {

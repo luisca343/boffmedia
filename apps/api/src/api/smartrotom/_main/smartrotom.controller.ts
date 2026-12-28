@@ -64,7 +64,7 @@ export class SmartrotomController {
   // here, and RolesGuard needs the `req.user` it populates.
   @RequireSession()
   @UseGuards(RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN)
   @Post('arceuspeak')
   @ApiOperation({ summary: 'Create or update Arceuspeak character (admin)' })
   @ApiResponse({

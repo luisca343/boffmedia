@@ -31,9 +31,3 @@ export const VGC_PRESET: { nameKey: string; format: TnPhaseFormat; rounds?: numb
   { nameKey: "constants.vgcDay2", format: "swiss", rounds: 5, carryStandings: true, advanceType: "top_or_record", advanceCount: 8, advanceMaxLosses: 2, tiebreakProfile: "resistance" },
   { nameKey: "constants.vgcTopCut", format: "single", thirdPlace: true, tiebreakProfile: "resistance" },
 ]
-
-export const PHASE_STATUS_TONE: Record<string, string> = {
-  live: "text-accent-bright border-accent-line",
-  completed: "text-txt-muted border-line-2",
-  pending: "text-txt-dim border-line",
-}

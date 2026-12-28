@@ -27,6 +27,8 @@
     "ability_AsOne_description": "Esta habilidad combina los efectos de nerviosismo de Calyrex con sus versiones de Relincho para cada forma.",
     "ability_AuraBreak": "Rompeaura",
     "ability_AuraBreak_description": "Invierte todas las habilidades de aura.",
+    "ability_AuraGuard": "Guardia Aura",
+    "ability_AuraGuard_description": "Reduce a la mitad el daño de los movimientos que hacen contacto directo.",
     "ability_BadDreams": "Mal Sueño",
     "ability_BadDreams_description": "Reduce los PS del enemigo cuando duerme.",
     "ability_BallFetch": "Recogebolas",

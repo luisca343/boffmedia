@@ -32,6 +32,8 @@ export function TournamentsAdmin() {
       onBack={() => setParams({ manage: null, tab: null })}
     />
   ) : (
-    <ListAndCreate onSelect={(slug) => setParams({ manage: slug, tab: null })} />
+    <ListAndCreate
+      onSelect={(slug, next) => setParams({ manage: slug, tab: !next || next === "overview" ? null : next })}
+    />
   )
 }

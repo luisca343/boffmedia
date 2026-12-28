@@ -126,7 +126,7 @@ function SidebarComments({ newsId }: { newsId: number }) {
   };
   const { hasRole } = useBoffSession();
   // Staff read the full list (hidden ones included); readers the public one.
-  const isStaff = hasRole([USER_ROLES.ROTOM_ADMIN, USER_ROLES.ROTOM_FURRET]);
+  const isStaff = hasRole([USER_ROLES.WINGULL2_ADMIN, USER_ROLES.WINGULL2_FURRET]);
   const { data: publicComments } = useComments(newsId, !isStaff);
   const { data: staffComments } = useStaffComments(newsId, isStaff);
   const comments = isStaff ? staffComments : publicComments;

@@ -9,8 +9,8 @@ import type { RookerInstitution } from "../_types"
  * session carries no roles, so those controls never show in the game window.
  */
 export const INSTITUTION_ROLES: Record<RookerInstitution, readonly string[]> = {
-  gobierno: [USER_ROLES.GOBIERNO],
-  liga: [USER_ROLES.ROTOM_ADMIN],
+  gobierno: [USER_ROLES.WINGULL2_GOBIERNO],
+  liga: [USER_ROLES.WINGULL2_ADMIN],
 }
 
 export const INSTITUTIONS: readonly RookerInstitution[] = ["gobierno", "liga"]

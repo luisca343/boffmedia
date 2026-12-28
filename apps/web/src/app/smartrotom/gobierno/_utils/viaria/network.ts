@@ -48,7 +48,7 @@ export function toRoadView(net: Network): RoadGraph {
     const causes = net.causes
       .filter((c) => c.segmentId === s.id)
       .map((c) => ({ id: c.id, kind: c.kind, direction: WIRE_DIRECTION[c.direction], reason: c.reason }))
-    links.push({ a, b, length: s.length, closed, broken, path: s.samples.flatMap((p: Point) => [p.x, p.z]), causes })
+    links.push({ a, b, length: s.length, closed, broken, path: s.samples.flatMap((p: Point) => [p.x, p.z]), causes, via: roadOf.get(s.roadId)?.code ?? "" })
   }
 
   // Version is the network version, so a router result can be tied to the state it was computed from.

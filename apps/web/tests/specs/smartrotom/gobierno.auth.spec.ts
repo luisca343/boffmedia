@@ -1,6 +1,6 @@
 import { test, expect } from "../../fixtures"
 
-// Gobierno de Teras is staff-gated: GOBIERNO / GOB_* role, or ROTOM_ADMIN.
+// Gobierno de Teras is staff-gated: WINGULL2_GOBIERNO / officer rank, or WINGULL2_ADMIN.
 // These are smoke checks that the app actually paints — that the `gt-*` scope root
 // resolves, the three self-hosted faces load, and no module throws on first render.
 

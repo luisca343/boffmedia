@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, Empty, Icon, LoadingState, Modal, Spinner, Table, toast } from "@boffmedia/ui"
-import { AvPanel } from "../../../_components/ui/av-kit"
-import { RANDOMLOCKE_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { Button, Empty, LoadingState, Modal, StatusTag, Table, toast } from "@boffmedia/ui"
+import { AvStateIcon } from "../../../_components/ui/av-kit"
+import { ASSIGNMENT_TAG, UNKNOWN_TAG } from "../../../_components/ui/av-status"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerAssignment } from "@/services/api/boffmedia/randomizer.types"
 
@@ -67,11 +67,7 @@ export function AssignmentsPanel({ configId }: AssignmentsPanelProps) {
   }
 
   if (loading && !assignments) {
-    return (
-      <AvPanel>
-        <LoadingState size="panel" title={t("loading")} />
-      </AvPanel>
-    )
+    return <LoadingState size="panel" title={t("loading")} />
   }
 
   if ((assignments ?? []).length === 0) {
@@ -80,55 +76,40 @@ export function AssignmentsPanel({ configId }: AssignmentsPanelProps) {
 
   return (
     <>
-      <AvPanel>
-        <Table
-          dense
-          rowKey={(_, i) => assignments?.[i]?.id ?? i}
-          columns={[
-            { key: "participant", label: t("colParticipant"), fold: "title" },
-            { key: "status", label: t("colStatus"), fold: "status" },
-            { key: "sealed", label: t("colSealed"), fold: "meta" },
-            { key: "hash", label: t("colOutputHash"), fold: "meta" },
-            { key: "actions", label: t("colActions"), fold: "value" },
-          ]}
-          rows={(assignments ?? []).map((assignment) => ({
-            participant: <span className="font-medium">{assignment.displayName}</span>,
-            status: (
-              <Badge {...statusBadge(RANDOMLOCKE_STATUS[assignment.status])}>
-                {assignment.status === "verified" && <Icon name="check" size={12} aria-hidden />}
-                {t(STATUS_KEY[assignment.status] ?? "statusPending")}
-              </Badge>
-            ),
-            sealed: assignment.seedSealed ? (
-              <Icon name="lock" size={16} className="text-txt-muted" />
-            ) : (
-              <span className="text-txt-dim text-12/4">—</span>
-            ),
-            hash: assignment.outputSha512 ? (
-              <code className="text-12/4 bg-panel-2 px-2 py-1 rounded">
-                {assignment.outputSha512.slice(0, 16)}…
-              </code>
-            ) : (
-              <span className="text-txt-dim text-12/4">—</span>
-            ),
-            actions: (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => handleViewLog(assignment)}
-                disabled={loadingLogId === assignment.id}
-              >
-                {loadingLogId === assignment.id ? (
-                  <Spinner size={14} />
-                ) : (
-                  <Icon name="message" size={14} />
-                )}
-                {t("viewLog")}
-              </Button>
-            ),
-          }))}
-        />
-      </AvPanel>
+      <Table
+        dense
+        foldBelow="lg"
+        rowKey={(_, i) => assignments?.[i]?.id ?? i}
+        columns={[
+          { key: "participant", label: t("colParticipant"), width: "34%", fold: "title" },
+          { key: "status", label: t("colStatus"), className: "whitespace-nowrap", fold: "status" },
+          { key: "hash", label: t("colOutputHash"), fold: "meta" },
+          { key: "actions", label: t("colActions"), srOnly: true, align: "right", fold: "value" },
+        ]}
+        rows={(assignments ?? []).map((assignment) => ({
+          participant: (
+            <span className="inline-flex items-center gap-2 font-semibold">
+              {assignment.displayName}
+              {assignment.seedSealed && <AvStateIcon icon="lock" label={t("colSealed")} />}
+            </span>
+          ),
+          status: (
+            <StatusTag {...(ASSIGNMENT_TAG[assignment.status] ?? UNKNOWN_TAG)}>
+              {t(STATUS_KEY[assignment.status] ?? "statusPending")}
+            </StatusTag>
+          ),
+          hash: assignment.outputSha512 ? (
+            <code className="font-mono text-12 text-txt-muted">{assignment.outputSha512.slice(0, 16)}…</code>
+          ) : (
+            <span className="text-txt-dim">—</span>
+          ),
+          actions: (
+            <Button size="sm" onClick={() => handleViewLog(assignment)} loading={loadingLogId === assignment.id}>
+              {t("viewLog")}
+            </Button>
+          ),
+        }))}
+      />
 
       <Modal
         open={selectedLog !== null}

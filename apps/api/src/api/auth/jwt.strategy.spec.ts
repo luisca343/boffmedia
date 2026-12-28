@@ -53,7 +53,7 @@ describe('JwtStrategy', () => {
         typ: 'ingame',
         mcUuid: 'abc',
         roles: ['BOFF_ADMIN'],
-        rotomRoles: ['ROTOM_ADMIN', 'BOFF_ADMIN'],
+        rotomRoles: ['WINGULL2_ADMIN', 'BOFF_ADMIN'],
       });
       const resolve = (path: string) => {
         @Controller(path)
@@ -63,12 +63,40 @@ describe('JwtStrategy', () => {
           getClass: () => TestController,
         } as unknown as ExecutionContext).roles;
       };
-      expect(resolve('smartrotom/gobierno/me')).toEqual(['ROTOM_ADMIN']);
+      expect(resolve('smartrotom/gobierno/me')).toEqual(['WINGULL2_ADMIN']);
       expect(resolve('smartrotom/gobierno/administracion')).toEqual([
-        'ROTOM_ADMIN',
+        'WINGULL2_ADMIN',
       ]);
       expect(resolve('smartrotom-other')).toEqual([]);
       expect(resolve('boffmedia/admin')).toEqual([]);
+    });
+
+    it('reads the old role names of a session opened before the rename', async () => {
+      usersRepository.getSessionVersion.mockResolvedValue(0);
+      const website = await strategy.validate({
+        sub: 1,
+        roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
+      });
+      expect(website.roles).toEqual(['BOFF_ADMIN', 'WINGULL2_ADMIN']);
+
+      const guard = new JwtAuthGuard(new Reflector());
+      @Controller('smartrotom/gobierno/me')
+      class GobiernoController {}
+      const ingame = guard.handleRequest(
+        null,
+        await strategy.validate({
+          sub: 1,
+          typ: 'ingame',
+          mcUuid: 'abc',
+          rotomRoles: ['GOB_ALCALDE', 'BOFF_ADMIN'],
+        }),
+        null,
+        {
+          getHandler: () => GobiernoController,
+          getClass: () => GobiernoController,
+        } as unknown as ExecutionContext,
+      );
+      expect(ingame.roles).toEqual(['WINGULL2_ALCALDE']);
     });
 
     it('accepts a token with matching session version', async () => {

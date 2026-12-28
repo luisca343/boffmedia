@@ -43,7 +43,7 @@ export class MisionesService {
     return rotomGETOrThrow<MisionesEventEntity[]>('/misiones/events/open');
   }
 
-  /** Every event, newest first. Staff only (ROTOM_ADMIN); 403 for anyone else. */
+  /** Every event, newest first. Staff only (WINGULL2_ADMIN); 403 for anyone else. */
   static listEvents() {
     return rotomAuthedGETOrThrow<MisionesEventEntity[]>('/misiones/events');
   }

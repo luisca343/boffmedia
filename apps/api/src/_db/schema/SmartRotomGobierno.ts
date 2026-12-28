@@ -10,6 +10,7 @@ import {
   json,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   text,
   timestamp,
   tinyint,
@@ -811,6 +812,47 @@ export const gobiernoServicio = mysqlTable('rotom_gobierno_servicio', {
 
 export type GobiernoServicio = typeof gobiernoServicio.$inferSelect;
 export type NewGobiernoServicio = typeof gobiernoServicio.$inferInsert;
+
+// ─── Oficios ─────────────────────────────────────────────────────────────────
+// Trades (WINGULL2_MECANICO): one row per person and trade. Taking it away keeps the row with `active` false, so the
+// game server learns about it; the history is the audit ledger. This table decides and the LuckPerms groups follow.
+
+export const gobiernoOficios = mysqlTable(
+  'rotom_gobierno_oficios',
+  {
+    uuid: playerUuid('uuid').notNull(),
+    oficio: varchar('oficio', { length: 32 }).notNull(),
+    active: boolean('active').notNull(),
+    // NULL = already set on the game server the first time the lists were compared.
+    grantedBy: playerUuid('granted_by_uuid'),
+    grantedAt: timestamp('granted_at').notNull().defaultNow(),
+    revokedBy: playerUuid('revoked_by_uuid'),
+    revokedAt: timestamp('revoked_at'),
+    // NULL = the game server has not applied the last change yet.
+    appliedAt: timestamp('applied_at'),
+  },
+  (t) => ({
+    pk: primaryKey({
+      name: 'gob_oficios_pk',
+      columns: [t.uuid, t.oficio],
+    }),
+  }),
+);
+
+export type GobiernoOficio = typeof gobiernoOficios.$inferSelect;
+
+// One row per trade once the game server has reported it. Its existence is what stops a second import.
+export const gobiernoOficiosServidor = mysqlTable(
+  'rotom_gobierno_oficios_servidor',
+  {
+    oficio: varchar('oficio', { length: 32 }).primaryKey(),
+    importedAt: timestamp('imported_at').notNull().defaultNow(),
+    checkedAt: timestamp('checked_at').notNull().defaultNow(),
+  },
+);
+
+export type GobiernoOficioServidor =
+  typeof gobiernoOficiosServidor.$inferSelect;
 
 // ─── Red viaria (SL3) ────────────────────────────────────────────────────────
 // Administrative data of the road network: the road catalogue and the inventory of physical

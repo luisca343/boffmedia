@@ -16,6 +16,14 @@ describe("applyGarageRead", () => {
     expect(applyGarageRead(previous, garage("r1", [vehicle("a")]))).toBe(previous)
   })
 
+  it("shows a confirmed local mark even with the same fleet revision", () => {
+    const start = garage("r1", [vehicle("a")], { history: ["Vespiquen 125"] })
+    const marked = applyMarkResult(start, { ref: "a", marked: true, pinned: true, revision: "r1" })
+    expect(applyGarageRead(start, marked)).toBe(marked)
+    expect(marked.history).toEqual(start.history)
+    expect(applyGarageRead(marked, start)).toBe(start)
+  })
+
   it("takes the new read when the revision changed", () => {
     const next = garage("r2", [vehicle("a")])
     expect(applyGarageRead(garage("r1", []), next)).toBe(next)

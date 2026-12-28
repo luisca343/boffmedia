@@ -2,7 +2,7 @@
 
 import Image from "next/image"
 import { useTranslations } from "next-intl"
-import { Badge, Button, OptionalChooser, SectionHeader } from "@boffmedia/ui"
+import { Badge, Button, Markdown, OptionalChooser, SectionHeader } from "@boffmedia/ui"
 import type { PublicPack } from "@/services/api/boffmedia/publicPacksService"
 
 // A pack's shareable page: what it is, what it runs on, what it lets you
@@ -82,18 +82,18 @@ export function PublicPackView({ pack }: { pack: PublicPack }) {
       {pack.description && (
         <section className="flex flex-col gap-2">
           <SectionHeader level="panel" as="h2" title={t("about")} />
-          <p className="whitespace-pre-wrap text-14 leading-[1.6] text-txt-muted">
+          <Markdown breaks className="max-w-none text-14 leading-[1.6] text-txt-muted">
             {pack.description}
-          </p>
+          </Markdown>
         </section>
       )}
 
       {pack.version?.changelog && (
         <section className="flex flex-col gap-2">
           <SectionHeader level="panel" as="h2" title={t("changelog")} />
-          <p className="whitespace-pre-wrap text-14 leading-[1.6] text-txt-muted">
+          <Markdown breaks className="max-w-none text-14 leading-[1.6] text-txt-muted">
             {pack.version.changelog}
-          </p>
+          </Markdown>
         </section>
       )}
 

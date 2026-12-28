@@ -18,7 +18,7 @@ type TabId = "roles" | "apps" | "avisar" | "trasladar"
 const TABS: TabId[] = ["roles", "apps", "avisar", "trasladar"]
 type FilterId = "todos" | "online" | "offline"
 const FILTERS: FilterId[] = ["todos", "online", "offline"]
-const RANK_ROLES = ["GOB_AGENTE", "GOB_INSPECTOR", "GOB_ALCALDE"] as const
+const RANK_ROLES = ["WINGULL2_AGENTE", "WINGULL2_INSPECTOR", "WINGULL2_ALCALDE"] as const
 const NOTIF_FROM = ["system", "chatapp", "starbank", "arcade", "misiones", "bidkea", "admin"] as const
 
 /**
@@ -210,8 +210,8 @@ function RolesTab({ user, officer, ready }: { user: SmartRotomUser; officer: Ofi
   const dirty = value !== current
   const [error, setError] = useState<string | null>(null)
 
-  const alcaldes = (officers.data ?? []).filter((o) => o.rank?.role === "GOB_ALCALDE").length
-  const state = user.uuid === ownUuid ? to("selfRank") : current === "GOB_ALCALDE" && alcaldes <= 1 ? to("lastAlcalde") : null
+  const alcaldes = (officers.data ?? []).filter((o) => o.rank?.role === "WINGULL2_ALCALDE").length
+  const state = user.uuid === ownUuid ? to("selfRank") : current === "WINGULL2_ALCALDE" && alcaldes <= 1 ? to("lastAlcalde") : null
   const lock = gate(me, "nombrar", { offline: shell.offline, money: true, state })
   const why = lockText(lock)
 

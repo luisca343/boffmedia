@@ -301,26 +301,29 @@ describe('AuthService', () => {
     it('grants only SmartRotom roles after proof and reloads them on rotation', async () => {
       const account = {
         ...mockUserWithIntegrations,
-        roles: ['ROTOM_ADMIN', 'BOFF_ADMIN'],
+        roles: ['WINGULL2_ADMIN', 'BOFF_ADMIN'],
       };
       usersService.getUserWithIntegrations.mockResolvedValue(account as any);
       const session = await service.loginProvenMinecraft('abc-123');
-      expect(session).toMatchObject({ user: { roles: ['ROTOM_ADMIN'] } });
+      // Both names go out while a web on the previous version may be reading.
+      const admin = ['WINGULL2_ADMIN', 'ROTOM_ADMIN'];
+      const officer = ['WINGULL2_GOBIERNO', 'GOBIERNO'];
+      expect(session).toMatchObject({ user: { roles: admin } });
       const [access] = jwtService.sign.mock.calls[0];
       const [refresh] = jwtService.sign.mock.calls[1];
-      expect(access).toMatchObject({ roles: [], rotomRoles: ['ROTOM_ADMIN'] });
+      expect(access).toMatchObject({ roles: [], rotomRoles: admin });
       refreshTokens.findByJti.mockResolvedValue({
         userId: 1,
         familyId: 'rotom',
       } as any);
       jwtService.verify.mockReturnValue(refresh);
-      account.roles = ['GOBIERNO'];
+      account.roles = ['WINGULL2_GOBIERNO'];
       const rotated = await service.refreshToken('rotation');
-      expect(rotated.user.roles).toEqual(['GOBIERNO']);
+      expect(rotated.user.roles).toEqual(officer);
       expect(jwtService.sign.mock.calls[2][0]).toMatchObject({
         typ: 'ingame',
         roles: [],
-        rotomRoles: ['GOBIERNO'],
+        rotomRoles: officer,
       });
     });
 

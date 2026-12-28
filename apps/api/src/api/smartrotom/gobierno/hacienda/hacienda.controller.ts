@@ -214,7 +214,7 @@ export class HaciendaController {
 
   @Post('tasas')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a rate-card entry' })
   @ApiBody({ type: CreateTasaDto })
@@ -225,7 +225,7 @@ export class HaciendaController {
 
   @Patch('tasas/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update a rate-card entry' })
   @ApiParam({ name: 'id', type: Number })
@@ -240,7 +240,7 @@ export class HaciendaController {
 
   @Delete('tasas/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(USER_ROLES.GOBIERNO, USER_ROLES.ROTOM_ADMIN)
+  @Roles(USER_ROLES.WINGULL2_GOBIERNO, USER_ROLES.WINGULL2_ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete a rate-card entry' })
   @ApiParam({ name: 'id', type: Number })

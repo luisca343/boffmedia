@@ -2,6 +2,11 @@ import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, eq, gte, inArray, like, notInArray, sql, SQL } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import {
+  currentRole,
+  storedRoleNames,
+  type UserRole,
+} from '@api/_utils/auth/roles.constants';
 import { rotomUsers } from '@/_db/schema/SmartRotom';
 import {
   boffMediaRoles,
@@ -157,10 +162,12 @@ export class PoblacionRepository {
     const roles = await this.db
       .select({ id: boffMediaRoles.id, name: boffMediaRoles.name })
       .from(boffMediaRoles)
-      .where(inArray(boffMediaRoles.name, [...GOBIERNO_ROLE_NAMES]));
+      .where(
+        inArray(boffMediaRoles.name, storedRoleNames(GOBIERNO_ROLE_NAMES)),
+      );
     if (roles.length === 0) return [];
 
-    const roleById = new Map(roles.map((r) => [r.id, r.name]));
+    const roleById = new Map(roles.map((r) => [r.id, currentRole(r.name)]));
 
     return this.db
       .select({
@@ -205,13 +212,13 @@ export class PoblacionRepository {
   }
 
   async findRoleByName(
-    name: string,
+    name: UserRole,
   ): Promise<{ id: number; name: string } | null> {
     const rows = await this.db
       .select()
       .from(boffMediaRoles)
-      .where(eq(boffMediaRoles.name, name));
-    return rows[0] ?? null;
+      .where(inArray(boffMediaRoles.name, storedRoleNames([name])));
+    return rows.find((r) => r.name === name) ?? rows[0] ?? null;
   }
 
   async grantRole(userId: number, roleId: number): Promise<void> {

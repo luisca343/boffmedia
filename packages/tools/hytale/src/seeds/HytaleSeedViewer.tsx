@@ -91,7 +91,9 @@ export function HytaleSeedViewer() {
     // Only update the route on the web. The desktop router owns its hash.
     const url = new URL(getToolHost().siteUrl(`/hytale/seeds#${hash}`), window.location.origin).href;
     setShareUrl(url);
-    if (window.location.pathname.startsWith('/hytale')) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${hash}`);
+    // The exact route: after Back the viewer is still mounted for a moment, and the
+    // address is already the page being returned to.
+    if (window.location.pathname === '/hytale/seeds') window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${hash}`);
   }, [world, active.engine, active.seed, view]);
   useEffect(() => () => { inspectController.current?.abort(); hytaleClient.dispose(); }, []);
 

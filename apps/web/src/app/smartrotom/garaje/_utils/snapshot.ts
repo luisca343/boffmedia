@@ -1,12 +1,16 @@
 import type { RoadGarage, RoadVehicle } from "@/services/mcef/mcefApi"
 
 /**
- * Reconciles a fresh garage read with what is on screen. An unchanged revision keeps the previous
+ * Reconciles a fresh garage read with what is on screen. An unchanged revision and mark state keep the previous
  * object, so a poll that finds nothing new does not re-render the rail.
  */
 export function applyGarageRead(previous: RoadGarage | null, next: RoadGarage): RoadGarage {
   if (previous && previous.revision === next.revision && previous.synced === next.synced && previous.truncated === next.truncated) {
-    return previous
+    // The local JourneyMap mark can change without advancing the server's fleet revision.
+    if (previous.vehicles.length === next.vehicles.length && next.vehicles.every((v, i) => {
+      const old = previous.vehicles[i]
+      return old.ref === v.ref && old.marked === v.marked && old.pinned === v.pinned
+    })) return previous
   }
   return next
 }

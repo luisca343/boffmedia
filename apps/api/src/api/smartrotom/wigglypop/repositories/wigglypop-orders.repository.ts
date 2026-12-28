@@ -25,7 +25,7 @@ import {
   boffMediaUserRoles,
   boffMediaUsers,
 } from '@/_db/schema/BoffMedia';
-import { USER_ROLES } from '@api/_utils/auth/roles.constants';
+import { storedRoleNames, USER_ROLES } from '@api/_utils/auth/roles.constants';
 
 import type { DbTx } from './wigglypop-listings.repository';
 
@@ -346,7 +346,7 @@ export class WigglypopOrdersRepository {
     return result.affectedRows;
   }
 
-  /** Game uuids of every ROTOM_ADMIN, for incident notifications. Accounts with no game identity are skipped. */
+  /** Game uuids of every WINGULL2_ADMIN, for incident notifications. Accounts with no game identity are skipped. */
   async findRotomAdminUuids(): Promise<string[]> {
     const rows = await this.db
       .selectDistinct({ uuid: boffMediaUsers.uuid })
@@ -361,7 +361,10 @@ export class WigglypopOrdersRepository {
       )
       .where(
         and(
-          eq(boffMediaRoles.name, USER_ROLES.ROTOM_ADMIN),
+          inArray(
+            boffMediaRoles.name,
+            storedRoleNames([USER_ROLES.WINGULL2_ADMIN]),
+          ),
           isNotNull(boffMediaUsers.uuid),
         ),
       );

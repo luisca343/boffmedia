@@ -68,31 +68,48 @@ describe('SpawnDataService', () => {
 
       await service.loadSpawnData();
 
-      // 8 non-banned folders (12 total minus legendaries, megas, npcs, grass)
       expect(service.getSpawnByDex(25).length).toBeGreaterThan(0);
       expect(service.getSpawnByPokemon('pikachu_base').length).toBeGreaterThan(
         0,
       );
     });
 
-    it('skips banned folders (legendaries, megas, npcs, grass)', async () => {
-      const readJsonFiles = jest
+    it('includes special encounters, skips NPCs and reloads without duplicates', async () => {
+      jest
         .spyOn(service as any, 'readJsonFiles')
-        .mockResolvedValue([makeSpawnData()]);
-
+        .mockImplementation(async () => [
+          makeSpawnData({
+            spec: 'species:greninja palette:alter form:battle_bond',
+          }),
+        ]);
       await service.loadSpawnData();
+      await service.loadSpawnData();
+      const entries = service.getSpawnByPokemon('greninja_battle_bond');
+      const folders = entries.map((s) => s.spawnType);
+      expect(folders).toEqual(
+        expect.arrayContaining(['legendaries', 'megas', 'grass']),
+      );
+      expect(folders).not.toContain('npcs');
+      expect(new Set(folders).size).toBe(entries.length);
+      expect(entries.every((s) => s.pokemonPalette === 'alter')).toBe(true);
+    });
 
-      const _allSpawns = service.getAllSpawns();
-      const calls = readJsonFiles.mock.calls;
-
-      // banned folders produce calls but data is filtered during processSpawnInfos
-      expect(calls.length).toBeGreaterThan(0);
-
-      // The 'standard' and other non-banned folders should process — since all
-      // readJsonFiles calls return the same data, we check pikachu was indexed
-      expect(service.getSpawnByPokemon('pikachu_base').length).toBeGreaterThan(
+    it('respects unconditional biome exclusions', async () => {
+      jest
+        .spyOn(service as any, 'readJsonFiles')
+        .mockImplementation(async () => [
+          makeSpawnData({
+            condition: { biomes: ['teras:pueblo_sakura', 'minecraft:plains'] },
+            anticondition: { biomes: ['teras:pueblo_sakura'] },
+          }),
+        ]);
+      await service.loadSpawnData();
+      expect(service.getSpawnByBiome('teras:pueblo_sakura') ?? []).toHaveLength(
         0,
       );
+      expect(
+        service.getSpawnByBiome('minecraft:plains').length,
+      ).toBeGreaterThan(0);
     });
   });
 

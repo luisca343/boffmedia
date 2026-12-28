@@ -67,7 +67,7 @@ function Field({
 /**
  * Curation of the server's sources (D-46), composed from the Tube-Kit pieces.
  * Staff only: anyone else gets the staff-only state and the admin routes are
- * never called (useAdminSources is enabled only for ROTOM_ADMIN; the API 403s
+ * never called (useAdminSources is enabled only for WINGULL2_ADMIN; the API 403s
  * anyway). One table for both providers, because they live in one table.
  */
 export function AdminSourcesView() {

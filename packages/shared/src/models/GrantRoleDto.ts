@@ -12,10 +12,10 @@ export type GrantRoleDto = {
 };
 export namespace GrantRoleDto {
     export enum role {
-        GOBIERNO = 'GOBIERNO',
-        GOB_AGENTE = 'GOB_AGENTE',
-        GOB_INSPECTOR = 'GOB_INSPECTOR',
-        GOB_ALCALDE = 'GOB_ALCALDE',
+        WINGULL2_GOBIERNO = 'WINGULL2_GOBIERNO',
+        WINGULL2_AGENTE = 'WINGULL2_AGENTE',
+        WINGULL2_INSPECTOR = 'WINGULL2_INSPECTOR',
+        WINGULL2_ALCALDE = 'WINGULL2_ALCALDE',
     }
 }
 

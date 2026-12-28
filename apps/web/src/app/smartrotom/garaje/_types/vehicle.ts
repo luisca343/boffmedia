@@ -10,6 +10,9 @@ export type GarageVehicle = {
   ref: string
   /** Model name, e.g. "Camaro", "Hippo". Unknown models get the neutral silhouette. */
   model: string
+  code?: string
+  fuel?: number
+  damage?: number
   status: VehicleStatus
   marked: boolean
   /** Active marker of the in-game map. */

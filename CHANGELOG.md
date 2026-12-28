@@ -35,6 +35,70 @@ changelog in the web and the app is published from **Administration → Changelo
   names each offending variable, instead of a stack trace containing a zod
   `path` array.
 - `pnpm lint` no longer rewrites files. Fixing is `pnpm lint:fix`.
+- Sign-in, sign-up, password and admin forms say what is wrong with a field
+  again. An invalid form used to do nothing when sent.
+- Going back from the Hytale seed map no longer leaves the map's settings in the
+  address of the previous page.
+
+## [0.13.0] - 2026-12-26
+
+Versión de la web, la API y la Boffmedia App.
+
+### Añadido
+
+- **Boffmedia App · Mods cambiados a mano:** si pones o cambias un mod en la
+  carpeta de un pack, la app lo reconoce y te deja sustituir el del pack,
+  añadirlo o descartarlo.
+- **SmartRotom · Gobierno, Oficios** (administración): da y quita oficios, como
+  el de mecánico, desde Población. El servidor aplica el cambio al momento,
+  aunque el jugador no esté conectado.
+
+### Cambiado
+
+- Los roles de Wingull pasan a llamarse `WINGULL2_`. Cada persona conserva los
+  que tenía.
+
+### Corregido
+
+- **Novedades de los packs:** títulos, listas y enlaces se ven con su formato en
+  la app y en la web, en vez de con los símbolos a la vista.
+
+## [0.12.0] - 2026-12-26
+
+Versión de la web y la API. La Boffmedia App sigue en la 0.11.0.
+
+### Añadido
+
+- **SmartRotom · Garaje:** catálogo de vehículos e historial de los que has
+  tenido.
+- Desde el Garaje puedes **aparcar y guardar, pedir la grúa, desatascar el
+  coche y prestar las llaves**, cuando el servidor lo permite.
+- **SmartRotom · GPS:** mapa en relieve, buscador de pueblos y vehículos, ruta
+  paso a paso y modo noche.
+
+### Cambiado
+
+- **SmartRotom · Garaje rediseñado:** cada vehículo con su imagen, dónde está,
+  el combustible que le queda y sus daños.
+- **SmartRotom · Gobierno, Red viaria** (administración): cinco secciones. Los
+  cierres avisan del desvío y de los pueblos que quedan aislados, los carteles
+  se ven mientras se escriben, y los partes y las obras están en una sola lista.
+- **Mewgenics rediseñado de arriba abajo**, con aspecto de papel y tinta: cuatro
+  secciones (Códice, Clases, Aventura y Gatos) y un tema claro a juego.
+- **Mewgenics · Códice:** un buscador para todas las categorías y una ficha que
+  se abre al lado de la lista. Los enlaces que ya habías copiado siguen
+  funcionando.
+- Los hechizos mejorados se ven con un interruptor **Base / Mejorada**, sin
+  repetirse en la lista.
+- **Mewgenics · Clases y Aventura** tienen página propia: estadísticas de cada
+  collar, curva de maná y habilidades; zonas por acto con sus eventos,
+  probabilidades y enemigos.
+
+### Corregido
+
+- **Red viaria:** el corte de un parte ya resuelto se puede levantar.
+- **Mewgenics:** un enlace a un gato del creador abre ese gato en la web, no el
+  de por defecto.
 
 ## [0.11.0] - 2026-12-21
 

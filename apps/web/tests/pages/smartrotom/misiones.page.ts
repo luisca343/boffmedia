@@ -10,7 +10,7 @@ export const MOCHILA_PATH = "/smartrotom/misiones/mochila"
 export const TRAMA_PATH = "/smartrotom/misiones/trama"
 export const MAPA_PATH = "/smartrotom/misiones/mapa"
 export const MAZMORRA_PATH = "/smartrotom/misiones/mazmorra"
-/** SL8: the staff page for event missions (ROTOM_ADMIN). */
+/** SL8: the staff page for event missions (WINGULL2_ADMIN). */
 export const EVENTOS_PATH = "/smartrotom/misiones/admin"
 
 export const ARCHIVO_TABS = ["personajes", "botin", "historial"] as const

@@ -4,76 +4,118 @@
     "backGarage": "Mi garaje",
     "checking": "Preparando el GPS…",
     "unsupported": {
-      "title": "Actualiza Teras para usar GPS",
-      "body": "Esta versión del mod no tiene la navegación de SmartRotom. Vuelve al garaje mientras tanto."
+      "title": "Actualiza Teras para usar el GPS",
+      "body": "Tu versión del mod no trae la navegación de SmartRotom.",
+      "action": "Volver al garaje"
     },
     "destinations": {
       "title": "Destinos",
-      "list": "Destinos",
-      "myVehicle": "Mi vehículo",
+      "group": {
+        "vehicle": "Tus vehículos marcados",
+        "town": "Pueblos y villas",
+        "spot": "Miradores y lugares"
+      },
+      "myVehicle": "Tu vehículo",
+      "near": "Cerca de {place}",
       "loading": "Cargando la red de carreteras…",
-      "noMatches": "Ningún destino coincide con la búsqueda.",
-      "show": "Ver lista"
+      "noMatches": "Ningún destino se llama así.",
+      "noMatchesHint": "Prueba con el nombre de un pueblo, de una villa o de un mirador."
     },
     "search": {
       "label": "Buscar destino",
-      "placeholder": "Buscar destino",
+      "placeholder": "¿Adónde vas?",
       "clear": "Borrar búsqueda"
     },
     "map": {
       "label": "Mapa de carreteras",
-      "origin": "Tú",
-      "destination": "Destino",
-      "cut": "Vía cortada",
-      "closed": "Vía cerrada",
-      "north": "Norte",
-      "show": "Ver mapa"
+      "player": "Tú",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "centre": "Centrar",
+      "useDay": "Usar el mapa de día",
+      "useNight": "Usar el mapa de noche"
     },
     "position": {
-      "missing": "No podemos leer tu posición en el juego. Abre SmartRotom dentro del juego."
+      "missing": "No podemos leer tu posición, así que faltan las distancias."
     },
     "network": {
-      "retry": "Reintentar"
+      "retry": "Volver a intentarlo",
+      "downTitle": "La red de carreteras no responde",
+      "downBody": "Sin ella no podemos calcular rutas. Suele volver en unos segundos."
     },
     "route": {
-      "destination": "Destino",
+      "offRoadTitle": "Primero, acércate a la carretera",
+      "title": "Ruta",
+      "offRoadBody": "La {road} está a {distance} {compass}. Desde allí podemos guiarte.",
+      "offRoadBodyPlain": "La más cercana está a {distance} {compass}. Desde allí podemos guiarte.",
+      "change": "Cambiar de destino",
+      "from": "Desde {place}",
+      "fromHere": "Desde donde estás",
+      "by": "por la {road}",
       "calculating": "Calculando la ruta…",
-      "noRoute": "No hay ruta hasta este destino con la red actual.",
-      "distance": "Distancia",
-      "blocks": "{count} bloques",
-      "walk": "Continúa a pie {count} m",
-      "time": "Tiempo",
-      "from": "Desde",
       "start": "Iniciar ruta",
       "starting": "Iniciando…",
-      "close": "Cerrar resumen"
+      "other": "Elegir otro destino",
+      "cutTitle": "Ahora no se puede llegar por carretera",
+      "failedTitle": "No hemos podido calcular la ruta"
+    },
+    "step": {
+      "depart": "Empieza la ruta",
+      "departFrom": "Sal de {place}",
+      "straight": "Sigue recto",
+      "left": "Gira a la izquierda",
+      "right": "Gira a la derecha",
+      "turnAround": "Da la vuelta",
+      "roundabout": "Entra en la rotonda",
+      "roundaboutExit": "Rotonda, {exit}.ª salida",
+      "arrive": "Llegas a {place}",
+      "walk": "Sigue a pie hasta el vehículo",
+      "toward": "hacia {place}"
     },
     "active": {
       "title": "Ruta activa",
-      "stop": "Terminar ruta",
-      "stopping": "Terminando…"
+      "time": "de viaje",
+      "until": "hasta {place}",
+      "destination": "destino",
+      "stop": "Terminar",
+      "close": "Cerrar",
+      "stopping": "Terminando…",
+      "other": "Buscar otro destino",
+      "back": "Volver a la ruta"
     },
     "guide": {
       "ready": "Sigue la ruta",
-      "waiting": "Esperando la red…",
+      "now": "Ahora",
+      "then": "Luego",
+      "after": "{order} en {distance}",
+      "walk": "Sigue a pie",
       "arrived": "Has llegado",
       "offRoad": "Fuera de la calzada",
-      "closed": "Guía cerrada",
-      "noRoute": "Sin ruta activa",
-      "walk": "Continúa a pie {distance} m",
-      "ahead": "En {distance} m: {maneuver}",
-      "road": "Por {road}",
-      "distance": "{distance} m",
-      "remaining": "Faltan {distance} m",
-      "maneuvers": {
-        "straight": "Sigue recto",
-        "left": "Gira a la izquierda",
-        "right": "Gira a la derecha",
-        "turnAround": "Da la vuelta",
-        "roundabout": "En la rotonda",
-        "roundaboutExit": "En la rotonda, toma la salida {exit}",
-        "arrive": "Llegas al destino"
-      }
+      "offRoadBody": "Vuelve a la carretera para seguir la ruta.",
+      "wayBackRoad": "Vuelve a la {road}, a {distance} {compass}",
+      "wayBack": "Vuelve a la carretera, a {distance} {compass}",
+      "closed": "Carretera cortada",
+      "closedBody": "Da la vuelta y toma una vía abierta.",
+      "noRoute": "No queda camino abierto",
+      "noRouteBody": "Los cortes te separan del destino.",
+      "waiting": "Esperando la red",
+      "waitingBody": "La ruta sigue en cuanto responda."
+    },
+    "compass": {
+      "n": "al norte",
+      "ne": "al noreste",
+      "e": "al este",
+      "se": "al sureste",
+      "s": "al sur",
+      "sw": "al suroeste",
+      "w": "al oeste",
+      "nw": "al noroeste"
+    },
+    "units": {
+      "m": "{value} m",
+      "km": "{value} km",
+      "min": "{value} min",
+      "s": "{value} s"
     },
     "errors": {
       "phoneClosed": "Abre SmartRotom en el juego para usar la navegación.",
@@ -87,7 +129,6 @@
       "unknownVehicle": "Ese vehículo ya no está en tu garaje.",
       "notOverworld": "Vuelve al mundo principal para usar el GPS.",
       "generic": "Algo ha fallado. Vuelve a intentarlo."
-    },
-    "brand": "Wingull"
+    }
   }
 }

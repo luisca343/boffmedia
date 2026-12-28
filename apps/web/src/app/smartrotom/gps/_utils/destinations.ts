@@ -1,55 +1,76 @@
 import type { RoadDestination, RoadView } from "@/services/mcef/mcefApi"
-import type { Destination } from "../_types/map"
+import { linkCode } from "@/services/mcef/roads/codes"
+import { directDistance } from "@/services/mcef/roads/guide"
+import { metresTo } from "@/services/mcef/roads/trip"
+import { placeKind, type PlanPoint } from "@/components/smartrotom/vial"
 
-export type DestinationEntry = Destination & { key: string; request: RoadDestination }
+export type DestinationGroup = "vehicle" | "town" | "spot"
+export const GROUPS: readonly DestinationGroup[] = ["vehicle", "town", "spot"]
 
-export type VehicleRow = { ref: string; model: string }
+export type Destination = {
+  key: string
+  group: DestinationGroup
+  name: string
+  /** Null for a vehicle Garaje handed over before its snapshot arrived. */
+  at: PlanPoint | null
+  /** The roads that reach the place. */
+  codes: string[]
+  /** Metres by road from the player, or null when they cannot be known. */
+  metres: number | null
+  request: RoadDestination
+}
+
+export type VehicleRow = { ref: string; model: string; at?: PlanPoint }
+
+const ORDER = "WNRS"
 
 /**
- * The destinations GPS lists. Nodes come only from the public network and only when the network
- * advertises them with a label: a hidden crossing can be drivable, but its name never reaches the
- * list. Vehicle rows are private to the holder: the pending destination from Garaje and the marked
- * vehicles from the garage snapshot. Vehicles come first so the player's own cars are at hand.
+ * The destinations GPS lists. Places come only from the public network and only when it advertises them with a name:
+ * a hidden crossing can be drivable, but its name never reaches the list. Vehicles are the holder's own: the one
+ * handed over by Garaje and the marked ones. A town with several ways in is one row, the nearest of them.
  */
-export function buildDestinations(input: {
-  network: Pick<RoadView, "version" | "nodes"> | null
-  markedVehicles: readonly VehicleRow[]
+export function buildDestinations({ network, vehicles, pending, here }: {
+  network: RoadView | null
+  vehicles: readonly VehicleRow[]
   pending: VehicleRow | null
-  vehicleMeta: string
-}): DestinationEntry[] {
-  const entries: DestinationEntry[] = []
-  const seen = new Set<string>()
+  here: PlanPoint | null
+}): Destination[] {
+  const rows = new Map<string, Destination>()
 
-  const vehicles = input.pending ? [input.pending, ...input.markedVehicles] : [...input.markedVehicles]
-  for (const v of vehicles) {
-    if (seen.has(v.ref)) continue
-    seen.add(v.ref)
-    entries.push({
-      kind: "vehicle",
-      id: v.ref,
-      name: v.model,
-      meta: input.vehicleMeta,
-      key: `vehicle:${v.ref}`,
-      request: { kind: "vehicle", ref: v.ref },
-    })
+  for (const v of pending ? [pending, ...vehicles] : vehicles) {
+    const key = `vehicle:${v.ref}`
+    const at = v.at ?? null
+    if (rows.get(key)?.at) continue
+    rows.set(key, { key, group: "vehicle", name: v.model, at, codes: [], metres: network && here && at ? metresTo(network, here, at) : null, request: { kind: "vehicle", ref: v.ref } })
   }
 
-  if (input.network) {
-    const version = input.network.version
-    input.network.nodes.forEach((node, index) => {
-      if (!node.advertised) return
-      const name = node.label.trim()
-      if (!name) return
-      entries.push({
-        kind: "node",
-        id: String(index),
-        name,
-        meta: node.road ? node.road : undefined,
-        key: `node:${index}`,
-        request: { kind: "node", version, index },
-      })
+  network?.nodes.forEach((node, index) => {
+    const name = node.label.trim()
+    if (!node.advertised || !name) return
+    const metres = here ? metresTo(network, here, { node: index }) : null
+    const known = rows.get(name)
+    if (known && (metres === null || (known.metres !== null && known.metres <= metres))) return
+    const codes = new Set(network.links.flatMap((l, i) => (l.a === index || l.b === index ? [linkCode(network, i)] : [])).filter((c) => c !== null))
+    rows.set(name, {
+      key: `node:${index}`,
+      group: placeKind(name) === "spot" ? "spot" : "town",
+      name,
+      at: node.cell,
+      codes: [...codes].sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]) || a.localeCompare(b, "es", { numeric: true })),
+      metres,
+      request: { kind: "node", version: network.version, index },
     })
-  }
+  })
 
-  return entries
+  // By road when it can be told, then as the crow flies, and by name when nobody knows where the player is.
+  const far = (d: Destination) => (here && d.at ? directDistance(here, d.at) : 0)
+  return [...rows.values()].sort((a, b) => (a.metres ?? Infinity) - (b.metres ?? Infinity) || far(a) - far(b) || (here ? 0 : a.name.localeCompare(b.name, "es")))
+}
+
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+
+/** By name, without minding accents or capitals. */
+export function searchDestinations(all: readonly Destination[], query: string): Destination[] {
+  const needle = plain(query)
+  return needle ? all.filter((d) => plain(d.name).includes(needle)) : [...all]
 }

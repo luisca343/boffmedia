@@ -1,0 +1,121 @@
+name: E2E with accounts
+
+# The Playwright specs that sign in (`.auth.spec.ts`, `.admin.spec.ts`), started
+# by hand against a DEVELOPMENT environment. They are not in tests.yml because
+# they need real accounts and they WRITE: PC boxes, Wigglypop listings, packs.
+#
+# Repository secrets, by the names tests/auth.setup.ts and tests/admin.setup.ts
+# already read:
+#   TEST_USERNAME / TEST_PASSWORD              — an ordinary player account
+#   TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD  — an account holding WINGULL2_ADMIN
+#
+# `chromium:admin` cannot finish today even with them: admin accounts answer the
+# sign-in with a TOTP challenge that admin.setup.ts has no way to solve, and it
+# fails saying so.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Specs to run
+        type: choice
+        options: ["chromium:auth", "chromium:admin"]
+        default: "chromium:auth"
+      base_url:
+        description: Site under test, never production
+        default: https://ficuslab.es
+        required: true
+      api_url:
+        description: The API that site talks to, never production
+        default: https://api.ficuslab.es
+        required: true
+      mc_world:
+        description: The API's MC_WORLD (uuid), read by the Wigglypop specs
+        required: false
+
+# One at a time: the specs share an account and its data.
+concurrency:
+  group: e2e-accounts
+
+permissions:
+  contents: read
+
+jobs:
+  accounts:
+    name: ${{ inputs.project }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PROJECT: ${{ inputs.project }}
+      BASE_URL: ${{ inputs.base_url }}
+      NEXT_PUBLIC_API: ${{ inputs.api_url }}
+      NEXT_PUBLIC_MC_WORLD: ${{ inputs.mc_world }}
+
+    steps:
+      # Before the install: a run that cannot work should not cost ten minutes.
+      # The production check repeats the one in wigglypop.auth.spec.ts, because
+      # the other specs write too and carry no guard of their own.
+      - name: Check the target and the credentials
+        env:
+          TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+        run: |
+          failed=0
+          for name in BASE_URL NEXT_PUBLIC_API; do
+            host=$(node -p 'new URL(process.argv[1]).hostname' "${!name}") || { echo "::error::$name is not a URL."; failed=1; continue; }
+            case "$host" in
+              boffmedia.es|*.boffmedia.es) echo "::error::$name is PRODUCTION. These specs write data."; failed=1 ;;
+            esac
+          done
+          if [ "$PROJECT" = "chromium:admin" ]; then
+            required="TEST_ADMIN_USERNAME TEST_ADMIN_PASSWORD"
+          else
+            required="TEST_USERNAME TEST_PASSWORD"
+          fi
+          for name in $required; do
+            [ -n "${!name}" ] || { echo "::error::The $name secret is not set."; failed=1; }
+          done
+          exit $failed
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Run Playwright
+        env:
+          TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+          TEST_ADMIN_USERNAME: ${{ secrets.TEST_ADMIN_USERNAME }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+        run: pnpm --filter web exec playwright test --project="$PROJECT"
+
+      - name: Upload the HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-accounts-report
+          path: apps/web/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore

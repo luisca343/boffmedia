@@ -75,6 +75,63 @@ describeIntegration('StarbankTransactionRepository (MySQL)', () => {
 
   afterAll(teardownIntegration);
 
+  it('concurrent shop retries only charge once and reject changed requests', async () => {
+    const key = randomUUID();
+    const order = {
+      from: source,
+      to: system,
+      amount: 100,
+      type: TransactionType.COMPRA,
+      reason: 'shop',
+    };
+    const settle = (item = 'Ball') =>
+      repository.settleShop(key, source, order, ['player', item, 'NPC', 50, 2]);
+    const [a, b] = await Promise.all([settle(), settle()]);
+    expect(a).toEqual(b);
+    expect(a).toMatchObject({
+      decision: 'accepted',
+      balance: 0,
+      transactionId: expect.any(Number),
+    });
+    await expect(settle('Potion')).rejects.toThrow();
+    const rows = await db
+      .select()
+      .from(starBankTransactions)
+      .where(eq(starBankTransactions.fromAccountId, source));
+    expect(rows).toHaveLength(1);
+  });
+
+  it('a rejected order stays rejected after a later deposit', async () => {
+    const key = randomUUID();
+    const settle = () =>
+      repository.settleShop(
+        key,
+        source,
+        {
+          from: source,
+          to: system,
+          amount: 200,
+          type: TransactionType.COMPRA,
+          reason: 'shop',
+        },
+        ['player', 'Ball', 'NPC', 100, 2],
+      );
+    expect(await settle()).toMatchObject({
+      decision: 'rejected',
+      balance: 100,
+      transactionId: null,
+    });
+    await db
+      .update(starBankAccounts)
+      .set({ balance: 500 })
+      .where(eq(starBankAccounts.id, source));
+    expect(await settle()).toMatchObject({
+      decision: 'rejected',
+      balance: 500,
+      transactionId: null,
+    });
+  });
+
   const transfer = (
     from: number,
     to: number,

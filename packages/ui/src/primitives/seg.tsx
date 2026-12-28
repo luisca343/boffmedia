@@ -20,6 +20,9 @@ export interface SegProps {
   value: string
   onChange: (value: string) => void
   size?: SegSize
+  /** `quiet` marks the choice with a raised fill instead of the accent, for a
+   *  filter or a setting on a screen whose accent belongs to one action. */
+  voice?: "signal" | "quiet"
   "aria-label"?: string
   className?: string
 }
@@ -30,7 +33,7 @@ const SIZE: Record<SegSize, string> = {
   md: "h-control-md px-4 text-12",
 }
 
-export function Seg({ options, value, onChange, size = "sm", "aria-label": ariaLabel, className }: SegProps) {
+export function Seg({ options, value, onChange, size = "sm", voice = "signal", "aria-label": ariaLabel, className }: SegProps) {
   return (
     <div role="group" aria-label={ariaLabel} className={cn("inline-flex max-w-full overflow-x-auto border border-solid border-line-2 bg-panel", className)}>
       {options.map((o) => {
@@ -52,7 +55,12 @@ export function Seg({ options, value, onChange, size = "sm", "aria-label": ariaL
               // which would clip a ring drawn outside the button.
               "focus-inset",
               o.disabled && "cursor-not-allowed opacity-disabled",
-              on ? "bg-accent text-accent-ink [--focus-line:var(--naranja-ink)]" : "text-txt-muted",
+              voice === "quiet" && "font-body text-13 font-medium normal-case tracking-normal",
+              !on
+                ? "text-txt-muted"
+                : voice === "quiet"
+                  ? "bg-line-2 text-txt"
+                  : "bg-accent text-accent-ink [--focus-line:var(--naranja-ink)]",
             )}
           >
             {o.label}

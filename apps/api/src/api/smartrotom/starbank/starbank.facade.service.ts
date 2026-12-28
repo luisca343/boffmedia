@@ -13,7 +13,10 @@ import {
 import { WingullFacadeService } from '../wingull/wingull.facade.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
-import { CreateShopTransactionDto } from './dto/create-shop-transaction.dto';
+import {
+  CreateShopTransactionDto,
+  SettleShopDto,
+} from './dto/create-shop-transaction.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from './dto/trainer-defeat-money.dto';
 import { StarBankAccount } from './entities/starbank-account.entity';
@@ -304,6 +307,12 @@ export class StarbankFacadeService {
         error.message,
       );
     }
+  }
+
+  // The initiating server consumes the receipt directly. An independent
+  // balance push could reach the game before its inventory is ready.
+  settleShop(dto: SettleShopDto) {
+    return this.transactionService.settleShop(dto);
   }
 
   async shop(shopData: CreateShopTransactionDto): Promise<void> {

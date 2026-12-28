@@ -4,6 +4,9 @@ import type { GarageVehicle, VehicleStatus } from "../_types/vehicle"
 export type WireVehicle = {
   ref: string
   model: string
+  code?: string
+  fuel?: number
+  damage?: number
   live: boolean
   driving: boolean
   marked: boolean
@@ -25,6 +28,9 @@ export function toGarageVehicle(v: WireVehicle): GarageVehicle {
     ref: v.ref,
     model: v.model,
     status: statusOf(v),
+    code: v.code,
+    fuel: v.live && Number.isFinite(v.fuel) ? v.fuel : undefined,
+    damage: v.live && Number.isFinite(v.damage) ? v.damage : undefined,
     marked: v.marked,
     pinned: v.pinned,
     position: hasPosition ? { x: Math.round(v.x as number), z: Math.round(v.z as number) } : undefined,

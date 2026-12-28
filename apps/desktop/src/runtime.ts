@@ -11,6 +11,7 @@ import {
   mockCatalogCategories,
   mockContent,
   mockExtraFiles,
+  mockHandMods,
   mockDirEntries,
   mockWorlds,
   mockCatalogProject,
@@ -49,6 +50,7 @@ import type {
   LogLine,
   Activation,
   FeatureSetResult,
+  HandMod,
   MemoryChoice,
   ModGraph,
   OptionalFeature,
@@ -2064,6 +2066,33 @@ export async function instanceExtraFiles(slug: string): Promise<ExtraFile[]> {
     return await invoke<ExtraFile[]>("instance_extra_files", { slug });
   } catch {
     return [];
+  }
+}
+
+/** What the `mods/` folder of an own pack holds that the pack does not say, and
+ *  the other way round. Empty when it cannot be read: this warns about a pack,
+ *  and must never be the reason it does not open. */
+export async function localPackHandMods(slug: string): Promise<HandMod[]> {
+  if (!isDesktop()) return mockHandMods();
+  try {
+    return await invoke<HandMod[]>("local_pack_hand_mods", { slug });
+  } catch {
+    return [];
+  }
+}
+
+/** Make a jar of the `mods/` folder part of the pack, in place of `replaces`
+ *  when it is another version of a mod the pack already has. */
+export async function localPackAdoptMod(
+  slug: string, previousVersionId: string, path: string, replaces: string | null, manifest: unknown,
+): Promise<PackManifest> {
+  if (!isDesktop()) return localPackSave(manifest);
+  try {
+    return await invoke<PackManifest>("local_pack_adopt_mod", {
+      slug, previousVersionId, path, replaces, manifest,
+    });
+  } catch (err) {
+    throw asFailure(err);
   }
 }
 

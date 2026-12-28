@@ -6,7 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Logger } from 'nestjs-pino';
-import { GOBIERNO_RANKS, USER_ROLES } from '@api/_utils/auth/roles.constants';
+import {
+  currentRole,
+  GOBIERNO_RANKS,
+  USER_ROLES,
+} from '@api/_utils/auth/roles.constants';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { AuditoriaService } from '../_shared/auditoria.service';
 import {
@@ -290,13 +294,15 @@ export class PoblacionService {
 
   async revokeRole(
     uuid: string,
-    role: string,
+    requested: string,
     dto: RevokeRoleDto,
     officerUuid: string,
   ): Promise<GobiernoOficialEntity[]> {
     const actor = officerOf(officerUuid, dto.actorUuid);
-    if (!(GOBIERNO_ROLE_NAMES as readonly string[]).includes(role)) {
-      throw new BadRequestException(`${role} is not a gobierno role`);
+    // A page opened before the roles were renamed still asks by the old name.
+    const role = GOBIERNO_ROLE_NAMES.find((r) => r === currentRole(requested));
+    if (!role) {
+      throw new BadRequestException(`${requested} is not a gobierno role`);
     }
     const user = await this.poblacionRepository.findBoffmediaUserByUuid(uuid);
     if (!user) {
@@ -318,10 +324,10 @@ export class PoblacionService {
     }
     const holders = await this.poblacionRepository.listOfficerHolders();
     const holdsAlcalde = holders.some(
-      (h) => h.uuid === uuid && h.role === USER_ROLES.GOB_ALCALDE,
+      (h) => h.uuid === uuid && h.role === USER_ROLES.WINGULL2_ALCALDE,
     );
     if (
-      role === USER_ROLES.GOB_ALCALDE &&
+      role === USER_ROLES.WINGULL2_ALCALDE &&
       holdsAlcalde &&
       holders.filter((h) => h.role === role).length <= 1
     ) {

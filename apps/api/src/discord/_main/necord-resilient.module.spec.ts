@@ -53,6 +53,19 @@ describe('ResilientNecordModule', () => {
     expect(login).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the process alive until the retry', async () => {
+    const login = jest.fn().mockRejectedValue(new Error('down'));
+    const mod = buildModule(login);
+
+    await mod.onApplicationBootstrap();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // The bot process has no server: an unref'd timer lets it exit right here.
+    const { retryTimer } = mod as unknown as { retryTimer: NodeJS.Timeout };
+    expect(retryTimer.hasRef()).toBe(true);
+  });
+
   it('clears a pending retry on shutdown so the process can exit', async () => {
     const login = jest.fn().mockRejectedValue(new Error('down'));
     const mod = buildModule(login);

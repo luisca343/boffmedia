@@ -7,16 +7,13 @@ import {
   useFormContext,
   useWatch,
 } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { zodResolver } from "@/lib/forms/zod-resolver"
 import { useTranslations } from "next-intl"
 import {
   Button,
   CAPTION,
-  Icon,
   Input,
   Modal,
-  SearchInput,
-  Seg,
   Select,
   Spinner,
   toast,
@@ -25,17 +22,18 @@ import { RandomizerSettings } from "@boffmedia/pack-schema"
 import { cn } from "@/lib/utils"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerPreset } from "@/services/api/boffmedia/randomizer.types"
+import { AvFrame } from "../../_components/ui/av-frame"
+import { AvAction, AvMoreMenu } from "../../_components/ui/av-kit"
 import defaultSettings from "./default-settings"
 import { QuickRandomizeModal } from "./QuickRandomizeModal"
 import {
   RandomizerUiProvider,
   useRandomizerUi,
-  type RzDensity,
 } from "./_components/RandomizerUiContext"
 import { computeWarnings } from "./_components/validation"
 import { CategoryRail } from "./_components/CategoryRail"
 import { CategoryContent } from "./_components/CategoryContent"
-import { SummaryDrawer } from "./_components/Summary"
+import { SummaryPanel } from "./_components/Summary"
 import { totalChanged } from "./_components/catalog-view"
 
 /** Supported FVX games (flat list; scope for saved presets). */
@@ -77,135 +75,49 @@ const RANDOMIZE_ALL: Partial<RandomizerSettings> = {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Toolbar                                                                     */
+/* Header actions                                                              */
 /* -------------------------------------------------------------------------- */
 
-function DensitySeg() {
-  const t = useTranslations("randomizer")
-  const ui = useRandomizerUi()
-  return (
-    <Seg
-      value={ui.density}
-      onChange={(v) => ui.setDensity(v as RzDensity)}
-      options={[
-        {
-          value: "compact",
-          label: (
-            <span title={t("chrome.compact")} className="grid place-items-center">
-              <Icon name="menu" size={14} />
-            </span>
-          ),
-        },
-        {
-          value: "comfortable",
-          label: (
-            <span title={t("chrome.comfortable")} className="grid place-items-center">
-              <Icon name="list" size={14} />
-            </span>
-          ),
-        },
-      ]}
-    />
-  )
-}
-
-function Toolbar({
-  selectedGame,
-  onGame,
-  seed,
-  onSeed,
+function EditorActions({
   presets,
   onQuickApply,
   onRandomizeAll,
-  onSave,
-  onRun,
 }: {
-  selectedGame: string
-  onGame: (v: string) => void
-  seed: string
-  onSeed: (v: string) => void
   presets: RandomizerPreset[]
   onQuickApply: (id: string) => void
   onRandomizeAll: () => void
-  onSave: () => void
-  onRun: () => void
 }) {
   const t = useTranslations("randomizer")
   const ui = useRandomizerUi()
-  const form = useFormContext<RandomizerSettings>()
-  const values = (useWatch({ control: form.control }) as Record<string, unknown>) ?? {}
-  const count = totalChanged(values)
+  const compact = ui.density === "compact"
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 p-3.5 border border-solid border-line bg-panel">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-[11.25rem]">
-          <Select
-            value={selectedGame}
-            onChange={onGame}
-            options={[{ value: "", label: t("chrome.selectGame") }, ...FVX_GAMES]}
-          />
-        </div>
-        <div className="min-w-[10.625rem]">
-          <Select
-            value=""
-            onChange={onQuickApply}
-            options={[
-              { value: "", label: t("chrome.quickApply") },
-              ...presets.map((p) => ({ value: p.id, label: p.name })),
-            ]}
-          />
-        </div>
-        <div className="flex items-stretch">
-          <Input
-            id="rz-seed"
-            className="w-[8.125rem] font-mono text-12"
-            placeholder={t("chrome.seedPlaceholder")}
-            value={seed}
-            onChange={(e) => onSeed(e.currentTarget.value)}
-          />
-          <Button
-            variant="default"
-            size="sm"
-            icon="dice"
-            title={t("chrome.rollSeed")}
-            className="border-l-0"
-            onClick={() => onSeed(String(Math.floor(Math.random() * 9e9)))}
-          />
-        </div>
-      </div>
-
-      <div id="rz-search-box" className="relative flex-1 min-w-[12.5rem]">
-        <SearchInput
-          value={ui.query}
-          onChange={ui.setQuery}
-          placeholder={t("chrome.searchAll")}
-        />
-      </div>
-
-      <div className="w-px self-stretch bg-line max-md:hidden" />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="default" size="sm" icon="sparkles" onClick={onRandomizeAll}>
-          {t("chrome.randomizeAll")}
-        </Button>
-        <DensitySeg />
-        <Button variant="default" size="sm" icon="sliders" onClick={() => ui.setSummaryOpen(true)}>
-          {t("chrome.summary")}
-          {count > 0 && (
-            <span className="grid place-items-center min-w-[1.125rem] h-4 px-1 bg-accent text-accent-ink font-mono text-10 font-bold">
-              {count}
-            </span>
-          )}
-        </Button>
-        <Button variant="default" size="sm" onClick={onSave}>
-          {t("chrome.save")}
-        </Button>
-        <Button variant="pri" size="sm" icon="play" onClick={onRun}>
-          {t("chrome.run")}
-        </Button>
-      </div>
-    </div>
+    <>
+      <Select
+        aria-label={t("chrome.quickApply")}
+        className="w-[13rem] max-md:w-[10.5rem]"
+        value=""
+        onChange={onQuickApply}
+        options={[
+          { value: "", label: t("chrome.quickApply") },
+          ...presets.map((p) => ({ value: p.id, label: p.name })),
+        ]}
+      />
+      <Button icon="sliders" onClick={() => ui.setSummaryOpen(!ui.summaryOpen)}>
+        {t("chrome.summary")}
+      </Button>
+      <AvMoreMenu
+        items={[
+          { label: t("chrome.randomizeAll"), icon: "sparkles", onSelect: onRandomizeAll },
+          {
+            label: compact ? t("chrome.showDescriptions") : t("chrome.hideDescriptions"),
+            icon: "list",
+            onSelect: () => ui.setDensity(compact ? "comfortable" : "compact"),
+          },
+          { label: t("chrome.resetAll"), icon: "undo", danger: true, onSelect: ui.resetAll },
+        ]}
+      />
+    </>
   )
 }
 
@@ -236,7 +148,7 @@ function KeyboardShortcuts() {
 /* Editor shell (inside FormProvider)                                         */
 /* -------------------------------------------------------------------------- */
 
-function EditorShell() {
+function EditorShell({ frame, presets, onPresetSaved }: EditorProps) {
   const t = useTranslations("randomizer")
   const form = useFormContext<RandomizerSettings>()
   const values = (useWatch({ control: form.control }) as Record<string, unknown>) ?? {}
@@ -244,19 +156,12 @@ function EditorShell() {
 
   const [selectedGame, setSelectedGame] = useState("")
   const [seed, setSeed] = useState("")
-  const [presets, setPresets] = useState<RandomizerPreset[]>([])
   const [saveOpen, setSaveOpen] = useState(false)
   const [presetName, setPresetName] = useState("")
   const [presetDescription, setPresetDescription] = useState("")
   const [saving, setSaving] = useState(false)
   const [savedPreset, setSavedPreset] = useState<RandomizerPreset | null>(null)
   const [runPreset, setRunPreset] = useState<RandomizerPreset | null>(null)
-
-  useEffect(() => {
-    RandomizerService.listPresets()
-      .then((res) => setPresets(res.success ? res.data ?? [] : []))
-      .catch(() => setPresets([]))
-  }, [])
 
   const applyPreset = useCallback(
     async (id: string) => {
@@ -299,17 +204,15 @@ function EditorShell() {
         setSaveOpen(false)
         setPresetName("")
         setPresetDescription("")
-        if (res.data) {
-          setSavedPreset(res.data)
-          setPresets((prev) => [res.data as RandomizerPreset, ...prev])
-        }
+        if (res.data) setSavedPreset(res.data)
+        onPresetSaved()
       } else {
         toast({ tone: "bad", title: t("chrome.saveError"), msg: res.userMessage })
       }
     } finally {
       setSaving(false)
     }
-  }, [presetName, presetDescription, selectedGame, form, t])
+  }, [presetName, presetDescription, selectedGame, form, t, onPresetSaved])
 
   const openRun = useCallback(() => {
     if (savedPreset) {
@@ -324,29 +227,51 @@ function EditorShell() {
     <RandomizerUiProvider deps={{ warnings }}>
       <KeyboardShortcuts />
 
-      {/* Sticky offsets: the site Navbar (--nav-h) + the AvShell top bar sit
-          above this section, so the toolbar + tab bar pin below them as one
-          sticky unit. */}
-      <div className="[--rz-chrome-top:calc(var(--nav-h)_+_49px)] md:[--rz-chrome-top:calc(var(--nav-h)_+_55px)]">
-        <div className="sticky top-[var(--rz-chrome-top)] z-sticky mb-[1.125rem]">
-          <Toolbar
-            selectedGame={selectedGame}
-            onGame={setSelectedGame}
-            seed={seed}
-            onSeed={setSeed}
-            presets={presets}
-            onQuickApply={applyPreset}
-            onRandomizeAll={randomizeAll}
-            onSave={openSave}
-            onRun={openRun}
-          />
-          <CategoryRail />
+      <AvFrame
+        {...frame}
+        flush
+        meta={
+          <>
+            {savedPreset && <span>{savedPreset.name}</span>}
+            <span>{t("chrome.settingsChanged", { count: totalChanged(values) })}</span>
+          </>
+        }
+        actions={<EditorActions presets={presets} onQuickApply={applyPreset} onRandomizeAll={randomizeAll} />}
+        side={<SummaryPanel />}
+        bodyClassName="max-lg:flex-col"
+        footer={
+          <>
+            <label htmlFor="rz-seed" className="font-body text-14 text-txt-muted">
+              {t("chrome.seed")}
+            </label>
+            <span className="flex items-center gap-1.5">
+              <Input
+                id="rz-seed"
+                className="w-[11rem] font-mono"
+                placeholder={t("chrome.seedPlaceholder")}
+                value={seed}
+                onChange={(e) => setSeed(e.currentTarget.value)}
+              />
+              <AvAction
+                name="dice"
+                aria-label={t("chrome.rollSeed")}
+                onClick={() => setSeed(String(Math.floor(Math.random() * 9e9)))}
+              />
+            </span>
+            <span className="ml-auto flex items-center gap-2">
+              <Button onClick={openSave}>{t("chrome.savePreset")}</Button>
+              <Button variant="pri" icon="play" onClick={openRun}>
+                {t("chrome.run")}
+              </Button>
+            </span>
+          </>
+        }
+      >
+        <CategoryRail />
+        <div className="bm-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-7 py-5 max-md:px-4">
+          <CategoryContent />
         </div>
-
-        <CategoryContent />
-      </div>
-
-      <SummaryDrawer onSave={openSave} onRun={openRun} />
+      </AvFrame>
 
       <Modal
         open={saveOpen}
@@ -365,10 +290,9 @@ function EditorShell() {
         }
       >
         <div className="grid gap-3.5">
-          <span className="inline-flex items-center gap-1.5 self-start py-1.5 px-2.5 border border-solid border-accent-line bg-accent-soft text-accent font-mono text-11 font-semibold">
-            <Icon name="check" size={12} />
+          <p className="font-body text-14 text-txt-muted">
             {t("chrome.settingsChanged", { count: totalChanged(values) })}
-          </span>
+          </p>
           <label className="grid gap-1.5">
             <span className={cn(CAPTION, "text-txt-muted")}>
               {t("chrome.presetNameLabel")}
@@ -411,7 +335,14 @@ function EditorShell() {
 /* Public entry                                                               */
 /* -------------------------------------------------------------------------- */
 
-export function RandomizerEditor({ initialSettings }: { initialSettings?: RandomizerSettings }) {
+interface EditorProps {
+  /** Title and tabs of the section, shared by its three views. */
+  frame: Pick<React.ComponentProps<typeof AvFrame>, "title" | "tabs">
+  presets: RandomizerPreset[]
+  onPresetSaved: () => void
+}
+
+export function RandomizerEditor({ initialSettings, ...shell }: EditorProps & { initialSettings?: RandomizerSettings }) {
   const form = useForm<RandomizerSettings>({
     resolver: zodResolver(RandomizerSettings as any) as any,
     defaultValues: (initialSettings ?? defaultSettings) as never,
@@ -420,7 +351,7 @@ export function RandomizerEditor({ initialSettings }: { initialSettings?: Random
 
   return (
     <FormProvider {...form}>
-      <EditorShell />
+      <EditorShell {...shell} />
     </FormProvider>
   )
 }

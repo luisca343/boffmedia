@@ -242,7 +242,7 @@ describe("index (global)", () => {
     const ids = CHAPTERS.flatMap((c) => c.sections.map((s) => s.id))
     const dup = ids.filter((id, i) => ids.indexOf(id) !== i)
     expect(dup).toEqual([])
-    expect(ids.length).toBe(166)
+    expect(ids.length).toBe(164)
   })
 
   it("has no duplicate rendered id across chapters", () => {

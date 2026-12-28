@@ -150,6 +150,10 @@ describe('starbank money auth — guard contracts', () => {
 
     it('is also rejected on the server-only routes', async () => {
       await request(app.getHttpServer())
+        .post(SHOP + '/settle')
+        .send({ server: MC_WORLD })
+        .expect(401);
+      await request(app.getHttpServer())
         .post(SHOP)
         .send({ server: MC_WORLD })
         .expect(401);

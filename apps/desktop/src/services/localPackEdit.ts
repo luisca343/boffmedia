@@ -1,10 +1,12 @@
 import { dropsLockedVersion, preference, rememberedMatch, sourceVersion } from "./modVersions";
 import { translate } from "../i18n";
 import type { PackManifest } from "@boffmedia/pack-schema";
+import type { HandJar, HandMod } from "./types";
 
 import {
   instanceDeletePath,
   instanceInstallFiles,
+  localPackAdoptMod,
   localPackGet,
   localPackReplaceFile,
   localPackSave,
@@ -335,6 +337,53 @@ export async function replaceFile(
     (updated, previousId) => localPackReplaceFile(slug, previousId, oldPath, next.path, updated),
   );
   return manifest;
+}
+
+/** Make a jar the player copied into `mods/` part of the pack: in the place of
+ *  `replaces` when it is another version of that mod, as a new file otherwise.
+ *
+ *  Stored like a file added from disk, as an `override` whose bytes the launcher
+ *  keeps. The Rust side checks the jar against this entry, and does the save, the
+ *  marker and the removal of the old version as one step. */
+export async function adoptMod(slug: string, jar: HandJar, replaces?: string) {
+  const entry = {
+    path: jar.path,
+    sha512: jar.sha512,
+    fileSize: jar.size,
+    source: { kind: "override", blobSha512: jar.sha512 },
+  };
+  const same = (a: string, b: string) => normalise(a) === normalise(b);
+  const { manifest } = await mutate(
+    slug,
+    (files) => {
+      const current = replaces === undefined ? undefined : files.find((f) => same(f.path, replaces));
+      if ((replaces !== undefined && !current) || files.some((f) => f !== current && same(f.path, jar.path))) {
+        throw new Error(translate("content", "updateError"));
+      }
+      return current
+        ? files.map((f) => (f === current ? { ...f, ...entry } : f))
+        : [...files, { ...entry, env: DEFAULT_ENV }];
+    },
+    replaces === undefined ? undefined : new Map([[normalise(replaces), jar.path]]),
+    (updated, previousId) => localPackAdoptMod(slug, previousId, jar.path, replaces ?? null, updated),
+  );
+  return manifest;
+}
+
+/** Undo a change made by hand in `mods/`: the pack's file goes back and the
+ *  player's is deleted, in that order, so a failed download loses nothing. A
+ *  pack that was never installed has nothing to put back yet; its install will. */
+export async function restorePackMod(slug: string, item: HandMod) {
+  const { file, pack } = item;
+  const restore = !!pack && item.packInstalled && !item.packOnDisk;
+  if (restore) {
+    const manifest = await localPackGet(slug);
+    const placed = !!manifest &&
+      (await instanceInstallFiles(slug, manifest, [pack.path], manifest.version.id));
+    if (!placed) throw new Error(translate("handMods", "restoreError"));
+  }
+  const overwritten = restore && !!file && normalise(file.path) === normalise(pack.path);
+  if (file && !overwritten) await instanceDeletePath(slug, file.path);
 }
 
 /** One in-flight background fetch per pack, so a second add cannot start before

@@ -78,7 +78,7 @@ describe('UsersController (SmartRotom) — integration (ValidationPipe + GlobalE
 
         username: 'tester',
 
-        roles: ['BOFF_ADMIN', 'ROTOM_ADMIN'],
+        roles: ['BOFF_ADMIN', 'WINGULL2_ADMIN'],
 
         mcUuid: '67d9b543-5ac9-41e1-a8a5-20d7689e24a4',
       };
@@ -300,13 +300,13 @@ describe('UsersController (SmartRotom) — integration (ValidationPipe + GlobalE
 
     // The guards are stubbed above, so assert the gate from metadata instead — this is
     // the only destructive route here and it must never go back to being reachable.
-    it('is gated on ROTOM_ADMIN', () => {
+    it('is gated on WINGULL2_ADMIN', () => {
       const roles = new Reflector().get<string[]>(
         ROLES_METADATA_KEY,
         UsersController.prototype.remove,
       );
 
-      expect(roles).toEqual([USER_ROLES.ROTOM_ADMIN]);
+      expect(roles).toEqual([USER_ROLES.WINGULL2_ADMIN]);
     });
   });
 

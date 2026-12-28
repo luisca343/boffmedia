@@ -1,25 +1,30 @@
 import { type Locator, type Page } from "@playwright/test"
+import { waitForHydration } from "../../helpers/hydration"
 import { BasePage } from "../base.page"
 
 export class LandingPage extends BasePage {
+  readonly hero: Locator
   readonly heroTitle: Locator
-  readonly heroDescription: Locator
-  readonly heroImage: Locator
-  readonly exploreGamesLink: Locator
-  readonly joinCommunityLink: Locator
-  readonly featuredSectionHeading: Locator
+  readonly heroLead: Locator
+  readonly playLink: Locator
+  readonly firstStop: Locator
 
   constructor(page: Page) {
     super(page)
-    this.heroTitle = page.getByRole("heading", { name: /Your gaming adventure/i })
-    this.heroDescription = page.getByText(/Immerse yourself/i)
-    this.heroImage = page.getByRole("img", { name: "Gaming Illustration" })
-    this.exploreGamesLink = page.getByRole("link", { name: "Explore Games" })
-    this.joinCommunityLink = page.getByRole("link", { name: "Join the Community" })
-    this.featuredSectionHeading = page.getByRole("heading", { name: "Featured Games and Tools" })
+    this.hero = page.locator("#tv-hero")
+    this.heroTitle = this.hero.getByRole("heading", { level: 1 })
+    this.heroLead = this.hero.getByText("Servidores propios de Minecraft y Pokémon")
+    this.playLink = this.hero.getByRole("link", { name: "Jugar Wingull 2" })
+    this.firstStop = page.locator("#tv-cp1")
+  }
+
+  /** The title of one of the stops along the route. */
+  stopHeading(name: string): Locator {
+    return this.page.getByRole("main").getByRole("heading", { name, exact: true })
   }
 
   async goto() {
     await this.page.goto("/")
+    await waitForHydration(this.playLink)
   }
 }

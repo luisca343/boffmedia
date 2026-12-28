@@ -66,13 +66,21 @@ function keyOf(link: RoadLink): string | undefined {
   return link.key ?? link.causes?.find((c) => c.key)?.key
 }
 
+/** A junction's inner name («J9»). It names no road, so it never becomes one. */
+const JUNCTION = /^J\d+$/
+
 export function roadViewToMap(view: RoadView): RoadMap {
   const roads = new Map<string, Road>()
+  // A server that tells the road of each link is believed; the groups of the nodes are only the older hint.
+  const told = view.links.some((l) => l.via)
+  const roadOf = (code: string, name: string): string => {
+    if (!code || JUNCTION.test(code)) return ""
+    const id = `road:${code}`
+    if (!roads.has(id)) roads.set(id, { id, code, name, category: "rural", owner: "teras", requestedSpeed: null })
+    return id
+  }
   const nodes: Node[] = view.nodes.map((n: RoadNode, index: number) => {
-    const roadId = n.group ? `road:${n.group}` : ""
-    if (n.group && !roads.has(roadId)) {
-      roads.set(roadId, { id: roadId, code: n.group, name: n.road, category: "rural", owner: "teras", requestedSpeed: null })
-    }
+    const roadId = told ? "" : roadOf(n.group, n.road)
     return {
       id: nodeIdOf(index),
       // A hidden junction carries no name: the view never shows one.
@@ -92,7 +100,7 @@ export function roadViewToMap(view: RoadView): RoadMap {
     const id = segmentIdOf(index)
     const from = nodeIdOf(link.a)
     const to = nodeIdOf(link.b)
-    const roadId = nodes[link.a]?.roadId || nodes[link.b]?.roadId || ""
+    const roadId = told ? roadOf(link.via ?? "", "") : nodes[link.a]?.roadId || nodes[link.b]?.roadId || ""
     segments.push({
       id,
       roadId,

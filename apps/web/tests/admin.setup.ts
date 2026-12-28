@@ -22,7 +22,7 @@ setup("authenticate as admin", async ({ page }) => {
   if (!username || !password) {
     throw new Error(
       "Admin e2e needs TEST_ADMIN_USERNAME / TEST_ADMIN_PASSWORD in apps/web/.env.development.local, " +
-        "pointing at an account that holds the ROTOM_ADMIN role. Without them the admin specs cannot " +
+        "pointing at an account that holds the WINGULL2_ADMIN role. Without them the admin specs cannot " +
         "run — they must not be skipped into a false pass.",
     )
   }
@@ -72,7 +72,7 @@ setup("authenticate as admin", async ({ page }) => {
   // Admin accounts now answer sign-in with a TOTP challenge instead of a session
   // (W17), and a PENDING session deliberately carries no accessToken and roles: [].
   // Checked before the role assertion below, which would otherwise report "holds
-  // neither ROTOM_ADMIN nor BOFF_ADMIN (roles: [])" and send the operator off to
+  // neither WINGULL2_ADMIN nor BOFF_ADMIN (roles: [])" and send the operator off to
   // grant a role the account already has.
   if (session?.user?.twoFactorPending) {
     throw new Error(
@@ -90,11 +90,11 @@ setup("authenticate as admin", async ({ page }) => {
   // The app's own gate is `isRotomAdmin() || isBoffAdmin()` (useOfficer), so accept
   // either — but nothing weaker.
   const roles = session?.user?.roles ?? []
-  const authorised = roles.some((r) => r === "ROTOM_ADMIN" || r === "BOFF_ADMIN")
+  const authorised = roles.some((r) => r === "WINGULL2_ADMIN" || r === "BOFF_ADMIN")
   expect(
     authorised,
-    `The account "${username}" signed in but holds neither ROTOM_ADMIN nor BOFF_ADMIN (roles: ${JSON.stringify(roles)}).\n` +
-      "Seed it in the database — grant ROTOM_ADMIN to this user — and re-run.\n" +
+    `The account "${username}" signed in but holds neither WINGULL2_ADMIN nor BOFF_ADMIN (roles: ${JSON.stringify(roles)}).\n` +
+      "Seed it in the database — grant WINGULL2_ADMIN to this user — and re-run.\n" +
       "Do not work around this: every admin page redirects without the role, and the specs would then pass on the wrong page.",
   ).toBe(true)
 

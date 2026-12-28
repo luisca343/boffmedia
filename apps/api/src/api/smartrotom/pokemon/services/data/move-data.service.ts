@@ -1,8 +1,8 @@
+import { wingullPath } from '../../pixelmon-paths';
 import { Injectable } from '@nestjs/common';
 import { BaseDataService } from './base-data.service';
 import { FullMove } from '../../entities/pokemon-move.entity';
 import { Logger } from 'nestjs-pino';
-import { publicPath } from '@/config/paths';
 
 @Injectable()
 export class MoveDataService extends BaseDataService {
@@ -17,15 +17,25 @@ export class MoveDataService extends BaseDataService {
 
   async loadMoveData() {
     const startingTime = Date.now();
-    const defaultDir = publicPath(
-      'smartrotom/packs/default_datapack_9.4.0/data/pixelmon/moves',
+    const defaultDir = 'data/pixelmon/moves';
+    const publicDir = wingullPath('data/pixelmon/moves');
+
+    const folders = ['', '/zmoves', '/maxmoves', '/gmaxmoves'];
+    const groups = await Promise.all(
+      folders.map((part) =>
+        this.readJsonFiles(defaultDir + part, publicDir + part),
+      ),
     );
-    const publicDir = publicPath(
-      'smartrotom/packs/datapack/data/pixelmon/moves',
+    const moves = Array.from(
+      new Map(
+        groups.flat().map((move: FullMove) => [move.attackName, move]),
+      ).values(),
     );
 
-    const moves = await this.readJsonFiles(defaultDir, publicDir);
-
+    this.moveList = [];
+    this.movesByName = {};
+    this.movesByType = {};
+    this.movesByCategory = {};
     moves.forEach((move: FullMove) => {
       this.moveList.push(move);
       this.movesByName[move.attackName] = move;
