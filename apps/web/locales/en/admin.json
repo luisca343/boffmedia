@@ -24,10 +24,10 @@
     "shell": {
       "brand": "Admin",
       "live": "Live",
-      "env": {
-        "production": "Production",
-        "staging": "Staging",
-        "development": "Local"
+      "envHint": {
+        "production": "Production: changes affect the live site",
+        "staging": "Staging: changes stay in the test environment",
+        "development": "Local: changes stay on this machine"
       }
     },
     "nav": {
@@ -45,7 +45,7 @@
       "mhwildsAnatomy": "MH Wilds anatomy",
       "mangaDownloader": "Downloader",
       "mangaLibrary": "Library",
-      "mangaConfig": "Config",
+      "mangaConfig": "Settings",
       "app": "App",
       "packs": "Packs",
       "releases": "Releases",
@@ -54,7 +54,8 @@
       "security": "Security",
       "audit": "Audit",
       "moderation": "Moderation",
-      "changelog": "What's new"
+      "changelog": "What's new",
+      "pendingReports": "{count, plural, one {# item pending} other {# items pending}}"
     },
     "changelog": {
       "title": "Product updates",
@@ -697,7 +698,6 @@
     },
     "packs": {
       "title": "App packs",
-      "desc": "Create packs, publish versions and control who can install them.",
       "packs": "Packs",
       "detail": "Detail",
       "newPack": "New pack",
@@ -764,18 +764,12 @@
         "password": "Password",
         "allowlist": "Allowlist"
       },
-      "kpiPacks": "Packs",
-      "kpiVersions": "Versions",
-      "kpiGrants": "Grants",
       "noPacks": "No packs yet",
       "noPacksLead": "Create the first one so the app has something to install.",
       "selectPack": "Select a pack",
       "selectPackLead": "Pick a pack from the list to manage it.",
       "archived": "Archived",
-      "live": "Published",
       "noPublished": "Unpublished",
-      "versionsShort": "ver.",
-      "grantsShort": "grants",
       "tabVersions": "Versions",
       "tabAccess": "Access",
       "tabInvites": "Invites",
@@ -981,7 +975,6 @@
       "deleteFailed": "Could not delete",
       "clone": "Clone",
       "edit": "Edit",
-      "delete": "Delete",
       "newPackLead": "The slug is permanent: the app and every stored manifest reference it.",
       "backToPack": "Back to the pack",
       "back": "Back",
@@ -1074,6 +1067,7 @@
         "mods": "Mods",
         "files": "Files",
         "worlds": "Worlds",
+        "optional": "Optional",
         "review": "Review"
       },
       "reviewLead": "The server validates the whole manifest with pack-schema before storing it.",
@@ -1085,7 +1079,7 @@
       "confirmRevokeAccessLead": "{uuid} will no longer be able to install this pack.",
       "confirmRevokeInvite": "Revoke this invite?",
       "confirmRevokeInviteLead": "Code {code} stops working immediately; nobody else can redeem it.",
-      "filterPacks": "Filter packs…",
+      "filterPacks": "Search packs…",
       "noPackMatches": "No pack matches that filter.",
       "emulator": {
         "kindSection": "Emulator type",
@@ -1162,6 +1156,25 @@
         "rom": "ROM",
         "files": "Files",
         "review": "Review"
+      },
+      "totalPacks": "{count, plural, one {# pack} other {# packs}}",
+      "totalVersions": "{count, plural, one {# version} other {# versions}}",
+      "totalGrants": "{count, plural, one {# grant} other {# grants}}",
+      "serverPack": "Server pack",
+      "moreActions": "More actions",
+      "deleteDraft": "Delete draft",
+      "draftHint": "Draft, not published",
+      "latestHint": "The one players install",
+      "colVersion": "Version",
+      "colGame": "Game",
+      "colFiles": "Files",
+      "colCreated": "Created",
+      "colActions": "Actions",
+      "backToPacks": "Back to packs",
+      "publishIn": {
+        "production": "Publish to production",
+        "staging": "Publish to staging",
+        "development": "Publish locally"
       }
     },
     "job": {

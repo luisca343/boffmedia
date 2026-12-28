@@ -346,45 +346,35 @@ export function AdminChapter() {
         id="packlistitem"
         kicker="Admin"
         title="Elemento de pack"
-        lead={<><code>&lt;PackListItem&gt;</code> es un botón que muestra un paquete en formato de fila seleccionable — con media, nombre, slug, insignias y metadatos.</>}
+        lead={<><code>&lt;PackListItem&gt;</code> es un botón que muestra un paquete en formato de fila seleccionable — con media, nombre, una línea de contexto y los estados como iconos al final.</>}
         statesSize="md"
         states={[
-          { state: "interactive", children: <PackListItem media={<Icon name="cube" size={16} />} name="Modpack Custom" slug="modpack-custom" count="1 versión · sin acceso" /> },
-          { state: "selected", children: <PackListItem selected media={<Icon name="cube" size={16} />} name="Modpack Custom" slug="modpack-custom" count="1 versión · sin acceso" /> },
+          { state: "interactive", children: <PackListItem media={<Icon name="cube" size={16} />} name="Modpack Custom" meta="Minecraft · hace 1 día" trailing={<Icon name="lock" size={16} />} /> },
+          { state: "selected", children: <PackListItem selected media={<Icon name="cube" size={16} />} name="Modpack Custom" meta="Minecraft · hace 1 día" trailing={<Icon name="lock" size={16} />} /> },
         ]}
       >
         <Sample title="Seleccionado y sin seleccionar" code="<PackListItem selected>" col grid>
           <PackListItem
             selected
-            media={<Icon name="cube" size={16} />}
+            media={<Icon name="cube" size={18} />}
             name="Minecraft: Java Edition"
-            slug="minecraft-java"
-            badges={
-              <div className="flex gap-1">
-                <Badge tone="ok">Instalado</Badge>
-                <Badge>v1.21.1</Badge>
-              </div>
-            }
-            count="4 versiones · 2 accesos"
+            meta="Minecraft · hace 1 día"
+            trailing={<Icon name="globe" size={16} className="text-txt-muted" />}
           />
           <PackListItem
-            media={<Icon name="cube" size={16} />}
+            media={<Icon name="cube" size={18} />}
             name="Modpack Custom"
-            slug="modpack-custom"
-            badges={<Badge tone="accent">Beta</Badge>}
-            count="1 versión · sin acceso"
+            meta="Minecraft · sin publicar"
+            trailing={<>
+              <Icon name="eyeOff" size={16} className="text-warn" />
+              <Icon name="lock" size={16} className="text-txt-muted" />
+            </>}
           />
           <PackListItem
-            selected
-            media={<Icon name="cube" size={16} />}
-            name="Fabric Server"
-            slug="fabric-server"
-            badges={
-              <div className="flex gap-1">
-                <Badge tone="ok">Activo</Badge>
-              </div>
-            }
-            count="2 versiones · 5 accesos"
+            media={<Icon name="handheld" size={18} />}
+            name="Copa Esmeralda"
+            meta="Emulador · hace 9 días"
+            trailing={<Icon name="key" size={16} className="text-txt-muted" />}
           />
         </Sample>
       </Section>

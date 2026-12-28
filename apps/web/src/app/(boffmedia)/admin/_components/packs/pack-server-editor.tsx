@@ -47,14 +47,14 @@ export function PackServerEditor({ pack, onSaved }: { pack: AdminPack; onSaved: 
 
   return (
     <section className="border border-solid border-line bg-panel-2 p-3">
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <Icon name="server" size={14} className="text-accent" />
-        <h3 className="font-display text-12 font-bold uppercase tracking-caps text-txt">
+        <h3 className="font-display text-12 font-bold not-italic uppercase tracking-caps text-txt">
           {t("serverSection")}
         </h3>
-        <span className="font-mono text-10 text-txt-dim">{t("serverSectionLead")}</span>
+        <span className="basis-full text-13 text-txt-dim">{t("serverSectionLead")}</span>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[13.75rem] flex-1">
           <Field label={t("serverHost")} hint={t("serverHostHint")}>
             <Input value={host} placeholder="play.example.com" onChange={(e) => setHost(e.target.value)} />
@@ -72,7 +72,7 @@ export function PackServerEditor({ pack, onSaved }: { pack: AdminPack; onSaved: 
             />
           </Field>
         </div>
-        <Button variant="pri" icon="check" loading={busy} disabled={!canSave} onClick={() => void save()}>
+        <Button className="self-end" icon="check" loading={busy} disabled={!canSave} onClick={() => void save()}>
           {t("serverSave")}
         </Button>
       </div>

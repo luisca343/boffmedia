@@ -39,7 +39,7 @@ export function AvSectionHead({
   return (
     <div className={cn("mb-5", actions && "flex items-start justify-between gap-[1.125rem] flex-wrap")}>
       <div className="min-w-0">
-        <h2 className={cn(DISPLAY_VOICE, "text-28 md:text-32")}>{title}</h2>
+        <h2 className={cn(DISPLAY_VOICE, "not-italic text-28 md:text-32")}>{title}</h2>
         {description && (
           <p className="mt-2 text-txt-muted max-w-[74ch] text-15 leading-[1.5] text-pretty">{description}</p>
         )}
@@ -132,6 +132,38 @@ export function AvPill({
       {icon && <Icon name={icon} size={12} aria-hidden />}
       {children}
     </Badge>
+  )
+}
+
+/* ---- state icon ------------------------------------------------------------ */
+
+/**
+ * A state said with a glyph instead of a pill: the label lives in the tooltip
+ * and the accessible name. For the NORMAL state of a row or a place; something
+ * that needs attention says it in words with StatusTag.
+ */
+export function AvStateIcon({
+  icon,
+  label,
+  tone = "neutral",
+  size = 16,
+  className,
+}: {
+  icon: IconName
+  label: string
+  tone?: Tone
+  size?: number
+  className?: string
+}) {
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn("inline-grid shrink-0 place-items-center", TONE_STYLE[tone].fg, className)}
+    >
+      <Icon name={icon} size={size} aria-hidden />
+    </span>
   )
 }
 

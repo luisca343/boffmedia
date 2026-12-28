@@ -56,7 +56,7 @@ export interface TableProps {
   /** Breakpoint under which a table with `fold` hints folds into two-line
    *  rows. Default `sm`; `false` keeps the table and its horizontal scroll at
    *  every width. Without hints nothing folds, whatever this says. */
-  foldBelow?: "sm" | "md" | false
+  foldBelow?: "sm" | "md" | "lg" | false
   className?: string
 }
 
@@ -109,8 +109,8 @@ export function Table({ columns, rows, dense, rowKey, sort, onSortChange, foldBe
   const statusCols = columns.filter((c) => roleOf(c) === "status")
 
   const sortCols = onSortChange ? columns.filter((c) => c.sortable) : []
-  const hideTable = foldBelow === "md" ? "max-md:hidden" : foldBelow === "sm" ? "max-sm:hidden" : ""
-  const hideList = foldBelow === "md" ? "md:hidden" : "sm:hidden"
+  const hideTable = foldBelow === "lg" ? "max-lg:hidden" : foldBelow === "md" ? "max-md:hidden" : foldBelow === "sm" ? "max-sm:hidden" : ""
+  const hideList = foldBelow === "lg" ? "lg:hidden" : foldBelow === "md" ? "md:hidden" : "sm:hidden"
 
   return (
     <>

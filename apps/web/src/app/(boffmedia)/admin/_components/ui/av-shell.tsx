@@ -3,8 +3,8 @@
 import * as React from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { CAPTION, Icon, type IconName, Spinner, type Tone } from "@boffmedia/ui"
-import { AvPill } from "./av-kit"
+import { Icon, type IconName, Spinner } from "@boffmedia/ui"
+import { AvEnvIcon } from "./av-env"
 
 export interface AvNavItem {
   id: string
@@ -29,34 +29,56 @@ interface AvShellProps {
   fluid?: boolean
 }
 
-/* Which database am I about to mutate? NEXT_PUBLIC_* is inlined at build time,
- * so this resolves per-deploy, not per-request. Unset falls back to NODE_ENV,
- * which can only ever tell development from "some build" — set NEXT_PUBLIC_ENV
- * explicitly on staging or staging will label itself PROD. */
-type AdminEnv = "production" | "staging" | "development"
-
-const ENVS: readonly AdminEnv[] = ["production", "staging", "development"]
-
-/* Validated, not cast: an empty or misspelt NEXT_PUBLIC_ENV would sail past a
- * `??` and land on a missing message key, which throws — a typo in a CI secret
- * must not be able to blank the admin console. */
-const raw = process.env.NEXT_PUBLIC_ENV
-const ENV: AdminEnv = ENVS.includes(raw as AdminEnv)
-  ? (raw as AdminEnv)
-  : process.env.NODE_ENV === "production"
-    ? "production"
-    : "development"
-
-/* Tone tracks blast radius, not novelty: prod is the one where a mistake is
- * permanent, so it is the one that stays coloured. */
-const ENV_TONE: Record<AdminEnv, Tone> = {
-  production: "bad",
-  staging: "warn",
-  development: "neutral",
+/** The grouped section list, shared by the desktop rail and the mobile menu. */
+function NavGroups({
+  nav,
+  section,
+  onNavigate,
+  touch,
+}: Pick<AvShellProps, "nav" | "section" | "onNavigate"> & {
+  /** 44px rows for fingers. */
+  touch?: boolean
+}) {
+  return (
+    <>
+      {nav.map((group) => (
+        <div key={group.label} className="px-2.5 pt-3.5">
+          <span className="block px-2.5 pb-1.5 font-body text-13 font-medium text-txt-dim">{group.label}</span>
+          {group.items.map(({ id, label, icon, badge }) => {
+            const on = id === section
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={on ? "page" : undefined}
+                onClick={() => onNavigate(id)}
+                className={cn(
+                  "focus-inset flex w-full items-center gap-[0.6875rem] px-2.5 text-left font-body text-14 font-medium leading-none",
+                  touch ? "min-h-11" : "min-h-[2.0625rem]",
+                  "border-l-[3px] border-solid transition-[color,background,border-color] duration-fast",
+                  on
+                    ? "text-txt bg-panel-2 border-l-accent"
+                    : "text-txt-muted border-l-transparent hover:text-txt hover:bg-panel",
+                )}
+              >
+                <Icon name={icon} size={17} className={cn("shrink-0", on ? "text-accent" : "text-txt-dim")} />
+                <span className="flex-1 min-w-0 truncate">{label}</span>
+                {badge && <span className="text-13 font-semibold text-accent-bright">{badge}</span>}
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </>
+  )
 }
 
 export function AvShell({ nav, section, onNavigate, children, loading, fluid }: AvShellProps) {
   const t = useTranslations("admin.shell")
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const menuId = React.useId()
+  const menuButton = React.useRef<HTMLButtonElement>(null)
+  const current = nav.flatMap((group) => group.items).find((item) => item.id === section)
 
   return (
     <div className="grid h-full [grid-template-columns:1fr] md:[grid-template-columns:15.25rem_minmax(0,1fr)] bg-base">
@@ -70,89 +92,79 @@ export function AvShell({ nav, section, onNavigate, children, loading, fluid }: 
             mark here would out-shout the one thing in the rail that means
             something. The border-b is load-bearing: it is the scroll edge for
             the internally-scrolling rail. */}
-        <div className="sticky top-0 z-section flex items-center justify-between gap-3 pt-[1.125rem] pb-[1.25rem] px-5 border-b border-solid border-line bg-base-2">
-          <span className="font-display text-20 font-extrabold italic leading-none uppercase tracking-text text-txt-dim">
+        <div className="sticky top-0 z-section flex items-center justify-between gap-3 h-16 shrink-0 px-5 border-b border-solid border-line bg-base-2">
+          <span className="font-display text-22 font-extrabold leading-none uppercase text-txt">
             {t("brand")}
           </span>
-          <AvPill tone={ENV_TONE[ENV]}>{t(`env.${ENV}`)}</AvPill>
+          <AvEnvIcon />
         </div>
 
-        <nav className="pt-[0.875rem]">
-          {nav.map((group) => (
-            <div key={group.label} className="pt-[0.875rem] px-3 first:pt-0">
-              <span className={cn(CAPTION, "block px-2 pb-2 tracking-spread text-txt-dim")}>
-                {group.label}
-              </span>
-              {group.items.map(({ id, label, icon, badge }) => {
-                const on = id === section
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-current={on ? "page" : undefined}
-                    onClick={() => onNavigate(id)}
-                    className={cn(
-                      "focus-inset flex items-center gap-[0.6875rem] w-full py-[0.5625rem] px-2.5 mb-px text-left font-body text-14 font-semibold leading-none",
-                      "border-l-[3px] border-solid transition-[color,background,border-color] duration-fast",
-                      on
-                        ? "text-txt bg-panel border-l-accent"
-                        : "text-txt-muted border-l-transparent hover:text-txt hover:bg-panel",
-                    )}
-                  >
-                    <Icon name={icon} size={17} className={cn("shrink-0", on ? "text-accent" : "text-txt-dim")} />
-                    <span className="flex-1 min-w-0 truncate">{label}</span>
-                    {badge && <span className={cn(CAPTION, "text-accent")}>{badge}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+        <nav aria-label={t("brand")}>
+          <NavGroups nav={nav} section={section} onNavigate={onNavigate} />
         </nav>
       </aside>
 
-      {/* h-full, not h-screen: the parent layout already sizes the section
-          to fill the viewport minus the Navbar. h-screen would overflow. */}
-      <div className={cn("min-w-0", fluid && "flex h-full min-h-0 flex-col overflow-hidden")}>
-        {/* Mobile section tabs. Grouped, not flattened: the desktop rail's group
-            headers are the only thing that disambiguates "Config" (manga) from
-            "Releases" (app), so the strip carries them too rather than dumping
-            13 unlabelled chips into one scroller. */}
-        <div className="md:hidden flex items-center gap-1 overflow-x-auto py-2.5 px-4 border-b border-solid border-line bg-base-2 sticky top-[var(--nav-h)] z-sticky [scrollbar-width:none]">
-          {nav.map((group, gi) => (
-            <React.Fragment key={group.label}>
-              {gi > 0 && <span aria-hidden className="self-stretch w-px mx-1.5 bg-line shrink-0" />}
-              <span className={cn(CAPTION, "tracking-spread text-txt-dim whitespace-nowrap shrink-0 pr-0.5")}>
-                {group.label}
-              </span>
-              {group.items.map(({ id, label, icon }) => {
-                const on = id === section
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-current={on ? "page" : undefined}
-                    onClick={() => onNavigate(id)}
-                    className={cn(
-                      "focus-edge inline-flex items-center gap-1.5 py-2 px-3 whitespace-nowrap font-mono text-12 font-semibold leading-none uppercase tracking-display border border-solid shrink-0",
-                      on ? "text-accent border-accent-line bg-accent-soft" : "text-txt-muted border-line",
-                    )}
-                  >
-                    <Icon name={icon} size={13} />
-                    {label}
-                  </button>
-                )
-              })}
-            </React.Fragment>
-          ))}
+      {/* A fluid section is exactly the viewport minus the Navbar, like the rail.
+          h-full is not enough: no ancestor has a definite height, so it grew
+          with its content and the panes never scrolled on their own. */}
+      <div className={cn("min-w-0", fluid && "flex h-[calc(100dvh_-_var(--nav-h))] flex-col overflow-hidden")}>
+        {/* Mobile: one 52px bar naming where you are, which opens the whole menu.
+            It floats over the content instead of pushing it, so opening it never
+            loses the scroll position. A fluid section never scrolls, and its
+            overflow-hidden would make a sticky bar pin inside itself. */}
+        <div
+          className={cn(
+            "md:hidden z-sticky shrink-0 bg-base-2",
+            fluid ? "relative" : "sticky top-[var(--nav-h)]",
+          )}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape" || !menuOpen) return
+            setMenuOpen(false)
+            menuButton.current?.focus()
+          }}
+        >
+          <button
+            ref={menuButton}
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="focus-inset flex h-[3.25rem] w-full items-center gap-3 border-b border-solid border-line px-4 text-left font-body text-15 font-semibold text-txt"
+          >
+            {current && <Icon name={current.icon} size={17} className="shrink-0" />}
+            <span className="min-w-0 flex-1 truncate">{current?.label ?? t("brand")}</span>
+            <AvEnvIcon />
+            <Icon
+              name="chevronDown"
+              size={16}
+              className={cn("shrink-0 transition-transform duration-fast", menuOpen && "rotate-180")}
+            />
+          </button>
+          <nav
+            id={menuId}
+            aria-label={t("brand")}
+            hidden={!menuOpen}
+            className="bm-scroll absolute inset-x-0 top-full max-h-[calc(100dvh_-_var(--nav-h)_-_3.25rem)] overflow-y-auto border-b border-solid border-line bg-base-2 pb-3.5 shadow-raise"
+          >
+            <NavGroups
+              nav={nav}
+              section={section}
+              touch
+              onNavigate={(id) => {
+                setMenuOpen(false)
+                onNavigate(id)
+              }}
+            />
+          </nav>
         </div>
 
         <div
           className={cn(
-            "p-[1.625rem] max-md:p-[18px_16px]",
             // min-h-0 is what lets a fluid child actually scroll inside the
-            // column instead of stretching it past the viewport. Every section
-            // spans the full column width now — no reading-measure cap.
-            fluid && "flex min-h-0 flex-1 flex-col",
+            // column instead of stretching it past the viewport; it also runs
+            // edge to edge and pads its own panes. Every section spans the full
+            // column width now — no reading-measure cap.
+            fluid ? "flex min-h-0 flex-1 flex-col" : "p-[1.625rem] max-md:p-[18px_16px]",
           )}
         >
           {loading ? (

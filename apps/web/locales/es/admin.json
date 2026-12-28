@@ -24,10 +24,10 @@
     "shell": {
       "brand": "Admin",
       "live": "En directo",
-      "env": {
-        "production": "Producción",
-        "staging": "Staging",
-        "development": "Local"
+      "envHint": {
+        "production": "Producción: los cambios afectan a la web real",
+        "staging": "Staging: los cambios se quedan en el entorno de pruebas",
+        "development": "Local: los cambios se quedan en este equipo"
       }
     },
     "nav": {
@@ -45,7 +45,7 @@
       "mhwildsAnatomy": "Anatomía MH Wilds",
       "mangaDownloader": "Descargador",
       "mangaLibrary": "Biblioteca",
-      "mangaConfig": "Config",
+      "mangaConfig": "Configuración",
       "app": "App",
       "packs": "Packs",
       "releases": "Releases",
@@ -54,7 +54,8 @@
       "security": "Seguridad",
       "audit": "Auditoría",
       "moderation": "Moderación",
-      "changelog": "Novedades"
+      "changelog": "Novedades",
+      "pendingReports": "{count, plural, one {# contenido pendiente} other {# contenidos pendientes}}"
     },
     "changelog": {
       "title": "Novedades del producto",
@@ -697,7 +698,6 @@
     },
     "packs": {
       "title": "Packs de la app",
-      "desc": "Crea packs, publica versiones y controla quién puede instalarlos.",
       "packs": "Packs",
       "detail": "Detalle",
       "newPack": "Nuevo pack",
@@ -764,18 +764,12 @@
         "password": "Con contraseña",
         "allowlist": "Lista de permitidos"
       },
-      "kpiPacks": "Packs",
-      "kpiVersions": "Versiones",
-      "kpiGrants": "Accesos concedidos",
       "noPacks": "Todavía no hay packs",
       "noPacksLead": "Crea el primero para que la app tenga algo que instalar.",
       "selectPack": "Selecciona un pack",
       "selectPackLead": "Elige un pack de la lista para gestionarlo.",
       "archived": "Archivado",
-      "live": "Publicado",
       "noPublished": "Sin publicar",
-      "versionsShort": "ver.",
-      "grantsShort": "accesos",
       "tabVersions": "Versiones",
       "tabAccess": "Acceso",
       "tabInvites": "Invitaciones",
@@ -981,7 +975,6 @@
       "deleteFailed": "No se ha podido borrar",
       "clone": "Clonar",
       "edit": "Editar",
-      "delete": "Borrar",
       "newPackLead": "El slug es permanente: la app y todos los manifiestos guardados lo referencian.",
       "backToPack": "Volver al pack",
       "back": "Atrás",
@@ -1074,6 +1067,7 @@
         "mods": "Mods",
         "files": "Archivos",
         "worlds": "Mundos",
+        "optional": "Opcional",
         "review": "Revisión"
       },
       "reviewLead": "El servidor valida el manifiesto completo con pack-schema antes de guardarlo.",
@@ -1085,7 +1079,7 @@
       "confirmRevokeAccessLead": "{uuid} dejará de poder instalar este pack.",
       "confirmRevokeInvite": "¿Revocar esta invitación?",
       "confirmRevokeInviteLead": "El código {code} deja de funcionar de inmediato; nadie más podrá canjearlo.",
-      "filterPacks": "Filtrar packs…",
+      "filterPacks": "Buscar pack…",
       "noPackMatches": "Ningún pack coincide con el filtro.",
       "emulator": {
         "kindSection": "Tipo de emulador",
@@ -1162,6 +1156,25 @@
         "rom": "ROM",
         "files": "Archivos",
         "review": "Revisión"
+      },
+      "totalPacks": "{count, plural, one {# pack} other {# packs}}",
+      "totalVersions": "{count, plural, one {# versión} other {# versiones}}",
+      "totalGrants": "{count, plural, one {# acceso concedido} other {# accesos concedidos}}",
+      "serverPack": "Pack de servidor",
+      "moreActions": "Más acciones",
+      "deleteDraft": "Eliminar borrador",
+      "draftHint": "Borrador, sin publicar",
+      "latestHint": "La que instalan los jugadores",
+      "colVersion": "Versión",
+      "colGame": "Juego",
+      "colFiles": "Archivos",
+      "colCreated": "Creada",
+      "colActions": "Acciones",
+      "backToPacks": "Volver a los packs",
+      "publishIn": {
+        "production": "Publicar en producción",
+        "staging": "Publicar en staging",
+        "development": "Publicar en local"
       }
     },
     "job": {
