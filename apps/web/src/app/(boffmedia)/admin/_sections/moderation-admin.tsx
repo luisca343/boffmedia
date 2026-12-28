@@ -1,20 +1,22 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useFormatter, useTranslations } from "next-intl"
 import {
-  Badge,
+  Banner,
   Button,
-  CAPTION_11,
   Checkbox,
   Empty,
   Field,
   Icon,
+  type IconName,
   Input,
   LoadingState,
+  Menu,
   Modal,
+  PackListItem,
   Select,
-  Textarea,
+  StatusTag,
   toast,
 } from "@boffmedia/ui"
 
@@ -24,9 +26,11 @@ import {
   type ModerationQueueSort,
   type ReportableContentType,
 } from "@/services/api/boffmedia/moderationService"
-import { AvAlert, AvKpi, AvKpis, AvPanel, AvPill, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
 import { cn } from "@/lib/utils"
+import { AvFrame } from "../_components/ui/av-frame"
+import { AvAction, AvStateIcon } from "../_components/ui/av-kit"
 import { useStepUp } from "../_components/hooks/useStepUp"
+import { useTwoPane } from "../_components/hooks/useTwoPane"
 
 const PAGE = 20
 
@@ -37,29 +41,35 @@ const CONTENT_TYPES: ReportableContentType[] = [
   "user_profile",
 ]
 
+/** The queue can hold types the filter does not offer, hence the open record. */
+const TYPE_ICON: Record<string, IconName> = {
+  forum_thread: "list",
+  forum_post: "message",
+  rooker_post: "atSign",
+  chat_message: "message",
+  user_profile: "user",
+  starbank_movement: "swap",
+}
+
 type Decision = "dismiss" | "hide" | "unhide" | "sanction"
 
-type PendingAction = {
-  kind: Decision
-  item: ModerationQueueItem
-}
+const keyOf = (item: ModerationQueueItem) => `${item.contentType}:${item.contentId}`
 
-/** Days between the report and now, for the age column. */
-function ageInDays(iso: string): number {
-  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
-}
+const HEADING = "font-display font-bold not-italic normal-case leading-tight text-txt"
 
 /**
- * The report queue.
+ * The report queue and the item being reviewed.
  *
  * Sorted by report count by default rather than by age: a chronological list
  * surfaces the oldest complaint, and the oldest complaint is rarely the one
- * still hurting people. The author's record sits on every row for the same
+ * still hurting people. The author's record sits beside the content for the same
  * reason — the second offence only reads as a second offence if you can see the
  * first without leaving the page.
  */
 export function ModerationAdmin() {
   const t = useTranslations("admin.moderation")
+  const format = useFormatter()
+  const twoPane = useTwoPane()
   // Only the sanction asks for a fresh code. Hiding and dismissing are one item
   // and one click to undo; a content ban stops a person participating.
   const { requestStepUp, stepUpDialog } = useStepUp()
@@ -73,11 +83,14 @@ export function ModerationAdmin() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [pending, setPending] = useState<PendingAction | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
   const [reason, setReason] = useState("")
+  const [reasonMissing, setReasonMissing] = useState(false)
+  const reasonRef = useRef<HTMLInputElement>(null)
+  const [sanctioning, setSanctioning] = useState(false)
   const [banDays, setBanDays] = useState("7")
   const [permanent, setPermanent] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<Decision | null>(null)
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -107,32 +120,20 @@ export function ModerationAdmin() {
     void reload()
   }, [reload])
 
-  const openReports = useMemo(
-    () => items.reduce((sum, item) => sum + item.reportCount, 0),
-    [items],
-  )
-  const repeatAuthors = useMemo(
-    () => items.filter((item) => item.author.actionedReports > 0).length,
-    [items],
-  )
+  const opened = items.find((item) => keyOf(item) === picked)
+  // With room for both, the top of the queue is already open: it is the next one.
+  const current = loading || error ? null : (opened ?? (twoPane ? items[0] : undefined) ?? null)
+  const currentKey = current && keyOf(current)
 
-  const startAction = (kind: Decision, item: ModerationQueueItem) => {
-    setPending({ kind, item })
+  // A reason belongs to one decision: it never carries over to the next item.
+  useEffect(() => {
     setReason("")
-    setBanDays("7")
-    setPermanent(false)
-  }
+    setReasonMissing(false)
+  }, [currentKey])
 
-  const confirm = async () => {
-    if (!pending) return
-    const { kind, item } = pending
+  const act = async (kind: Decision, item: ModerationQueueItem) => {
     const text = reason.trim()
-    if (!text) {
-      toast({ tone: "bad", title: t("reasonRequired") })
-      return
-    }
-
-    setBusy(true)
+    setBusy(kind)
     try {
       if (kind === "sanction") {
         // The step-up prompt comes AFTER the reason is typed: asking for a code
@@ -168,227 +169,337 @@ export function ModerationAdmin() {
         }
       }
       toast({ tone: "ok", title: t(`done.${kind}`) })
-      setPending(null)
+      setSanctioning(false)
+      setPicked(null)
+      setReason("")
       await reload()
     } catch {
       toast({ tone: "bad", title: t("actionFailed") })
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  return (
-    <div>
-      {stepUpDialog}
+  /** Every decision takes a reason: it is what the audit row carries, and it is
+   *  the only thing a later reader has to understand the call. */
+  const decide = (kind: Decision, item: ModerationQueueItem) => {
+    if (!reason.trim()) {
+      setReasonMissing(true)
+      reasonRef.current?.focus()
+      return
+    }
+    if (kind === "sanction") {
+      setBanDays("7")
+      setPermanent(false)
+      setSanctioning(true)
+      return
+    }
+    void act(kind, item)
+  }
 
-      <AvSectionHead title={t("title")} description={t("desc")} />
+  const ago = (iso: string) => format.relativeTime(new Date(iso), new Date())
+  const stamp = (iso: string) =>
+    format.dateTime(new Date(iso), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  const authorOf = (item: ModerationQueueItem) =>
+    item.author.username ?? item.author.uuid ?? t("unknownAuthor")
+  const nameOf = (item: ModerationQueueItem) => t(`by.${item.contentType}`, { author: authorOf(item) })
 
-      <AvKpis>
-        <AvKpi label={t("kpiItems")} value={String(total)} icon="alert" />
-        <AvKpi label={t("kpiReports")} value={String(openReports)} icon="flame" />
-        <AvKpi label={t("kpiRepeat")} value={String(repeatAuthors)} icon="user" />
-      </AvKpis>
+  // Only the queue as a whole has an oldest: a page of it would name another one.
+  const oldest =
+    status === "open" && items.length > 0 && items.length === total
+      ? items.reduce((min, item) => (item.firstReportedAt < min ? item.firstReportedAt : min), items[0].firstReportedAt)
+      : null
 
-      <AvPanel
-        title={t("queueTitle")}
-        icon="shield"
-        aside={<AvPill tone="neutral">{total}</AvPill>}
-      >
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="w-full sm:w-auto sm:min-w-[13rem]">
-            <Select
-              label={t("filterStatus")}
-              labelPosition="inside"
-              value={status}
-              onChange={(value) => {
-                setOffset(0)
-                setStatus(value as typeof status)
-              }}
-              options={[
-                { value: "open", label: t("status.open") },
-                { value: "actioned", label: t("status.actioned") },
-                { value: "dismissed", label: t("status.dismissed") },
-              ]}
-            />
-          </div>
-          <div className="w-full sm:w-auto sm:min-w-[13rem]">
-            <Select
-              label={t("filterSort")}
-              labelPosition="inside"
-              value={sort}
-              onChange={(value) => {
-                setOffset(0)
-                setSort(value as ModerationQueueSort)
-              }}
-              options={[
-                { value: "reports", label: t("sort.reports") },
-                { value: "oldest", label: t("sort.oldest") },
-                { value: "newest", label: t("sort.newest") },
-              ]}
-            />
-          </div>
-          <div className="w-full sm:w-auto sm:min-w-[13rem]">
-            <Select
-              label={t("filterType")}
-              labelPosition="inside"
-              value={contentType}
-              onChange={(value) => {
-                setOffset(0)
-                setContentType(value as ReportableContentType | "")
-              }}
-              options={[
-                { value: "", label: t("type.all") },
-                ...CONTENT_TYPES.map((value) => ({ value, label: t(`type.${value}`) })),
-              ]}
-            />
-          </div>
-        </div>
+  const filterBy = (apply: () => void) => {
+    setOffset(0)
+    setPicked(null)
+    apply()
+  }
 
+  const split = twoPane && !error && (loading || items.length > 0)
+  const listCount = t(`count.${status}`, { count: total })
+
+  const facts = current && (
+    <>
+      <StatusTag icon="flag" tone={current.reportCount > 2 ? "bad" : "neutral"}>
+        {t("reportsCount", { count: current.reportCount })}
+      </StatusTag>
+      {current.hidden && <StatusTag icon="eyeOff">{t("hiddenFlag")}</StatusTag>}
+      {!current.contentExists && <StatusTag icon="trash">{t("goneFlag")}</StatusTag>}
+      {current.contentCreatedAt && <span>{t("createdAt", { date: stamp(current.contentCreatedAt) })}</span>}
+      <span>{t("lastReportedAt", { date: stamp(current.lastReportedAt) })}</span>
+    </>
+  )
+
+  const list = (
+    <section
+      aria-label={t("queueTitle")}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col",
+        split ? "w-[22.5rem] shrink-0 border-r border-solid border-line" : "flex-1",
+      )}
+    >
+      <div className="flex shrink-0 items-center gap-2 border-b border-solid border-line px-4 py-2.5">
+        <Select
+          aria-label={t("filterStatus")}
+          value={status}
+          onChange={(value) => filterBy(() => setStatus(value as typeof status))}
+          className="w-auto"
+          options={[
+            { value: "open", label: t("status.open") },
+            { value: "actioned", label: t("status.actioned") },
+            { value: "dismissed", label: t("status.dismissed") },
+          ]}
+        />
+        <Select
+          aria-label={t("filterSort")}
+          value={sort}
+          onChange={(value) => filterBy(() => setSort(value as ModerationQueueSort))}
+          className="w-auto"
+          options={[
+            { value: "reports", label: t("sort.reports") },
+            { value: "oldest", label: t("sort.oldest") },
+            { value: "newest", label: t("sort.newest") },
+          ]}
+        />
+        <span className="ml-auto">
+          <Menu
+            align="end"
+            items={(["", ...CONTENT_TYPES] as const).map((value) => ({
+              label: t(value ? `type.${value}` : "type.all"),
+              checked: contentType === value,
+              onSelect: () => filterBy(() => setContentType(value)),
+            }))}
+            trigger={
+              <AvAction
+                name="filter"
+                className={cn(contentType && "text-accent-bright")}
+                aria-label={t("filterTypeNow", { type: t(contentType ? `type.${contentType}` : "type.all") })}
+              />
+            }
+          />
+        </span>
+      </div>
+
+      <div className="bm-scroll min-h-0 flex-1 overflow-y-auto">
         {error ? (
-          <AvAlert tone="bad">{error}</AvAlert>
+          <Banner tone="bad" className="m-4" title={error}>
+            <Button size="sm" icon="refresh" className="mt-2" onClick={() => void reload()}>
+              {t("retry")}
+            </Button>
+          </Banner>
         ) : loading ? (
           <LoadingState size="panel" />
         ) : items.length === 0 ? (
           <Empty size="panel" icon="check" title={t("emptyTitle")} description={t("emptyLead")} />
         ) : (
-          <div className="grid gap-3">
-            {items.map((item) => (
-              <article
-                key={`${item.contentType}:${item.contentId}`}
-                className="border border-solid border-line bg-panel p-4"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Badge tone="info">{t(`type.${item.contentType}`)}</Badge>
-                  <AvPill tone={item.reportCount > 2 ? "bad" : "warn"}>
-                    {t("reportsCount", { count: item.reportCount })}
-                  </AvPill>
-                  {item.hidden && <AvPill tone="neutral">{t("hiddenFlag")}</AvPill>}
-                  {!item.contentExists && <AvPill tone="neutral">{t("goneFlag")}</AvPill>}
-                  <span className={cn(CAPTION_11, "ml-auto text-txt-muted")}>
-                    {t("ageDays", { count: ageInDays(item.firstReportedAt) })} ·{" "}
-                    {formatAdminDate(item.lastReportedAt, { time: true })}
-                  </span>
-                </div>
-
-                <p className="mb-3 whitespace-pre-wrap break-words text-14 text-txt">
-                  {item.excerpt || t("noExcerpt")}
-                </p>
-
-                <div className={cn(CAPTION_11, "mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-txt-muted")}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon name="user" size={12} className="text-accent" />
-                    {item.author.username ?? item.author.uuid ?? t("unknownAuthor")}
-                  </span>
-                  {/* The author's record, on the row: a first offence and a
-                      fifth need different answers, and going to look it up is
-                      the step that never happens. */}
-                  <span>{t("authorTotal", { count: item.author.totalReports })}</span>
-                  <span>{t("authorActioned", { count: item.author.actionedReports })}</span>
-                  {item.author.sanctions > 0 && (
-                    <span>{t("authorSanctions", { count: item.author.sanctions })}</span>
-                  )}
-                  {item.author.contentBanned && <AvPill tone="bad">{t("bannedFlag")}</AvPill>}
-                  <span>{t("reasons")}: {item.reasons.map((r) => t(`reason.${r}`)).join(", ")}</span>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" icon="check" onClick={() => startAction("dismiss", item)}>
-                    {t("dismiss")}
-                  </Button>
-                  {item.hidden ? (
-                    <Button size="sm" icon="eye" onClick={() => startAction("unhide", item)}>
-                      {t("unhide")}
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      icon="x"
-                      onClick={() => startAction("hide", item)}
-                      disabled={!item.contentExists}
-                    >
-                      {t("hide")}
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    icon="shield"
-                    onClick={() => startAction("sanction", item)}
-                  >
-                    {t("sanction")}
-                  </Button>
-                </div>
-              </article>
-            ))}
-          </div>
+          items.map((item) => (
+            <PackListItem
+              key={keyOf(item)}
+              selected={keyOf(item) === currentKey}
+              onClick={() => setPicked(keyOf(item))}
+              media={<Icon name={TYPE_ICON[item.contentType] ?? "flag"} size={18} />}
+              name={item.excerpt || t("noExcerpt")}
+              meta={`${nameOf(item)} · ${ago(item.firstReportedAt)}`}
+              trailing={
+                <>
+                  {item.hidden && <AvStateIcon icon="eyeOff" label={t("hiddenFlag")} />}
+                  {!item.contentExists && <AvStateIcon icon="trash" label={t("goneFlag")} />}
+                  <StatusTag icon="flag" tone={item.reportCount > 2 ? "bad" : "neutral"}>
+                    <span aria-hidden>{item.reportCount}</span>
+                    <span className="sr-only">{t("reportsCount", { count: item.reportCount })}</span>
+                  </StatusTag>
+                </>
+              }
+            />
+          ))
         )}
+      </div>
 
-        {total > PAGE && (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <Button
-              size="sm"
-              icon="arrow"
+      {total > PAGE && (
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-solid border-line px-4 py-2 font-body text-13 text-txt-muted">
+          <span>{t("pageOf", { from: offset + 1, to: Math.min(offset + PAGE, total), total })}</span>
+          <span className="flex gap-0.5">
+            <AvAction
+              name="chevronLeft"
+              aria-label={t("prev")}
               disabled={offset === 0}
               onClick={() => setOffset((value) => Math.max(0, value - PAGE))}
-            >
-              {t("prev")}
-            </Button>
-            <span className={cn(CAPTION_11, "text-txt-muted")}>
-              {t("pageOf", { from: offset + 1, to: Math.min(offset + PAGE, total), total })}
-            </span>
-            <Button
-              size="sm"
-              iconRight="chevronRight"
+            />
+            <AvAction
+              name="chevronRight"
+              aria-label={t("next")}
               disabled={offset + PAGE >= total}
               onClick={() => setOffset((value) => value + PAGE)}
-            >
-              {t("next")}
-            </Button>
+            />
+          </span>
+        </div>
+      )}
+    </section>
+  )
+
+  return (
+    <AvFrame
+      flush
+      title={!twoPane && current ? <span className="normal-case">{nameOf(current)}</span> : t("title")}
+      back={!twoPane && current ? { label: listCount, onClick: () => setPicked(null) } : undefined}
+      meta={
+        !twoPane && current ? (
+          facts
+        ) : (
+          <>
+            {!error && !(loading && items.length === 0) && <span>{listCount}</span>}
+            {oldest && <span>{t("oldest", { time: ago(oldest) })}</span>}
+          </>
+        )
+      }
+    >
+      {stepUpDialog}
+
+      {(twoPane || !current) && list}
+
+      {current && (
+        <section aria-label={nameOf(current)} className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="bm-scroll min-h-0 flex-1 overflow-y-auto px-7 py-5 max-md:px-4 max-md:py-4">
+            {twoPane && (
+              <header className="mb-5">
+                <h3 className={cn(HEADING, "break-words text-22")}>{nameOf(current)}</h3>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-body text-13 text-txt-muted">
+                  {facts}
+                </div>
+              </header>
+            )}
+
+            <blockquote className="m-0 whitespace-pre-wrap break-words border border-solid border-line bg-panel px-[1.125rem] py-4 font-body text-16 leading-relaxed text-txt">
+              {current.excerpt || <span className="text-txt-dim">{t("noExcerpt")}</span>}
+            </blockquote>
+
+            <div className="mt-6 grid gap-x-9 gap-y-6 md:grid-cols-2">
+              <div>
+                <h4 className={cn(HEADING, "mb-2 text-18")}>{t("reasons")}</h4>
+                <ul className="m-0 grid list-none gap-1.5 p-0 font-body text-14 text-txt">
+                  {current.reasons.map((r) => (
+                    <li key={r}>{t(`reason.${r}`)}</li>
+                  ))}
+                </ul>
+              </div>
+              {/* A first offence and a fifth need different answers, and going to
+                  look it up is the step that never happens. */}
+              <div>
+                <h4 className={cn(HEADING, "mb-2 text-18")}>{t("history")}</h4>
+                <ul className="m-0 grid list-none gap-1.5 p-0 font-body text-14 text-txt">
+                  <li>{t("authorTotal", { count: current.author.totalReports })}</li>
+                  <li>{t("authorActioned", { count: current.author.actionedReports })}</li>
+                  {current.author.sanctions > 0 && (
+                    <li>
+                      <StatusTag icon="alert" tone="warn">
+                        {t("authorSanctions", { count: current.author.sanctions })}
+                      </StatusTag>
+                    </li>
+                  )}
+                  {current.author.contentBanned && (
+                    <li>
+                      <StatusTag icon="gavel" tone="bad">{t("bannedFlag")}</StatusTag>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            </div>
           </div>
-        )}
-      </AvPanel>
+
+          <div className="flex shrink-0 items-start gap-3.5 border-t border-solid border-line bg-panel px-7 py-4 max-md:flex-col max-md:items-stretch max-md:gap-2.5 max-md:px-4 max-md:py-3">
+            <Field
+              label={t("reasonLabel")}
+              hint={t("reasonHint")}
+              error={reasonMissing ? t("reasonRequired") : undefined}
+              className="min-w-0 flex-1"
+            >
+              <Input
+                ref={reasonRef}
+                maxLength={200}
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value)
+                  setReasonMissing(false)
+                }}
+              />
+            </Field>
+            <div className="flex shrink-0 gap-2 md:mt-[1.125rem]">
+              <Button disabled={busy !== null} loading={busy === "dismiss"} onClick={() => decide("dismiss", current)}>
+                {t("dismiss")}
+              </Button>
+              <Button
+                variant="danger"
+                icon="gavel"
+                className="max-md:[&_svg]:hidden"
+                disabled={busy !== null}
+                onClick={() => decide("sanction", current)}
+              >
+                {t("sanction")}
+              </Button>
+              {current.hidden ? (
+                <Button
+                  variant="pri"
+                  icon="eye"
+                  className="max-md:flex-1"
+                  disabled={busy !== null}
+                  loading={busy === "unhide"}
+                  onClick={() => decide("unhide", current)}
+                >
+                  {t("unhide")}
+                </Button>
+              ) : (
+                <Button
+                  variant="pri"
+                  icon="eyeOff"
+                  className="max-md:flex-1"
+                  disabled={busy !== null || !current.contentExists}
+                  loading={busy === "hide"}
+                  onClick={() => decide("hide", current)}
+                >
+                  {t("hide")}
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <Modal
-        open={Boolean(pending)}
-        onClose={() => setPending(null)}
-        title={pending ? t(`confirm.${pending.kind}`) : ""}
+        open={sanctioning && current !== null}
+        onClose={() => setSanctioning(false)}
+        title={current ? t("sanctionTitle", { author: authorOf(current) }) : ""}
+        size="sm"
         footer={
-          <>
-            <Button variant="ghost" onClick={() => setPending(null)} disabled={busy}>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" onClick={() => setSanctioning(false)} disabled={busy !== null}>
               {t("cancel")}
             </Button>
             <Button
-              variant={pending?.kind === "sanction" ? "danger" : "default"}
-              onClick={() => void confirm()}
-              disabled={busy}
+              size="sm"
+              variant="danger"
+              disabled={busy !== null}
+              onClick={() => current && void act("sanction", current)}
             >
-              {busy ? t("working") : t("confirmAction")}
+              {busy === "sanction" ? t("working") : t("sanction")}
             </Button>
-          </>
+          </div>
         }
       >
-        {/* Every decision takes a reason: it is what the audit row carries, and
-            it is the only thing a later reader has to understand the call. */}
-        <Field label={t("reasonLabel")} hint={t("reasonHint")}>
-          <Textarea rows={3} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-
-        {pending?.kind === "sanction" && (
-          <div className="mt-3 grid gap-3">
-            <Field label={t("banDays")} hint={t("banDaysHint")}>
-              <Input
-                type="number"
-                min={1}
-                max={3650}
-                value={banDays}
-                disabled={permanent}
-                onChange={(e) => setBanDays(e.target.value)}
-              />
-            </Field>
-            <Checkbox checked={permanent} onChange={setPermanent} label={t("banPermanent")} />
-          </div>
-        )}
+        <div className="grid gap-3">
+          <Field label={t("banDays")} hint={t("banDaysHint")}>
+            <Input
+              type="number"
+              min={1}
+              max={3650}
+              value={banDays}
+              disabled={permanent}
+              onChange={(e) => setBanDays(e.target.value)}
+            />
+          </Field>
+          <Checkbox checked={permanent} onChange={setPermanent} label={t("banPermanent")} />
+        </div>
       </Modal>
-    </div>
+    </AvFrame>
   )
 }

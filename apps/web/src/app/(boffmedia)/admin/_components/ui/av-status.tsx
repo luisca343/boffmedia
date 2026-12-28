@@ -60,6 +60,12 @@ export const PHASE_TAG: Record<string, AvStatus> = {
   completed: { icon: "check", tone: "neutral" },
 }
 
+export const CHANGELOG_TAG: Record<string, AvStatus> = {
+  draft: { icon: "edit", tone: "warn" },
+  published: { icon: "check", tone: "neutral" },
+  unpublished: { icon: "eyeOff", tone: "neutral" },
+}
+
 /** An unknown status is still readable: grey, with a neutral glyph. */
 export const UNKNOWN_TAG: AvStatus = { icon: "info", tone: "neutral" }
 
