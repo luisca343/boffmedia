@@ -81,6 +81,7 @@ const NAV_META: {
 
 /** Sections built on AvFrame: they fill the viewport and scroll inside. */
 const FRAMED = new Set([
+  "tournaments",
   "releases",
   "randomizer",
   "packs", "games", "events", "teams", "achievements",

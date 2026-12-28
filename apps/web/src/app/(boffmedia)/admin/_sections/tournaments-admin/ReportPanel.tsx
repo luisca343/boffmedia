@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, CAPTION, Empty, Input, toast } from "@boffmedia/ui"
-import { AvPanel, AvPill } from "../../_components/ui/av-kit"
+import { Button, Input, toast } from "@boffmedia/ui"
+import { AvAction, AvAttention, AvMoreMenu } from "../../_components/ui/av-kit"
 import { TournamentsService, type TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
+import { Group, useMatchAttention, useRoundLabel } from "./parts"
 import { RoundScheduler } from "./PhasesEditor"
 
 export function ReportPanel({
@@ -22,6 +23,8 @@ export function ReportPanel({
   onReported: () => void
 }) {
   const t = useTranslations("tournaments")
+  const roundLabel = useRoundLabel(matches)
+  const matchAttention = useMatchAttention(slug, matches)
   const [scores, setScores] = useState<Record<number, { a: string; b: string }>>({})
   const [amendId, setAmendId] = useState<number | null>(null)
 
@@ -56,11 +59,9 @@ export function ReportPanel({
 
   const ELIM = ["winners", "losers", "grand"]
   const currentRound: Record<string, number> = {}
-  const maxRound: Record<string, number> = {}
   for (const b of ELIM) {
     const inB = matches.filter((m) => m.bracket === b)
     if (!inB.length) continue
-    maxRound[b] = Math.max(...inB.map((m) => m.roundNumber))
     const open = inB.filter((m) => m.status !== "completed" && m.status !== "bye")
     currentRound[b] = open.length ? Math.min(...open.map((m) => m.roundNumber)) : Infinity
   }
@@ -71,17 +72,6 @@ export function ReportPanel({
   const reportable = ready.filter((m) => !isLocked(m))
   const waiting = ready.filter((m) => isLocked(m))
   const resolved = matches.filter((m) => m.status === "completed" && m.top && m.bot)
-
-  const roundLabel = (m: TnMatchApi): string => {
-    if (m.bracket === "grand") return t("roundLabel.grand")
-    if (m.bracket === "winners") {
-      const fromEnd = (maxRound["winners"] ?? m.roundNumber) - m.roundNumber
-      return [t("roundLabel.final"), t("roundLabel.semis"), t("roundLabel.quarters"), t("roundLabel.eighths")][fromEnd] ?? t("roundLabel.swiss", { n: m.roundNumber })
-    }
-    if (m.bracket === "losers") return t("roundLabel.losers", { n: m.roundNumber })
-    if (m.bracket === "swiss") return t("roundLabel.swiss", { n: m.roundNumber })
-    return t("roundLabel.league", { n: m.roundNumber })
-  }
 
   const groups = new Map<string, { label: string; items: TnMatchApi[] }>()
   for (const m of reportable) {
@@ -107,131 +97,146 @@ export function ReportPanel({
   const disputed = matches.filter((m) => m.proposalState === "disputed")
   const judge = matches.filter((m) => m.judgeRequestedAt && m.proposalState !== "disputed")
 
+  const waitingOnStaff = [...disputed, ...judge]
+
   return (
-    <div>
+    <>
       {/* A disputed result or a judge request is someone waiting on staff, so
           it comes first and links straight through to the table. */}
-      {(disputed.length > 0 || judge.length > 0) && (
-        <AvPanel title={t("attention.title")} icon="alert" aside={<AvPill tone={disputed.length ? "bad" : "warn"}>{disputed.length + judge.length}</AvPill>}>
-          <AttentionList slug={slug} title={t("reportDisputed", { count: disputed.length })} items={disputed} tone="bad" />
-          <AttentionList slug={slug} title={t("judgeRequested", { count: judge.length })} items={judge} tone="warn" />
-        </AvPanel>
+      {waitingOnStaff.length > 0 && (
+        <Group title={t("attention.title")} hint={t("attentionHint")}>
+          <AvAttention items={waitingOnStaff.map(matchAttention)} empty={null} className="[&>li]:border-solid" />
+        </Group>
       )}
 
-      <AvPanel title={t("pendingTitle")} icon="play" aside={<AvPill tone={reportable.length ? "accent" : "neutral"}>{reportable.length}</AvPill>}>
-      {reportable.length === 0 ? (
-        <Empty size="inline" title={waiting.length > 0 ? t("reportWaiting") : t("reportNone")} />
-      ) : (
-        <div className="grid gap-3">
-          {orderedGroups.map(([key, g]) => (
-            <div key={key} className="grid gap-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={cn(CAPTION, "text-txt-dim")}>
-                  {g.label} · {g.items.length}
-                </span>
-                <RoundScheduler tid={tid} items={g.items} onScheduled={onReported} />
-              </div>
-              {g.items.map((m) => {
-                const s = scores[m.id] ?? { a: "", b: "" }
-                const filled = s.a !== "" && s.b !== ""
-                return (
-                  <div key={m.id} className="flex flex-wrap items-center gap-2 border border-solid border-line bg-base px-2 py-1.5">
-                    <span className="min-w-[5rem] flex-1 truncate text-right font-body text-12">{m.top?.name}</span>
-                    <Input size="sm" type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-14 text-center font-mono" aria-label={m.top?.name} placeholder="–" />
-                    <span className="font-mono text-11 text-txt-dim">–</span>
-                    <Input size="sm" type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-14 text-center font-mono" aria-label={m.bot?.name} placeholder="–" />
-                    <span className="min-w-[5rem] flex-1 truncate font-body text-12">{m.bot?.name}</span>
-                    <Button size="sm" disabled={!filled} onClick={() => report(m)}>OK</Button>
-                    <Button size="sm" variant="ghost" onClick={() => forfeit(m, "top")} title={`W.O. ${m.top?.name}`}>W.O. ↑</Button>
-                    <Button size="sm" variant="ghost" onClick={() => forfeit(m, "bot")} title={`W.O. ${m.bot?.name}`}>W.O. ↓</Button>
-                  </div>
-                )
-              })}
-            </div>
-          ))}
-        </div>
+      {reportable.length === 0 && (
+        <Group title={t("pendingTitle")}>
+          <p className="pt-3.5 font-body text-14 text-txt-muted">{waiting.length > 0 ? t("reportWaiting") : t("reportNone")}</p>
+        </Group>
       )}
-      {waiting.length > 0 && (
-        <p className="mt-3 border-t border-dashed border-line pt-2 font-mono text-10 text-txt-dim">
-          {t("reportLocked", { count: waiting.length })}
-        </p>
-      )}
-      </AvPanel>
+      {orderedGroups.map(([key, g], i) => (
+        <Group
+          key={key}
+          title={g.label}
+          hint={[
+            t("pendingN", { count: g.items.length }),
+            t("bestOfN", { n: bestOf }),
+            i === 0 && waiting.length > 0 ? t("reportLocked", { count: waiting.length }) : null,
+          ].filter(Boolean).join(" · ")}
+          aside={<RoundScheduler tid={tid} items={g.items} onScheduled={onReported} />}
+        >
+          {g.items.map((m) => {
+            const s = scores[m.id] ?? { a: "", b: "" }
+            const filled = s.a !== "" && s.b !== ""
+            return (
+              <MatchRow
+                key={m.id}
+                match={m}
+                score={s}
+                onScore={(patch) => setScore(m.id, patch)}
+                actions={
+                  <>
+                    <Button size="sm" disabled={!filled} onClick={() => report(m)}>{t("save")}</Button>
+                    <AvMoreMenu
+                      items={(["top", "bot"] as const).map((side) => ({
+                        label: t("forfeitWin", { name: m[side]?.name ?? "—" }),
+                        icon: "flag" as const,
+                        onSelect: () => void forfeit(m, side),
+                      }))}
+                    />
+                  </>
+                }
+              />
+            )
+          })}
+        </Group>
+      ))}
 
       {resolved.length > 0 && (
-        <AvPanel title={t("resultsTitle")} icon="check" aside={<AvPill>{resolved.length}</AvPill>}>
-          <div className="grid gap-1.5">
-            {resolved.map((m) => {
-              const editing = amendId === m.id
-              const s = scores[m.id] ?? { a: "", b: "" }
-              const filled = s.a !== "" && s.b !== ""
-              return (
-                <div key={m.id} className="flex flex-wrap items-center gap-2 border border-solid border-line bg-base px-2 py-1.5">
-                  <span className="min-w-[5rem] flex-1 truncate text-right font-body text-12">{m.top?.name}</span>
-                  {editing ? (
-                    <>
-                      <Input size="sm" type="number" min={0} value={s.a} onChange={(e) => setScore(m.id, { a: e.target.value })} className="w-14 text-center font-mono" aria-label={m.top?.name} />
-                      <span className="font-mono text-11 text-txt-dim">–</span>
-                      <Input size="sm" type="number" min={0} value={s.b} onChange={(e) => setScore(m.id, { b: e.target.value })} className="w-14 text-center font-mono" aria-label={m.bot?.name} />
-                    </>
-                  ) : (
-                    <span className="font-mono text-12 text-txt-muted">{m.g1 ?? 0}–{m.g2 ?? 0}</span>
-                  )}
-                  <span className="min-w-[5rem] flex-1 truncate font-body text-12">{m.bot?.name}</span>
-                  {editing ? (
+        <Group title={t("resultsTitle")} hint={t("playedN", { count: resolved.length })}>
+          {resolved.map((m) => {
+            const editing = amendId === m.id
+            const s = scores[m.id] ?? { a: "", b: "" }
+            const filled = s.a !== "" && s.b !== ""
+            return (
+              <MatchRow
+                key={m.id}
+                match={m}
+                score={editing ? s : undefined}
+                onScore={(patch) => setScore(m.id, patch)}
+                actions={
+                  editing ? (
                     <>
                       <Button size="sm" disabled={!filled} onClick={() => report(m, true)}>{t("save")}</Button>
-                      <button type="button" onClick={() => setAmendId(null)} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-txt-dim hover:text-txt">{t("cancel")}</button>
+                      <AvAction name="x" aria-label={t("cancel")} onClick={() => setAmendId(null)} />
                     </>
                   ) : (
-                    <button type="button" onClick={() => { setAmendId(m.id); setScore(m.id, { a: String(m.g1 ?? 0), b: String(m.g2 ?? 0) }) }} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("correct")}</button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </AvPanel>
+                    <AvAction
+                      name="edit"
+                      aria-label={t("correctResult", { a: m.top?.name ?? "—", b: m.bot?.name ?? "—" })}
+                      onClick={() => { setAmendId(m.id); setScore(m.id, { a: String(m.g1 ?? 0), b: String(m.g2 ?? 0) }) }}
+                    />
+                  )
+                }
+              />
+            )
+          })}
+        </Group>
       )}
-    </div>
+    </>
   )
 }
 
 /**
- * Matches that need a human: disputes and judge calls. Each row links to the
- * match page, which is where an admin can read the chat and settle it.
+ * Two players and their score, typed in or printed. One line on a desk; on a
+ * phone each player gets a line with their own figure beside the name.
  */
-function AttentionList({
-  slug,
-  title,
-  items,
-  tone,
+function MatchRow({
+  match,
+  score,
+  onScore,
+  actions,
 }: {
-  slug: string
-  title: string
-  items: TnMatchApi[]
-  tone: "bad" | "warn"
+  match: TnMatchApi
+  /** What is being typed. Without it the row prints the saved result. */
+  score?: { a: string; b: string }
+  onScore: (patch: Partial<{ a: string; b: string }>) => void
+  actions: ReactNode
 }) {
-  if (!items.length) return null
-  return (
-    <div className="[&+&]:mt-3">
-      <p className={cn("m-0 mb-1.5 font-mono text-11 font-semibold", tone === "bad" ? "text-bad" : "text-warn")}>
-        {title}
-      </p>
-      <div className="grid gap-1">
-        {items.map((m) => (
-          <a
-            key={m.id}
-            href={`/torneos/${slug}/partida/${m.id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="focus-ring flex items-center gap-2 border border-solid border-line bg-base px-2 py-1 font-body text-12 transition-colors hover:border-accent-line"
-          >
-            <span className="min-w-0 flex-1 truncate text-right">{m.top?.name ?? "—"}</span>
-            <span className="font-mono text-10 text-txt-dim">vs</span>
-            <span className="min-w-0 flex-1 truncate">{m.bot?.name ?? "—"}</span>
-          </a>
-        ))}
+  const side = (which: "a" | "b") => {
+    const player = which === "a" ? match.top : match.bot
+    const saved = (which === "a" ? match.g1 : match.g2) ?? 0
+    const won = !score && match.winner != null && match.winner.id === player?.id
+    return (
+      <div className={cn("flex min-w-0 flex-1 items-center gap-3 md:justify-end", which === "b" && "md:flex-row-reverse")}>
+        <span className={cn("min-w-0 truncate font-body text-14 max-md:flex-1", won ? "font-semibold text-txt" : score ? "text-txt" : "text-txt-muted")}>
+          {player?.name}
+        </span>
+        {score ? (
+          <Input
+            size="sm"
+            type="number"
+            min={0}
+            value={score[which]}
+            onChange={(e) => onScore({ [which]: e.target.value })}
+            className="w-14 shrink-0 text-center tabular-nums"
+            aria-label={player?.name}
+            placeholder="–"
+          />
+        ) : (
+          <span className={cn("w-8 shrink-0 text-center font-body text-15 tabular-nums", won ? "font-semibold text-txt" : "text-txt-muted")}>{saved}</span>
+        )}
       </div>
+    )
+  }
+  return (
+    <div className="flex items-center gap-4 border-b border-solid border-line py-2 last:border-b-0">
+      <div className="flex min-w-0 flex-1 items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-1.5">
+        {side("a")}
+        <span aria-hidden className="text-txt-dim max-md:hidden">–</span>
+        {side("b")}
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-0.5 md:min-w-28">{actions}</div>
     </div>
   )
 }

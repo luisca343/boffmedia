@@ -68,7 +68,7 @@ export function GenerateDialog({
       onClose={onClose}
       title={t("generateTitle")}
       footer={
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {pre ? (
             <Button size="sm" icon="eye" disabled={busy} onClick={() => run(true)}>{t("generateDraft")}</Button>
           ) : <span />}
@@ -85,7 +85,7 @@ export function GenerateDialog({
             {t("confirmEntryCut", { entered: preview.entered.length, dropped })}
           </AvAlert>
         ) : (
-          <p className="m-0 font-mono text-11 text-txt-dim">{t("loadingPreview")}</p>
+          <p className="m-0 font-body text-13 text-txt-muted">{t("loadingPreview")}</p>
         )}
         {pre && (
           <Field label={t("seeding")}>

@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { cn } from "@/lib/utils"
-import { CAPTION, CAPTION_11, ConfirmDialog, Empty, Field, IconButton, Input, Select, Button, toast } from "@boffmedia/ui"
+import { Button, ConfirmDialog, Field, Input, Select, StatusTag, toast } from "@boffmedia/ui"
 import {
   TournamentsService,
   type TnMatchApi,
@@ -13,9 +12,13 @@ import {
   type TnAdvanceType,
   type TournamentDetailApi,
 } from "@/services/api/boffmedia/tournamentsService"
-import { PHASE_FORMATS, ADVANCE_TYPE_OPTIONS, VGC_PRESET, PHASE_STATUS_TONE } from "./constants"
-import { AvPanel, AvPill } from "../../_components/ui/av-kit"
+import { AV_FORM, AvFormActions, AvSidePanel } from "../../_components/ui/av-frame"
+import { AvAction } from "../../_components/ui/av-kit"
+import { PHASE_TAG, UNKNOWN_TAG } from "../../_components/ui/av-status"
+import { ADVANCE_TYPE_OPTIONS, PHASE_FORMATS, VGC_PRESET } from "./constants"
+import { Group, Row, useAdvanceText } from "./parts"
 
+/** The phase plan of a tournament that does not exist yet, inside its form. */
 export function PhasesEditor({
   phases,
   onChange,
@@ -38,61 +41,58 @@ export function PhasesEditor({
   }
 
   return (
-    <div className="mt-4 border-t border-dashed border-line pt-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className={cn(CAPTION_11, "text-txt-dim")}>
-          {t("phasesHint")}
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => onChange(VGC_PRESET.map((p) => ({ name: t(p.nameKey), format: p.format, rounds: p.rounds, advanceType: p.advanceType, advanceMaxLosses: p.advanceMaxLosses, tiebreakProfile: p.tiebreakProfile, carryStandings: p.carryStandings, advanceCount: p.advanceCount, thirdPlace: p.thirdPlace })))}>
-            {t("vgcPreset")}
-          </Button>
-          <Button size="sm" icon="plus" onClick={add}>{t("addPhase")}</Button>
-        </div>
-      </div>
-      {phases.length === 0 ? (
-        <Empty size="inline" title={t("noPhases")} />
-      ) : (
-        <div className="grid gap-2">
-          {phases.map((p, i) => {
-            const isLast = i === phases.length - 1
-            return (
-              <div key={i} className="border border-solid border-line bg-base p-2">
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="w-12 font-mono text-10 text-txt-dim">{t("phaseN", { n: i + 1 })}</span>
-                  <Input value={p.name} onChange={(e) => update(i, { name: e.target.value })} className="flex-1" />
-                  <IconButton name="arrowUp" size="sm" variant="ghost" aria-label={t("moveUp")} onClick={() => move(i, -1)} disabled={i === 0} />
-                  <IconButton name="arrowDown" size="sm" variant="ghost" aria-label={t("moveDown")} onClick={() => move(i, 1)} disabled={isLast} />
-                  <IconButton name="x" size="sm" variant="ghost" aria-label={t("remove")} onClick={() => remove(i)} className="hover:text-bad" />
-                </div>
-                <PhaseFields p={p} isFirst={i === 0} isLast={isLast} upd={(patch) => update(i, patch)} />
-              </div>
-            )
-          })}
-          <p className="font-mono text-10 text-txt-dim">
-            {t("phaseLastHint", { format: phases[phases.length - 1].format })}
-          </p>
-        </div>
+    <Group title={t("phases")} hint={phases.length === 0 ? t("noPhases") : undefined} className="mt-2">
+      {phases.map((p, i) => {
+        const isLast = i === phases.length - 1
+        return (
+          <div key={i} className="grid gap-3 border-b border-solid border-line pb-4 pt-2">
+            <div className="flex items-center gap-0.5">
+              <span className="flex-1 font-body text-14 font-semibold text-txt">{t("phaseN", { n: i + 1 })}</span>
+              <AvAction name="arrowUp" aria-label={t("moveUp")} onClick={() => move(i, -1)} disabled={i === 0} />
+              <AvAction name="arrowDown" aria-label={t("moveDown")} onClick={() => move(i, 1)} disabled={isLast} />
+              <AvAction name="trash" aria-label={t("removePhase", { name: p.name })} onClick={() => remove(i)} />
+            </div>
+            <Field label={t("name")}>
+              <Input value={p.name} onChange={(e) => update(i, { name: e.target.value })} />
+            </Field>
+            <PhaseFields p={p} isFirst={i === 0} isLast={isLast} upd={(patch) => update(i, patch)} />
+          </div>
+        )
+      })}
+      {phases.length > 0 && (
+        <p className="pt-3 font-body text-13 leading-snug text-txt-muted">
+          {t("phaseLastHint", { format: t(`formatLabel.${phases[phases.length - 1].format}`) })}
+        </p>
       )}
-    </div>
+      <div className="flex flex-wrap gap-2 py-3">
+        <Button size="sm" icon="plus" onClick={add}>{t("addPhase")}</Button>
+        <Button size="sm" variant="ghost" onClick={() => onChange(VGC_PRESET.map((p) => ({ name: t(p.nameKey), format: p.format, rounds: p.rounds, advanceType: p.advanceType, advanceMaxLosses: p.advanceMaxLosses, tiebreakProfile: p.tiebreakProfile, carryStandings: p.carryStandings, advanceCount: p.advanceCount, thirdPlace: p.thirdPlace })))}>
+          {t("vgcPreset")}
+        </Button>
+      </div>
+    </Group>
   )
 }
 
+/** The phases of a tournament that exists: only one still to start can change. */
 export function PhasesManager({
   detail,
+  editingId,
+  onEdit,
   onChange,
 }: {
   detail: TournamentDetailApi
+  editingId: number | null
+  onEdit: (phase: TnPhaseApi) => void
   onChange: () => void
 }) {
   const t = useTranslations("tournaments")
+  const advanceText = useAdvanceText()
   const phases = (detail.phases ?? []).filter((p) => p.id > 0)
-  const [editingId, setEditingId] = useState<number | null>(null)
   const [toDelete, setToDelete] = useState<TnPhaseApi | null>(null)
   const canAppend = detail.status !== "completed" && detail.status !== "cancelled"
 
   if (phases.length === 0) return null
-  const maxOrder = Math.max(...phases.map((p) => p.order))
 
   const append = async () => {
     const r = await TournamentsService.addPhase(detail.id, {
@@ -108,90 +108,58 @@ export function PhasesManager({
     if (r.error) toast.error(r.error); else { toast(t("phaseDeleted")); onChange() }
   }
 
+  const summary = (p: TnPhaseApi) =>
+    [
+      t(`formatLabel.${p.format}`),
+      p.rounds ? t("roundsN", { count: p.rounds }) : null,
+      p.entrantCount > 0 ? t("entrantsN", { count: p.entrantCount }) : null,
+      p.qualifiedCount != null ? t("qualifiedN", { count: p.qualifiedCount }) : null,
+      p.advance ? advanceText(p.advance, p.format === "groups") : null,
+    ].filter(Boolean).join(" · ")
+
   return (
-    <AvPanel
+    <Group
       title={t("phases")}
-      icon="layers"
-      aside={
-        <>
-          <AvPill>{phases.length}</AvPill>
-          {canAppend && (
-            <button type="button" onClick={append} className="focus-ring inline-flex min-h-6 items-center font-mono text-11 text-accent transition-opacity hover:opacity-70">
-              {t("phaseAppend")}
-            </button>
-          )}
-        </>
-      }
+      aside={canAppend && <Button size="sm" icon="plus" onClick={append}>{t("addPhase")}</Button>}
     >
+      {phases.map((p) => (
+        <Row key={p.id} title={`${p.order}. ${p.name}`} sub={summary(p)}>
+          <StatusTag {...(PHASE_TAG[p.status] ?? UNKNOWN_TAG)}>{t(`phaseStatus.${p.status}`)}</StatusTag>
+          {p.status === "pending" && (
+            <span className="flex gap-0.5">
+              <AvAction name="edit" aria-label={t("editPhase", { name: p.name })} aria-pressed={editingId === p.id} onClick={() => onEdit(p)} />
+              <AvAction name="trash" aria-label={t("removePhase", { name: p.name })} onClick={() => setToDelete(p)} />
+            </span>
+          )}
+        </Row>
+      ))}
       <ConfirmDialog
         open={toDelete != null}
         tone="bad"
-        title={t("phases")}
-        body={toDelete ? t("phaseConfirmDelete", { name: toDelete.name }) : null}
+        title={toDelete ? t("phaseConfirmDelete", { name: toDelete.name }) : ""}
+        body={t("phaseConfirmDeleteLead")}
         confirmLabel={t("delete")}
         onConfirm={removePhase}
         onClose={() => setToDelete(null)}
       />
-      <div className="grid gap-2">
-        {phases.map((p) => {
-          const isLast = p.order === maxOrder
-          if (editingId === p.id && p.status === "pending") {
-            return (
-              <PhaseRowEditor
-                key={p.id}
-                detail={detail}
-                phase={p}
-                isLast={isLast}
-                onClose={() => setEditingId(null)}
-                onChange={() => { setEditingId(null); onChange() }}
-              />
-            )
-          }
-          return (
-            <div key={p.id} className={cn("border border-solid bg-base px-3 py-2", PHASE_STATUS_TONE[p.status] ?? "border-line")}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-body text-13 font-semibold">
-                  {p.order}. {p.name}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className={CAPTION}>{p.status}</span>
-                  {p.status === "pending" && (
-                    <>
-                      <button type="button" onClick={() => setEditingId(p.id)} className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70">{t("edit")}</button>
-                      <IconButton name="x" size="sm" variant="ghost" aria-label={t("delete")} onClick={() => setToDelete(p)} className="hover:text-bad" />
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="mt-1 font-mono text-10 text-txt-dim">
-                {p.format}{p.rounds ? ` · ${p.rounds}r` : ""} · {p.entrantCount}👤
-                {p.qualifiedCount != null ? ` · ${t("advancePerGroup")} ${p.qualifiedCount}` : ""}
-                {p.advance
-                  ? ` · ${p.advance.type === "record" ? `≤${p.advance.maxLosses ?? 0} ${t("phaseMaxLosses").toLowerCase()}` : p.advance.type === "top_n" ? `${t("phaseTopN")} ${p.advance.count ?? ""}` : p.advance.type === "top_or_record" ? `${t("phaseTopN")} ${p.advance.count ?? ""} + ≤${p.advance.maxLosses ?? 0} ${t("phaseMaxLosses").toLowerCase()}` : t("constants.advanceAll")}`
-                  : isLast ? ` · ${t("phaseFinal")}` : ""}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </AvPanel>
+    </Group>
   )
 }
 
-function PhaseRowEditor({
+/** Edits a phase that has not started, beside the settings it belongs to. */
+export function PhasePanel({
   detail,
   phase,
-  isLast,
   onClose,
   onChange,
 }: {
   detail: TournamentDetailApi
   phase: TnPhaseApi
-  isLast: boolean
   onClose: () => void
   onChange: () => void
 }) {
   const t = useTranslations("tournaments")
+  const isLast = phase.order === Math.max(...detail.phases.map((p) => p.order))
   const [draft, setDraft] = useState<TnPhaseInput>({
     name: phase.name,
     format: phase.format,
@@ -215,17 +183,15 @@ function PhaseRowEditor({
   }
 
   return (
-    <div className="border border-solid border-accent-line bg-base p-2">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="w-12 font-mono text-10 text-txt-dim">{t("phaseN", { n: phase.order })}</span>
-        <Input value={draft.name} onChange={(e) => upd({ name: e.target.value })} className="flex-1" />
-      </div>
-      <PhaseFields p={draft} isFirst={phase.order === 1} isLast={isLast} upd={upd} />
-      <div className="mt-2 flex justify-end gap-2">
-        <Button size="sm" onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="pri" size="sm" disabled={busy} onClick={save}>{t("save")}</Button>
-      </div>
-    </div>
+    <AvSidePanel open onClose={onClose} title={phase.name}>
+      <form className={AV_FORM} onSubmit={(e) => { e.preventDefault(); void save() }}>
+        <Field label={t("name")}>
+          <Input value={draft.name} onChange={(e) => upd({ name: e.target.value })} />
+        </Field>
+        <PhaseFields p={draft} isFirst={phase.order === 1} isLast={isLast} upd={upd} />
+        <AvFormActions submitLabel={t("saveChanges")} submitting={busy} onCancel={onClose} />
+      </form>
+    </AvSidePanel>
   )
 }
 
@@ -244,11 +210,11 @@ function PhaseFields({
   const advType = p.advanceType ?? "record"
   const isGroups = p.format === "groups"
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
+    <div className="grid gap-3">
       <Field label={t("format")}>
         <Select
           value={p.format}
-          options={PHASE_FORMATS.map((f) => ({ value: f, label: f }))}
+          options={PHASE_FORMATS.map((f) => ({ value: f, label: t(`formatLabel.${f}`) }))}
           onChange={(v) => {
             const format = v as TnPhaseFormat
             upd(
@@ -320,7 +286,7 @@ function PhaseFields({
               </Field>
             )}
             {advType === "top_or_record" && (
-              <p className="font-mono text-10 leading-[1.4] text-txt-dim sm:col-span-3">
+              <p className="font-body text-13 leading-snug text-txt-muted">
                 {t.rich("phaseAdvanceHint", { b: (chunks) => <b className="text-txt">{chunks}</b> })}
               </p>
             )}
@@ -360,24 +326,19 @@ export function RoundScheduler({
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5">
       <Input
         size="sm"
         type="datetime-local"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="w-[12.5rem] font-mono"
+        className="w-[12.5rem]"
         aria-label={t("roundScheduler")}
         title={t("roundScheduler")}
       />
-      <button
-        type="button"
-        disabled={busy}
-        onClick={apply}
-        className="focus-ring inline-flex min-h-6 items-center font-mono text-10 text-accent transition-opacity hover:opacity-70 disabled:opacity-disabled"
-      >
-        {value ? t("schedule") : existing ? t("clearSchedule") : t("schedule")}
-      </button>
+      <Button size="sm" loading={busy} disabled={!value && !existing} onClick={apply}>
+        {!value && existing ? t("clearSchedule") : t("schedule")}
+      </Button>
     </span>
   )
 }

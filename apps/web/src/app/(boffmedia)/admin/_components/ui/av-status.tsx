@@ -45,5 +45,27 @@ export const RELEASE_TAG: Record<ReleaseState, AvStatus> = {
   published: { icon: "check", tone: "neutral" },
 }
 
+export const TOURNAMENT_TAG: Record<string, AvStatus> = {
+  live: { icon: "play", tone: "accent" },
+  registration: { icon: "userPlus", tone: "ok" },
+  upcoming: { icon: "lock", tone: "neutral" },
+  draft: { icon: "edit", tone: "warn" },
+  completed: { icon: "check", tone: "neutral" },
+  cancelled: { icon: "x", tone: "neutral" },
+}
+
+export const PHASE_TAG: Record<string, AvStatus> = {
+  pending: { icon: "clock", tone: "neutral" },
+  live: { icon: "play", tone: "accent" },
+  completed: { icon: "check", tone: "neutral" },
+}
+
 /** An unknown status is still readable: grey, with a neutral glyph. */
 export const UNKNOWN_TAG: AvStatus = { icon: "info", tone: "neutral" }
+
+/** Who a tool is open to. */
+export const TOOL_ACCESS_TAG: Record<"enabled" | "staff" | "disabled", AvStatus> = {
+  enabled: { icon: "eye", tone: "neutral" },
+  staff: { icon: "users", tone: "warn" },
+  disabled: { icon: "eyeOff", tone: "bad" },
+}

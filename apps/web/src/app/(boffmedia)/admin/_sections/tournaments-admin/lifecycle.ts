@@ -1,23 +1,10 @@
-import type {
-  TournamentDetailApi,
-  TnMatchApi,
-  TnStatus,
-} from "@/services/api/boffmedia/tournamentsService"
+import type { TournamentDetailApi, TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
 
 /**
  * The tournament's lifecycle, read from the payload — no React, no i18n, so
  * every screen of the admin derives "where are we" and "what next" from the
  * same place, and the answers can be unit-tested.
  */
-
-/** The four stages the stepper draws. `cancelled` is a badge, not a step. */
-export const STAGES = ["draft", "registration", "live", "completed"] as const
-export type Stage = (typeof STAGES)[number]
-
-export function stageIndex(status: TnStatus): number {
-  const i = STAGES.indexOf(status as Stage)
-  return i === -1 ? 0 : i
-}
 
 /**
  * Registration is open only when BOTH gates the API checks are open. Reading

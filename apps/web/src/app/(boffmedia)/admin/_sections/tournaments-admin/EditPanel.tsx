@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Field, Input, Select, Button, Textarea, toast } from "@boffmedia/ui"
-import { AvPanel } from "../../_components/ui/av-kit"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 import { naiveToUtc, utcToNaive } from "@/lib/timezone-utils"
 import {
@@ -11,9 +10,10 @@ import {
   type TnTeamsheetVisibility,
   type TournamentDetailApi,
 } from "@/services/api/boffmedia/tournamentsService"
+import { Group } from "./parts"
 
 /**
- * The settings form, in fieldsets. One draft, one save: the four panels are
+ * The settings form, in fieldsets. One draft, one save: the four blocks are
  * groupings of the same form, not four forms.
  *
  * `registrationOpen` is deliberately not here. The window is flipped from the
@@ -22,9 +22,12 @@ import {
  */
 export function EditPanel({
   detail,
+  primary,
   onChange,
 }: {
   detail: TournamentDetailApi
+  /** False while the side panel holds the screen's main action. */
+  primary: boolean
   onChange: () => void
 }) {
   const t = useTranslations("tournaments")
@@ -72,52 +75,51 @@ export function EditPanel({
   }
 
   return (
-    <div>
-      <AvPanel title={t("groupIdentity")} icon="edit">
-        <div className="grid gap-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t("name")}>
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <ImageUploadField
-              label={t("banner")}
-              value={banner}
-              onChange={setBanner}
-              folder="tournaments"
-              /* The tournament page renders the banner in a 3:1 box. */
-              cropAspect={3}
-            />
-          </div>
-          <Field label={t("description")}>
+    <form className="grid gap-9 [&>section]:max-w-[60rem]" onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <Group title={t("groupIdentity")}>
+        <div className={FIELDS}>
+          <Field label={t("name")}>
+            <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <ImageUploadField
+            label={t("banner")}
+            value={banner}
+            onChange={setBanner}
+            folder="tournaments"
+            /* The tournament page renders the banner in a 3:1 box. */
+            cropAspect={3}
+          />
+          <Field label={t("description")} className="md:col-span-2">
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
           </Field>
         </div>
-      </AvPanel>
+      </Group>
 
-      <AvPanel title={t("groupRules")} icon="sliders">
-        <div className="grid gap-3">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={t("bestOf")}>
-              <Input type="number" min={1} value={bestOf} onChange={(e) => setBestOf(Math.max(1, +e.target.value || 1))} />
-            </Field>
-            <Field label={t("maxParticipants")}>
-              <Input type="number" min={2} value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value === "" ? "" : Math.max(2, +e.target.value))} />
-            </Field>
-            <Field label={t("autoVerify")}>
-              <Input type="number" min={1} value={autoVerify} onChange={(e) => setAutoVerify(e.target.value === "" ? "" : Math.max(1, +e.target.value))} placeholder="10" />
-            </Field>
-          </div>
+      <Group title={t("groupRules")}>
+        <div className={FIELDS}>
+          <Field label={t("bestOf")}>
+            <Input type="number" min={1} value={bestOf} onChange={(e) => setBestOf(Math.max(1, +e.target.value || 1))} />
+          </Field>
+          <Field label={t("autoVerify")} hint={t("autoVerifyHint")}>
+            <Input type="number" min={1} value={autoVerify} onChange={(e) => setAutoVerify(e.target.value === "" ? "" : Math.max(1, +e.target.value))} placeholder="10" />
+          </Field>
           <Field label={t("rules")}>
-            <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={3} />
+            <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={4} />
           </Field>
           <Field label={t("prizes")}>
-            <Textarea value={prizes} onChange={(e) => setPrizes(e.target.value)} rows={2} placeholder={t("prizesPlaceholder")} />
+            <Textarea value={prizes} onChange={(e) => setPrizes(e.target.value)} rows={4} placeholder={t("prizesPlaceholder")} />
           </Field>
         </div>
-      </AvPanel>
+      </Group>
 
-      <AvPanel title={t("groupEntry")} icon="users">
-        <div className="grid gap-3 sm:grid-cols-3">
+      <Group title={t("groupEntry")}>
+        <div className={FIELDS}>
+          <Field label={t("maxParticipants")}>
+            <Input type="number" min={2} placeholder={t("noLimit")} value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value === "" ? "" : Math.max(2, +e.target.value))} />
+          </Field>
+          <Field label={t("entryDeadline")} hint={t("entryDeadlineHint")}>
+            <Input type="datetime-local" value={entryDeadline} onChange={(e) => setEntryDeadline(e.target.value)} />
+          </Field>
           <Field label={t("teamsheetRequired")}>
             <Select
               value={teamsheetRequired ? "yes" : "no"}
@@ -139,14 +141,11 @@ export function EditPanel({
               onChange={(v) => setTeamsheetVisibility(v as TnTeamsheetVisibility)}
             />
           </Field>
-          <Field label={t("entryDeadline")} hint={t("entryDeadlineHint")}>
-            <Input type="datetime-local" value={entryDeadline} onChange={(e) => setEntryDeadline(e.target.value)} />
-          </Field>
         </div>
-      </AvPanel>
+      </Group>
 
-      <AvPanel title={t("groupDates")} icon="calendar">
-        <div className="grid gap-3 sm:grid-cols-2">
+      <Group title={t("groupDates")} hint={t("groupDatesHint")}>
+        <div className={FIELDS}>
           <Field label={t("startDate")}>
             <Input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
           </Field>
@@ -154,11 +153,16 @@ export function EditPanel({
             <Input type="datetime-local" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </Field>
         </div>
-      </AvPanel>
+      </Group>
 
-      <div className="mb-[1.125rem] flex justify-end">
-        <Button variant="pri" size="sm" icon="check" disabled={busy} onClick={save}>{t("saveChanges")}</Button>
+      {/* Stays in view however long the form is; it bleeds over the frame's padding. */}
+      <div className="sticky -bottom-4 z-section -mx-7 -mb-4 border-t border-solid border-line bg-panel px-7 py-3 max-md:-mx-4 max-md:px-4">
+        <Button type="submit" variant={primary ? "pri" : "default"} icon="check" loading={busy} disabled={busy}>
+          {t("saveChanges")}
+        </Button>
       </div>
-    </div>
+    </form>
   )
 }
+
+const FIELDS = "grid items-start gap-x-6 gap-y-4 pt-4 md:grid-cols-2"
