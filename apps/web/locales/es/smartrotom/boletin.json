@@ -3199,7 +3199,12 @@
           "priority": "Prioridad",
           "detail": "Detalles",
           "cut": "No se puede pasar",
-          "cutHint": "Cierra el tramo en los dos sentidos al abrir el parte."
+          "cutHint": "Cierra el tramo en los dos sentidos al abrir el parte.",
+          "asset": "Elemento afectado",
+          "assetNone": "Ninguno en concreto",
+          "assetReported": "Ya tiene un parte abierto.",
+          "evidence": "Evidencia",
+          "evidenceHint": "Una nota o un enlace. Se guarda con el parte."
         },
         "workDialog": {
           "from": "Desde el parte P-{id}",
@@ -3218,7 +3223,10 @@
           "way": "Qué sentido",
           "both": "Los dos",
           "towards": "Hacia {place}"
-        }
+        },
+        "asset": "Elemento afectado",
+        "seeAsset": "Ver elemento",
+        "evidence": "Evidencia"
       },
       "historial": {
         "filter": {
@@ -3316,6 +3324,15 @@
           "danado": "Con daños",
           "ausente": "Falta"
         }
+      },
+      "inspection": {
+        "title": "Inspección",
+        "none": "Aquí no hay nada registrado. Puede haber averías que nadie ha apuntado.",
+        "clear": "{count, plural, one {Lo único registrado aquí está en su sitio.} other {Los # elementos registrados están en su sitio.}}",
+        "found": "{count, plural, one {# elemento por revisar} other {# elementos por revisar}} de {total, plural, one {# registrado} other {# registrados}}.",
+        "at": "a {distance} de {place}",
+        "seeReport": "Ver parte",
+        "openReport": "Abrir parte"
       }
     }
   }

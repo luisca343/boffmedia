@@ -5,12 +5,12 @@ import { useFormatter, useTranslations } from "next-intl"
 import { RoadShield, Stages } from "@/components/smartrotom/vial"
 import { BackButton, Button, DetailPane, Dialog, Why, type ButtonTone } from "@/app/smartrotom/gobierno/_components/boletin"
 import type { ViariaDesk, WorkTarget } from "@/app/smartrotom/gobierno/_hooks/useViariaDesk"
-import { caseSteps, cutOf, NEXT_STATES, type Case, type StepId } from "@/app/smartrotom/gobierno/_utils/viaria/board"
+import { caseSteps, cutOf, NEXT_STATES, signItems, type Case, type StepId } from "@/app/smartrotom/gobierno/_utils/viaria/board"
 import { closureImpact } from "@/app/smartrotom/gobierno/_utils/viaria/impact"
 import { isOpenWork } from "@/app/smartrotom/gobierno/_utils/viaria/works"
 import { CloseDialog } from "../plano/CloseDialog"
 import type { Goto } from "../state"
-import { Problem, StillMap, useOrder, type Names } from "../ui"
+import { Problem, StillMap, useAssetText, useOrder, type Names } from "../ui"
 import { WorkDialog } from "./WorkDialog"
 
 type Action = { id: string; label: string; run: () => void; tone?: ButtonTone }
@@ -34,6 +34,8 @@ export function CaseFile({ desk, names, item, say, onGoto, onBack }: { desk: Via
   const steps = caseSteps(item, cut !== null)
   const impact = React.useMemo(() => closureImpact(net, segmentId), [net, segmentId])
   const code = names.codeOf(segmentId)
+  const textOf = useAssetText(net, names)
+  const thing = issue?.assetId ? signItems(net).find((i) => i.asset?.id === issue.assetId) : undefined
 
   const day = (value: string) => {
     const date = new Date(`${value}T00:00:00Z`)
@@ -105,6 +107,23 @@ export function CaseFile({ desk, names, item, say, onGoto, onBack }: { desk: Via
           {names.segment(segmentId)}
         </p>
         {issue?.detail && issue.detail !== issue.title ? <p className="lead">{issue.detail}</p> : !issue && work?.reason ? <p className="lead">{work.reason}</p> : null}
+        {thing?.asset ? (
+          <div className="vi-cause">
+            <div className="gb-grow">
+              <div className="kick">{t("asset")}</div>
+              {textOf(thing.asset).name} <span className="mut">{textOf(thing.asset).where}</span>
+            </div>
+            <Button size="sm" onClick={() => onGoto({ tab: "senales", key: thing.key })}>{t("seeAsset")}</Button>
+          </div>
+        ) : null}
+        {issue?.evidence ? (
+          <div className="vi-cause">
+            <div className="gb-grow">
+              <div className="kick">{t("evidence")}</div>
+              <span className="vi-words">{issue.evidence}</span>
+            </div>
+          </div>
+        ) : null}
         <Problem>{asking ? null : problem}</Problem>
         <div className="vi-case">
           <section>

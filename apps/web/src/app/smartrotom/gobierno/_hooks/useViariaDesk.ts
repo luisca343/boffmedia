@@ -217,7 +217,12 @@ export function useViariaDesk({ ledger, locked }: { ledger: boolean; locked: str
       return revision ? answer(await records.withdrawAsset(Number(assetId), revision)) : generic()
     },
 
-    report: (draft) => report(draft, null),
+    report: (draft) => {
+      // A report on something damaged or missing carries its anomaly, so the register never holds two of the same.
+      const state = net.assets.find((a) => a.id === draft.assetId)?.state
+      const told = draft.assetId !== null && openIssueForAsset(net, draft.assetId) !== null
+      return report(draft, told ? null : state === "damaged" ? "danado" : state === "missing" ? "ausente" : null)
+    },
     advanceIssue: async (issueId, to) => {
       const issue = net.issues.find((i) => i.id === issueId)
       const action = issue ? issueActionFor(to, issue.state) : null

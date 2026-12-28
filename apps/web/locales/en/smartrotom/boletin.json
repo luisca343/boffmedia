@@ -3199,7 +3199,12 @@
           "priority": "Priority",
           "detail": "Details",
           "cut": "Nobody can pass",
-          "cutHint": "Closes the stretch both ways as the report is opened."
+          "cutHint": "Closes the stretch both ways as the report is opened.",
+          "asset": "What it is about",
+          "assetNone": "Nothing in particular",
+          "assetReported": "It already has an open report.",
+          "evidence": "Evidence",
+          "evidenceHint": "A note or a link. It is kept with the report."
         },
         "workDialog": {
           "from": "From report R-{id}",
@@ -3218,7 +3223,10 @@
           "way": "Which way",
           "both": "Both",
           "towards": "Towards {place}"
-        }
+        },
+        "asset": "What it is about",
+        "seeAsset": "See it",
+        "evidence": "Evidence"
       },
       "historial": {
         "filter": {
@@ -3316,6 +3324,15 @@
           "danado": "Damaged",
           "ausente": "Missing"
         }
+      },
+      "inspection": {
+        "title": "Inspection",
+        "none": "Nothing is registered here. There may be damage that nobody has noted.",
+        "clear": "{count, plural, one {The only thing registered here is in place.} other {All # registered things are in place.}}",
+        "found": "{count} of {total} registered {total, plural, one {thing} other {things}} to check.",
+        "at": "{distance} from {place}",
+        "seeReport": "See report",
+        "openReport": "Open a report"
       }
     }
   }

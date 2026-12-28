@@ -10,7 +10,7 @@ import { roadLine, type RoadLine } from "@/app/smartrotom/gobierno/_utils/viaria
 import { byCode, codesAt, nodeName } from "@/app/smartrotom/gobierno/_utils/viaria/names"
 import { segmentStatus } from "@/app/smartrotom/gobierno/_utils/viaria/status"
 import type { Goto, ViariaState } from "../state"
-import { useNames, ViariaMap } from "../ui"
+import { Inspection, useNames, ViariaMap } from "../ui"
 import { RoadDialog } from "./RoadDialog"
 
 type RoadsState = ViariaState["vias"]
@@ -117,6 +117,7 @@ export function ViasView({ desk, state, onChange, onGoto, say }: { desk: ViariaD
                   </div>
                   <RoadStrip desk={desk} road={chosen.road} line={chosen.line} onGoto={onGoto} />
                   {chosen.line.apart > 0 ? <p className="vi-note">{t("apart", { count: chosen.line.apart })}</p> : null}
+                  <Inspection desk={desk} names={names} scope={{ kind: "road", roadId: chosen.road.id }} onGoto={onGoto} />
                 </>
               ) : (
                 <p className="vi-note">{t("nowhere")}</p>

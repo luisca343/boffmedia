@@ -10,7 +10,7 @@ import { canLift, issueKey, workKey } from "@/app/smartrotom/gobierno/_utils/via
 import { closureImpact } from "@/app/smartrotom/gobierno/_utils/viaria/impact"
 import { segmentStatus } from "@/app/smartrotom/gobierno/_utils/viaria/status"
 import type { Goto } from "../state"
-import { StatusTag, type Names } from "../ui"
+import { Inspection, StatusTag, type Names } from "../ui"
 import { useImpactText } from "./useImpactText"
 
 /** One stretch of road: whose it is, why it is shut if it is, and what shutting it costs everybody else. */
@@ -104,6 +104,8 @@ export function SegmentFile({ desk, names, segment, onNode, onClosure, onGoto }:
           </div>
           <p className="vi-note">{impactText(impact, segment.length)}</p>
         </section>
+
+        <Inspection desk={desk} names={names} scope={{ kind: "segment", segmentId: segment.id }} onGoto={onGoto} />
       </div>
       <div className="bar">
         {shut && own.length === 0 ? null : own.length > 0 ? (

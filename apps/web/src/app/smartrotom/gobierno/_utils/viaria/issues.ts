@@ -63,6 +63,8 @@ export interface IssueDraft {
   segmentId: string
   assetId: string | null
   detail: string
+  /** What backs the report: a note or a link. */
+  evidence?: string
   /** A physical cut confirmed with the report. It becomes its own cause in the same committed action. */
   cutConfirmed: boolean
 }

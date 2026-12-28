@@ -73,6 +73,8 @@ draws it and knows nothing of where the desk comes from, so the catalogue runs t
 - **Plano:** the network with its reports, works and signs. A stretch says why it is shut and what shutting it costs (the
   way round, the towns left without a road); a roundabout numbers its exits as the GPS does; a trip can be tried out.
 - **Vías:** each road by code, its map and its line from end to end with the kilometre of every junction.
+- **Inspección:** the file of a road or a stretch counts what is registered there and lists what is damaged or missing,
+  each with its report or the way to open one. It never says that nothing else is wrong.
 - **Señales:** direction signs, written and drawn as they hang, and road equipment, with its state on the ground.
 - **Conservación:** reports and works in one list. A file says what is left and offers the next step.
 - **Historial:** what changed, from what to what, who did it and why.

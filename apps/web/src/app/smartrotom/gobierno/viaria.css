@@ -41,7 +41,7 @@
 .vi-legend li{display:flex;align-items:center;gap:7px;white-space:nowrap}.vi-legend i{width:24px;height:0;border-top:3px solid var(--i)}
 .vi-legend [data-line=w]{height:7px;border:solid var(--i);border-width:1.6px 0;background:#fff}.vi-legend [data-line=r]{border-top:2px solid #7a745f}.vi-legend [data-line=shut]{border-top:4px dotted var(--bad)}.vi-legend [data-line=work]{border-top:4px dotted var(--pend)}
 .gb-app .vi-facts{grid-template-columns:repeat(3,auto);justify-content:space-between;margin-top:12px;border-top:2px solid var(--i)}
-.vi-cause{display:flex;align-items:center;gap:12px;padding:5px 0}
+.vi-cause{display:flex;align-items:center;gap:12px;padding:5px 0}.vi-cause .vi-link{text-align:left}.vi-words{overflow-wrap:anywhere}
 .vi-impact{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:6px}.vi-impact span{display:block;color:var(--m);font-size:13px}.vi-impact b{font:600 28px/1.15 var(--serif);font-variant-numeric:tabular-nums}.vi-impact .t-bad{color:var(--bad)}.vi-impact>.ic{width:18px;height:18px}
 .vi-ends{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end;margin-top:10px}.gb-app .vi-ends .btn{height:40px}
 .vi-compare{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 4px!important;border-top:2px solid var(--i);border-bottom:1px solid var(--i)}
