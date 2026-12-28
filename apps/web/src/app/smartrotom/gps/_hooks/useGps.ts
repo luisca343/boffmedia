@@ -162,10 +162,10 @@ export function useGps() {
   }, [suspended, refreshRoute, loadPosition])
 
   // The vehicle handed over by Garaje stays listed while it is the one chosen, marked or not.
-  const handed = pending?.ref ?? (selectedKey?.startsWith("vehicle:") ? selectedKey.slice(8) : null)
+  const handed = pending?.kind === "vehicle" ? pending.ref : (selectedKey?.startsWith("vehicle:") ? selectedKey.slice(8) : null)
   const destinations = useMemo((): Destination[] => {
     const rows = vehicles.filter((v) => v.marked || v.ref === handed).map((v) => ({ ref: v.ref, model: v.model, at: { x: v.x, z: v.z } }))
-    return buildDestinations({ network, vehicles: rows, pending: pending ? { ref: pending.ref, model: pending.label } : null, here })
+    return buildDestinations({ network, vehicles: rows, pending: pending?.kind === "vehicle" ? { ref: pending.ref, model: pending.label } : null, here })
   }, [network, vehicles, pending, handed, here])
 
   const choose = useCallback(
@@ -194,7 +194,9 @@ export function useGps() {
   // The Garaje hand-off selects its vehicle once, then the pending value is spent.
   useEffect(() => {
     if (!pending || capability !== "ready") return
-    const entry = destinations.find((e) => e.key === `vehicle:${pending.ref}`)
+    const entry = pending.kind === "vehicle"
+      ? destinations.find((e) => e.key === `vehicle:${pending.ref}`)
+      : destinations.find((e) => e.group !== "vehicle" && e.name === pending.label && e.at?.x === pending.x && e.at?.z === pending.z)
     if (!entry) return
     clearPendingRoadDestination()
     setPending(null)

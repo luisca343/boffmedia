@@ -1,4 +1,14 @@
 import type { StaticImageData } from "next/image"
+import arcanineHero from "./_art/arcanine-hero.png"
+import arcanineSide from "./_art/arcanine-side.png"
+import orbeetleHero from "./_art/orbeetle-hero.png"
+import orbeetleSide from "./_art/orbeetle-side.png"
+import skarmlineHero from "./_art/skarmline-hero.png"
+import skarmlineSide from "./_art/skarmline-side.png"
+import metagrossHero from "./_art/metagross-hero.png"
+import metagrossSide from "./_art/metagross-side.png"
+import xiaomienshaoHero from "./_art/xiaomienshao-hero.png"
+import xiaomienshaoSide from "./_art/xiaomienshao-side.png"
 import celereonHero from "./_art/celereon-hero.webp"
 import celereonSide from "./_art/celereon-side.webp"
 import dailixHero from "./_art/dailix-hero.webp"
@@ -33,6 +43,11 @@ export type VehicleView = "hero" | "side"
 export type VehicleModel = { id: string; full: string; make: string; name: string; short: string; hero: StaticImageData; side: StaticImageData }
 
 const MODELS: readonly VehicleModel[] = [
+  { id: "arcanine", full: "Yamaskha Arcanine RK9", make: "Yamaskha", name: "Arcanine RK9", short: "Arcanine", hero: arcanineHero, side: arcanineSide },
+  { id: "orbeetle", full: "Vulpswagen Orbeetle", make: "Vulpswagen", name: "Orbeetle", short: "Orbeetle", hero: orbeetleHero, side: orbeetleSide },
+  { id: "skarmline", full: "Nidossan Skarmline RT-G R34", make: "Nidossan", name: "Skarmline RT-G R34", short: "Skarmline", hero: skarmlineHero, side: skarmlineSide },
+  { id: "metagross", full: "BMew Metagross M8", make: "BMew", name: "Metagross M8", short: "Metagross", hero: metagrossHero, side: metagrossSide },
+  { id: "xiaomienshao", full: "Xiaomienshao", make: "", name: "Xiaomienshao", short: "Xiaomienshao", hero: xiaomienshaoHero, side: xiaomienshaoSide },
   { id: "luxon", full: "Kyundai Luxon", make: "Kyundai", name: "Luxon", short: "Luxon", hero: luxonHero, side: luxonSide },
   { id: "tauran", full: "Vulpswagen Tauran", make: "Vulpswagen", name: "Tauran", short: "Tauran", hero: tauranHero, side: tauranSide },
   { id: "trueon", full: "Totoyota Spritzer Trueon", make: "Totoyota", name: "Spritzer Trueon", short: "Trueon", hero: trueonHero, side: trueonSide },

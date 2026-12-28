@@ -831,7 +831,7 @@ export async function roadRouteStop(trip: string): Promise<QueryResult<{ stopped
 export type ServiceAction = "read" | "tow" | "unstick" | "confirm" | "accept" | "cancel" | "board" | "stay" | "retry"
   | "store" | "release" | "lend" | "cargo" | "help" | "revoke" | "leave"
 export type ServiceRequest = { action: ServiceAction; ref?: string; ticket?: string; value?: string; name?: string }
-export type ServiceVehicle = { ref: string; code: string; model: string; state: string; owner: boolean; active: boolean }
+export type ServiceVehicle = { plate?: string | null; ref: string; code: string; model: string; state: string; owner: boolean; active: boolean }
 export type ServiceFrame = {
   enabled: true
   ref?: string

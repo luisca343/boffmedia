@@ -283,3 +283,63 @@
 .gj-notice h2{font-size:25px}
 }
 @media (prefers-reduced-motion:reduce){.gj-switch i::after{transition:none}}
+
+/* Pedidos y catálogo del servidor. */
+.gd-banner,.gd-list header,.gd-list footer,.gd-route,.gd-info>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gd-banner{flex:none;padding:9px 16px;background:var(--ink);color:var(--paper);font-weight:700}
+.gd-list,.gd-detail{min-height:0;flex:1;overflow:auto;background:var(--paper)}
+.gd-list{padding:10px 18px}
+.gd-list header,.gd-list footer{min-height:44px;font-weight:700}
+.gd-list header button:last-child,.gd-list footer button,.gd-route button{color:var(--oxide);font-weight:700}
+.gd-list>button{display:grid;grid-template-columns:22% 1fr auto;align-items:center;gap:12px;width:100%;border-bottom:1px solid var(--line);min-height:84px;font-size:14px}
+.gd-list>button:hover,.gd-colors button:hover{background:var(--wall)}
+.gd-list>button span{color:var(--muted)}
+.gd-list>button b{display:block;color:var(--ink);font-size:16px}
+.gd-list>button strong{max-width:28cqw;text-align:right}
+.gd-list img,.gd-colors img,.gd-car img{width:100%;height:100%;object-fit:contain}
+.gd-list img{height:82px}
+.gd-detail{display:grid;grid-template-columns:55% 45%}
+.gd-stage{height:100%;position:sticky;top:0;min-height:300px;align-self:start}
+.gd-stage .gj-stage{bottom:54px}
+.gd-stage .gj-to-list{display:flex;align-items:center;gap:4px;position:absolute;left:8px;top:6px;z-index:4;height:40px;font-weight:700}
+.gd-stage .gj-name{top:48px;left:16px;max-width:90%}
+.gd-stage .gj-name h2{font-size:clamp(20px,7cqw,35px)}
+.gd-stage .gj-name strong{font-size:14px}
+.gd-stage .gj-facts{inset:auto 0 0;box-shadow:none;border-radius:0;height:54px}
+.gd-stage .gj-facts div{padding:7px 10px}
+.gd-stage .gj-facts dd{font-size:14px;white-space:normal;line-height:1.05}
+.gd-car{position:absolute;z-index:2;inset:30% 3% 0;display:grid;place-items:center;overflow:hidden}
+.gd-car[data-render] .vl-vehicle{width:88%;max-height:100%}
+.gd-car[data-render]>img{transform:none}
+.gd-car>img{position:absolute;transform:scale(1.38);filter:drop-shadow(0 10px 8px #1114)}
+.gd-info{min-width:0;padding:12px 16px 22px}
+.gd-info>div,.gd-route{border-bottom:1px solid var(--line);padding:11px 0;color:var(--muted)}
+.gd-info>div b,.gd-info>div strong{color:var(--ink);text-align:right}
+.gd-info>div strong{font-size:21px}
+.gd-info h3{margin:16px 0 6px;font-size:18px;font-weight:700}
+.gd-info h3 span,.gd-info p{color:var(--muted);font-weight:500}
+.gd-info p{margin:5px 0}
+.gd-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.gd-colors button{position:relative;overflow:hidden;border:3px solid transparent;aspect-ratio:1.48;border-radius:4px;background:var(--wall)}
+.gd-colors button[aria-pressed=true]{border-color:var(--oxide);background:white}
+.gd-colors img{position:absolute;inset:0;transform:scale(1.2)}
+.gd-cta{width:100%;padding:13px 10px;text-align:center;border:2px solid var(--oxide);border-radius:4px;color:white;font-weight:700;background:var(--oxide);margin-top:14px}
+.gd-cta:disabled{opacity:.6}
+.gd-cta.gd-outline{color:var(--oxide);background:var(--paper)}
+.gd-plate{border:1px solid var(--ink);border-left:12px solid #0b438f;border-radius:4px;background:white;letter-spacing:1px;font-size:18px;padding:1px 9px}
+.gd-map{position:relative;height:155px;border-radius:4px;overflow:hidden;margin-top:12px}
+.gd-route{flex-wrap:wrap;font-size:14px}
+@container gj (max-width:680px){
+  .gd-detail{display:block}
+  .gd-stage{height:clamp(350px,100cqw,470px);position:relative}
+  .gd-stage .gj-facts{display:flex}
+}
+
+.gd-drive{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--ink);color:var(--paper)}
+.gd-drive>div{min-width:0;flex:1}
+.gd-drive strong{font:400 28px/1 var(--gj-paint)}
+.gd-drive progress{display:block;width:100%;height:6px;accent-color:var(--oxide)}
+.gd-drive p{font-size:14px}
+.gd-drive [role=status]{color:#ffda8b;font-weight:700;margin-top:5px}
+.gd-drive button{border:1px solid currentColor;padding:9px 12px;border-radius:4px;font-weight:700}
+.gd-drive button:disabled{opacity:.6}

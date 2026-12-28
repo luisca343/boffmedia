@@ -353,3 +353,22 @@ export const starBankShopReceipts = mysqlTable('rotom_starbank_shop_receipts', {
 });
 
 export type StarBankShopReceipt = typeof starBankShopReceipts.$inferSelect;
+
+// Only charges carry chargeOrderId. Refunds carry the unique originalOperationId instead.
+export const starBankVehicleReceipts = mysqlTable('rotom_starbank_vehicle_receipts', {
+  operationId: char('operation_id', { length: 36 }).primaryKey(),
+  server: char('server', { length: 36 }).notNull(),
+  chargeOrderId: char('charge_order_id', { length: 36 }),
+  originalOperationId: char('original_operation_id', { length: 36 }),
+  fingerprint: char('fingerprint', { length: 64 }).notNull(),
+  payload: varchar('payload', { length: 1024 }).notNull(),
+  playerAccount: int('player_account'),
+  serviceAccount: int('service_account'),
+  decision: mysqlEnum('decision', ['accepted', 'rejected', 'pending']),
+  transactionId: int('transaction_id'),
+  decidedAt: bigint('decided_at', { mode: 'number' }),
+}, (t) => ({
+  order: uniqueIndex('sb_vehicle_order').on(t.server, t.chargeOrderId),
+  original: uniqueIndex('sb_vehicle_original').on(t.originalOperationId),
+  transfer: uniqueIndex('sb_vehicle_transfer').on(t.transactionId),
+}));

@@ -70,6 +70,12 @@ export const BIDKEA_ACCOUNT: HouseAccount = {
   description: 'Furniture sold by Bidkea.',
 };
 
+export const VEHICLES_ACCOUNT: HouseAccount = {
+  type: AccountType.SERVICE,
+  name: 'Vehículos de Teras',
+  description: 'Vehicle purchases, registration, paint and original-account refunds.',
+};
+
 export const HOUSE_ACCOUNTS: readonly HouseAccount[] = [
   SYSTEM_ACCOUNT,
   TREASURY_ACCOUNT,
@@ -77,6 +83,7 @@ export const HOUSE_ACCOUNTS: readonly HouseAccount[] = [
   TAXI_ACCOUNT,
   PULLBEWEAR_ACCOUNT,
   BIDKEA_ACCOUNT,
+  VEHICLES_ACCOUNT,
 ];
 
 /** The types no player may own, and which must never appear in a player-facing account list. */

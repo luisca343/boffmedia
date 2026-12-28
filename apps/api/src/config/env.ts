@@ -108,6 +108,7 @@ export const envSchema = z
 
     // Minecraft / game server
     MC_WORLD: z.string(),
+    STARBANK_VEHICLE_SERVER: z.string().uuid().optional(),
     // Wingull plugin HTTP API base URL.
     WINGULL_API: z.string(),
     // Bearer token this API sends on every call to WINGULL_API (the teras mod's HTTP
