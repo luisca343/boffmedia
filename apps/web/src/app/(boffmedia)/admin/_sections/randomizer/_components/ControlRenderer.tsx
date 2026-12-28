@@ -3,7 +3,7 @@
 import { type ReactNode } from "react"
 import { Controller, useFormContext, useWatch } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { CAPTION, Toggle, RadioGroup, Select, Slider, Input, Icon, Tooltip, type RadioOption } from "@boffmedia/ui"
+import { CAPTION, Toggle, Seg, Select, Slider, Input, Icon } from "@boffmedia/ui"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
 import { cn } from "@/lib/utils"
 import {
@@ -17,31 +17,26 @@ import {
   FIELD_INDEX,
 } from "./catalog"
 import { useRandomizerUi } from "./RandomizerUiContext"
+import { AvAction } from "../../../_components/ui/av-kit"
 
 /* -------------------------------------------------------------------------- */
 /* Small shared pieces                                                        */
 /* -------------------------------------------------------------------------- */
 
-function InfoTip({ tipKey }: { tipKey?: string }) {
-  const t = useTranslations("randomizer")
-  if (!tipKey) return null
-  return (
-    <Tooltip label={t(tipKey)} side="right" className="max-w-xs">
-      <Icon name="info" size={14} className="text-txt-dim hover:text-accent-bright cursor-help transition-colors" />
-    </Tooltip>
-  )
+const WARN_TEXT: Record<string, string> = {
+  info: "text-txt-muted",
+  warn: "text-warn",
+  bad: "text-bad",
 }
 
-const WARN_STYLES: Record<string, string> = {
-  info: "border-l-info bg-info-soft text-info",
-  warn: "border-l-warn bg-warn-soft text-warn",
-  bad: "border-l-bad bg-bad-soft text-bad",
-}
+/** Up to this many characters in all, the choices are laid out; past it they fold in a select. */
+const SEG_MAX_CHARS = 48
+const SEG_MAX_OPTIONS = 4
 
 /**
- * The redesigned control row — the single most important visual: a 2px orange
- * left-bar + soft tint whenever the value differs from its default, an inline
- * gating reason when disabled (never silent), and any validation warning.
+ * One setting: its name on the left, its control on the right. A value that
+ * differs from its default grows an undo button, a gated row says what it is
+ * waiting for, and a validation warning sits under the name.
  */
 function RowShell({
   field,
@@ -56,60 +51,93 @@ function RowShell({
   field: string
   disabled?: boolean
   reason?: string | null
+  /** The control is narrow enough to stay beside the name on a phone. */
   inline?: boolean
   label: ReactNode
   tipKey?: string
-  /** the input widget shown to the right (inline) — toggles, gated switch */
   control?: ReactNode
-  /** the input widget shown below the label — radios, selects, sliders */
+  /** A control that needs the full width, under the name. */
   body?: ReactNode
 }) {
+  const t = useTranslations("randomizer")
   const ui = useRandomizerUi()
   const changed = ui.isChanged(field)
   const warning = ui.warningFor(field)
-  const flashing = ui.flashField === field
   const compact = ui.density === "compact"
 
   return (
     <div
       data-field={field}
       className={cn(
-        "border-b border-solid border-line last:border-b-0 border-l-2 border-l-transparent",
-        "transition-[background,border-color] duration-200",
-        compact ? "py-[0.5625rem] px-[0.875rem]" : "py-[0.8125rem] px-4",
-        changed && "border-l-accent bg-accent-soft/[0.45]",
-        disabled && "opacity-50",
-        flashing && "!bg-accent-soft !border-l-accent",
+        "border-b border-solid border-line transition-[background] duration-200 last:border-b-0",
+        compact ? "py-2" : "py-3",
+        ui.flashField === field && "bg-panel-2",
       )}
     >
-      <div className={cn("flex items-center gap-2.5", inline && "justify-between")}>
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-body text-14 font-semibold text-txt">{label}</span>
-          <InfoTip tipKey={tipKey} />
+      <div className={cn("flex items-center justify-between gap-x-6 gap-y-2", !inline && "flex-wrap")}>
+        <div className={cn("min-w-0 flex-1", !inline && "basis-[13rem]", disabled && "opacity-disabled")}>
+          <span className="block font-body text-14 font-semibold text-txt">{label}</span>
+          {!compact && tipKey && (
+            <p className="mt-0.5 max-w-[70ch] font-body text-13 leading-snug text-txt-muted">{t(tipKey)}</p>
+          )}
         </div>
-        {inline && control}
+        <div className="flex max-w-full items-center gap-2.5">
+          {changed && !disabled && (
+            <AvAction name="undo" aria-label={t("chrome.resetField")} onClick={() => ui.resetField(field)} />
+          )}
+          {control}
+        </div>
       </div>
-      {!inline && body && <div className="mt-2.5">{body}</div>}
+      {body && <div className="mt-2.5">{body}</div>}
       {disabled && reason && (
-        <p className="flex items-center gap-1.5 mt-2 font-mono text-11 tracking-text text-warn">
-          <Icon name="lock" size={12} className="shrink-0" />
+        <p className="mt-1 flex items-center gap-1.5 font-body text-13 text-txt-muted">
+          <Icon name="lock" size={13} className="shrink-0" />
           <span>{reason}</span>
         </p>
       )}
       {warning && (
-        <p
-          className={cn(
-            "flex items-start gap-1.5 mt-[0.5625rem] py-[0.4375rem] px-[0.5625rem] border-l-2 border-solid text-12 leading-[1.4]",
-            WARN_STYLES[warning.level],
-          )}
-        >
-          <Icon name={warning.level === "info" ? "info" : "alert"} size={13} className="shrink-0 mt-px" />
+        <p className={cn("mt-1 flex items-start gap-1.5 font-body text-13 leading-snug", WARN_TEXT[warning.level])}>
+          <Icon name={warning.level === "info" ? "info" : "alert"} size={14} className="mt-0.5 shrink-0" />
           <span>{warning.text}</span>
         </p>
       )}
     </div>
   )
 }
+
+/** A closed set of choices, laid out when they fit and folded when they do not. */
+function Choice({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: { value: string; label: string }[]
+  disabled?: boolean
+  onChange: (value: string) => void
+}) {
+  const fits =
+    options.length <= SEG_MAX_OPTIONS && options.reduce((sum, option) => sum + option.label.length, 0) <= SEG_MAX_CHARS
+  if (!fits) {
+    return (
+      <Select aria-label={label} className={SELECT_WIDTH} value={value} onChange={onChange} options={options} disabled={disabled} />
+    )
+  }
+  return (
+    <Seg
+      voice="quiet"
+      aria-label={label}
+      value={value}
+      onChange={onChange}
+      options={options.map((option) => ({ ...option, disabled }))}
+    />
+  )
+}
+
+const SELECT_WIDTH = "w-[19rem] max-w-full"
 
 /* -------------------------------------------------------------------------- */
 /* Gate evaluation for a single control                                       */
@@ -190,11 +218,7 @@ export function ControlRenderer({ control }: { control: RzControl }) {
       )
 
     case "radio": {
-      const opts: RadioOption[] = (control.options ?? []).map((o) => ({
-        value: o.value,
-        label: t(o.labelKey),
-        disabled,
-      }))
+      const opts = (control.options ?? []).map((o) => ({ value: o.value, label: t(o.labelKey) }))
       return (
         <Controller
           control={form.control}
@@ -206,7 +230,15 @@ export function ControlRenderer({ control }: { control: RzControl }) {
               reason={reason}
               label={label}
               tipKey={control.tipKey}
-              body={<RadioGroup value={typeof value === "string" ? value : ""} onChange={onChange} options={opts} />}
+              control={
+                <Choice
+                  label={label}
+                  value={typeof value === "string" ? value : ""}
+                  onChange={onChange}
+                  options={opts}
+                  disabled={disabled}
+                />
+              }
             />
           )}
         />
@@ -227,8 +259,10 @@ export function ControlRenderer({ control }: { control: RzControl }) {
               reason={reason}
               label={label}
               tipKey={control.tipKey}
-              body={
+              control={
                 <Select
+                  aria-label={label}
+                  className={SELECT_WIDTH}
                   value={value === null || value === undefined ? "" : String(value)}
                   onChange={(v) => onChange(valueType === "number" ? Number(v) : v)}
                   options={opts}
@@ -258,8 +292,10 @@ export function ControlRenderer({ control }: { control: RzControl }) {
               reason={reason}
               label={label}
               tipKey={control.tipKey}
-              body={
+              control={
                 <Select
+                  aria-label={label}
+                  className={SELECT_WIDTH}
                   value={value == null ? RANDOM : String(value)}
                   onChange={(v) => onChange(v === RANDOM ? null : v)}
                   options={opts}
@@ -284,8 +320,10 @@ export function ControlRenderer({ control }: { control: RzControl }) {
               reason={reason}
               label={label}
               tipKey={control.tipKey}
-              body={
+              control={
                 <Slider
+                  aria-label={label}
+                  className="w-[19rem] max-w-full"
                   value={typeof value === "number" ? value : (control.min ?? 0)}
                   onChange={onChange}
                   min={control.min}
@@ -409,7 +447,7 @@ function BattleStyle({ control }: { control: RzControl }) {
   const form = useFormContext<RandomizerSettings>()
   const modification = useWatch({ control: form.control, name: "settingBattleStyle.modification" })
 
-  const modOptions: RadioOption[] = [
+  const modOptions = [
     { value: "UNCHANGED", label: t("opt.battleStyleMod.UNCHANGED") },
     { value: "RANDOM", label: t("opt.battleStyleMod.RANDOM") },
     { value: "SINGLE_STYLE", label: t("opt.battleStyleMod.SINGLE_STYLE") },
@@ -429,7 +467,12 @@ function BattleStyle({ control }: { control: RzControl }) {
             control={form.control}
             name="settingBattleStyle.modification"
             render={({ field: { value, onChange } }) => (
-              <RadioGroup value={typeof value === "string" ? value : ""} onChange={onChange} options={modOptions} />
+              <Choice
+                label={t(control.labelKey)}
+                value={typeof value === "string" ? value : ""}
+                onChange={onChange}
+                options={modOptions}
+              />
             )}
           />
           <Controller
@@ -468,21 +511,22 @@ function MiscBitmask() {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-10 xl:grid-cols-2">
       {MISC_BITS.map(({ mask, key }) => {
         const on = (tweaks & mask) !== 0
         return (
           <div
             key={key}
             className={cn(
-              "flex items-center justify-between gap-2.5 border-b border-solid border-line border-l-2 border-l-transparent",
-              compact ? "py-[0.5625rem] px-[0.875rem]" : "py-[0.8125rem] px-4",
-              on && "border-l-accent bg-accent-soft/[0.45]",
+              "flex items-center justify-between gap-2.5 border-b border-solid border-line",
+              compact ? "py-2" : "py-3",
             )}
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-body text-14 font-semibold text-txt">{t(`opt.${key}.label`)}</span>
-              <InfoTip tipKey={`opt.${key}.tip`} />
+            <div className="min-w-0">
+              <span className="block font-body text-14 font-semibold text-txt">{t(`opt.${key}.label`)}</span>
+              {!compact && (
+                <p className="mt-0.5 font-body text-13 leading-snug text-txt-muted">{t(`opt.${key}.tip`)}</p>
+              )}
             </div>
             <Toggle checked={on} onChange={(v) => setBit(mask, v)} aria-label={t(`opt.${key}.label`)} />
           </div>

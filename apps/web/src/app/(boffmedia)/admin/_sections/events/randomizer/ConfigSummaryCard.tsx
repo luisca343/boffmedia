@@ -2,21 +2,12 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, CAPTION, Icon } from "@boffmedia/ui"
-import { AvPanel } from "../../../_components/ui/av-kit"
-import { RANDOMIZER_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { StatusTag } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import { EventConfigForm } from "./EventConfigForm"
 import { LifecycleActions } from "./LifecycleActions"
 import type { RandomizerConfig, RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
-
-const STATUS_KEY: Record<RandomizerConfig["status"], string> = {
-  draft: "statusDraft",
-  open: "statusOpen",
-  closed: "statusClosed",
-  published: "statusPublished",
-}
 
 const ISSUE_KEY: Record<string, string> = {
   "no-pack": "issueNoPack",
@@ -54,47 +45,24 @@ export function ConfigSummaryCard({ config, onChanged }: ConfigSummaryCardProps)
   ]
 
   return (
-    <div className="space-y-5">
-      <AvPanel
-        title={t("summary.title")}
-        icon="dice"
-        aside={<Badge {...statusBadge(RANDOMIZER_STATUS[config.status])}>{t(STATUS_KEY[config.status])}</Badge>}
-      >
-        <div className="space-y-4">
-          {config.launcherResolvable === true && (
-            <p className="flex items-center gap-1.5 text-13 text-ok">
-              <Icon name="check" size={14} className="shrink-0" />
-              {t("resolvableOk")}
-            </p>
-          )}
-          {config.launcherResolvable === false && (
-            <p className="flex items-center gap-1.5 text-13 text-warn">
-              <Icon name="alert" size={14} className="shrink-0" />
-              {t(ISSUE_KEY[config.resolutionIssue ?? ""] ?? "issueNoPack")}
-            </p>
-          )}
+    <div className="grid min-w-0 gap-5">
+      {config.launcherResolvable === true && <StatusTag icon="check" className="whitespace-normal leading-snug">{t("resolvableOk")}</StatusTag>}
+      {config.launcherResolvable === false && (
+        <StatusTag icon="alert" tone="warn" className="whitespace-normal leading-snug">
+          {t(ISSUE_KEY[config.resolutionIssue ?? ""] ?? "issueNoPack")}
+        </StatusTag>
+      )}
 
-          <dl className="grid gap-x-6 gap-y-3 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {facts.map((fact) => (
-              <div key={fact.label} className="min-w-0">
-                <dt className={cn(CAPTION, "text-txt-dim")}>
-                  {fact.label}
-                </dt>
-                <dd
-                  className={
-                    fact.mono
-                      ? "mt-1 font-mono text-12 text-txt-muted truncate"
-                      : "mt-1 text-13 truncate"
-                  }
-                  title={fact.value}
-                >
-                  {fact.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </AvPanel>
+      <dl className="grid gap-x-6 gap-y-3.5 [grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))]">
+        {facts.map((fact) => (
+          <div key={fact.label} className="min-w-0 font-body">
+            <dt className="text-13 text-txt-muted">{fact.label}</dt>
+            <dd className={cn("mt-0.5 truncate text-txt", fact.mono ? "font-mono text-13" : "text-14")} title={fact.value}>
+              {fact.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       {config.status === "draft" && (
         <EventConfigForm config={config} eventId={config.eventId} onSaved={onChanged} />

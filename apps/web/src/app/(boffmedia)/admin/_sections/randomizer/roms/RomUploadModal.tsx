@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Modal, Select, Spinner, toast } from "@boffmedia/ui"
+import { Button, Field, Input, Modal, Select, toast } from "@boffmedia/ui"
+import { AvFilePick } from "../../../_components/ui/av-file-pick"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
 
@@ -62,6 +63,16 @@ export function RomUploadModal({
       onClose={() => !uploading && onClose()}
       title={t("romsUploadTitle")}
       size="sm"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={uploading}>
+            {t("cancel")}
+          </Button>
+          <Button variant="pri" icon="upload" onClick={handleUpload} loading={uploading} disabled={uploading || !file || !name.trim()}>
+            {uploading ? t("romsUploading") : t("romsUploadButton")}
+          </Button>
+        </>
+      }
     >
       <div className="space-y-4">
         <Field label={t("romsName")}>
@@ -85,32 +96,15 @@ export function RomUploadModal({
           />
         </Field>
 
-        <Field label={t("romsFile")}>
-          <input
-            type="file"
-            accept=".gba,.nds,.rom,.bin"
-            onChange={(e) => setFile(e.currentTarget.files?.[0] || null)}
-            disabled={uploading}
-            className="block w-full text-12"
-          />
-        </Field>
-
-        <div className="flex gap-3 pt-4">
-          <Button
-            onClick={handleUpload}
-            disabled={uploading || !file || !name.trim()}
-          >
-            {uploading && <Spinner size={16} />}
-            {uploading ? t("romsUploading") : t("romsUploadButton")}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => !uploading && onClose()}
-            disabled={uploading}
-          >
-            {t("cancel")}
-          </Button>
-        </div>
+        <AvFilePick
+          label={t("romsFile")}
+          hint=".gba, .nds, .rom, .bin"
+          accept=".gba,.nds,.rom,.bin"
+          icon="cube"
+          file={file}
+          disabled={uploading}
+          onChange={setFile}
+        />
       </div>
     </Modal>
   )

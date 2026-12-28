@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, CAPTION, Empty, IconButton, Input, LoadingState } from "@boffmedia/ui"
-import { AvAlert, AvPanel } from "../../_components/ui/av-kit"
-import { cn } from "@/lib/utils"
+import { Button, Empty, Field, Input, LoadingState, StatusTag, Table } from "@boffmedia/ui"
+import { AvAction, AvAlert, AvRowActions, formatAdminDate } from "../../_components/ui/av-kit"
 import { EventsService, type EventInvite } from "@/services/api/boffmedia/eventsService"
 
 export function EventInvitesPanel({
@@ -80,50 +79,31 @@ export function EventInvitesPanel({
     !i.revoked && i.uses < i.maxUses && (!i.expiresAt || new Date(i.expiresAt) > new Date())
 
   return (
-    <AvPanel title={t("title")} icon="link">
-      <p className="text-12/4 text-txt-dim mb-3">{t("desc")}</p>
-
-      {!isPrivate && <AvAlert tone="info" className="mb-3">{t("publicNotice")}</AvAlert>}
+    <>
+      <p className="mb-3 max-w-[70ch] font-body text-13 text-txt-muted">{isPrivate ? t("desc") : t("publicNotice")}</p>
       {error && <AvAlert tone="bad" className="mb-3">{error}</AvAlert>}
 
-      {/* Create strip: labels inline so every control shares one baseline; the
-          former hints live on `title` instead of pushing the button out of line. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border border-solid border-line bg-panel-2 cut-tag cut-tag-edge px-3 py-2 mb-3">
-        <label className="flex items-center gap-2" title={t("maxUsesHint")}>
-          <span className={cn(CAPTION, "text-txt-muted whitespace-nowrap")}>
-            {t("maxUsesLabel")}
-          </span>
+      <div className="mb-4 flex flex-wrap items-end gap-x-3 gap-y-2.5">
+        <Field label={t("maxUsesLabel")}>
           <Input
             type="number"
             min={1}
+            title={t("maxUsesHint")}
             value={maxUses}
             onChange={(e) => setMaxUses(e.target.value)}
-            size="sm"
-            className="w-[5rem]"
+            className="w-[8rem]"
           />
-        </label>
-
-        <label className="flex items-center gap-2" title={t("expiresHint")}>
-          <span className={cn(CAPTION, "text-txt-muted whitespace-nowrap")}>
-            {t("expiresLabel")}
-          </span>
+        </Field>
+        <Field label={t("expiresLabel")}>
           <Input
             type="datetime-local"
+            title={t("expiresHint")}
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
-            size="sm"
-            className="w-[12.5rem]"
+            className="w-[14rem]"
           />
-        </label>
-
-        <Button
-          variant="pri"
-          size="sm"
-          icon="plus"
-          loading={creating}
-          onClick={create}
-          className="ml-auto"
-        >
+        </Field>
+        <Button variant="pri" icon="plus" loading={creating} onClick={create}>
           {t("create")}
         </Button>
       </div>
@@ -131,41 +111,43 @@ export function EventInvitesPanel({
       {rows === null ? (
         <LoadingState size="panel" />
       ) : rows.length === 0 ? (
-        <Empty size="inline" title={t("empty")} />
+        <Empty size="panel" icon="link" title={t("empty")} />
       ) : (
-        <div className="border border-solid border-line bg-panel-2 cut-tag cut-tag-edge divide-y divide-line">
-          {rows.map((i) => (
-            <div key={i.code} className="flex items-center gap-2 px-3 py-1.5">
-              <span
-                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", isLive(i) ? "bg-ok" : "bg-line-dim")}
-                title={isLive(i) ? t("live") : t("spent")}
-              />
-              <code className="font-mono text-14/5 truncate">{i.code}</code>
-              <span className="font-mono text-11 text-txt-dim whitespace-nowrap">
-                {t("uses", { used: i.uses, max: i.maxUses })}
-              </span>
-
-              <span className="flex-1" />
-
-              <IconButton
-                name="copy"
-                size="sm"
-                variant="ghost"
-                aria-label={t("copy")}
-                onClick={() => navigator.clipboard?.writeText(i.code)}
-              />
-              <IconButton
-                name="trash"
-                size="sm"
-                variant="ghost"
-                aria-label={t("revoke")}
-                disabled={i.revoked || busyCode === i.code}
-                onClick={() => revoke(i.code)}
-              />
-            </div>
-          ))}
-        </div>
+        <Table
+          dense
+          foldBelow="lg"
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "code", label: t("colCode"), width: "34%", fold: "title" },
+            { key: "state", label: t("colState"), className: "whitespace-nowrap", fold: "status" },
+            { key: "uses", label: t("colUses"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "expires", label: t("colExpires"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "actions", label: t("revoke"), srOnly: true, align: "right", fold: "value" },
+          ]}
+          rows={rows.map((i) => ({
+            id: i.code,
+            code: <code className="break-all font-mono text-14">{i.code}</code>,
+            state: isLive(i) ? (
+              <StatusTag icon="check" tone="ok">{t("live")}</StatusTag>
+            ) : (
+              <StatusTag icon="x">{t("spent")}</StatusTag>
+            ),
+            uses: t("uses", { used: i.uses, max: i.maxUses }),
+            expires: i.expiresAt ? formatAdminDate(i.expiresAt, { time: true }) : t("neverExpires"),
+            actions: (
+              <AvRowActions>
+                <AvAction name="copy" aria-label={t("copy")} onClick={() => navigator.clipboard?.writeText(i.code)} />
+                <AvAction
+                  name="trash"
+                  aria-label={t("revoke")}
+                  disabled={i.revoked || busyCode === i.code}
+                  onClick={() => revoke(i.code)}
+                />
+              </AvRowActions>
+            ),
+          }))}
+        />
       )}
-    </AvPanel>
+    </>
   )
 }

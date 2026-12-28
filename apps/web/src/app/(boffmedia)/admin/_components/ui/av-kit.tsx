@@ -179,7 +179,14 @@ export function AvStateIcon({
  */
 export function AvAction({ className, ...props }: Omit<IconButtonProps, "variant" | "size" | "voice">) {
   return (
-    <IconButton variant="ghost" size="sm" voice="quiet" className={cn("max-md:size-11", className)} {...props} />
+    <IconButton
+      variant="ghost"
+      size="sm"
+      voice="quiet"
+      // Without a fill the focus edge would paint the whole box over the glyph.
+      className={cn("focus-visible:[--cut-fill:var(--panel-2)] max-md:size-11", className)}
+      {...props}
+    />
   )
 }
 

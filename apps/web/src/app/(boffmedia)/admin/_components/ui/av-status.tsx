@@ -22,10 +22,27 @@ export const RANDOMIZER_TAG: Record<string, AvStatus> = {
   published: { icon: "check", tone: "neutral" },
 }
 
+/** A participant's sealed seed, from unclaimed to checked by the judge. */
+export const ASSIGNMENT_TAG: Record<string, AvStatus> = {
+  pending: { icon: "clock", tone: "neutral" },
+  claimed: { icon: "user", tone: "neutral" },
+  patched: { icon: "cube", tone: "neutral" },
+  verified: { icon: "check", tone: "ok" },
+}
+
 export const TEAM_TAG: Record<string, AvStatus> = {
   active: { icon: "check", tone: "neutral" },
   withdrew: { icon: "logout", tone: "neutral" },
   disqualified: { icon: "x", tone: "bad" },
+}
+
+export type ReleaseState = "draft" | "rolling" | "paused" | "published"
+
+export const RELEASE_TAG: Record<ReleaseState, AvStatus> = {
+  draft: { icon: "edit", tone: "warn" },
+  rolling: { icon: "upload", tone: "ok" },
+  paused: { icon: "pause", tone: "warn" },
+  published: { icon: "check", tone: "neutral" },
 }
 
 /** An unknown status is still readable: grey, with a neutral glyph. */

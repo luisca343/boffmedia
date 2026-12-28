@@ -88,6 +88,32 @@ export function AvToolbar({ children }: { children: React.ReactNode }) {
   return <div className="mb-3 flex flex-wrap items-center gap-2">{children}</div>
 }
 
+/** A titled stretch of a screen: a heading over a rule, never a box. */
+export function AvGroup({
+  title,
+  description,
+  action,
+  className,
+  children,
+}: {
+  title: React.ReactNode
+  description?: React.ReactNode
+  action?: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className={cn("mb-7", className)}>
+      <header className="flex min-h-9 flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-solid border-line-2 pb-1.5">
+        <h4 className="font-display text-17 font-bold not-italic leading-tight text-txt">{title}</h4>
+        {action}
+      </header>
+      {description && <p className="mt-2.5 max-w-[70ch] font-body text-13 leading-normal text-txt-muted">{description}</p>}
+      {children}
+    </section>
+  )
+}
+
 /** Wide enough for a list and a pane side by side, as in Packs. */
 const DOCKED = "(min-width: 1361px)"
 

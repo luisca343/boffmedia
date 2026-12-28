@@ -2,28 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Empty, IconButton, LoadingState, Select } from "@boffmedia/ui"
-import { AvAlert, AvPanel } from "../../_components/ui/av-kit"
-import { cn } from "@/lib/utils"
+import { ConfirmDialog, Empty, LoadingState, Select, Table } from "@boffmedia/ui"
+import { AvAction, AvAlert, AvCell, AvRowActions } from "../../_components/ui/av-kit"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import type { ApiResponse } from "@/services/http/core"
 import type { Participant } from "@boffmedia/shared"
 
 type Status = "registered" | "confirmed" | "declined" | "removed"
 
-// Status colour, shown as a dot instead of a pill so the row stays one line.
-const DOT: Record<Status, string> = {
-  registered: "bg-ok",
-  confirmed: "bg-accent",
-  declined: "bg-warn",
-  removed: "bg-line-dim",
-}
+const STATUSES: Status[] = ["registered", "confirmed", "declined", "removed"]
 
 export function ParticipantsPanel({ eventId }: { eventId: number }) {
   const t = useTranslations("admin.events.participants")
   const [rows, setRows] = useState<Participant[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
+  const [removing, setRemoving] = useState<Participant | null>(null)
 
   const load = useCallback(async () => {
     setError(null)
@@ -61,51 +55,39 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
     }
   }
 
-  if (rows === null) {
-    return (
-      <AvPanel>
-        <LoadingState size="panel" title={t("loading")} />
-      </AvPanel>
-    )
-  }
+  if (rows === null) return <LoadingState size="panel" title={t("loading")} />
+
+  const nameOf = (p: Participant) => p.nickname ?? `#${p.participantId}`
 
   return (
-    <AvPanel title={t("title")} icon="users">
-      <div className="flex items-baseline gap-2 flex-wrap mb-3">
-        <Badge tone="neutral">{t("count", { count: rows.length })}</Badge>
-        <p className="text-12/4 text-txt-dim flex-1 min-w-[15rem]">{t("desc")}</p>
-      </div>
+    <>
+      <p className="mb-3 max-w-[70ch] font-body text-13 text-txt-muted">
+        <span className="font-semibold text-txt">{t("count", { count: rows.length })}</span> · {t("desc")}
+      </p>
       {error && <AvAlert tone="bad" className="mb-3">{error}</AvAlert>}
 
       {rows.length === 0 ? (
-        <Empty size="inline" title={t("empty")} />
+        <Empty size="panel" icon="users" title={t("empty")} />
       ) : (
-        <div className="border border-solid border-line bg-panel-2 cut-tag cut-tag-edge divide-y divide-line">
-          {rows.map((p) => (
-            <div key={p.id} className="flex items-center gap-2 px-3 py-1.5">
-              <span
-                className={cn("w-[0.4375rem] h-[0.4375rem] shrink-0 rotate-45", DOT[p.status as Status] ?? "bg-line-dim")}
-                title={t(`status.${p.status}`)}
-              />
-
-              <span className="font-medium text-14/5 truncate">
-                {p.nickname ?? `#${p.participantId}`}
-              </span>
-              <span className="font-mono text-11 text-txt-dim truncate hidden sm:inline">
-                {t("userId", { id: p.userId ?? "—" })}
-              </span>
-
-              <span className="flex-1" />
-
+        <Table
+          dense
+          foldBelow="lg"
+          rowKey={(row) => String(row.id)}
+          columns={[
+            { key: "member", label: t("colMember"), width: "50%", className: "max-w-0", fold: "title" },
+            { key: "status", label: t("colStatus"), fold: "meta" },
+            { key: "actions", label: t("remove"), srOnly: true, align: "right", fold: "value" },
+          ]}
+          rows={rows.map((p) => ({
+            id: String(p.id),
+            member: <AvCell icon="user" title={nameOf(p)} sub={t("userId", { id: p.userId ?? "—" })} />,
+            status: (
               <Select
                 value={p.status}
                 size="sm"
-                className="w-[9.375rem]"
-                aria-label={t("title")}
-                options={(["registered", "confirmed", "declined", "removed"] as Status[]).map((s) => ({
-                  value: s,
-                  label: t(`status.${s}`),
-                }))}
+                className="w-[10rem]"
+                aria-label={t("colStatus")}
+                options={STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) }))}
                 disabled={busy === p.participantId}
                 onChange={(v) =>
                   run(p.participantId, () =>
@@ -113,21 +95,35 @@ export function ParticipantsPanel({ eventId }: { eventId: number }) {
                   )
                 }
               />
-
-              <IconButton
-                name="trash"
-                size="sm"
-                variant="ghost"
-                aria-label={t("remove")}
-                disabled={busy === p.participantId}
-                onClick={() =>
-                  run(p.participantId, () => EventsService.removeParticipant(eventId, p.participantId))
-                }
-              />
-            </div>
-          ))}
-        </div>
+            ),
+            actions: (
+              <AvRowActions>
+                <AvAction
+                  name="trash"
+                  aria-label={t("remove")}
+                  disabled={busy === p.participantId}
+                  onClick={() => setRemoving(p)}
+                />
+              </AvRowActions>
+            ),
+          }))}
+        />
       )}
-    </AvPanel>
+
+      <ConfirmDialog
+        open={removing !== null}
+        title={t("removeTitle", { name: removing ? nameOf(removing) : "" })}
+        body={t("removeLead")}
+        confirmLabel={t("remove")}
+        tone="bad"
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return
+          const { participantId } = removing
+          setRemoving(null)
+          void run(participantId, () => EventsService.removeParticipant(eventId, participantId))
+        }}
+      />
+    </>
   )
 }
