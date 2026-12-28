@@ -2,142 +2,86 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { CAPTION, Icon, type IconName } from "@boffmedia/ui"
+import { Icon } from "@boffmedia/ui"
+
+/** What the downloader and the library share: a series cover and the two panes. */
+
+/** Cover of a series, or a book glyph when it has none or it fails to load. */
+export function MgCover({ src, size = 16 }: { src?: string | null; size?: number }) {
+  const [broken, setBroken] = React.useState(false)
+  if (!src || broken) return <Icon name="book" size={size} aria-hidden />
+  return <img src={src} alt="" className="size-full object-cover" loading="lazy" onError={() => setBroken(true)} />
+}
 
 /**
- * Manga admin «Señal» atoms — the `av-chapter` chip strip, `av-mcard` library
- * cards and the download/export progress readout, on Tailwind + v3 tokens.
- * Shared by the downloader and the library panels.
+ * A list of series and the one that is open. Below 1360px there is room for one
+ * column: the list, or what you opened, as in Packs.
  */
-
-/* ---- diagonal-stripe cover (av-mcard__cover) ------------------------------- */
-
-export function MgCover({
-  src,
-  alt,
-  className,
+export function MgPanes({
+  list,
+  listLabel,
+  detailOpen,
   children,
 }: {
-  src?: string | null
-  alt?: string
-  className?: string
-  children?: React.ReactNode
+  /** Leave out to give the whole width to the detail. */
+  list?: React.ReactNode
+  listLabel: string
+  detailOpen: boolean
+  children: React.ReactNode
 }) {
-  const [broken, setBroken] = React.useState(false)
-  const showImg = src && !broken
   return (
     <div
       className={cn(
-        "relative grid place-items-center overflow-hidden border-b border-solid border-line text-txt-dim",
-        "bg-[repeating-linear-gradient(45deg,var(--panel-2)_0_8px,var(--base-2)_8px_16px)]",
-        className,
+        "grid min-h-0 min-w-0 flex-1 [grid-template-rows:minmax(0,1fr)]",
+        list
+          ? "[grid-template-columns:18.75rem_minmax(0,1fr)] max-[1360px]:[grid-template-columns:minmax(0,1fr)]"
+          : "[grid-template-columns:minmax(0,1fr)]",
       )}
     >
-      {showImg ? (
-        <img src={src} alt={alt ?? ""} className="h-full w-full object-cover" loading="lazy" onError={() => setBroken(true)} />
-      ) : (
-        <Icon name="book" size={26} />
+      {list && (
+        <section
+          aria-label={listLabel}
+          className={cn(
+            "flex min-h-0 min-w-0 flex-col border-r border-solid border-line max-[1360px]:border-r-0",
+            detailOpen && "max-[1360px]:hidden",
+          )}
+        >
+          {list}
+        </section>
       )}
-      {children}
+      <div
+        className={cn(
+          "bm-scroll min-h-0 min-w-0 overflow-y-auto px-7 py-5 max-md:px-4 max-md:py-3",
+          list && !detailOpen && "max-[1360px]:hidden",
+        )}
+      >
+        {children}
+      </div>
     </div>
   )
 }
 
-/* ---- series library card (av-mcard) ---------------------------------------- */
-
-export function MgCard({
+/** The open series: its name, one line of facts and what can be done with it. */
+export function MgSeriesHead({
   title,
   meta,
-  cover,
-  onClick,
-  badge,
+  actions,
 }: {
   title: string
-  meta: React.ReactNode
-  cover?: string | null
-  onClick: () => void
-  badge?: React.ReactNode
+  meta?: React.ReactNode
+  actions?: React.ReactNode
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group focus-ring border border-solid border-line bg-panel text-left transition-colors hover:border-accent-line"
-    >
-      <MgCover src={cover} alt={title} className="aspect-[3/2]">
-        {badge && <span className="absolute left-2 top-2">{badge}</span>}
-      </MgCover>
-      <div className="px-[0.8125rem] py-[0.6875rem]">
-        <p className="truncate font-display text-15 font-bold not-italic uppercase leading-[1.15] text-txt transition-colors group-hover:text-accent">
-          {title}
-        </p>
-        <p className={cn(CAPTION, "mt-1 truncate text-txt-dim")}>
-          {meta}
-        </p>
-      </div>
-    </button>
-  )
-}
-
-/* ---- chapter chip (av-chapter) --------------------------------------------- */
-
-export function MgChapter({
-  label,
-  state = "off",
-  icon,
-  onClick,
-  title,
-}: {
-  label: React.ReactNode
-  state?: "off" | "on" | "done"
-  icon?: IconName
-  onClick?: () => void
-  title?: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={cn(
-        "cut-tag cut-tag-edge chamfer-4 [--cut-line:var(--line-2)] inline-flex min-w-[2.5rem] items-center justify-center gap-[0.25rem] border border-solid px-[0.625rem] py-[0.4375rem] font-mono text-12 font-semibold leading-none transition-colors focus-edge",
-        state === "on" && "border-accent bg-accent-soft text-accent",
-        state === "done" && "border-transparent bg-ok-soft text-ok",
-        state === "off" && "border-line-2 bg-base-2 text-txt-muted hover:border-line-2 hover:text-txt",
-      )}
-    >
-      {icon && <Icon name={icon} size={11} />}
-      {label}
-    </button>
-  )
-}
-
-/* ---- search result row ----------------------------------------------------- */
-
-export function MgResult({
-  title,
-  sub,
-  cover,
-  onClick,
-}: {
-  title: string
-  sub?: string
-  cover?: string | null
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group focus-ring flex w-full items-center gap-3 border border-solid border-line bg-panel px-4 py-3 text-left transition-colors hover:border-accent-line hover:bg-panel-2"
-    >
-      <MgCover src={cover} alt={title} className="h-14 w-10 flex-none cut-seal cut-seal-edge seal-4 [--cut-line:var(--accent-line)]" />
+    <div className="mb-4 flex items-start gap-x-4">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-14 font-medium text-txt transition-colors group-hover:text-accent">{title}</p>
-        {sub && <p className="mt-0.5 truncate font-mono text-11 text-txt-dim">{sub}</p>}
+        <h3 className="font-display text-24 font-bold normal-case not-italic leading-tight text-txt [overflow-wrap:anywhere]">{title}</h3>
+        {meta && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-14 leading-snug text-txt-muted">
+            {meta}
+          </div>
+        )}
       </div>
-      <Icon name="chevronRight" size={16} className="flex-none text-txt-dim transition-colors group-hover:text-accent" />
-    </button>
+      {actions && <div className="flex shrink-0 items-center gap-0.5">{actions}</div>}
+    </div>
   )
 }
-

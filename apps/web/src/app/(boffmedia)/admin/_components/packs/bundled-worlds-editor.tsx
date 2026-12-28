@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, Field, Icon, Input, toast } from "@boffmedia/ui"
 import type { BundledWorld } from "@/services/api/boffmedia/packsService"
+import { AvAction } from "../ui/av-kit"
 import { uploadOverrideBlob, uploadPercent } from "./upload-blob"
 
 export function BundledWorldsEditor({
@@ -67,8 +68,6 @@ export function BundledWorldsEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-12 text-txt-dim">{t("worlds.help")}</p>
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Field label={t("worlds.folder")} hint={t("worlds.folderHint")}>
@@ -79,7 +78,7 @@ export function BundledWorldsEditor({
               disabled={uploading}
             />
             {folderExists && (
-              <p className="mt-1 text-11 text-bad">{t("worlds.duplicateFolder")}</p>
+              <p className="mt-1 text-13 text-bad-text">{t("worlds.duplicateFolder")}</p>
             )}
           </Field>
         </div>
@@ -105,34 +104,27 @@ export function BundledWorldsEditor({
       </div>
 
       {value.length > 0 && (
-        <div className="bm-scroll max-h-[50vh] flex flex-col gap-2 overflow-auto pr-1">
+        <div className="flex flex-col border-t border-solid border-line">
           {value.map((world, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2"
+              className="flex items-center gap-3 border-b border-solid border-line py-2.5"
             >
               <Icon name="folder" size={16} className="shrink-0 text-txt-dim" />
               <div className="min-w-0 flex-1">
-                <div className="font-mono text-12 font-semibold text-txt">{world.folder}</div>
-                <div className="font-mono text-11 text-txt-dim">
+                <div className="truncate font-body text-14 font-semibold text-txt">{world.folder}</div>
+                <div className="font-body text-13 text-txt-dim">
                   {Math.max(1, Math.round(world.sizeBytes / 1024 / 1024))} MB
                 </div>
               </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="trash"
-                onClick={() => removeWorld(idx)}
-              >
-                {t("worlds.remove")}
-              </Button>
+              <AvAction name="trash" aria-label={t("worlds.remove")} onClick={() => removeWorld(idx)} />
             </div>
           ))}
         </div>
       )}
 
       {value.length === 0 && (
-        <p className="text-12 text-txt-muted">{t("worlds.none")}</p>
+        <p className="text-13 text-txt-muted">{t("worlds.none")}</p>
       )}
     </div>
   )

@@ -3,9 +3,8 @@
 import * as React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, CAPTION, CAPTION_11, FeatureToggle, Field, Icon, IconButton, Input, Select, Textarea, toast } from "@boffmedia/ui"
-import { cn } from "@/lib/utils"
-import { AvPanel, AvPill } from "../ui/av-kit"
+import { Button, Checkbox, FeatureToggle, Field, IconButton, Input, Select, Textarea, toast } from "@boffmedia/ui"
+import { EditorFacts, EditorGroup, EditorGroups, PickedFile } from "./pack-editor-kit"
 import { sha512Hex, uploadOverrideBlob } from "./upload-blob"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerRom } from "@/services/api/boffmedia/randomizer.types"
@@ -323,7 +322,8 @@ export function EmulatorEditor({
         ? baseFile !== null && patchFile !== null && patchedRomFile !== null
         : romSpec !== null),
     // Extra BIOS/firmware files are optional: a GBA pack usually needs none.
-    files: argsError === null,
+    // The starting save is optional too, but switched on it needs its file.
+    files: argsError === null && (startingSave === null || startingSave.file.size > 0),
     review: true,
   }
 
@@ -443,44 +443,17 @@ export function EmulatorEditor({
   if (submitRef) submitRef.current = () => void submit()
 
   return (
-    <div className="flex flex-col gap-5">
+    <EditorGroups>
       {step === "metadata" && (
-      <section className="border border-solid border-line bg-panel-2 p-4">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-            <Icon name="edit" size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-              {t("versionIdentity")}
-            </h3>
-            <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-              {t("versionIdentityLead")}
-            </p>
-          </div>
-        </div>
+      <EditorGroup title={t("versionIdentity")} lead={t("versionIdentityLead")}>
         <Field label={t("versionName")} hint={t("versionNameHint")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="1.4.2" />
         </Field>
-      </section>
+      </EditorGroup>
       )}
 
       {step === "metadata" && (
-      <section className="border border-solid border-line bg-panel-2 p-4">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-            <Icon name="gamepad" size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-              {t("emulator.kindSection")}
-            </h3>
-            <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-              {t("emulator.kindSectionLead")}
-            </p>
-          </div>
-        </div>
-
+      <EditorGroup title={t("emulator.kindSection")} lead={t("emulator.kindSectionLead")}>
         <Field label={t("emulator.kind")}>
           <Select
             value={kind}
@@ -491,25 +464,11 @@ export function EmulatorEditor({
             ]}
           />
         </Field>
-      </section>
+      </EditorGroup>
       )}
 
       {step === "rom" && (
-      <section className="border border-solid border-line bg-panel-2 p-4">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-            <Icon name="cube" size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-              {t("emulator.romSection")}
-            </h3>
-            <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-              {t("emulator.romSectionLead")}
-            </p>
-          </div>
-        </div>
-
+      <EditorGroup title={t("emulator.romSection")} lead={t("emulator.romSectionLead")}>
         <div className="grid gap-4">
           <Field label={t("emulator.romHint")} hint={t("emulator.romHintHelp")}>
             <Textarea
@@ -558,23 +517,21 @@ export function EmulatorEditor({
                   </Field>
 
                   {!loadingLibrary && romsForPlatform.length === 0 && (
-                    <p className="text-11 leading-[1.45] text-txt-muted">
+                    <p className="text-13 leading-[1.45] text-txt-muted">
                       {t("emulator.romLibraryEmpty", { platform: ROM_PLATFORM[kind].toUpperCase() })}
                     </p>
                   )}
                 </>
               ) : (
                 <>
-                  <p className="border-l-2 border-solid border-warn bg-panel px-3 py-2 text-11 leading-[1.45] text-txt-muted">
+                  <p className="font-body text-13 leading-[1.45] text-warn-fg">
                     {t("emulator.romSourceFileWarning")}
                   </p>
 
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="flex-1 min-w-[12.5rem]">
                       <Field label={t("emulator.romFile")}>
-                        <div className="rounded border border-solid border-line bg-panel px-3 py-2 font-mono text-11 text-txt-dim truncate">
-                          {romFile?.file.name || "No file selected"}
-                        </div>
+                        <PickedFile name={romFile?.file.name} empty={t("emulator.noFile")} />
                       </Field>
                     </div>
                     <Button
@@ -599,7 +556,7 @@ export function EmulatorEditor({
               )}
 
               {romSpec && (
-                <div className="text-11 font-mono text-txt-muted">
+                <div className="text-13 font-mono text-txt-muted">
                   {t("emulator.romInfo", {
                     size: (romSpec.size / (1024 * 1024)).toFixed(1),
                     hash: romSpec.sha512.slice(0, 16) + "…",
@@ -617,12 +574,11 @@ export function EmulatorEditor({
             </>
           )}
         </div>
-      </section>
+      </EditorGroup>
       )}
 
       {step === "rom" && (
       <FeatureToggle
-        icon={<Icon name="copy" size={18} />}
         title={t("emulator.romhackToggle")}
         aria-label={t("emulator.romhackToggle")}
         description={t("emulator.romhackToggleLead")}
@@ -632,9 +588,7 @@ export function EmulatorEditor({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[12.5rem]">
             <Field label={t("emulator.baseFile")}>
-              <div className="rounded border border-solid border-line bg-panel px-3 py-2 font-mono text-11 text-txt-dim truncate">
-                {baseFile?.file.name || "No file selected"}
-              </div>
+              <PickedFile name={baseFile?.file.name} empty={t("emulator.noFile")} />
             </Field>
           </div>
           <Button
@@ -659,9 +613,7 @@ export function EmulatorEditor({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[12.5rem]">
             <Field label={t("emulator.patchFile")}>
-              <div className="rounded border border-solid border-line bg-panel px-3 py-2 font-mono text-11 text-txt-dim truncate">
-                {patchFile?.name || "No file selected"}
-              </div>
+              <PickedFile name={patchFile?.name} empty={t("emulator.noFile")} />
             </Field>
           </div>
           <Button
@@ -697,9 +649,7 @@ export function EmulatorEditor({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[12.5rem]">
             <Field label={t("emulator.patchedFile")}>
-              <div className="rounded border border-solid border-line bg-panel px-3 py-2 font-mono text-11 text-txt-dim truncate">
-                {patchedRomFile?.file.name || "No file selected"}
-              </div>
+              <PickedFile name={patchedRomFile?.file.name} empty={t("emulator.noFile")} />
             </Field>
           </div>
           <Button
@@ -733,21 +683,18 @@ export function EmulatorEditor({
 
       {step === "files" && (
       <FeatureToggle
-        icon={<Icon name="download" size={18} />}
         title={t("emulator.saveToggle")}
         aria-label={t("emulator.saveToggle")}
         description={t("emulator.saveToggleLead")}
         checked={startingSave !== null}
         onChange={(on) => setStartingSave(on ? { file: new File([], ""), name: "" } : null)}
       >
-        {startingSave && startingSave.file.size !== 0 && (
+        {startingSave && (
           <>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[12.5rem]">
                 <Field label={t("emulator.saveFile")}>
-                  <div className="rounded border border-solid border-line bg-panel px-3 py-2 font-mono text-11 text-txt-dim truncate">
-                    {startingSave!.name || "No file selected"}
-                  </div>
+                  <PickedFile name={startingSave.name} empty={t("emulator.noFile")} />
                 </Field>
               </div>
               <Button
@@ -782,21 +729,7 @@ export function EmulatorEditor({
       )}
 
       {step === "files" && (
-      <section className="border border-solid border-line bg-panel-2 p-4">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-            <Icon name="sliders" size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-              {t("emulator.advancedSection")}
-            </h3>
-            <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-              {t("emulator.advancedSectionLead")}
-            </p>
-          </div>
-        </div>
-
+      <EditorGroup title={t("emulator.advancedSection")} lead={t("emulator.advancedSectionLead")}>
         <Field label={t("emulator.args")} hint={t("emulator.argsHint")} error={argsError ?? undefined}>
           <Textarea
             value={args}
@@ -806,29 +739,15 @@ export function EmulatorEditor({
             placeholder={'--fullscreen\n--savedir "My Saves"'}
           />
         </Field>
-      </section>
+      </EditorGroup>
       )}
 
       {step === "files" && (
-      <section className="border border-solid border-line bg-panel-2 p-4">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-            <Icon name="gift" size={15} />
-          </span>
-          <div>
-            <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-              {t("emulator.biosSection")}
-            </h3>
-            <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-              {t("emulator.biosSectionLead")}
-            </p>
-          </div>
-        </div>
-
+      <EditorGroup title={t("emulator.biosSection")} lead={t("emulator.biosSectionLead")}>
         <div className="flex flex-col gap-3">
           <Button
             size="sm"
-            variant="ghost"
+            className="self-start"
             icon="plus"
             onClick={() => extraInputRef.current?.click()}
           >
@@ -846,38 +765,30 @@ export function EmulatorEditor({
           />
 
           {extraFiles.length > 0 && (
-            <ul className="flex flex-col gap-2">
+            <ul className="m-0 flex list-none flex-col border-t border-solid border-line p-0">
               {extraFiles.map((extra, idx) => (
                 <li
                   key={idx}
-                  className="flex items-center gap-3 border border-solid border-line bg-panel px-3 py-2"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-solid border-line py-2"
                 >
-                  <span className="truncate font-mono text-11 text-txt-muted">
+                  <span className="truncate font-body text-13 text-txt-muted">
                     {extra.path}
                   </span>
-                  <span className="ml-auto shrink-0 font-mono text-11 text-txt-dim">
+                  <span className="ml-auto shrink-0 font-body text-13 text-txt-dim">
                     {Math.max(1, Math.round(extra.size / 1024))} KB
                   </span>
                   {/* A required entry blocks launch until the player provides
                       it; letting the author demote it keeps optional firmware
                       from bricking every install. */}
-                  <button
-                    type="button"
-                    className={cn(
-                      CAPTION,
-                      "inline-flex min-h-6 shrink-0 items-center border border-solid px-2 focus-edge",
-                      extra.required
-                        ? "border-warn/50 text-warn"
-                        : "border-line text-txt-dim",
-                    )}
-                    onClick={() =>
+                  <Checkbox
+                    checked={extra.required}
+                    onChange={() =>
                       setExtraFiles((current) =>
                         current.map((f, i) => (i === idx ? { ...f, required: !f.required } : f)),
                       )
                     }
-                  >
-                    {t(extra.required ? "emulator.fileRequired" : "emulator.fileOptional")}
-                  </button>
+                    label={t("emulator.fileRequired")}
+                  />
                   <IconButton
                     name="x"
                     size="sm"
@@ -891,93 +802,33 @@ export function EmulatorEditor({
             </ul>
           )}
         </div>
-      </section>
+      </EditorGroup>
       )}
 
       {step === "review" && (
-        <section className="border border-solid border-line bg-panel-2 p-4">
-          <div className="mb-4 flex items-start gap-3">
-            <span className="grid size-8 shrink-0 place-items-center border border-solid border-line-2 bg-panel text-accent">
-              <Icon name="check" size={15} />
-            </span>
-            <div>
-              <h3 className="font-display text-14 font-bold uppercase tracking-caps text-txt">
-                {t("emulator.reviewSection")}
-              </h3>
-              <p className="mt-1 text-12 leading-[1.45] text-txt-dim">
-                {t("emulator.reviewSectionLead")}
-              </p>
-            </div>
-          </div>
-
-          <dl className="grid gap-2 text-13">
-            <div className="flex items-baseline gap-3">
-              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                {t("versionName")}
-              </dt>
-              <dd className="text-txt">{name || "—"}</dd>
-            </div>
-            <div className="flex items-baseline gap-3">
-              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                {t("emulator.kind")}
-              </dt>
-              <dd className="text-txt">{kind === "mgba" ? "mGBA" : "melonDS"}</dd>
-            </div>
-            <div className="flex items-baseline gap-3">
-              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                {t("emulator.romHint")}
-              </dt>
-              <dd className="text-txt">{romHint || "—"}</dd>
-            </div>
-            {!useRomhack && (
-              <div className="flex items-baseline gap-3">
-                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                  {t("emulator.romSourceLabel")}
-                </dt>
-                <dd className="text-txt">
-                  {romSource === "library"
-                    ? t("emulator.reviewRomLibrary", { name: romSpec?.label ?? "—" })
-                    : t("emulator.reviewRomFile", { name: romSpec?.label ?? "—" })}
-                </dd>
-              </div>
-            )}
-            <div className="flex items-baseline gap-3">
-              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                {t("emulator.romPath")}
-              </dt>
-              <dd className="font-mono text-12 text-txt">
-                {useRomhack ? patchedRomPath : romPath}
-              </dd>
-            </div>
-            {useRomhack && (
-              <div className="flex items-baseline gap-3">
-                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                  {t("emulator.patchFormat")}
-                </dt>
-                <dd className="text-txt">{patchFormat.toUpperCase()}</dd>
-              </div>
-            )}
-            <div className="flex items-baseline gap-3">
-              <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                {t("emulator.biosSection")}
-              </dt>
-              <dd className="text-txt">{extraFiles.length}</dd>
-            </div>
-            {startingSave && (
-              <div className="flex items-baseline gap-3">
-                <dt className={cn(CAPTION_11, "w-40 shrink-0 text-txt-dim")}>
-                  {t("emulator.startingSave")}
-                </dt>
-                <dd className="font-mono text-12 text-txt">{savePath}</dd>
-              </div>
-            )}
-          </dl>
-
-          <AvPill tone="info" icon="info" className="mt-4">
-            {t("emulator.reviewNote")}
-          </AvPill>
-        </section>
+        <EditorGroup title={t("emulator.reviewSection")} lead={t("emulator.reviewSectionLead")}>
+          <EditorFacts
+            rows={[
+              [t("versionName"), name || "—"],
+              [t("emulator.kind"), kind === "mgba" ? "mGBA" : "melonDS"],
+              [t("emulator.romHint"), romHint || "—"],
+              ...(useRomhack
+                ? []
+                : [[
+                    t("emulator.romSourceLabel"),
+                    romSource === "library"
+                      ? t("emulator.reviewRomLibrary", { name: romSpec?.label ?? "—" })
+                      : t("emulator.reviewRomFile", { name: romSpec?.label ?? "—" }),
+                  ] as [string, string]]),
+              [t("emulator.romPath"), useRomhack ? patchedRomPath : romPath],
+              ...(useRomhack ? [[t("emulator.patchFormat"), patchFormat.toUpperCase()] as [string, string]] : []),
+              [t("emulator.biosSection"), extraFiles.length],
+              ...(startingSave ? [[t("emulator.startingSave"), savePath] as [string, string]] : []),
+            ]}
+          />
+          <p className="mt-3 font-body text-13 text-txt-muted">{t("emulator.reviewNote")}</p>
+        </EditorGroup>
       )}
-    </div>
+    </EditorGroups>
   )
 }
