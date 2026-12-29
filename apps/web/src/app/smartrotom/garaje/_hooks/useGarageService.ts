@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { usePhoneOpen } from "./usePhoneOpen"
 import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhileVisible"
 import { roadService, type ServiceAction, type ServiceFrame, type ServiceRequest } from "@/services/mcef/mcefApi"
 import { serviceRefOf } from "../_utils/fleet"
@@ -46,7 +47,8 @@ export function useGarageService(enabled: boolean, code: string | undefined) {
     }
     locked.current = reading.current = false
     setWriting(false)
-    if (!response) {
+    if (poll && response === "phone_closed") return
+    if (!response || response === "phone_closed") {
       setNotice({ kind: "lost" })
       return
     }
@@ -83,6 +85,10 @@ export function useGarageService(enabled: boolean, code: string | undefined) {
     setNotice(null)
     void request({ action: "read", ref: wanted })
   }, [wanted, request])
+
+  usePhoneOpen(enabled && !off, () => {
+    void request({ action: "read", ref: wanted ?? frame?.ref })
+  })
 
   usePollWhileVisible(() => void request({ action: "read", ref: wanted ?? frame?.ref }, true), frame?.job ? JOB_MS : IDLE_MS, enabled && !off)
 

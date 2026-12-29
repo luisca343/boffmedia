@@ -789,10 +789,17 @@ const ROAD_LOOKUP_TIMEOUT_MS = 3000;
 
 /** Resolves `'unsupported'` on any error, missing bridge or 3 s without an answer (old Teras jars). */
 export async function roadCapabilities(): Promise<RoadCapabilities | 'unsupported'> {
+    const caps = await probeRoadCapabilities();
+    return caps === 'phone_closed' ? 'unsupported' : caps;
+}
+
+/** MCEF can preload the garage in hand, before the player opens the screen. */
+export async function probeRoadCapabilities(): Promise<RoadCapabilities | 'unsupported' | 'phone_closed'> {
     if (!isMinecraft()) return 'unsupported';
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ROAD_LOOKUP_TIMEOUT_MS); });
     const result = await Promise.race([mcefQuery<RoadCapabilities>('ROAD_CAPABILITIES'), timeout]).finally(() => clearTimeout(timer));
+    if (result?.error === 'phone_closed') return 'phone_closed';
     if (!result || result.error || !result.data) return 'unsupported';
     return result.data;
 }
@@ -857,13 +864,14 @@ export type ServiceFrame = {
 }
 
 // Never retry a write on timeout. A fresh read recovers the open incident or receipt.
-export async function roadService(input: ServiceRequest): Promise<ServiceFrame | "unsupported" | null> {
+export async function roadService(input: ServiceRequest): Promise<ServiceFrame | "unsupported" | "phone_closed" | null> {
   if (!isMinecraft()) return "unsupported"
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 6500) })
   const { action, ref, ticket, value, name } = input
   const res = await Promise.race([mcefQuery<ServiceFrame | {enabled:false}>("ROAD_SERVICE", {action,ref,ticket,value,name}), timeout])
     .finally(() => clearTimeout(timer))
+  if (action === "read" && res?.error === "phone_closed") return "phone_closed"
   if (!res?.data || res.error) return null
   return res.data.enabled ? res.data : "unsupported"
 }

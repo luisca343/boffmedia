@@ -81,7 +81,7 @@ export function GarageView({ garage, fleet, selected, onSelect, desk, plan, play
   const dealer = useDealer(desk.available)
   const [orders, showOrders] = React.useState(false)
   const reading = tab === "mine" && orders && !!dealer.frame
-  const pending = dealer.frame?.orders.filter((o) => (o.kind ?? "PURCHASE") === "PURCHASE" && o.state === "PAID") ?? []
+  const pending = dealer.hidePending ? [] : dealer.frame?.orders.filter((o) => (o.kind ?? "PURCHASE") === "PURCHASE" && o.state === "PAID") ?? []
   const leave = () => {
     showOrders(false)
     if (dealer.offset) void dealer.request(0)
