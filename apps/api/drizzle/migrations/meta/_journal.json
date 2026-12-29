@@ -386,6 +386,27 @@
       "when": 1798296935036,
       "tag": "0054_gobierno_oficios",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "5",
+      "when": 1798565000000,
+      "tag": "0055_vgc_regulation",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "5",
+      "when": 1798565001000,
+      "tag": "0056_vgc_circuit",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "5",
+      "when": 1798570500000,
+      "tag": "0057_vgc_seasons",
+      "breakpoints": true
     }
   ]
 }

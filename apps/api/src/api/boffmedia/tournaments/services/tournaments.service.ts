@@ -1,3 +1,4 @@
+import { preparePreviews } from '../vgc-preview-pool';
 import {
   Injectable,
   NotFoundException,
@@ -45,6 +46,12 @@ export class TournamentsService {
       rules: dto.rules ?? null,
       prizes: dto.prizes ?? null,
       checkInOpen: dto.checkInOpen ?? false,
+      vgcRegulation: dto.vgcRegulation ?? null,
+      vgcDays: dto.vgcDays ?? null,
+      vgcCircuit: dto.vgcCircuit?.trim() || null,
+      vgcTier: dto.vgcTier ?? null,
+      vgcDivision: dto.vgcDivision ?? null,
+      vgcSeason: dto.vgcSeason ?? null,
       teamsheetRequired: dto.teamsheetRequired ?? false,
       teamsheetVisibility:
         dto.teamsheetVisibility ?? TEAMSHEET_VISIBILITY.PRIVATE,
@@ -56,6 +63,8 @@ export class TournamentsService {
       endDate: dto.endDate ?? null,
     };
     const id = await this.repo.create(values);
+    if (dto.vgcRegulation && (dto.maxParticipants ?? 0) >= 32)
+      preparePreviews();
     return this.getById(id);
   }
 
@@ -77,8 +86,14 @@ export class TournamentsService {
     return t;
   }
 
-  async list(query: ListTournamentsQueryDto): Promise<TournamentSummary[]> {
+  async list(
+    query: ListTournamentsQueryDto,
+    viewerId?: number,
+    admin = false,
+  ): Promise<TournamentSummary[]> {
     const rows = await this.repo.list({
+      viewerId,
+      admin,
       status: query.status,
       format: query.format,
       gameId: query.gameId,
@@ -88,7 +103,11 @@ export class TournamentsService {
       offset: query.offset ?? 0,
     });
     const counts = await this.repo.participantCounts(rows.map((r) => r.id));
-    return rows.map((r) => this.toSummary(r, counts.get(r.id) ?? 0));
+    const names = await this.repo.phaseNames(rows.map((r) => r.id));
+    return rows.map((r) => ({
+      ...this.toSummary(r, counts.get(r.id) ?? 0),
+      phaseNames: names.get(r.id),
+    }));
   }
 
   /** Tournaments the caller has entered (profile panel), newest first. */
@@ -98,9 +117,11 @@ export class TournamentsService {
     (TournamentSummary & { myStatus: string; isChampion: boolean })[]
   > {
     const rows = await this.repo.listByParticipantUser(userId);
+    const names = await this.repo.phaseNames(rows.map((r) => r.id));
     const counts = await this.repo.participantCounts(rows.map((r) => r.id));
     return rows.map((r) => ({
       ...this.toSummary(r, counts.get(r.id) ?? 0),
+      phaseNames: names.get(r.id),
       myStatus: r.myStatus,
       isChampion:
         r.championParticipantId != null &&
@@ -109,7 +130,19 @@ export class TournamentsService {
   }
 
   async update(id: number, dto: UpdateTournamentDto): Promise<Tournament> {
-    await this.getById(id);
+    const original = await this.getById(id);
+    if (
+      original.vgcDays &&
+      ((dto.gameId !== undefined && dto.gameId !== original.gameId) ||
+        (dto.competitorKind !== undefined && dto.competitorKind !== 'solo') ||
+        (dto.format !== undefined && dto.format !== original.format) ||
+        dto.teamsheetRequired === false ||
+        dto.vgcRegulation === null ||
+        (dto.bestOf != null && dto.bestOf !== 3))
+    )
+      throw new BadRequestException(
+        'The VGC game, regulation requirement and BO3 format are fixed',
+      );
     const patch: Partial<typeof boffMediaTournaments.$inferInsert> = {};
     const assign = <K extends keyof UpdateTournamentDto>(k: K) => {
       if (dto[k] !== undefined)
@@ -148,7 +181,51 @@ export class TournamentsService {
     if (dto.slug !== undefined) {
       patch.slug = await this.uniqueSlug(slugify(dto.slug), id);
     }
-    await this.repo.update(id, patch);
+    if (dto.vgcDays !== undefined && dto.vgcDays !== original.vgcDays)
+      throw new BadRequestException('Select duration when creating the event');
+    if (
+      [dto.vgcCircuit, dto.vgcTier, dto.vgcDivision, dto.vgcSeason].some(
+        (v) => v !== undefined,
+      )
+    ) {
+      const clear = [
+        dto.vgcCircuit,
+        dto.vgcTier,
+        dto.vgcDivision,
+        dto.vgcSeason,
+      ].every((v) => v === null);
+      if (
+        !clear &&
+        (!original.vgcDays ||
+          !original.gameId ||
+          !dto.vgcCircuit?.trim() ||
+          !dto.vgcDivision ||
+          !dto.vgcTier ||
+          !dto.vgcSeason ||
+          dto.vgcSeason > 9999)
+      )
+        throw new BadRequestException('Incomplete VGC circuit assignment');
+      Object.assign(patch, {
+        vgcCircuit: dto.vgcCircuit?.trim() || null,
+        vgcSeason: dto.vgcSeason,
+        vgcTier: dto.vgcTier,
+        vgcDivision: dto.vgcDivision,
+      });
+    }
+    if (dto.vgcRegulation !== undefined) {
+      await this.repo.transaction(async (tx) => {
+        const current = await tx.lockTournament(id);
+        if (!current || current.deletedAt)
+          throw new NotFoundException('Tournament not found');
+        if (
+          current.vgcRegulation !== dto.vgcRegulation &&
+          !['draft', 'registration'].includes(current.status)
+        ) {
+          throw new BadRequestException('VGC regulation is locked');
+        }
+        await tx.update(id, { ...patch, vgcRegulation: dto.vgcRegulation });
+      });
+    } else await this.repo.update(id, patch);
     return this.getById(id);
   }
 
@@ -168,9 +245,10 @@ export class TournamentsService {
   private static readonly TRANSITIONS: Readonly<
     Record<TournamentStatus, readonly TournamentStatus[]>
   > = {
-    draft: ['registration', 'live', 'cancelled'],
-    registration: ['draft', 'live', 'cancelled'],
-    live: ['completed', 'cancelled'],
+    // Publishing and closing require bracket/standings validation in the facade.
+    draft: ['registration', 'cancelled'],
+    registration: ['draft', 'cancelled'],
+    live: ['cancelled'],
     completed: [],
     cancelled: ['draft'],
   };

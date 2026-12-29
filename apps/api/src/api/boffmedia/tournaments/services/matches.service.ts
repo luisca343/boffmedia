@@ -66,6 +66,21 @@ export class MatchesService {
     private readonly audit: AuditRepository,
   ) {}
 
+  // Swiss tables have no successor slots. The repository checks the
+  // proposal again under lock and only resolves callers after commit.
+  async confirmSwiss(match: TournamentMatch, bestOf: number) {
+    if (
+      match.bracket !== 'swiss' ||
+      match.nextMatchId ||
+      match.loserNextMatchId
+    )
+      throw new BadRequestException('Expected a Swiss table');
+    const topScore = match.proposedTopScore!,
+      botScore = match.proposedBotScore!;
+    this.validateBestOf(bestOf, topScore, botScore);
+    const applied = await this.repo.claimSwissConfirmation(match);
+    if (!applied) throw MatchesService.settledConcurrently();
+  }
   /** Admin reports a result; returns the winner id (or null for a draw). */
   async report(
     tournamentId: number,
@@ -291,6 +306,18 @@ export class MatchesService {
     },
   ): Promise<boolean> {
     const now = new Date();
+    const isDecisiveFinal =
+      !match.nextMatchId &&
+      (match.bracket === 'winners' || match.bracket === 'grand');
+    // The final and third-place match can finish simultaneously. Serialize
+    // these two writers before the first consistent read of the phase, so
+    // the second transaction sees the first result under REPEATABLE READ.
+    if (
+      match.phaseId != null &&
+      (isDecisiveFinal || match.bracket === 'third')
+    ) {
+      await repo.lockTournament(match.tournamentId);
+    }
     // When an admin resolves a disputed match, record who and when.
     const isDisputeResolution =
       match.proposalState === 'disputed' && actorUserId !== undefined;
@@ -314,6 +341,7 @@ export class MatchesService {
         proposedAt: null,
         proposalExpiresAt: null,
         proposalState: null,
+        judgeRequestedAt: null,
         // Record admin dispute resolution
         ...(isDisputeResolution && {
           resolvedByUserId: actorUserId,
@@ -373,9 +401,6 @@ export class MatchesService {
     // so a pending third-place playoff keeps both phase and tournament open.
     // Table-format phases (swiss/roundrobin/leaderboard) have no bracket final —
     // they finalize via the advancement service instead.
-    const isDecisiveFinal =
-      !match.nextMatchId &&
-      (match.bracket === 'winners' || match.bracket === 'grand');
 
     if (match.phaseId == null) {
       // Legacy phase-less match: original single-shot behavior.

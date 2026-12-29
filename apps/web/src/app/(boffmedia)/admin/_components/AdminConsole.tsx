@@ -89,10 +89,10 @@ function AdminContent() {
 
   const roles = session?.user?.roles ?? [];
   const isSuperAdmin = roles.includes(USER_ROLES.BOFF_ADMIN);
-  const canManageChangelog =
+  const canManageContent =
     isSuperAdmin || roles.includes(USER_ROLES.BOFF_ADMIN_CONTENT);
   const rawSection = searchParams.get("section");
-  const allowedSections = isSuperAdmin ? VALID_SECTIONS : ["changelog"];
+  const allowedSections = isSuperAdmin ? VALID_SECTIONS : ["changelog", "tournaments"];
   const section = allowedSections.includes(rawSection ?? "")
     ? (rawSection as string)
     : isSuperAdmin
@@ -118,7 +118,7 @@ function AdminContent() {
 
   const nav: AvNavGroup[] = NAV_META.map((g) => {
     let items = g.items
-      .filter((i) => isSuperAdmin || i.id === "changelog")
+      .filter((i) => allowedSections.includes(i.id))
       .map((i) => ({
         id: i.id,
         label: t(i.labelKey),
@@ -146,7 +146,7 @@ function AdminContent() {
     router.replace(`?${params.toString()}`, { scroll: false });
   };
 
-  if (!canManageChangelog) {
+  if (!canManageContent) {
     return <UnauthorizedPage />;
   }
 

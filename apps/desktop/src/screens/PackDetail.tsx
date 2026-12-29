@@ -1,3 +1,4 @@
+import { PlayerProfiles } from "../components/pack/PlayerProfiles";
 import { GameArt } from "../components/GameArt";
 import { instanceVersions, instanceUnpin } from "../runtime";
 import { useEffect, useRef, useState } from "react";
@@ -325,6 +326,7 @@ type TabKey =
   | "screenshots"
   | "backups"
   | "settings"
+  | "profiles"
   | "logs"
   | "info";
 
@@ -484,6 +486,8 @@ export function PackDetail() {
 
   const { pack, latest, state, origin } = selected;
   const isLocal = origin === "local";
+  const hasProfiles = import.meta.env.VITE_DEV_BRAND && isLocal && getModule(pack.gameType).supportsInstanceSpace &&
+    (state.kind === "installed" || state.kind === "outdated");
 
   /** Copies the manifest AND the installed files, so the clone is playable
    *  immediately rather than needing a full reinstall. That copy is the slow
@@ -1107,6 +1111,7 @@ export function PackDetail() {
           );
         const groups = [
           [{value:"info",label:tp("overview")}],
+          hasProfiles ? [{value:"profiles",label:t("profiles")}] : [],
           moduleTabs.filter(item=>["content","optional","files"].includes(item.value)),
           moduleTabs.filter(item=>["worlds","backups"].includes(item.value)),
           moduleTabs.filter(item=>item.value==="screenshots"),
@@ -1123,6 +1128,9 @@ export function PackDetail() {
         </>
       })()}
 
+      {tab === "profiles" && hasProfiles && (
+        <PlayerProfiles onRuntime={()=>setTab("settings")} key={pack.slug} slug={pack.slug} blocked={running || game.kind === "preparing" || !!job} />
+      )}
       {tab === "content" && (
         <ContentTab
           packPinned={!!pinnedId}

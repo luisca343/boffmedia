@@ -35,6 +35,8 @@ pub mod local_packs;
 pub mod meta;
 pub mod mrpack;
 pub mod pack_job;
+mod hardware;
+mod player_profiles;
 pub mod pack;
 /// Publishing a local pack to the registry (Phase 6).
 pub mod publish;
@@ -234,6 +236,8 @@ pub fn run() {
             // Per-instance Java runtime + memory.
             install::instance_runtime,
             install::instance_runtime_set,
+            hardware::device_report,
+            player_profiles::player_profiles,
             install::jvm_args_check,
             // User-provided files.
             install::instance_provide_file,

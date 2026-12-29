@@ -19,7 +19,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { PaginationQueryDto } from '@api/_utils/dto/pagination.dto';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
@@ -40,7 +39,6 @@ import {
 @ApiTags('BoffMedia | Notifications')
 @ApiBearerAuth('JWT')
 @Controller('notifications')
-@UseGuards(JwtAuthGuard)
 export class NotificationsController {
   constructor(
     private readonly service: NotificationsService,

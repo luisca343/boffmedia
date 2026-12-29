@@ -21,6 +21,7 @@ import { env } from './config/env';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { METRICS_PATH } from '@/_utils/metrics/metrics.constants';
 import { MetricsController } from '@/_utils/metrics/metrics.controller';
+import { TournamentTrafficMiddleware } from './api/boffmedia/tournaments/tournament-traffic.middleware';
 import { MetricsMiddleware } from './_utils/metrics/metrics.middleware';
 import { SmartRotomAppsModule } from '@api/smartrotom/apps/apps.module';
 import { SmartRotomUsersModule } from '@api/smartrotom/users/users.module';
@@ -225,6 +226,13 @@ import { publicPath } from '@/config/paths';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(MetricsMiddleware).forRoutes('*');
+    consumer
+      .apply(TournamentTrafficMiddleware)
+      .forRoutes(
+        'tournaments/{*path}',
+        'notifications',
+        'notifications/{*path}',
+      );
     consumer
       .apply(MinecraftMiddleware)
       .exclude(

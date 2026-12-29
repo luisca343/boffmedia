@@ -109,12 +109,64 @@ export class OutboxService {
         `Outbox: claimed ${claimed.length} rows for dispatch`,
       );
 
-      for (const row of claimed) {
-        await this.deliver(row);
-      }
+      await this.deliverClaimed(claimed);
     } catch (error: any) {
       // Housekeeping — a failure must never crash the scheduler tick.
       this.logger.error(`Outbox dispatch failed: ${error?.message}`);
+    }
+  }
+
+  // Tournament rounds enqueue hundreds of notices at once. Do not speed up
+  // unrelated queues (mail, payments, etc.) or overlap notification ticks.
+  @Cron('*/5 * * * * *', { waitForCompletion: true })
+  async dispatchNotifications() {
+    if (!this.notifications) return;
+    try {
+      const rows = await this.repo.claim(250, true);
+      await this.deliverClaimed(rows);
+    } catch (error: any) {
+      this.logger.error(`Notification dispatch failed: ${error?.message}`);
+    }
+  }
+
+  private async deliverClaimed(rows: Outbox[]) {
+    const batch = rows.filter(
+      (row) =>
+        row.topic === 'notification:create' &&
+        row.payload?.type === 'tournament' &&
+        typeof row.payload.userId === 'number' &&
+        typeof row.payload.title === 'string',
+    );
+    const delivered = new Set<number>();
+    if (batch.length && this.notifications) {
+      try {
+        await this.notifications.deliverTournamentNotices(
+          batch.map(({ id, payload }) => ({
+            userId: payload.userId as number,
+            title: payload.title as string,
+            body: payload.body as string | undefined,
+            link: payload.link as string | undefined,
+            dedupeKey:
+              typeof payload.dedupeKey === 'string'
+                ? payload.dedupeKey
+                : `outbox:tournament:${id}`,
+          })),
+        );
+        await this.repo.markBatchDelivered(batch.map((r) => r.id));
+        batch.forEach((row) => delivered.add(row.id));
+      } catch (error: any) {
+        // Isolate a bad recipient so the rest of the batch can still succeed.
+        this.logger.warn(`Tournament notice batch failed: ${error?.message}`);
+      }
+    }
+    for (const row of rows) {
+      if (delivered.has(row.id)) continue;
+      if (batch.includes(row) && !row.payload.dedupeKey) {
+        await this.deliver({
+          ...row,
+          payload: { ...row.payload, dedupeKey: `outbox:tournament:${row.id}` },
+        });
+      } else await this.deliver(row);
     }
   }
 

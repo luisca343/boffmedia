@@ -1,3 +1,4 @@
+import { RequestBatch } from '@api/_utils/read-batch';
 import { Injectable } from '@nestjs/common';
 import { NotificationsService } from '@api/boffmedia/notifications/notifications.service';
 import { TournamentsRepository } from '../repositories/tournaments.repository';
@@ -50,16 +51,23 @@ export class TournamentNotificationsService {
   async notifyStart(t: Tournament): Promise<void> {
     try {
       const parts = await this.repo.listParticipants(t.id);
-      for (const p of parts) {
-        if (p.userId == null) continue;
-        await this.notifyUser(
-          p.userId,
-          'El torneo ha comenzado',
-          t.name,
-          `/torneos/${t.slug}`,
-          `t:${t.id}:start:${p.userId}`,
-        );
-      }
+      await this.outbox.enqueueBatch(
+        'notification:create',
+        parts.flatMap((p) =>
+          p.userId == null
+            ? []
+            : [
+                {
+                  userId: p.userId,
+                  type: 'tournament',
+                  title: 'El torneo ha comenzado',
+                  body: t.name,
+                  link: `/torneos/${t.slug}`,
+                  dedupeKey: `t:${t.id}:start:${p.userId}`,
+                },
+              ],
+        ),
+      );
     } catch {
       // swallow
     }
@@ -94,20 +102,62 @@ export class TournamentNotificationsService {
       const byId = new Map(
         (await this.repo.listParticipants(t.id)).map((p) => [p.id, p]),
       );
-      for (const pid of [...qualifiedIds, ...eliminatedIds]) {
-        const p = byId.get(pid);
-        if (p?.userId == null) continue;
-        await this.notifyUser(
-          p.userId,
-          advanced.has(pid) ? 'Has pasado de fase' : 'Has quedado eliminado',
-          t.name,
-          `/torneos/${t.slug}`,
-          `t:${t.id}:phase:${phaseId}:${p.userId}`,
-        );
-      }
+      await this.outbox.enqueueBatch(
+        'notification:create',
+        [...qualifiedIds, ...eliminatedIds].flatMap((pid) => {
+          const userId = byId.get(pid)?.userId;
+          return userId == null
+            ? []
+            : [
+                {
+                  userId,
+                  type: 'tournament',
+                  title: advanced.has(pid)
+                    ? 'Has pasado de fase'
+                    : 'Has quedado eliminado',
+                  body: t.name,
+                  link: `/torneos/${t.slug}`,
+                  dedupeKey: `t:${t.id}:phase:${phaseId}:${userId}`,
+                },
+              ];
+        }),
+      );
     } catch {
       // swallow
     }
+  }
+
+  /** Load the roster once, rather than doing three reads per table. */
+  async notifyRoundReady(
+    tournamentId: number,
+    matches: TournamentMatch[],
+  ): Promise<void> {
+    if (!matches.length) return;
+    const t = await this.repo.findById(tournamentId);
+    if (!t) return;
+    const users = new Map(
+      (await this.repo.listParticipants(tournamentId)).map((p) => [
+        p.id,
+        p.userId,
+      ]),
+    );
+    const notices = matches.flatMap((m) =>
+      [m.topParticipantId, m.botParticipantId].flatMap((pid) => {
+        const userId = pid == null ? null : users.get(pid);
+        return userId == null
+          ? []
+          : [
+              {
+                userId,
+                type: 'tournament',
+                title: 'Tu partida está lista',
+                body: t.name,
+                link: `/torneos/${t.slug}/partida/${m.id}`,
+              },
+            ];
+      }),
+    );
+    await this.outbox.enqueueBatch('notification:create', notices);
   }
 
   /** Both players of a match that just became playable. */
@@ -133,21 +183,32 @@ export class TournamentNotificationsService {
     }
   }
 
-  /** The rival of a fresh self-report proposal (they must confirm or dispute). */
+  private readonly proposalNotices = new RequestBatch<
+    { userId: number; body: string; link: string },
+    void
+  >(async (rows) => {
+    await this.outbox.enqueueBatch(
+      'notification:create',
+      rows.map((row) => ({
+        ...row,
+        type: 'tournament',
+        title: 'Resultado reportado — te toca verificar',
+      })),
+    );
+    return rows.map(() => undefined);
+  });
+
   async notifyProposal(
+    t: Pick<Tournament, 'name' | 'slug'>,
     match: TournamentMatch,
-    rivalParticipantId: number,
+    rivalUserId: number,
   ): Promise<void> {
     try {
-      const t = await this.repo.findById(match.tournamentId);
-      const p = await this.repo.findParticipant(rivalParticipantId);
-      if (!t || p?.userId == null) return;
-      await this.notifyUser(
-        p.userId,
-        'Resultado reportado — te toca verificar',
-        t.name,
-        `/torneos/${t.slug}/partida/${match.id}`,
-      );
+      await this.proposalNotices.get({
+        userId: rivalUserId,
+        body: t.name,
+        link: `/torneos/${t.slug}/partida/${match.id}`,
+      });
     } catch {
       // swallow
     }

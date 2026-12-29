@@ -37,6 +37,12 @@ const ALLOWED_ANONYMOUS_MUTATIONS: Record<string, string> = {
   'api/auth/auth.controller.ts#discordAuthRedirect': 'OAuth entry point',
   'api/auth/auth.controller.ts#twitchAuthRedirect': 'OAuth entry point',
 
+  // A refresh runs after the access token expires. AuthService verifies the
+  // signed refresh token and its type before rotating it. Rate limiting is
+  // enforced by the global throttler, independent of session authentication.
+  'api/auth/auth.controller.ts#refreshToken':
+    'requires a valid refresh token in the request body',
+
   // ShareX posts a per-user upload token in the form body; the handler resolves
   // it and rejects revoked tokens. The token IS the identity, so the check
   // cannot be a guard that reads `req.user`.

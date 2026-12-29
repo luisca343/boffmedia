@@ -1,6 +1,8 @@
-import { HttpException, Injectable, Inject } from '@nestjs/common';
+import { DevSessionReader, selectVersions } from './dev-session-reader';
+import { HttpException, Injectable, Inject, Optional } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { ReadBatch, WorkSlots } from '@api/_utils/read-batch';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   BoffMediaUser,
@@ -28,6 +30,7 @@ export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
     private readonly logger: Logger,
 
     @Inject(DRIZZLE) private db: MySql2Database<Record<string, never>>,
+    @Optional() private readonly sessionReader?: DevSessionReader,
   ) {}
 
   // ==================== SELECT CLAUSES ====================
@@ -402,6 +405,49 @@ export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
     }
   }
 
+  // Read a fresh, password-free identity and its roles together. One
+  // request wave can share SQL, but never a previous wave's authorization.
+  private readonly refreshUsers = new ReadBatch<
+    number,
+    (FullUserDataSafe & { roles: string[] }) | null
+  >(
+    async (ids) => {
+      const users = boffMediaUsers,
+        links = boffMediaUserRoles;
+      const rows = await this.db
+        .select({
+          ...this.fullUserSelectWithoutPassword,
+          role: boffMediaRoles.name,
+        })
+        .from(users)
+        .leftJoin(rotomUsers, eq(users.uuid, rotomUsers.uuid))
+        .leftJoin(links, eq(users.id, links.userId))
+        .leftJoin(boffMediaRoles, eq(boffMediaRoles.id, links.roleId))
+        .where(and(inArray(users.id, ids), isNull(users.deletedAt)));
+      const grouped = new Map<number, FullUserDataSafe & { roles: string[] }>();
+      for (const { boffmedia_users, rotom_users, role } of rows) {
+        const id = boffmedia_users.id;
+        let item = grouped.get(id);
+        if (!item) {
+          item = { boffmedia_users, rotom_users, roles: [] };
+          grouped.set(id, item);
+        }
+        if (role) item.roles.push(role);
+      }
+      return ids.map((id) => {
+        const item = grouped.get(id);
+        return item ? { ...item, roles: currentRoles(item.roles) } : null;
+      });
+    },
+    64,
+    new WorkSlots(2),
+  );
+  refreshIdentity(id: number) {
+    if (!Number.isSafeInteger(id) || id <= 0)
+      throw new Error('Invalid user id');
+    return this.refreshUsers.get(id);
+  }
+
   async findFullUserByUsername(
     username: string,
   ): Promise<FullUserDataSafe | null> {
@@ -735,16 +781,23 @@ export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
    * IS NOT NULL). Both are rejections — a non-existent user and a deleted one
    * should not be in an active session.
    */
+  private readonly sessionVersions = new ReadBatch<number, number | null>(
+    async (ids) => {
+      const rows = this.sessionReader
+        ? await this.sessionReader.versions(ids)
+        : await selectVersions(this.db, ids);
+      const versions = new Map(rows.map((r) => [r.id, r.v]));
+      return ids.map((id) => versions.get(id) ?? null);
+    },
+    128,
+    // Authentication cannot wait behind tournament jobs in the shared
+    // batch queue. The database pool still bounds total connections.
+    new WorkSlots(4),
+    25,
+  );
   async getSessionVersion(userId: number): Promise<number | null> {
     try {
-      const rows = await this.db
-        .select({ v: boffMediaUsers.sessionVersion })
-        .from(boffMediaUsers)
-        .where(
-          and(eq(boffMediaUsers.id, userId), isNull(boffMediaUsers.deletedAt)),
-        )
-        .limit(1);
-      return rows.length > 0 ? rows[0].v : null;
+      return await this.sessionVersions.get(userId);
     } catch (error: any) {
       this.logger.error(
         `Failed to get session version for user ${userId}:`,

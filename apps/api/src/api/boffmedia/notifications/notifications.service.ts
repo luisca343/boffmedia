@@ -1,10 +1,8 @@
+import { RequestRead } from '@api/_utils/request-read';
 import { Injectable, Optional } from '@nestjs/common';
 import { NotificationEntity } from './entities/notification.entity';
 import { CreateNotificationDto } from './dto/create-notification.dto';
-import {
-  NotificationRow,
-  NotificationsRepository,
-} from './repositories/notifications.repository';
+import { NotificationsRepository } from './repositories/notifications.repository';
 import { NotificationPreferencesService } from './services/notification-preferences.service';
 
 @Injectable()
@@ -15,31 +13,35 @@ export class NotificationsService {
     private readonly preferencesService?: NotificationPreferencesService,
   ) {}
 
-  private toEntity(row: NotificationRow): NotificationEntity {
-    return {
-      id: row.id,
-      userId: row.userId,
-      type: row.type,
-      title: row.title,
-      body: row.body,
-      link: row.link,
-      readAt: row.readAt ? row.readAt.toISOString() : null,
-      createdAt: row.createdAt
-        ? row.createdAt.toISOString()
-        : new Date().toISOString(),
-    };
+  async deliverTournamentNotices(
+    rows: {
+      userId: number;
+      title: string;
+      body?: string;
+      link?: string;
+      dedupeKey: string;
+    }[],
+  ) {
+    await this.repo.insertTournamentNotices(
+      rows.map((row) => ({ ...row, type: 'tournament' })),
+    );
   }
+
+  readonly pendingList = new RequestRead<NotificationEntity[]>();
+  readonly pendingCount = new RequestRead<number>();
 
   /** The current user's notifications, newest first. Default limit 50, max 100. */
   async list(userId: number, limit = 50): Promise<NotificationEntity[]> {
     const cappedLimit = Math.min(Math.max(limit, 1), 100);
-    const rows = await this.repo.findByUser(userId, cappedLimit);
-    return rows.map((r) => this.toEntity(r));
+    return (
+      this.pendingList.take(userId, cappedLimit) ??
+      this.repo.findByUser(userId, cappedLimit)
+    );
   }
 
   /** Count of the current user's unread notifications. */
   async unreadCount(userId: number): Promise<number> {
-    return this.repo.countUnread(userId);
+    return this.pendingCount.take(userId, 0) ?? this.repo.countUnread(userId);
   }
 
   /** Mark one of the user's notifications read (scoped so users can't touch others'). */

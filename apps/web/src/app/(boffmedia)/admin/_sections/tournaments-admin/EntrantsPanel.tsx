@@ -109,7 +109,7 @@ export function EntrantsPanel({
 
   const rows = detail.participants.map((p) => {
     const out = p.status !== "active"
-    const canReadmit = p.status === "dropped" && pre
+    const canReadmit = p.status === "dropped" && pre && !detail.phases?.some(ph => ph.status === "live")
     const menu: MenuItem[] = [
       ...(canReadmit ? [{ label: t("readmit"), icon: "refresh" as const, onSelect: () => void readmit(p.id) }] : []),
       { label: t("remove"), icon: "trash", danger: true, onSelect: () => setToRemove(p) },
@@ -172,7 +172,7 @@ export function EntrantsPanel({
             </>
           )}
         </span>
-        <Button icon="userPlus" disabled={adding} onClick={onAdd}>{t("addEntrant")}</Button>
+        {pre && <Button icon="userPlus" disabled={adding} onClick={onAdd}>{t("addEntrant")}</Button>}
       </AvToolbar>
 
       {rows.length === 0 ? (

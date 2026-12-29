@@ -34,13 +34,13 @@ export function MatchesTab({
   const lp = livePhase(tn)
   return (
     <div className="grid gap-9 pt-2">
-      <ReportPanel
+      {tn.status === "live" && <ReportPanel
         tid={tn.id}
         slug={tn.slug}
         bestOf={lp?.bestOf ?? tn.bestOf}
         matches={matches}
         onReported={onChanged}
-      />
+      />}
       <Group title={t("bracketTitle")}>
         <div className="pt-4">
           <TorneoView detail={tn} />

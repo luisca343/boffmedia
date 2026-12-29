@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, ConfirmDialog, Empty, ErrorState, LoadingState, Tabs, toast } from "@boffmedia/ui"
 import { AvFrame } from "../../_components/ui/av-frame"
@@ -58,12 +58,34 @@ export function Manage({
   const [panel, setPanel] = useState<{ kind: "entrant" } | { kind: "phase"; phase: TnPhaseApi } | null>(null)
   useEffect(() => setPanel(null), [tab])
 
+  const [lastSync, setLastSync] = useState<Date | null>(null)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const lastLoad = useRef(0)
   const loadMatches = useCallback(async () => {
-    const r = await TournamentsService.getMatches(slug)
-    if (r.data) setMatches(r.data)
+    const request = ++lastLoad.current
+    try {
+      const r = await TournamentsService.getMatches(slug)
+      if (request !== lastLoad.current) return
+      if (!r.success || !r.data) {
+        setSyncFailed(true)
+        return
+      }
+      setMatches(r.data)
+      setLastSync(new Date())
+      setSyncFailed(false)
+    } catch {
+      if (request === lastLoad.current) setSyncFailed(true)
+    }
   }, [slug])
-  useEffect(() => { loadMatches() }, [loadMatches, tn?.status])
-  const refreshAll = useCallback(() => { refetch(); loadMatches() }, [refetch, loadMatches])
+  useEffect(() => {
+    setMatches([])
+    setLastSync(null)
+    setSyncFailed(false)
+    return () => { lastLoad.current++ }
+  }, [slug])
+  // Refresh the flat table list on every detail poll, even if the status is unchanged.
+  useEffect(() => { if (tn) void loadMatches() }, [loadMatches, tn])
+  const refreshAll = useCallback(() => { void refetch() }, [refetch])
 
   const back = { label: t("title"), onClick: onBack }
   // A refetch keeps the screen: it runs every 20 s on a live tournament and
@@ -84,8 +106,23 @@ export function Manage({
 
   // ── actions ────────────────────────────────────────────────────────────────
   const setStatus = async (status: TnStatus, okMsg?: string) => {
+    if (status === "live") {
+      const current = await TournamentsService.entryPreview(tn.id)
+      if (!current.success || !current.data) { toast.error(t("previewError")); return false }
+      const entered = current.data.entered.length
+      if (entered !== livePhase(tn)?.entrantCount) {
+        toast.error(t("previewChanged"))
+        setGenOpen(true)
+        return false
+      }
+      if (!window.confirm(t("reviewPublish", { entered, dropped: current.data.dropped.length }))) return false
+    }
     const r = await TournamentsService.setStatus(tn.id, status)
-    if (r.error) { toast.error(r.error); return false }
+    if (!r.success) {
+      toast.error(status === "live" ? t("previewChanged") : r.userMessage ?? r.error ?? t("previewError"))
+      if (status === "live") setGenOpen(true)
+      return false
+    }
     toast.success(okMsg ?? t("statusUpdated", { status: t(`statusLabel.${status}`) }))
     refreshAll()
     return true
@@ -115,7 +152,7 @@ export function Manage({
   }
   const advance = async () => {
     const r = await TournamentsService.advance(tn.id)
-    if (r.error) toast.error(r.error); else { toast.success(t("advancePhase")); refreshAll() }
+    if (!r.success) toast.error(r.userMessage ?? r.error ?? t("previewError")); else { toast.success(t("advancePhase")); refreshAll() }
   }
   const runConfirm = async () => {
     if (!confirm) return
@@ -242,7 +279,8 @@ export function Manage({
       }
     >
       {tab === "overview" && (
-        <OverviewTab tn={tn} matches={matches} actions={overviewActions} />
+        <OverviewTab tn={tn} matches={matches} actions={overviewActions}
+          sync={{ at: lastSync, failed: syncFailed || !!error, retry: refreshAll }} />
       )}
       {tab === "config" && (
         <ConfigTab

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { useVgcNav, VgcRoot } from "../../routing";
 import { useVgcT } from "../../i18n";
 import { DkApp, DkBody, useDkNarrow } from "@boffmedia/ui/datakit";
@@ -27,7 +27,7 @@ import { MvDivergence } from "./MvDivergence";
 import { MvOverview } from "./MvOverview";
 import { FORMAT_LABELS } from "../constants";
 import { toUsageEntry, toPokeData, toPlayerEntry, toDivergenceResult, toTeamEntry, toTeamSlot } from "../_lib/vgc-adapter";
-import type { PokeData, TeamSlot } from "../_lib/meta-types";
+import type { PokeData } from "../_lib/meta-types";
 
 function MetaScreen() {
   const t            = useVgcT("meta");
@@ -94,16 +94,13 @@ function MetaScreen() {
   // ── Read view early for divergence gating ─────────────────────────────────
   const view_preread = searchParams.get("view") ?? "aggregate";
 
-  // ── On-demand team cache for tournament standings ──────────────────────────
-  const [teamCache, setTeamCache] = useState<Map<string, { team: TeamSlot[]; rawText: string }>>(new Map());
-
+  // The keyed player table owns its cache for the lifetime of one tournament.
   const fetchTeam = useCallback(async (slug: string) => {
     if (!tournamentIdNum) return null;
     try {
       const res = await VgcMetaService.getLimitlessPlayerTeam(tournamentIdNum, slug);
       if (res.data) {
         const adapted = { team: res.data.slots.map((s) => toTeamSlot(s, t("adapter.teraNone"))), rawText: res.data.rawText };
-        setTeamCache((prev) => new Map(prev).set(slug, adapted));
         return adapted;
       }
     } catch { /* ignore */ }
@@ -228,7 +225,7 @@ function MetaScreen() {
   if (!isSplit && view === "players") {
     body = (
       <DkBody>
-        <MvPlayers players={adaptedPlayers} loading={standingsLoading} teamCache={teamCache} onFetchTeam={fetchTeam} />
+        <MvPlayers key={tournamentId} players={adaptedPlayers} loading={standingsLoading} onFetchTeam={fetchTeam} />
       </DkBody>
     );
   } else if (!isSplit) {

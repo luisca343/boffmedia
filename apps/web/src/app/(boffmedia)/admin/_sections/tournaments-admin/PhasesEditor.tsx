@@ -15,7 +15,7 @@ import {
 import { AV_FORM, AvFormActions, AvSidePanel } from "../../_components/ui/av-frame"
 import { AvAction } from "../../_components/ui/av-kit"
 import { PHASE_TAG, UNKNOWN_TAG } from "../../_components/ui/av-status"
-import { ADVANCE_TYPE_OPTIONS, PHASE_FORMATS, VGC_PRESET } from "./constants"
+import { ADVANCE_TYPE_OPTIONS, PHASE_FORMATS } from "./constants"
 import { Group, Row, useAdvanceText } from "./parts"
 
 /** The phase plan of a tournament that does not exist yet, inside its form. */
@@ -29,8 +29,7 @@ export function PhasesEditor({
   const t = useTranslations("tournaments")
   const update = (i: number, patch: Partial<TnPhaseInput>) =>
     onChange(phases.map((p, j) => (j === i ? { ...p, ...patch } : p)))
-  const add = () =>
-    onChange([...phases, { name: t("phaseN", { n: phases.length + 1 }), format: "swiss" }])
+  const add = () => onChange([...phases, { name: t("phaseN", { n: phases.length + 1 }), format: "swiss" }])
   const remove = (i: number) => onChange(phases.filter((_, j) => j !== i))
   const move = (i: number, d: number) => {
     const j = i + d
@@ -47,10 +46,26 @@ export function PhasesEditor({
         return (
           <div key={i} className="grid gap-3 border-b border-solid border-line pb-4 pt-2">
             <div className="flex items-center gap-0.5">
-              <span className="flex-1 font-body text-14 font-semibold text-txt">{t("phaseN", { n: i + 1 })}</span>
-              <AvAction name="arrowUp" aria-label={t("moveUp")} onClick={() => move(i, -1)} disabled={i === 0} />
-              <AvAction name="arrowDown" aria-label={t("moveDown")} onClick={() => move(i, 1)} disabled={isLast} />
-              <AvAction name="trash" aria-label={t("removePhase", { name: p.name })} onClick={() => remove(i)} />
+              <span className="flex-1 font-body text-14 font-semibold text-txt">
+                {t("phaseN", { n: i + 1 })}
+              </span>
+              <AvAction
+                name="arrowUp"
+                aria-label={t("moveUp")}
+                onClick={() => move(i, -1)}
+                disabled={i === 0}
+              />
+              <AvAction
+                name="arrowDown"
+                aria-label={t("moveDown")}
+                onClick={() => move(i, 1)}
+                disabled={isLast}
+              />
+              <AvAction
+                name="trash"
+                aria-label={t("removePhase", { name: p.name })}
+                onClick={() => remove(i)}
+              />
             </div>
             <Field label={t("name")}>
               <Input value={p.name} onChange={(e) => update(i, { name: e.target.value })} />
@@ -65,9 +80,8 @@ export function PhasesEditor({
         </p>
       )}
       <div className="flex flex-wrap gap-2 py-3">
-        <Button size="sm" icon="plus" onClick={add}>{t("addPhase")}</Button>
-        <Button size="sm" variant="ghost" onClick={() => onChange(VGC_PRESET.map((p) => ({ name: t(p.nameKey), format: p.format, rounds: p.rounds, advanceType: p.advanceType, advanceMaxLosses: p.advanceMaxLosses, tiebreakProfile: p.tiebreakProfile, carryStandings: p.carryStandings, advanceCount: p.advanceCount, thirdPlace: p.thirdPlace })))}>
-          {t("vgcPreset")}
+        <Button size="sm" icon="plus" onClick={add}>
+          {t("addPhase")}
         </Button>
       </div>
     </Group>
@@ -99,13 +113,21 @@ export function PhasesManager({
       name: t("phaseN", { n: phases.length + 1 }),
       format: "swiss",
     })
-    if (r.error) toast.error(r.error); else { toast.success(t("phaseAdded")); onChange() }
+    if (r.error) toast.error(r.error)
+    else {
+      toast.success(t("phaseAdded"))
+      onChange()
+    }
   }
   const removePhase = async () => {
     if (!toDelete) return
     const r = await TournamentsService.removePhase(detail.id, toDelete.id)
     setToDelete(null)
-    if (r.error) toast.error(r.error); else { toast(t("phaseDeleted")); onChange() }
+    if (r.error) toast.error(r.error)
+    else {
+      toast(t("phaseDeleted"))
+      onChange()
+    }
   }
 
   const summary = (p: TnPhaseApi) =>
@@ -115,20 +137,38 @@ export function PhasesManager({
       p.entrantCount > 0 ? t("entrantsN", { count: p.entrantCount }) : null,
       p.qualifiedCount != null ? t("qualifiedN", { count: p.qualifiedCount }) : null,
       p.advance ? advanceText(p.advance, p.format === "groups") : null,
-    ].filter(Boolean).join(" · ")
+    ]
+      .filter(Boolean)
+      .join(" · ")
 
   return (
     <Group
       title={t("phases")}
-      aside={canAppend && <Button size="sm" icon="plus" onClick={append}>{t("addPhase")}</Button>}
+      aside={
+        !detail.vgcDays &&
+        canAppend && (
+          <Button size="sm" icon="plus" onClick={append}>
+            {t("addPhase")}
+          </Button>
+        )
+      }
     >
       {phases.map((p) => (
         <Row key={p.id} title={`${p.order}. ${p.name}`} sub={summary(p)}>
           <StatusTag {...(PHASE_TAG[p.status] ?? UNKNOWN_TAG)}>{t(`phaseStatus.${p.status}`)}</StatusTag>
-          {p.status === "pending" && (
+          {!detail.vgcDays && p.status === "pending" && (
             <span className="flex gap-0.5">
-              <AvAction name="edit" aria-label={t("editPhase", { name: p.name })} aria-pressed={editingId === p.id} onClick={() => onEdit(p)} />
-              <AvAction name="trash" aria-label={t("removePhase", { name: p.name })} onClick={() => setToDelete(p)} />
+              <AvAction
+                name="edit"
+                aria-label={t("editPhase", { name: p.name })}
+                aria-pressed={editingId === p.id}
+                onClick={() => onEdit(p)}
+              />
+              <AvAction
+                name="trash"
+                aria-label={t("removePhase", { name: p.name })}
+                onClick={() => setToDelete(p)}
+              />
             </span>
           )}
         </Row>
@@ -179,12 +219,22 @@ export function PhasePanel({
     setBusy(true)
     const r = await TournamentsService.updatePhase(detail.id, phase.id, draft)
     setBusy(false)
-    if (r.error) toast.error(r.error); else { toast.success(t("phaseUpdated")); onChange() }
+    if (r.error) toast.error(r.error)
+    else {
+      toast.success(t("phaseUpdated"))
+      onChange()
+    }
   }
 
   return (
     <AvSidePanel open onClose={onClose} title={phase.name}>
-      <form className={AV_FORM} onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <form
+        className={AV_FORM}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+      >
         <Field label={t("name")}>
           <Input value={draft.name} onChange={(e) => upd({ name: e.target.value })} />
         </Field>
@@ -227,24 +277,46 @@ function PhaseFields({
       </Field>
       {p.format === "swiss" && (
         <Field label={t("phaseRounds")}>
-          <Input type="number" min={1} value={p.rounds ?? ""} onChange={(e) => upd({ rounds: e.target.value === "" ? undefined : Math.max(1, +e.target.value) })} />
+          <Input
+            type="number"
+            min={1}
+            value={p.rounds ?? ""}
+            onChange={(e) =>
+              upd({ rounds: e.target.value === "" ? undefined : Math.max(1, +e.target.value) })
+            }
+          />
         </Field>
       )}
       {isGroups && (
         <Field label={t("phaseGroups")}>
-          <Input type="number" min={1} value={p.groupCount ?? 2} onChange={(e) => upd({ groupCount: Math.max(1, +e.target.value || 1) })} />
+          <Input
+            type="number"
+            min={1}
+            value={p.groupCount ?? 2}
+            onChange={(e) => upd({ groupCount: Math.max(1, +e.target.value || 1) })}
+          />
         </Field>
       )}
       {(p.format === "single" || p.format === "double") && (
         <Field label={t("phaseFinalsBo")}>
-          <Input type="number" min={1} value={p.finalsBestOf ?? ""} onChange={(e) => upd({ finalsBestOf: e.target.value === "" ? undefined : Math.max(1, +e.target.value) })} />
+          <Input
+            type="number"
+            min={1}
+            value={p.finalsBestOf ?? ""}
+            onChange={(e) =>
+              upd({ finalsBestOf: e.target.value === "" ? undefined : Math.max(1, +e.target.value) })
+            }
+          />
         </Field>
       )}
       {p.format === "single" && (
         <Field label={t("phaseThirdPlace")}>
           <Select
             value={p.thirdPlace ? "yes" : "no"}
-            options={[{ value: "no", label: t("phaseNo") }, { value: "yes", label: t("phaseYes") }]}
+            options={[
+              { value: "no", label: t("phaseNo") },
+              { value: "yes", label: t("phaseYes") },
+            ]}
             onChange={(v) => upd({ thirdPlace: v === "yes" })}
           />
         </Field>
@@ -253,7 +325,10 @@ function PhaseFields({
         <Field label={t("phaseCarry")}>
           <Select
             value={p.carryStandings ? "yes" : "no"}
-            options={[{ value: "no", label: t("phaseCarryRestart") }, { value: "yes", label: t("phaseCarryDrag") }]}
+            options={[
+              { value: "no", label: t("phaseCarryRestart") },
+              { value: "yes", label: t("phaseCarryDrag") },
+            ]}
             onChange={(v) => upd({ carryStandings: v === "yes" })}
           />
         </Field>
@@ -261,28 +336,50 @@ function PhaseFields({
       <Field label={t("phaseTiebreak")}>
         <Select
           value={p.tiebreakProfile ?? "points"}
-          options={[{ value: "points", label: t("phaseTiebreakPoints") }, { value: "resistance", label: t("phaseTiebreakResistance") }]}
+          options={[
+            { value: "points", label: t("phaseTiebreakPoints") },
+            { value: "resistance", label: t("phaseTiebreakResistance") },
+          ]}
           onChange={(v) => upd({ tiebreakProfile: v as "points" | "resistance" })}
         />
       </Field>
       {!isLast &&
         (isGroups ? (
           <Field label={t("advancePerGroup")}>
-            <Input type="number" min={1} value={p.advanceCount ?? 2} onChange={(e) => upd({ advanceCount: Math.max(1, +e.target.value || 1), advanceType: "top_n" })} />
+            <Input
+              type="number"
+              min={1}
+              value={p.advanceCount ?? 2}
+              onChange={(e) => upd({ advanceCount: Math.max(1, +e.target.value || 1), advanceType: "top_n" })}
+            />
           </Field>
         ) : (
           <>
             <Field label={t("phaseAdvance")}>
-              <Select value={advType} options={ADVANCE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))} onChange={(v) => upd({ advanceType: v as TnAdvanceType })} />
+              <Select
+                value={advType}
+                options={ADVANCE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+                onChange={(v) => upd({ advanceType: v as TnAdvanceType })}
+              />
             </Field>
-            {(advType === "top_n" || advType === "top_or_record") && (
-              <Field label={t("phaseTopN")}>
-                <Input type="number" min={1} value={p.advanceCount ?? 8} onChange={(e) => upd({ advanceCount: Math.max(1, +e.target.value) })} />
+            {["top_n", "top_or_record", "min_points", "asymmetric"].includes(advType) && (
+              <Field label={t(advType === "min_points" ? "constants.minPoints" : "phaseTopN")}>
+                <Input
+                  type="number"
+                  min={1}
+                  value={p.advanceCount ?? 8}
+                  onChange={(e) => upd({ advanceCount: Math.max(1, +e.target.value) })}
+                />
               </Field>
             )}
             {(advType === "record" || advType === "top_or_record") && (
               <Field label={t("phaseMaxLosses")}>
-                <Input type="number" min={0} value={p.advanceMaxLosses ?? 2} onChange={(e) => upd({ advanceMaxLosses: Math.max(0, +e.target.value) })} />
+                <Input
+                  type="number"
+                  min={0}
+                  value={p.advanceMaxLosses ?? 2}
+                  onChange={(e) => upd({ advanceMaxLosses: Math.max(0, +e.target.value) })}
+                />
               </Field>
             )}
             {advType === "top_or_record" && (
@@ -319,10 +416,17 @@ export function RoundScheduler({
   const apply = async () => {
     setBusy(true)
     const iso = value ? new Date(value).toISOString() : null
-    const r = await TournamentsService.schedule(tid, items.map((m) => m.id), iso)
+    const r = await TournamentsService.schedule(
+      tid,
+      items.map((m) => m.id),
+      iso,
+    )
     setBusy(false)
     if (r.error) toast.error(r.error)
-    else { toast.success(iso ? t("roundScheduled") : t("scheduleCleared")); onScheduled() }
+    else {
+      toast.success(iso ? t("roundScheduled") : t("scheduleCleared"))
+      onScheduled()
+    }
   }
 
   return (

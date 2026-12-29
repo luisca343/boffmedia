@@ -4,18 +4,16 @@ import * as React from "react"
 import { useVisiblePoll } from "@/hooks/useVisiblePoll"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, CAPTION_11, toast } from "@boffmedia/ui"
+import { Button, CAPTION_11, Modal, toast } from "@boffmedia/ui"
 import { useBoffSession } from "@/services/useBoffSession"
 import { TM_CARD, TM_CARD_HEAD, TM_CARD_H3 } from "@/components/boffmedia/ui/tournaments"
-import { TournamentsService, type TnMatchDetailApi, type TnMatchMessageApi } from "@/services/api/boffmedia/tournamentsService"
+import {
+  TournamentsService,
+  type TnMatchDetailApi,
+  type TnMatchMessageApi,
+} from "@/services/api/boffmedia/tournamentsService"
 
-export function LiveMatchChat({
-  detail,
-  onChanged,
-}: {
-  detail: TnMatchDetailApi
-  onChanged: () => void
-}) {
+export function LiveMatchChat({ detail, onChanged }: { detail: TnMatchDetailApi; onChanged: () => void }) {
   const t = useTranslations("torneos.chat")
   const { session } = useBoffSession()
   const meUserId = session?.user?.id ? Number(session.user.id) : null
@@ -43,9 +41,10 @@ export function LiveMatchChat({
   useVisiblePoll(
     React.useCallback(async () => {
       const r = await TournamentsService.getMessages(detail.tournamentId, detail.id, lastId)
-      if (r.data?.length) setMsgs((cur) => [...cur, ...r.data!.filter((m) => !cur.some((c) => c.id === m.id))])
+      if (r.data?.length)
+        setMsgs((cur) => [...cur, ...r.data!.filter((m) => !cur.some((c) => c.id === m.id))])
     }, [detail.tournamentId, detail.id, lastId]),
-    8000
+    8000,
   )
 
   React.useEffect(() => {
@@ -53,24 +52,53 @@ export function LiveMatchChat({
     if (el) el.scrollTop = el.scrollHeight
   }, [msgs])
 
+  const [confirmJudge, setConfirmJudge] = React.useState(false)
+  const [asking, setAsking] = React.useState(false)
+  const [sending, setSending] = React.useState(false)
+  const requesting = React.useRef(false)
+  const judgeRequested = detail.judgeRequestedAt != null
+  const canAsk =
+    (detail.viewerRole === "top" || detail.viewerRole === "bot") &&
+    (detail.status === "live" || detail.status === "ready") &&
+    !!detail.top &&
+    !!detail.bot
   const send = async () => {
     const v = input.trim()
-    if (!v) return
-    setInput("")
-    const r = await TournamentsService.postMessage(detail.tournamentId, detail.id, v)
-    if (r.error) toast.error(r.error)
-    else if (r.data) setMsgs((cur) => [...cur, r.data!])
-  }
-  const judge = async () => {
-    const r = await TournamentsService.requestJudge(detail.tournamentId, detail.id)
-    if (r.error) toast.error(r.error)
-    else {
-      toast(t("judgeToast"))
-      onChanged()
-      load()
+    if (!v || sending) return
+    setSending(true)
+    try {
+      const r = await TournamentsService.postMessage(detail.tournamentId, detail.id, v)
+      if (r.error) toast.error(r.error)
+      else if (r.data) {
+        setInput((value) => (value.trim() === v ? "" : value))
+        setMsgs((cur) => (cur.some((item) => item.id === r.data!.id) ? cur : [...cur, r.data!]))
+      }
+    } catch {
+      toast.error(t("loadFailed"))
+    } finally {
+      setSending(false)
     }
   }
-  const judgeRequested = detail.judgeRequestedAt != null
+  const judge = async () => {
+    if (requesting.current || !canAsk || judgeRequested) return
+    requesting.current = true
+    setAsking(true)
+    try {
+      const r = await TournamentsService.requestJudge(detail.tournamentId, detail.id)
+      if (r.error) toast.error(r.error)
+      else {
+        toast(t("judgeToast"))
+        setConfirmJudge(false)
+        void load()
+      }
+    } catch {
+      toast.error(t("checkRequest"))
+    } finally {
+      requesting.current = false
+      setAsking(false)
+      onChanged()
+    }
+  }
 
   const hm = (iso: string) => {
     const d = new Date(iso)
@@ -81,20 +109,54 @@ export function LiveMatchChat({
     <section className={TM_CARD}>
       <div className={TM_CARD_HEAD}>
         <h3 className={TM_CARD_H3}>{t("title")}</h3>
-        <Button variant="default" size="sm" icon="alert" disabled={judgeRequested} onClick={judge} className={cn(!judgeRequested && "border-warn text-warn hover:border-warn hover:bg-warn hover:text-white")}>
-          {judgeRequested ? t("judgeRequested") : t("requestJudge")}
-        </Button>
+        {canAsk && (
+          <Button
+            variant="default"
+            size="sm"
+            icon="alert"
+            disabled={judgeRequested || asking}
+            onClick={() => setConfirmJudge(true)}
+            className={cn(
+              !judgeRequested && "border-warn text-warn hover:border-warn hover:bg-warn hover:text-white",
+            )}
+          >
+            {judgeRequested ? t("judgeRequested") : t("requestJudge")}
+          </Button>
+        )}
       </div>
+      <Modal
+        open={confirmJudge && canAsk && !judgeRequested}
+        onClose={() => !asking && setConfirmJudge(false)}
+        title={t("confirmJudge")}
+        footer={
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button disabled={asking} onClick={() => setConfirmJudge(false)}>
+              {t("back")}
+            </Button>
+            <Button variant="pri" disabled={asking} onClick={judge}>
+              {t("callJudge")}
+            </Button>
+          </div>
+        }
+      >
+        <p>{t("pauseNotice")}</p>
+      </Modal>
+      {judgeRequested && canAsk && (
+        <p role="status" className="m-4 text-14 text-warn">
+          {t("judgeWaiting")}
+        </p>
+      )}
       <div ref={bodyRef} className="flex h-[20rem] flex-col gap-2.5 overflow-y-auto bg-base p-4">
         {msgs.length === 0 && (
-          <p className={cn(CAPTION_11, "m-auto text-txt-dim")}>
-            {loadError ? t("loadFailed") : t("empty")}
-          </p>
+          <p className={cn(CAPTION_11, "m-auto text-txt-dim")}>{loadError ? t("loadFailed") : t("empty")}</p>
         )}
         {msgs.map((m) => {
           if (m.kind === "sys")
             return (
-              <div key={m.id} className="mx-auto inline-flex max-w-[82%] items-center gap-2 border border-solid border-[color:color-mix(in_srgb,var(--info)_25%,transparent)] bg-info-soft px-3 py-1.5 text-center font-body text-12/[1.3] font-medium text-txt-muted">
+              <div
+                key={m.id}
+                className="mx-auto inline-flex max-w-[82%] items-center gap-2 border border-solid border-[color:color-mix(in_srgb,var(--info)_25%,transparent)] bg-info-soft px-3 py-1.5 text-center font-body text-12/[1.3] font-medium text-txt-muted"
+              >
                 <span className="font-mono text-10/none font-semibold text-info">{hm(m.createdAt)}</span>
                 {m.body}
               </div>
@@ -103,10 +165,26 @@ export function LiveMatchChat({
           const isJudge = m.kind === "judge"
           return (
             <div key={m.id} className={cn("flex max-w-[82%]", isMe ? "self-end" : "self-start")}>
-              <div className={cn("grid gap-[3px] border border-solid px-3 py-2", isMe ? "border-accent-line bg-accent-soft" : isJudge ? "border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] bg-warn-soft" : "border-line bg-panel-2")}>
+              <div
+                className={cn(
+                  "grid gap-[3px] border border-solid px-3 py-2",
+                  isMe
+                    ? "border-accent-line bg-accent-soft"
+                    : isJudge
+                      ? "border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] bg-warn-soft"
+                      : "border-line bg-panel-2",
+                )}
+              >
                 <div className="flex items-baseline gap-2">
-                  <b className={cn("font-mono text-11/none font-bold", isMe ? "text-accent-bright" : isJudge ? "text-warn" : "text-txt")}>
-                    {isJudge ? `${m.authorName ?? t("judgeFallback")} · ${t("judgeSuffix")}` : m.authorName ?? t("playerFallback")}
+                  <b
+                    className={cn(
+                      "font-mono text-11/none font-bold",
+                      isMe ? "text-accent-bright" : isJudge ? "text-warn" : "text-txt",
+                    )}
+                  >
+                    {isJudge
+                      ? `${m.authorName ?? t("judgeFallback")} · ${t("judgeSuffix")}`
+                      : (m.authorName ?? t("playerFallback"))}
                   </b>
                   <i className="font-mono text-10/none not-italic text-txt-dim">{hm(m.createdAt)}</i>
                 </div>
@@ -123,9 +201,13 @@ export function LiveMatchChat({
           aria-label={t("inputLabel")}
           placeholder={t("placeholder")}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") send() }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") send()
+          }}
         />
-        <Button variant="pri" size="sm" icon="arrow" onClick={send}>{t("send")}</Button>
+        <Button variant="pri" size="sm" icon="arrow" disabled={sending || !input.trim()} onClick={send}>
+          {t("send")}
+        </Button>
       </div>
     </section>
   )

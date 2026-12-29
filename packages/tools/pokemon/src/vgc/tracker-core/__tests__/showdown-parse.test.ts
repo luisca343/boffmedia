@@ -369,3 +369,13 @@ Charizard @ Choice Specs
     expect(isValidPaste('   \n   \n   ')).toBe(false);
   });
 });
+
+import { inspectTeamsheet } from '../showdown-parse';
+
+it('flags discarded input at the original line, including CRLF and excess slots', () => {
+  const text = ['','Pikachu', 'EVs: 4 HP', 'Bold Nature', 'Ability: Static', 'Ability: Duplicate', 'Tera: Electric', '- A','- B','- C','- D','- E','','B','','C','','D','','E','','F','','G'].join('\r\n');
+  const review = inspectTeamsheet(text);
+  expect(review.issues.map(x=>[x.line,x.reason])).toEqual([[6,'unknownLine'],[7,'unknownLine'],[12,'extraMove'],[24,'extraMon']]);
+  expect(review.slots).toHaveLength(6);
+  expect(review.slots[0].moves).toHaveLength(5);
+});

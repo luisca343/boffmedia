@@ -64,6 +64,8 @@ pub enum ManifestError {
     RuntimeNotMinecraft,
     #[error("runtime.memoryMib must be between 512 and 65536 MiB (got {0})")]
     RuntimeMemoryOutOfBounds(u32),
+    #[error("runtime.requirements contains an out-of-range value")]
+    RuntimeRequirements,
     #[error("runtime.jvmArgs rejected: {0} ({1})")]
     RuntimeJvmArg(String, &'static str),
     #[error("initialFiles cannot contain user-provided sources")]
@@ -166,6 +168,17 @@ fn validate_runtime(manifest: &PackManifest) -> Result<(), ManifestError> {
     if let Some(mib) = runtime.memory_mib {
         if mib < 512 || mib > 65536 {
             return Err(ManifestError::RuntimeMemoryOutOfBounds(mib as u32));
+        }
+    }
+
+    if let Some(req) = &runtime.requirements {
+        if req.min_ram_mib.is_some_and(|n| !(1024..=1048576).contains(&n))
+            || req.recommended_ram_mib.is_some_and(|n| !(1024..=1048576).contains(&n))
+            || req.min_threads.is_some_and(|n| !(1..=1024).contains(&n))
+            || req.min_vram_mib.is_some_and(|n| !(128..=131072).contains(&n))
+            || req.free_disk_mib.is_some_and(|n| !(1..=1048576).contains(&n))
+        {
+            return Err(ManifestError::RuntimeRequirements);
         }
     }
 
@@ -745,6 +758,18 @@ mod tests {
                   "files":[{files}],
                   "runtime":{runtime_json}}}}}"#
         )
+    }
+
+    #[test]
+    fn validates_optional_device_guidance() {
+        let good = manifest_with_runtime(r#"{"requirements":{"minThreads":4,"preset":"light"}}"#, None);
+        let parsed = parse_manifest(&good).unwrap();
+        let exported = serde_json::to_value(parsed).unwrap();
+        assert_eq!(exported["version"]["runtime"]["requirements"]["minThreads"], 4);
+        for bad in [r#"{"minThreads":0}"#,r#"{"minRamMib":1}"#,r#"{"preset":"unlisted"}"#] {
+            let raw = format!(r#"{{"requirements":{bad}}}"#);
+            assert!(parse_manifest(&manifest_with_runtime(&raw,None)).is_err());
+        }
     }
 
     #[test]

@@ -1,3 +1,4 @@
+import { DeviceSettings } from "../components/pack/DevicePanel"
 import {
   Badge,
   Banner,
@@ -612,6 +613,7 @@ export function Settings() {
             </p>
           </Panel>
 
+          {import.meta.env.VITE_DEV_BRAND && <DeviceSettings/>}
           <Panel title={t("java.title")}>
             <Field label={t("java.pathLabel")} hint={t("java.pathHint")}>
               <Input

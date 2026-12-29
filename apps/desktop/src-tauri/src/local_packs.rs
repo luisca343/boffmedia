@@ -1115,6 +1115,10 @@ async fn export_mrpack_impl(
             }
         }
 
+        if !server_only && app.config().identifier == "es.boffmedia.app.dev" {
+            crate::player_profiles::export(&mut zip, &dir, &layout, &manifest)?;
+        }
+
         // Export icon to boffmedia/icon if present
         if let Some(icon_file) = &icon_file {
             crate::pack_job::check_flag(&flag, kind)?;
@@ -1413,6 +1417,11 @@ pub async fn import_mrpack_bytes(
     }
 
     let dir = safe_local_dir(app, &final_slug)?;
+    if app.config().identifier == "es.boffmedia.app.dev" {
+        let settings = crate::settings::load(app);
+        let layout = crate::install::paths::Layout::new(app, settings.game_dir())?;
+        crate::player_profiles::import(&mut archive, &dir, &layout, &manifest)?;
+    }
     write_manifest_atomic(&dir, &manifest)?;
 
     // Extract icon and gallery from boffmedia/ if present

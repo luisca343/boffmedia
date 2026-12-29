@@ -1,3 +1,5 @@
+import { circuitTable, sameSeries } from './vgc-circuit';
+import { vgcTemplate } from './vgc-template';
 import {
   BadRequestException,
   Injectable,
@@ -53,8 +55,12 @@ export class TournamentsFacadeService {
     private readonly entry: EntryService,
   ) {}
 
-  list(query: ListTournamentsQueryDto): Promise<TournamentSummary[]> {
-    return this.tournaments.list(query);
+  list(
+    query: ListTournamentsQueryDto,
+    viewerId?: number,
+    admin = false,
+  ): Promise<TournamentSummary[]> {
+    return this.tournaments.list(query, viewerId, admin);
   }
 
   mine(userId: number) {
@@ -67,6 +73,8 @@ export class TournamentsFacadeService {
     isAdmin = false,
   ): Promise<TournamentDetail> {
     const row = await this.tournaments.getMetaBySlug(slug);
+    if (!(await this.repo.canViewEvent(row.eventId, userId, isAdmin)))
+      throw new NotFoundException('Tournament not found');
     const detail = await this.standings.buildDetail(row, userId, isAdmin);
     // A tournament composed into a private event inherits its privacy — that
     // inheritance is the whole reason to attach one, since tournaments have no
@@ -98,24 +106,154 @@ export class TournamentsFacadeService {
     return this.entry.resolve(id);
   }
 
-  async getParticipants(slug: string): Promise<Competitor[]> {
-    const detail = await this.getBySlug(slug);
+  async getParticipants(
+    slug: string,
+    userId?: number,
+    admin = false,
+  ): Promise<Competitor[]> {
+    const detail = await this.getBySlug(slug, userId, admin);
     return detail.participants;
   }
 
-  async getMatches(slug: string) {
+  async circuits() {
+    const all = await this.repo.circuitEvents();
+    const groups = new Map<string, number[]>();
+    const options: Array<
+      Pick<
+        (typeof all)[number],
+        'id' | 'circuit' | 'season' | 'division' | 'game' | 'gameId'
+      > & { eventIds: number[] }
+    > = [];
+    for (const { id, circuit, season, division, game, gameId } of all) {
+      const key = JSON.stringify([circuit, season, division, gameId]);
+      const ids = groups.get(key);
+      if (ids) {
+        ids.push(id);
+        continue;
+      }
+      const eventIds = [id];
+      groups.set(key, eventIds);
+      options.push({ id, circuit, season, division, game, gameId, eventIds });
+    }
+    return options;
+  }
+  async circuit(id: number) {
+    const all = await this.repo.circuitEvents();
+    const anchor = all.find((e) => e.id === id);
+    if (!anchor) throw new NotFoundException('Circuit not found');
+    const events = all.filter((e) => sameSeries(e, anchor));
+    return circuitTable(
+      events,
+      await this.repo.circuitResults(events.map((e) => e.id)),
+    );
+  }
+
+  async record(userId: number) {
+    const rows = await this.repo.personalRecord(userId);
+    return rows.map(({ champion, ...r }) => ({
+      ...r,
+      champion: !!champion,
+      losses: r.played - r.wins - r.draws,
+    }));
+  }
+
+  async broadcast(slug: string, mid: number) {
     const t = await this.tournaments.getMetaBySlug(slug);
+    if (
+      !['live', 'completed'].includes(t.status) ||
+      !(await this.repo.canViewEvent(t.eventId))
+    )
+      throw new NotFoundException('Tournament not found');
+    const row = await this.repo.broadcastMatch(t.id, mid);
+    if (!row) throw new NotFoundException('Match not found');
+    const { position, topScore, botScore, ...safe } = row;
+    return {
+      ...safe,
+      table: position + 1,
+      topScore: row.status === 'completed' ? topScore : null,
+      botScore: row.status === 'completed' ? botScore : null,
+    };
+  }
+
+  async incidents(id: number) {
+    await this.tournaments.getById(id);
+    return (await this.standings.listMatchViews(id))
+      .filter(
+        (m) =>
+          ['ready', 'live'].includes(m.status) &&
+          (m.proposalState === 'disputed' || m.judgeRequestedAt),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.proposalState === 'disputed') -
+            Number(a.proposalState === 'disputed') ||
+          (a.judgeRequestedAt ?? '~').localeCompare(
+            b.judgeRequestedAt ?? '~',
+          ) ||
+          a.id - b.id,
+      );
+  }
+
+  async getMatches(slug: string, userId?: number, admin = false) {
+    const t = await this.tournaments.getMetaBySlug(slug);
+    if (!(await this.repo.canViewEvent(t.eventId, userId, admin)))
+      throw new NotFoundException('Tournament not found');
     return this.standings.listMatchViews(t.id);
   }
 
   async create(dto: CreateTournamentDto): Promise<TournamentDetail> {
+    if (
+      dto.vgcCircuit != null ||
+      dto.vgcSeason != null ||
+      dto.vgcTier != null ||
+      dto.vgcDivision != null
+    ) {
+      if (
+        !dto.vgcCircuit?.trim() ||
+        !dto.vgcSeason ||
+        dto.vgcSeason > 9999 ||
+        !dto.vgcTier ||
+        !dto.vgcDivision ||
+        !dto.gameId ||
+        !dto.vgcDays
+      )
+        throw new BadRequestException(
+          'Circuit, season, division, tier, game and VGC template required',
+        );
+    }
+    if (dto.vgcDays) {
+      if (!dto.vgcRegulation)
+        throw new BadRequestException('Select a VGC regulation');
+      const phases = vgcTemplate(dto.maxParticipants ?? 4, dto.vgcDays);
+      dto = {
+        ...dto,
+        phases,
+        format: phases.length > 1 ? 'single' : 'swiss',
+        competitorKind: 'solo',
+        teamsheetRequired: true,
+        bestOf: 3,
+      };
+    }
     const t = await this.tournaments.create(dto);
     await this.phases.createInitialPhases(t, dto.phases);
     return this.detail(t.id);
   }
 
   // ── phases (admin) ────────────────────────────────────────────────────────────
+  private async checkPlan(id: number, phaseId?: number) {
+    const t = await this.tournaments.getById(id);
+    if (t.vgcDays)
+      throw new BadRequestException(
+        'Automatic VGC phases are determined by attendance',
+      );
+    if (
+      phaseId != null &&
+      (await this.repo.findPhase(phaseId))?.tournamentId !== id
+    )
+      throw new NotFoundException('Phase not found');
+  }
   async addPhase(id: number, dto: CreatePhaseDto): Promise<TournamentDetail> {
+    await this.checkPlan(id);
     await this.phases.appendPhase(id, dto);
     return this.detail(id);
   }
@@ -125,18 +263,20 @@ export class TournamentsFacadeService {
     phaseId: number,
     dto: UpdatePhaseDto,
   ): Promise<TournamentDetail> {
+    await this.checkPlan(id, phaseId);
     await this.phases.updatePhase(phaseId, dto);
     return this.detail(id);
   }
 
   async removePhase(id: number, phaseId: number): Promise<TournamentDetail> {
+    await this.checkPlan(id, phaseId);
     await this.phases.deletePhase(phaseId);
     return this.detail(id);
   }
 
-  async advance(id: number): Promise<TournamentDetail> {
+  async advance(id: number, finalOnly = false): Promise<TournamentDetail> {
     await this.matchReport.settleExpiredProposals(id);
-    const res = await this.advancement.advance(id);
+    const res = await this.advancement.advance(id, finalOnly);
     const t = await this.tournaments.getById(id);
     if (res.completed && res.championParticipantId != null) {
       await this.notify.notifyChampion(t, res.championParticipantId);
@@ -248,6 +388,15 @@ export class TournamentsFacadeService {
 
   async setStatus(id: number, dto: SetStatusDto): Promise<TournamentDetail> {
     const before = await this.tournaments.getById(id);
+    if (before.status === dto.status) return this.detail(id);
+    if (dto.status === 'completed') return this.advance(id, true);
+    if (dto.status === 'live') {
+      await this.bracket.publish(id);
+      await this.notify.notifyStart(before);
+      await this.announcer.announceStart(before);
+      await this.notifyCurrentRoundReady(id);
+      return this.detail(id);
+    }
     await this.tournaments.setStatus(id, dto.status);
     if (dto.status === 'registration' && before.status !== 'registration') {
       await this.announcer.announceRegistrationOpen(before);
@@ -260,7 +409,7 @@ export class TournamentsFacadeService {
     slug: string,
     matchId: number,
     userId?: number,
-    isAdmin = false,
+    isAdmin: boolean | 'incident' = false,
   ): Promise<MatchDetail> {
     return this.matchReport.getMatchDetail(slug, matchId, userId, isAdmin);
   }
@@ -287,7 +436,7 @@ export class TournamentsFacadeService {
     id: number,
     matchId: number,
     userId: number,
-    isAdmin: boolean,
+    isAdmin: boolean | 'incident',
     afterId: number,
   ): Promise<MatchMessageView[]> {
     return this.matchReport.listMessages(id, matchId, userId, isAdmin, afterId);
@@ -297,7 +446,7 @@ export class TournamentsFacadeService {
     id: number,
     matchId: number,
     userId: number,
-    isAdmin: boolean,
+    isAdmin: boolean | 'incident',
     body: string,
   ): Promise<MatchMessageView> {
     return this.matchReport.postMessage(id, matchId, userId, isAdmin, body);
@@ -364,10 +513,10 @@ export class TournamentsFacadeService {
           Math.min(minRound.get(m.bracket) ?? Infinity, m.roundNumber),
         );
       }
-      for (const m of ready) {
-        if (m.roundNumber !== minRound.get(m.bracket)) continue;
-        await this.notify.notifyMatchReady(m);
-      }
+      await this.notify.notifyRoundReady(
+        tournamentId,
+        ready.filter((m) => m.roundNumber === minRound.get(m.bracket)),
+      );
     } catch {
       // best-effort
     }

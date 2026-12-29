@@ -36,6 +36,7 @@ export function RegisterButton({
   // The API tells us directly whether the signed-in caller is registered — no
   // fragile display-name matching.
   const registered = detail.viewerParticipantId != null
+  if (!registered && detail.event && !detail.event.viewerIsMember) return null
   const isTeam = detail.competitorKind === "team"
 
   const submitRegister = async (body: Parameters<typeof TournamentsService.register>[1]) => {

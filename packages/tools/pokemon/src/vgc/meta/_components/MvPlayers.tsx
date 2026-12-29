@@ -11,15 +11,15 @@ import { MvTeamGrid } from "./MvTeams"
 interface MvPlayersProps {
   players: PlayerEntry[]
   loading?: boolean
-  teamCache?: Map<string, { team: TeamSlot[]; rawText: string }>
   onFetchTeam?: (slug: string) => Promise<{ team: TeamSlot[]; rawText: string } | null>
 }
 
-export function MvPlayers({ players, loading, teamCache, onFetchTeam }: MvPlayersProps) {
+export function MvPlayers({ players, loading, onFetchTeam }: MvPlayersProps) {
   const t = useVgcT("meta")
   const [q, setQ] = useState("")
   const [open, setOpen] = useState<string | null>(null)
-  const [loadingSlug, setLoadingSlug] = useState<string | null>(null)
+  const [teamCache, setTeamCache] = useState(new Map<string, { team: TeamSlot[]; rawText: string }>())
+  const [pending, setPending] = useState(new Set<string>())
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase()
@@ -33,17 +33,24 @@ export function MvPlayers({ players, loading, teamCache, onFetchTeam }: MvPlayer
         return
       }
       setOpen(slug)
-      if (onFetchTeam && !teamCache?.has(slug) && !loadingSlug) {
-        setLoadingSlug(slug)
-        await onFetchTeam(slug)
-        setLoadingSlug(null)
+      if (!onFetchTeam || teamCache.has(slug) || pending.has(slug)) return
+      setPending(prev => new Set(prev).add(slug))
+      try {
+        const team = await onFetchTeam(slug)
+        if (team) setTeamCache(prev => new Map(prev).set(slug, team))
+      } finally {
+        setPending(prev => {
+          const next = new Set(prev)
+          next.delete(slug)
+          return next
+        })
       }
     },
-    [open, onFetchTeam, teamCache, loadingSlug],
+    [open, onFetchTeam, teamCache, pending],
   )
 
   const resolve = (p: PlayerEntry) => {
-    const cached = teamCache?.get(p.slug)
+    const cached = teamCache.get(p.slug)
     return cached ? { ...p, team: cached.team, rawText: cached.rawText } : p
   }
 
@@ -79,7 +86,7 @@ export function MvPlayers({ players, loading, teamCache, onFetchTeam }: MvPlayer
             {rows.map((p) => {
               const expanded = open === p.slug
               const player = resolve(p)
-              const isLoading = loadingSlug === p.slug
+              const isLoading = pending.has(p.slug)
               return (
                 <PlayerRows
                   key={p.slug}

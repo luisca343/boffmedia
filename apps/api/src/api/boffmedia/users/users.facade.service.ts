@@ -256,8 +256,21 @@ export class BoffMediaUsersFacadeService {
   async getUserWithIntegrations(
     identifier: string,
     type: 'id' | 'username' | 'email' | 'uuid',
+    purpose?: 'refresh',
   ): Promise<UserWithIntegrations | null> {
     try {
+      if (purpose === 'refresh' && type === 'id') {
+        const identity = await this.usersManagementService.refreshIdentity(
+          Number(identifier),
+        );
+        if (!identity) return null;
+        return {
+          boffMediaUser: identity.boffmedia_users,
+          smartRotomUser: identity.rotom_users,
+          roles: identity.roles,
+          starbankAccounts: [],
+        };
+      }
       let fullUser: FullUserDataSafe | null = null;
 
       switch (type) {

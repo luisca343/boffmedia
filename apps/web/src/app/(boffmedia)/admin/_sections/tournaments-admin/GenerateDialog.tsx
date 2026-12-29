@@ -32,29 +32,31 @@ export function GenerateDialog({
 }) {
   const t = useTranslations("tournaments")
   const [seeding, setSeeding] = useState("as-seeded")
-  const [onlyCheckedIn, setOnlyCheckedIn] = useState(false)
+  const [onlyCheckedIn, setOnlyCheckedIn] = useState(true)
   const [preview, setPreview] = useState<TnEntryResolutionApi | null>(null)
   const [busy, setBusy] = useState(false)
   const pre = isPreStart(tn)
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !pre) return
     setPreview(null)
     let alive = true
     TournamentsService.entryPreview(tn.id).then((r) => {
-      if (alive && r.success && r.data) setPreview(r.data)
+      if (!alive) return
+      if (r.success && r.data) setPreview(r.data)
+      else toast.error(t("previewError"))
     })
     return () => { alive = false }
-  }, [open, tn.id])
+  }, [open, tn.id, pre, t])
 
   const run = async (draft: boolean) => {
     setBusy(true)
     const body: Record<string, unknown> = { seeding }
     if (draft) body.preview = true
-    if (onlyCheckedIn) body.onlyCheckedIn = true
+    if (draft && onlyCheckedIn) body.onlyCheckedIn = true
     const r = await TournamentsService.generate(tn.id, body)
     setBusy(false)
-    if (r.error) return toast.error(r.error)
+    if (!r.success) return toast.error(r.userMessage ?? r.error ?? t("previewError"))
     toast.success(draft ? t("generatedDraft") : t("generated"))
     onClose()
     onGenerated()
@@ -74,19 +76,19 @@ export function GenerateDialog({
           ) : <span />}
           <div className="flex gap-2">
             <Button size="sm" onClick={onClose}>{t("cancel")}</Button>
-            <Button size="sm" variant="pri" icon="bolt" disabled={busy} onClick={() => run(false)}>{label}</Button>
+            <Button size="sm" variant="pri" icon="bolt" disabled={busy || (pre && !preview)} onClick={() => run(false)}>{label}</Button>
           </div>
         </div>
       }
     >
       <div className="grid gap-3">
-        {preview ? (
+        {pre && (preview ? (
           <AvAlert tone={dropped > 0 ? "warn" : "ok"}>
             {t("confirmEntryCut", { entered: preview.entered.length, dropped })}
           </AvAlert>
         ) : (
           <p className="m-0 font-body text-13 text-txt-muted">{t("loadingPreview")}</p>
-        )}
+        ))}
         {pre && (
           <Field label={t("seeding")}>
             <Select
