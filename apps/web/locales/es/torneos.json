@@ -1,13 +1,25 @@
 {
   "torneos": {
     "listing": {
+      "compete": "Torneos VGC de Boffmedia",
+      "hubDescription": "Encuentra una competición, prepara tu equipo y analiza tus partidas.",
+      "prepare": "Preparar el equipo",
+      "analyze": "Análisis y seguimiento",
+      "sources": "Meta analiza torneos externos de Limitless. Tracker guarda tus propias partidas.",
+      "mine": "Mis torneos",
+      "upcoming": "Próximos",
+      "vgc": "VGC",
+      "games": "Todos los juegos",
+      "tools": "Herramientas VGC",
+      "more": "Cargar más",
+      "clear": "Quitar filtros",
       "section": "Comunidad",
       "title": "Torneos",
       "subtitle": "Brackets de eliminación, ligas, grupos y clasificaciones de la comunidad Boffmedia.",
       "filterAriaLabel": "Filtrar torneos",
       "filterAll": "Todos",
       "filterLive": "En vivo",
-      "filterRegistration": "Registro",
+      "filterRegistration": "Inscripción abierta",
       "filterCompleted": "Finalizados",
       "searchPlaceholder": "Buscar torneo o juego…",
       "searchAriaLabel": "Buscar torneos",
@@ -31,6 +43,13 @@
       "upcoming": "Inscripción cerrada"
     },
     "detail": {
+      "overview": "Resumen",
+      "competition": "Rondas y clasificación",
+      "players": "Participantes y hojas",
+      "info": "Reglas y premios",
+      "roundCount": "{n, plural, one {# ronda} other {# rondas}}",
+      "requiresSheet": "Hoja de equipo obligatoria",
+      "visibility": {"private": "Visible para tu rival", "participants": "Visible para participantes", "public": "Hoja pública"},
       "section": "Torneo",
       "participants": "{count}{max} participantes",
       "registrationDeadline": "Inscripciones hasta el {date}",
@@ -61,10 +80,10 @@
       }
     },
     "checkin": {
-      "doCheckin": "Registrarse",
-      "undoCheckin": "✓ Registrado — deshacer",
-      "toastDone": "¡Registrado!",
-      "toastUndo": "Registro deshecho"
+      "doCheckin": "Hacer check-in",
+      "undoCheckin": "✓ Check-in hecho — deshacer",
+      "toastDone": "Check-in confirmado",
+      "toastUndo": "Check-in cancelado"
     },
     "score": {
       "submitBtn": "Enviar puntuación",
@@ -99,6 +118,9 @@
       "teamTagPlaceholder": "p. ej. TR"
     },
     "match": {
+      "copyUrl": "Copiar enlace",
+      "copiedUrl": "Enlace copiado",
+      "copyFailed": "Copia el enlace desde la barra de direcciones.",
       "notFound": "Partida no encontrada",
       "backToTournament": "Volver al torneo",
       "meFallback": "Tú",
@@ -152,6 +174,9 @@
       "disputed": "En disputa"
     },
     "teamsheet": {
+      "shelfError": "No se pudieron leer los equipos locales. Puedes pegar tu equipo en formato Showdown.",
+      "fromBuilder": "Usar un equipo guardado del constructor",
+      "replaceSheet": "¿Sustituir el texto del editor por este equipo? La hoja enviada solo cambia al guardar.",
       "title": "Mi equipo",
       "update": "Actualizar",
       "view": "Ver equipo",
@@ -181,6 +206,11 @@
       "ariaLabel": "Vista de liga"
     },
     "swiss": {
+      "resistance": "Resistencia de rivales / de sus rivales",
+      "qualified": "Clasificado",
+      "projected": "En corte provisional",
+      "search": "Buscar en la clasificación",
+      "noResults": "No se encontró ningún jugador.",
       "standingsTab": "Clasificación",
       "pairingsTab": "Emparejamientos",
       "ariaLabel": "Vista suiza",
@@ -190,9 +220,9 @@
       "colRecord": "V-D",
       "colFullRecord": "V-E-D",
       "colPoints": "Pts",
-      "cutRecord": "Corte · {maxLosses} derrotas",
+      "cutRecord": "Corte · {maxLosses, plural, one {# derrota} other {# derrotas}}",
       "cutTopN": "Corte · top {count}",
-      "cutTopOrRecord": "Corte · top {count} + {maxLosses} derrotas",
+      "cutTopOrRecord": "Corte · top {count} o hasta {maxLosses, plural, one {# derrota} other {# derrotas}}",
       "cut": "Corte"
     },
     "sr": {
@@ -220,6 +250,9 @@
       "reset": "Reset"
     },
     "pairings": {
+      "openMatch": "Ver partida entre {a} y {b}",
+      "match": "Ver partida",
+      "search": "Buscar jugador o mesa",
       "roundAriaLabel": "Ronda",
       "roundOption": "Ronda {round}",
       "colTable": "Mesa",
@@ -264,7 +297,7 @@
       "eventGateCta": "Ver el evento",
       "pendingTitle": "Tu inscripción aún no cuenta como participación",
       "droppedTitle": "Te has quedado fuera del cuadro",
-      "droppedLead": "El cupo se cerró antes de que completaras los pasos. Todavía puedes completarlos y pedir a la organización que te readmita, mientras el cuadro no esté generado.",
+      "droppedLead": "Has quedado fuera del cupo. Contacta con la organización para revisar la readmisión y la apertura del check-in antes de generar el cuadro.",
       "enteredTitle": "Estás dentro: entras en el sorteo de emparejamientos",
       "pendingLead": "Completa los pasos pendientes antes de que se cierre el cupo, o quedarás fuera del cuadro.",
       "pendingLeadDeadline": "Completa los pasos pendientes antes del {date}, o quedarás fuera del cuadro.",

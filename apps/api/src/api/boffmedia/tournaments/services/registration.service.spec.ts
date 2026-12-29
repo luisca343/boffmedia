@@ -42,8 +42,30 @@ describe('RegistrationService', () => {
     service = module.get(RegistrationService);
   });
 
+  it('blocks manual additions and reactivation outside the published field', async () => {
+    repo.lockTournament.mockResolvedValue({ id: 1, status: 'live' });
+    repo.findParticipant.mockResolvedValue({
+      id: 5,
+      tournamentId: 1,
+      status: 'dropped',
+    });
+    repo.listPhases = jest.fn().mockResolvedValue([{ id: 3, status: 'live' }]);
+    repo.listPhaseEntrants = jest
+      .fn()
+      .mockResolvedValue([{ participantId: 7 }]);
+    await expect(
+      service.addParticipant(1, { name: 'Late' } as any),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.updateParticipant(1, 5, { status: 'active' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(repo.addParticipant).not.toHaveBeenCalled();
+    expect(repo.updateParticipant).not.toHaveBeenCalled();
+  });
+
   describe('entrant ownership', () => {
     it('refuses to update an entrant belonging to another tournament', async () => {
+      repo.lockTournament.mockResolvedValue({ id: 1, status: 'registration' });
       repo.findParticipant.mockResolvedValue({ id: 5, tournamentId: 999 });
 
       await expect(
@@ -91,6 +113,31 @@ describe('RegistrationService', () => {
     });
   });
 
+  it('rejects a score arriving after closure under the same row lock', async () => {
+    repo.lockTournament.mockResolvedValue({
+      format: 'leaderboard',
+      status: 'completed',
+    });
+    await expect(service.submitScore(1, 77, 10)).rejects.toThrow(
+      'Submissions are closed',
+    );
+    expect(repo.updateParticipant).not.toHaveBeenCalled();
+  });
+
+  it('respects the field limit when submitting the first mark', async () => {
+    repo.lockTournament.mockResolvedValue({
+      format: 'leaderboard',
+      status: 'registration',
+      registrationOpen: true,
+      maxParticipants: 1,
+    });
+    repo.participantCounts.mockResolvedValue(new Map([[1, 1]]));
+    await expect(service.submitScore(1, 77, 10)).rejects.toThrow(
+      'Tournament is full',
+    );
+    expect(repo.addParticipant).not.toHaveBeenCalled();
+  });
+
   describe('register', () => {
     const open = {
       id: 1,
@@ -101,16 +148,38 @@ describe('RegistrationService', () => {
       maxParticipants: 2,
     };
 
+    beforeEach(() => {
+      repo.lockTournament.mockResolvedValue(open);
+      repo.usersForRegistration = jest.fn(async (ids: number[]) =>
+        ids.map((id) => ({ id, username: 'Player' + id })),
+      );
+      const participants = new Map<number, any>();
+      repo.participantCounts.mockImplementation(
+        async () => new Map([[1, participants.size]]),
+      );
+      repo.participantsForUsers = jest.fn(async (_id: number, ids: number[]) =>
+        ids.flatMap((id) =>
+          participants.has(id) ? [participants.get(id)] : [],
+        ),
+      );
+      repo.insertParticipants = jest.fn(async (rows: any[]) => {
+        for (const row of rows)
+          participants.set(row.userId, { ...row, id: participants.size + 1 });
+      });
+      repo.updateEntryFields = jest.fn();
+    });
+
+    it('rechecks registration after waiting for publication', async () => {
+      repo.findById.mockResolvedValue(open);
+      repo.lockTournament.mockResolvedValue({ ...open, status: 'live' });
+      await expect(service.register(1, 77, {})).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(repo.insertParticipants).not.toHaveBeenCalled();
+    });
+
     it('counts capacity inside the locked transaction', async () => {
       repo.findById.mockResolvedValue(open);
-      // loadCompetitor re-reads the row the insert just created.
-      repo.findParticipant.mockResolvedValue({
-        id: 42,
-        tournamentId: 1,
-        kind: 'solo',
-        name: 'Ash',
-      });
-
       await service.register(1, 77, {} as any);
 
       expect(repo.transaction).toHaveBeenCalled();
@@ -119,7 +188,7 @@ describe('RegistrationService', () => {
       const lockOrder = repo.lockTournament.mock.invocationCallOrder[0];
       const countOrder = repo.participantCounts.mock.invocationCallOrder[0];
       expect(lockOrder).toBeLessThan(countOrder);
-      expect(repo.addParticipant).toHaveBeenCalled();
+      expect(repo.insertParticipants).toHaveBeenCalled();
     });
 
     it('refuses when the tournament is already full', async () => {
@@ -129,11 +198,72 @@ describe('RegistrationService', () => {
       await expect(service.register(1, 77, {} as any)).rejects.toThrow(
         ForbiddenException,
       );
-      expect(repo.addParticipant).not.toHaveBeenCalled();
+      expect(repo.insertParticipants).not.toHaveBeenCalled();
     });
 
+    it('keeps duplicates and overflow out of a burst without failing accepted players', async () => {
+      repo.findById.mockResolvedValue(open);
+      const results = await Promise.allSettled(
+        [77, 78, 78, 79].map((userId) => service.register(1, userId, {})),
+      );
+      expect(results.map((r) => r.status)).toEqual([
+        'fulfilled',
+        'fulfilled',
+        'rejected',
+        'rejected',
+      ]);
+      expect(results[2]).toMatchObject({ reason: { status: 409 } });
+      expect(results[3]).toMatchObject({ reason: { status: 403 } });
+      expect(
+        repo.insertParticipants.mock.calls.flatMap(([rows]: any[]) =>
+          rows.map((r: any) => r.userId),
+        ),
+      ).toEqual([77, 78]);
+    });
+
+    it('keeps check-in validation and updates scoped to each player', async () => {
+      repo.lockTournament.mockResolvedValue({
+        ...open,
+        teamsheetRequired: true,
+        checkInOpen: true,
+      });
+      repo.participantsForUsers.mockImplementation(async () => [
+        { id: 1, userId: 77, teamsheet: null },
+        { id: 2, userId: 78, teamsheet: '[{"name":"Pika"}]' },
+      ]);
+      const results = await Promise.allSettled(
+        [77, 77, 78, 79].map((uid) => service.setCheckIn(1, uid, true)),
+      );
+      expect(results.map((r) => r.status)).toEqual([
+        'rejected',
+        'rejected',
+        'fulfilled',
+        'rejected',
+      ]);
+      expect(repo.updateEntryFields).toHaveBeenLastCalledWith(
+        1,
+        'checkedInAt',
+        new Map([[2, expect.any(Date)]]),
+      );
+    });
+
+    it('keeps event membership checks per user under the tournament lock', async () => {
+      repo.lockTournament.mockResolvedValue({ ...open, eventId: 10 });
+      repo.registeredEventUsers = jest.fn().mockResolvedValue(new Set([78]));
+      const results = await Promise.allSettled(
+        [77, 78, 79].map((id) => service.register(1, id, {})),
+      );
+      expect(results.map((x) => x.status)).toEqual([
+        'rejected',
+        'fulfilled',
+        'rejected',
+      ]);
+    });
     it('refuses when registration is closed', async () => {
-      repo.findById.mockResolvedValue({ ...open, registrationOpen: false });
+      repo.lockTournament.mockResolvedValue({
+        ...open,
+        registrationOpen: false,
+      });
 
       await expect(service.register(1, 77, {} as any)).rejects.toThrow(
         ForbiddenException,

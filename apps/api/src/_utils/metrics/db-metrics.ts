@@ -49,8 +49,13 @@ const queryErrorTotal = new Counter({
 type Operation = 'select' | 'insert' | 'update' | 'delete' | 'other';
 
 function operationOf(sql: string): Operation {
-  // Skip leading whitespace and any leading comment drizzle may prepend.
-  const head = sql.trimStart().slice(0, 6).toLowerCase();
+  // UNION ALL inbox batches start with a parenthesized SELECT. Inspect
+  // only the prefix so classification never scans the full batch.
+  const head = sql
+    .slice(0, 512)
+    .replace(/^(?:[\s(]|\/\*[\s\S]*?\*\/)+/, '')
+    .slice(0, 6)
+    .toLowerCase();
   if (head.startsWith('select')) return 'select';
   if (head.startsWith('insert')) return 'insert';
   if (head.startsWith('update')) return 'update';

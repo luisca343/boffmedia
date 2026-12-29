@@ -39,12 +39,12 @@ describe('TournamentsService.setStatus', () => {
     expect(repo.update).not.toHaveBeenCalled();
   };
 
-  it('runs draft → registration → live → completed', async () => {
+  it('opens registration but reserves publication and closure for the engine', async () => {
     await allow('draft', 'registration');
     jest.clearAllMocks();
-    await allow('registration', 'live');
+    await refuse('registration', 'live');
     jest.clearAllMocks();
-    await allow('live', 'completed');
+    await refuse('live', 'completed');
   });
 
   it('refuses live → registration', async () => {

@@ -54,6 +54,8 @@ describe('instrumentPool', () => {
       .query;
 
     await q('SELECT 1');
+    await q(' (select 1) union all (select 2)');
+    await q('/* inbox */ ((SELECT 1))');
     await q('INSERT INTO t VALUES (1)');
 
     const metric = await register
@@ -64,7 +66,7 @@ describe('instrumentPool', () => {
         .filter((v) => nameOf(v) === 'db_query_duration_ms_count')
         .map((v) => [v.labels.operation, v.value]),
     );
-    expect(counts.get('select')).toBe(1);
+    expect(counts.get('select')).toBe(3);
     expect(counts.get('insert')).toBe(1);
   });
 

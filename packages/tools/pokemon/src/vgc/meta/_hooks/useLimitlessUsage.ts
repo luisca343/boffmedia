@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useLimitlessQuery } from "./useLimitlessQuery";
 import { PokemonUsageDetail, VgcMetaService } from "../../service";
 
 interface LimitlessUsageResult {
@@ -20,34 +21,12 @@ export function useLimitlessUsage(
   tournamentId: number | "combined" | undefined,
   regulationId?: string,
 ): LimitlessUsageResult {
-  const [entries, setEntries] = useState<PokemonUsageDetail[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState<string | null>(null);
-
-  useEffect(() => {
-    if (tournamentId === undefined && !regulationId) return;
-    setLoading(true);
-    setError(null);
-
-    const req =
-      tournamentId !== undefined && tournamentId !== "combined"
-        ? VgcMetaService.getLimitlessUsage(tournamentId)
-        : regulationId
-          ? VgcMetaService.getLimitlessCombinedUsage(regulationId)
-          : null;
-
-    if (!req) { setLoading(false); return; }
-
-    req
-      .then((res) => setEntries(res.data ?? []))
-      .catch(() => setError("Failed to load usage data."))
-      .finally(() => setLoading(false));
+  const load = useMemo(() => {
+    if (typeof tournamentId === "number") return () => VgcMetaService.getLimitlessUsage(tournamentId);
+    return regulationId ? () => VgcMetaService.getLimitlessCombinedUsage(regulationId) : null;
   }, [tournamentId, regulationId]);
-
-  const entriesMap = useMemo(
-    () => new Map(entries.map((e) => [e.speciesId, e])),
-    [entries],
-  );
-
+  const { value, loading, error } = useLimitlessQuery(load, "Failed to load usage data.");
+  const entries = useMemo(() => value ?? [], [value]);
+  const entriesMap = useMemo(() => new Map(entries.map(e => [e.speciesId, e])), [entries]);
   return { entries, entriesMap, loading, error };
 }

@@ -23,7 +23,7 @@ function normalizeIp(value: string): string | undefined {
 }
 
 /** A forwarded address is usable only when every nearer hop is trusted. */
-function anonymousTracker(req: ThrottleRequest): string {
+export function anonymousTracker(req: ThrottleRequest): string {
   const peer = normalizeIp(req.socket?.remoteAddress ?? '');
   const trusted = new Set(env.THROTTLE_TRUSTED_PROXY_IPS.map(normalizeIp));
   const forwarded = req.headers?.['x-forwarded-for'];
@@ -39,6 +39,10 @@ function anonymousTracker(req: ThrottleRequest): string {
   return peer;
 }
 
+// Explicitly protected public endpoints must also be limited on a direct
+// deployment with no trusted reverse proxy.
+export const ALWAYS_THROTTLE = Symbol('always-throttle');
+
 /** Rates HTTP requests by account, or by network peer once ingress is configured. */
 @Injectable()
 export class GlobalThrottlerGuard extends ThrottlerGuard {
@@ -46,6 +50,8 @@ export class GlobalThrottlerGuard extends ThrottlerGuard {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest<ThrottleRequest>();
     if (req.serverAuthed) return true;
+    if (Reflect.getMetadata(ALWAYS_THROTTLE, context.getHandler()))
+      return false;
 
     return (
       typeof req.user?.userId !== 'number' &&

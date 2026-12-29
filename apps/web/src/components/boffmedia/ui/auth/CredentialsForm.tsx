@@ -36,6 +36,9 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
   const t = useTranslations("auth")
   const router = useRouter()
   const throttle = useAuthThrottle()
+  // Keep the native form inert until React can intercept the submission.
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => setReady(true), [])
 
   const schema = React.useMemo(() => {
     const base = z.object({
@@ -109,7 +112,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-[0.9375rem]" noValidate>
       {throttle.isThrottled && !isRegister && (
         <Banner tone="warn">{throttle.message}</Banner>
       )}
@@ -117,7 +120,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
         <Input
           placeholder={t("fields.usernamePh")}
           autoComplete="username"
-          disabled={throttle.isThrottled && !isRegister}
+          disabled={!ready || (throttle.isThrottled && !isRegister)}
           {...register("username")}
         />
       </Field>
@@ -133,7 +136,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
           autoComplete={isRegister ? "new-password" : "current-password"}
           showLabel={t("fields.show")}
           hideLabel={t("fields.hide")}
-          disabled={throttle.isThrottled && !isRegister}
+          disabled={!ready || (throttle.isThrottled && !isRegister)}
           {...register("password")}
         />
       </Field>
@@ -146,6 +149,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
             autoComplete="new-password"
             showLabel={t("fields.show")}
             hideLabel={t("fields.hide")}
+            disabled={!ready}
             {...register("confirmPassword")}
           />
         </Field>
@@ -167,7 +171,7 @@ export function CredentialsForm({ isRegister, redirect, onRegistered }: Credenti
         type="submit"
         variant="pri"
         loading={isSubmitting}
-        disabled={throttle.isThrottled && !isRegister}
+        disabled={!ready || (throttle.isThrottled && !isRegister)}
         className="mt-0.5 w-full"
       >
         {throttle.isThrottled && !isRegister ? throttle.buttonLabel : isRegister ? t("submit.register") : t("submit.login")}

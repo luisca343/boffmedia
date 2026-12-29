@@ -1682,7 +1682,7 @@ export const messages = {
           },
           "tabs": {
             "stats": "Ladder",
-            "tournament": "Torneos",
+            "tournament": "Torneos Limitless",
             "combined": "Todos los torneos",
             "aggregate": "Agregado",
             "players": "Jugadores",
@@ -3405,7 +3405,7 @@ export const messages = {
           },
           "tabs": {
             "stats": "Ladder",
-            "tournament": "Tournaments",
+            "tournament": "Limitless tournaments",
             "combined": "All tournaments",
             "aggregate": "Aggregate",
             "players": "Players",

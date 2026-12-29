@@ -51,10 +51,19 @@ export class ResponseInterceptor implements NestInterceptor {
     }
 
     // Get action name from ApiOperation
-    const { action } = this.extractSwaggerMetadata(handler);
+    const admitted = response?.locals?.tournamentAdmittedAt;
+    const guarded = admitted == null ? undefined : performance.now();
 
-    // Log request
-    this.logRequest(action, request.body, request.params, request.query);
+    // The HTTP logger already captures URL, status and duration. Avoid two
+    // extra log entries (including submitted teams) on high-volume routes.
+    const compact = /^\/(?:notifications|tournaments)(?:\/|$)/.test(
+      request.path ?? '',
+    );
+    const action = compact
+      ? handler.name
+      : this.extractSwaggerMetadata(handler).action;
+    if (!compact)
+      this.logRequest(action, request.body, request.params, request.query);
 
     return next.handle().pipe(
       map((data) => {
@@ -63,12 +72,21 @@ export class ResponseInterceptor implements NestInterceptor {
           return data;
         }
 
-        this.logSuccess(action, data);
+        if (guarded != null && response?.append) {
+          response.append(
+            'Server-Timing',
+            `guards;dur=${(guarded - admitted).toFixed(1)}, handler;dur=${(performance.now() - guarded).toFixed(1)}`,
+          );
+        }
+        if (!compact) this.logSuccess(action, data);
         return this.createSuccessResponse(data, response?.statusCode);
       }),
       catchError((error) => {
         this.handleError(action, error, {
-          body: request.body,
+          body:
+            compact || this.hasSensitiveData(request.body)
+              ? undefined
+              : request.body,
           params: request.params,
         });
         return throwError(() => error);

@@ -42,6 +42,7 @@ describe('MatchesService (settlement claim)', () => {
 
   beforeEach(async () => {
     repo = {
+      lockTournament: jest.fn(),
       claimSettlement: jest.fn().mockResolvedValue(true),
       setMatchSlot: jest.fn(),
       setMatchStatus: jest.fn(),
@@ -73,6 +74,25 @@ describe('MatchesService (settlement claim)', () => {
     }).compile();
     service = module.get(MatchesService);
   });
+
+  it.each(['third', 'winners', 'grand'])(
+    'locks before deciding phase completion for %s',
+    async (bracket) => {
+      repo.findMatch.mockResolvedValue({
+        ...baseMatch,
+        phaseId: 2,
+        nextMatchId: null,
+        bracket,
+      });
+      repo.listPhases.mockResolvedValue([{ id: 2, phaseOrder: 1 }]);
+      await service.report(1, 7, { topScore: 1, botScore: 0 });
+      expect(repo.lockTournament).toHaveBeenCalledWith(1);
+      expect(repo.lockTournament.mock.invocationCallOrder[0]).toBeLessThan(
+        repo.claimSettlement.mock.invocationCallOrder[0],
+      );
+      expect(repo.updatePhase).toHaveBeenCalledWith(2, { status: 'completed' });
+    },
+  );
 
   it('propagates the winner when the claim is won', async () => {
     const applied = await service.settle(baseMatch, {

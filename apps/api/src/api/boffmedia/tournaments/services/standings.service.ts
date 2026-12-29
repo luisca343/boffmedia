@@ -13,6 +13,8 @@ import {
 } from '@/_db/schema/BoffMediaTournaments';
 import {
   computeStandings,
+  rankedScores,
+  swissRounds,
   matchesForPhaseChain,
   selectQualifiers,
   standingsForEntrants,
@@ -43,28 +45,8 @@ interface MatchCtx {
   maxWinnersRound: Map<number, number>; // phaseId → highest winners round
 }
 
-/**
- * How long to reuse an unchanged tournament's standings. Short on purpose:
- * a new match result changes the cache key anyway, so this only bounds the
- * window in which two identical polls both recompute. Note: this cache is
- * per-instance (per process); there is no shared cache across instances.
- */
-const STANDINGS_CACHE_TTL_MS = 5_000;
-
-interface CachedStandings<T> {
-  data: T;
-  expires: number;
-}
-
 @Injectable()
 export class StandingsService {
-  /**
-   * Per-instance cache of computed standings, keyed by tournament ID + phase ID +
-   * participant count + settled match count + latest reportedAt timestamp.
-   * Invalidated whenever a settlement or advancement commits.
-   */
-  private readonly standingsCache = new Map<string, CachedStandings<any>>();
-
   constructor(
     private readonly repo: TournamentsRepository,
     private readonly entry: EntryService,
@@ -240,7 +222,14 @@ export class StandingsService {
         : [],
       viewerTeamsheet: parseTeamsheet(viewerParticipant),
       myMatchId: myMatch?.id ?? null,
-      podium: this.buildPodium(t, phases, participants, matches, cmap),
+      podium: this.buildPodium(
+        t,
+        phases,
+        participants,
+        matches,
+        cmap,
+        entrants,
+      ),
       activePhaseId,
       phases: phaseViews,
       view,
@@ -258,6 +247,7 @@ export class StandingsService {
     participants: TournamentParticipant[],
     matches: TournamentMatch[],
     cmap: Map<number, Competitor>,
+    entrants: TournamentPhaseEntrant[],
   ): Competitor[] {
     if (t.status !== 'completed' || t.championParticipantId == null) return [];
     const ids: number[] = [t.championParticipantId];
@@ -273,6 +263,14 @@ export class StandingsService {
       : matches;
     const fmt = final?.format ?? t.format;
     const hasKnockout = phMatches.some((m) => m.bracket === 'winners');
+    const finalIds = new Set(
+      entrants
+        .filter((e) => e.phaseId === final?.id)
+        .map((e) => e.participantId),
+    );
+    const eligible = participants.filter(
+      (p) => p.status === 'active' && (!finalIds.size || finalIds.has(p.id)),
+    );
 
     if (
       fmt === 'single' ||
@@ -303,18 +301,13 @@ export class StandingsService {
       );
       push(third?.winnerParticipantId);
     } else if (fmt === 'leaderboard') {
-      const metric = t.metric ?? 'score';
-      const sorted = [...participants].sort((a, b) => {
-        const av = a.score ?? (metric === 'time' ? Number.MAX_SAFE_INTEGER : 0);
-        const bv = b.score ?? (metric === 'time' ? Number.MAX_SAFE_INTEGER : 0);
-        return metric === 'time' ? av - bv : bv - av;
-      });
-      for (const p of sorted) push(p.id);
+      for (const p of rankedScores(eligible, t.metric)) push(p.id);
     } else {
       const chain = final
         ? matchesForPhaseChain(final.id, phases, matches)
         : matches;
-      const rows = computeStandings(
+      const rows = standingsForEntrants(
+        eligible.map((p) => p.id),
         participants.map((p) => p.id),
         chain,
         final?.tiebreakProfile ?? 'points',
@@ -376,37 +369,41 @@ export class StandingsService {
     return phases.map((ph, i) => {
       const phEntrants = entrantsByPhase.get(ph.id) ?? [];
       const phMatches = matches.filter((m) => m.phaseId === ph.id);
-      // Single-phase tournaments (incl. every backfilled legacy one) render from
-      // `tournaments.format` so the `groups` path keeps working; multi-phase ones
-      // render each phase from its own format over its own entrants + matches.
-      const phParticipants = phEntrants
-        .map((e) => partById.get(e.participantId))
-        .filter((p): p is TournamentParticipant => p != null);
-      const view = single
-        ? this.buildView(t, participants, matches, cmap, groups, ctx)
-        : ph.format === 'swiss'
-          ? this.swissPhaseView(
-              ph,
-              phParticipants,
-              phMatches,
-              cmap,
-              {
-                phases,
-                allMatches: matches,
-                allParticipantIds: participants.map((p) => p.id),
-              },
-              ctx,
-            )
-          : ph.format === 'groups'
-            ? this.phaseGroupsView(t.id, ph, phMatches, cmap, groups)
-            : this.buildFormatView(
-                ph.format,
+      // Preserve the combined groups/knockout view. Ranked formats always use
+      // their phase entrants and tiebreak, including a single Swiss phase.
+      const phParticipants =
+        single && !phEntrants.length
+          ? participants
+          : phEntrants
+              .map((e) => partById.get(e.participantId))
+              .filter((p): p is TournamentParticipant => p != null);
+      const view =
+        single && !['swiss', 'leaderboard', 'roundrobin'].includes(ph.format)
+          ? this.buildView(t, participants, matches, cmap, groups, ctx)
+          : ph.format === 'swiss'
+            ? this.swissPhaseView(
+                ph,
                 phParticipants,
                 phMatches,
                 cmap,
-                t,
+                {
+                  phases,
+                  allMatches: matches,
+                  allParticipantIds: participants.map((p) => p.id),
+                },
                 ctx,
-              );
+              )
+            : ph.format === 'groups'
+              ? this.phaseGroupsView(t.id, ph, phMatches, cmap, groups)
+              : this.buildFormatView(
+                  ph.format,
+                  phParticipants,
+                  phMatches,
+                  cmap,
+                  t,
+                  ctx,
+                  ph.tiebreakProfile,
+                );
       const next = phases[i + 1];
       const qualifiedCount = next
         ? (entrantsByPhase.get(next.id) ?? []).length
@@ -417,7 +414,11 @@ export class StandingsService {
         name: ph.name,
         format: ph.format,
         status: ph.status,
-        rounds: ph.rounds,
+        rounds:
+          ph.rounds ??
+          (ph.format === 'swiss' && phEntrants.length
+            ? swissRounds(phEntrants.length)
+            : null),
         bestOf: ph.bestOf ?? t.bestOf,
         finalsBestOf: ph.finalsBestOf,
         groupCount: ph.groupCount,
@@ -432,7 +433,12 @@ export class StandingsService {
           : null,
         entrantCount: phEntrants.length,
         qualifiedCount,
-        projectedQualifierIds: this.projectedQualifiers(ph, view),
+        projectedQualifierIds:
+          ph.status === 'completed' && next
+            ? (entrantsByPhase.get(next.id) ?? []).map((e) =>
+                String(e.participantId),
+              )
+            : this.projectedQualifiers(ph, view),
         view,
       };
     });
@@ -474,7 +480,7 @@ export class StandingsService {
         advanceCount: ph.advanceCount,
         advanceMaxLosses: ph.advanceMaxLosses,
       },
-      standings,
+      standings.filter((s) => s.c.status === 'active'),
     ).map((s) => s.c.id);
   }
 
@@ -591,6 +597,7 @@ export class StandingsService {
     cmap: Map<number, Competitor>,
     t: TournamentListRow,
     ctx: MatchCtx,
+    profile: TournamentPhase['tiebreakProfile'] = 'points',
   ): object {
     switch (format) {
       case 'single':
@@ -616,6 +623,7 @@ export class StandingsService {
           participants.map((p) => p.id),
           matches.filter((m) => m.bracket === 'league'),
           cmap,
+          profile,
         );
       case 'swiss':
         return {
@@ -672,6 +680,8 @@ export class StandingsService {
       gf: s.gf,
       ga: s.ga,
       pts: s.pts,
+      omw: s.omw,
+      oomw: s.oomw,
     }));
     return { standings, rounds: this.roundsOf(phMatches, 'swiss', cmap, ctx) };
   }
@@ -736,59 +746,15 @@ export class StandingsService {
     );
   }
 
-  /**
-   * Compute standings with caching. The key includes the number of settled
-   * matches and the latest reportedAt, so any new result invalidates the cache
-   * immediately; the TTL only bounds how long an unchanged tournament's
-   * standings are reused.
-   */
-  private cachedComputeStandings(
-    tournamentId: number,
-    participantIds: number[],
-    matches: TournamentMatch[],
-    profile: TournamentPhase['tiebreakProfile'] = 'points',
-  ): ReturnType<typeof computeStandings> {
-    let settled = 0;
-    let latest = 0;
-    for (const m of matches) {
-      if (m.status !== 'completed' && m.status !== 'bye') continue;
-      settled++;
-      const at = m.reportedAt ? m.reportedAt.getTime() : 0;
-      if (at > latest) latest = at;
-    }
-    const key = `${tournamentId}:${profile}:${participantIds.length}:${settled}:${latest}`;
-    const now = Date.now();
-    const hit = this.standingsCache.get(key);
-    if (hit && hit.expires > now) return hit.data;
-
-    const rows = computeStandings(participantIds, matches, profile);
-    // Bounded: a busy server must not accumulate one entry per tournament per
-    // result forever. Cheapest correct eviction — drop everything expired.
-    if (this.standingsCache.size > 256) {
-      for (const [k, v] of this.standingsCache) {
-        if (v.expires <= now) this.standingsCache.delete(k);
-      }
-    }
-    this.standingsCache.set(key, {
-      data: rows,
-      expires: now + STANDINGS_CACHE_TTL_MS,
-    });
-    return rows;
-  }
-
+  // A group or phase has its own field, even when result counts and timestamps match.
   private tableOf(
-    tournamentId: number,
+    _tournamentId: number,
     participantIds: number[],
     matches: TournamentMatch[],
     cmap: Map<number, Competitor>,
     profile: TournamentPhase['tiebreakProfile'] = 'points',
   ): Standing[] {
-    return this.cachedComputeStandings(
-      tournamentId,
-      participantIds,
-      matches,
-      profile,
-    ).map((s) => ({
+    return computeStandings(participantIds, matches, profile).map((s) => ({
       rank: s.rank,
       c: cmap.get(s.participantId)!,
       played: s.played,
@@ -798,6 +764,8 @@ export class StandingsService {
       gf: s.gf,
       ga: s.ga,
       pts: s.pts,
+      omw: s.omw,
+      oomw: s.oomw,
     }));
   }
 
@@ -837,8 +805,15 @@ export class StandingsService {
     participantIds: number[],
     matches: TournamentMatch[],
     cmap: Map<number, Competitor>,
+    profile: TournamentPhase['tiebreakProfile'],
   ): LeagueView {
-    const table = this.tableOf(tournamentId, participantIds, matches, cmap);
+    const table = this.tableOf(
+      tournamentId,
+      participantIds,
+      matches,
+      cmap,
+      profile,
+    );
     const orderedIds = table.map((s) => Number(s.c.id));
     return {
       table,
@@ -879,11 +854,10 @@ export class StandingsService {
     cmap: Map<number, Competitor>,
   ): { metric: string; unit: string | null; entries: LbEntry[] } {
     const metric = t.metric ?? 'score';
-    const sorted = [...participants].sort((a, b) => {
-      const av = a.score ?? (metric === 'time' ? Number.MAX_SAFE_INTEGER : 0);
-      const bv = b.score ?? (metric === 'time' ? Number.MAX_SAFE_INTEGER : 0);
-      return metric === 'time' ? av - bv : bv - av;
-    });
+    const sorted = rankedScores(
+      participants.filter((p) => p.status === 'active'),
+      metric,
+    );
     return {
       metric,
       unit: t.unit,

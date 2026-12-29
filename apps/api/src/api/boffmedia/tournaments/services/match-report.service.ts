@@ -1,10 +1,13 @@
+import { WorkSlots } from '@api/_utils/read-batch';
 import {
   Injectable,
+  OnModuleDestroy,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { TournamentsRepository } from '../repositories/tournaments.repository';
+import { EntryBatch } from './entry-batch';
 import { MatchesService } from './matches.service';
 import { TournamentNotificationsService } from './tournament-notifications.service';
 import {
@@ -45,7 +48,13 @@ const STANDINGS_TTL_MS = 5_000;
 type ViewerRole = 'top' | 'bot' | 'spectator' | 'admin';
 
 @Injectable()
-export class MatchReportService {
+export class MatchReportService implements OnModuleDestroy {
+  private readonly pendingMessages = new Set<Promise<void>>();
+
+  async onModuleDestroy() {
+    await Promise.all(this.pendingMessages);
+  }
+
   /** Shared across instances on purpose: one cache per process, not per request. */
   private static readonly standingsCache = new Map<
     string,
@@ -219,23 +228,23 @@ export class MatchReportService {
     userId: number,
     dto: ProposeReportDto,
   ): Promise<{ success: boolean }> {
-    const t = await this.mustFindTournament(tournamentId);
-    let match = await this.mustFindMatch(tournamentId, matchId);
-    if (await this.settleExpiredForMatch(t, match)) {
-      match = await this.mustFindMatch(tournamentId, matchId);
-    }
-    const me = await this.mustBeMatchPlayer(tournamentId, matchId, userId);
-
+    const { t, match, phase, me, rival, maxWinnersRound } =
+      await this.reportContext(tournamentId, matchId, userId);
+    if (await this.settleExpiredForMatch(t, match))
+      throw new BadRequestException('Match already resolved');
     if (match.status !== 'ready' && match.status !== 'live') {
       throw new BadRequestException('Match is not open for reporting');
     }
-    const phase =
-      match.phaseId != null ? await this.repo.findPhase(match.phaseId) : null;
     if (phase && phase.status !== 'live') {
       throw new BadRequestException('Phase is not live');
     }
 
-    const bestOf = await this.matches.matchBestOf(match);
+    const bestOf = effectiveBestOf(
+      match,
+      phase,
+      t.bestOf ?? 1,
+      Number(maxWinnersRound),
+    );
     if (!validGamesString(dto.games, bestOf)) {
       throw new BadRequestException(
         `Invalid result for a best-of-${bestOf} match`,
@@ -247,7 +256,7 @@ export class MatchReportService {
     const { wins, losses } = gamesToScores(topGames);
     const now = new Date();
     const minutes = t.autoVerifyMinutes ?? DEFAULT_AUTO_VERIFY_MINUTES;
-    const claimed = await this.repo.claimProposal(matchId, {
+    const claimed = await this.repo.claimProposal(match, {
       proposedByParticipantId: me.id,
       proposedTopScore: wins,
       proposedBotScore: losses,
@@ -265,23 +274,30 @@ export class MatchReportService {
     }
 
     const myScores = gamesToScores(dto.games);
-    await this.sysMessage(
-      matchId,
-      `${me.name} ha reportado ${myScores.wins}-${myScores.losses} a su favor`,
-    );
-    const rivalId = meIsTop ? match.botParticipantId : match.topParticipantId;
-    if (rivalId != null) await this.notify.notifyProposal(match, rivalId);
+    await Promise.all([
+      this.sysMessage(
+        matchId,
+        `${me.name} ha reportado ${myScores.wins}-${myScores.losses} a su favor`,
+      ),
+      rival?.userId != null
+        ? this.notify.notifyProposal(t, match, rival.userId)
+        : undefined,
+    ]);
     return { success: true };
   }
 
+  private readonly individualWrites = new WorkSlots(8);
   async confirm(
     tournamentId: number,
     matchId: number,
     userId: number,
     dto: ConfirmReportDto,
   ): Promise<{ success: boolean }> {
-    const t = await this.mustFindTournament(tournamentId);
-    const match = await this.mustFindMatch(tournamentId, matchId);
+    const { t, match, phase, me, smallCut } = await this.reportContext(
+      tournamentId,
+      matchId,
+      userId,
+    );
     if (await this.settleExpiredForMatch(t, match)) {
       // Auto-verify beat the rival to it — confirming the same result is moot.
       if (dto.accept) return { success: true };
@@ -292,7 +308,6 @@ export class MatchReportService {
         ),
       );
     }
-    const me = await this.mustBeMatchPlayer(tournamentId, matchId, userId);
 
     if (match.status === 'completed' || match.status === 'bye') {
       throw new BadRequestException('Match already resolved');
@@ -311,7 +326,7 @@ export class MatchReportService {
       match.proposedByParticipantId !== match.topParticipantId &&
       match.proposedByParticipantId !== match.botParticipantId
     ) {
-      await this.clearProposal(matchId);
+      await this.individualWrites.run(() => this.clearProposal(matchId));
       throw new BadRequestException(
         userError(
           ApiErrorCode.TOURNAMENT_PROPOSAL_INVALIDATED,
@@ -323,10 +338,12 @@ export class MatchReportService {
     if (!dto.accept) {
       // Conditional: an admin report or an expiry sweep may have settled the
       // match between the reads above and this write.
-      const disputed = await this.repo.claimDispute(
-        matchId,
-        match.proposedByParticipantId,
-        new Date(),
+      const disputed = await this.individualWrites.run(() =>
+        this.repo.claimDispute(
+          matchId,
+          match.proposedByParticipantId!,
+          new Date(),
+        ),
       );
       if (!disputed) {
         throw new BadRequestException(
@@ -343,11 +360,49 @@ export class MatchReportService {
       return { success: true };
     }
 
-    await this.finalizeProposal(t, match);
-    await this.sysMessage(
+    if (
+      match.topParticipantId == null ||
+      match.botParticipantId == null ||
+      match.proposedTopScore == null ||
+      match.proposedBotScore == null
+    )
+      throw new BadRequestException('Incomplete proposal');
+    if (
+      match.bracket === 'swiss' &&
+      !match.nextMatchId &&
+      !match.loserNextMatchId &&
+      phase?.finalsBestOf == null
+    ) {
+      await this.matches.confirmSwiss(match, phase?.bestOf ?? t.bestOf ?? 1);
+    } else if (
+      phase?.format === 'single' &&
+      match.phaseId != null &&
+      (match.bracket === 'winners' || match.bracket === 'third')
+    ) {
+      if (
+        !(await this.repo.claimCutConfirmation(match, Number(smallCut) === 1))
+      ) {
+        throw new BadRequestException(
+          userError(
+            ApiErrorCode.TOURNAMENT_PROPOSAL_SETTLED_CONCURRENTLY,
+            'The proposal or bracket changed before confirmation',
+          ),
+        );
+      }
+    } else {
+      await this.individualWrites.run(() => this.finalizeProposal(t, match));
+    }
+    // The result is committed. A best-effort chat insert can now run
+    // concurrently with the response. Bound outstanding work if chat stalls.
+    const message = this.sysMessage(
       matchId,
       `Resultado verificado ${match.proposedTopScore}-${match.proposedBotScore} (confirmado por ambos jugadores)`,
     );
+    if (this.pendingMessages.size >= 512) await message;
+    else {
+      this.pendingMessages.add(message);
+      void message.then(() => this.pendingMessages.delete(message));
+    }
     return { success: true };
   }
 
@@ -385,10 +440,12 @@ export class MatchReportService {
     ) {
       return false;
     }
-    if (!(await this.repo.claimExpiredProposal(match.id, now))) return false;
-    const full = await this.repo.findById(t.id);
-    if (full) await this.finalizeClaimed(full, match);
-    return true;
+    return this.individualWrites.run(async () => {
+      if (!(await this.repo.claimExpiredProposal(match.id, now))) return false;
+      const full = await this.repo.findById(t.id);
+      if (full) await this.finalizeClaimed(full, match);
+      return true;
+    });
   }
 
   private async finalizeClaimed(
@@ -418,7 +475,7 @@ export class MatchReportService {
 
   /** Settle a match from its (validated) proposal + champion notification. */
   private async finalizeProposal(
-    t: Tournament,
+    t: Pick<Tournament, 'id' | 'status'>,
     match: TournamentMatch,
   ): Promise<void> {
     await this.matches.report(t.id, match.id, {
@@ -531,29 +588,44 @@ export class MatchReportService {
     userId: number,
     dto: TeamsheetDto,
   ): Promise<{ success: boolean }> {
-    const t = await this.mustFindTournament(tournamentId);
-    // The start is the only lock. An open teamsheet is revealed on the match
-    // page and nowhere else, and no match exists until generate — so up to that
-    // moment nobody has seen anyone's list and a player is only ever correcting
-    // their own. `teamsheetLockedAt` deliberately does NOT gate this: it is set
-    // when the field resolves, which an entry deadline can trigger well before
-    // the tournament starts, and freezing sheets there bought no secrecy while
-    // stranding anyone who wanted to fix a typo.
-    if (t.status === 'live' || t.status === 'completed') {
-      throw new BadRequestException(
-        userError(
-          ApiErrorCode.TOURNAMENT_TEAMSHEET_LOCKED,
-          'Teamsheets are locked once the tournament starts',
-        ),
-      );
-    }
-    const me = await this.repo.findParticipantByUser(tournamentId, userId);
-    if (!me) throw new NotFoundException('Not registered in this tournament');
-    await this.repo.updateParticipant(me.id, {
-      teamsheet: dto.mons.length ? JSON.stringify(dto.mons) : null,
+    return this.sheets.submit(tournamentId, {
+      userId,
+      sheet: dto.mons.length ? JSON.stringify(dto.mons) : null,
     });
-    return { success: true };
   }
+
+  private readonly sheets = new EntryBatch<
+    { userId: number; sheet: string | null },
+    { success: boolean }
+  >((id, items) =>
+    this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(id);
+      if (!t || t.deletedAt)
+        throw new NotFoundException('Tournament not found');
+      if (!['draft', 'registration'].includes(t.status))
+        throw new BadRequestException(
+          userError(
+            ApiErrorCode.TOURNAMENT_TEAMSHEET_LOCKED,
+            'Teamsheets are locked once the tournament starts',
+          ),
+        );
+      const rows = await tx.participantsForUsers(
+        id,
+        items.map((x) => x.userId),
+      );
+      const byUser = new Map(rows.map((p) => [p.userId, p.id]));
+      const updates = new Map<number, string | null>();
+      const results = items.map(({ userId, sheet }) => {
+        const pid = byUser.get(userId);
+        if (pid == null)
+          return new NotFoundException('Not registered in this tournament');
+        updates.set(pid, sheet);
+        return { success: true };
+      });
+      await tx.updateEntryFields(id, 'teamsheet', updates);
+      return results;
+    }),
+  );
 
   // ── helpers ───────────────────────────────────────────────────────────────
   private roleOf(
@@ -597,29 +669,31 @@ export class MatchReportService {
 
   private async sysMessage(matchId: number, body: string): Promise<void> {
     try {
-      await this.repo.addMatchMessage({ matchId, kind: 'sys', body });
+      await this.repo.addSystemMessage(matchId, body);
     } catch {
       // chat is best-effort
     }
   }
 
   /** The caller's own participant, required to be one of the match's two seats. */
-  private async mustBeMatchPlayer(
+  private async reportContext(
     tournamentId: number,
     matchId: number,
     userId: number,
-  ): Promise<TournamentParticipant> {
-    const me = await this.repo.findParticipantByUser(tournamentId, userId);
-    const match = await this.mustFindMatch(tournamentId, matchId);
-    if (
-      !me ||
-      (me.id !== match.topParticipantId && me.id !== match.botParticipantId)
-    ) {
-      throw new ForbiddenException('You are not a player of this match');
-    }
-    return me;
+  ) {
+    const row = await (this.repo.pendingReport?.take(userId, matchId) ??
+      this.repo.reportContext(matchId));
+    if (!row || row.match.tournamentId !== tournamentId)
+      throw new NotFoundException('Match not found');
+    const me =
+      row.top?.userId === userId
+        ? row.top
+        : row.bot?.userId === userId
+          ? row.bot
+          : null;
+    if (!me) throw new ForbiddenException('You are not a player of this match');
+    return { ...row, me, rival: me === row.top ? row.bot : row.top };
   }
-
   /** Chat access: one of the two players (returned) or an admin (null). */
   private async assertChatAccess(
     tournamentId: number,
@@ -635,12 +709,6 @@ export class MatchReportService {
     if (isPlayer) return me;
     if (isAdmin) return null;
     throw new ForbiddenException('Chat is restricted to the two players');
-  }
-
-  private async mustFindTournament(id: number): Promise<Tournament> {
-    const t = await this.repo.findById(id);
-    if (!t) throw new NotFoundException('Tournament not found');
-    return t;
   }
 
   private async mustFindMatch(

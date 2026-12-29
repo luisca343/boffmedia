@@ -122,6 +122,8 @@ export interface TnStandingApi {
   gf: number
   ga: number
   pts: number
+  omw?: number
+  oomw?: number
 }
 
 export interface TnCrosstableApi {
@@ -166,6 +168,7 @@ export interface TnViewApi {
 }
 
 export interface TournamentSummaryApi {
+  phaseNames?: string[]
   id: number
   slug: string
   name: string

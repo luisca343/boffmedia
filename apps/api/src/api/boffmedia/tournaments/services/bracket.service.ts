@@ -4,6 +4,7 @@ import { MatchesService, SettleOptions } from './matches.service';
 import { EntryService } from './entry.service';
 import {
   computeStandings,
+  swissRounds,
   matchesForPhaseChain,
   standingsForEntrants,
 } from '../standings.util';
@@ -63,21 +64,74 @@ export class BracketService {
   }
 
   async generate(t: Tournament, dto: GenerateBracketDto): Promise<void> {
-    if (t.status === 'completed' || t.status === 'cancelled') {
-      throw new BadRequestException('Tournament is closed');
-    }
-    // Freeze the field before seeding anything: registered-but-not-entered
-    // players become `dropped` and teamsheets lock, so the bracket is built
-    // from exactly the set the players were told it would be. A preview build
-    // is a rehearsal and must not drop anyone.
-    if (!dto.preview) await this.entry.resolve(t.id);
     const sink: TournamentMatch[] = [];
     await this.repo.transaction(async (tx) => {
-      // Serialise structural writes on this tournament for the whole build.
-      await tx.lockTournament(t.id);
-      await this.within(tx, sink).generateWithin(t, dto);
+      const current = await tx.lockTournament(t.id);
+      if (
+        !current ||
+        current.status !== t.status ||
+        current.status === 'completed' ||
+        current.status === 'cancelled'
+      ) {
+        throw new BadRequestException(
+          'Tournament closed or changed. Reload before generating.',
+        );
+      }
+      if (current.status === 'live' && dto.preview) {
+        throw new BadRequestException('Cannot preview a live tournament');
+      }
+      if (!dto.preview && current.status !== 'live') {
+        await this.entry.resolveWithin(tx, current);
+      }
+      await this.within(tx, sink).generateWithin(current, dto);
     });
-    await this.flush(sink);
+    if (!dto.preview) await this.flush(sink);
+  }
+
+  /** Publish the exact reviewed draw, never silently reseed it. */
+  async publish(id: number): Promise<void> {
+    await this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(id);
+      if (!t || (t.status !== 'registration' && t.status !== 'draft')) {
+        throw new BadRequestException('Tournament cannot be published');
+      }
+      const [first] = await tx.listPhases(id);
+      if (!first || first.status !== 'live') {
+        throw new BadRequestException('Generate a bracket before publishing');
+      }
+      const entrants = await tx.listPhaseEntrants(first.id);
+      const frozen = new Set(entrants.map((e) => e.participantId));
+      const { entered } = await this.entry.resolveWithin(tx, t);
+      if (
+        entered.length < (first.format === 'leaderboard' ? 1 : 2) ||
+        frozen.size !== entered.length ||
+        entered.some((pid) => !frozen.has(pid))
+      ) {
+        throw new BadRequestException(
+          'Entry list changed. Regenerate the bracket before publishing.',
+        );
+      }
+      if (first.format !== 'leaderboard') {
+        const matches = await tx.listMatchesByPhase(first.id);
+        const seated = new Set(
+          matches
+            .flatMap((m) => [m.topParticipantId, m.botParticipantId])
+            .filter((pid): pid is number => pid != null),
+        );
+        if (
+          seated.size !== frozen.size ||
+          entered.some((pid) => !seated.has(pid))
+        ) {
+          throw new BadRequestException(
+            'Draw does not match the field. Regenerate before publishing.',
+          );
+        }
+      }
+      if (first.format === 'swiss' && first.rounds == null) {
+        await tx.updatePhase(first.id, { rounds: swissRounds(entered.length) });
+      }
+      await tx.update(id, { status: 'live' });
+    });
   }
 
   private async generateWithin(
@@ -90,27 +144,30 @@ export class BracketService {
     // No live phase yet → activate phase 1: seed the active participants and
     // freeze them as this phase's entrants, then build its structure.
     if (!live) {
+      if (t.status === 'live')
+        throw new BadRequestException('Advance the completed phase first');
       const first = phases[0];
       if (!first) throw new BadRequestException('Tournament has no phases');
       await this.activatePhase1(t, first, dto);
       return;
     }
 
-    // Phase 1 still previewing (tournament not publicly live) → a re-generate
-    // is a reshuffle: re-seed and re-freeze the entrants. Swiss and the legacy
-    // groups format are excluded — their second call appends structure instead.
-    const minOrder = Math.min(...phases.map((p) => p.phaseOrder));
-    if (
-      t.status !== 'live' &&
-      live.phaseOrder === minOrder &&
-      live.format !== 'swiss' &&
-      t.format !== 'groups'
-    ) {
+    // Before publication even Swiss round one is a draft. Rebuild instead
+    // of appending the second round. Byes are generated automatically.
+    if (t.status !== 'live') {
+      const prior = await this.repo.listMatchesByPhase(live.id);
+      if (prior.some((m) => m.status === 'completed' || m.status === 'live')) {
+        throw new BadRequestException(
+          'Cannot replace a draw with played matches',
+        );
+      }
+      await this.wipePhase(live.id);
+      if (t.format === 'groups') await this.repo.deleteGroups(t.id);
       await this.activatePhase1(t, live, dto);
       return;
     }
 
-    // A phase is live: swiss next round, or the groups knockout second call.
+    // A phase is live: Swiss next round, or the groups knockout second call.
     const orderedIds = (await this.repo.listPhaseEntrants(live.id)).map(
       (e) => e.participantId,
     );
@@ -136,9 +193,13 @@ export class BracketService {
     // still narrows a PREVIEW build, which deliberately drops nobody.
     const active = (await this.repo.listParticipants(t.id)).filter(
       (p) =>
-        p.status === 'active' && (!dto.onlyCheckedIn || p.checkedInAt != null),
+        p.status === 'active' &&
+        (!dto.onlyCheckedIn || this.entry.hasEntered(t, p)),
     );
-    if (t.format !== 'leaderboard' && active.length < 2) {
+    if (phase.format === 'leaderboard' && active.length === 0) {
+      throw new BadRequestException('Need at least one active participant');
+    }
+    if (phase.format !== 'leaderboard' && active.length < 2) {
       throw new BadRequestException('Need at least 2 active participants');
     }
     const orderedIds = await this.seed(active, dto);
@@ -208,8 +269,9 @@ export class BracketService {
     dto: GenerateBracketDto,
   ): Promise<void> {
     if (t.format === 'groups') {
+      const field = new Set(orderedIds);
       const active = (await this.repo.listParticipants(t.id)).filter(
-        (p) => p.status === 'active',
+        (p) => p.status === 'active' && field.has(p.id),
       );
       await this.buildGroupsOrKnockout(t, active, dto);
       await this.repo.assignOrphanMatchesToPhase(t.id, phase.id);
@@ -360,11 +422,12 @@ export class BracketService {
     } else {
       ordered.sort((a, b) => a.id - b.id); // as-added (registration order)
     }
-    const ids: number[] = [];
-    for (let i = 0; i < ordered.length; i++) {
-      await this.repo.updateParticipant(ordered[i].id, { seed: i + 1 });
-      ids.push(ordered[i].id);
-    }
+    const ids = ordered.map((p) => p.id);
+    await this.repo.setSeeds(
+      ordered.flatMap((p, i) =>
+        p.seed === i + 1 ? [] : [{ id: p.id, seed: i + 1 }],
+      ),
+    );
     return ids;
   }
 
@@ -837,10 +900,11 @@ export class BracketService {
     const swiss = all.filter(
       (m) => m.bracket === 'swiss' && m.phaseId === phase.id,
     );
-    const target =
-      phase.rounds ??
-      dto.rounds ??
-      Math.ceil(Math.log2(Math.max(2, orderedIds.length)));
+    const target = phase.rounds ?? dto.rounds ?? swissRounds(orderedIds.length);
+    // An automatic preview count must follow a changed field on regeneration.
+    if (phase.rounds == null && (!dto.preview || dto.rounds != null)) {
+      await this.repo.updatePhase(phase.id, { rounds: target });
+    }
 
     // Withdrawn / disqualified entrants are excluded from pairing (they still
     // appear in standings, dimmed) — otherwise a live player would be paired
@@ -853,7 +917,7 @@ export class BracketService {
     const activeOrdered = orderedIds.filter((id) => activeIds.has(id));
 
     // Round 1 pairs the frozen entrant order (top half vs bottom half).
-    if (swiss.length === 0) {
+    if (swiss.length === 0 && !phase.carryStandings) {
       const half = Math.ceil(activeOrdered.length / 2);
       await this.pairSwissRound(
         t.id,
@@ -865,7 +929,7 @@ export class BracketService {
       return;
     }
 
-    const maxRound = Math.max(...swiss.map((m) => m.roundNumber));
+    const maxRound = Math.max(0, ...swiss.map((m) => m.roundNumber));
     if (maxRound >= target) {
       throw new BadRequestException('All Swiss rounds have been generated');
     }
@@ -892,7 +956,9 @@ export class BracketService {
 
     const played = new Set<string>();
     const priorByes = new Set<number>();
-    for (const m of swiss) {
+    // Carrying records also carries prior opponents and byes into day two.
+    for (const m of chainMatches) {
+      if (m.bracket !== 'swiss') continue;
       if (m.topParticipantId != null && m.botParticipantId != null) {
         played.add(this.pairKey(m.topParticipantId, m.botParticipantId));
       }
@@ -913,18 +979,23 @@ export class BracketService {
     roundNumber: number,
     pairs: readonly (readonly [number, number | null])[],
   ): Promise<void> {
-    let pos = 0;
-    for (const [a, b] of pairs) {
-      const id = await this.repo.insertMatch({
-        tournamentId,
-        bracket: 'swiss',
-        roundNumber,
-        position: pos++,
-        topParticipantId: a,
-        botParticipantId: b,
-        status: b == null ? 'bye' : 'ready',
-      });
-      if (b == null) {
+    const rows = pairs.map(([a, b], position) => ({
+      tournamentId,
+      bracket: 'swiss' as const,
+      roundNumber,
+      position,
+      topParticipantId: a,
+      botParticipantId: b,
+      status: 'ready' as const,
+    }));
+    await this.repo.insertMatches(
+      rows.filter((row) => row.botParticipantId != null),
+    );
+    // Only the bye needs a generated ID to settle it in this transaction.
+    for (const row of rows) {
+      if (row.botParticipantId == null) {
+        const a = row.topParticipantId;
+        const id = await this.repo.insertMatch({ ...row, status: 'bye' });
         const m = await this.repo.findMatch(id);
         if (m) {
           await this.matches.settle(
@@ -973,10 +1044,37 @@ export class BracketService {
 
     while (pool.length > 1) {
       const a = pool.shift()!;
-      let idx = pool.findIndex((b) => !played.has(this.pairKey(a, b)));
-      if (idx === -1) idx = 0; // forced rematch when no fresh opponent remains
-      const b = pool.splice(idx, 1)[0];
-      pairs.push([a, b]);
+      const idx = pool.findIndex((b) => !played.has(this.pairKey(a, b)));
+      if (idx >= 0) {
+        pairs.push([a, pool.splice(idx, 1)[0]]);
+        continue;
+      }
+
+      // A greedy choice can leave the last two players with a rematch.
+      // Try both exchanges with the nearest earlier table, keeping the bye.
+      const b = pool.shift()!;
+      let replacement: readonly [number, number] = [a, b];
+      for (let i = pairs.length - 1; i >= 0; i--) {
+        const [x, y] = pairs[i];
+        if (y == null) continue;
+        if (
+          !played.has(this.pairKey(x, a)) &&
+          !played.has(this.pairKey(y, b))
+        ) {
+          pairs[i] = [x, a];
+          replacement = [y, b];
+          break;
+        }
+        if (
+          !played.has(this.pairKey(x, b)) &&
+          !played.has(this.pairKey(y, a))
+        ) {
+          pairs[i] = [x, b];
+          replacement = [y, a];
+          break;
+        }
+      }
+      pairs.push(replacement);
     }
     if (byePlayer != null) pairs.push([byePlayer, null]);
     return pairs;

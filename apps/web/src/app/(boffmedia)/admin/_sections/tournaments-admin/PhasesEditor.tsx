@@ -21,9 +21,11 @@ import { Group, Row, useAdvanceText } from "./parts"
 /** The phase plan of a tournament that does not exist yet, inside its form. */
 export function PhasesEditor({
   phases,
+  onPreset,
   onChange,
 }: {
   phases: TnPhaseInput[]
+  onPreset: () => void
   onChange: (p: TnPhaseInput[]) => void
 }) {
   const t = useTranslations("tournaments")
@@ -66,7 +68,11 @@ export function PhasesEditor({
       )}
       <div className="flex flex-wrap gap-2 py-3">
         <Button size="sm" icon="plus" onClick={add}>{t("addPhase")}</Button>
-        <Button size="sm" variant="ghost" onClick={() => onChange(VGC_PRESET.map((p) => ({ name: t(p.nameKey), format: p.format, rounds: p.rounds, advanceType: p.advanceType, advanceMaxLosses: p.advanceMaxLosses, tiebreakProfile: p.tiebreakProfile, carryStandings: p.carryStandings, advanceCount: p.advanceCount, thirdPlace: p.thirdPlace })))}>
+        <Button size="sm" variant="ghost" onClick={() => {
+          if (phases.length && !window.confirm(t("replacePhases"))) return
+          onChange(VGC_PRESET.map(({ nameKey, ...phase }) => ({ ...phase, name: t(nameKey) })))
+          onPreset()
+        }}>
           {t("vgcPreset")}
         </Button>
       </div>

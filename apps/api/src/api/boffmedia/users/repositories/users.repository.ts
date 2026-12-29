@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { ReadBatch, WorkSlots } from '@api/_utils/read-batch';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import {
   BoffMediaUser,
@@ -735,16 +736,29 @@ export class BoffMediaUsersRepository implements IBoffMediaUsersRepository {
    * IS NOT NULL). Both are rejections — a non-existent user and a deleted one
    * should not be in an active session.
    */
-  async getSessionVersion(userId: number): Promise<number | null> {
-    try {
+  private readonly sessionVersions = new ReadBatch<number, number | null>(
+    async (ids) => {
       const rows = await this.db
-        .select({ v: boffMediaUsers.sessionVersion })
+        .select({ id: boffMediaUsers.id, v: boffMediaUsers.sessionVersion })
         .from(boffMediaUsers)
         .where(
-          and(eq(boffMediaUsers.id, userId), isNull(boffMediaUsers.deletedAt)),
-        )
-        .limit(1);
-      return rows.length > 0 ? rows[0].v : null;
+          and(
+            inArray(boffMediaUsers.id, ids),
+            isNull(boffMediaUsers.deletedAt),
+          ),
+        );
+      const versions = new Map(rows.map((r) => [r.id, r.v]));
+      return ids.map((id) => versions.get(id) ?? null);
+    },
+    128,
+    // Authentication cannot wait behind tournament jobs in the shared
+    // batch queue. The database pool still bounds total connections.
+    new WorkSlots(4),
+    25,
+  );
+  async getSessionVersion(userId: number): Promise<number | null> {
+    try {
+      return await this.sessionVersions.get(userId);
     } catch (error: any) {
       this.logger.error(
         `Failed to get session version for user ${userId}:`,

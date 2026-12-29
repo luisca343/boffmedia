@@ -61,6 +61,9 @@ export function match(a: TnMatchApi): TnMatch {
           : comp(a.winner)
   }
   return {
+    id: a.id,
+    position: a.position,
+    bestOf: a.bestOf,
     top,
     bot,
     topSeed: a.top?.seed ?? null,

@@ -50,6 +50,7 @@ export { VGC_NS, useVgcT } from "./vgc/i18n";
 export { itemIconStyle } from "./teambuilder/item-icon";
 export {
   listBuilderTeams,
+  listBuilderPastes,
   getBuilderTeam,
   mergeBuilderTeamsFromServer,
   TEAM_BUILDER_STORE,

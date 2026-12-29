@@ -1,19 +1,25 @@
-import type { ExecutionContext } from '@nestjs/common';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Reflector } from '@nestjs/core';
 import type { ThrottlerStorage } from '@nestjs/throttler';
 import { env } from '@/config/env';
-import { GlobalThrottlerGuard } from './global-throttler.guard';
+import {
+  ALWAYS_THROTTLE,
+  GlobalThrottlerGuard,
+} from './global-throttler.guard';
 
 class TestGuard extends GlobalThrottlerGuard {
   tracker(req: Parameters<GlobalThrottlerGuard['getTracker']>[0]) {
     return this.getTracker(req);
   }
 
-  skip(req: Parameters<GlobalThrottlerGuard['getTracker']>[0], type = 'http') {
-    return this.shouldSkip({
-      getType: () => type,
-      switchToHttp: () => ({ getRequest: () => req }),
-    } as ExecutionContext);
+  skip(
+    req: Parameters<GlobalThrottlerGuard['getTracker']>[0],
+    type = 'http',
+    handler = () => undefined,
+  ) {
+    const context = new ExecutionContextHost([req], null, handler);
+    context.setType(type);
+    return this.shouldSkip(context);
   }
 }
 
@@ -46,6 +52,9 @@ describe('GlobalThrottlerGuard ingress identity', () => {
     await expect(guard.skip({})).resolves.toBe(false);
     env.THROTTLE_TRUSTED_PROXY_IPS = [];
     await expect(guard.skip({})).resolves.toBe(true);
+    const handler = () => undefined;
+    Reflect.defineMetadata(ALWAYS_THROTTLE, true, handler);
+    await expect(guard.skip({}, 'http', handler)).resolves.toBe(false);
   });
 
   it('uses the socket address on a direct connection', async () => {

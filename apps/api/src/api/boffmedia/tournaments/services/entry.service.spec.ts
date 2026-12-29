@@ -8,8 +8,8 @@ import { TournamentsRepository } from '../repositories/tournaments.repository';
  * the tournament requires one, and whoever is short of that when the field is
  * resolved is dropped rather than silently seeded or silently deleted.
  */
-const solo = { teamsheetRequired: false } as any;
-const vgc = { teamsheetRequired: true } as any;
+const solo = { status: 'registration', teamsheetRequired: false } as any;
+const vgc = { status: 'registration', teamsheetRequired: true } as any;
 
 const p = (over: Record<string, unknown>) =>
   ({
@@ -58,8 +58,17 @@ describe('EntryService', () => {
         'teamsheet',
       ]);
       expect(
-        service.gapsFor(vgc, p({ checkedInAt: new Date(), teamsheet: '[]' })),
+        service.gapsFor(
+          vgc,
+          p({ checkedInAt: new Date(), teamsheet: '[{"name":"Pika"}]' }),
+        ),
       ).toEqual([]);
+    });
+
+    it.each(['[]', 'not JSON'])('rejects unusable sheet %s', (teamsheet) => {
+      expect(
+        service.gapsFor(vgc, p({ checkedInAt: new Date(), teamsheet })),
+      ).toEqual(['teamsheet']);
     });
 
     it('ignores the teamsheet when the tournament does not ask for one', () => {
@@ -77,9 +86,9 @@ describe('EntryService', () => {
         teamsheetLockedAt: null,
       });
       repo.listParticipants.mockResolvedValue([
-        p({ id: 10, checkedInAt: new Date(), teamsheet: '[]' }), // entered
+        p({ id: 10, checkedInAt: new Date(), teamsheet: '[{"name":"Pika"}]' }), // entered
         p({ id: 11, checkedInAt: new Date() }), // no teamsheet
-        p({ id: 12, teamsheet: '[]' }), // never checked in
+        p({ id: 12, teamsheet: '[{"name":"Pika"}]' }), // never checked in
         p({ id: 13, status: 'withdrew' }), // their own decision — untouched
       ]);
 
@@ -129,7 +138,19 @@ describe('EntryService', () => {
     });
   });
 
+  it('refuses to resolve or readmit after publication even without matches', async () => {
+    repo.lockTournament.mockResolvedValue({ ...solo, status: 'live', id: 1 });
+    repo.findParticipant.mockResolvedValue(p({ id: 11, status: 'dropped' }));
+    await expect(service.resolve(1)).rejects.toThrow(BadRequestException);
+    await expect(service.readmit(1, 11)).rejects.toThrow(BadRequestException);
+    expect(repo.update).not.toHaveBeenCalled();
+    expect(repo.updateParticipant).not.toHaveBeenCalled();
+  });
+
   describe('readmit', () => {
+    beforeEach(() => {
+      repo.lockTournament.mockResolvedValue({ ...solo, id: 1 });
+    });
     it('puts a dropped entrant back while no bracket exists', async () => {
       repo.findParticipant.mockResolvedValue(
         p({ id: 11, status: 'dropped', tournamentId: 1 }),

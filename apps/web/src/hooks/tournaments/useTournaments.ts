@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   TournamentsService,
   type TournamentFilters,
@@ -14,25 +14,37 @@ export function useTournaments(filters?: TournamentFilters) {
   const [error, setError] = useState<string | null>(null)
   const key = JSON.stringify(filters ?? {})
 
+  const revision = useRef(0)
   const refetch = useCallback(async () => {
+    const current = ++revision.current
     setLoading(true)
     setError(null)
     try {
-      const res = await TournamentsService.list(filters ?? undefined)
-      // `success`, not `error`: an HTTP failure whose body lacks `error` would
-      // otherwise read as an empty list.
-      if (!res.success) setError(res.userMessage ?? res.error ?? "error")
-      else setTournaments(res.data ?? [])
+      // Public, event and admin screens filter locally. Fetch the complete
+      // list unless the caller explicitly requested just one page.
+      const limit = filters?.limit ?? 100
+      const rows = new Map<number, TournamentSummaryApi>()
+      for (let offset = filters?.offset ?? 0; ; offset += limit) {
+        const res = await TournamentsService.list({ ...filters, offset, limit })
+        if (revision.current !== current) return
+        if (!res.success) throw new Error(res.userMessage ?? res.error ?? "error")
+        const batch = res.data ?? []
+        const before = rows.size
+        for (const row of batch) rows.set(row.id, row)
+        if (filters?.limit != null || batch.length < limit || rows.size === before) break
+      }
+      setTournaments([...rows.values()])
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (current === revision.current) setError(e instanceof Error ? e.message : String(e))
     } finally {
-      setLoading(false)
+      if (current === revision.current) setLoading(false)
     }
     // filters is captured via the stringified key
   }, [key])
 
   useEffect(() => {
-    refetch()
+    void refetch()
+    return () => { revision.current++ }
   }, [refetch])
 
   return { tournaments, isLoading, error, refetch }

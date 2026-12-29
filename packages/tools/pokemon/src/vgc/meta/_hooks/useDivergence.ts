@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useLimitlessQuery } from "./useLimitlessQuery";
 import { DivergenceResult, VgcMetaService } from "../../service";
 
 interface UseDivergenceResult {
@@ -21,32 +22,10 @@ export function useDivergence(
   month: string,
   cutoff: number,
 ): UseDivergenceResult {
-  const [result,  setResult]  = useState<DivergenceResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!regulationId) {
-      setResult(null);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    VgcMetaService.getDivergence({
-      regulationId,
-      tournamentId: tournamentId !== undefined && tournamentId !== "combined"
-        ? tournamentId
-        : undefined,
-      month: month || undefined,
-      cutoff,
-    })
-      .then((res) => setResult(res.data ?? null))
-      .catch(() => setError("Failed to load divergence data."))
-      .finally(() => setLoading(false));
-   
-  }, [regulationId, tournamentId, month, cutoff]);
-
-  return { result, loading, error };
+  const load = useMemo(() => regulationId ? () => VgcMetaService.getDivergence({
+    regulationId, tournamentId: typeof tournamentId === "number" ? tournamentId : undefined,
+    month: month || undefined, cutoff,
+  }) : null, [regulationId, tournamentId, month, cutoff]);
+  const { value, loading, error } = useLimitlessQuery(load, "Failed to load divergence data.");
+  return { result: value, loading, error };
 }

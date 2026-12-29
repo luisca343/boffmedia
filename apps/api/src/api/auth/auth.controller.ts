@@ -1,5 +1,8 @@
+import { ALWAYS_THROTTLE } from '@api/_utils/guards/global-throttler.guard';
+import { refreshTracker } from './refresh-tracker';
 import {
   Controller,
+  SetMetadata,
   Post,
   Body,
   HttpStatus,
@@ -93,10 +96,8 @@ export class AuthController {
   }
 
   @Post('refresh')
-  @UseGuards(AuthThrottlerGuard)
-  // A client refreshes on expiry and on 401, never in a loop; 30/min was sized
-  // for a retry storm rather than for normal use.
-  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @SetMetadata(ALWAYS_THROTTLE, true)
+  @Throttle({ default: { ttl: 60_000, limit: 10, getTracker: refreshTracker } })
   @ApiOperation({ summary: 'Refresh JWT token' })
   @ApiResponse({
     status: HttpStatus.OK,

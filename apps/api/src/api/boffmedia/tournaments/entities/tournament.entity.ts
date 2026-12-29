@@ -21,6 +21,13 @@ export class TournamentSummary {
   })
   format: TournamentFormat;
 
+  @ApiProperty({
+    type: [String],
+    required: false,
+    description: 'Ordered phase names for multi-stage tournaments.',
+  })
+  phaseNames?: string[];
+
   @ApiProperty({ enum: ['solo', 'team', 'entry'] })
   competitorKind: CompetitorKind;
 

@@ -42,7 +42,7 @@ export function TorneoHero({ tn, children }: { tn: TournamentDetailApi; children
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} size="lg" />
           {tn.status === "registration" && startsAhead && <Countdown date={tn.startDate!} />}
-          <TnFormatBadge format={tn.format} />
+          {tn.phases.length <= 1 && <TnFormatBadge format={tn.format} />}
           {tn.gameTitle && (
             <GameFlag gameId={tn.gameId} title={tn.gameTitle} />
           )}
@@ -131,7 +131,7 @@ export function TorneoFacts({ tn }: { tn: TournamentDetailApi }) {
   const count = tn.participants.length
 
   const facts: { key: string; icon: Parameters<typeof Icon>[0]["name"]; label: string; value: React.ReactNode; hot?: boolean }[] = []
-  facts.push({ key: "format", icon: "trophy", label: t("facts.format"), value: t(`format.${tn.format}`) })
+  facts.push({ key: "format", icon: "trophy", label: t("facts.format"), value: tn.phases.length > 1 ? tn.phases.map(p => t(`format.${p.format}`)).join(" → ") : t(`format.${tn.format}`) })
   if (tn.format !== "leaderboard" && tn.bestOf > 0) {
     facts.push({ key: "bestOf", icon: "target", label: t("facts.bestOf"), value: t("facts.bestOfValue", { n: tn.bestOf }) })
   }

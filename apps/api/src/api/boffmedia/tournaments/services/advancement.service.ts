@@ -8,6 +8,8 @@ import { BracketService } from './bracket.service';
 import { MatchesService } from './matches.service';
 import {
   computeStandings,
+  swissRounds,
+  rankedScores,
   matchesForPhaseChain,
   selectQualifiers,
   standingsForEntrants,
@@ -48,10 +50,33 @@ export class AdvancementService {
     private readonly matches: MatchesService,
   ) {}
 
-  async advance(tournamentId: number): Promise<AdvanceResult> {
-    const t = await this.repo.findById(tournamentId);
+  async advance(
+    tournamentId: number,
+    finalOnly = false,
+  ): Promise<AdvanceResult> {
+    const sink: TournamentMatch[] = [];
+    const result = await this.repo.transaction((tx) =>
+      new AdvancementService(tx, this.bracket, this.matches).advanceWithin(
+        tournamentId,
+        finalOnly,
+        sink,
+      ),
+    );
+    await this.matches.flushReady(sink);
+    return result;
+  }
+
+  private async advanceWithin(
+    tournamentId: number,
+    finalOnly: boolean,
+    sink: TournamentMatch[],
+  ): Promise<AdvanceResult> {
+    const tx = this.repo;
+    const t = await tx.lockTournament(tournamentId);
     if (!t) throw new NotFoundException('Tournament not found');
 
+    if (t.status !== 'live')
+      throw new BadRequestException('Only a live tournament can advance');
     const phases = await this.repo.listPhases(tournamentId);
     // Elimination phases settle themselves to 'completed' when their final
     // lands, so "the phase to advance" is the live one — or, failing that, the
@@ -82,20 +107,21 @@ export class AdvancementService {
         'Finish every match in the current phase first',
       );
     }
-    if (live.format === 'swiss' && live.rounds != null) {
+    const entrants = await this.repo.listPhaseEntrants(live.id);
+    if (live.format === 'swiss') {
+      const target = live.rounds ?? swissRounds(entrants.length);
       const maxRound = phaseMatches.length
         ? Math.max(...phaseMatches.map((m) => m.roundNumber))
         : 0;
-      if (maxRound < live.rounds) {
+      if (maxRound < target) {
         throw new BadRequestException(
-          `Generate all ${live.rounds} swiss rounds before advancing`,
+          `Generate all ${target} swiss rounds before advancing`,
         );
       }
     }
 
     // 2. Final standings for this phase, over its entrants + carry chain,
     //    computed against the whole field so records/resistance stay complete.
-    const entrants = await this.repo.listPhaseEntrants(live.id);
     const entrantIds = entrants.map((e) => e.participantId);
     const participants = await this.repo.listParticipants(tournamentId);
     const allParticipantIds = participants.map((p) => p.id);
@@ -107,6 +133,7 @@ export class AdvancementService {
     const standings = (
       await this.finalStandings(
         live,
+        t.metric,
         entrantIds,
         allParticipantIds,
         matchesForPhaseChain(live.id, phases, allMatches),
@@ -115,16 +142,27 @@ export class AdvancementService {
 
     const next = phases.find((p) => p.phaseOrder === live.phaseOrder + 1);
 
-    // 3. Final phase → crown the champion (unless an elim final already did) + close.
+    if (next && finalOnly)
+      throw new BadRequestException('Advance the current phase before closing');
     if (!next) {
-      let champion = t.championParticipantId;
-      await this.repo.transaction(async (tx) => {
-        if (champion == null && standings.length > 0) {
-          champion = standings[0].participantId;
-          await tx.update(tournamentId, { championParticipantId: champion });
-        }
-        await tx.updatePhase(live.id, { status: 'completed' });
-        await tx.update(tournamentId, { status: 'completed' });
+      const table = ['swiss', 'roundrobin', 'leaderboard'].includes(
+        live.format,
+      );
+      if (live.format !== 'leaderboard' && !phaseMatches.length) {
+        throw new BadRequestException('No matches in this phase');
+      }
+      const champion = table
+        ? standings[0]?.participantId
+        : t.championParticipantId;
+      if (champion == null || !activeSet.has(champion)) {
+        throw new BadRequestException(
+          'No eligible champion. Finish the competition first.',
+        );
+      }
+      await tx.updatePhase(live.id, { status: 'completed' });
+      await tx.update(tournamentId, {
+        status: 'completed',
+        championParticipantId: champion,
       });
       return {
         completed: true,
@@ -154,45 +192,27 @@ export class AdvancementService {
       .map((e) => e.participantId)
       .filter((id) => activeSet.has(id) && !qualifierIds.has(id));
 
-    // 6-8. Freeze qualifiers as next-phase entrants, eliminate the rest, flip
-    // phases AND build the next structure — all in one transaction.
-    //
-    // The build used to run after this transaction committed, with a comment
-    // claiming a crash was recoverable by re-running advance. It was not: this
-    // transaction marks the next phase live and seeds its entrants, and advance
-    // finds "the phase to advance" by looking for a successor with no entrants,
-    // so after the commit there was nothing left for a retry to latch onto. A
-    // failed build now rolls the phase flip back with it.
-    const sink: TournamentMatch[] = [];
-    await this.repo.transaction(async (tx) => {
-      await tx.lockTournament(tournamentId);
-      await tx.addPhaseEntrants(
-        qualifiers.map((q, i) => ({
-          phaseId: next.id,
-          participantId: q.participantId,
-          seed: i + 1,
-          sourceRank: q.rank,
-          sourceRecord: `${q.w}-${q.l}`,
-        })),
-      );
-      for (const e of entrants) {
-        if (!qualifierIds.has(e.participantId)) {
-          await tx.updateParticipant(e.participantId, { status: 'eliminated' });
-        }
-      }
-      await tx.updatePhase(live.id, { status: 'completed' });
-      await tx.updatePhase(next.id, { status: 'live' });
-      await this.bracket.buildPhaseWithin(
-        tx,
-        sink,
-        t,
-        { ...next, status: 'live' },
-        qualifiers.map((q) => q.participantId),
-        {},
-      );
-    });
-    // Committed: now it is safe to tell players their next match is ready.
-    await this.matches.flushReady(sink);
+    // The lock spans selection and seeding. Notifications leave only after commit.
+    await tx.addPhaseEntrants(
+      qualifiers.map((q, i) => ({
+        phaseId: next.id,
+        participantId: q.participantId,
+        seed: i + 1,
+        sourceRank: q.rank,
+        sourceRecord: `${q.w}-${q.l}`,
+      })),
+    );
+    await tx.eliminateParticipants(tournamentId, eliminatedParticipantIds);
+    await tx.updatePhase(live.id, { status: 'completed' });
+    await tx.updatePhase(next.id, { status: 'live' });
+    await this.bracket.buildPhaseWithin(
+      tx,
+      sink,
+      t,
+      { ...next, status: 'live' },
+      qualifiers.map((q) => q.participantId),
+      {},
+    );
 
     return {
       completed: false,
@@ -207,15 +227,17 @@ export class AdvancementService {
   /** Ranked table for the phase — score order for leaderboard, else 3-1-0. */
   private async finalStandings(
     phase: TournamentPhase,
+    metric: string | null,
     entrantIds: number[],
     allParticipantIds: number[],
     chainMatches: import('@/_db/schema/BoffMediaTournaments').TournamentMatch[],
   ): Promise<Ranked[]> {
     if (phase.format === 'leaderboard') {
       const parts = await this.repo.listParticipants(phase.tournamentId);
-      const ranked = parts
-        .filter((p) => entrantIds.includes(p.id))
-        .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+      const ranked = rankedScores(
+        parts.filter((p) => entrantIds.includes(p.id)),
+        metric,
+      );
       return ranked.map((p, i) => ({
         participantId: p.id,
         rank: i + 1,

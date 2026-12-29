@@ -1,3 +1,6 @@
+import { RequestRead } from '@api/_utils/request-read';
+import { CutConfirmations } from './cut-confirmations.repository';
+import { ReadBatch, RequestBatch } from '@api/_utils/read-batch';
 import { Inject, Injectable } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import {
@@ -44,6 +47,15 @@ import type {
   TournamentFormat,
   TournamentStatus,
 } from '../tournaments.types';
+
+type ProposalValues = {
+  proposedByParticipantId: number;
+  proposedTopScore: number;
+  proposedBotScore: number;
+  proposedGames: string;
+  proposedAt: Date;
+  proposalExpiresAt: Date;
+};
 
 export interface TournamentListRow extends Tournament {
   gameTitle: string | null;
@@ -192,7 +204,10 @@ export class TournamentsRepository {
       )
       .leftJoin(champ, eq(boffMediaTournaments.championParticipantId, champ.id))
       .where(and(...where))
-      .orderBy(desc(boffMediaTournaments.createdAt))
+      .orderBy(
+        desc(boffMediaTournaments.createdAt),
+        desc(boffMediaTournaments.id),
+      )
       .limit(filters.limit)
       .offset(filters.offset);
 
@@ -201,6 +216,23 @@ export class TournamentsRepository {
       gameTitle: r.gameTitle,
       championName: r.championName,
     }));
+  }
+
+  async phaseNames(ids: number[]): Promise<Map<number, string[]>> {
+    const names = new Map<number, string[]>();
+    if (!ids.length) return names;
+    const table = boffMediaTournamentPhases;
+    const rows = await this.db
+      .select({ id: table.tournamentId, name: table.name })
+      .from(table)
+      .where(inArray(table.tournamentId, ids))
+      .orderBy(table.phaseOrder);
+    for (const row of rows) {
+      const list = names.get(row.id) ?? [];
+      list.push(row.name);
+      names.set(row.id, list);
+    }
+    return names;
   }
 
   async participantCounts(
@@ -321,6 +353,77 @@ export class TournamentsRepository {
   }
 
   // ── participants ────────────────────────────────────────────────────────────
+  async usersForRegistration(ids: number[]) {
+    return this.db
+      .select({
+        id: boffMediaUsers.id,
+        username: boffMediaUsers.username,
+        profilePicture: boffMediaUsers.profilePicture,
+      })
+      .from(boffMediaUsers)
+      .where(
+        and(inArray(boffMediaUsers.id, ids), isNull(boffMediaUsers.deletedAt)),
+      );
+  }
+
+  async registeredEventUsers(eventId: number, ids: number[]) {
+    const members = await this.db
+      .select({ userId: boffMediaParticipants.userId })
+      .from(boffMediaEventParticipants)
+      .innerJoin(
+        boffMediaParticipants,
+        eq(boffMediaParticipants.id, boffMediaEventParticipants.participantId),
+      )
+      .where(
+        and(
+          eq(boffMediaEventParticipants.eventId, eventId),
+          inArray(boffMediaParticipants.userId, ids),
+          inArray(boffMediaEventParticipants.status, [
+            'registered',
+            'confirmed',
+          ]),
+        ),
+      );
+    return new Set(members.map((p) => p.userId));
+  }
+
+  async insertParticipants(
+    rows: (typeof boffMediaTournamentParticipants.$inferInsert)[],
+  ) {
+    if (rows.length)
+      await this.db.insert(boffMediaTournamentParticipants).values(rows);
+  }
+
+  async participantsForUsers(tournamentId: number, ids: number[]) {
+    const p = boffMediaTournamentParticipants;
+    return this.db
+      .select()
+      .from(p)
+      .where(and(eq(p.tournamentId, tournamentId), inArray(p.userId, ids)));
+  }
+
+  async updateEntryFields(
+    tournamentId: number,
+    column: 'checkedInAt' | 'teamsheet',
+    values: Map<number, string | Date | null>,
+  ) {
+    if (!values.size) return;
+    const p = boffMediaTournamentParticipants;
+    const cases = Array.from(
+      values,
+      ([id, value]) => sql`when ${id} then ${sql.param(value, p[column])}`,
+    );
+    await this.db
+      .update(p)
+      .set({ [column]: sql`case ${p.id} ${sql.join(cases, sql` `)} end` })
+      .where(
+        and(
+          eq(p.tournamentId, tournamentId),
+          inArray(p.id, [...values.keys()]),
+        ),
+      );
+  }
+
   async addParticipant(
     values: typeof boffMediaTournamentParticipants.$inferInsert,
   ): Promise<number> {
@@ -491,6 +594,48 @@ export class TournamentsRepository {
   }
 
   // ── matches ──────────────────────────────────────────────────────────────────
+  async setSeeds(rows: { id: number; seed: number }[]): Promise<void> {
+    if (!rows.length) return;
+    const p = boffMediaTournamentParticipants;
+    const cases = rows.map((r) => sql`when ${r.id} then ${r.seed}`);
+    await this.db
+      .update(p)
+      .set({
+        seed: sql`case ${p.id} ${sql.join(cases, sql` `)} else ${p.seed} end`,
+      })
+      .where(
+        inArray(
+          p.id,
+          rows.map((r) => r.id),
+        ),
+      );
+  }
+
+  async eliminateParticipants(
+    tournamentId: number,
+    ids: number[],
+  ): Promise<void> {
+    if (!ids.length) return;
+    const p = boffMediaTournamentParticipants;
+    await this.db
+      .update(p)
+      .set({ status: 'eliminated' })
+      .where(
+        and(
+          eq(p.tournamentId, tournamentId),
+          inArray(p.id, ids),
+          eq(p.status, 'active'),
+        ),
+      );
+  }
+
+  async insertMatches(
+    rows: (typeof boffMediaTournamentMatches.$inferInsert)[],
+  ): Promise<void> {
+    if (rows.length)
+      await this.db.insert(boffMediaTournamentMatches).values(rows);
+  }
+
   async insertMatch(
     values: typeof boffMediaTournamentMatches.$inferInsert,
   ): Promise<number> {
@@ -510,6 +655,82 @@ export class TournamentsRepository {
         boffMediaTournamentMatches.roundNumber,
         boffMediaTournamentMatches.position,
       );
+  }
+
+  // Read seats, rules and proposal from a single snapshot. Never cache across requests.
+  private readonly reports = new ReadBatch<
+    number,
+    | {
+        t: Pick<
+          Tournament,
+          'id' | 'status' | 'bestOf' | 'name' | 'slug' | 'autoVerifyMinutes'
+        >;
+        match: TournamentMatch;
+        smallCut: number;
+        maxWinnersRound: number;
+        phase: Pick<
+          TournamentPhase,
+          'status' | 'bestOf' | 'finalsBestOf' | 'format'
+        > | null;
+        top: Pick<TournamentParticipant, 'id' | 'userId' | 'name'> | null;
+        bot: Pick<TournamentParticipant, 'id' | 'userId' | 'name'> | null;
+      }
+    | undefined
+  >(async (ids) => {
+    const m = boffMediaTournamentMatches,
+      t = boffMediaTournaments,
+      p = boffMediaTournamentPhases;
+    const top = alias(boffMediaTournamentParticipants, 'topSeat'),
+      bot = alias(boffMediaTournamentParticipants, 'botSeat');
+    const rows = await this.db
+      .select({
+        // Do not fetch both teamsheets and the entire event for every result.
+        t: {
+          id: t.id,
+          status: t.status,
+          bestOf: t.bestOf,
+          name: t.name,
+          slug: t.slug,
+          autoVerifyMinutes: t.autoVerifyMinutes,
+        },
+        match: m,
+        // A small single-elimination bracket fits in one lock set. Count
+        // only for these phases and never on the Swiss hot path.
+        maxWinnersRound: sql<number>`case when ${p.finalsBestOf} is not null and ${p.format}='single' then
+          (select coalesce(max(w.round_number),0) from ${m} as w where w.phase_id=${p.id} and w.bracket='winners')
+          else 0 end`,
+        smallCut: sql<number>`case when ${p.format}='single' then
+          (select count(*) from ${m} as cut_size where cut_size.phase_id=${p.id}) <= 16
+          else 0 end`,
+        phase: {
+          status: p.status,
+          bestOf: p.bestOf,
+          finalsBestOf: p.finalsBestOf,
+          format: p.format,
+        },
+        top: { id: top.id, userId: top.userId, name: top.name },
+        bot: { id: bot.id, userId: bot.userId, name: bot.name },
+      })
+      .from(m)
+      .innerJoin(t, and(eq(t.id, m.tournamentId), isNull(t.deletedAt)))
+      .leftJoin(p, eq(p.id, m.phaseId))
+      .leftJoin(
+        top,
+        and(eq(top.id, m.topParticipantId), eq(top.tournamentId, t.id)),
+      )
+      .leftJoin(
+        bot,
+        and(eq(bot.id, m.botParticipantId), eq(bot.tournamentId, t.id)),
+      )
+      .where(inArray(m.id, ids));
+    const byId = new Map(rows.map((r) => [r.match.id, r]));
+    return ids.map((id) => byId.get(id));
+  }, 128);
+  readonly pendingReport = new RequestRead<
+    Awaited<ReturnType<TournamentsRepository['reportContext']>>
+  >();
+  reportContext(id: number) {
+    return this.reports.get(id);
   }
 
   async findMatch(id: number): Promise<TournamentMatch | undefined> {
@@ -588,6 +809,132 @@ export class TournamentsRepository {
     return res.affectedRows > 0;
   }
 
+  private cut?: CutConfirmations;
+  claimCutConfirmation(match: TournamentMatch, smallCut: boolean) {
+    this.cut ??= new CutConfirmations(this.db);
+    return this.cut.confirm(match, smallCut);
+  }
+
+  claimSwissConfirmation(match: TournamentMatch) {
+    return this.swissClaims.get(match);
+  }
+
+  // The normal case is a batch of independent tables. Compare the entire
+  // validated snapshot in the UPDATE and only acknowledge a complete batch.
+  // If any row changed, skip the batch and resolve callers individually under
+  // row locks. Do not retry connection failures or other database errors.
+  private readonly swissClaims = new RequestBatch<TournamentMatch, boolean>(
+    async (requests) => {
+      const m = boffMediaTournamentMatches;
+      const patch = () => ({
+        topScore: sql`${m.proposedTopScore}`,
+        botScore: sql`${m.proposedBotScore}`,
+        winnerParticipantId: sql`case when ${m.proposedTopScore} > ${m.proposedBotScore} then ${m.topParticipantId} when ${m.proposedTopScore} < ${m.proposedBotScore} then ${m.botParticipantId} else null end`,
+        status: 'completed' as const,
+        reportedAt: new Date(),
+        version: sql`${m.version} + 1`,
+        proposedByParticipantId: null,
+        proposedTopScore: null,
+        proposedBotScore: null,
+        proposedGames: null,
+        proposedAt: null,
+        proposalExpiresAt: null,
+        proposalState: null,
+      });
+      const open = and(
+        eq(m.bracket, 'swiss'),
+        isNull(m.nextMatchId),
+        isNull(m.loserNextMatchId),
+        eq(m.proposalState, 'pending'),
+        inArray(m.status, ['live', 'ready']),
+      );
+      const ids = requests.map((p) => p.id);
+      if (new Set(ids).size === ids.length) {
+        const tuples = requests.map(
+          (p) =>
+            sql`(${p.id},${p.version},${p.topParticipantId},${p.botParticipantId},${p.proposedByParticipantId},${p.proposedTopScore},${p.proposedBotScore})`,
+        );
+        const predicate = and(
+          open,
+          inArray(m.id, ids),
+          sql`(${m.id},${m.version},${m.topParticipantId},${m.botParticipantId},${m.proposedByParticipantId},${m.proposedTopScore},${m.proposedBotScore}) in (${sql.join(tuples, sql`,`)})`,
+        );
+        if (ids.length === 1) {
+          const [result] = await this.db
+            .update(m)
+            .set(patch())
+            .where(predicate);
+          return [result.affectedRows === 1];
+        }
+        // Materialize the aggregate (no derived-table merge) and lock the
+        // qualifying rows inside the UPDATE. Either all snapshots match or
+        // none are written. No separate BEGIN/COMMIT round trips on success.
+        const eligible = sql`(select n from (
+          select count(*) as n from ${m} where ${predicate} for update
+        ) as locked_proposals) = ${ids.length}`;
+        const [result] = await this.db
+          .update(m)
+          .set(patch())
+          .where(and(predicate, eligible));
+        if (result.affectedRows === ids.length) return ids.map(() => true);
+        if (result.affectedRows !== 0)
+          throw new Error('Incomplete Swiss settlement');
+      }
+      return this.db.transaction(async (tx) => {
+        const locked = await tx
+          .select({
+            id: m.id,
+            version: m.version,
+            topParticipantId: m.topParticipantId,
+            botParticipantId: m.botParticipantId,
+            proposedByParticipantId: m.proposedByParticipantId,
+            proposedTopScore: m.proposedTopScore,
+            proposedBotScore: m.proposedBotScore,
+          })
+          .from(m)
+          .where(
+            and(
+              inArray(
+                m.id,
+                requests.map((p) => p.id),
+              ),
+              open,
+            ),
+          )
+          .orderBy(m.id)
+          .for('update');
+        const available = new Map(locked.map((r) => [r.id, r]));
+        const ids: number[] = [];
+        const outcomes = requests.map((p) => {
+          const current = available.get(p.id);
+          if (
+            !current ||
+            current.version !== p.version ||
+            current.topParticipantId !== p.topParticipantId ||
+            current.botParticipantId !== p.botParticipantId ||
+            current.proposedByParticipantId !== p.proposedByParticipantId ||
+            current.proposedTopScore !== p.proposedTopScore ||
+            current.proposedBotScore !== p.proposedBotScore
+          )
+            return false;
+          available.delete(p.id);
+          ids.push(p.id);
+          return true;
+        });
+        if (ids.length) {
+          const [result] = await tx
+            .update(m)
+            .set(patch())
+            .where(inArray(m.id, ids));
+          if (result.affectedRows !== ids.length)
+            throw new Error('Incomplete Swiss settlement');
+        }
+        return outcomes;
+      });
+    },
+    128,
+  );
+
   async setMatchSlot(
     matchId: number,
     slot: MatchSlot,
@@ -656,29 +1003,121 @@ export class TournamentsRepository {
    * match still playable). True when this call won the slot — a concurrent
    * rival proposal loses instead of silently overwriting.
    */
-  async claimProposal(
-    matchId: number,
-    values: {
-      proposedByParticipantId: number;
-      proposedTopScore: number;
-      proposedBotScore: number;
-      proposedGames: string;
-      proposedAt: Date;
-      proposalExpiresAt: Date;
-    },
-  ): Promise<boolean> {
-    const [res] = await this.db
-      .update(boffMediaTournamentMatches)
-      .set({ ...values, proposalState: 'pending' })
-      .where(
-        and(
-          eq(boffMediaTournamentMatches.id, matchId),
-          isNull(boffMediaTournamentMatches.proposedByParticipantId),
-          inArray(boffMediaTournamentMatches.status, ['ready', 'live']),
-        ),
-      );
-    return res.affectedRows > 0;
+  claimProposal(match: TournamentMatch, values: ProposalValues) {
+    return this.proposals.get({ match, values });
   }
+
+  private readonly proposals = new RequestBatch<
+    { match: TournamentMatch; values: ProposalValues },
+    boolean
+  >(async (requests) => {
+    const m = boffMediaTournamentMatches;
+    const patch = (updates: Map<number, ProposalValues>) => {
+      const field = (key: keyof ProposalValues) => {
+        const cases = Array.from(
+          updates,
+          ([id, values]) =>
+            sql`when ${id} then ${sql.param(values[key], m[key])}`,
+        );
+        return sql`case ${m.id} ${sql.join(cases, sql` `)} end`;
+      };
+      return {
+        proposalState: 'pending' as const,
+        proposedByParticipantId: field('proposedByParticipantId'),
+        proposedTopScore: field('proposedTopScore'),
+        proposedBotScore: field('proposedBotScore'),
+        proposedGames: field('proposedGames'),
+        proposedAt: field('proposedAt'),
+        proposalExpiresAt: field('proposalExpiresAt'),
+      };
+    };
+    // Use one atomic compare-and-set for distinct, occupied matches. As in
+    // Swiss settlement, lock the entire qualifying set before updating it.
+    // A stale snapshot must never hide which of its neighbours succeeded.
+    const ids = requests.map(({ match }) => match.id);
+    if (
+      new Set(ids).size === ids.length &&
+      requests.every(
+        ({ match }) =>
+          match.topParticipantId != null && match.botParticipantId != null,
+      )
+    ) {
+      const tuples = requests.map(
+        ({ match: r }) =>
+          sql`(${r.id},${r.version},${r.topParticipantId},${r.botParticipantId})`,
+      );
+      const predicate = and(
+        inArray(m.id, ids),
+        isNull(m.proposedByParticipantId),
+        inArray(m.status, ['live', 'ready']),
+        sql`(${m.id},${m.version},${m.topParticipantId},${m.botParticipantId}) in (${sql.join(tuples, sql`,`)})`,
+      );
+      const eligible =
+        ids.length === 1
+          ? undefined
+          : sql`(select n from (
+          select count(*) as n from ${m} where ${predicate} for update
+        ) as locked_matches) = ${ids.length}`;
+      const [result] = await this.db
+        .update(m)
+        .set(
+          patch(
+            new Map(requests.map(({ match, values }) => [match.id, values])),
+          ),
+        )
+        .where(and(predicate, eligible));
+      if (result.affectedRows === ids.length) return ids.map(() => true);
+      if (result.affectedRows !== 0)
+        throw new Error('Incomplete proposal batch');
+      if (ids.length === 1) return [false];
+    }
+    return this.db.transaction(async (tx) => {
+      const locked = await tx
+        .select({
+          id: m.id,
+          top: m.topParticipantId,
+          bot: m.botParticipantId,
+          version: m.version,
+        })
+        .from(m)
+        .where(
+          and(
+            inArray(
+              m.id,
+              requests.map((r) => r.match.id),
+            ),
+            isNull(m.proposedByParticipantId),
+            inArray(m.status, ['live', 'ready']),
+          ),
+        )
+        .orderBy(m.id)
+        .for('update');
+      const available = new Map(locked.map((row) => [row.id, row]));
+      const updates = new Map<number, ProposalValues>();
+      const outcomes = requests.map(({ match, values }) => {
+        const current = available.get(match.id);
+        if (
+          !current ||
+          current.version !== match.version ||
+          current.top !== match.topParticipantId ||
+          current.bot !== match.botParticipantId
+        )
+          return false;
+        available.delete(match.id);
+        updates.set(match.id, values);
+        return true;
+      });
+      if (updates.size) {
+        const [result] = await tx
+          .update(m)
+          .set(patch(updates))
+          .where(inArray(m.id, [...updates.keys()]));
+        if (result.affectedRows !== updates.size)
+          throw new Error('Incomplete proposal batch');
+      }
+      return outcomes;
+    });
+  });
 
   /**
    * Atomically claim an expired pending proposal for auto-verification (state
@@ -744,6 +1183,19 @@ export class TournamentsRepository {
   }
 
   // ── match chat ────────────────────────────────────────────────────────────────
+  private readonly systemMessages = new RequestBatch<
+    { matchId: number; body: string },
+    void
+  >(async (rows) => {
+    await this.db
+      .insert(boffMediaTournamentMatchMessages)
+      .values(rows.map((row) => ({ ...row, kind: 'sys' as const })));
+    return rows.map(() => undefined);
+  });
+  addSystemMessage(matchId: number, body: string) {
+    return this.systemMessages.get({ matchId, body });
+  }
+
   async addMatchMessage(
     values: typeof boffMediaTournamentMatchMessages.$inferInsert,
   ): Promise<number> {

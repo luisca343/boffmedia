@@ -2,13 +2,13 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { Button, IconButton, Modal, toast } from "@boffmedia/ui"
+import { Button, IconButton, Modal, Select, toast } from "@boffmedia/ui"
 import { TmMonCard } from "@/components/boffmedia/ui/tournaments"
 import {
   TournamentsService,
   type TnMonApi,
 } from "@/services/api/boffmedia/tournamentsService"
-import { parseShowdownPaste } from "@boffmedia/tools-pokemon"
+import { listBuilderPastes, parseShowdownPaste } from "@boffmedia/tools-pokemon"
 
 /**
  * Mons → the Showdown export they came from.
@@ -54,6 +54,16 @@ export function TeamsheetButton({
   const t = useTranslations("torneos.teamsheet")
   const [open, setOpen] = React.useState(false)
   const [paste, setPaste] = React.useState("")
+  const [saved, setSaved] = React.useState<Awaited<ReturnType<typeof listBuilderPastes>>>([])
+  React.useEffect(() => {
+    if (!open) return
+    let current = true
+    setSaved([])
+    void listBuilderPastes().then(teams => { if (current) setSaved(teams) }).catch(() => {
+      if (current) toast.error(t("shelfError"))
+    })
+    return () => { current = false }
+  }, [open, t])
   const [busy, setBusy] = React.useState(false)
   const has = (sheet?.length ?? 0) > 0
 
@@ -119,6 +129,26 @@ export function TeamsheetButton({
         <p className="mb-3 font-body text-13 leading-[1.5] text-txt-muted">
           {t("info")}
         </p>
+        {saved.length > 0 && (
+          <Select
+            aria-label={t("fromBuilder")}
+            value=""
+            options={[{ value: "", label: t("fromBuilder") }, ...saved.map(team => ({ value: team.id, label: team.name }))]}
+            onChange={id => {
+              const team = saved.find(x => x.id === id)
+              if (team && (!paste.trim() || window.confirm(t("replaceSheet")))) setPaste(team.paste)
+            }}
+          />
+        )}
+        {parsed.length > 0 && (
+          <ul className="mb-3 grid gap-2 sm:grid-cols-2" aria-live="polite">
+            {parsed.map((mon, i) => <li key={i} className="bg-panel-2 p-2 text-13">
+              <strong>{mon.speciesName}</strong>
+              <div>{[mon.item, mon.ability, mon.teraType].filter(Boolean).join(" · ")}</div>
+              <div className="text-txt-muted">{mon.moves.slice(0, 4).join(" · ")}</div>
+            </li>)}
+          </ul>
+        )}
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}

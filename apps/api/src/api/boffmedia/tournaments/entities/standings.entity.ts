@@ -30,6 +30,15 @@ export class Standing {
 
   @ApiProperty()
   pts: number;
+
+  @ApiProperty({ required: false, description: "Opponents' match-win ratio" })
+  omw?: number;
+
+  @ApiProperty({
+    required: false,
+    description: "Opponents' opponents' match-win ratio",
+  })
+  oomw?: number;
 }
 
 class CrosstableCell {

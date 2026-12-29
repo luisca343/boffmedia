@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { ComponentProps } from "react"
 import type { Metadata } from "next"
 import { getTranslations } from "next-intl/server"
@@ -9,5 +10,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page(props: ComponentProps<typeof PartidaView>) {
-  return <PartidaView {...props} />
+  return <Suspense><PartidaView {...props} /></Suspense>
 }

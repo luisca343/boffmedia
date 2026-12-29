@@ -55,7 +55,7 @@ function copyText(text: string, msg: string) {
 }
 
 export const TM_CARD = "border border-solid border-line bg-panel cut-corner cut-corner-edge corner-16 [--cut-line:var(--line)]"
-export const TM_CARD_HEAD = "flex items-center justify-between gap-3 border-b border-solid border-line px-5 py-[0.875rem]"
+export const TM_CARD_HEAD = "flex flex-wrap items-center justify-between gap-3 border-b border-solid border-line px-5 py-[0.875rem]"
 export const TM_CARD_H3 = "m-0 min-w-0 font-display text-16 font-bold not-italic leading-none uppercase tracking-display text-txt"
 const CARD = TM_CARD
 const CARD_HEAD = TM_CARD_HEAD
@@ -369,7 +369,7 @@ export function TmTeamsheet({ opp, onCalc }: { opp: TmPlayer; onCalc?: () => voi
     <section className={CARD}>
       <div className={CARD_HEAD}>
         <h3 className={CARD_H3}>{t("teamSheet", { name: opp.name })}</h3>
-        <span className="inline-flex gap-2.5">
+        <span className="inline-flex flex-wrap gap-2.5">
           <Button variant="default" size="sm" icon="calc" onClick={onCalc}>{t("damageCalc")}</Button>
           <Button variant="pri" size="sm" icon="copy" onClick={() => copyText(showdownPaste(team), t("copiedShowdown"))}>{t("copyTeam")}</Button>
         </span>

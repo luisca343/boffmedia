@@ -1,5 +1,23 @@
 import { TournamentMatch } from '@/_db/schema/BoffMediaTournaments';
 
+export function swissRounds(fieldSize: number): number {
+  return Math.ceil(Math.log2(Math.max(2, fieldSize)));
+}
+
+/** A missing mark is neither zero nor a valid time. Break equal marks consistently. */
+export function rankedScores<T extends { id: number; score: number | null }>(
+  players: T[],
+  metric: string | null,
+): T[] {
+  return players
+    .filter((p) => p.score != null)
+    .sort(
+      (a, b) =>
+        (metric === 'time' ? a.score! - b.score! : b.score! - a.score!) ||
+        a.id - b.id,
+    );
+}
+
 interface PhaseChainRef {
   id: number;
   phaseOrder: number;
@@ -42,6 +60,8 @@ export interface StandRow {
   gf: number; // games/points for
   ga: number; // games/points against
   pts: number;
+  omw?: number;
+  oomw?: number;
 }
 
 export type TiebreakProfile = 'points' | 'resistance';
@@ -162,6 +182,10 @@ export function computeStandings(
     const oomw = new Map<number, number>();
     for (const id of participantIds) {
       oomw.set(id, mean((opponents.get(id) ?? []).map((o) => omw.get(o) ?? 0)));
+    }
+    for (const row of rows) {
+      row.omw = omw.get(row.participantId);
+      row.oomw = oomw.get(row.participantId);
     }
     rows.sort(
       (x, y) =>

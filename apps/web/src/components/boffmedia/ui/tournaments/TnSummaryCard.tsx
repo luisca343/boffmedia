@@ -62,7 +62,9 @@ export function TnSummaryCard({ tn, className }: { tn: TournamentSummaryApi; cla
       />
       <div className="relative z-local-1 flex flex-wrap items-center gap-2">
         <TnStatusChip status={tn.status} registrationOpen={tn.registrationOpen} />
-        <TnFormatBadge format={tn.format} size="sm" />
+        {tn.phaseNames && tn.phaseNames.length > 1
+          ? <span className="font-mono text-11 text-txt-muted">{tn.phaseNames.join(" → ")}</span>
+          : <TnFormatBadge format={tn.format} size="sm" />}
       </div>
 
       <h3 className="relative z-local-1 font-display text-20/[1.05] font-extrabold uppercase italic tracking-text text-txt transition-colors [overflow-wrap:anywhere] group-hover:text-accent-bright">

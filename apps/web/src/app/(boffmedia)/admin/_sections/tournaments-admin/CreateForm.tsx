@@ -1,5 +1,6 @@
 "use client"
 
+import { useGetGames } from "@/hooks/events/useGetGames"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Checkbox, Field, Input, Select, toast } from "@boffmedia/ui"
@@ -25,6 +26,8 @@ export function CreateForm({
   onCreated: (slug: string) => void
 }) {
   const t = useTranslations("tournaments")
+  const { games } = useGetGames()
+  const [gameId, setGameId] = useState<number | null>(null)
   const [name, setName] = useState("")
   const [format, setFormat] = useState<TnFormat>("single")
   const [kind, setKind] = useState<TnKind>("solo")
@@ -39,12 +42,13 @@ export function CreateForm({
   const [phases, setPhases] = useState<TnPhaseInput[]>([])
   const [busy, setBusy] = useState(false)
 
+  const headlineFormat = phases.at(-1)?.format ?? format
   const create = async () => {
     if (!name.trim()) return toast.error(t("nameRequired"))
     setBusy(true)
-    const headlineFormat = phases.length > 0 ? phases[phases.length - 1].format : format
     const body: Record<string, unknown> = {
       name: name.trim(),
+      gameId,
       format: headlineFormat,
       competitorKind: kind,
       bestOf,
@@ -68,10 +72,13 @@ export function CreateForm({
       <Field label={t("name")}>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Copa Boffmedia" />
       </Field>
-      <Field label={t("format")}>
-        <Select value={format} options={FORMATS.map((f) => ({ value: f, label: t(`formatLabel.${f}`) }))} onChange={(v) => setFormat(v as TnFormat)} />
+      <Field label={t("factGame")}>
+        <Select value={gameId == null ? "" : String(gameId)} options={[{ value: "", label: t("noGame") }, ...games.map(g => ({ value: String(g.id), label: g.title }))]} onChange={v => { setGameId(v ? Number(v) : null); onDirty() }} />
       </Field>
-      {format === "leaderboard" && (
+      {phases.length === 0 && <Field label={t("format")}>
+        <Select value={format} options={FORMATS.map((f) => ({ value: f, label: t(`formatLabel.${f}`) }))} onChange={(v) => setFormat(v as TnFormat)} />
+      </Field>}
+      {headlineFormat === "leaderboard" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("metric")}>
             <Select
@@ -85,7 +92,7 @@ export function CreateForm({
           </Field>
         </div>
       )}
-      {format === "groups" && (
+      {headlineFormat === "groups" && (
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("groupCount")}>
             <Input type="number" min={1} value={groupCount} onChange={(e) => setGroupCount(Math.max(1, +e.target.value || 1))} />
@@ -125,7 +132,15 @@ export function CreateForm({
         </Field>
       )}
 
-      <PhasesEditor phases={phases} onChange={(next) => { setPhases(next); onDirty() }} />
+      <PhasesEditor onPreset={() => {
+        setKind("solo")
+        setFormat("single")
+        setBestOf(3)
+        setTeamsheetRequired(true)
+        const pokemon = games.filter(g => /pok[eé]mon/i.test(g.title))
+        if (pokemon.length === 1) setGameId(pokemon[0].id)
+        onDirty()
+      }} phases={phases} onChange={(next) => { setPhases(next); onDirty() }} />
 
       <AvFormActions submitLabel={t("createTournament")} submitting={busy} onCancel={onCancel} />
     </form>

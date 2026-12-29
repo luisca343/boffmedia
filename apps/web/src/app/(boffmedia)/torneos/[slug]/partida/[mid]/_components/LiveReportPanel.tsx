@@ -121,7 +121,7 @@ export function LiveReportPanel({
 
       <div className={cn("grid gap-2.5 p-4", locked && "[&_button[aria-pressed=false]]:opacity-disabled")}>
         {Array.from({ length: bestOf }, (_, i) => (
-          <div key={i} className="grid grid-cols-[5.625rem_1fr] items-center gap-4 max-[760px]:grid-cols-[4.375rem_1fr]">
+          <div key={i} className="grid grid-cols-[5.625rem_1fr] items-center gap-4 max-[760px]:grid-cols-[4.375rem_1fr] max-[420px]:grid-cols-1 max-[420px]:gap-1 max-[420px]:[&>span]:text-left">
             <span className={cn(CAPTION, "text-right text-txt-muted")}>{t("gameLabel", { n: i + 1 })}</span>
             <div className="flex max-w-[18.75rem] gap-2.5">
               <button type="button" disabled={locked} aria-pressed={shown[i] === "W"} onClick={() => setGame(i, "W")} className={reportPickClasses(shown[i] === "W", "win")}>{t("win")}</button>
@@ -147,7 +147,7 @@ export function LiveReportPanel({
           <span className="font-body text-14/[1.3] font-bold text-txt">
             {t("incomingScore", { oppName, score: `${gamesToMyScore(proposal.games, false)}-${gamesToMyScore(proposal.games, true)}` })}
           </span>
-          <span className="inline-flex gap-2.5">
+          <span className="inline-flex flex-wrap gap-2.5">
             <Button variant="ghost" size="sm" icon="alert" disabled={busy} onClick={() => verdict(false)}>{t("dispute")}</Button>
             <Button variant="pri" size="sm" icon="check" disabled={busy} onClick={() => verdict(true)}>{t("verify")}</Button>
           </span>

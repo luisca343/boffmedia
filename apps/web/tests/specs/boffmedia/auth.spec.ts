@@ -5,6 +5,19 @@ test.use({ storageState: { cookies: [], origins: [] } })
 // Same policy as the API: length, both cases, a digit and a symbol.
 const VALID_PASSWORD = "Volt4ge!Trail"
 
+test.describe("Credentials before hydration", () => {
+  test.use({ javaScriptEnabled: false })
+
+  test("does not submit credentials in the URL while scripts load", async ({ page }) => {
+    await page.goto("/entrar", { waitUntil: "domcontentloaded" })
+    const form = page.locator("form").filter({ has: page.locator('input[name="username"]') })
+    await expect(form).toHaveAttribute("method", "post")
+    await expect(form.locator('input[name="username"]')).toBeDisabled()
+    await expect(form.locator('input[name="password"]')).toBeDisabled()
+    await expect(form.locator('button[type="submit"]')).toBeDisabled()
+  })
+})
+
 test.describe("Login form", () => {
   test.beforeEach(async ({ authPage }) => {
     await authPage.goto()

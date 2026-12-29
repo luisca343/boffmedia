@@ -102,7 +102,9 @@ export function OverviewTab({
   const cut = (lp ?? tn.phases?.[0])?.advance ? (lp ?? tn.phases[0]) : null
   const facts: [string, string | null][] = [
     [t("factGame"), tn.gameTitle],
-    [t("format"), t(`formatLabel.${tn.format}`)],
+    [t("format"), tn.phases?.length > 1
+      ? tn.phases.map(p => t(`formatLabel.${p.format}`)).join(" → ")
+      : t(`formatLabel.${tn.format}`)],
     [t("factMatches"), t("bestOfN", { n: lp?.bestOf ?? tn.bestOf })],
     [t("factCut"), cut?.advance ? advanceText(cut.advance, cut.format === "groups") : null],
     [t("entryDeadline"), date(tn.entryDeadline, { time: true })],

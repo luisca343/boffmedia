@@ -3,9 +3,10 @@
 import * as React from "react"
 import { useVisiblePoll } from "@/hooks/useVisiblePoll"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { use } from "react"
 import { useTranslations } from "next-intl"
-import { Button, CAPTION_11, Empty, ErrorState, LoadingState } from "@boffmedia/ui"
+import { Button, toast, CAPTION_11, Empty, ErrorState, LoadingState } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
 import {
   TmRoundHeader,
@@ -62,6 +63,13 @@ export function PartidaView({
 }) {
   const t = useTranslations("torneos")
   const { slug, mid } = use(params)
+  const query = useSearchParams()
+  const back = new URLSearchParams()
+  for (const key of ["phase", "round"]) {
+    const n = Number(query.get(key))
+    if (Number.isSafeInteger(n) && n > 0) back.set(key, String(n))
+  }
+  const tournamentHref = `/torneos/${slug}${back.size ? "?" + back : ""}`
   const matchId = Number(mid)
   const [detail, setDetail] = React.useState<TnMatchDetailApi | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -106,13 +114,13 @@ export function PartidaView({
       <main className="wrap py-16">
         {failure === "failed" ? (
           <ErrorState title={t("match.loadError")} onRetry={() => refetch()}>
-            <Button variant="ghost" icon="back" href={`/torneos/${slug}`}>
+            <Button variant="ghost" icon="back" href={tournamentHref}>
               {t("match.backToTournament")}
             </Button>
           </ErrorState>
         ) : (
           <Empty icon="sword" title={t("match.notFound")}>
-            <Button variant="pri" icon="back" href={`/torneos/${slug}`}>
+            <Button variant="pri" icon="back" href={tournamentHref}>
               {t("match.backToTournament")}
             </Button>
           </Empty>
@@ -132,16 +140,24 @@ export function PartidaView({
 
   return (
     <main className="wrap py-10">
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link
-          href={`/torneos/${slug}`}
+          href={tournamentHref}
           className={cn(CAPTION_11, "inline-flex min-h-6 items-center text-txt-dim transition-colors hover:text-accent-bright focus-ring")}
         >
           ← {detail.tournamentName}
         </Link>
+        <Button size="sm" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href)
+            toast.success(t("match.copiedUrl"))
+          } catch {
+            toast.error(t("match.copyFailed"))
+          }
+        }}>{t("match.copyUrl")}</Button>
       </div>
 
-      <div className="mx-auto grid max-w-[58.75rem] gap-3.5">
+      <div className="mx-auto grid max-w-[58.75rem] grid-cols-1 gap-3.5 [overflow-wrap:anywhere]">
         <TmRoundHeader
           comp={{ title: detail.tournamentName }}
           roundNo={detail.roundNumber}

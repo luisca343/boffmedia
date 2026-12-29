@@ -46,9 +46,10 @@ export function fieldStats(tn: TournamentDetailApi): FieldStats {
   }
   for (const p of tn.participants) {
     if (p.status === "dropped") s.dropped++
+    // The attendance count is historical, even after the cut.
+    if (p.checkedIn) s.checkedIn++
     if (p.status !== "active") continue
     s.active++
-    if (p.checkedIn) s.checkedIn++
     // `entryGaps` is admin-only; on the admin page it is always populated.
     const gaps = p.entryGaps ?? []
     if (gaps.length === 0) s.entered++
@@ -70,7 +71,8 @@ export function matchStats(matches: TnMatchApi[]): MatchStats {
   const s: MatchStats = { total: matches.length, done: 0, ready: 0, disputed: 0, judgeCalls: 0 }
   for (const m of matches) {
     if (m.status === "completed" || m.status === "bye") s.done++
-    if (m.status === "ready" && m.top && m.bot) s.ready++
+    if ((m.status === "ready" || m.status === "live") && m.top && m.bot) s.ready++
+    if (m.status === "completed" || m.status === "bye") continue
     if (m.proposalState === "disputed") s.disputed++
     else if (m.judgeRequestedAt) s.judgeCalls++
   }
@@ -109,7 +111,7 @@ export function nextAction(tn: TournamentDetailApi, matches: TnMatchApi[]): Next
   const ms = matchStats(matches)
   if (lp?.format === "swiss") {
     const played = lp.view.rounds?.length ?? 0
-    const total = lp.rounds ?? "?"
+    const total = lp.rounds ?? Math.ceil(Math.log2(Math.max(2, lp.entrantCount || tn.participants.length)))
     const roundOpen = ms.ready > 0
     if (roundOpen) return { kind: "report", count: ms.ready }
     if (typeof total === "number" && played < total) {
@@ -117,7 +119,9 @@ export function nextAction(tn: TournamentDetailApi, matches: TnMatchApi[]): Next
     }
   }
   if (ms.ready > 0) return { kind: "report", count: ms.ready }
-  if (phases.length > 1 && lp) return { kind: "advance" }
+  if (ms.done < ms.total || ms.disputed > 0 || ms.judgeCalls > 0) return null
+  if (phases.length > 1 && (lp || phases.some(p => p.status === "pending"))) return { kind: "advance" }
+  if (tn.format === "groups" && !matches.some(m => m.bracket === "winners")) return { kind: "generate" }
   return { kind: "finalize" }
 }
 

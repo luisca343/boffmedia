@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { CAPTION, Icon } from "@boffmedia/ui"
 import { DkBracket, DkFlag, DkLive, type DkBracketRound } from "@/components/boffmedia/ui/tools/datakit"
+import { TnMatchLink } from "./TnMatchLink"
 import { TnAvatar } from "./TnEntrant"
 import { tnMatchLive, type TnCompetitor, type TnMatch } from "./tournaments-util"
 
@@ -25,7 +26,7 @@ export function TnBracketMatch({
   const t = useTranslations("torneos.bracket")
   const hot = (p: TnCompetitor | null) => !!(hi && hi.size && p && p.country && hi.has(p.country))
   const cold = (p: TnCompetitor | null) => !!(hi && hi.size && (!p || !p.country || !hi.has(p.country)))
-  const isChamp = !!champion && m.winner === champion
+  const isChamp = !!champion && m.winner?.id === champion.id
   const seat = (p: TnCompetitor | null, isWin: boolean, g: number, seed?: number | null) => (
     <button
       type="button"
@@ -66,6 +67,7 @@ export function TnBracketMatch({
     >
       {seat(m.top, m.winner === m.top, gTop, m.topSeed)}
       <div className="flex min-h-[0.25rem] items-center justify-center border-y border-dashed border-line py-0.5">
+        <TnMatchLink match={m} />
         {m.status !== "final" && m.top && m.bot ? (
           <DkLive status={tnMatchLive(m.status)} size="sm" />
         ) : reset ? (

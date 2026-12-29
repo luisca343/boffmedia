@@ -11,12 +11,13 @@ import { AddParticipantDto } from '../dto/add-participant.dto';
 import { RegisterParticipantDto } from '../dto/register-participant.dto';
 import { UpdateParticipantDto } from '../dto/update-participant.dto';
 import { Competitor } from '../entities/competitor.entity';
-import { toCompetitor } from '../tournaments.mapper';
+import { parseTeamsheet, toCompetitor } from '../tournaments.mapper';
 import {
   boffMediaTournamentParticipants,
   boffMediaTournamentRoster,
   TournamentParticipant,
 } from '@/_db/schema/BoffMediaTournaments';
+import { EntryBatch } from './entry-batch';
 import { RosterMemberDto } from '../dto/add-participant.dto';
 
 @Injectable()
@@ -28,31 +29,36 @@ export class RegistrationService {
     tournamentId: number,
     dto: AddParticipantDto,
   ): Promise<Competitor> {
-    const t = await this.repo.findById(tournamentId);
-    if (!t) throw new NotFoundException('Tournament not found');
-
     let avatar: string | null = null;
     if (dto.userId != null) {
       const user = await this.repo.findUserBasic(dto.userId);
       avatar = user?.profilePicture ?? null;
     }
 
-    const values: typeof boffMediaTournamentParticipants.$inferInsert = {
-      tournamentId,
-      kind: dto.kind ?? t.competitorKind,
-      userId: dto.userId ?? null,
-      name: dto.name,
-      tag: dto.tag ?? null,
-      avatar,
-      seed: dto.seed ?? null,
-      country: dto.country ?? null,
-      hue: dto.hue ?? null,
-      score: dto.score ?? null,
-      meta: dto.meta ?? null,
-      verified: dto.verified ?? false,
-    };
-    const id = await this.repo.addParticipant(values);
-    await this.insertRoster(id, dto.roster);
+    const id = await this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(tournamentId);
+      if (!t) throw new NotFoundException('Tournament not found');
+      if (!['registration', 'draft'].includes(t.status)) {
+        throw new BadRequestException('The field is already closed');
+      }
+      const values: typeof boffMediaTournamentParticipants.$inferInsert = {
+        tournamentId,
+        kind: dto.kind ?? t.competitorKind,
+        userId: dto.userId ?? null,
+        name: dto.name,
+        tag: dto.tag ?? null,
+        avatar,
+        seed: dto.seed ?? null,
+        country: dto.country ?? null,
+        hue: dto.hue ?? null,
+        score: dto.score ?? null,
+        meta: dto.meta ?? null,
+        verified: dto.verified ?? false,
+      };
+      const newId = await tx.addParticipant(values);
+      await this.insertRosterWith(tx, newId, dto.roster);
+      return newId;
+    });
     return this.loadCompetitor(id);
   }
 
@@ -62,71 +68,110 @@ export class RegistrationService {
     userId: number,
     dto: RegisterParticipantDto,
   ): Promise<Competitor> {
-    const t = await this.repo.findById(tournamentId);
-    if (!t) throw new NotFoundException('Tournament not found');
-    if (t.status !== 'registration' || !t.registrationOpen) {
-      throw new ForbiddenException('Registration is closed');
-    }
-    // Lazy auto-close: the start date is the registration deadline.
-    if (t.startDate && new Date() >= t.startDate) {
-      await this.repo.update(t.id, { registrationOpen: false });
-      throw new ForbiddenException('Registration is closed');
-    }
+    return this.registrations.submit(tournamentId, { userId, dto });
+  }
 
-    // A tournament attached to an event draws its field from that event's
-    // members. This is what gives an attached tournament the access controls
-    // tournaments do not have of their own: a private event's invite list is
-    // its tournament's entry list, with nothing duplicated.
-    if (t.eventId != null) {
-      const member = await this.repo.hasActiveEventMembership(
-        t.eventId,
-        userId,
-      );
-      if (!member) {
-        throw new ForbiddenException(
-          userError(
-            ApiErrorCode.TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED,
-            'Join the event before registering for its tournament',
-          ),
+  // Read the roster and remaining capacity once under the same row lock as
+  // publication. Preserve one outcome per caller, including duplicates.
+  private readonly registrations = new EntryBatch<
+    { userId: number; dto: RegisterParticipantDto },
+    Competitor
+  >(async (id, items) => {
+    const registered = await this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(id);
+      if (!t || t.deletedAt)
+        throw new NotFoundException('Tournament not found');
+      if (t.status !== 'registration' || !t.registrationOpen)
+        throw new ForbiddenException('Registration is closed');
+      if (t.startDate && new Date() >= t.startDate) {
+        await tx.update(id, { registrationOpen: false });
+        return items.map(
+          () => new ForbiddenException('Registration is closed'),
         );
       }
-    }
-
-    const user = await this.repo.findUserBasic(userId);
-
-    // Count and insert under a lock on the tournament row. Registration opening
-    // is the single most concurrent moment a tournament has, and a plain
-    // check-then-insert lets N+1 players past a cap of N — which then has to be
-    // undone by deleting a seeded entrant, the thing `removeParticipant` now
-    // refuses. `tp_user_uq` covers the same user twice; it cannot cover this.
-    const id = await this.repo.transaction(async (tx) => {
-      await tx.lockTournament(tournamentId);
-
-      const existing = await tx.findParticipantByUser(tournamentId, userId);
-      if (existing) throw new ConflictException('Already registered');
-
-      if (t.maxParticipants != null) {
-        const counts = await tx.participantCounts([tournamentId]);
-        if ((counts.get(tournamentId) ?? 0) >= t.maxParticipants) {
-          throw new ForbiddenException('Tournament is full');
+      const ids = items.map((x) => x.userId);
+      const members =
+        t.eventId != null
+          ? await tx.registeredEventUsers(t.eventId, ids)
+          : null;
+      const users = new Map(
+        (await tx.usersForRegistration(ids)).map((u) => [u.id, u]),
+      );
+      const taken = new Set(
+        (await tx.participantsForUsers(id, ids)).map((p) => p.userId),
+      );
+      let free =
+        t.maxParticipants == null
+          ? Infinity
+          : t.maxParticipants -
+            ((await tx.participantCounts([id])).get(id) ?? 0);
+      const accepted: typeof items = [];
+      const decisions = items.map((item) => {
+        if (!users.has(item.userId))
+          return new NotFoundException('User not found');
+        if (members && !members.has(item.userId))
+          return new ForbiddenException(
+            userError(
+              ApiErrorCode.TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED,
+              'Join the event before registering for the tournament',
+            ),
+          );
+        if (taken.has(item.userId))
+          return new ConflictException('Already registered');
+        if (free <= 0) return new ForbiddenException('Tournament is full');
+        taken.add(item.userId);
+        free--;
+        accepted.push(item);
+        return item;
+      });
+      const byUser = new Map<number, TournamentParticipant>();
+      if (accepted.length) {
+        await tx.insertParticipants(
+          accepted.map(({ userId, dto }) => {
+            const user = users.get(userId)!;
+            return {
+              tournamentId: id,
+              kind: t.competitorKind,
+              userId,
+              name: dto.name || user.username || 'Jugador',
+              tag: dto.tag ?? null,
+              avatar: user.profilePicture ?? null,
+              country: dto.country ?? null,
+            };
+          }),
+        );
+        for (const row of await tx.participantsForUsers(
+          id,
+          accepted.map((x) => x.userId),
+        )) {
+          if (row.userId != null) byUser.set(row.userId, row);
+        }
+        for (const item of accepted) {
+          const p = byUser.get(item.userId);
+          if (!p) throw new Error('Registered participant not found');
+          if (item.dto.roster?.length)
+            await this.insertRosterWith(tx, p.id, item.dto.roster);
         }
       }
-
-      const values: typeof boffMediaTournamentParticipants.$inferInsert = {
-        tournamentId,
-        kind: t.competitorKind,
-        userId,
-        name: dto.name || user?.username || 'Jugador',
-        tag: dto.tag ?? null,
-        avatar: user?.profilePicture ?? null,
-        country: dto.country ?? null,
-      };
-      const newId = await tx.addParticipant(values);
-      await this.insertRosterWith(tx, newId, dto.roster);
-      return newId;
+      return decisions.map((x) =>
+        x instanceof Error ? x : byUser.get(x.userId)!,
+      );
     });
-    return this.loadCompetitor(id);
-  }
+    const teamIds = registered.flatMap((p) =>
+      p instanceof Error || p.kind !== 'team' ? [] : [p.id],
+    );
+    const roster = teamIds.length ? await this.repo.listRoster(teamIds) : [];
+    return registered.map((p) =>
+      p instanceof Error
+        ? p
+        : toCompetitor(
+            p,
+            p.kind === 'team'
+              ? roster.filter((r) => r.participantId === p.id)
+              : undefined,
+          ),
+    );
+  });
 
   async withdraw(
     tournamentId: number,
@@ -162,8 +207,6 @@ export class RegistrationService {
     id: number,
     dto: UpdateParticipantDto,
   ): Promise<Competitor> {
-    // Called for the ownership guard; the row itself is not needed here.
-    await this.mustOwnParticipant(tournamentId, id);
     const patch: Partial<typeof boffMediaTournamentParticipants.$inferInsert> =
       {};
     (
@@ -183,7 +226,33 @@ export class RegistrationService {
       if (dto[k] !== undefined)
         (patch as Record<string, unknown>)[k] = dto[k] as unknown;
     });
-    await this.repo.updateParticipant(id, patch);
+    await this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(tournamentId);
+      if (!t) throw new NotFoundException('Tournament not found');
+      const p = await this.mustOwnParticipant(tournamentId, id, tx);
+      // A manual status change must not bypass the published draw.
+      if (
+        dto.status === 'active' &&
+        p.status !== 'active' &&
+        !['registration', 'draft'].includes(t.status)
+      ) {
+        const phase = (await tx.listPhases(tournamentId)).find(
+          (ph) => ph.status === 'live',
+        );
+        if (
+          t.status !== 'live' ||
+          !phase ||
+          !(await tx.listPhaseEntrants(phase.id)).some(
+            (e) => e.participantId === id,
+          )
+        ) {
+          throw new BadRequestException(
+            'Participant is outside the current field',
+          );
+        }
+      }
+      await tx.updateParticipant(id, patch);
+    });
     return this.loadCompetitor(id);
   }
 
@@ -214,8 +283,9 @@ export class RegistrationService {
   private async mustOwnParticipant(
     tournamentId: number,
     id: number,
+    repo = this.repo,
   ): Promise<TournamentParticipant> {
-    const p = await this.repo.findParticipant(id);
+    const p = await repo.findParticipant(id);
     if (!p || p.tournamentId !== tournamentId) {
       throw new NotFoundException('Participant not found');
     }
@@ -228,30 +298,50 @@ export class RegistrationService {
     userId: number,
     checkedIn: boolean,
   ): Promise<{ success: boolean; checkedInAt: string | null }> {
-    const t = await this.repo.findById(tournamentId);
-    if (!t) throw new NotFoundException('Tournament not found');
-    if (!t.checkInOpen) {
-      throw new BadRequestException(
-        userError(ApiErrorCode.TOURNAMENT_CHECKIN_CLOSED, 'Check-in is closed'),
-      );
-    }
-    const me = await this.repo.findParticipantByUser(tournamentId, userId);
-    if (!me) throw new NotFoundException('Not registered');
-    // On a teamsheet tournament the list IS half of entering, and checking in
-    // without one would show the player as ready while the field resolution
-    // would still drop them. Refuse now, while they can still fix it.
-    if (checkedIn && t.teamsheetRequired && !me.teamsheet) {
-      throw new BadRequestException(
-        userError(
-          ApiErrorCode.TOURNAMENT_TEAMSHEET_REQUIRED,
-          'Submit your teamsheet before checking in',
-        ),
-      );
-    }
-    const at = checkedIn ? new Date() : null;
-    await this.repo.updateParticipant(me.id, { checkedInAt: at });
-    return { success: true, checkedInAt: at ? at.toISOString() : null };
+    return this.checkIns.submit(tournamentId, { userId, checkedIn });
   }
+
+  private readonly checkIns = new EntryBatch<
+    { userId: number; checkedIn: boolean },
+    { success: boolean; checkedInAt: string | null }
+  >((id, items) =>
+    this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(id);
+      if (!t || t.deletedAt)
+        throw new NotFoundException('Tournament not found');
+      if (!t.checkInOpen || !['registration', 'draft'].includes(t.status)) {
+        throw new BadRequestException(
+          userError(
+            ApiErrorCode.TOURNAMENT_CHECKIN_CLOSED,
+            'Check-in is closed',
+          ),
+        );
+      }
+      const rows = await tx.participantsForUsers(
+        id,
+        items.map((x) => x.userId),
+      );
+      const byUser = new Map(rows.map((p) => [p.userId, p]));
+      const updates = new Map<number, Date | null>();
+      const results = items.map(({ userId, checkedIn }) => {
+        const me = byUser.get(userId);
+        if (!me) return new NotFoundException('Not registered');
+        if (checkedIn && t.teamsheetRequired && !parseTeamsheet(me)) {
+          return new BadRequestException(
+            userError(
+              ApiErrorCode.TOURNAMENT_TEAMSHEET_REQUIRED,
+              'Submit your teamsheet before checking in',
+            ),
+          );
+        }
+        const at = checkedIn ? new Date() : null;
+        updates.set(me.id, at);
+        return { success: true, checkedInAt: at?.toISOString() ?? null };
+      });
+      await tx.updateEntryFields(id, 'checkedInAt', updates);
+      return results;
+    }),
+  );
 
   /**
    * Leaderboard self-submission: upsert the caller's own entry with a new
@@ -264,45 +354,63 @@ export class RegistrationService {
     score: number,
     meta?: string,
   ): Promise<Competitor> {
-    const t = await this.repo.findById(tournamentId);
-    if (!t) throw new NotFoundException('Tournament not found');
-    if (t.format !== 'leaderboard') {
-      throw new BadRequestException('Not a leaderboard tournament');
-    }
-    if (t.status !== 'registration' && t.status !== 'live') {
-      throw new BadRequestException('Submissions are closed');
-    }
-
-    let me = await this.repo.findParticipantByUser(tournamentId, userId);
-    if (!me) {
-      if (t.status !== 'registration' || !t.registrationOpen) {
-        throw new ForbiddenException('Registration is closed');
+    const participantId = await this.repo.transaction(async (tx) => {
+      const t = await tx.lockTournament(tournamentId);
+      if (!t) throw new NotFoundException('Tournament not found');
+      if (t.format !== 'leaderboard') {
+        throw new BadRequestException('Not a leaderboard tournament');
       }
-      const user = await this.repo.findUserBasic(userId);
-      const id = await this.repo.addParticipant({
-        tournamentId,
-        kind: t.competitorKind,
-        userId,
-        name: user?.username || 'Jugador',
-        avatar: user?.profilePicture ?? null,
+      if (t.status !== 'registration' && t.status !== 'live') {
+        throw new BadRequestException('Submissions are closed');
+      }
+
+      let me = await tx.findParticipantByUser(tournamentId, userId);
+      if (!me) {
+        if (t.status !== 'registration' || !t.registrationOpen) {
+          throw new ForbiddenException('Registration is closed');
+        }
+        if (t.startDate && new Date() >= t.startDate)
+          throw new ForbiddenException('Registration is closed');
+        if (
+          t.eventId != null &&
+          !(await tx.hasActiveEventMembership(t.eventId, userId))
+        ) {
+          throw new ForbiddenException(
+            userError(
+              ApiErrorCode.TOURNAMENT_EVENT_MEMBERSHIP_REQUIRED,
+              'Join the event first',
+            ),
+          );
+        }
+        if (
+          t.maxParticipants != null &&
+          ((await tx.participantCounts([tournamentId])).get(tournamentId) ??
+            0) >= t.maxParticipants
+        ) {
+          throw new ForbiddenException('Tournament is full');
+        }
+        const user = await tx.findUserBasic(userId);
+        const id = await tx.addParticipant({
+          tournamentId,
+          kind: t.competitorKind,
+          userId,
+          name: user?.username || 'Jugador',
+          avatar: user?.profilePicture ?? null,
+        });
+        me = await tx.findParticipant(id);
+        if (!me) throw new NotFoundException('Participant not found');
+      }
+
+      if (me.status !== 'active')
+        throw new ForbiddenException('Only active entrants can submit scores');
+      await tx.updateParticipant(me.id, {
+        score,
+        meta: meta ?? null,
+        verified: false,
       });
-      me = await this.repo.findParticipant(id);
-      if (!me) throw new NotFoundException('Participant not found');
-    }
-
-    await this.repo.updateParticipant(me.id, {
-      score,
-      meta: meta ?? null,
-      verified: false,
+      return me.id;
     });
-    return this.loadCompetitor(me.id);
-  }
-
-  private async insertRoster(
-    participantId: number,
-    roster?: RosterMemberDto[],
-  ): Promise<void> {
-    await this.insertRosterWith(this.repo, participantId, roster);
+    return this.loadCompetitor(participantId);
   }
 
   /** Roster insert against a caller-supplied (possibly tx-scoped) repository. */

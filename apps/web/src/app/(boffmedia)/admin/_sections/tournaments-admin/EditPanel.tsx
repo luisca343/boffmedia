@@ -1,5 +1,6 @@
 "use client"
 
+import { useGetGames } from "@/hooks/events/useGetGames"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Field, Input, Select, Button, Textarea, toast } from "@boffmedia/ui"
@@ -33,6 +34,8 @@ export function EditPanel({
   const t = useTranslations("tournaments")
   // Convert UTC timestamps to naive Madrid wall-clock time for editing.
   // This ensures the form shows times as they should appear in Madrid timezone.
+  const { games } = useGetGames()
+  const [gameId, setGameId] = useState<number | null>(detail.gameId)
   const [name, setName] = useState(detail.name)
   const [description, setDescription] = useState(detail.description ?? "")
   const [rules, setRules] = useState(detail.rules ?? "")
@@ -56,6 +59,7 @@ export function EditPanel({
     // before sending to the API to ensure correct storage regardless of server TZ.
     const r = await TournamentsService.update(detail.id, {
       name: name.trim(),
+      gameId,
       description: description.trim() || null,
       rules: rules.trim() || null,
       prizes: prizes.trim() || null,
@@ -80,6 +84,13 @@ export function EditPanel({
         <div className={FIELDS}>
           <Field label={t("name")}>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t("factGame")}>
+            <Select
+              value={gameId == null ? "" : String(gameId)}
+              options={[{ value: "", label: t("noGame") }, ...games.map(g => ({ value: String(g.id), label: g.title }))]}
+              onChange={v => setGameId(v ? Number(v) : null)}
+            />
           </Field>
           <ImageUploadField
             label={t("banner")}

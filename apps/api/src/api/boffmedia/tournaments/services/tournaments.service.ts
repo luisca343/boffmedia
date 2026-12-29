@@ -88,7 +88,11 @@ export class TournamentsService {
       offset: query.offset ?? 0,
     });
     const counts = await this.repo.participantCounts(rows.map((r) => r.id));
-    return rows.map((r) => this.toSummary(r, counts.get(r.id) ?? 0));
+    const names = await this.repo.phaseNames(rows.map((r) => r.id));
+    return rows.map((r) => ({
+      ...this.toSummary(r, counts.get(r.id) ?? 0),
+      phaseNames: names.get(r.id),
+    }));
   }
 
   /** Tournaments the caller has entered (profile panel), newest first. */
@@ -98,9 +102,11 @@ export class TournamentsService {
     (TournamentSummary & { myStatus: string; isChampion: boolean })[]
   > {
     const rows = await this.repo.listByParticipantUser(userId);
+    const names = await this.repo.phaseNames(rows.map((r) => r.id));
     const counts = await this.repo.participantCounts(rows.map((r) => r.id));
     return rows.map((r) => ({
       ...this.toSummary(r, counts.get(r.id) ?? 0),
+      phaseNames: names.get(r.id),
       myStatus: r.myStatus,
       isChampion:
         r.championParticipantId != null &&
@@ -168,9 +174,10 @@ export class TournamentsService {
   private static readonly TRANSITIONS: Readonly<
     Record<TournamentStatus, readonly TournamentStatus[]>
   > = {
-    draft: ['registration', 'live', 'cancelled'],
-    registration: ['draft', 'live', 'cancelled'],
-    live: ['completed', 'cancelled'],
+    // Publishing and closing require bracket/standings validation in the facade.
+    draft: ['registration', 'cancelled'],
+    registration: ['draft', 'cancelled'],
+    live: ['cancelled'],
     completed: [],
     cancelled: ['draft'],
   };

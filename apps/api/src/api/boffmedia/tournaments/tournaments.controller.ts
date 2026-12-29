@@ -130,9 +130,9 @@ export class TournamentsController {
     );
   }
 
+  // The global JwtAuthGuard already validates the session on protected routes.
   // ── player self-report + match page interactions ─────────────────────────────
   @Post(':id/matches/:mid/propose')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Self-report a result (rival must verify).' })
   propose(
@@ -145,7 +145,6 @@ export class TournamentsController {
   }
 
   @Post(':id/matches/:mid/confirm')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: "Verify or dispute the rival's reported result." })
   confirm(
@@ -214,7 +213,6 @@ export class TournamentsController {
   }
 
   @Put(':id/teamsheet')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: "Set the caller's open teamsheet (≤6 mons)." })
   setTeamsheet(
@@ -226,7 +224,6 @@ export class TournamentsController {
   }
 
   @Post(':id/checkin')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Check in for the current check-in window.' })
   checkIn(
@@ -263,7 +260,6 @@ export class TournamentsController {
 
   // ── self-registration ────────────────────────────────────────────────────────
   @Post(':id/register')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Register the current user for a tournament.' })
   register(

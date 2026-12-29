@@ -134,9 +134,9 @@ export class TournamentsFacadeService {
     return this.detail(id);
   }
 
-  async advance(id: number): Promise<TournamentDetail> {
+  async advance(id: number, finalOnly = false): Promise<TournamentDetail> {
     await this.matchReport.settleExpiredProposals(id);
-    const res = await this.advancement.advance(id);
+    const res = await this.advancement.advance(id, finalOnly);
     const t = await this.tournaments.getById(id);
     if (res.completed && res.championParticipantId != null) {
       await this.notify.notifyChampion(t, res.championParticipantId);
@@ -248,6 +248,15 @@ export class TournamentsFacadeService {
 
   async setStatus(id: number, dto: SetStatusDto): Promise<TournamentDetail> {
     const before = await this.tournaments.getById(id);
+    if (before.status === dto.status) return this.detail(id);
+    if (dto.status === 'completed') return this.advance(id, true);
+    if (dto.status === 'live') {
+      await this.bracket.publish(id);
+      await this.notify.notifyStart(before);
+      await this.announcer.announceStart(before);
+      await this.notifyCurrentRoundReady(id);
+      return this.detail(id);
+    }
     await this.tournaments.setStatus(id, dto.status);
     if (dto.status === 'registration' && before.status !== 'registration') {
       await this.announcer.announceRegistrationOpen(before);
@@ -364,10 +373,10 @@ export class TournamentsFacadeService {
           Math.min(minRound.get(m.bracket) ?? Infinity, m.roundNumber),
         );
       }
-      for (const m of ready) {
-        if (m.roundNumber !== minRound.get(m.bracket)) continue;
-        await this.notify.notifyMatchReady(m);
-      }
+      await this.notify.notifyRoundReady(
+        tournamentId,
+        ready.filter((m) => m.roundNumber === minRound.get(m.bracket)),
+      );
     } catch {
       // best-effort
     }

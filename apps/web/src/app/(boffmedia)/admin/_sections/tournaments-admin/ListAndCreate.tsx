@@ -48,7 +48,7 @@ export function ListAndCreate({ onSelect }: { onSelect: (slug: string, tab?: Man
   const narrowed = term !== "" || state !== "" || format !== ""
   const filtered = sortTournaments(tournaments).filter(
     (tn) =>
-      (!term || tn.name.toLowerCase().includes(term) || tn.slug.toLowerCase().includes(term)) &&
+      (!term || tn.name.toLowerCase().includes(term) || tn.slug.toLowerCase().includes(term) || tn.gameTitle?.toLowerCase().includes(term) || tn.phaseNames?.some(name => name.toLowerCase().includes(term))) &&
       (!state || tnPhaseOfLife(tn.status, tn.registrationOpen) === state) &&
       (!format || tn.format === format),
   )

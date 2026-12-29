@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { use, useState } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Badge, Banner, Button, CAPTION_11, Empty, ErrorState, Field, Input, LoadingState, Modal, Panel, SectionHeader, toast, Icon } from "@boffmedia/ui"
+import { Badge, Banner, Button, CAPTION_11, Empty, ErrorState, Field, Input, LoadingState, Modal, Panel, SectionHeader, Tabs, toast, Icon } from "@boffmedia/ui"
 import { PlayerChip } from "@/components/boffmedia/ui/community/PlayerChip"
 import { TnEntrant, TnPodium } from "@/components/boffmedia/ui/tournaments"
 import { useTournament } from "@/hooks/tournaments/useTournament"
@@ -30,9 +31,10 @@ export function TorneoDetailView({
 }) {
   const t = useTranslations("torneos")
   const { slug } = use(params)
+  const query = useSearchParams()
   const { tournament: tn, isLoading, error, notFound, refetch } = useTournament(slug)
 
-  if (isLoading) {
+  if (isLoading && (!tn || tn.slug !== slug)) {
     return (
       <div className="wrap py-24">
         <LoadingState size="page" />
@@ -63,8 +65,22 @@ export function TorneoDetailView({
   const preStart = tn.status === "registration" || tn.status === "draft"
   // Multi-phase tournaments may mix formats; the active one names the section.
   const activeFormat =
-    tn.phases?.find((p) => p.id === tn.activePhaseId)?.format ?? tn.phases?.[0]?.format ?? tn.format
-  const viewTitle = BRACKET_FORMATS.has(activeFormat) ? t("detail.bracketTitle") : t("detail.standingsTitle")
+    tn.phases?.find(p => p.id === Number(query.get("phase")))?.format ?? tn.phases?.find((p) => p.id === tn.activePhaseId)?.format ?? tn.phases?.[0]?.format ?? tn.format
+  const matchTab = activeFormat === "swiss" && (query.get("tab") === "pairings" || !!query.get("round"))
+  const viewTitle = matchTab ? t("swiss.pairingsTab") : BRACKET_FORMATS.has(activeFormat) ? t("detail.bracketTitle") : t("detail.standingsTitle")
+  const sections = [
+    { value: "overview", label: t("detail.overview") },
+    ...(!preStart ? [{ value: "competition", label: t("detail.competition") }] : []),
+    { value: "players", label: t("detail.players"), count: tn.participants.length },
+    ...(tn.rules || tn.prizes ? [{ value: "rules", label: t("detail.info") }] : []),
+  ]
+  const selected = sections.find(item => item.value === query.get("section"))?.value
+    ?? (preStart ? "overview" : "competition")
+  const selectSection = (section: string) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set("section", section)
+    window.history.replaceState(null, "", url)
+  }
 
   return (
     <main className="wrap pb-[5.625rem] pt-6">
@@ -81,35 +97,71 @@ export function TorneoDetailView({
         <SubmitScoreButton detail={tn} onChange={refetch} />
       </TorneoHero>
 
-      <TorneoFacts tn={tn} />
-
       <EventGate detail={tn} />
       <EntryChecklist detail={tn} onChange={refetch} />
       <MyMatchBanner detail={tn} />
-
       {tn.status === "completed" && tn.podium.length > 0 && (
         <div className="mb-8">
           <TnPodium podium={tn.podium.map((p) => A.comp(p)!)} />
         </div>
       )}
 
-      {!preStart && (
+      <Tabs
+        tabs={sections}
+        value={selected}
+        onChange={selectSection}
+        aria-label={tn.name}
+        className="mb-6 max-w-full overflow-x-auto max-sm:flex-wrap max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1 max-sm:[&>button]:text-12"
+      />
+      {selected === "overview" && (
+        <div>
+          <TorneoFacts tn={tn} />
+          {tn.phases.length > 1 && (
+            <ol className="mb-6 grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              {tn.phases.map(p => (
+                <li key={p.id} className={cn("border border-solid bg-panel p-3", p.status === "live" && !preStart ? "border-accent" : "border-line")}>
+                  <strong className="block text-14">{p.name}</strong>
+                  <span className="text-13 text-txt-muted">
+                    {[t(`format.${p.format}`), p.rounds && t("detail.roundCount", { n: p.rounds }),
+                      p.format !== "leaderboard" && t("facts.bestOfValue", { n: p.bestOf }),
+                      p.advance?.type === "record" && t("swiss.cutRecord", { maxLosses: p.advance.maxLosses ?? 0 }),
+                      p.advance?.type === "top_n" && t("swiss.cutTopN", { count: p.advance.count ?? 0 }),
+                      p.advance?.type === "top_or_record" && t("swiss.cutTopOrRecord", { count: p.advance.count ?? 0, maxLosses: p.advance.maxLosses ?? 0 }),
+                    ].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {tn.teamsheetRequired && (
+            <p className="mb-4 text-14 text-txt-muted">{t("detail.requiresSheet")} · {t(`detail.visibility.${tn.teamsheetVisibility}`)}</p>
+          )}
+          {(/\bvgc\b/i.test([tn.name, tn.gameTitle, ...tn.phases.map(p => p.name)].join(" ")) || tn.teamsheetRequired) &&
+            <Button size="sm" className="mb-5" href="/pokemon/vgc">{t("listing.tools")}</Button>}
+
+        </div>
+      )}
+
+      {selected === "competition" && (
         <section aria-labelledby="tn-view-title" className="mb-8 grid gap-3">
           <SectionHeader level="panel" as="h2" id="tn-view-title" title={viewTitle} />
           <TorneoView detail={tn} />
         </section>
       )}
 
-      {(tn.rules || tn.prizes) && (
+      {selected === "rules" && (
         <div className="mb-6 grid items-start gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
           {tn.rules && <TextPanel title={t("detail.rulesTitle")} icon="list" body={tn.rules} />}
           {tn.prizes && <TextPanel title={t("detail.prizesTitle")} icon="trophy" body={tn.prizes} accent />}
         </div>
       )}
 
-      <OpenTeamsheets detail={tn} />
-
-      <ParticipantsPanel detail={tn} />
+      {selected === "players" && (
+        <>
+          <OpenTeamsheets detail={tn} />
+          <ParticipantsPanel detail={tn} />
+        </>
+      )}
     </main>
   )
 }
@@ -296,6 +348,7 @@ function CheckInButton({
   if (!detail.checkInOpen || detail.viewerParticipantId == null) return null
   const me = detail.participants.find((p) => p.id === detail.viewerParticipantId)
   const checkedIn = me?.checkedIn ?? false
+  if (me?.status !== "active" || (!checkedIn && detail.viewerEntryGaps?.includes("teamsheet"))) return null
 
   const toggle = async () => {
     setBusy(true)
@@ -335,7 +388,7 @@ function SubmitScoreButton({
     detail.format === "leaderboard" &&
     (detail.status === "live" ||
       (detail.status === "registration" && detail.registrationOpen))
-  if (!eligible) return null
+  if (!eligible || (detail.event && !detail.event.viewerIsMember)) return null
 
   const submit = async () => {
     if (score === "") return toast.error(t("validationRequired"))
