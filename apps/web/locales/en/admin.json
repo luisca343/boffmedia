@@ -1901,6 +1901,10 @@
     "phaseConfirmDeleteLead": "This cannot be undone.",
     "pendingN": "{count} without a result",
     "playedN": "{count, plural, one {# match finished} other {# matches finished}}",
+    "matchSearch": "Search player",
+    "matchSearchNone": "No match with that player.",
+    "showMoreN": "Show {count} more",
+    "shownOf": "{shown} of {total}",
     "forfeitWin": "{name} wins by no-show",
     "correctResult": "Correct the result of {a} vs {b}"
   },

@@ -8,7 +8,11 @@ import { AvAction } from "./av-kit"
 
 /**
  * The frame every admin section sits in: a header that stays, a body that
- * scrolls, and an optional side pane. It fills the height AvShell gives it.
+ * scrolls, and an optional side pane. The body scrolls with the page, never in
+ * a box of its own; `flush` is for sections made of panes, which fill the window
+ * exactly and leave the page nothing to scroll.
+ *
+ * On a phone the title scrolls away and only the tabs stay.
  */
 export function AvFrame({
   title,
@@ -19,6 +23,7 @@ export function AvFrame({
   side,
   footer,
   flush,
+  view,
   children,
   bodyClassName,
   headerClassName,
@@ -35,51 +40,96 @@ export function AvFrame({
   side?: React.ReactNode
   /** A bar that stays under the body: what the current selection can do. */
   footer?: React.ReactNode
-  /** No padding and no scroll: the children are panes that manage their own. */
+  /** No padding, and as tall as the window: the children are panes that scroll on their own. */
   flush?: boolean
+  /** What the body is showing, when tabs change it: a new one starts at the top. */
+  view?: string
   children: React.ReactNode
   bodyClassName?: string
   headerClassName?: string
 }) {
+  const root = React.useRef<HTMLDivElement>(null)
+  const header = React.useRef<HTMLElement>(null)
+
+  React.useEffect(() => {
+    // Inside the console only: a frame shown on the styles page must not move it.
+    if (root.current?.closest("[data-av-shell]")) window.scrollTo({ top: 0, behavior: "instant" })
+  }, [view])
+
+  // The docked pane is pinned under the header, whose height depends on what it carries.
+  React.useEffect(() => {
+    const node = header.current
+    if (!node) return
+    const observer = new ResizeObserver(() => root.current?.style.setProperty("--av-head", `${node.offsetHeight}px`))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className={cn("shrink-0 border-b border-solid border-line px-7 pt-5 max-md:px-4 max-md:pt-4", !tabs && "pb-[1.125rem] max-md:pb-4", headerClassName)}>
-        {back && (
-          <Button variant="ghost" size="sm" voice="quiet" icon="arrowLeft" className="-ml-3 mb-1" onClick={back.onClick}>
-            {back.label}
-          </Button>
+    <div ref={root} className={cn("flex flex-col", flush ? "min-h-0 shrink-0 [height:calc(100dvh_-_var(--av-top))]" : "flex-[1_0_auto]")}>
+      <header
+        ref={header}
+        className={cn(
+          "shrink-0 border-b border-solid border-line bg-base",
+          // On a phone the header is not a box, so the tabs can stay without the title.
+          !flush && "sticky top-[var(--av-top,0px)] z-section max-md:contents",
+          headerClassName,
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="min-w-0">
-            <h2 className={cn(DISPLAY_VOICE, "not-italic text-28 max-md:text-24")}>{title}</h2>
-            {meta && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-body text-14 leading-snug text-txt-muted">
-                {meta}
-              </div>
-            )}
+      >
+        <div
+          className={cn(
+            "px-7 pt-5 max-md:border-solid max-md:border-line max-md:px-4 max-md:pt-4",
+            !tabs && "pb-[1.125rem] max-md:pb-4",
+            !tabs && !flush && "max-md:border-b",
+          )}
+        >
+          {back && (
+            <Button variant="ghost" size="sm" voice="quiet" icon="arrowLeft" className="-ml-3 mb-1" onClick={back.onClick}>
+              {back.label}
+            </Button>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <h2 className={cn(DISPLAY_VOICE, "not-italic text-28 max-md:text-24")}>{title}</h2>
+              {meta && (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-body text-14 leading-snug text-txt-muted">
+                  {meta}
+                </div>
+              )}
+            </div>
+            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {tabs && <div className="mt-3">{tabs}</div>}
+        {tabs && (
+          <div
+            className={cn(
+              "px-7 pt-3 max-md:px-4",
+              !flush && "max-md:sticky max-md:top-[var(--av-top,0px)] max-md:z-section max-md:border-b max-md:border-solid max-md:border-line max-md:bg-base",
+            )}
+          >
+            {tabs}
+          </div>
+        )}
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div
-            className={cn(
-              "min-h-0 flex-1",
-              flush ? "flex" : "bm-scroll overflow-y-auto px-7 py-4 max-md:px-4",
-              bodyClassName,
-            )}
-          >
-            {children}
-          </div>
+          <div className={cn("min-h-0 flex-1", flush ? "flex" : "px-7 py-4 max-md:px-4", bodyClassName)}>{children}</div>
           {footer && (
-            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-solid border-line bg-panel px-7 py-3 max-md:px-4">
+            <div
+              className={cn(
+                "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-solid border-line bg-panel px-7 py-3 max-md:px-4",
+                !flush && "sticky bottom-0 z-section",
+              )}
+            >
               {footer}
             </div>
           )}
         </div>
-        {side}
+        {flush ? side : side && (
+          <div className="sticky top-[calc(var(--av-top,0px)_+_var(--av-head,0px))] flex h-[calc(var(--av-vh,100dvh)_-_var(--av-top,0px)_-_var(--av-head,0px))] self-start">
+            {side}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -181,7 +231,7 @@ export function AvSidePanel({
   )
 }
 
-const PANEL_BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto p-5 pb-0"
+const PANEL_BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-5 pb-0"
 
 function DockedPanel({
   title,

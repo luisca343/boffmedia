@@ -55,6 +55,7 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
 
   return (
     <AvFrame
+      view={tab}
       back={{ label: t("backToList"), onClick: onBack }}
       title={event.title}
       meta={<StatusTag {...(EVENT_TAG[status] ?? UNKNOWN_TAG)}>{t(`status.${status}`)}</StatusTag>}

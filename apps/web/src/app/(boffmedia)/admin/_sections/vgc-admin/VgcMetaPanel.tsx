@@ -36,6 +36,7 @@ export function VgcMetaPanel() {
 
   return (
     <AvFrame
+      view={tab}
       title={t("title")}
       meta={source.meta}
       actions={source.actions}

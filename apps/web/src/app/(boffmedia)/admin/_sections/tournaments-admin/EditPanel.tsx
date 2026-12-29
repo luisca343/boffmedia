@@ -156,7 +156,7 @@ export function EditPanel({
       </Group>
 
       {/* Stays in view however long the form is; it bleeds over the frame's padding. */}
-      <div className="sticky -bottom-4 z-section -mx-7 -mb-4 border-t border-solid border-line bg-panel px-7 py-3 max-md:-mx-4 max-md:px-4">
+      <div className="sticky bottom-0 z-section -mx-7 -mb-4 border-t border-solid border-line bg-panel px-7 py-3 max-md:-mx-4 max-md:px-4">
         <Button type="submit" variant={primary ? "pri" : "default"} icon="check" loading={busy} disabled={busy}>
           {t("saveChanges")}
         </Button>

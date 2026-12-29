@@ -48,11 +48,11 @@ export function AdminChapter() {
         id="admframe"
         kicker="Admin"
         title="Marco y panel lateral"
-        lead={<>El chasis de cada sección: <code>AvFrame</code> deja fija la cabecera (título, recuentos como texto y un solo botón naranja) y desplaza solo el cuerpo. Crear y editar se hace en <code>AvSidePanel</code>, sin tapar la lista. Por debajo de lg el panel ocupa toda la sección.</>}
+        lead={<>El chasis de cada sección: <code>AvFrame</code> deja fija la cabecera (título, recuentos como texto y un solo botón naranja) y el cuerpo se desplaza con la página: un solo scroll. Con <code>flush</code>, la sección mide justo la ventana y desplazan sus paneles. Crear y editar se hace en <code>AvSidePanel</code>, sin tapar la lista. Por debajo de lg el panel ocupa toda la sección.</>}
         states={{ none: "compuesto", see: "botones" }}
       >
         <Sample title="Lista con panel" code="<AvFrame title meta actions side> · <AvToolbar> · <AvSidePanel>" col>
-          <div className="flex h-[30rem] w-full border border-solid border-line">
+          <div className="bm-scroll flex h-[30rem] w-full flex-col overflow-y-auto border border-solid border-line [--av-vh:30rem]">
             <AvFrame
               title="Eventos"
               meta={<><span>12 eventos</span><span>2 activos</span></>}
