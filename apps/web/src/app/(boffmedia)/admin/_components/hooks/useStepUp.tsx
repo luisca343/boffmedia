@@ -19,6 +19,9 @@ import { TwoFactorService } from "@/services/api/boffmedia/twoFactorService"
  * is deliberately NOT cached between actions — it is short-lived on the server,
  * and holding it in module state would quietly turn "confirm each publish" into
  * "confirm once per session", which is the property being bought here.
+ *
+ * Pass the action's own words ("Publish to production") to put them on the
+ * confirm button instead of the generic label.
  */
 export function useStepUp() {
   const t = useTranslations("admin.twoFactor")
@@ -26,6 +29,7 @@ export function useStepUp() {
   const [code, setCode] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [actionLabel, setActionLabel] = React.useState<string | undefined>()
   // Held in a ref, not state: resolving is a one-shot side effect and must not
   // be lost to a re-render between opening the prompt and the admin typing.
   const resolveRef = React.useRef<((token: string | null) => void) | null>(null)
@@ -39,7 +43,8 @@ export function useStepUp() {
     setError(null)
   }, [])
 
-  const requestStepUp = React.useCallback(() => {
+  const requestStepUp = React.useCallback((label?: string) => {
+    setActionLabel(label)
     setCode("")
     setError(null)
     setOpen(true)
@@ -96,7 +101,7 @@ export function useStepUp() {
             {t("cancel")}
           </Button>
           <Button type="submit" disabled={busy || code.trim().length !== 6}>
-            {t("confirm")}
+            {actionLabel ?? t("confirm")}
           </Button>
         </div>
       </form>

@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useTranslations } from "next-intl"
-import { Badge, Button, ConfirmDialog, Empty, Field, Icon, Input, PackListItem, LoadingState, Tabs, CAPTION, CAPTION_11, toast, VersionRow, type Tone } from "@boffmedia/ui"
-import { AvKpi, AvKpis, AvMetric, AvPanel, AvPill, AvSectionHead, AvViewLink, formatAdminDate } from "../_components/ui/av-kit"
+import { useFormatter, useTranslations } from "next-intl"
+import { Button, ConfirmDialog, Empty, Field, Icon, IconButton, type IconName, Input, LoadingState, Menu, type MenuItem, PackListItem, SearchInput, StatusTag, Table, Tabs, CAPTION, CAPTION_11, DISPLAY_VOICE, toast } from "@boffmedia/ui"
+import { ADMIN_ENV } from "../_components/ui/av-env"
+import { AvFrame } from "../_components/ui/av-frame"
+import { AvStateIcon, formatAdminDate } from "../_components/ui/av-kit"
 import { cn } from "@/lib/utils"
 import { useStepUp } from "../_components/hooks/useStepUp"
 import { PackForm } from "../_components/packs/pack-form"
@@ -31,11 +33,14 @@ type ConfirmAction = "revoke" | "revokeUuid" | null
 // Everything is a pane in the detail column, CurseForge-style: the packs list
 // never disappears and every view is a URL, so back and refresh both work.
 
-const ACCESS_TONE: Record<string, Tone> = {
-  public: "ok",
-  password: "info",
-  allowlist: "accent",
+const ACCESS_ICON: Record<AdminPack["accessKind"], IconName> = {
+  public: "globe",
+  password: "key",
+  allowlist: "lock",
 }
+
+/** Row and header actions: quiet icons, grown to a 44px target on a phone. */
+const ICON_ACTION = { variant: "ghost", size: "sm", voice: "quiet", className: "max-md:size-11" } as const
 
 /** Detail-column views. Anything other than `detail` is driven by `?view=`. */
 type View = "detail" | "new-pack" | "edit-pack" | "new-version" | "clone-version" | "edit-version"
@@ -46,26 +51,15 @@ const VERSION_VIEWS: Record<string, "create" | "clone" | "edit"> = {
   "edit-version": "edit",
 }
 
-function AccessPill({ kind }: { kind: AdminPack["accessKind"] }) {
-  const t = useTranslations("admin.packs")
-  return (
-    <AvPill tone={ACCESS_TONE[kind]} icon={kind === "public" ? "globe" : "lock"}>
-      {t(`access.${kind}`)}
-    </AvPill>
-  )
-}
-
 function VersionsTab({
   pack,
   onChanged,
-  onNewVersion,
   onCloneVersion,
   onEditVersion,
   reloadToken,
 }: {
   pack: AdminPack
   onChanged: () => void
-  onNewVersion: () => void
   onCloneVersion: (versionId: string) => void
   onEditVersion: (versionId: string) => void
   /** Bumped by the version editor so the list reloads after a create or edit. */
@@ -100,7 +94,7 @@ function VersionsTab({
   const publish = async (versionId: string) => {
     // Publishing is the moment this version starts installing itself on other
     // people's machines — the API demands a fresh two-factor confirmation.
-    const stepUpToken = await requestStepUp()
+    const stepUpToken = await requestStepUp(t(`publishIn.${ADMIN_ENV}`))
     if (!stepUpToken) return
     setPublishing(versionId)
     try {
@@ -119,63 +113,97 @@ function VersionsTab({
 
   if (!rows) return <LoadingState size="panel" />
 
+  /** State is the leading glyph; only the two versions that matter say it in words. */
+  const versionCell = (v: PackVersionRow) => {
+    const latest = pack.latestVersionId === v.id
+    return (
+      <span className="flex min-w-0 items-center gap-3">
+        {!v.published ? (
+          <AvStateIcon icon="edit" tone="warn" size={20} label={t("draft")} />
+        ) : latest ? (
+          <AvStateIcon icon="badgeCheck" tone="ok" size={20} label={t("latest")} />
+        ) : (
+          <AvStateIcon icon="check" size={20} label={t("publishedPill")} />
+        )}
+        <span className="min-w-0">
+          <span className="block truncate text-14 font-semibold text-txt">{v.name}</span>
+          {!v.published ? (
+            <span className="block text-13 font-normal text-warn-fg">{t("draftHint")}</span>
+          ) : latest ? (
+            <span className="block text-13 font-normal text-txt-dim">{t("latestHint")}</span>
+          ) : null}
+        </span>
+      </span>
+    )
+  }
+
+  // `minecraft`/`loader` are the Minecraft spec block. Printing them for an
+  // emulator pack rendered a literal "null · vanilla".
+  const gameCell = (v: PackVersionRow) =>
+    pack.gameType === "minecraft"
+      ? `${v.minecraft} · ${v.loader ? `${v.loader} ${v.loaderVersion ?? ""}` : t("vanilla")}`
+      : (v.emulatorKind ?? t(`gameType.${pack.gameType}`))
+
+  const actionsCell = (v: PackVersionRow) => {
+    if (v.published) {
+      return (
+        <span className="flex justify-end">
+          <IconButton name="copy" {...ICON_ACTION} aria-label={t("cloneVersion")} onClick={() => onCloneVersion(v.id)} />
+        </span>
+      )
+    }
+    const more: MenuItem[] = [
+      { label: t("editVersion"), icon: "edit", onSelect: () => onEditVersion(v.id) },
+      { label: t("cloneVersion"), icon: "copy", onSelect: () => onCloneVersion(v.id) },
+      { sep: true },
+      { label: t("deleteDraft"), icon: "trash", danger: true, onSelect: () => setConfirmDelete(v) },
+    ]
+    return (
+      <span className="flex items-center justify-end gap-0.5">
+        <span className="flex gap-0.5 max-[1360px]:hidden">
+          <IconButton name="edit" {...ICON_ACTION} aria-label={t("editVersion")} onClick={() => onEditVersion(v.id)} />
+          <IconButton name="copy" {...ICON_ACTION} aria-label={t("cloneVersion")} onClick={() => onCloneVersion(v.id)} />
+          <IconButton name="trash" {...ICON_ACTION} aria-label={t("deleteDraft")} onClick={() => setConfirmDelete(v)} />
+        </span>
+        <Button size="sm" icon="upload" className="ml-1.5" loading={publishing === v.id} onClick={() => void publish(v.id)}>
+          {t("publish")}
+        </Button>
+        <span className="min-[1361px]:hidden">
+          <Menu
+            align="end"
+            items={more}
+            trigger={<IconButton name="more" {...ICON_ACTION} aria-label={t("moreActions")} />}
+          />
+        </span>
+      </span>
+    )
+  }
+
   return (
     <>
       {stepUpDialog}
       {rows.length === 0 ? (
-        <Empty size="panel" icon="layers" title={t("noVersions")} description={t("noVersionsLead")}>
-          <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
-            {t("newVersion")}
-          </Button>
-        </Empty>
+        <Empty size="panel" icon="layers" title={t("noVersions")} description={t("noVersionsLead")} />
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-            <span className={cn(CAPTION, "text-txt-dim")}>
-              {t("tabVersions")}
-            </span>
-            <Button size="sm" variant="pri" icon="plus" onClick={onNewVersion}>
-              {t("newVersion")}
-            </Button>
-          </div>
-          {rows.map((v) => (
-            <VersionRow
-              key={v.id}
-              status={v.published ? "live" : "draft"}
-              statusIcon={<Icon name={v.published ? "check" : "layers"} size={16} />}
-              version={v.name}
-              badges={<>
-                {v.published ? <AvPill tone="ok">{t("publishedPill")}</AvPill> : <AvPill tone="warn">{t("draft")}</AvPill>}
-                {pack.latestVersionId === v.id && <AvPill tone="accent">{t("latest")}</AvPill>}
-              </>}
-              // `minecraft`/`loader` are the Minecraft spec block. Printing
-              // them for an emulator pack rendered a literal "null · vanilla".
-              meta={
-                pack.gameType === "minecraft" ? (
-                  <>
-                    {v.minecraft} ·{" "}
-                    {v.loader ? `${v.loader} ${v.loaderVersion ?? ""}` : t("vanilla")} ·{" "}
-                    {v.fileCount} {t("files")}
-                  </>
-                ) : (
-                  <>
-                    {v.emulatorKind ? `${v.emulatorKind} · ` : ""}
-                    {v.fileCount} {t("files")}
-                  </>
-                )
-              }
-              date={formatAdminDate(v.createdAt)}
-              actions={<>
-                <Button size="sm" variant="ghost" icon="copy" onClick={() => onCloneVersion(v.id)}>{t("clone")}</Button>
-                {!v.published && <>
-                  <Button size="sm" variant="ghost" icon="edit" onClick={() => onEditVersion(v.id)}>{t("edit")}</Button>
-                  <Button size="sm" variant="ghost" icon="trash" onClick={() => setConfirmDelete(v)}>{t("delete")}</Button>
-                  <Button size="sm" variant="pri" icon="check" loading={publishing === v.id} onClick={() => void publish(v.id)}>{t("publish")}</Button>
-                </>}
-              </>}
-            />
-          ))}
-        </div>
+        <Table
+          foldBelow="lg"
+          dense
+          rowKey={(_, i) => rows[i].id}
+          columns={[
+            { key: "version", label: t("colVersion"), width: "32%", className: "py-2", fold: "title" },
+            { key: "game", label: t("colGame"), className: "whitespace-nowrap", fold: "hide" },
+            { key: "files", label: t("colFiles"), numeric: true, fold: "meta" },
+            { key: "created", label: t("colCreated"), className: "whitespace-nowrap", fold: "meta" },
+            { key: "actions", label: t("colActions"), srOnly: true, align: "right", fold: "value" },
+          ]}
+          rows={rows.map((v) => ({
+            version: versionCell(v),
+            game: gameCell(v),
+            files: v.fileCount,
+            created: formatAdminDate(v.createdAt),
+            actions: actionsCell(v),
+          }))}
+        />
       )}
 
       <ConfirmDialog
@@ -352,14 +380,12 @@ function AccessTab({ pack }: { pack: AdminPack }) {
                 <span className="ml-auto font-mono text-11 text-txt-dim">
                   {formatAdminDate(row.grantedAt)}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="trash"
+                <IconButton
+                  name="trash"
+                  {...ICON_ACTION}
+                  aria-label={t("revoke")}
                   onClick={() => setConfirmRevokeUuid(row.uuid)}
-                >
-                  {t("revoke")}
-                </Button>
+                />
               </div>
             ))}
           </div>
@@ -396,24 +422,22 @@ function AccessTab({ pack }: { pack: AdminPack }) {
           {rows.map((row) => (
             <div
               key={`${row.userId}-${row.source}`}
-              className="flex items-center gap-3 border-b border-line py-2 last:border-0"
+              className="flex flex-wrap items-center gap-3 border-b border-line py-2 last:border-0"
             >
               <span className="font-medium text-txt">{row.username}</span>
               <span className="font-mono text-11 text-txt-dim">{row.email}</span>
-              <AvPill tone={row.source === "invite" ? "accent" : "neutral"}>
+              <StatusTag icon={row.source === "invite" ? "mail" : "user"}>
                 {t(row.source === "invite" ? "sourceInvite" : "sourceAdmin")}
-              </AvPill>
+              </StatusTag>
               <span className="ml-auto font-mono text-11 text-txt-dim">
                 {formatAdminDate(row.grantedAt)}
               </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                icon="trash"
+              <IconButton
+                name="trash"
+                {...ICON_ACTION}
+                aria-label={t("revoke")}
                 onClick={() => setConfirmRevoke({ userId: row.userId, source: row.source })}
-              >
-                {t("revoke")}
-              </Button>
+              />
             </div>
           ))}
         </div>
@@ -513,37 +537,39 @@ function InvitesTab({ pack }: { pack: AdminPack }) {
               key={inv.code}
               className="flex flex-wrap items-center gap-3 border-b border-line py-2 last:border-0"
             >
-              <span className="font-mono text-13 font-semibold text-accent-bright">
+              {/* A spent code dims: the ones that still work are what you scan for. */}
+              <span
+                className={cn(
+                  "font-mono text-13 font-semibold",
+                  inv.revoked || inv.uses >= inv.maxUses ? "text-txt-dim" : "text-accent-bright",
+                )}
+              >
                 {inv.code}
               </span>
               {inv.revoked ? (
-                <AvPill tone="bad">{t("revoked")}</AvPill>
+                <StatusTag icon="x">{t("revoked")}</StatusTag>
               ) : inv.uses >= inv.maxUses ? (
-                <AvPill tone="warn">{t("exhausted")}</AvPill>
+                <StatusTag icon="users">{t("exhausted")}</StatusTag>
               ) : (
-                <AvPill tone="ok">{t("active")}</AvPill>
+                <StatusTag icon="check">{t("active")}</StatusTag>
               )}
               <span className="font-mono text-11 text-txt-dim">
                 {inv.uses}/{inv.maxUses}
               </span>
               <span className="ml-auto flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="copy"
+                <IconButton
+                  name="copy"
+                  {...ICON_ACTION}
+                  aria-label={t("copy")}
                   onClick={() => void navigator.clipboard?.writeText(inv.code)}
-                >
-                  {t("copy")}
-                </Button>
+                />
                 {!inv.revoked && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon="x"
+                  <IconButton
+                    name="x"
+                    {...ICON_ACTION}
+                    aria-label={t("revoke")}
                     onClick={() => setConfirmRevoke(inv.code)}
-                  >
-                    {t("revoke")}
-                  </Button>
+                  />
                 )}
               </span>
             </div>
@@ -587,7 +613,7 @@ function AuditTab({ pack }: { pack: AdminPack }) {
           <span className="font-mono text-11 text-txt-dim">
             {formatAdminDate(row.at, { time: true })}
           </span>
-          <AvPill>{row.action}</AvPill>
+          <StatusTag>{row.action}</StatusTag>
           {row.uuid && <span className="font-mono text-11 text-txt-muted">{row.uuid}</span>}
         </div>
       ))}
@@ -595,14 +621,26 @@ function AuditTab({ pack }: { pack: AdminPack }) {
   )
 }
 
+function PackMedia({ pack, size }: { pack: AdminPack; size: number }) {
+  return pack.iconUrl ? (
+    <img src={pack.iconUrl} alt="" className="size-full object-cover" />
+  ) : (
+    <Icon name={pack.gameType === "emulator" ? "handheld" : "cube"} size={size} />
+  )
+}
+
 export function PacksAdmin() {
   const t = useTranslations("admin.packs")
+  const tCrud = useTranslations("admin.crud")
+  const format = useFormatter()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [packs, setPacks] = useState<AdminPack[] | null>(null)
   const [versionsToken, setVersionsToken] = useState(0)
   const [tab, setTab] = useState("versions")
   const [query, setQuery] = useState("")
+  // Holds the pack it was opened for, so picking another pack closes it.
+  const [serverOpenFor, setServerOpenFor] = useState<string | null>(null)
 
   // The whole section is addressable: ?pack=<slug>&view=<view>&version=<id>.
   const packSlug = searchParams.get("pack")
@@ -666,61 +704,56 @@ export function PacksAdmin() {
     )
   }, [packs, query])
 
-  return (
-    // The whole section is a fixed-height app: header, then two columns that
-    // scroll independently. Nothing here scrolls the page.
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0">
-        <AvSectionHead
-          title={t("title")}
-          description={t("desc")}
-        />
-        <AvKpis className="mb-5">
-          <AvKpi label={t("kpiPacks")} value={totals.packs} icon="cube" />
-          <AvKpi label={t("kpiVersions")} value={totals.versions} icon="layers" />
-          <AvKpi label={t("kpiGrants")} value={totals.grants} icon="users" />
-        </AvKpis>
-        <div className="mb-5 flex gap-2 flex-wrap">
-          {view !== "detail" && (
-            <Button
-              variant="ghost"
-              icon="back"
-              onClick={() => go({ view: null, version: null })}
-            >
-              {t("backToPack")}
-            </Button>
-          )}
-          <Button
-            variant="pri"
-            icon="plus"
-            disabled={view === "new-pack"}
-            onClick={() => go({ pack: null, view: "new-pack", version: null })}
-          >
-            {t("newPack")}
-          </Button>
-        </div>
-      </div>
+  const archive = async (target: AdminPack) => {
+    // Archive rather than delete: pack_audit keeps its history and a launcher
+    // that cached the id can still resolve it.
+    const res = await PacksService.update(target.id, { archived: !target.archived })
+    if (!res.success) {
+      toast({ tone: "bad", title: t("archiveFailed"), msg: res.userMessage })
+      return
+    }
+    await load()
+  }
 
-      <div className="grid min-h-0 flex-1 gap-4 [grid-template-columns:minmax(0,18.75rem)_minmax(0,1fr)] max-[1100px]:grid-cols-1 max-[1100px]:overflow-auto">
-        <AvPanel
-          title={t("packs")}
-          icon="cube"
-          className="mb-0 flex min-h-0 flex-col max-[1100px]:h-[20rem]"
-          bodyClassName="flex min-h-0 flex-1 flex-col gap-2"
+  // Below 1360px there is room for one column: the list, or what you opened.
+  const detailOpen = pack !== null || view === "new-pack"
+  const serverOpen = pack !== null && serverOpenFor === pack.id
+  const newVersion = () => go({ view: "new-version", version: null })
+
+  return (
+    <AvFrame
+      flush
+      title={t("packs")}
+      headerClassName={cn(detailOpen && "max-[1360px]:hidden")}
+      meta={
+        packs && (
+          <>
+            <span>{t("totalPacks", { count: totals.packs })}</span>
+            <span>{t("totalVersions", { count: totals.versions })}</span>
+            <span>{t("totalGrants", { count: totals.grants })}</span>
+          </>
+        )
+      }
+    >
+      <div className="grid min-h-0 min-w-0 flex-1 [grid-template-columns:18.75rem_minmax(0,1fr)] [grid-template-rows:minmax(0,1fr)] max-[1360px]:[grid-template-columns:minmax(0,1fr)]">
+        <section
+          aria-label={t("packs")}
+          className={cn(
+            "flex min-h-0 flex-col border-r border-solid border-line max-[1360px]:border-r-0",
+            detailOpen && "max-[1360px]:hidden",
+          )}
         >
           {/* Outside the scroller: the filter must stay reachable however far
               down a long pack list you are. */}
-          <div className="relative shrink-0">
-            <Icon
-              name="search"
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-txt-dim"
-            />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("filterPacks")}
-              className="pl-9"
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-solid border-line px-4 py-3.5">
+            <SearchInput value={query} onChange={setQuery} placeholder={t("filterPacks")} className="flex-1" />
+            <IconButton
+              name="plus"
+              variant="ghost"
+              voice="quiet"
+              aria-label={t("newPack")}
+              disabled={view === "new-pack"}
+              onClick={() => go({ pack: null, view: "new-pack", version: null })}
             />
           </div>
           {!packs && <LoadingState size="panel" />}
@@ -730,138 +763,166 @@ export function PacksAdmin() {
           {packs && packs.length > 0 && filtered.length === 0 && (
             <Empty size="panel" icon="search" title={t("noPackMatches")} />
           )}
-          <div className="bm-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-auto pr-1">
+          <div className="bm-scroll min-h-0 flex-1 overflow-auto">
             {filtered.map((p) => (
               <PackListItem
                 key={p.id}
                 selected={p.slug === packSlug}
                 onClick={() => go({ pack: p.slug, view: null, version: null })}
-                media={p.iconUrl ? <img src={p.iconUrl} alt="" className="size-full object-cover" /> : <Icon name="cube" size={16} />}
+                media={<PackMedia pack={p} size={18} />}
                 name={p.name}
-                slug={p.slug}
-                summary={p.summary || undefined}
-                badges={<>
-                  <AccessPill kind={p.accessKind} />
-                  {p.gameType !== "minecraft" && <AvPill tone="info" icon="layers">{t(`gameType.${p.gameType}`)}</AvPill>}
-                  <AvPill tone={p.latestVersionId ? "ok" : "warn"}>{p.latestVersionId ? t("live") : t("noPublished")}</AvPill>
-                  {p.archived && <AvPill tone="bad">{t("archived")}</AvPill>}
-                  <AvViewLink href={`/app/packs/${p.slug}`} compact />
+                meta={`${t(`gameType.${p.gameType}`)} · ${
+                  p.latestVersionId
+                    ? format.relativeTime(new Date(p.updatedAt), new Date())
+                    : t("noPublished").toLocaleLowerCase()
+                }`}
+                trailing={<>
+                  {p.archived && <AvStateIcon icon="archive" label={t("archived")} />}
+                  {!p.latestVersionId && <AvStateIcon icon="eyeOff" tone="warn" label={t("noPublished")} />}
+                  <AvStateIcon icon={ACCESS_ICON[p.accessKind]} label={t(`access.${p.accessKind}`)} />
                 </>}
-                count={<>{p.versionCount} {t("versionsShort")} · {p.aclCount} {t("grantsShort")}</>}
               />
             ))}
           </div>
-        </AvPanel>
+        </section>
 
-        {view === "new-pack" ? (
-          <PackForm
-            onClose={() => go({ view: null })}
-            onCreated={async (slug) => {
-              await load()
-              go({ pack: slug, view: null })
-            }}
-          />
-        ) : view === "edit-pack" && pack ? (
-          <PackForm
-            key={pack.id}
-            pack={pack}
-            onClose={() => go({ view: null })}
-            onSaved={async () => {
-              await load()
-              go({ view: null })
-            }}
-          />
-        ) : pack && editorMode ? (
-          <VersionEditor
-            // Mounted per target: the editor prefills once, and reusing an
-            // instance would carry the previous version's mods into the next.
-            key={`${editorMode}:${versionId ?? "new"}`}
-            pack={pack}
-            mode={editorMode}
-            sourceVersionId={versionId}
-            onClose={() => go({ view: null, version: null })}
-            onSaved={() => {
-              setVersionsToken((n) => n + 1)
-              void load()
-              go({ view: null, version: null })
-            }}
-          />
-        ) : pack ? (
-          <AvPanel
-            title={
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-display text-15 font-bold tracking-display text-txt">
-                  {pack.name}
-                </span>
-                <span className="truncate font-mono text-10 font-normal tracking-normal text-txt-dim">
-                  {pack.slug}
-                </span>
-              </span>
-            }
-            icon="cube"
-            className="mb-0 flex min-h-0 flex-col"
-            bodyClassName="flex min-h-0 flex-1 flex-col"
-            aside={
-              <span className="flex items-center gap-2">
-                {pack.gameType !== "minecraft" && (
-                  <Badge tone="info">
-                    {t(`gameType.${pack.gameType}`)}
-                  </Badge>
-                )}
-                <Badge tone={pack.latestVersionId ? "ok" : "warn"}>
-                  {pack.latestVersionId ? t("live") : t("noPublished")}
-                </Badge>
-                <AvViewLink href={`/app/packs/${pack.slug}`} />
+        <section
+          aria-label={t("detail")}
+          className={cn("flex min-h-0 min-w-0 flex-col", !detailOpen && "max-[1360px]:hidden")}
+        >
+          {view !== "detail" && (pack || view === "new-pack") ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 px-7 pb-7 pt-4 max-md:overflow-auto max-md:px-4">
+              <div className="shrink-0">
                 <Button
                   size="sm"
                   variant="ghost"
-                  icon="edit"
-                  onClick={() => go({ view: "edit-pack", version: null })}
+                  voice="quiet"
+                  icon="back"
+                  className="-ml-3.5"
+                  onClick={() => go({ view: null, version: null })}
                 >
-                  {t("editPack")}
+                  {t(pack ? "backToPack" : "backToPacks")}
                 </Button>
+              </div>
+              {/* The editors scroll inside and pin their own footer, so they need a
+                  bounded box; a phone gives them a usable minimum instead. */}
+              <div className="grid min-h-0 flex-1 [grid-template-columns:minmax(0,1fr)] [grid-template-rows:minmax(0,1fr)] max-md:min-h-[40rem]">
+                {view === "new-pack" ? (
+                  <PackForm
+                    onClose={() => go({ view: null })}
+                    onCreated={async (slug) => {
+                      await load()
+                      go({ pack: slug, view: null })
+                    }}
+                  />
+                ) : view === "edit-pack" && pack ? (
+                  <PackForm
+                    key={pack.id}
+                    pack={pack}
+                    onClose={() => go({ view: null })}
+                    onSaved={async () => {
+                      await load()
+                      go({ view: null })
+                    }}
+                  />
+                ) : pack && editorMode ? (
+                  <VersionEditor
+                    // Mounted per target: the editor prefills once, and reusing an
+                    // instance would carry the previous version's mods into the next.
+                    key={`${editorMode}:${versionId ?? "new"}`}
+                    pack={pack}
+                    mode={editorMode}
+                    sourceVersionId={versionId}
+                    onClose={() => go({ view: null, version: null })}
+                    onSaved={() => {
+                      setVersionsToken((n) => n + 1)
+                      void load()
+                      go({ view: null, version: null })
+                    }}
+                  />
+                ) : null}
+              </div>
+            </div>
+          ) : pack ? (
+            <>
+              <div className="shrink-0 px-7 pb-4 pt-5 max-md:px-4 max-md:pt-3">
                 <Button
                   size="sm"
-                  variant={pack.archived ? "default" : "ghost"}
-                  icon={pack.archived ? "refresh" : "trash"}
-                  onClick={async () => {
-                    // Archive rather than delete: pack_audit keeps its history
-                    // and a launcher that cached the id can still resolve it.
-                    const res = await PacksService.update(pack.id, {
-                      archived: !pack.archived,
-                    })
-                    if (!res.success) {
-                      toast({ tone: "bad", title: t("archiveFailed"), msg: res.userMessage })
-                      return
-                    }
-                    await load()
-                  }}
+                  variant="ghost"
+                  voice="quiet"
+                  icon="back"
+                  className="-ml-3.5 hidden max-[1360px]:inline-flex"
+                  onClick={() => go({ pack: null, view: null, version: null })}
                 >
-                  {pack.archived ? t("unarchive") : t("archive")}
+                  {t("packs")}
                 </Button>
-               </span>
-             }
-           >
-             <div className="mb-4 grid shrink-0 gap-2 sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem]">
-               <div className="min-w-0 border border-solid border-line bg-panel-2 p-3">
-                 <div className="flex flex-wrap items-center gap-2">
-                   <AccessPill kind={pack.accessKind} />
-                   <span className="font-mono text-10 text-txt-dim">{pack.slug}</span>
-                 </div>
-                 {pack.summary && (
-                   <p className="mt-2 line-clamp-2 text-12 leading-[1.45] text-txt-muted">{pack.summary}</p>
-                 )}
-               </div>
-                <AvMetric value={pack.versionCount} label={t("tabVersions")} tone="accent" />
-                <AvMetric value={pack.aclCount} label={t("tabAccess")} />
-             </div>
-             {pack.gameType === "minecraft" && (
-               <div className="mb-4 shrink-0">
-                 <PackServerEditor key={pack.id} pack={pack} onSaved={load} />
-               </div>
-             )}
-             <div className="shrink-0">
-               <Tabs
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  <span className="grid size-[3.25rem] shrink-0 place-items-center overflow-hidden bg-panel-2 text-txt-muted max-md:hidden">
+                    <PackMedia pack={pack} size={26} />
+                  </span>
+                  <div className="min-w-0 flex-[1_1_12rem]">
+                    <h2 className={cn(DISPLAY_VOICE, "truncate text-24 not-italic normal-case md:text-28")}>{pack.name}</h2>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+                      <span className="font-mono text-13 text-txt-muted">{pack.slug}</span>
+                      {pack.gameType !== "minecraft" && (
+                        <StatusTag icon="handheld">{t(`gameType.${pack.gameType}`)}</StatusTag>
+                      )}
+                      <StatusTag icon={ACCESS_ICON[pack.accessKind]}>{t(`access.${pack.accessKind}`)}</StatusTag>
+                      {pack.server?.host && <StatusTag icon="server">{t("serverPack")}</StatusTag>}
+                      {!pack.latestVersionId && <StatusTag tone="warn" icon="eyeOff">{t("noPublished")}</StatusTag>}
+                      {pack.archived && <StatusTag icon="archive">{t("archived")}</StatusTag>}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <IconButton
+                      name="edit"
+                      {...ICON_ACTION}
+                      aria-label={t("editPack")}
+                      onClick={() => go({ view: "edit-pack", version: null })}
+                    />
+                    {pack.gameType === "minecraft" && (
+                      <IconButton
+                        name="server"
+                        {...ICON_ACTION}
+                        aria-label={t("serverSection")}
+                        aria-expanded={serverOpen}
+                        className={cn(ICON_ACTION.className, serverOpen && "text-accent")}
+                        onClick={() => setServerOpenFor(serverOpen ? null : pack.id)}
+                      />
+                    )}
+                    <Menu
+                      align="end"
+                      trigger={<IconButton name="more" {...ICON_ACTION} aria-label={t("moreActions")} />}
+                      items={[
+                        {
+                          label: tCrud("viewPage"),
+                          icon: "external",
+                          onSelect: () => window.open(`/app/packs/${pack.slug}`, "_blank", "noopener,noreferrer"),
+                        },
+                        {
+                          label: pack.archived ? t("unarchive") : t("archive"),
+                          icon: pack.archived ? "refresh" : "archive",
+                          onSelect: () => void archive(pack),
+                        },
+                      ]}
+                    />
+                    <Button variant="pri" icon="plus" className="ml-3 max-md:hidden" onClick={newVersion}>
+                      {t("newVersion")}
+                    </Button>
+                  </div>
+                </div>
+                {pack.summary && (
+                  <p className="mt-3 line-clamp-2 max-w-[74ch] text-14 leading-[1.45] text-txt-muted">{pack.summary}</p>
+                )}
+                {pack.gameType === "minecraft" && serverOpen && (
+                  <div className="mt-4">
+                    <PackServerEditor key={pack.id} pack={pack} onSaved={load} />
+                  </div>
+                )}
+              </div>
+              <Tabs
+                aria-label={pack.name}
+                className="shrink-0 px-7 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:px-4 max-md:[scrollbar-width:none]"
                 value={tab}
                 onChange={setTab}
                 tabs={[
@@ -871,33 +932,39 @@ export function PacksAdmin() {
                   { value: "audit", label: t("tabAudit") },
                 ]}
               />
+              <div
+                className={cn(
+                  "bm-scroll min-h-0 flex-1 overflow-auto px-7 pb-7 max-md:px-4",
+                  tab === "versions" ? "pt-1.5" : "pt-5",
+                )}
+              >
+                {tab === "versions" && (
+                  <VersionsTab
+                    pack={pack}
+                    onChanged={load}
+                    reloadToken={versionsToken}
+                    onCloneVersion={(id) => go({ view: "clone-version", version: id })}
+                    onEditVersion={(id) => go({ view: "edit-version", version: id })}
+                  />
+                )}
+                {tab === "access" && <AccessTab pack={pack} />}
+                {tab === "invites" && <InvitesTab pack={pack} />}
+                {tab === "audit" && <AuditTab pack={pack} />}
+              </div>
+              {/* On a phone the one main action sits under the thumb. */}
+              <div className="shrink-0 border-t border-solid border-line bg-base-2 px-4 py-3 md:hidden">
+                <Button variant="pri" icon="plus" className="w-full" onClick={newVersion}>
+                  {t("newVersion")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="grid min-h-0 flex-1 place-items-center">
+              <Empty size="panel" icon="cube" title={t("selectPack")} description={t("selectPackLead")} />
             </div>
-            <div className="bm-scroll mt-4 min-h-0 flex-1 overflow-auto pr-1">
-              {tab === "versions" && (
-                <VersionsTab
-                  pack={pack}
-                  onChanged={load}
-                  reloadToken={versionsToken}
-                  onNewVersion={() => go({ view: "new-version", version: null })}
-                  onCloneVersion={(id) => go({ view: "clone-version", version: id })}
-                  onEditVersion={(id) => go({ view: "edit-version", version: id })}
-                />
-              )}
-              {tab === "access" && <AccessTab pack={pack} />}
-              {tab === "invites" && <InvitesTab pack={pack} />}
-              {tab === "audit" && <AuditTab pack={pack} />}
-            </div>
-          </AvPanel>
-        ) : (
-          <AvPanel
-            title={t("detail")}
-            className="mb-0 flex min-h-0 flex-col"
-            bodyClassName="grid min-h-0 flex-1 place-items-center"
-          >
-            <Empty size="panel" icon="cube" title={t("selectPack")} description={t("selectPackLead")} />
-          </AvPanel>
-        )}
+          )}
+        </section>
       </div>
-    </div>
+    </AvFrame>
   )
 }

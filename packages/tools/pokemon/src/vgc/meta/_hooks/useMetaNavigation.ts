@@ -171,7 +171,7 @@ export function useMetaNavigation({
   // Auto-navigate to first tournament when Tournament tab has a regulation but no tournamentId
   useEffect(() => {
     if (tab !== "tournament") return;
-    if (tournaments.length > 0 && !searchParams.get("tournamentId")) {
+    if (regulation && tournaments.length > 0 && !searchParams.get("tournamentId")) {
       router.replace(buildUrl({ speciesId, tab, format, month, cutoff, regulation, tournamentId: String(tournaments[0].id), view }));
     }
   }, [tournaments, tab, searchParams, speciesId, format, month, cutoff, regulation, view, router]);
@@ -202,8 +202,8 @@ export function useMetaNavigation({
       } else if (newTab === "tournament") {
         // Default to first regulation + first tournament
         const defaultReg        = regulations[0]?.id ?? "";
-        const defaultTournament = tournaments[0] ? String(tournaments[0].id) : "";
-        router.push(buildUrl({ speciesId: undefined, tab: newTab, format, month, cutoff, regulation: defaultReg, tournamentId: defaultTournament, view: "aggregate" }));
+        // Select the first tournament only after its regulation has loaded.
+        router.push(buildUrl({ speciesId: undefined, tab: newTab, format, month, cutoff, regulation: defaultReg, tournamentId: "", view: "aggregate" }));
       } else {
         router.push(buildUrl({ speciesId: undefined, tab: newTab, format, month, cutoff, regulation, tournamentId: "", view: "aggregate" }));
       }

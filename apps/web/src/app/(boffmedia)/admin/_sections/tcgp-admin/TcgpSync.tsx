@@ -1,23 +1,24 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useTranslations } from "next-intl"
-import { Badge, Button, CAPTION, CAPTION_11, Icon, toast } from "@boffmedia/ui"
-import { JOB_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
-import { cn } from "@/lib/utils"
+import { useLocale, useTranslations } from "next-intl"
 import {
-  AvAlert,
-  AvKpi,
-  AvKpis,
-  AvMetric,
-  AvMetrics,
-  AvPanel,
-  AvPill,
-  AvProgressBar,
-  AvSectionHead,
-  AvStickyBar,
-  type AvJobStatus,
-} from "../../_components/ui/av-kit"
+  Banner,
+  Button,
+  Checkbox,
+  Empty,
+  Icon,
+  LoadingState,
+  Menu,
+  SearchInput,
+  Seg,
+  StatusTag,
+  toast,
+  type IconName,
+} from "@boffmedia/ui"
+import { cn } from "@/lib/utils"
+import { AvAction, AvMoreMenu, AvProgressBar, AvStateIcon, type AvJobStatus } from "../../_components/ui/av-kit"
+import { AvFrame, AvSidePanel, AvToolbar } from "../../_components/ui/av-frame"
 import {
   PtcgpService,
   type TcgSyncEvent,
@@ -45,7 +46,8 @@ interface JobState {
   counts: { downloaded: number; updated: number; skipped: number; failed: number }
   failures: TcgSyncFailure[]
   durationMs: number
-  currentLabel: string | null
+  /** The set being walked, and how far into the stage it is. */
+  current: { setId: string; setName: string; index: number; total: number; finished: boolean } | null
 }
 
 const IDLE_JOB: JobState = {
@@ -58,7 +60,7 @@ const IDLE_JOB: JobState = {
   counts: { downloaded: 0, updated: 0, skipped: 0, failed: 0 },
   failures: [],
   durationMs: 0,
-  currentLabel: null,
+  current: null,
 }
 
 /**
@@ -70,6 +72,7 @@ const IDLE_JOB: JobState = {
  */
 export function TcgpSync() {
   const t = useTranslations("admin.tcgp")
+  const locale = useLocale()
 
   const [status, setStatus] = useState<TcgSyncStatus | null>(null)
   const [loading, setLoading] = useState(true)
@@ -81,6 +84,9 @@ export function TcgpSync() {
   })
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [job, setJob] = useState<JobState>(IDLE_JOB)
+  const [search, setSearch] = useState("")
+  const [show, setShow] = useState<"all" | "incomplete">("all")
+  const [optionsOpen, setOptionsOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
   const running = job.status === "running"
@@ -179,13 +185,13 @@ export function TcgpSync() {
       )
     } catch (error) {
       if (controller.signal.aborted) {
-        setJob((prev) => ({ ...prev, status: "cancelled", currentLabel: null }))
+        setJob((prev) => ({ ...prev, status: "cancelled", current: null }))
       } else {
         const message = error instanceof Error ? error.message : t("error")
         setJob((prev) => ({
           ...prev,
           status: "error",
-          currentLabel: null,
+          current: null,
           failures: [...prev.failures, { stage: "series", scope: SERIES_ID, message }],
         }))
         toast({ msg: message, tone: "bad" })
@@ -201,7 +207,7 @@ export function TcgpSync() {
   const cancel = () => {
     abortRef.current?.abort()
     abortRef.current = null
-    setJob((prev) => ({ ...prev, status: "cancelled", currentLabel: null }))
+    setJob((prev) => ({ ...prev, status: "cancelled", current: null }))
   }
 
   const retryFailed = () => {
@@ -214,283 +220,390 @@ export function TcgpSync() {
 
   // ── derived ───────────────────────────────────────────────────────────────
 
-  const totalSetSteps = job.setsInRun * Math.max(1, job.stagesWithSets)
-  const doneSetSteps = Object.values(job.setStates).filter((s) => s.state !== "pending" && s.state !== "running").length
-  const overallPct = totalSetSteps > 0 ? Math.round((doneSetSteps / totalSetSteps) * 100) : 0
-
-  const imagesPct =
-    status && status.imagesExpected > 0 ? Math.round((status.imagesPresent / status.imagesExpected) * 100) : 0
   const outdated = sets.filter((s) => s.state !== "ok").length
   const failedSetCount = new Set(
     job.failures.filter((f) => f.stage === "cards" || f.stage === "images").map((f) => f.scope),
   ).size
 
-  return (
-    <div className="max-w-5xl">
-      <AvSectionHead
-        title={t("title")}
-        description={t("desc")}
-        actions={
-          <Button variant="ghost" size="sm" icon="refresh" loading={loading} disabled={running} onClick={() => loadStatus(true)}>
-            {t("refreshStatus")}
-          </Button>
-        }
-      />
+  const term = search.trim().toLowerCase()
+  const shown = sets.filter(
+    (s) =>
+      (!term || s.name.toLowerCase().includes(term) || s.id.toLowerCase().includes(term)) &&
+      // A set that completes during a run stays put until its result is cleared.
+      (show === "all" || s.state !== "ok" || Boolean(job.setStates[s.id])),
+  )
 
+  const touchesSets = selection.cards || selection.images
+  const planParts = [
+    plan.cardsToFetch > 0 && t("planCards", { count: plan.cardsToFetch }),
+    plan.imagesToDownload > 0 && t("planImages", { count: plan.imagesToDownload }),
+    // Two short lists beside cards by the hundred: only worth a word alone.
+    !touchesSets && selection.sets && t("planSets"),
+    !touchesSets && selection.series && t("planSeries"),
+  ].filter((part): part is string => Boolean(part))
+  const planText = planParts.length === 0
+    ? t(plan.empty ? "planEmpty" : "planLists")
+    : t("planLine", { what: new Intl.ListFormat(locale, { type: "conjunction" }).format(planParts) })
+
+  return (
+    <AvFrame
+      title={t("title")}
+      meta={
+        status && (
+          <>
+            <span>
+              {status.setsRemote > status.setsInDb
+                ? t("metaSetsOf", { have: status.setsInDb, total: status.setsRemote })
+                : t("metaSets", { count: status.setsInDb })}
+            </span>
+            <span>
+              {status.cardsRemote > status.cardsInDb
+                ? t("metaCardsOf", { have: status.cardsInDb, total: status.cardsRemote })
+                : t("metaCards", { count: status.cardsInDb })}
+            </span>
+            <span>{t("readingImages", { have: status.imagesPresent, total: status.imagesExpected })}</span>
+            {outdated > 0 && (
+              <StatusTag tone="warn" icon="alert">
+                {t("kpiOutdated", { count: outdated })}
+              </StatusTag>
+            )}
+          </>
+        )
+      }
+      actions={
+        <>
+          <Button icon="refresh" disabled={running || !status} onClick={() => applyPreset("full")}>
+            {t("presetFull")}
+          </Button>
+          <AvMoreMenu
+            items={[
+              { label: t("presetUpdate"), icon: "check", disabled: running || !status, onSelect: () => applyPreset("update") },
+              { label: t("refreshStatus"), icon: "refresh", disabled: running || loading, onSelect: () => void loadStatus(true) },
+            ]}
+          />
+        </>
+      }
+      side={
+        <AvSidePanel open={optionsOpen} onClose={() => setOptionsOpen(false)} title={t("whatTitle")} description={t("desc")}>
+          <div className="pb-5">
+            <DataTypeRow
+              label={t("typeSeries")}
+              hint={t("typeSeriesHint")}
+              checked={selection.series}
+              onChange={setToggle("series")}
+              disabled={running}
+            />
+            <DataTypeRow
+              label={t("typeSets")}
+              hint={t("typeSetsHint")}
+              checked={selection.sets}
+              onChange={setToggle("sets")}
+              disabled={running}
+            />
+            <DataTypeRow
+              label={t("typeCards")}
+              hint={t("typeCardsHint")}
+              checked={selection.cards}
+              onChange={setToggle("cards")}
+              disabled={running}
+            />
+            <DataTypeRow
+              label={t("typeImages")}
+              hint={t("typeImagesHint")}
+              checked={selection.images}
+              onChange={setToggle("images")}
+              disabled={running}
+            />
+            <DataTypeRow
+              label={t("typeForce")}
+              hint={t("typeForceHint")}
+              checked={selection.force}
+              onChange={setToggle("force")}
+              disabled={running}
+            />
+          </div>
+        </AvSidePanel>
+      }
+      footer={
+        status && (
+          <>
+            <b className="font-body text-14 font-semibold text-txt">{t("selectedCount", { count: selectedIds.size })}</b>
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+              <Checkbox label={t("typeCards")} checked={selection.cards} onChange={setToggle("cards")} disabled={running} />
+              <span className="inline-flex items-center gap-2">
+                <Checkbox label={t("typeImages")} checked={selection.images} onChange={setToggle("images")} disabled={running} />
+                {selection.images && <AvStateIcon icon="alert" tone="warn" label={t("typeImagesWarn")} />}
+              </span>
+              {/* On a phone the bar would take half the screen; the panel has it too. */}
+              <Checkbox
+                label={t("typeForce")}
+                checked={selection.force}
+                onChange={setToggle("force")}
+                disabled={running}
+                className="max-md:hidden"
+              />
+              <AvAction
+                name="sliders"
+                aria-label={t("moreOptions")}
+                aria-expanded={optionsOpen}
+                onClick={() => setOptionsOpen((open) => !open)}
+              />
+            </span>
+            <span className="flex min-w-0 flex-1 basis-[27rem] items-center gap-x-4 gap-y-2.5 max-md:basis-full max-md:flex-col max-md:items-stretch">
+              <span className="min-w-0 flex-1 font-body text-14 leading-snug text-txt-muted md:text-right">
+                {planText}
+                {plan.setsSkipped.length > 0 && `. ${t("planSkipped", { count: plan.setsSkipped.length })}`}
+              </span>
+              <Button
+                variant="pri"
+                icon="download"
+                className="shrink-0"
+                onClick={() => start()}
+                disabled={loading || running || plan.empty}
+              >
+                {t(selection.force ? "startForce" : "startSync")}
+              </Button>
+            </span>
+          </>
+        )
+      }
+    >
       {statusError && (
-        <AvAlert tone="bad" title={t("statusFailed")} className="mb-[1.125rem]">
+        <Banner
+          tone="bad"
+          title={t("statusFailed")}
+          className="mb-4"
+          actions={
+            <Button size="sm" icon="refresh" loading={loading} onClick={() => loadStatus(true)}>
+              {t("refreshStatus")}
+            </Button>
+          }
+        >
           {statusError}
-        </AvAlert>
+        </Banner>
       )}
 
       {status && !status.remoteAvailable && (
-        <AvAlert tone="warn" title={t("remoteDown")} className="mb-[1.125rem]">
+        <Banner tone="warn" title={t("remoteDown")} className="mb-4">
           {t("remoteDownHint")}
-          {status.remoteError ? ` — ${status.remoteError}` : ""}
-        </AvAlert>
+          {status.remoteError ? ` ${status.remoteError}` : ""}
+        </Banner>
       )}
 
-      {/* ── 5. what is stored vs what is available ───────────────────────── */}
-      <AvKpis>
-        <AvKpi
-          label={t("kpiSets")}
-          value={`${status?.setsInDb ?? 0}/${status?.setsRemote || status?.setsInDb || 0}`}
-          icon="layers"
-          foot={outdated > 0 ? <AvPill tone="warn">{t("kpiOutdated", { count: outdated })}</AvPill> : <AvPill tone="ok">{t("kpiUpToDate")}</AvPill>}
-        />
-        <AvKpi
-          label={t("kpiCards")}
-          value={(status?.cardsInDb ?? 0).toLocaleString()}
-          icon="cards"
-          foot={<span className={cn(CAPTION, "text-txt-dim")}>{t("kpiOfRemote", { count: (status?.cardsRemote ?? 0).toLocaleString() })}</span>}
-        />
-        <AvKpi
-          label={t("kpiImages")}
-          value={`${imagesPct}%`}
-          icon="camera"
-          foot={
-            <span className={cn(CAPTION, "text-txt-dim")}>
-              {t("readingImages", {
-                have: (status?.imagesPresent ?? 0).toLocaleString(),
-                total: (status?.imagesExpected ?? 0).toLocaleString(),
-              })}
-            </span>
-          }
-        />
-        <AvKpi
-          label={t("kpiPending")}
-          value={outdated}
-          icon="alert"
-          live={outdated > 0}
-          foot={<span className={cn(CAPTION, "text-txt-dim")}>{t("kpiPendingFoot")}</span>}
-        />
-      </AvKpis>
-
-      {/* ── 1 + 2 + 10. pick the data types ──────────────────────────────── */}
-      <AvPanel
-        title={t("whatTitle")}
-        icon="database"
-        aside={
-          <span className="flex gap-2">
-            <Button variant="ghost" size="sm" disabled={running} onClick={() => applyPreset("update")}>
-              {t("presetUpdate")}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={running} onClick={() => applyPreset("full")}>
-              {t("presetFull")}
-            </Button>
-          </span>
-        }
-      >
-        <DataTypeRow
-          label={t("typeSeries")}
-          hint={t("typeSeriesHint")}
-          checked={selection.series}
-          onChange={setToggle("series")}
-          disabled={running}
-        />
-        <DataTypeRow
-          label={t("typeSets")}
-          hint={t("typeSetsHint")}
-          reading={status ? t("readingSets", { have: status.setsInDb, total: status.setsRemote || status.setsInDb }) : undefined}
-          checked={selection.sets}
-          onChange={setToggle("sets")}
-          disabled={running}
-        />
-        <DataTypeRow
-          label={t("typeCards")}
-          hint={t("typeCardsHint")}
-          reading={status ? t("readingCards", { have: status.cardsInDb, total: status.cardsRemote || status.cardsInDb }) : undefined}
-          checked={selection.cards}
-          onChange={setToggle("cards")}
-          disabled={running}
-        />
-        <DataTypeRow
-          label={t("typeImages")}
-          hint={t("typeImagesHint")}
-          reading={status ? t("readingImages", { have: status.imagesPresent, total: status.imagesExpected }) : undefined}
-          checked={selection.images}
-          onChange={setToggle("images")}
-          disabled={running}
-          warn={t("typeImagesWarn")}
-        />
-        <DataTypeRow
-          label={t("typeForce")}
-          hint={t("typeForceHint")}
-          checked={selection.force}
-          onChange={setToggle("force")}
-          disabled={running}
-        />
-      </AvPanel>
-
-      {/* ── 4. pick the expansions ───────────────────────────────────────── */}
-      <AvPanel
-        title={t("setsTitle")}
-        icon="grid"
-        aside={
-          <span className="flex items-center gap-2">
-            <span className={cn(CAPTION, "text-txt-dim")}>
-              {t("selectedCount", { count: selectedIds.size, total: sets.length })}
-            </span>
-            <Button variant="ghost" size="sm" disabled={running} onClick={selectAll}>
-              {t("selectAll")}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={running} onClick={selectIncomplete}>
-              {t("selectIncomplete")}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={running} onClick={selectNone}>
-              {t("selectNone")}
-            </Button>
-          </span>
-        }
-      >
-        {!selection.cards && !selection.images && (
-          <p className="mb-3 text-13 text-txt-dim">{t("setsIgnored")}</p>
-        )}
-        <SetSyncTable
-          sets={sets}
-          selected={selectedIds}
-          onToggle={toggleSet}
-          disabled={running}
-          runState={job.status === "idle" ? undefined : job.setStates}
-        />
-      </AvPanel>
-
-      {/* ── 7. progress while running ────────────────────────────────────── */}
       {job.status !== "idle" && (
-        <AvPanel
-          title={t("runTitle")}
-          icon="bolt"
-          aside={<Badge {...statusBadge(JOB_STATUS[job.status])}>{t(`run.${job.status}`)}</Badge>}
-          bodyClassName="flex flex-col gap-4"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            {job.stages.map((stage) => (
-              <AvPill
-                key={stage}
-                tone={
-                  job.stageStates[stage] === "done"
-                    ? "ok"
-                    : job.stageStates[stage] === "running"
-                      ? "accent"
-                      : job.stageStates[stage] === "error"
-                        ? "bad"
-                        : "neutral"
-                }
-                icon={job.stageStates[stage] === "done" ? "check" : undefined}
-              >
-                {t(`stage.${stage}`)}
-              </AvPill>
-            ))}
-          </div>
+        <RunPane
+          job={job}
+          failedSetCount={failedSetCount}
+          onCancel={cancel}
+          onRetry={retryFailed}
+          onReset={() => setJob(IDLE_JOB)}
+        />
+      )}
 
-          {totalSetSteps > 0 && (
-            <AvProgressBar
-              value={doneSetSteps}
-              max={totalSetSteps}
-              tone={job.status === "error" ? "bad" : job.status === "done" ? "ok" : "accent"}
-              label={`${overallPct}%`}
+      {!status ? (
+        loading && <LoadingState size="panel" title={t("loading")} />
+      ) : sets.length === 0 ? (
+        <Empty size="panel" icon="cards" title={t("noSetsTitle")} description={t("noSets")} />
+      ) : (
+        <>
+          <AvToolbar>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder={t("searchPlaceholder")}
+              className="min-w-[12.5rem] max-w-[23.75rem] flex-1"
+            />
+            <Seg
+              size="md"
+              voice="quiet"
+              aria-label={t("showLabel")}
+              value={show}
+              onChange={(value) => setShow(value as typeof show)}
+              options={[
+                { value: "all", label: t("showAll") },
+                { value: "incomplete", label: t("showIncomplete") },
+              ]}
+            />
+            <Menu
+              trigger={
+                <Button voice="quiet" variant="ghost" iconRight="chevronDown" disabled={running}>
+                  {t("selectLabel")}
+                </Button>
+              }
+              items={[
+                { label: t("selectAll"), onSelect: selectAll },
+                { label: t("selectIncomplete"), onSelect: selectIncomplete },
+                { label: t("selectNone"), onSelect: selectNone },
+              ]}
+            />
+          </AvToolbar>
+          {!touchesSets && <p className="mb-3 font-body text-14 text-txt-muted">{t("setsIgnored")}</p>}
+          {shown.length === 0 ? (
+            <Empty size="panel" icon="search" title={t("noMatchTitle")}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch("")
+                  setShow("all")
+                }}
+              >
+                {t("clearFilters")}
+              </Button>
+            </Empty>
+          ) : (
+            <SetSyncTable
+              sets={shown}
+              selected={selectedIds}
+              onToggle={toggleSet}
+              disabled={running}
+              runState={job.status === "idle" ? undefined : job.setStates}
             />
           )}
+        </>
+      )}
+    </AvFrame>
+  )
+}
 
-          {job.currentLabel && (
-            <p className="m-0 font-mono text-11 text-txt-muted">{job.currentLabel}</p>
-          )}
+/* ---- the run in progress, then its result ----------------------------------- */
 
-          {/* ── 8. summary ─────────────────────────────────────────────── */}
-          {(job.status === "done" || job.status === "cancelled" || job.status === "error") && (
-            <AvMetrics>
-              <AvMetric value={job.counts.downloaded} label={t("metricDownloaded")} tone="ok" />
-              <AvMetric value={job.counts.updated} label={t("metricUpdated")} />
-              <AvMetric value={job.counts.skipped} label={t("metricSkipped")} />
-              <AvMetric value={job.counts.failed} label={t("metricFailed")} tone={job.counts.failed > 0 ? "bad" : undefined} />
-              <AvMetric value={`${Math.round(job.durationMs / 1000)}s`} label={t("metricDuration")} />
-            </AvMetrics>
-          )}
+const STAGE_ICON: Record<TcgSyncStage, IconName> = {
+  series: "list",
+  sets: "layers",
+  cards: "cards",
+  images: "image",
+}
 
-          {/* ── 9. partial failures, retryable on their own ────────────── */}
-          {job.failures.length > 0 && (
-            <div className="border border-solid border-line-2 border-l-[3px] border-l-bad bg-panel-2 p-3">
-              <p className="m-0 mb-2 font-display text-13 font-bold uppercase tracking-text">
-                {t("failuresTitle", { count: job.failures.length })}
-              </p>
-              <ul className="m-0 max-h-40 list-none overflow-y-auto p-0">
-                {job.failures.map((f, i) => (
-                  <li key={`${f.scope}-${i}`} className="flex gap-2 border-b border-dashed border-line py-1.5 last:border-b-0">
-                    <AvPill tone="bad">{t(`stage.${f.stage}`)}</AvPill>
-                    <span className={cn(CAPTION_11, "text-txt-dim")}>{f.scope}</span>
-                    <span className="min-w-0 flex-1 truncate text-12 text-txt-muted" title={f.message}>
-                      {f.message}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+function RunPane({
+  job,
+  failedSetCount,
+  onCancel,
+  onRetry,
+  onReset,
+}: {
+  job: JobState
+  failedSetCount: number
+  onCancel: () => void
+  onRetry: () => void
+  onReset: () => void
+}) {
+  const t = useTranslations("admin.tcgp")
+  const running = job.status === "running"
+  const { current } = job
+  const stage = job.stages.find((s) => job.stageStates[s] === "running")
+  const item = current && !current.finished ? job.setStates[current.setId] : undefined
+  const itemTotal = item?.total ?? 0
+  const itemDone = item?.done ?? 0
 
-          <div className="flex flex-wrap items-center gap-2">
-            {running && (
-              <Button variant="danger" size="sm" icon="x" onClick={cancel}>
-                {t("cancel")}
-              </Button>
-            )}
-            {!running && failedSetCount > 0 && (
-              <Button variant="pri" size="sm" icon="refresh" onClick={retryFailed}>
+  // Every set is walked once per stage that touches sets, so finished stages
+  // count whole and the running one counts up to the set it is on.
+  const doneStages = job.stages.filter(
+    (s) => (s === "cards" || s === "images") && (job.stageStates[s] === "done" || job.stageStates[s] === "error"),
+  ).length
+  const inStage = current
+    ? current.finished
+      ? current.index
+      : current.index - 1 + (itemTotal > 0 ? itemDone / itemTotal : 0)
+    : 0
+  const totalSteps = job.setsInRun * job.stagesWithSets
+
+  const counts = [
+    t("countDownloaded", { count: job.counts.downloaded }),
+    t("countUpdated", { count: job.counts.updated }),
+    t("countSkipped", { count: job.counts.skipped }),
+  ]
+
+  return (
+    <section aria-label={t("runTitle")} className="mb-5 border border-solid border-line bg-panel px-[1.125rem] py-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <Icon
+          name={RUN_ICON[job.status].icon}
+          size={19}
+          aria-hidden
+          className={cn("shrink-0", RUN_ICON[job.status].className)}
+        />
+        <p className="m-0 min-w-0 flex-1 font-body text-14 leading-snug text-txt-muted">
+          <b className="font-semibold text-txt">
+            {running && stage ? t(`running.${stage}`) : running ? t("running.start") : t(`finished.${job.status}`)}
+          </b>{" "}
+          {running
+            ? current && t("runningSet", { name: current.setName, index: current.index, total: current.total })
+            : job.durationMs > 0 && t("tookSeconds", { count: Math.round(job.durationMs / 1000) })}
+        </p>
+        {running ? (
+          <Button size="sm" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+        ) : (
+          <span className="flex flex-wrap items-center gap-2">
+            {failedSetCount > 0 && (
+              <Button size="sm" icon="refresh" onClick={onRetry}>
                 {t("retryFailed", { count: failedSetCount })}
               </Button>
             )}
-            {!running && (
-              <Button variant="ghost" size="sm" onClick={() => setJob(IDLE_JOB)}>
-                {t("reset")}
-              </Button>
-            )}
-          </div>
-        </AvPanel>
+            <AvAction name="x" aria-label={t("reset")} onClick={onReset} />
+          </span>
+        )}
+      </div>
+
+      {running && totalSteps > 0 && (
+        <AvProgressBar value={doneStages * job.setsInRun + (stage ? inStage : 0)} max={totalSteps} className="mt-3" />
       )}
 
-      {/* ── 3 + 6. what will happen, then start it ───────────────────────── */}
-      <AvStickyBar open={!running && !plan.empty}>
-        <div className="min-w-0 flex-1">
-          <p className={cn(CAPTION, "m-0 text-txt-dim")}>{t("planTitle")}</p>
-          <p className="m-0 text-13 text-txt">
-            {t("planLine", {
-              sets: plan.setsToProcess.length,
-              cards: plan.cardsToFetch.toLocaleString(),
-              images: selection.images ? plan.imagesToDownload.toLocaleString() : "0",
-            })}
-            {plan.setsSkipped.length > 0 && (
-              <span className="text-txt-dim"> · {t("planSkipped", { count: plan.setsSkipped.length })}</span>
-            )}
-          </p>
-        </div>
-        <Button variant="pri" icon="download" onClick={() => start()} disabled={loading}>
-          {t("startSync")}
-        </Button>
-      </AvStickyBar>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {job.stages.map((s) => {
+          const state = job.stageStates[s]
+          return (
+            <StatusTag
+              key={s}
+              icon={state === "done" ? "check" : state === "error" ? "alert" : STAGE_ICON[s]}
+              tone={state === "done" ? "ok" : state === "running" && running ? "accent" : state === "error" ? "bad" : "neutral"}
+            >
+              {s === stage && running && itemTotal > 0
+                ? t("stageProgress", { stage: t(`stage.${s}`), have: itemDone, total: itemTotal })
+                : t(`stage.${s}`)}
+            </StatusTag>
+          )
+        })}
+        <span className="ml-auto font-body text-13 leading-snug text-txt-muted max-md:ml-0 max-md:w-full">
+          {counts.join(", ")},{" "}
+          <span className={cn(job.counts.failed > 0 && "font-medium text-bad-fg")}>
+            {t("countFailed", { count: job.counts.failed })}
+          </span>
+        </span>
+      </div>
 
-      {/* The sticky bar is fixed; keep the last panel clear of it. */}
-      {!running && !plan.empty && <div className="h-20" aria-hidden />}
-    </div>
+      {job.failures.length > 0 && (
+        <div className="mt-4">
+          <h3 className="m-0 mb-1.5 font-body text-14 font-semibold normal-case not-italic leading-snug text-txt">
+            {t("failuresTitle", { count: job.failures.length })}
+          </h3>
+          <ul className="bm-scroll m-0 max-h-40 list-none overflow-y-auto p-0">
+            {job.failures.map((f, i) => (
+              <li
+                key={`${f.scope}-${i}`}
+                className="flex flex-wrap gap-x-3 gap-y-0.5 border-t border-solid border-line py-2 font-body text-13 leading-snug"
+              >
+                <span className="text-txt">
+                  {t(`stage.${f.stage}`)}, {f.scope}
+                </span>
+                <span className="min-w-0 flex-1 basis-60 text-txt-muted">{f.message}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   )
+}
+
+const RUN_ICON: Record<AvJobStatus, { icon: IconName; className: string }> = {
+  idle: { icon: "clock", className: "text-txt-muted" },
+  queued: { icon: "clock", className: "text-txt-muted" },
+  running: { icon: "refresh", className: "animate-spin text-accent motion-reduce:animate-none" },
+  done: { icon: "check", className: "text-ok" },
+  error: { icon: "alert", className: "text-bad" },
+  cancelled: { icon: "stop", className: "text-txt-muted" },
 }
 
 /* ---- one selectable data type ---------------------------------------------- */
@@ -498,49 +611,21 @@ export function TcgpSync() {
 function DataTypeRow({
   label,
   hint,
-  reading,
   checked,
   onChange,
   disabled,
-  warn,
 }: {
   label: string
   hint: string
-  reading?: string
   checked: boolean
   onChange: (value: boolean) => void
   disabled?: boolean
-  warn?: string
 }) {
   return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-3 border-b border-dashed border-line py-2.5 last:border-b-0",
-        disabled && "cursor-not-allowed opacity-disabled",
-      )}
-    >
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className={cn(CAPTION_11, "text-txt")}>{label}</span>
-          {reading && (
-            <span className={cn(CAPTION, "text-txt-dim")}>{reading}</span>
-          )}
-          {warn && checked && (
-            <AvPill tone="warn" icon="alert">
-              {warn}
-            </AvPill>
-          )}
-        </span>
-        <span className="mt-0.5 block font-body text-12 leading-[1.4] text-txt-dim">{hint}</span>
-      </span>
-    </label>
+    <div className="border-b border-solid border-line py-3 first:pt-0 last:border-b-0">
+      <Checkbox label={label} checked={checked} onChange={onChange} disabled={disabled} />
+      <p className="m-0 mt-1 pl-[1.9375rem] font-body text-13 leading-normal text-txt-muted">{hint}</p>
+    </div>
   )
 }
 
@@ -585,7 +670,7 @@ function reduceEvent(prev: JobState, event: TcgSyncEvent): JobState {
                 : {}),
             }
           : prev.counts,
-        currentLabel: event.state === "running" ? null : prev.currentLabel,
+        current: event.state === "running" ? null : prev.current,
       }
 
     case "set": {
@@ -608,7 +693,13 @@ function reduceEvent(prev: JobState, event: TcgSyncEvent): JobState {
               failed: prev.counts.failed + event.counts.failed,
             }
           : prev.counts,
-        currentLabel: `${event.setId} · ${event.setName} (${event.index}/${event.total})`,
+        current: {
+          setId: event.setId,
+          setName: event.setName,
+          index: event.index,
+          total: event.total,
+          finished: event.state !== "running",
+        },
       }
     }
 
@@ -633,7 +724,7 @@ function reduceEvent(prev: JobState, event: TcgSyncEvent): JobState {
         // to give the numbers something to move against during the run.
         counts: event.counts,
         failures: event.failures,
-        currentLabel: null,
+        current: null,
       }
 
     default:

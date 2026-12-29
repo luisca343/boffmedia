@@ -149,6 +149,7 @@ export function incidentWriteOf(draft: IssueDraft, segmentKey: string, anomaly: 
     assetId: draft.assetId === null ? null : Number(draft.assetId),
     anomaly,
     description,
+    evidenceText: draft.evidence?.trim() || null,
     cutConfirmed: draft.cutConfirmed,
   }
 }
@@ -290,6 +291,7 @@ export function buildViariaView(map: RoadMap, records: ViariaRecords): ViariaVie
       state: ISSUE_STATE_OF_API[i.state],
       cutConfirmed: i.cutConfirmed,
       detail: i.description,
+      ...(i.evidenceText ? { evidence: i.evidenceText } : {}),
     })
     revisions.set(rk("issue", id), i.revision)
   }

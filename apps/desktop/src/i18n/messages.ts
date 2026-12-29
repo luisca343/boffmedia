@@ -8,7 +8,10 @@
 
 import type { AppLocale } from "@boffmedia/ui"
 
+import { profilesEs, profilesEn } from "./playerProfiles"
+
 const es = {
+  playerProfiles: profilesEs,
   desktopShell: {
     search: "Buscar o ir a…",
     accounts: "Cuentas",
@@ -861,6 +864,7 @@ const es = {
   },
 
   packDetail: {
+    profiles: "Perfiles",
     libraryBack: "Biblioteca",
     backButton: "Volver",
     noPackTitle: "Ningún pack seleccionado",
@@ -1783,6 +1787,7 @@ const es = {
 } as const
 
 const en = {
+  playerProfiles: profilesEn,
   desktopShell: {
     search: "Search or jump to…",
     accounts: "Accounts",
@@ -2621,6 +2626,7 @@ const en = {
   },
 
   packDetail: {
+    profiles: "Profiles",
     libraryBack: "Library",
     backButton: "Back",
     noPackTitle: "No pack selected",

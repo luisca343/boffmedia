@@ -1,11 +1,11 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Button } from "@boffmedia/ui"
-import { AvAlert, AvPanel } from "../../_components/ui/av-kit"
+import { Button, Empty } from "@boffmedia/ui"
 import { TorneoView } from "../../../torneos/_components/TorneoView"
 import type { TournamentDetailApi, TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
 import { livePhase } from "./lifecycle"
+import { Group } from "./parts"
 import { ReportPanel } from "./ReportPanel"
 
 /** Results in, disputes out, and the bracket as players see it. */
@@ -18,32 +18,34 @@ export function MatchesTab({
   tn: TournamentDetailApi
   matches: TnMatchApi[]
   onChanged: () => void
-  openGenerate: () => void
+  /** Absent while the header's own button already generates. */
+  openGenerate?: () => void
 }) {
   const t = useTranslations("tournaments")
 
   if (matches.length === 0) {
     return (
-      <AvAlert tone="info" title={t("matchesEmptyTitle")}>
-        <p className="m-0 mb-3">{t("matchesEmpty")}</p>
-        <Button size="sm" variant="pri" icon="bolt" onClick={openGenerate}>{t("generate")}</Button>
-      </AvAlert>
+      <Empty size="panel" icon="sword" title={t("matchesEmptyTitle")} description={t("matchesEmpty")}>
+        {openGenerate && <Button icon="bolt" onClick={openGenerate}>{t("generate")}</Button>}
+      </Empty>
     )
   }
 
   const lp = livePhase(tn)
   return (
-    <div>
-      <ReportPanel
+    <div className="grid gap-9 pt-2">
+      {tn.status === "live" && <ReportPanel
         tid={tn.id}
         slug={tn.slug}
         bestOf={lp?.bestOf ?? tn.bestOf}
         matches={matches}
         onReported={onChanged}
-      />
-      <AvPanel title={t("bracketTitle")} icon="trophy">
-        <TorneoView detail={tn} />
-      </AvPanel>
+      />}
+      <Group title={t("bracketTitle")}>
+        <div className="pt-4">
+          <TorneoView detail={tn} />
+        </div>
+      </Group>
     </div>
   )
 }

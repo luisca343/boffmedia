@@ -236,6 +236,32 @@ pub fn recommended_heap_mib(mod_count: usize, total_ram_mib: u64) -> u32 {
     stepped.max(MIN_HEAP_MIB)
 }
 
+/// Dev uses creator guidance for Auto, subject to the same physical ceiling.
+/// A user's manual choice remains authoritative.
+pub(super) fn guided(mut resolved: ResolvedRuntime, hint: Option<u32>) -> ResolvedRuntime {
+    if let Some(target) = hint.filter(|m| (512..=65536).contains(m)) {
+        let ceiling = recommended_heap_mib(4096, resolved.total_ram_mib);
+        resolved.recommended_mib = target.clamp(MIN_HEAP_MIB, ceiling);
+        if resolved.memory_source == RuntimeSource::Auto {
+            resolved.heap_mib = resolved.recommended_mib;
+        }
+    }
+    resolved
+}
+
+#[cfg(test)]
+#[test]
+fn guided_memory() {
+    let settings = crate::settings::Settings::default();
+    let mut over = RuntimeOverride { memory: MemoryChoice::Auto, ..Default::default() };
+    let auto = |ram| guided(resolve(&settings, &over, 154, ram), Some(8192)).heap_mib;
+    assert_eq!(auto(32768), 8192);
+    assert_eq!(auto(8192), 4608);
+    over.memory = MemoryChoice::Fixed { mib: 12288 };
+    let fixed = guided(resolve(&settings, &over, 154, 32768), Some(8192));
+    assert_eq!((fixed.heap_mib, fixed.recommended_mib), (12288, 8192));
+}
+
 /// How many mods a pack has, from the marker alone.
 ///
 /// Prefers the managed set, which knows which files are mods. An older marker
@@ -402,6 +428,11 @@ pub fn total_ram_mib() -> Option<u64> {
 
 #[cfg(windows)]
 pub fn total_ram_mib() -> Option<u64> {
+    physical_memory().map(|m| m.0)
+}
+
+#[cfg(windows)]
+pub(crate) fn physical_memory() -> Option<(u64, u64)> {
     use windows_sys::Win32::System::SystemInformation::{
         GlobalMemoryStatusEx, MEMORYSTATUSEX,
     };
@@ -415,7 +446,7 @@ pub fn total_ram_mib() -> Option<u64> {
     if ok == 0 {
         return None;
     }
-    Some(status.ullTotalPhys / (1024 * 1024))
+    Some((status.ullTotalPhys / 1048576, status.ullAvailPhys / 1048576))
 }
 
 #[cfg(not(any(unix, windows)))]

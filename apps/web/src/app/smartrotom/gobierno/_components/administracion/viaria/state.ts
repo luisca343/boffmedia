@@ -20,9 +20,12 @@ export const INITIAL_STATE: ViariaState = {
   historial: { filter: "all", query: "" },
 }
 
+/** What a new report starts from: a segment, "" for any, and the thing by the road it is about. */
+export type ReportSeed = { segmentId: string; assetId: string | null }
+
 /** From one section to a chosen thing in another. */
 export type Goto = (
-  to: { tab: "plano"; pick: PlanPick } | { tab: "vias"; roadId: string } | { tab: "senales"; key: string } | { tab: "conservacion"; key: string } | { tab: "new-report"; segmentId: string },
+  to: { tab: "plano"; pick: PlanPick } | { tab: "vias"; roadId: string } | { tab: "senales"; key: string } | { tab: "conservacion"; key: string } | { tab: "new-report"; segmentId: string; assetId?: string },
 ) => void
 
 /** The key of a sign that is being written and is not saved yet. */

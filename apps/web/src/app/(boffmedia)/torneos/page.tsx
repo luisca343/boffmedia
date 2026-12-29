@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 import { getTranslations } from "next-intl/server"
 import { TorneosView } from "./_components/TorneosView"
@@ -8,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <TorneosView />
+  return <Suspense><TorneosView /></Suspense>
 }

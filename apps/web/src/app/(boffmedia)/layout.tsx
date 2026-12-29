@@ -7,6 +7,7 @@ import { CommandPaletteProvider } from "./_components/palette/CommandPalette";
 import '../globals.css'
 import { Navbar } from "@/components/boffmedia/ui/navigation/Navbar";
 import { Footer } from "@/components/boffmedia/ui/layout/Footer";
+import { OutsideAdmin } from "@/components/boffmedia/ui/layout/OutsideAdmin";
 import { ToastStack } from "@boffmedia/ui"
 import { ToolAccessProvider } from "@/components/boffmedia/ui/tools/ToolAccessProvider";
 import { getToolAccessMap } from "@/services/api/boffmedia/toolAccessService";
@@ -48,9 +49,9 @@ export default async function RootLayout({
               <section className="flex-1 min-h-0 [&>*]:min-h-[calc(100vh_-_22rem)]">
                 {children}
               </section>
-              <Footer />
+              <OutsideAdmin><Footer /></OutsideAdmin>
           </section>
-          <BackToTop />
+          <OutsideAdmin><BackToTop /></OutsideAdmin>
         </div>
       </CommandPaletteProvider>
       </ToolAccessProvider>

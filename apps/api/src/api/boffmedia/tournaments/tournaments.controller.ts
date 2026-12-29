@@ -1,6 +1,9 @@
+import { vgcTemplate } from './vgc-template';
+import { previewVgc, regulations } from './teamsheet-validation';
 import {
   Body,
   Controller,
+  ForbiddenException,
   Delete,
   Get,
   HttpStatus,
@@ -14,6 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBody,
   ApiTags,
   ApiOperation,
   ApiResponse,
@@ -39,7 +43,7 @@ import { CreatePhaseDto, UpdatePhaseDto } from './dto/create-phase.dto';
 import { ProposeReportDto } from './dto/propose-report.dto';
 import { ConfirmReportDto } from './dto/confirm-report.dto';
 import { MatchMessageDto } from './dto/match-message.dto';
-import { TeamsheetDto } from './dto/teamsheet.dto';
+import { sheetPipe, TeamsheetDto } from './dto/teamsheet.dto';
 import { SubmitScoreDto } from './dto/submit-score.dto';
 import { ScheduleMatchesDto } from './dto/schedule-matches.dto';
 import { TournamentSummary } from './entities/tournament.entity';
@@ -57,17 +61,40 @@ type MaybeAuthedRequest = { user?: { userId: number; roles?: string[] } };
 export class TournamentsController {
   constructor(private readonly facade: TournamentsFacadeService) {}
 
+  private checkCircuitRole(dto: UpdateTournamentDto, req: MaybeAuthedRequest) {
+    if (
+      [dto.vgcCircuit, dto.vgcTier, dto.vgcDivision, dto.vgcSeason].some(
+        (v) => v !== undefined,
+      ) &&
+      !this.isAdmin(req)
+    ) {
+      throw new ForbiddenException(
+        'Only Boffmedia administrators assign circuit categories',
+      );
+    }
+  }
+
+  private tableAccess(req: MaybeAuthedRequest): boolean | 'incident' {
+    if (this.isAdmin(req)) return true;
+    return req.user?.roles?.includes(USER_ROLES.BOFF_ADMIN_CONTENT)
+      ? 'incident'
+      : false;
+  }
+
   private isAdmin(req: MaybeAuthedRequest): boolean {
     return req.user?.roles?.includes(USER_ROLES.BOFF_ADMIN) ?? false;
   }
 
   // ── public reads ─────────────────────────────────────────────────────────────
-  @Public()
+  @OptionalAuth()
   @Get()
   @ApiOperation({ summary: 'List tournaments (game/status/format filters).' })
   @ApiResponse({ status: HttpStatus.OK, type: [TournamentSummary] })
-  list(@Query() query: ListTournamentsQueryDto): Promise<TournamentSummary[]> {
-    return this.facade.list(query);
+  list(
+    @Query() query: ListTournamentsQueryDto,
+    @Req() req: MaybeAuthedRequest,
+  ): Promise<TournamentSummary[]> {
+    return this.facade.list(query, req.user?.userId, this.isAdmin(req));
   }
 
   // NOTE: declared before `:slug` so the literal path wins the route match.
@@ -77,6 +104,64 @@ export class TournamentsController {
   @ApiOperation({ summary: 'Tournaments the caller has entered (profile).' })
   mine(@Req() req: AuthedRequest) {
     return this.facade.mine(req.user.userId);
+  }
+
+  @Public()
+  @Get('vgc/template/:days/:attendance')
+  plan(
+    @Param('days', ParseIntPipe) days: number,
+    @Param('attendance', ParseIntPipe) attendance: number,
+  ) {
+    return vgcTemplate(attendance, days);
+  }
+
+  @Public()
+  @Get('vgc/circuits')
+  circuits() {
+    return this.facade.circuits();
+  }
+
+  @Public()
+  @Get('vgc/circuits/:id')
+  circuit(@Param('id', ParseIntPipe) id: number) {
+    return this.facade.circuit(id);
+  }
+
+  @Public()
+  @Get('vgc/regulations')
+  availableRegulations() {
+    return regulations;
+  }
+
+  @Post('vgc/validate/:format')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  validateSheet(@Param('format') format: string, @Body() dto: TeamsheetDto) {
+    return previewVgc(format, dto.mons);
+  }
+
+  @Get('mine/record')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  record(@Req() req: AuthedRequest) {
+    return this.facade.record(req.user.userId);
+  }
+
+  @Get(':id/incidents')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.BOFF_ADMIN, USER_ROLES.BOFF_ADMIN_CONTENT)
+  @ApiBearerAuth('JWT')
+  incidents(@Param('id', ParseIntPipe) id: number) {
+    return this.facade.incidents(id);
+  }
+
+  @Public()
+  @Get(':slug/broadcast/:mid')
+  broadcast(
+    @Param('slug') slug: string,
+    @Param('mid', ParseIntPipe) mid: number,
+  ) {
+    return this.facade.broadcast(slug, mid);
   }
 
   @OptionalAuth()
@@ -94,20 +179,30 @@ export class TournamentsController {
     return this.facade.getBySlug(slug, req.user?.userId, this.isAdmin(req));
   }
 
-  @Public()
+  @OptionalAuth()
   @Get(':slug/participants')
   @ApiOperation({ summary: 'Tournament entrants.' })
   @ApiResponse({ status: HttpStatus.OK, type: [Competitor] })
-  getParticipants(@Param('slug') slug: string): Promise<Competitor[]> {
-    return this.facade.getParticipants(slug);
+  getParticipants(
+    @Param('slug') slug: string,
+    @Req() req: MaybeAuthedRequest,
+  ): Promise<Competitor[]> {
+    return this.facade.getParticipants(
+      slug,
+      req.user?.userId,
+      this.isAdmin(req),
+    );
   }
 
-  @Public()
+  @OptionalAuth()
   @Get(':slug/matches')
   @ApiOperation({ summary: 'Flat match list (all brackets).' })
   @ApiResponse({ status: HttpStatus.OK, type: [MatchView] })
-  getMatches(@Param('slug') slug: string): Promise<MatchView[]> {
-    return this.facade.getMatches(slug);
+  getMatches(
+    @Param('slug') slug: string,
+    @Req() req: MaybeAuthedRequest,
+  ): Promise<MatchView[]> {
+    return this.facade.getMatches(slug, req.user?.userId, this.isAdmin(req));
   }
 
   @OptionalAuth()
@@ -126,13 +221,13 @@ export class TournamentsController {
       slug,
       mid,
       req.user?.userId,
-      this.isAdmin(req),
+      this.tableAccess(req),
     );
   }
 
+  // The global JwtAuthGuard already validates the session on protected routes.
   // ── player self-report + match page interactions ─────────────────────────────
   @Post(':id/matches/:mid/propose')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Self-report a result (rival must verify).' })
   propose(
@@ -145,7 +240,6 @@ export class TournamentsController {
   }
 
   @Post(':id/matches/:mid/confirm')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: "Verify or dispute the rival's reported result." })
   confirm(
@@ -172,7 +266,7 @@ export class TournamentsController {
       id,
       mid,
       req.user.userId,
-      this.isAdmin(req),
+      this.tableAccess(req),
       Number(after) || 0,
     );
   }
@@ -191,7 +285,7 @@ export class TournamentsController {
       id,
       mid,
       req.user.userId,
-      this.isAdmin(req),
+      this.tableAccess(req),
       dto.body,
     );
   }
@@ -214,19 +308,18 @@ export class TournamentsController {
   }
 
   @Put(':id/teamsheet')
-  @UseGuards(JwtAuthGuard)
+  @ApiBody({ type: TeamsheetDto })
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: "Set the caller's open teamsheet (≤6 mons)." })
   setTeamsheet(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: TeamsheetDto,
+    @Body(sheetPipe) dto: Pick<TeamsheetDto, 'mons'>,
     @Req() req: AuthedRequest,
   ): Promise<{ success: boolean }> {
     return this.facade.setTeamsheet(id, req.user.userId, dto);
   }
 
   @Post(':id/checkin')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Check in for the current check-in window.' })
   checkIn(
@@ -263,7 +356,6 @@ export class TournamentsController {
 
   // ── self-registration ────────────────────────────────────────────────────────
   @Post(':id/register')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Register the current user for a tournament.' })
   register(
@@ -292,7 +384,11 @@ export class TournamentsController {
   @ApiBearerAuth('JWT')
   @ApiOperation({ summary: 'Create a tournament (draft).' })
   @ApiResponse({ status: HttpStatus.CREATED, type: TournamentDetail })
-  create(@Body() dto: CreateTournamentDto): Promise<TournamentDetail> {
+  create(
+    @Body() dto: CreateTournamentDto,
+    @Req() req: AuthedRequest,
+  ): Promise<TournamentDetail> {
+    this.checkCircuitRole(dto, req);
     return this.facade.create(dto);
   }
 
@@ -304,7 +400,9 @@ export class TournamentsController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateTournamentDto,
+    @Req() req: AuthedRequest,
   ): Promise<TournamentDetail> {
+    this.checkCircuitRole(dto, req);
     return this.facade.update(id, dto);
   }
 

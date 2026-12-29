@@ -7,7 +7,7 @@ import { Button, ChipGroup, Empty, Rows, Split, Tag, type Tone } from "@/app/sma
 import type { ViariaDesk } from "@/app/smartrotom/gobierno/_hooks/useViariaDesk"
 import { casesOf, cutOf, issueKey, type Case } from "@/app/smartrotom/gobierno/_utils/viaria/board"
 import { isOpenWork } from "@/app/smartrotom/gobierno/_utils/viaria/works"
-import type { Goto, ViariaState } from "../state"
+import type { Goto, ReportSeed, ViariaState } from "../state"
 import { useNames } from "../ui"
 import { CaseFile } from "./CaseFile"
 import { ReportDialog } from "./ReportDialog"
@@ -18,7 +18,7 @@ const ISSUE_TONE = { pending: "pend", review: "live", resolved: "ok" } as const 
 const WORK_TONE = { scheduled: "live", active: "pend", paused: "pend", finished: "ok", cancelled: "neu" } as const satisfies Record<string, Tone>
 
 /** Reports and works in one list: a work is the repair of its report, so both are followed in one file to the end. */
-export function ConservacionView({ desk, state, onChange, onGoto, say, report, onReport }: { desk: ViariaDesk; state: CaseState; onChange: (next: CaseState) => void; onGoto: Goto; say: (message: string) => void; /** The segment a new report is being written about, "" for any, or null when none is. */ report: string | null; onReport: (segmentId: string | null) => void }) {
+export function ConservacionView({ desk, state, onChange, onGoto, say, report, onReport }: { desk: ViariaDesk; state: CaseState; onChange: (next: CaseState) => void; onGoto: Goto; say: (message: string) => void; /** What the report being written starts from, or null when none is. */ report: ReportSeed | null; onReport: (seed: ReportSeed | null) => void }) {
   const t = useTranslations("boletin.viaria.conservacion")
   const { net } = desk
   const names = useNames(net)
@@ -48,7 +48,7 @@ export function ConservacionView({ desk, state, onChange, onGoto, say, report, o
                 options={(["open", "work", "closed"] as const).map((id) => ({ id, label: t(`filter.${id}`), count: count(id) }))}
               />
             </div>
-            <Button size="sm" icon="plus" disabled={desk.locked !== null || desk.busy} onClick={() => onReport("")}>{t("add")}</Button>
+            <Button size="sm" icon="plus" disabled={desk.locked !== null || desk.busy} onClick={() => onReport({ segmentId: "", assetId: null })}>{t("add")}</Button>
           </div>
         }
         list={
@@ -93,7 +93,7 @@ export function ConservacionView({ desk, state, onChange, onGoto, say, report, o
         <ReportDialog
           desk={desk}
           names={names}
-          segmentId={report}
+          seed={report}
           onClose={() => onReport(null)}
           onDone={(id) => {
             onReport(null)

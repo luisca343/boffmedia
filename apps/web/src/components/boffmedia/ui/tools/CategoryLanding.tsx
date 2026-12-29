@@ -149,6 +149,7 @@ export function CategoryLanding({ slug }: { slug: string }) {
   const t = useTranslations()
   const tCat = useTranslations("toolsUi.category")
   const tHub = useTranslations("toolsUi.hub")
+  const tTournaments = useTranslations("torneos.listing")
   const view = useToolAccessView()
   const cat = React.useMemo(() => buildCategory(slug, t, view), [slug, t, view])
   const [q, setQ] = React.useState("")
@@ -179,6 +180,12 @@ export function CategoryLanding({ slug }: { slug: string }) {
           )
         ) : (
           <>
+        {slug === "pokemon" && (
+          <div className="mb-6 flex flex-wrap gap-2">
+            <Button icon="trophy" href="/torneos?mode=vgc">{tTournaments("compete")}</Button>
+            <Button href="/pokemon/vgc">{tTournaments("tools")}</Button>
+          </div>
+        )}
         <FeaturedTool cat={cat} />
         <TxSection title={tCat("allTools")} count={tHub("toolCount", { count: cat.otherTools.length })}>
           {cat.toolSections.length > 1 ? (

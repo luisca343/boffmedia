@@ -66,6 +66,9 @@ export class MatchDetail extends MatchView {
   })
   viewerRole: 'top' | 'bot' | 'spectator' | 'admin';
 
+  @ApiProperty()
+  vgcBo3: boolean;
+
   @ApiProperty({ type: MatchSideRecord, nullable: true })
   topRecord: MatchSideRecord | null;
 

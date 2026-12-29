@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import {
-  Badge,
   type BrowsePick,
   CONNECTOR_PROJECT_ID,
   type CatalogLoader,
@@ -31,6 +30,7 @@ import {
 // only, and from the one component that mounts it, so the wiring cannot be
 // forgotten by a future caller.
 import "@/lib/catalog-runtime"
+import { AvAction } from "../ui/av-kit"
 import { overrideFileEntry, uploadOverrideBlob, uploadPercent } from "./upload-blob"
 
 /** A resolved PackFile plus the display metadata the picker needs. `path` is
@@ -513,9 +513,10 @@ export function ModSelector({
 
   return (
     // Catalog on the left, the pack being assembled on the right — the two
-    // halves of the job, both visible at once instead of stacked.
-    <div className="flex h-full min-h-0 gap-4 max-[1200px]:flex-col">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    // halves of the job, both visible at once. Too narrow for two columns, they
+    // stack in one scroller, where the catalog needs a height of its own.
+    <div className="bm-scroll flex h-full min-h-0 gap-4 max-[1200px]:flex-col max-[1200px]:overflow-auto">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 max-[1200px]:h-[36rem] max-[1200px]:flex-none">
         <ModBrowser
           t={t}
           platform={platform}
@@ -535,7 +536,7 @@ export function ModSelector({
           busyKey={busyKey}
         />
         {progress && (
-          <span className="flex shrink-0 items-center gap-2 font-mono text-11 text-txt-dim">
+          <span className="flex shrink-0 items-center gap-2 font-body text-13 text-txt-dim">
             <Spinner size={12} /> {progress}
           </span>
         )}
@@ -573,7 +574,7 @@ export function ModSelector({
                 {t("chooseJars")}
               </Button>
               {uploadStatus && (
-                <p className="mt-1 break-all font-mono text-11 text-txt-muted">{uploadStatus}</p>
+                <p className="mt-1 break-all font-body text-13 text-txt-muted">{uploadStatus}</p>
               )}
               <input
                 ref={uploadRef}
@@ -596,58 +597,44 @@ export function ModSelector({
         className="min-h-0 flex-1 [grid-template-rows:auto_minmax(0,1fr)]"
       >
         {value.length === 0 ? (
-          <p className="font-body text-12 text-txt-dim">{t("noModsSelected")}</p>
+          <p className="font-body text-13 text-txt-dim">{t("noModsSelected")}</p>
         ) : (
-          <ul className="bm-scroll flex max-h-[45vh] min-h-0 flex-1 flex-col gap-1 overflow-auto pr-1">
+          <ul className="bm-scroll flex min-h-0 flex-1 flex-col overflow-auto border-t border-solid border-line pr-1">
             {value.map((mod) => {
               const duplicate =
                 (pathCounts.get(mod.path.toLowerCase().replace(/\\/g, "/")) ?? 0) > 1
               return (
                 <li
                   key={mod.key}
-                  className="flex flex-wrap items-center gap-2 border border-solid border-line bg-panel px-3 py-2"
+                  className="flex flex-wrap items-center gap-2 border-b border-solid border-line py-2.5"
                 >
-                  <Badge tone="info" className="shrink-0">
-                    {t(`sourceKind.${mod.platform}`)}
-                  </Badge>
-                  {mod.loader === "fabric" && (
-                    <Badge tone="accent" className="shrink-0">
-                      {t("loaderFabric")}
-                    </Badge>
-                  )}
-                  {mod.viaDependency && (
-                    <Badge tone="warn" className="shrink-0">
-                      {t("viaDependency")}
-                    </Badge>
-                  )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-13 font-bold uppercase tracking-text">
+                    <span className="block truncate font-body text-14 font-semibold text-txt">
                       {mod.name}
                     </span>
-                    <span className="block truncate font-mono text-11 text-txt-dim">
-                      {mod.fileName}
-                      {mod.versionLabel ? ` · ${mod.versionLabel}` : ""} ·{" "}
-                      {formatSize(mod.fileSize)}
+                    <span className="block truncate font-body text-13 text-txt-dim">
+                      {[
+                        t(`sourceKind.${mod.platform}`),
+                        mod.loader === "fabric" && t("loaderFabric"),
+                        mod.viaDependency && t("viaDependency"),
+                        mod.versionLabel,
+                        formatSize(mod.fileSize),
+                        mod.fileName,
+                      ].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    className="inline-flex min-h-6 shrink-0 items-center font-mono text-11 text-txt-dim hover:text-bad focus-ring"
-                    aria-label={t("remove")}
-                    onClick={() => remove(mod.key)}
-                  >
-                    ×
-                  </button>
+                  <AvAction name="x" aria-label={t("remove")} onClick={() => remove(mod.key)} />
                   {/* Full width on its own line: the target path is long and
                       the sidebar is narrower than the old modal body. */}
                   <span className="w-full basis-full">
                     <Input
                       value={mod.path}
                       onChange={(e) => setPath(mod.key, e.target.value)}
-                      className="font-mono text-11"
+                      size="sm"
+                      className="font-mono"
                     />
                     {duplicate && (
-                      <span className="mt-1 block font-body text-11 text-bad">
+                      <span className="mt-1 block font-body text-13 text-bad-text">
                         {t("duplicatePath")}
                       </span>
                     )}
@@ -660,7 +647,7 @@ export function ModSelector({
       </Field>
 
         {value.length > 0 && (
-          <p className="flex shrink-0 items-center gap-2 border-t border-solid border-line pt-3 font-mono text-11 text-txt-dim">
+          <p className="flex shrink-0 items-center gap-2 border-t border-solid border-line pt-3 font-body text-13 text-txt-dim">
             <Icon name="info" size={12} />
             {t("totalSize", {
               size: formatSize(value.reduce((sum, m) => sum + m.fileSize, 0)),

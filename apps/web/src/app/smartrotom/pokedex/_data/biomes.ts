@@ -5,7 +5,7 @@
 //
 // There is deliberately NO Pokémon type here. These rules match English biome
 // vocabulary, so anything outside that vocabulary either fell through to a
-// "normal" type it never earned or matched by accident — `teras:pueblo_lavanda`
+// "normal" type it never earned or matched by accident — the old `teras:pueblo_lavanda`
 // resolved to FIRE because "la-va-nda" contains "lava". Colour degrades
 // gracefully when a rule misses; a type does not, it just states something false.
 export type BiomeMeta = { color: string; textLight: boolean }

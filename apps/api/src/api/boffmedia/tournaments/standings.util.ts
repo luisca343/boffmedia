@@ -1,5 +1,23 @@
 import { TournamentMatch } from '@/_db/schema/BoffMediaTournaments';
 
+export function swissRounds(fieldSize: number): number {
+  return Math.ceil(Math.log2(Math.max(2, fieldSize)));
+}
+
+/** A missing mark is neither zero nor a valid time. Break equal marks consistently. */
+export function rankedScores<T extends { id: number; score: number | null }>(
+  players: T[],
+  metric: string | null,
+): T[] {
+  return players
+    .filter((p) => p.score != null)
+    .sort(
+      (a, b) =>
+        (metric === 'time' ? a.score! - b.score! : b.score! - a.score!) ||
+        a.id - b.id,
+    );
+}
+
 interface PhaseChainRef {
   id: number;
   phaseOrder: number;
@@ -42,6 +60,8 @@ export interface StandRow {
   gf: number; // games/points for
   ga: number; // games/points against
   pts: number;
+  omw?: number;
+  oomw?: number;
 }
 
 export type TiebreakProfile = 'points' | 'resistance';
@@ -56,7 +76,15 @@ export type TiebreakProfile = 'points' | 'resistance';
  */
 export function computeStandings(
   participantIds: number[],
-  matches: TournamentMatch[],
+  matches: Pick<
+    TournamentMatch,
+    | 'status'
+    | 'topParticipantId'
+    | 'botParticipantId'
+    | 'winnerParticipantId'
+    | 'topScore'
+    | 'botScore'
+  >[],
   profile: TiebreakProfile = 'points',
 ): (StandRow & { rank: number })[] {
   const map = new Map<number, StandRow>();
@@ -163,6 +191,10 @@ export function computeStandings(
     for (const id of participantIds) {
       oomw.set(id, mean((opponents.get(id) ?? []).map((o) => omw.get(o) ?? 0)));
     }
+    for (const row of rows) {
+      row.omw = omw.get(row.participantId);
+      row.oomw = oomw.get(row.participantId);
+    }
     rows.sort(
       (x, y) =>
         y.pts - x.pts ||
@@ -215,16 +247,34 @@ export function standingsForEntrants(
  * Requires `standings` in rank order — every branch is positional.
  */
 export interface AdvanceRule {
-  advanceType: 'all' | 'top_n' | 'record' | 'top_or_record' | null;
+  advanceType:
+    | 'all'
+    | 'top_n'
+    | 'record'
+    | 'top_or_record'
+    | 'min_points'
+    | 'asymmetric'
+    | null;
   advanceCount: number | null;
   advanceMaxLosses: number | null;
 }
 
-export function selectQualifiers<T extends { l: number }>(
+export function selectQualifiers<T extends { l: number; pts?: number }>(
   rule: AdvanceRule,
   standings: T[],
 ): T[] {
   switch (rule.advanceType) {
+    case 'min_points':
+      return standings.filter(
+        (row) => row.pts != null && row.pts >= (rule.advanceCount ?? Infinity),
+      );
+    case 'asymmetric': {
+      const n = Math.min(32, rule.advanceCount ?? 8);
+      const cutoff = standings[n - 1]?.pts;
+      return standings
+        .slice(0, 32)
+        .filter((row, i) => i < n || (cutoff != null && row.pts === cutoff));
+    }
     case 'top_n':
       return standings.slice(0, rule.advanceCount ?? standings.length);
     case 'record': {

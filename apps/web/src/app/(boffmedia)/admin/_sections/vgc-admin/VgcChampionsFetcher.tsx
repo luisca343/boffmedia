@@ -2,43 +2,47 @@
 
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Checkbox, Input, toast, Table, type Tone } from "@boffmedia/ui"
-import { AvPanel, AvAlert, AvPill } from "../../_components/ui/av-kit"
+import { Banner, Button, Checkbox, Empty, Field, Input, LoadingState, Table, toast } from "@boffmedia/ui"
+import {
+  AvAction,
+  AvCell,
+  AvJobStatusTag,
+  AvMoreMenu,
+  AvProgressBar,
+  AvRowActions,
+  AvStateIcon,
+  type AvJobStatus,
+} from "../../_components/ui/av-kit"
+import { AV_FORM, AvFormActions, AvSidePanel } from "../../_components/ui/av-frame"
 import {
   BatchFetchResult,
   ChampionsRegulation,
   VgcMetaService,
   VgcRegulationsAdminService,
 } from "@/services/api/boffmedia/vgcService"
+import { orThrow } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import { usePolling } from "../../_components/hooks/usePolling"
+import type { VgcSource } from "./VgcMetaPanel"
 
 const POLLING_INTERVAL_MS = 2000
 
-const statusPill = (r: ChampionsRegulation | undefined, t: (key: string, opts?: any) => string): { text: string; tone: Tone } => {
-  switch (r?.importStatus) {
+const importState = (r: ChampionsRegulation): { status: AvJobStatus; label: string } => {
+  switch (r.importStatus) {
     case "running_csv":
-      return { text: t("champions.statusRunningCsv"), tone: "warn" }
-    case "running_pastes": {
-      const total = r.importTeamCount ?? 0
-      const fetched = r.importFetchedCount ?? 0
-      return {
-        text: total > 0
-          ? t("champions.statusRunningPastesProgress", { fetched, total })
-          : t("champions.statusRunningPastes"),
-        tone: "accent",
-      }
-    }
+      return { status: "running", label: "champions.statusRunningCsv" }
+    case "running_pastes":
+      return { status: "running", label: "champions.statusRunningPastes" }
     case "done":
-      return { text: t("champions.statusDone"), tone: "ok" }
+      return { status: "done", label: "champions.statusDone" }
     case "error":
-      return { text: t("champions.statusError"), tone: "bad" }
+      return { status: "error", label: "champions.statusError" }
     default:
-      return { text: t("champions.statusNoData"), tone: "neutral" }
+      return { status: "idle", label: "champions.statusNoData" }
   }
 }
 
-export function VgcChampionsFetcher() {
+export function useVgcChampions(): VgcSource {
   const t = useTranslations("admin.vgc")
   const tCrud = useTranslations("admin.crud")
   const { session } = useBoffSession()
@@ -49,6 +53,9 @@ export function VgcChampionsFetcher() {
   const [refreshing, setRefreshing] = useState<string | null>(null)
   const [fetchingPastes, setFetchingPastes] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  /** The side panel: closed, blank, or the regulation it was opened from. */
+  const [panel, setPanel] = useState<string | "new" | null>(null)
   const [addingRegulation, setAddingRegulation] = useState(false)
 
   const [newRegulationId, setNewRegulationId] = useState("")
@@ -69,6 +76,14 @@ export function VgcChampionsFetcher() {
   // from looking like two unrelated things you must both invent.
   const effectiveFormatId = newFormatId.trim() || newRegulationId.trim()
 
+  const clearForm = () => {
+    setNewRegulationId("")
+    setNewFormatId("")
+    setNewName("")
+    setNewGid("")
+    setNewActive(true)
+  }
+
   const loadIntoForm = (r: ChampionsRegulation) => {
     setNewRegulationId(r.id)
     setNewFormatId(r.formatId ?? "")
@@ -76,6 +91,7 @@ export function VgcChampionsFetcher() {
     setNewGid(r.vgcPastesGid ?? "")
     setNewActive(Boolean(r.active ?? true))
     setError(null)
+    setPanel(r.id)
   }
 
   const loadAvailable = (silent = false) => {
@@ -85,10 +101,11 @@ export function VgcChampionsFetcher() {
     const request = token
       ? VgcRegulationsAdminService.getAllRegulations(token)
       : VgcMetaService.getRegulations()
-    request
-      .then((res) => setAvailable(res.data ?? []))
+    orThrow(request)
+      .then((data) => setAvailable(data ?? []))
       .catch(() => setError(t("champions.loadErr")))
       .finally(() => {
+        setLoaded(true)
         if (!silent) setLoading(false)
       })
   }
@@ -108,8 +125,8 @@ export function VgcChampionsFetcher() {
       return
     }
     try {
-      const res = await VgcMetaService.refreshChampions(regulationId, token)
-      const msg = t("champions.importOk", { count: res.data?.count ?? 0, id: regulationId })
+      const data = await orThrow(VgcMetaService.refreshChampions(regulationId, token))
+      const msg = t("champions.importOk", { count: data?.count ?? 0, id: regulationId })
       toast({ msg, tone: "ok" })
       loadAvailable()
     } catch {
@@ -130,8 +147,7 @@ export function VgcChampionsFetcher() {
       return
     }
     try {
-      const res = await VgcMetaService.fetchChampionsPastes(regulationId, token)
-      const r = res.data as BatchFetchResult | undefined
+      const r = (await orThrow(VgcMetaService.fetchChampionsPastes(regulationId, token))) as BatchFetchResult | undefined
       const msg = r
         ? t("champions.pastesOk", { fetched: r.fetched, cached: r.cached, failed: r.failed, total: r.total })
         : t("champions.pastesOkSimple", { id: regulationId })
@@ -158,7 +174,7 @@ export function VgcChampionsFetcher() {
     }
     setAddingRegulation(true)
     try {
-      await VgcRegulationsAdminService.upsertRegulation(
+      await orThrow(VgcRegulationsAdminService.upsertRegulation(
         {
           id: newRegulationId.trim(),
           formatId: effectiveFormatId,
@@ -167,14 +183,11 @@ export function VgcChampionsFetcher() {
           ...(newGid.trim() ? { vgcPastesGid: newGid.trim() } : {}),
         },
         token,
-      )
+      ))
       const msg = t("champions.saveOk", { id: newRegulationId.trim() })
       toast({ msg, tone: "ok" })
-      setNewRegulationId("")
-      setNewFormatId("")
-      setNewName("")
-      setNewGid("")
-      setNewActive(true)
+      clearForm()
+      setPanel(null)
       loadAvailable(true)
       window.dispatchEvent(new CustomEvent("vgc-regulations-updated"))
     } catch (e) {
@@ -189,111 +202,198 @@ export function VgcChampionsFetcher() {
     }
   }
 
-  return (
-    <div className="space-y-4 max-w-3xl">
-      <p className="text-14 text-txt-muted">{t("champions.intro")}</p>
-
-      <AvPanel title={t("champions.registerTitle")} icon="plus">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <Input value={newRegulationId} onChange={(e) => setNewRegulationId(e.target.value)} placeholder={t("champions.idPlaceholder")} />
-            <p className="text-11 text-txt-dim">{t("champions.idHint")}</p>
-          </div>
-          <div className="space-y-1">
-            <Input value={newFormatId} onChange={(e) => setNewFormatId(e.target.value)} placeholder={effectiveFormatId || t("champions.formatPlaceholder")} />
-            <p className="text-11 text-txt-dim">{t("champions.formatHint")}</p>
-          </div>
-          <div className="space-y-1">
-            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={t("champions.namePlaceholder")} />
-            <p className="text-11 text-txt-dim">{t("champions.nameHint")}</p>
-          </div>
-          <div className="space-y-1">
-            <Input value={newGid} onChange={(e) => setNewGid(e.target.value)} placeholder={t("champions.gidPlaceholder")} />
-            <p className="text-11 text-txt-dim">{t("champions.gidHint")}</p>
-          </div>
-        </div>
-        <div className="mt-3">
-          <Checkbox checked={newActive} onChange={setNewActive} label={t("champions.activeLabel")} />
-        </div>
-        <p className="mt-1 text-11 text-txt-dim">{t("champions.activeHint")}</p>
-        <div className="mt-4">
-          <Button size="sm" loading={addingRegulation} disabled={addingRegulation} onClick={handleUpsertRegulation}>
-            {addingRegulation ? t("champions.saving") : t("champions.save")}
-          </Button>
-        </div>
-      </AvPanel>
-
-      <AvPanel title={t("champions.configuredTitle")} icon="database" flush>
-        <Table
-          columns={[
-            { label: t("champions.colRegulation"), key: "regulation", fold: "title" },
-            { label: t("champions.colStatus"), key: "status", fold: "status" },
-            { label: tCrud("actions"), key: "actions", srOnly: true, fold: "meta" },
-          ]}
-          rows={available.map((regulation) => {
-            const hasData = (regulation?.importTeamCount ?? 0) > 0
-            const isRefreshing = refreshing === regulation.id
-            const isFetching = fetchingPastes === regulation.id
-            return {
-              regulation: (
-                <div>
-                  <p className="text-12 font-medium">
-                    {regulation.name}
-                    {regulation.active ? null : (
-                      <span className="ml-2 text-10 uppercase tracking-wide text-txt-dim">{t("champions.inactiveTag")}</span>
-                    )}
-                  </p>
-                  <p className="text-txt-dim text-11 font-mono">{regulation.id}</p>
-                  <p className="text-txt-dim text-11 font-mono">{regulation.formatId}</p>
-                  {regulation?.importTeamCount ? (
-                    <p className="text-txt-dim text-11">{t("champions.teamsImported", { count: regulation.importTeamCount ?? 0 })}</p>
-                  ) : null}
-                </div>
-              ),
-              status: (
-                <div className="space-y-1">
-                  <AvPill tone={statusPill(regulation, t).tone}>{statusPill(regulation, t).text}</AvPill>
-                  {regulation?.importError ? (
-                    <p className="text-11 text-bad max-w-56 truncate" title={regulation.importError}>
-                      {regulation.importError}
-                    </p>
-                  ) : null}
-                </div>
-              ),
-              actions: (
-                <div className="flex items-center justify-end gap-2">
-                  <Button size="sm" variant="ghost" icon="edit" onClick={() => loadIntoForm(regulation)}>
-                    {t("champions.edit")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    icon="refresh"
-                    loading={isRefreshing}
-                    disabled={isRefreshing || isFetching || !regulation.vgcPastesGid}
-                    onClick={() => handleRefresh(regulation.id)}
-                  >
-                    {isRefreshing ? t("champions.importingCsv") : t("champions.importCsv")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    icon="download"
-                    loading={isFetching}
-                    disabled={!hasData || isRefreshing || isFetching || !regulation.vgcPastesGid}
-                    onClick={() => handleFetchPastes(regulation.id)}
-                  >
-                    {isFetching ? t("champions.fetchingPastes") : t("champions.fetchPastes")}
-                  </Button>
-                </div>
-              ),
-            }
-          })}
-          rowKey={(_, i) => i}
-        />
-      </AvPanel>
-
-      {error && <AvAlert tone="bad">{error}</AvAlert>}
-
-      <p className="text-12 text-txt-dim">{t("champions.source")}</p>
-    </div>
+  const alert = error && (
+    <Banner tone="bad" className="mb-4">
+      {error}
+    </Banner>
   )
+  const inactive = available.filter((r) => !r.active).length
+  const editing = available.find((r) => r.id === panel)
+
+  return {
+    count: loaded ? available.length : undefined,
+    meta: available.length > 0 && (
+      <>
+        <span>{t("champions.activeCount", { count: available.length - inactive })}</span>
+        {inactive > 0 && <span>{t("champions.inactiveCount", { count: inactive })}</span>}
+      </>
+    ),
+    actions: (
+      <Button
+        icon="plus"
+        variant={panel ? "default" : "pri"}
+        disabled={panel === "new"}
+        onClick={() => {
+          clearForm()
+          setError(null)
+          setPanel("new")
+        }}
+      >
+        {t("champions.registerTitle")}
+      </Button>
+    ),
+    side: (
+      <AvSidePanel
+        key={panel ?? "closed"}
+        open={panel !== null}
+        onClose={() => setPanel(null)}
+        title={editing ? editing.name : t("champions.registerTitle")}
+        description={editing ? undefined : t("champions.intro")}
+      >
+        <form
+          noValidate
+          className={AV_FORM}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleUpsertRegulation()
+          }}
+        >
+          <Field label={t("champions.idLabel")} hint={t("champions.idHint")}>
+            <Input value={newRegulationId} onChange={(e) => setNewRegulationId(e.target.value)} placeholder="gen9vgc2026regf" />
+          </Field>
+          <Field label={t("champions.nameLabel")} hint={t("champions.nameHint")}>
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} />
+          </Field>
+          <Field label={t("champions.formatLabel")} hint={t("champions.formatHint")}>
+            <Input
+              value={newFormatId}
+              onChange={(e) => setNewFormatId(e.target.value)}
+              placeholder={effectiveFormatId || t("champions.formatPlaceholder")}
+            />
+          </Field>
+          <Field label={t("champions.gidLabel")} hint={t("champions.gidHint")}>
+            <Input value={newGid} onChange={(e) => setNewGid(e.target.value)} />
+          </Field>
+          <div>
+            <Checkbox checked={newActive} onChange={setNewActive} label={t("champions.activeLabel")} />
+            <p className="m-0 mt-1.5 font-body text-13 leading-normal text-txt-muted">{t("champions.activeHint")}</p>
+          </div>
+          {alert}
+          <AvFormActions
+            submitLabel={addingRegulation ? t("champions.saving") : t("champions.save")}
+            submitting={addingRegulation}
+            onCancel={() => setPanel(null)}
+          />
+        </form>
+      </AvSidePanel>
+    ),
+    body: (
+      <>
+        {!panel && alert}
+        {available.length === 0 ? (
+          loading || !loaded ? (
+            <LoadingState size="panel" title={t("loading")} />
+          ) : error ? null : (
+            <Empty size="panel" icon="book" title={t("champions.empty")} description={t("champions.emptyLead")} />
+          )
+        ) : (
+          <Table
+            dense
+            foldBelow="lg"
+            columns={[
+              { label: t("champions.colRegulation"), key: "regulation", width: "38%", className: "max-w-0", fold: "title" },
+              { label: t("champions.colTeams"), key: "teams", align: "right", className: "whitespace-nowrap tabular-nums", fold: "meta" },
+              { label: t("champions.colStatus"), key: "status", width: "24%", fold: "status" },
+              { label: tCrud("actions"), key: "actions", srOnly: true, align: "right", fold: "value" },
+            ]}
+            rows={available.map((regulation) => {
+              const hasData = (regulation.importTeamCount ?? 0) > 0
+              const isRefreshing = refreshing === regulation.id
+              const isFetching = fetchingPastes === regulation.id
+              const state = importState(regulation)
+              const total = regulation.importTeamCount ?? 0
+              const fetched = regulation.importFetchedCount ?? 0
+              const importTeams = {
+                label: t("champions.importCsv"),
+                icon: "refresh" as const,
+                disabled: isRefreshing || isFetching || !regulation.vgcPastesGid,
+                onSelect: () => void handleRefresh(regulation.id),
+              }
+              const pastes = {
+                label: t("champions.fetchPastes"),
+                icon: "download" as const,
+                disabled: !hasData || isRefreshing || isFetching || !regulation.vgcPastesGid,
+                onSelect: () => void handleFetchPastes(regulation.id),
+              }
+              const edit = {
+                label: tCrud("editAction"),
+                icon: "edit" as const,
+                onSelect: () => loadIntoForm(regulation),
+              }
+              return {
+                id: regulation.id,
+                regulation: (
+                  <div className="py-2">
+                    <AvCell
+                      className="py-0"
+                      title={
+                        <span className="flex items-center gap-2">
+                          {regulation.name}
+                          {!regulation.active && <AvStateIcon icon="eyeOff" label={t("champions.inactiveTag")} />}
+                        </span>
+                      }
+                      sub={[
+                        regulation.id,
+                        regulation.formatId !== regulation.id && regulation.formatId,
+                        !regulation.vgcPastesGid && t("champions.noSheet"),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    />
+                    {regulation.importError && (
+                      <p className="m-0 font-body text-13 font-normal leading-snug text-bad-fg">{regulation.importError}</p>
+                    )}
+                  </div>
+                ),
+                teams: total || <span className="text-txt-dim">0</span>,
+                status: (
+                  <div className="flex flex-col gap-1.5">
+                    <AvJobStatusTag
+                      status={isRefreshing || isFetching ? "running" : state.status}
+                      label={
+                        state.status === "running" || !(isRefreshing || isFetching)
+                          ? t(state.label)
+                          : t(isRefreshing ? "champions.statusRunningCsv" : "champions.statusRunningPastes")
+                      }
+                    />
+                    {regulation.importStatus === "running_pastes" && total > 0 && (
+                      <AvProgressBar
+                        value={fetched}
+                        max={total}
+                        label={t("progress", { have: fetched, total })}
+                        className="w-40"
+                      />
+                    )}
+                  </div>
+                ),
+                actions: (
+                  <AvRowActions>
+                    <span className="flex items-center gap-0.5 max-lg:hidden">
+                      <Button
+                        size="sm"
+                        icon={importTeams.icon}
+                        className="mr-1.5"
+                        loading={isRefreshing}
+                        disabled={importTeams.disabled}
+                        onClick={importTeams.onSelect}
+                      >
+                        {importTeams.label}
+                      </Button>
+                      <AvAction name="edit" aria-label={edit.label} onClick={edit.onSelect} />
+                      <AvMoreMenu items={[pastes]} />
+                    </span>
+                    <span className="lg:hidden">
+                      <AvMoreMenu items={[importTeams, edit, pastes]} />
+                    </span>
+                  </AvRowActions>
+                ),
+              }
+            })}
+            rowKey={(r) => String(r.id)}
+            isCurrent={(r) => r.id === panel}
+          />
+        )}
+      </>
+    ),
+  }
 }

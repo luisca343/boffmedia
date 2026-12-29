@@ -963,6 +963,48 @@
         "runtime": {
           "type": "object",
           "properties": {
+            "requirements": {
+              "type": "object",
+              "properties": {
+                "minRamMib": {
+                  "type": "integer",
+                  "minimum": 1024,
+                  "maximum": 1048576
+                },
+                "recommendedRamMib": {
+                  "type": "integer",
+                  "minimum": 1024,
+                  "maximum": 1048576
+                },
+                "minThreads": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1024
+                },
+                "minVramMib": {
+                  "type": "integer",
+                  "minimum": 128,
+                  "maximum": 131072
+                },
+                "freeDiskMib": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1048576
+                },
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "minimal",
+                    "light",
+                    "balanced",
+                    "quality",
+                    "ultra",
+                    "competitive"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
             "memoryMib": {
               "type": "integer",
               "minimum": 512,

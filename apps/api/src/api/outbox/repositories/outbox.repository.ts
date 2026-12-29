@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
-import { and, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql } from 'drizzle-orm';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { boffMediaOutbox, type Outbox } from '@/_db/schema/BoffMediaOutbox';
 
@@ -44,11 +44,25 @@ export class OutboxRepository {
     return result.insertId;
   }
 
-  /**
-   * Enqueue a side effect outside a transaction. Best used for post-commit
-   * side effects that can be dispatched asynchronously. The enqueue itself
-   * is wrapped in a transaction for safety.
-   */
+  // Re-enqueuing the same fact must not reset its delivery status.
+  async enqueueBatch(
+    topic: string,
+    payloads: (Record<string, unknown> & { dedupeKey?: string })[],
+  ) {
+    for (let i = 0; i < payloads.length; i += 250) {
+      await this.db
+        .insert(boffMediaOutbox)
+        .values(
+          payloads.slice(i, i + 250).map((payload) => ({
+            topic,
+            payload,
+            dedupeKey: payload.dedupeKey ?? null,
+          })),
+        )
+        .onDuplicateKeyUpdate({ set: { id: sql`id` } });
+    }
+  }
+
   async enqueue(
     topic: string,
     payload: Record<string, unknown>,
@@ -85,7 +99,7 @@ export class OutboxRepository {
    * returned them too, even though its UPDATE had changed nothing, and both
    * delivered the same side effect.
    */
-  async claim(batchSize: number): Promise<Outbox[]> {
+  async claim(batchSize: number, tournamentOnly = false): Promise<Outbox[]> {
     const token = randomUUID();
 
     const dueIds = await this.db
@@ -94,7 +108,14 @@ export class OutboxRepository {
       .where(
         and(
           eq(boffMediaOutbox.status, 'pending'),
-          lt(boffMediaOutbox.nextAttemptAt, new Date()),
+          // The DB supplies the default nextAttemptAt. Compare on that same clock.
+          lte(boffMediaOutbox.nextAttemptAt, sql`CURRENT_TIMESTAMP`),
+          tournamentOnly
+            ? and(
+                eq(boffMediaOutbox.topic, 'notification:create'),
+                sql`json_unquote(json_extract(${boffMediaOutbox.payload}, '$.type')) = 'tournament'`,
+              )
+            : undefined,
         ),
       )
       .limit(batchSize);
@@ -128,14 +149,19 @@ export class OutboxRepository {
    * job after its grace period.
    */
   async markDelivered(id: number): Promise<void> {
+    await this.markBatchDelivered([id]);
+  }
+
+  async markBatchDelivered(ids: number[]): Promise<void> {
+    if (!ids.length) return;
     await this.db
       .update(boffMediaOutbox)
       .set({
         status: 'delivered',
-        deliveredAt: new Date(),
+        deliveredAt: sql`CURRENT_TIMESTAMP`,
         attemptCount: sql`${boffMediaOutbox.attemptCount} + 1`,
       })
-      .where(eq(boffMediaOutbox.id, id));
+      .where(inArray(boffMediaOutbox.id, ids));
   }
 
   /**
@@ -169,7 +195,7 @@ export class OutboxRepository {
     } else {
       // Retry with exponential backoff
       const backoffMs = this.BACKOFF_MS[nextAttempt - 1] || 3600000;
-      const nextAttemptAt = new Date(Date.now() + backoffMs);
+      const nextAttemptAt = sql`TIMESTAMPADD(MICROSECOND, ${backoffMs * 1000}, CURRENT_TIMESTAMP)`;
       await this.db
         .update(boffMediaOutbox)
         .set({

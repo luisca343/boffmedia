@@ -3,7 +3,7 @@
 import { useRef } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { Icon } from "@boffmedia/ui"
+import { Icon, SearchInput, Select } from "@boffmedia/ui"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
 import { cn } from "@/lib/utils"
 import { CATEGORIES } from "./catalog"
@@ -11,65 +11,78 @@ import { categoryCount } from "./catalog-view"
 import { useRandomizerUi } from "./RandomizerUiContext"
 
 /**
- * The horizontal category tab bar. Each tab shows an orange count badge with
- * the number of settings changed from their defaults in that category.
- * ←/→ move selection when a tab is focused.
+ * Setting search and the category column. Each category says how many of its
+ * settings differ from their defaults. Arrow keys move the selection; on a
+ * phone the column becomes a select.
  */
 export function CategoryRail() {
   const t = useTranslations("randomizer")
   const ui = useRandomizerUi()
   const form = useFormContext<RandomizerSettings>()
-  const values = useWatch({ control: form.control }) as Record<string, unknown>
-  const barRef = useRef<HTMLElement>(null)
+  const values = (useWatch({ control: form.control }) as Record<string, unknown>) ?? {}
+  const listRef = useRef<HTMLElement>(null)
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
-    e.preventDefault()
-    const i = CATEGORIES.findIndex((c) => c.id === ui.activeCat)
-    const next =
-      e.key === "ArrowRight" ? Math.min(CATEGORIES.length - 1, i + 1) : Math.max(0, i - 1)
-    const id = CATEGORIES[next].id
+  const open = (id: string) => {
     ui.setActiveCat(id)
     ui.setQuery("")
-    barRef.current?.querySelector<HTMLButtonElement>(`[data-cat="${id}"]`)?.focus()
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0
+    if (!step) return
+    e.preventDefault()
+    const i = CATEGORIES.findIndex((c) => c.id === ui.activeCat)
+    const id = CATEGORIES[Math.min(CATEGORIES.length - 1, Math.max(0, i + step))].id
+    open(id)
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-cat="${id}"]`)?.focus()
   }
 
   return (
-    <nav
-      ref={barRef}
-      onKeyDown={onKeyDown}
-      className="flex flex-wrap gap-1 border border-t-0 border-solid border-line bg-panel p-1.5"
-    >
-      {CATEGORIES.map((cat) => {
-        const n = categoryCount(cat, values ?? {})
-        const active = cat.id === ui.activeCat && !ui.query.trim()
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            data-cat={cat.id}
-            onClick={() => {
-              ui.setActiveCat(cat.id)
-              ui.setQuery("")
-            }}
-            className={cn(
-              "flex items-center gap-2 py-2 px-3.5 border border-solid font-display font-bold uppercase tracking-display text-13 cursor-pointer",
-              "focus-inset [--focus-line:var(--accent)]",
-              active
-                ? "border-accent-line bg-accent-soft text-accent"
-                : "border-transparent text-txt-muted hover:text-txt",
-            )}
-          >
-            <Icon name={cat.icon} size={15} className={active ? "text-accent" : "text-txt-dim"} />
-            <span>{t(cat.labelKey)}</span>
-            {n > 0 && (
-              <span className="grid place-items-center min-w-[1.125rem] h-4 px-1.5 bg-accent text-accent-ink font-mono text-10 font-bold">
-                {n}
-              </span>
-            )}
-          </button>
-        )
-      })}
-    </nav>
+    <div className="flex w-[15.625rem] shrink-0 flex-col border-r border-solid border-line max-lg:w-auto max-lg:border-b max-lg:border-r-0">
+      <div id="rz-search-box" className="p-4 pb-3.5 max-lg:px-7 max-md:px-4">
+        <SearchInput value={ui.query} onChange={ui.setQuery} placeholder={t("chrome.searchAll")} />
+      </div>
+
+      <div className="px-7 pb-3.5 max-md:px-4 lg:hidden">
+        <Select
+          aria-label={t("chrome.categories")}
+          value={ui.activeCat}
+          onChange={open}
+          options={CATEGORIES.map((cat) => {
+            const n = categoryCount(cat, values)
+            return { value: cat.id, label: n > 0 ? `${t(cat.labelKey)} (${n})` : t(cat.labelKey) }
+          })}
+        />
+      </div>
+
+      <nav
+        ref={listRef}
+        aria-label={t("chrome.categories")}
+        onKeyDown={onKeyDown}
+        className="bm-scroll min-h-0 flex-1 overflow-y-auto border-t border-solid border-line max-lg:hidden"
+      >
+        {CATEGORIES.map((cat) => {
+          const n = categoryCount(cat, values)
+          const active = cat.id === ui.activeCat && !ui.query.trim()
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              data-cat={cat.id}
+              aria-current={active || undefined}
+              onClick={() => open(cat.id)}
+              className={cn(
+                "focus-inset flex w-full cursor-pointer items-center gap-3 border-b border-l-2 border-solid border-b-line py-2.5 pl-3.5 pr-4 text-left font-body text-14 font-semibold text-txt",
+                active ? "border-l-accent bg-panel-2" : "border-l-transparent hover:bg-panel",
+              )}
+            >
+              <Icon name={cat.icon} size={16} className={cn("shrink-0", active ? "text-accent" : "text-txt-muted")} />
+              <span className="min-w-0 flex-1 break-words">{t(cat.labelKey)}</span>
+              {n > 0 && <span className="text-13 tabular-nums text-accent">{n}</span>}
+            </button>
+          )
+        })}
+      </nav>
+    </div>
   )
 }

@@ -3,10 +3,9 @@
 import { useMemo } from "react"
 import { useFormContext } from "react-hook-form"
 import { useTranslations } from "next-intl"
-import { CAPTION, Empty, Icon } from "@boffmedia/ui"
-import { cn } from "@/lib/utils"
+import { Button, Empty } from "@boffmedia/ui"
 import type { RandomizerSettings } from "@boffmedia/pack-schema"
-import { AvPanel } from "../../../_components/ui/av-kit"
+import { AvGroup } from "../../../_components/ui/av-frame"
 import defaultSettings from "../default-settings"
 import { CATEGORIES, type RzPanel } from "./catalog"
 import { searchControls, type SearchHit } from "./catalog-view"
@@ -15,23 +14,9 @@ import { useRandomizerUi } from "./RandomizerUiContext"
 
 const DEF = defaultSettings as unknown as Record<string, unknown>
 
-function ResetLink({ onClick }: { onClick: () => void }) {
-  const t = useTranslations("randomizer")
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={t("chrome.resetPanel")}
-      className={cn(CAPTION, "focus-ring inline-flex min-h-6 items-center gap-1.5 border-0 bg-transparent text-txt-dim hover:text-accent-bright cursor-pointer")}
-    >
-      <Icon name="refresh" size={12} />
-      <span>{t("chrome.reset")}</span>
-    </button>
-  )
-}
-
 function Panel({ panel }: { panel: RzPanel }) {
   const t = useTranslations("randomizer")
+  const ui = useRandomizerUi()
   const form = useFormContext<RandomizerSettings>()
 
   const resetPanel = () => {
@@ -41,35 +26,31 @@ function Panel({ panel }: { panel: RzPanel }) {
   }
 
   return (
-    <AvPanel
+    <AvGroup
       title={t(panel.titleKey)}
-      aside={<ResetLink onClick={resetPanel} />}
-      bodyClassName="p-0"
-      className="mb-4"
+      action={
+        panel.controls.some((c) => ui.isChanged(c.field)) && (
+          <Button variant="ghost" size="sm" voice="quiet" icon="undo" title={t("chrome.resetPanel")} onClick={resetPanel}>
+            {t("chrome.reset")}
+          </Button>
+        )
+      }
     >
       {panel.controls.map((c) => (
         <ControlRenderer key={c.field} control={c} />
       ))}
-    </AvPanel>
+    </AvGroup>
   )
 }
 
 function CategoryHeader({ catId }: { catId: string }) {
   const t = useTranslations("randomizer")
-  const ui = useRandomizerUi()
   const cat = CATEGORIES.find((c) => c.id === catId)
   if (!cat) return null
   return (
-    <div className="flex items-start gap-3 mb-3.5 pb-3 border-b border-solid border-line">
-      <Icon name={cat.icon} size={22} className="text-accent mt-0.5 shrink-0" />
-      <div className="min-w-0">
-        <h3 className="font-display font-extrabold italic uppercase text-22 leading-none tracking-text">
-          {t(cat.labelKey)}
-        </h3>
-        {ui.density !== "compact" && (
-          <p className="mt-1 text-txt-muted text-14 max-w-[70ch]">{t(cat.blurbKey)}</p>
-        )}
-      </div>
+    <div className="mb-4">
+      <h3 className="font-display text-22 font-bold not-italic leading-tight text-txt">{t(cat.labelKey)}</h3>
+      <p className="mt-1 max-w-[70ch] font-body text-13 text-txt-muted">{t(cat.blurbKey)}</p>
     </div>
   )
 }
@@ -91,23 +72,20 @@ function SearchResults() {
 
   return (
     <div>
-      <div className="flex items-center gap-2.5 mb-3.5 pb-3 border-b border-solid border-line text-txt-muted text-14">
-        <Icon name="search" size={18} className="text-accent" />
-        <span>
-          <b className="text-txt">{hits.length}</b> {t("chrome.searchMatches", { count: hits.length })}
-        </span>
-      </div>
+      <p className="mb-4 font-body text-14 text-txt-muted">
+        <b className="text-txt">{hits.length}</b> {t("chrome.searchMatches", { count: hits.length })}
+      </p>
       {hits.length === 0 ? (
         <Empty size="inline" icon="search" title={t("chrome.searchNoResults")} />
       ) : (
         grouped.map(([catId, catHits]) => {
           const cat = catHits[0].category
           return (
-            <AvPanel key={catId} title={t(cat.labelKey)} bodyClassName="p-0" className="mb-4">
+            <AvGroup key={catId} title={t(cat.labelKey)}>
               {catHits.map((h) => (
                 <ControlRenderer key={h.control.field} control={h.control} />
               ))}
-            </AvPanel>
+            </AvGroup>
           )
         })
       )}

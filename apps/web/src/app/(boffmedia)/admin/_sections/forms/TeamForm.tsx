@@ -3,7 +3,8 @@ import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@/lib/forms/zod-resolver"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
-import { Button, Field, Input, Select } from "@boffmedia/ui"
+import { Field, Input, Select } from "@boffmedia/ui"
+import { AV_FORM, AvFormActions } from "../../_components/ui/av-frame"
 import { ImageUploadField } from "@/components/shared/media/ImageUploadField"
 import { useGetEvents } from "@/hooks/events/useGetEvents"
 import { UsersService } from "@/services/api/boffmedia/usersService"
@@ -63,7 +64,7 @@ export function TeamForm({ defaultValues, isSubmitting, onSubmit, onCancel, subm
   ]
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
+    <form onSubmit={handleSubmit(onSubmit)} className={AV_FORM}>
       <Field label={t("team.nameLabel")} hint={t("team.nameHint")} error={errors.name?.message}>
         <Input placeholder={t("team.namePlaceholder")} {...register("name")} />
       </Field>
@@ -122,10 +123,7 @@ export function TeamForm({ defaultValues, isSubmitting, onSubmit, onCancel, subm
         )}
       />
 
-      <div className="flex justify-end gap-2.5 pt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>{t("cancel")}</Button>
-        <Button type="submit" variant="pri" loading={isSubmitting} disabled={isSubmitting || isLoadingEvents || isLoadingUsers}>{submitLabel}</Button>
-      </div>
+      <AvFormActions submitLabel={submitLabel} submitting={isSubmitting} disabled={isLoadingEvents || isLoadingUsers} onCancel={onCancel} />
     </form>
   )
 }

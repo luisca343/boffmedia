@@ -125,6 +125,8 @@ export const ADVANCE_TYPE = {
   // Yields an asymmetric cut (VGC "top 8 + all X-2") — the bracket byes the
   // extra top seeds automatically.
   TOP_OR_RECORD: 'top_or_record',
+  MIN_POINTS: 'min_points',
+  ASYMMETRIC: 'asymmetric',
 } as const;
 
 export const TIEBREAK_PROFILE = {
@@ -208,6 +210,12 @@ export const boffMediaTournaments = mysqlTable(
      * the admin, NOT derived from the game: `boffmedia_games.title` is free
      * text and there is no regulation column to read.
      */
+    vgcDays: int('vgc_days'),
+    vgcSeason: int('vgc_season'),
+    vgcDivision: varchar('vgc_division', { length: 16 }),
+    vgcTier: varchar('vgc_tier', { length: 24 }),
+    vgcCircuit: varchar('vgc_circuit', { length: 100 }),
+    vgcRegulation: varchar('vgc_regulation', { length: 80 }),
     teamsheetRequired: boolean('teamsheet_required').notNull().default(false),
     /**
      * How widely the entrants' sheets are published once the tournament
@@ -250,6 +258,7 @@ export const boffMediaTournaments = mysqlTable(
     gameIdx: index('t_game_idx').on(t.gameId),
     eventIdx: index('t_event_idx').on(t.eventId),
     statusIdx: index('t_status_idx').on(t.status),
+    seasonIdx: index('vgc_season_idx').on(t.vgcSeason, t.vgcCircuit, t.gameId),
     formatIdx: index('t_format_idx').on(t.format),
     gameFk: foreignKey({
       columns: [t.gameId],
@@ -446,7 +455,9 @@ export const boffMediaTournamentPhases = mysqlTable(
       ADVANCE_TYPE.ALL,
       ADVANCE_TYPE.TOP_N,
       ADVANCE_TYPE.RECORD,
-      ADVANCE_TYPE.TOP_OR_RECORD, // appended last — in-place MySQL enum extension
+      ADVANCE_TYPE.TOP_OR_RECORD,
+      ADVANCE_TYPE.MIN_POINTS,
+      ADVANCE_TYPE.ASYMMETRIC,
     ]),
     advanceCount: int('advance_count'), // top_n: N · record: optional cap
     advanceMaxLosses: int('advance_max_losses'), // record: 2 → "X-2 or better"

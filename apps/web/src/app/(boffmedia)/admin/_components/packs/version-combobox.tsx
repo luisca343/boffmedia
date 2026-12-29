@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Icon, Input, Spinner, cn } from "@boffmedia/ui"
+import { StatusTag, Icon, Input, Spinner, cn } from "@boffmedia/ui"
 
 // A typeahead over a fetched-once list. Deliberately NOT a <select>: the
 // Minecraft manifest is ~900 entries and the Forge list per version is
@@ -26,6 +26,7 @@ export function VersionCombobox({
   placeholder,
   emptyLabel,
   id,
+  "aria-label": ariaLabel,
 }: {
   value: string
   onChange: (value: string) => void
@@ -35,6 +36,7 @@ export function VersionCombobox({
   placeholder?: string
   emptyLabel?: string
   id?: string
+  "aria-label"?: string
 }) {
   const t = useTranslations("admin.packs")
   const [open, setOpen] = useState(false)
@@ -98,6 +100,7 @@ export function VersionCombobox({
     <div ref={wrapRef} className="relative">
       <Input
         id={id}
+        aria-label={ariaLabel}
         value={draft}
         disabled={disabled}
         placeholder={placeholder}
@@ -120,9 +123,9 @@ export function VersionCombobox({
       {open && !disabled && (
         <ul className="absolute z-dropdown mt-1 max-h-[16.25rem] w-full overflow-auto border border-solid border-line bg-panel shadow-lg">
           {loading && filtered.length === 0 ? (
-            <li className="px-3 py-2 font-mono text-11 text-txt-dim">{t("loading")}</li>
+            <li className="px-3 py-2 font-body text-13 text-txt-dim">{t("loading")}</li>
           ) : filtered.length === 0 ? (
-            <li className="px-3 py-2 font-mono text-11 text-txt-dim">
+            <li className="px-3 py-2 font-body text-13 text-txt-dim">
               {emptyLabel ?? t("noVersions")}
             </li>
           ) : (
@@ -140,19 +143,17 @@ export function VersionCombobox({
                   className={cn(
                     "flex w-full items-center gap-2 px-3 py-[0.375rem] text-left focus-inset",
                     index === active && "bg-panel-2",
-                    option.value === value && "text-acc",
+                    option.value === value && "text-accent",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate font-mono text-12">
+                  <span className="min-w-0 flex-1 truncate font-body text-14">
                     {option.value}
                   </span>
                   {option.tag && (
-                    <Badge tone={option.tagTone ?? "info"} className="shrink-0">
-                      {option.tag}
-                    </Badge>
+                    <StatusTag tone={option.tagTone ?? "neutral"} className="shrink-0">{option.tag}</StatusTag>
                   )}
                   {option.meta && (
-                    <span className="shrink-0 font-mono text-11 text-txt-dim">
+                    <span className="shrink-0 font-body text-13 text-txt-dim">
                       {option.meta}
                     </span>
                   )}

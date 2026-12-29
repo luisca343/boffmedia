@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Button, Modal, toast } from "@boffmedia/ui"
+import { Button, ConfirmDialog, toast } from "@boffmedia/ui"
 import { RandomizerService } from "@/services/api/boffmedia/randomizerService"
 import type { RandomizerConfig } from "@/services/api/boffmedia/randomizer.types"
 import type { ApiResponse } from "@/services/http/core"
@@ -31,7 +31,6 @@ interface LifecycleActionsProps {
 
 export function LifecycleActions({ config, onChanged }: LifecycleActionsProps) {
   const t = useTranslations("randomizer.eventPanel.lifecycle")
-  const tc = useTranslations("randomizer.eventPanel")
   const [confirming, setConfirming] = useState<LifecycleAction | null>(null)
   const [busy, setBusy] = useState<LifecycleAction | null>(null)
 
@@ -62,7 +61,6 @@ export function LifecycleActions({ config, onChanged }: LifecycleActionsProps) {
         {actions.map((action) => (
           <Button
             key={action}
-            size="sm"
             variant={
               action === "delete"
                 ? "danger"
@@ -80,29 +78,15 @@ export function LifecycleActions({ config, onChanged }: LifecycleActionsProps) {
         ))}
       </div>
 
-      <Modal
+      <ConfirmDialog
         open={confirming !== null}
-        onClose={() => setConfirming(null)}
-        size="sm"
         title={confirming ? t(`${confirming}ConfirmTitle`) : ""}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirming(null)}>
-              {tc("cancel")}
-            </Button>
-            <Button
-              variant={confirming === "delete" ? "danger" : "pri"}
-              onClick={() => confirming && run(confirming)}
-            >
-              {tc("confirm")}
-            </Button>
-          </>
-        }
-      >
-        <p className="text-14 leading-[1.5] text-txt-muted">
-          {confirming ? t(`${confirming}ConfirmMsg`, { name: config.gameTitle }) : ""}
-        </p>
-      </Modal>
+        body={confirming ? t(`${confirming}ConfirmMsg`, { name: config.gameTitle }) : ""}
+        confirmLabel={confirming ? t(confirming) : undefined}
+        tone={confirming === "delete" ? "bad" : "warn"}
+        onClose={() => setConfirming(null)}
+        onConfirm={() => confirming && run(confirming)}
+      />
     </>
   )
 }

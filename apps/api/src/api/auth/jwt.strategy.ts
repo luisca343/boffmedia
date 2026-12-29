@@ -1,3 +1,5 @@
+import { beginSignedRead } from '@api/_utils/request-read';
+import { createSecretKey } from 'node:crypto';
 import { ROTOM_ROLES, rotomRoles } from './rotom-roles';
 import { BoffMediaUsersFacadeService } from '@api/boffmedia/users/users.facade.service';
 import { BoffMediaUsersRepository } from '@api/boffmedia/users/repositories/users.repository';
@@ -22,7 +24,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: env.JWT_SECRET,
+      // Passport forwards the key to jsonwebtoken unchanged. Its typings
+      // still omit KeyObject. Parse the shared secret once per strategy,
+      // never cache a verified payload or the session version.
+      secretOrKey: createSecretKey(
+        Buffer.from(env.JWT_SECRET, 'utf8'),
+      ) as unknown as Buffer,
     });
   }
 
@@ -42,6 +49,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // `sv` as 0 so the backward-compatibility window closes automatically as old
     // tokens expire (in 15 minutes for access tokens, 7 days for refresh tokens).
     const embeddedVersion = payload.sv ?? 0;
+    beginSignedRead(payload.sub);
     const currentVersion = await this.usersRepository.getSessionVersion(
       payload.sub,
     );

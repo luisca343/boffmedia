@@ -158,10 +158,6 @@ export const TOOL_DEFAULT = true;
 
 /** Allow-list: one entry per file, with the rules it is excused from and a one-line reason. */
 export const LADDER_ALLOW = {
-  "apps/web/src/app/(boffmedia)/admin/_sections/desktop-releases-admin.tsx": {
-    rules: ["C1"],
-    reason: "The file input's `file:` caption (file:font-mono file:uppercase file:text-10) styles the native button via a variant; CAPTION cannot be applied to a pseudo-element.",
-  },
   "packages/ui/src/giveaways/SrtReelStage.tsx": {
     rules: ["L7"],
     reason: "Draw-stage stacking: edge veils z-30 and the pointer z-40 over the moving reel z-20 are part of the stage; stage files stay byte-identical in phase 2.",

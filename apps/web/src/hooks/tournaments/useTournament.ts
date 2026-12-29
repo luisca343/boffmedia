@@ -15,8 +15,8 @@ export function useTournament(slug: string) {
     slug,
   )
 
-  const live = data?.status === "live"
-  useVisiblePoll(refetch, 20000, live)
+  const watching = data?.status === "live" || data?.status === "registration"
+  useVisiblePoll(refetch, 20000, watching)
 
   return {
     tournament: data,

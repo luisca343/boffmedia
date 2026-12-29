@@ -39,23 +39,22 @@ export class TournamentAnnouncerService {
     color?: number;
   }): Promise<void> {
     const url = env.TOURNAMENTS_DISCORD_WEBHOOK_URL ?? env.DISCORD_WEBHOOK_URL;
-    if (!url) {
-      // Webhook not configured; the outbox will keep retrying, but never succeed.
-      // Mark it delivered anyway to avoid infinite retries on a missing config.
-      throw new Error('Discord webhook URL not configured');
-    }
+    if (!url) return;
     try {
-      await fetch(url, {
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ embeds: [embed] }),
       });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
     } catch (e) {
       throw new Error(`Discord webhook failed: ${String(e)}`);
     }
   }
 
   async announceRegistrationOpen(t: Tournament): Promise<void> {
+    if (!(env.TOURNAMENTS_DISCORD_WEBHOOK_URL ?? env.DISCORD_WEBHOOK_URL))
+      return;
     try {
       await this.outbox.enqueue('tournament:announce:registration-open', {
         tournamentId: t.id,
@@ -69,6 +68,8 @@ export class TournamentAnnouncerService {
   }
 
   async announceStart(t: Tournament): Promise<void> {
+    if (!(env.TOURNAMENTS_DISCORD_WEBHOOK_URL ?? env.DISCORD_WEBHOOK_URL))
+      return;
     try {
       await this.outbox.enqueue('tournament:announce:start', {
         tournamentId: t.id,
@@ -82,6 +83,8 @@ export class TournamentAnnouncerService {
   }
 
   async announceChampion(t: Tournament, participantId: number): Promise<void> {
+    if (!(env.TOURNAMENTS_DISCORD_WEBHOOK_URL ?? env.DISCORD_WEBHOOK_URL))
+      return;
     try {
       await this.outbox.enqueue('tournament:announce:champion', {
         tournamentId: t.id,

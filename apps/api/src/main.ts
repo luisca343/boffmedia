@@ -224,6 +224,15 @@ async function bootstrap() {
   // Middleware, static mounts and (outside production) the OpenAPI document.
   markBoot('setup');
 
+  // Local tunnel stalls can exceed Node's default five-second idle window.
+  // Leave production and active request deadlines unchanged.
+  if (
+    env.NODE_ENV === 'development' &&
+    process.env.DB_NAME === 'bofftest' &&
+    process.env.DEV_API_DIR
+  ) {
+    app.getHttpServer().keepAliveTimeout = 30_000;
+  }
   await app.listen(port);
   reportBoot(app, app.get(Logger), port);
 }

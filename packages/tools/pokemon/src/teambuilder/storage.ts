@@ -65,3 +65,14 @@ export async function mergeBuilderTeamsFromServer(): Promise<number> {
     return 0;
   }
 }
+
+/** Read saved teams on demand. Only the chosen export goes to the sheet editor. */
+export async function listBuilderPastes() {
+  const { unpackTeam, exportPaste } = await import("@boffmedia/battle-core");
+  const teams = await listBuilderTeams();
+  return teams.flatMap(team => {
+    const sets = unpackTeam(team.packed);
+    if (!sets?.length) return [];
+    return [{ id: team.clientId, name: team.name, paste: exportPaste(sets) }];
+  });
+}

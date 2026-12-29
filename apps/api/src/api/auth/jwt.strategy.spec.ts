@@ -1,3 +1,6 @@
+import { RequestRead } from '@api/_utils/request-read';
+import { JwtService } from '@nestjs/jwt';
+import { env } from '@/config/env';
 import { Controller, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -44,6 +47,41 @@ describe('JwtStrategy', () => {
     expect(strategy).toBeDefined();
   });
 
+  it('accepts existing tokens and rechecks session revocation on every request', async () => {
+    const jwt = new JwtService({ secret: env.JWT_SECRET });
+    const token = jwt.sign({ sub: 42, sv: 1, roles: [] }, { expiresIn: 60 });
+    const authenticate = (raw: string) =>
+      new Promise<boolean>((resolve, reject) => {
+        const instance = Object.create(strategy);
+        instance.success = () => resolve(true);
+        instance.fail = () => resolve(false);
+        instance.error = reject;
+        instance.authenticate({ headers: { authorization: 'Bearer ' + raw } });
+      });
+    usersRepository.getSessionVersion
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(2);
+    expect(await authenticate(token)).toBe(true);
+    await expect(authenticate(token)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(
+      await authenticate(jwt.sign({ sub: 42, sv: 2 }, { expiresIn: -1 })),
+    ).toBe(false);
+    expect(usersRepository.getSessionVersion).toHaveBeenCalledTimes(2);
+  });
+  it('never authorizes a revoked session even if its speculative read succeeds', async () => {
+    const read = new RequestRead<number>();
+    const fetch = jest.fn(async () => 1);
+    usersRepository.getSessionVersion.mockResolvedValueOnce(9);
+    await read.run(1, fetch, async () => {
+      await expect(strategy.validate({ sub: 3, sv: 8 })).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(read.take(3, 1)).toBeUndefined();
+  });
   describe('validate()', () => {
     it('exposes signed game roles only on SmartRotom controllers', async () => {
       usersRepository.getSessionVersion.mockResolvedValue(0);

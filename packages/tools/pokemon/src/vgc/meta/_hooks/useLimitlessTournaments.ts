@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLimitlessQuery } from "./useLimitlessQuery";
 import { LimitlessTournament, VgcMetaService } from "../../service";
 
 export function useLimitlessTournaments(regulationId?: string): {
@@ -9,19 +10,9 @@ export function useLimitlessTournaments(regulationId?: string): {
   error:       string | null;
   reload:      () => void;
 } {
-  const [tournaments, setTournaments] = useState<LimitlessTournament[]>([]);
-  const [loading,     setLoading]     = useState(false);
-  const [error,       setError]       = useState<string | null>(null);
-  const [tick,        setTick]        = useState(0);
-
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    VgcMetaService.getLimitlessTournaments(regulationId)
-      .then((res) => setTournaments(res.data ?? []))
-      .catch(() => setError("Failed to load tournaments."))
-      .finally(() => setLoading(false));
-  }, [regulationId, tick]);
-
-  return { tournaments, loading, error, reload: () => setTick((t) => t + 1) };
+  const [tick, setTick] = useState(0);
+  const load = useMemo(() => regulationId
+    ? () => VgcMetaService.getLimitlessTournaments(regulationId) : null, [regulationId, tick]);
+  const { value, loading, error } = useLimitlessQuery(load, "Failed to load tournaments.");
+  return { tournaments: value ?? [], loading, error, reload: () => setTick(t => t + 1) };
 }

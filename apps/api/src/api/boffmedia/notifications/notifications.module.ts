@@ -1,3 +1,4 @@
+import { DevInboxReader } from './repositories/dev-inbox-reader';
 import { Module } from '@nestjs/common';
 import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { NotificationsController } from './notifications.controller';
@@ -12,6 +13,7 @@ import { NotificationPreferencesRepository } from './repositories/notification-p
   providers: [
     NotificationsService,
     NotificationsRepository,
+    DevInboxReader,
     NotificationPreferencesService,
     NotificationPreferencesRepository,
   ],

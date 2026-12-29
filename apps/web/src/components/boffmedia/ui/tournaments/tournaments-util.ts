@@ -46,6 +46,9 @@ export const TN_FORMAT_ICON: Record<string, IconName> = {
 
 /** A single elimination match seat pairing. */
 export interface TnMatch {
+  id?: number
+  position?: number
+  bestOf?: number
   top: TnCompetitor | null
   bot: TnCompetitor | null
   topSeed?: number | null

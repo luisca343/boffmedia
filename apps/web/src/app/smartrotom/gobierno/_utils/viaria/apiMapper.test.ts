@@ -158,8 +158,14 @@ describe("writes (domain → API)", () => {
       assetId: 5,
       anomaly: "danado",
       description: "Bache",
+      evidenceText: null,
       cutConfirmed: true,
     })
+  })
+
+  it("sends the evidence in its own field, apart from the detail", () => {
+    const d: IssueDraft = { title: "Bache", priority: "normal", segmentId: "s0", assetId: null, detail: "Junto al puente", evidence: " Foto del puesto ", cutConfirmed: false }
+    expect(incidentWriteOf(d, KEY_A, null)).toMatchObject({ description: "Junto al puente", evidenceText: "Foto del puesto" })
   })
 
   it("schedules a work from an incident with its direction, and sends no direction when it does not close", () => {

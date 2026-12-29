@@ -1,24 +1,25 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, ConfirmDialog, LoadingState, Stepper, Tabs, toast } from "@boffmedia/ui"
-import { TnFormatBadge } from "@/components/boffmedia/ui/tournaments"
-import { statusBadge } from "@/components/boffmedia/ui/events/status-map"
-import { TN_STATUS_TONE, tnPhaseOfLife } from "@/components/boffmedia/ui/tournaments/tn-status"
-import { AvPill, AvSectionHead, AvViewLink } from "../../_components/ui/av-kit"
+import { Button, ConfirmDialog, Empty, ErrorState, LoadingState, Tabs, toast } from "@boffmedia/ui"
+import { AvFrame } from "../../_components/ui/av-frame"
+import { AvMoreMenu, AvViewLink } from "../../_components/ui/av-kit"
 import { useTournament } from "@/hooks/tournaments/useTournament"
 import {
   TournamentsService,
   type TnMatchApi,
+  type TnPhaseApi,
   type TnStatus,
 } from "@/services/api/boffmedia/tournamentsService"
-import { STAGES, fieldStats, matchStats, nextAction, registrationIsOpen, stageIndex } from "./lifecycle"
+import { fieldStats, livePhase, matchStats, nextAction, registrationIsOpen } from "./lifecycle"
 import { GenerateDialog } from "./GenerateDialog"
 import { OverviewTab, type OverviewActions } from "./OverviewTab"
 import { ConfigTab } from "./ConfigTab"
-import { EntrantsPanel } from "./EntrantsPanel"
+import { AddEntrantPanel, EntrantsPanel } from "./EntrantsPanel"
 import { MatchesTab } from "./MatchesTab"
+import { PhasePanel } from "./PhasesEditor"
+import { MetaIcon, TournamentTag, useTournamentDate } from "./parts"
 
 export type ManageTab = "overview" | "config" | "participants" | "matches"
 export const MANAGE_TABS: ManageTab[] = ["overview", "config", "participants", "matches"]
@@ -47,33 +48,81 @@ export function Manage({
   onBack: () => void
 }) {
   const t = useTranslations("tournaments")
-  const { tournament: tn, isLoading, refetch } = useTournament(slug)
+  const { tournament: tn, isLoading, error, notFound, refetch } = useTournament(slug)
+  const date = useTournamentDate()
   const [matches, setMatches] = useState<TnMatchApi[]>([])
   const [genOpen, setGenOpen] = useState(false)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [busy, setBusy] = useState(false)
+  // What the side panel holds. Each tab has at most one kind, so changing tab closes it.
+  const [panel, setPanel] = useState<{ kind: "entrant" } | { kind: "phase"; phase: TnPhaseApi } | null>(null)
+  useEffect(() => setPanel(null), [tab])
 
+  const [lastSync, setLastSync] = useState<Date | null>(null)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const lastLoad = useRef(0)
   const loadMatches = useCallback(async () => {
-    const r = await TournamentsService.getMatches(slug)
-    if (r.data) setMatches(r.data)
+    const request = ++lastLoad.current
+    try {
+      const r = await TournamentsService.getMatches(slug)
+      if (request !== lastLoad.current) return
+      if (!r.success || !r.data) {
+        setSyncFailed(true)
+        return
+      }
+      setMatches(r.data)
+      setLastSync(new Date())
+      setSyncFailed(false)
+    } catch {
+      if (request === lastLoad.current) setSyncFailed(true)
+    }
   }, [slug])
-  useEffect(() => { loadMatches() }, [loadMatches, tn?.status])
-  const refreshAll = useCallback(() => { refetch(); loadMatches() }, [refetch, loadMatches])
+  useEffect(() => {
+    setMatches([])
+    setLastSync(null)
+    setSyncFailed(false)
+    return () => { lastLoad.current++ }
+  }, [slug])
+  // Refresh the flat table list on every detail poll, even if the status is unchanged.
+  useEffect(() => { if (tn) void loadMatches() }, [loadMatches, tn])
+  const refreshAll = useCallback(() => { void refetch() }, [refetch])
 
-  if (isLoading) return <LoadingState size="panel" />
+  const back = { label: t("title"), onClick: onBack }
+  // A refetch keeps the screen: it runs every 20 s on a live tournament and
+  // after every action, and unmounting would drop whatever is being typed.
   if (!tn) {
     return (
-      <p className="py-8 font-mono text-txt-dim">
-        {t("notFound")}{" "}
-        <button type="button" onClick={onBack} className="focus-ring inline-flex min-h-6 items-center text-accent">{t("back")}</button>
-      </p>
+      <AvFrame title={t("singularTitle")} back={back}>
+        {isLoading ? (
+          <LoadingState size="panel" />
+        ) : notFound || !error ? (
+          <Empty size="panel" icon="sword" title={t("notFound")} />
+        ) : (
+          <ErrorState size="panel" title={t("loadError")} description={error} onRetry={refetch} />
+        )}
+      </AvFrame>
     )
   }
 
   // ── actions ────────────────────────────────────────────────────────────────
   const setStatus = async (status: TnStatus, okMsg?: string) => {
+    if (status === "live") {
+      const current = await TournamentsService.entryPreview(tn.id)
+      if (!current.success || !current.data) { toast.error(t("previewError")); return false }
+      const entered = current.data.entered.length
+      if (entered !== livePhase(tn)?.entrantCount) {
+        toast.error(t("previewChanged"))
+        setGenOpen(true)
+        return false
+      }
+      if (!window.confirm(t("reviewPublish", { entered, dropped: current.data.dropped.length }))) return false
+    }
     const r = await TournamentsService.setStatus(tn.id, status)
-    if (r.error) { toast.error(r.error); return false }
+    if (!r.success) {
+      toast.error(status === "live" ? t("previewChanged") : r.userMessage ?? r.error ?? t("previewError"))
+      if (status === "live") setGenOpen(true)
+      return false
+    }
     toast.success(okMsg ?? t("statusUpdated", { status: t(`statusLabel.${status}`) }))
     refreshAll()
     return true
@@ -103,7 +152,7 @@ export function Manage({
   }
   const advance = async () => {
     const r = await TournamentsService.advance(tn.id)
-    if (r.error) toast.error(r.error); else { toast.success(t("advancePhase")); refreshAll() }
+    if (!r.success) toast.error(r.userMessage ?? r.error ?? t("previewError")); else { toast.success(t("advancePhase")); refreshAll() }
   }
   const runConfirm = async () => {
     if (!confirm) return
@@ -163,56 +212,99 @@ export function Manage({
     { value: "participants", label: t("tabParticipants"), count: fs.registered },
     { value: "matches", label: t("tabMatches"), count: ms.ready || undefined },
   ]
+  const lp = livePhase(tn)
+  const played = lp?.format === "swiss" ? (lp.view.rounds?.length ?? 0) : 0
+  // One main action per screen: the settings form and the side panel have
+  // their own, and the results button is no use on the screen it leads to.
+  const showPrimary = primary && !(next?.kind === "report" && tab === "matches")
+  const primaryIsMain = tab !== "config" && panel === null
+  const canCancel = tn.status !== "completed" && tn.status !== "cancelled"
 
   return (
-    <div>
-      <div className="mb-3 flex items-center gap-3">
-        <Button size="sm" variant="ghost" icon="back" onClick={onBack}>{t("title")}</Button>
-        <AvViewLink href={`/torneos/${tn.slug}`} label={t("viewPage")} className="ml-auto" />
-      </div>
-
-      <AvSectionHead
-        title={tn.name}
-        description={
-          <span className="flex flex-wrap items-center gap-2">
-            <TnFormatBadge format={tn.format} size="sm" />
-            <Badge {...statusBadge(TN_STATUS_TONE[tnPhaseOfLife(tn.status, tn.registrationOpen)])}>{t(`statusLabel.${tn.status}`)}</Badge>
-            <AvPill icon="users">{fs.registered}</AvPill>
-            {tn.champion && <AvPill tone="accent" icon="trophy">{tn.champion.name}</AvPill>}
-          </span>
-        }
-        actions={
-          primary && (
-            <Button variant="pri" icon={primary.icon} onClick={primary.run}>{primary.label}</Button>
-          )
-        }
-      />
-
-      <div className="mb-[1.125rem] border border-solid border-line bg-panel px-4 py-3">
-        <Stepper
-          rail
-          muted={tn.status === "cancelled"}
-          steps={STAGES.map((s) => t(`stage.${s}`))}
-          current={stageIndex(tn.status)}
+    <AvFrame
+      view={tab}
+      title={tn.name}
+      back={back}
+      meta={
+        <>
+          <TournamentTag status={tn.status} registrationOpen={tn.registrationOpen} />
+          {tn.status === "live" && played > 0 && lp?.rounds && <span>{t("roundOf", { n: played, total: lp.rounds })}</span>}
+          <span>{t("entrantsN", { count: fs.registered })}</span>
+          <span>{date(tn.startDate, { time: true }) ?? t("noDate")}</span>
+          {tn.champion && (
+            <span className="inline-flex items-center gap-1.5 text-txt">
+              <MetaIcon name="trophy" />
+              {t("championIs", { name: tn.champion.name })}
+            </span>
+          )}
+        </>
+      }
+      actions={
+        <>
+          <AvViewLink compact href={`/torneos/${tn.slug}`} label={t("viewPage")} />
+          <AvMoreMenu
+            items={[
+              ...(canCancel
+                ? [{ label: t("cancelTournament"), icon: "x" as const, onSelect: () => setConfirm({ kind: "cancelTournament" }) }]
+                : []),
+              { label: t("deleteTournament"), icon: "trash", danger: true, onSelect: () => setConfirm({ kind: "delete" }) },
+            ]}
+          />
+          {showPrimary && (
+            <Button variant={primaryIsMain ? "pri" : "default"} icon={primary.icon} onClick={primary.run}>{primary.label}</Button>
+          )}
+        </>
+      }
+      tabs={
+        <Tabs
+          aria-label={tn.name}
+          tabs={tabs}
+          value={tab}
+          onChange={(v) => onTab(v as ManageTab)}
+          className="border-b-0 max-md:-mx-4 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:px-4 max-md:[scrollbar-width:none]"
         />
-      </div>
-
-      <Tabs tabs={tabs} value={tab} onChange={(v) => onTab(v as ManageTab)} className="mb-[1.125rem]" />
-
+      }
+      side={
+        panel?.kind === "entrant" ? (
+          <AddEntrantPanel detail={tn} onClose={() => setPanel(null)} onChange={refreshAll} />
+        ) : panel?.kind === "phase" ? (
+          <PhasePanel
+            key={panel.phase.id}
+            detail={tn}
+            phase={panel.phase}
+            onClose={() => setPanel(null)}
+            onChange={() => { setPanel(null); refreshAll() }}
+          />
+        ) : null
+      }
+    >
       {tab === "overview" && (
-        <OverviewTab tn={tn} matches={matches} actions={overviewActions} />
+        <OverviewTab tn={tn} matches={matches} actions={overviewActions}
+          sync={{ at: lastSync, failed: syncFailed || !!error, retry: refreshAll }} />
       )}
       {tab === "config" && (
         <ConfigTab
           tn={tn}
+          editingPhaseId={panel?.kind === "phase" ? panel.phase.id : null}
+          onEditPhase={(phase) => setPanel({ kind: "phase", phase })}
           onChange={refreshAll}
-          onCancelTournament={() => setConfirm({ kind: "cancelTournament" })}
-          onDelete={() => setConfirm({ kind: "delete" })}
         />
       )}
-      {tab === "participants" && <EntrantsPanel detail={tn} onChange={refreshAll} />}
+      {tab === "participants" && (
+        <EntrantsPanel
+          detail={tn}
+          adding={panel?.kind === "entrant"}
+          onAdd={() => setPanel({ kind: "entrant" })}
+          onChange={refreshAll}
+        />
+      )}
       {tab === "matches" && (
-        <MatchesTab tn={tn} matches={matches} onChanged={refreshAll} openGenerate={() => setGenOpen(true)} />
+        <MatchesTab
+          tn={tn}
+          matches={matches}
+          onChanged={refreshAll}
+          openGenerate={next?.kind === "generate" ? undefined : () => setGenOpen(true)}
+        />
       )}
 
       <GenerateDialog
@@ -229,11 +321,13 @@ export function Manage({
         onConfirm={runConfirm}
         tone={confirm?.kind === "delete" || confirm?.kind === "cancelTournament" ? "bad" : "warn"}
         title={
-          confirm?.kind === "finalize" ? t("confirmFinalizeTitle")
-          : confirm?.kind === "delete" ? t("confirmDeleteTitle")
-          : confirm?.kind === "cancelTournament" ? t("confirmCancelTitle")
+          confirm?.kind === "finalize" ? t("confirmFinalizeTitle", { name: tn.name })
+          : confirm?.kind === "delete" ? t("confirmDeleteTitle", { name: tn.name })
+          : confirm?.kind === "cancelTournament" ? t("confirmCancelTitle", { name: tn.name })
           : t("confirmResolveTitle")
         }
+        // "Cancel" would read as the action itself when the action is cancelling.
+        cancelLabel={confirm?.kind === "cancelTournament" ? t("back") : undefined}
         confirmLabel={
           confirm?.kind === "finalize" ? t("finalize")
           : confirm?.kind === "delete" ? t("delete")
@@ -241,13 +335,13 @@ export function Manage({
           : t("resolveField")
         }
         body={
-          confirm?.kind === "finalize" ? t("confirmFinalize", { name: tn.name })
-          : confirm?.kind === "delete" ? t("confirmDelete", { name: tn.name })
-          : confirm?.kind === "cancelTournament" ? t("confirmCancel", { name: tn.name })
+          confirm?.kind === "finalize" ? t("confirmFinalize")
+          : confirm?.kind === "delete" ? t("confirmDelete")
+          : confirm?.kind === "cancelTournament" ? t("confirmCancel")
           : confirm?.kind === "resolve" ? t("confirmResolve", { entered: confirm.entered, dropped: confirm.dropped })
           : null
         }
       />
-    </div>
+    </AvFrame>
   )
 }

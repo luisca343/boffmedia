@@ -1,23 +1,31 @@
 "use client"
 
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
 import { useTranslations } from "next-intl"
-import { Button, ConfirmDialog, Empty, Field, Input, CAPTION, ReleaseRow, Select, LoadingState, Textarea, toast } from "@boffmedia/ui"
-import { cn } from "@/lib/utils"
+import {
+  Button,
+  ConfirmDialog,
+  Empty,
+  Field,
+  Input,
+  LoadingState,
+  Select,
+  StatusTag,
+  Table,
+  Textarea,
+  toast,
+} from "@boffmedia/ui"
 import type { DesktopReleaseEntity } from "@/services/api/boffmedia/desktopReleasesService"
 
 import {
   DesktopReleasesService,
   type DesktopTarget,
 } from "@/services/api/boffmedia/desktopReleasesService"
-import { AvAlert, AvKpi, AvKpis, AvPanel, AvPill, AvSectionHead, formatAdminDate } from "../_components/ui/av-kit"
+import { AV_FORM, AvFormActions, AvFrame, AvSidePanel, AvToolbar } from "../_components/ui/av-frame"
+import { AvAction, AvAlert, AvCell, AvMoreMenu, AvProgressBar, AvRowActions, formatAdminDate } from "../_components/ui/av-kit"
+import { AvFilePick, formatBytes } from "../_components/ui/av-file-pick"
+import { RELEASE_TAG, type ReleaseState } from "../_components/ui/av-status"
 import { useStepUp } from "../_components/hooks/useStepUp"
-
-const FILE_INPUT = cn(
-  "block w-full cursor-pointer border border-line-2 bg-base px-3 py-2 text-13 text-txt focus-ring",
-  "file:mr-3 file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:text-accent",
-  "file:font-mono file:text-10 file:font-bold file:uppercase",
-)
 
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
@@ -28,21 +36,14 @@ const TARGETS: { value: DesktopTarget; labelKey: string }[] = [
   { value: "darwin-aarch64", labelKey: "macApple" },
 ]
 
-function asText(value: unknown): string {
-  return typeof value === "string" ? value : ""
+function releaseState(release: DesktopReleaseEntity): ReleaseState {
+  if (!release.published) return "draft"
+  if (release.paused) return "paused"
+  return release.rolloutPercent < 100 ? "rolling" : "published"
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  const units = ["KB", "MB", "GB"]
-  let value = bytes
-  let unit = "B"
-  for (const next of units) {
-    value /= 1024
-    unit = next
-    if (value < 1024 || next === "GB") break
-  }
-  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`
+function asText(value: unknown): string {
+  return typeof value === "string" ? value : ""
 }
 
 export function DesktopReleasesAdmin() {
@@ -61,7 +62,9 @@ export function DesktopReleasesAdmin() {
   const [uploading, setUploading] = useState(false)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [confirmPublish, setConfirmPublish] = useState<DesktopReleaseEntity | null>(null)
-  const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [panel, setPanel] = useState<"upload" | number | null>(null)
+  const [platform, setPlatform] = useState("all")
+  const [status, setStatus] = useState("all")
   const [editingRollout, setEditingRollout] = useState<string>("")
   const [rolloutLoading, setRolloutLoading] = useState(false)
 
@@ -88,7 +91,6 @@ export function DesktopReleasesAdmin() {
 
   const upload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const form = event.currentTarget
     const cleanVersion = version.trim()
 
     if (!VERSION_RE.test(cleanVersion)) {
@@ -127,7 +129,7 @@ export function DesktopReleasesAdmin() {
       setNotes("")
       setArtifact(null)
       setSignatureFile(null)
-      form.reset()
+      setPanel(null)
       await reload()
     } catch {
       toast({ tone: "bad", title: t("uploadFailed"), msg: t("tryAgain") })
@@ -239,7 +241,7 @@ export function DesktopReleasesAdmin() {
         return
       }
       toast({ tone: "ok", title: t("rolloutUpdated") })
-      setExpandedId(null)
+      setPanel(null)
       setEditingRollout("")
       await reload()
     } catch {
@@ -249,176 +251,265 @@ export function DesktopReleasesAdmin() {
     }
   }
 
-  const publishedCount = rows.filter((release) => release.published).length
+  const openRollout = (release: DesktopReleaseEntity) => {
+    setEditingRollout(String(release.rolloutPercent))
+    setPanel(release.id)
+  }
+
+  const targetLabel = (target: string) => {
+    const known = TARGETS.find((option) => option.value === target)
+    return known ? t(`targets.${known.labelKey}`) : target
+  }
+
+  const rowActions = (release: DesktopReleaseEntity) => {
+    const pauseLabel = release.paused ? t("resume") : t("pause")
+    const pauseIcon = release.paused ? "play" : "pause"
+    return (
+      <AvRowActions>
+        {release.published ? (
+          <AvAction
+            name={pauseIcon}
+            aria-label={pauseLabel}
+            disabled={busyId === release.id}
+            onClick={() => void handleTogglePause(release)}
+          />
+        ) : (
+          <Button size="sm" className="mr-1.5" loading={busyId === release.id} onClick={() => togglePublished(release)}>
+            {t("publish")}
+          </Button>
+        )}
+        <AvMoreMenu
+          items={[
+            { label: t("changeRollout"), icon: "sliders", onSelect: () => openRollout(release) },
+            { label: t("copyHash"), icon: "copy", onSelect: () => void copyHash(release.artifactSha512) },
+            release.published
+              ? { label: t("unpublish"), icon: "x", danger: true, onSelect: () => togglePublished(release) }
+              : { label: pauseLabel, icon: pauseIcon, onSelect: () => void handleTogglePause(release) },
+          ]}
+        />
+      </AvRowActions>
+    )
+  }
+
+  const visible = useMemo(
+    () =>
+      rows.filter(
+        (release) =>
+          (platform === "all" || release.target === platform) && (status === "all" || releaseState(release) === status),
+      ),
+    [rows, platform, status],
+  )
+
+  const latest = rows
+    .filter((release) => release.published)
+    .reduce<DesktopReleaseEntity | null>(
+      (best, release) => (!best || asText(release.publishedAt) > asText(best.publishedAt) ? release : best),
+      null,
+    )
+  const drafts = rows.filter((release) => !release.published).length
+  const selected = rows.find((release) => release.id === panel) ?? null
 
   return (
-    <div>
+    <>
       {stepUpDialog}
-      <AvSectionHead
+      <AvFrame
         title={t("title")}
-        description={t("desc")}
-        actions={
-          <Button size="sm" variant="ghost" icon="refresh" onClick={() => void reload()} loading={loading}>
-            {t("refresh")}
-          </Button>
+        meta={
+          <>
+            {latest && <span>{t("latest", { version: latest.version })}</span>}
+            {drafts > 0 && (
+              <StatusTag icon="edit" tone="warn">
+                {t("draftCount", { count: drafts })}
+              </StatusTag>
+            )}
+            <StatusTag icon="shield">{t("stepUpNote")}</StatusTag>
+          </>
         }
-      />
+        actions={
+          <>
+            <AvAction name="refresh" aria-label={t("refresh")} onClick={() => void reload()} disabled={loading} />
+            <Button variant={panel === null ? "pri" : "default"} icon="upload" onClick={() => setPanel("upload")}>
+              {t("uploadTitle")}
+            </Button>
+          </>
+        }
+        side={
+          <>
+            <AvSidePanel
+              open={panel === "upload"}
+              onClose={() => setPanel(null)}
+              title={t("uploadTitle")}
+              description={t("securityLead")}
+            >
+              <form className={AV_FORM} onSubmit={(event) => void upload(event)}>
+                <Field label={t("version")} hint={t("versionHint")}>
+                  <Input
+                    value={version}
+                    onChange={(event) => setVersion(event.target.value)}
+                    placeholder="0.0.2"
+                    autoComplete="off"
+                    disabled={uploading}
+                  />
+                </Field>
+                <Select
+                  label={t("target")}
+                  value={target}
+                  onChange={(value) => setTarget(value as DesktopTarget)}
+                  disabled={uploading}
+                  options={TARGETS.map((option) => ({ value: option.value, label: t(`targets.${option.labelKey}`) }))}
+                />
+                <AvFilePick
+                  label={t("artifact")}
+                  hint=".msi, .exe, .zip, .tar.gz"
+                  accept=".msi,.exe,.zip,.tar.gz,.AppImage.tar.gz,.app.tar.gz"
+                  icon="cube"
+                  file={artifact}
+                  disabled={uploading}
+                  onChange={setArtifact}
+                />
+                <AvFilePick
+                  label={t("signature")}
+                  hint=".sig, .txt"
+                  accept=".sig,.txt"
+                  icon="shield"
+                  file={signatureFile}
+                  disabled={uploading}
+                  onChange={setSignatureFile}
+                />
+                <Field label={t("notes")} hint={t("notesHint")}>
+                  <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={4} disabled={uploading} />
+                </Field>
+                <AvFormActions submitLabel={t("upload")} submitting={uploading} onCancel={() => setPanel(null)} />
+              </form>
+            </AvSidePanel>
 
-      <AvAlert tone="info" title={t("securityTitle")} className="mb-[1.125rem]">
-        {t("securityLead")}
-      </AvAlert>
-
-      <AvKpis>
-        <AvKpi label={t("kpiTotal")} value={rows.length} icon="layers" />
-        <AvKpi label={t("kpiPublished")} value={publishedCount} icon="globe" live />
-        <AvKpi label={t("kpiDrafts")} value={rows.length - publishedCount} icon="bookmark" />
-      </AvKpis>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(20rem,0.75fr)_minmax(0,1.5fr)]">
-        <AvPanel title={t("uploadTitle")} icon="upload">
-          <form className="grid gap-4" onSubmit={(event) => void upload(event)}>
-            <Field label={t("version")} hint={t("versionHint")}>
-              <Input
-                value={version}
-                onChange={(event) => setVersion(event.target.value)}
-                placeholder="0.0.2"
-                autoComplete="off"
-                disabled={uploading}
-              />
-            </Field>
-
-            <Select
-              label={t("target")}
-              value={target}
-              onChange={(value) => setTarget(value as DesktopTarget)}
-              disabled={uploading}
-              options={TARGETS.map((option) => ({ value: option.value, label: t(`targets.${option.labelKey}`) }))}
-            />
-
-            <Field label={t("artifact")} hint={artifact?.name ?? t("artifactHint")}>
-              <input
-                type="file"
-                accept=".msi,.exe,.zip,.tar.gz,.AppImage.tar.gz,.app.tar.gz"
-                disabled={uploading}
-                onChange={(event) => setArtifact(event.target.files?.[0] ?? null)}
-                className={FILE_INPUT}
-              />
-            </Field>
-
-            <Field label={t("signature")} hint={signatureFile?.name ?? t("signatureHint")}>
-              <input
-                type="file"
-                accept=".sig,.txt"
-                disabled={uploading}
-                onChange={(event) => setSignatureFile(event.target.files?.[0] ?? null)}
-                className={FILE_INPUT}
-              />
-            </Field>
-
-            <Field label={t("notes")} hint={t("notesHint")}>
-              <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={4} disabled={uploading} />
-            </Field>
-
-            <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-              <span className={cn(CAPTION, "text-txt-dim")}>
-                {t("draftNotice")}
-              </span>
-              <Button type="submit" variant="pri" icon="upload" loading={uploading}>
-                {t("upload")}
-              </Button>
-            </div>
-          </form>
-        </AvPanel>
-
-        <AvPanel title={t("listTitle")} icon="layers" aside={<AvPill tone="neutral">{rows.length}</AvPill>}>
-          {error ? (
-            <AvAlert tone="bad" title={t("loadFailed")}>
-              {error}
-            </AvAlert>
-          ) : loading ? (
-            <LoadingState size="panel" />
-          ) : rows.length === 0 ? (
-            <Empty size="panel" icon="download" title={t("emptyTitle")} description={t("emptyLead")} />
-          ) : (
-            <div className="flex flex-col gap-2">
-              {rows.map((release) => {
-                const publishedAt = asText(release.publishedAt)
-                const isExpanded = expandedId === release.id
-                return (
-                  <div key={release.id}>
-                    <ReleaseRow
-                      published={release.published}
-                      version={release.version}
-                      target={release.target}
-                      meta={<>{release.artifactName} · {formatBytes(release.sizeBytes)}</>}
-                      hashShort={`${release.artifactSha512.slice(0, 12)}…`}
-                      hashFull={release.artifactSha512}
-                      onCopyHash={() => void copyHash(release.artifactSha512)}
-                      copyLabel={t("copyHash")}
-                      date={publishedAt ? formatAdminDate(publishedAt) : undefined}
-                      actions={
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="ghost" icon={isExpanded ? "collapse" : "chevronDown"} onClick={() => setExpandedId(isExpanded ? null : release.id)}>
-                            {t("details")}
-                          </Button>
-                          <Button size="sm" variant={release.published ? "ghost" : "pri"} icon={release.published ? "x" : "check"} loading={busyId === release.id} onClick={() => void togglePublished(release)}>
-                            {release.published ? t("unpublish") : t("publish")}
-                          </Button>
-                        </div>
-                      }
+            <AvSidePanel
+              key={selected?.id}
+              open={selected !== null}
+              onClose={() => setPanel(null)}
+              title={selected ? `${selected.version} · ${targetLabel(selected.target)}` : ""}
+            >
+              {selected && (
+                <form
+                  className={AV_FORM}
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void handleRolloutChange(selected)
+                  }}
+                >
+                  <Field label={t("rolloutPercent")} hint={t("rolloutHint")}>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={editingRollout}
+                      onChange={(event) => setEditingRollout(event.target.value)}
+                      disabled={rolloutLoading}
                     />
-                    {isExpanded && (
-                      <div className="border-t border-line px-4 py-4 space-y-4">
-                        <div>
-                          <label htmlFor={`rollout-${release.id}`} className="mb-2 block text-14 font-medium text-txt-dim">
-                            {t("rolloutPercent")}
-                          </label>
-                          <div className="flex gap-2">
-                            <Input
-                              id={`rollout-${release.id}`}
-                              type="number"
-                              min="0"
-                              max="100"
-                              value={editingRollout || release.rolloutPercent}
-                              onChange={(event) => setEditingRollout(event.target.value)}
-                              disabled={rolloutLoading}
-                              className="flex-1"
-                            />
-                            <Button
-                              size="sm"
-                              variant="pri"
-                              onClick={() => void handleRolloutChange(release)}
-                              loading={rolloutLoading}
-                            >
-                              {t("apply")}
-                            </Button>
-                          </div>
-                          <p className="mt-1 text-12 text-txt-dim">{t("rolloutHint")}</p>
-                        </div>
+                  </Field>
+                  <dl className="grid gap-3 font-body text-14 text-txt">
+                    <div>
+                      <dt className="text-13 text-txt-muted">{t("colArtifact")}</dt>
+                      <dd className="break-all">{selected.artifactName}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-13 text-txt-muted">SHA-512</dt>
+                      <dd className="break-all font-mono text-12 text-txt-muted">{selected.artifactSha512}</dd>
+                    </div>
+                  </dl>
+                  <AvFormActions submitLabel={t("apply")} submitting={rolloutLoading} onCancel={() => setPanel(null)} />
+                </form>
+              )}
+            </AvSidePanel>
+          </>
+        }
+      >
+        <AvToolbar>
+          <Select
+            aria-label={t("target")}
+            className="w-auto max-w-full"
+            value={platform}
+            onChange={setPlatform}
+            options={[
+              { value: "all", label: t("allTargets") },
+              ...TARGETS.map((option) => ({ value: option.value, label: t(`targets.${option.labelKey}`) })),
+            ]}
+          />
+          <Select
+            aria-label={t("colStatus")}
+            className="w-auto max-w-full"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: t("allStates") },
+              ...(Object.keys(RELEASE_TAG) as ReleaseState[]).map((state) => ({ value: state, label: t(`state.${state}`) })),
+            ]}
+          />
+        </AvToolbar>
 
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant={release.paused ? "pri" : "ghost"}
-                            icon={release.paused ? "play" : "pause"}
-                            loading={busyId === release.id}
-                            onClick={() => void handleTogglePause(release)}
-                          >
-                            {release.paused ? t("resume") : t("pause")}
-                          </Button>
-                          {release.paused && (
-                            <span className="text-12 font-medium text-warn">{t("pausedWarning")}</span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </AvPanel>
-      </div>
+        {error ? (
+          <AvAlert tone="bad" title={t("loadFailed")}>
+            {error}
+          </AvAlert>
+        ) : loading && rows.length === 0 ? (
+          <LoadingState size="panel" />
+        ) : visible.length === 0 ? (
+          <Empty
+            size="panel"
+            icon="download"
+            title={rows.length === 0 ? t("emptyTitle") : t("noMatchTitle")}
+            description={rows.length === 0 ? t("emptyLead") : t("noMatchLead")}
+          />
+        ) : (
+          <Table
+            dense
+            foldBelow="lg"
+            rowKey={(row) => String(row.id)}
+            isCurrent={(row) => selected !== null && row.id === String(selected.id)}
+            columns={[
+              { key: "version", label: t("version"), className: "whitespace-nowrap font-semibold tabular-nums", fold: "meta" },
+              { key: "artifact", label: t("colArtifact"), width: "36%", className: "max-w-0", fold: "title" },
+              { key: "status", label: t("colStatus"), className: "whitespace-nowrap", fold: "status" },
+              { key: "rollout", label: t("colRollout"), className: "whitespace-nowrap", fold: "meta" },
+              // The side panel takes the room of the least useful column.
+              ...(panel === null
+                ? [{ key: "date", label: t("colPublished"), className: "whitespace-nowrap", fold: "hide" as const }]
+                : []),
+              { key: "actions", label: t("colActions"), srOnly: true, align: "right", fold: "value" },
+            ]}
+            rows={visible.map((release) => {
+              const state = releaseState(release)
+              const publishedAt = asText(release.publishedAt)
+              return {
+                id: String(release.id),
+                version: release.version,
+                artifact: (
+                  <AvCell
+                    icon={release.target.startsWith("linux") ? "code" : "monitor"}
+                    title={targetLabel(release.target)}
+                    sub={`${formatBytes(release.sizeBytes)} · ${release.artifactSha512.slice(0, 12)}…`}
+                  />
+                ),
+                status: <StatusTag {...RELEASE_TAG[state]}>{t(`state.${state}`)}</StatusTag>,
+                rollout: release.published ? (
+                  <span className="inline-flex items-center gap-2.5">
+                    <AvProgressBar
+                      className="w-16"
+                      value={release.rolloutPercent}
+                      tone={release.paused ? "warn" : release.rolloutPercent === 100 ? "ok" : "accent"}
+                    />
+                    <span className="tabular-nums">{release.rolloutPercent} %</span>
+                  </span>
+                ) : (
+                  <span className="text-txt-muted">{t("notPublished")}</span>
+                ),
+                date: publishedAt ? formatAdminDate(publishedAt) : "",
+                actions: rowActions(release),
+              }
+            })}
+          />
+        )}
+      </AvFrame>
 
       <ConfirmDialog
         open={confirmPublish !== null}
@@ -428,6 +519,6 @@ export function DesktopReleasesAdmin() {
         onClose={() => setConfirmPublish(null)}
         onConfirm={() => void handleConfirmPublish()}
       />
-    </div>
+    </>
   )
 }

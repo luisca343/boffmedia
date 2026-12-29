@@ -2,9 +2,10 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import { Badge, Button, ConfirmDialog } from "@boffmedia/ui"
-import { AvAlert, AvPanel, AvSectionHead, AvViewLink } from "../../_components/ui/av-kit"
-import { EVENT_STATUS, statusBadge } from "@/components/boffmedia/ui/events/status-map"
+import { ConfirmDialog, Seg, StatusTag, Tabs } from "@boffmedia/ui"
+import { AvFrame, AvGroup } from "../../_components/ui/av-frame"
+import { AvAlert, AvViewLink } from "../../_components/ui/av-kit"
+import { EVENT_TAG, UNKNOWN_TAG } from "../../_components/ui/av-status"
 import { EventsService } from "@/services/api/boffmedia/eventsService"
 import { ApiError } from "@/services/http/core"
 import { useApiError } from "@/hooks/useApiError"
@@ -52,77 +53,51 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
     }
   }
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: "config", label: t("tabConfig") },
-    { key: "participants", label: t("tabParticipants") },
-    { key: "invites", label: t("tabInvites") },
-  ]
-
   return (
-    <div>
-      <AvSectionHead
-        title={event.title}
-        description={t("desc")}
-        actions={
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge {...statusBadge(EVENT_STATUS[status])}>{t(`status.${status}`)}</Badge>
-            <AvViewLink href={`/eventos/${event.id}`} label={t("viewPage")} />
-            <Button variant="ghost" size="sm" icon="back" onClick={onBack}>
-              {t("back")}
-            </Button>
-          </div>
-        }
-      />
-
-      <div className="flex gap-2 mb-5">
-        {tabs.map((x) => (
-          <Button
-            key={x.key}
-            size="sm"
-            variant={tab === x.key ? "pri" : "ghost"}
-            onClick={() => setTab(x.key)}
-          >
-            {x.label}
-          </Button>
-        ))}
-      </div>
-
+    <AvFrame
+      view={tab}
+      back={{ label: t("backToList"), onClick: onBack }}
+      title={event.title}
+      meta={<StatusTag {...(EVENT_TAG[status] ?? UNKNOWN_TAG)}>{t(`status.${status}`)}</StatusTag>}
+      actions={<AvViewLink href={`/eventos/${event.id}`} label={t("viewPage")} />}
+      tabs={
+        <Tabs
+          value={tab}
+          onChange={(next) => setTab(next as Tab)}
+          tabs={[
+            { value: "config", label: t("tabConfig") },
+            { value: "participants", label: t("tabParticipants") },
+            { value: "invites", label: t("tabInvites") },
+          ]}
+        />
+      }
+    >
       {tab === "config" && (
-        <div>
-          <AvPanel title={t("lifecycle")}>
-            <div>
-              <p className="text-13 text-txt-muted mb-3">{t("lifecycleDesc")}</p>
-              <div className="flex items-center gap-2 flex-wrap mb-4">
-                {(["upcoming", "active", "completed"] as EventStatus[]).map((s) => (
-                  <Button
-                    key={s}
-                    size="sm"
-                    variant={status === s ? "pri" : "ghost"}
-                    loading={busy === s}
-                    disabled={status === s}
-                    onClick={() => move(s)}
-                  >
-                    {t(`status.${s}`)}
-                  </Button>
-                ))}
-              </div>
-              {error && <AvAlert tone="bad">{error}</AvAlert>}
-            </div>
-          </AvPanel>
+        <div className="max-w-[60rem]">
+          <AvGroup title={t("lifecycle")} description={t("lifecycleDesc")}>
+            <Seg
+              className="mt-3"
+              size="md"
+              voice="quiet"
+              aria-label={t("lifecycle")}
+              value={status}
+              onChange={(next) => next !== status && move(next as EventStatus)}
+              options={(["upcoming", "active", "completed"] as EventStatus[]).map((s) => ({
+                value: s,
+                label: t(`status.${s}`),
+                disabled: busy !== null,
+              }))}
+            />
+            {error && (
+              <AvAlert tone="bad" className="mt-3">
+                {error}
+              </AvAlert>
+            )}
+          </AvGroup>
 
-          <AvPanel title={t("randomizerSection")}>
-            <div>
-              <p className="text-13 text-txt-muted mb-3">{t("randomizerSectionDesc")}</p>
-              {/* Opening a randomizer config requires an active event — it no longer
-                  activates one as a side effect, so say so before the attempt fails. */}
-              {status !== "active" && (
-                <AvAlert tone="warn" className="mb-4">
-                  {t("notActiveNotice")}
-                </AvAlert>
-              )}
-              <EventRandomizerPanel event={event} onBack={onBack} embedded />
-            </div>
-          </AvPanel>
+          {/* Opening a randomizer config requires an active event — it no longer
+              activates one as a side effect, so say so before the attempt fails. */}
+          <EventRandomizerPanel event={event} notice={status !== "active" ? t("notActiveNotice") : undefined} />
         </div>
       )}
       {tab === "participants" && <ParticipantsPanel eventId={eventId} />}
@@ -139,6 +114,6 @@ export function EventAdminPanel({ event, onBack }: { event: EventType; onBack: (
         onConfirm={() => pendingMove && run(pendingMove)}
         onClose={() => setPendingMove(null)}
       />
-    </div>
+    </AvFrame>
   )
 }

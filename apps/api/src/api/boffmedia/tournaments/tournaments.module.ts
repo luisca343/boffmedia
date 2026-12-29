@@ -48,6 +48,11 @@ import { TournamentAnnouncerService } from './services/tournament-announcer.serv
   ],
   // EntryService is exported for the lifecycle sweeper, which resolves a
   // tournament's field when its entry deadline passes.
-  exports: [TournamentsFacadeService, EntryService],
+  exports: [
+    TournamentsFacadeService,
+    EntryService,
+    TournamentAnnouncerService,
+    TournamentsRepository,
+  ],
 })
 export class TournamentsModule {}

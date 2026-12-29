@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
-  Button, CAPTION, CAPTION_11, Field, IconButton, Input, Icon, Spinner, Toggle, Disclosure, Checkbox, SearchInput,
+  Button, Checkbox, Empty, Input, LoadingState, PackListItem, SearchInput, StatusTag, Table,
 } from "@boffmedia/ui";
-import { cn } from "@/lib/utils";
 import {
   ScrapeService,
   type BrowserConfig,
@@ -15,19 +14,33 @@ import {
   type LocalMangaLibrary,
 } from "@/services/api/boffmedia/scrapeService";
 import { useMangaStore } from "@/stores/useMangaStore";
-import { AvSectionHead, AvPanel, AvPill, AvAlert, AvLiveDot, AvProgressBar, AvStickyBar } from "../../_components/ui/av-kit";
-import { MgResult } from "./ui/mg-kit";
+import { AvFrame, AvSidePanel, AvToolbar } from "../../_components/ui/av-frame";
+import { AvAction, AvAlert, AvMoreMenu, AvProgressBar, AvStateIcon } from "../../_components/ui/av-kit";
+import { MgCover, MgPanes, MgSeriesHead } from "./ui/mg-kit";
 import MangaMetadataForm from "./MangaMetadataForm";
 
 const SCRAPER_SOURCES = [
-  { name: "NovelCool", url: "https://es.novelcool.com", active: true, descKey: "sourceNovelcoolDesc" },
-  { name: "PkProject", url: "https://pkproject.net", active: true, descKey: "sourcePkprojectDesc" },
+  { name: "NovelCool", host: "novelcool.com", active: true },
+  { name: "PkProject", host: "pkproject.net", active: true },
 ] as const;
 
-/* ---- scraper sources + tunnel --------------------------------------------- */
+/** Which source a result came from; its host when the list above lacks it. */
+function sourceOf(url: string): string {
+  return SCRAPER_SOURCES.find((s) => url.includes(s.host))?.name ?? url.replace(/^https?:\/\//, "").split("/")[0];
+}
 
-function ScraperSourcesPanel() {
-  const t = useTranslations("admin.manga.downloader");
+/** The search box also takes the address of a series. */
+const isAddress = (text: string) => /^(https?:\/\/|[\w-]+(\.[\w-]+)+\/)\S+$/i.test(text.trim());
+
+/** The name the API gives a series or a chapter on disk. */
+const diskName = (text: string) => text.replace(/[\\/:*?"<>|]/g, "").trim();
+const chapterKey = (ch: MangaChapter) => (ch.number != null ? String(ch.number) : diskName(ch.title));
+
+const NO_SPINNER = "w-[4.5rem] text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
+
+/* ---- tunnel ---------------------------------------------------------------- */
+
+function useBrowserTunnel() {
   const [browserConfig, setBrowserConfig] = useState<BrowserConfig | null>(null);
   const [tunnelToggling, setTunnelToggling] = useState(false);
 
@@ -48,51 +61,50 @@ function ScraperSourcesPanel() {
     }
   };
 
-  return (
-    <AvPanel title={t("sources")} icon="globe">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
-          {SCRAPER_SOURCES.map((source) => (
-            <div key={source.name} className="flex items-center gap-2 border border-solid border-line bg-base-2 px-3 py-1.5 text-12">
-              <AvLiveDot className={source.active ? "" : "bg-line-dim"} />
-              <span className="font-medium text-txt">{source.name}</span>
-              <span className="text-txt-dim">{t(source.descKey)}</span>
-              <AvPill tone={source.active ? "ok" : "neutral"}>
-                {source.active ? t("sourceActive") : t("sourceInactive")}
-              </AvPill>
-            </div>
-          ))}
-        </div>
-        {browserConfig && (
-          <div className="flex items-center justify-between gap-4 border-t border-solid border-line pt-3">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-13 font-medium text-txt">{t("tunnel")}</span>
-              <span className="text-11 text-txt-dim">{t("tunnelDesc")}</span>
-            </div>
-            <Toggle
-              checked={browserConfig.tunnelEnabled}
-              onChange={handleTunnelToggle}
-              aria-label={t("tunnel")}
-            />
-          </div>
-        )}
-      </div>
-    </AvPanel>
-  );
+  return { browserConfig, tunnelToggling, handleTunnelToggle };
 }
 
-/* ---- chapter selector ----------------------------------------------------- */
+/* ---- chapter table --------------------------------------------------------- */
 
-function ChapterSelector({ chapters, selected, downloadedSlugs, onToggle, onToggleAll, onSelectRange }: {
+type ChapterState =
+  | { kind: "none" | "waiting" | "running" | "downloaded" }
+  | { kind: "done" | "failed"; images: number };
+
+function ChapterStatus({ state, onRetry }: { state: ChapterState; onRetry?: () => void }) {
+  const t = useTranslations("admin.manga.downloader");
+  if (state.kind === "failed") {
+    return (
+      <span className="inline-flex items-center gap-2 max-lg:flex-col max-lg:items-end max-lg:gap-0">
+        <StatusTag tone="bad" icon="alert">
+          {state.images > 0 ? t("failedImagesN", { n: state.images }) : t("failedChapter")}
+        </StatusTag>
+        {onRetry && <Button size="sm" variant="ghost" voice="quiet" onClick={onRetry}>{t("retry")}</Button>}
+      </span>
+    );
+  }
+  if (state.kind === "running") return <StatusTag tone="accent" icon="download">{t("stateRunning")}</StatusTag>;
+  if (state.kind === "done") return <StatusTag tone="ok" icon="check">{t("stateDone", { n: state.images })}</StatusTag>;
+  const label = { none: "stateNone", waiting: "stateWaiting", downloaded: "stateDownloaded" } as const;
+  return <span className="font-body text-14 font-normal text-txt-dim">{t(label[state.kind])}</span>;
+}
+
+function ChapterSelector({ chapters, selected, isLocked, stateOf, onToggle, onToggleAll, onSelectRange, onRetry, skipDownloaded, onSkipDownloaded }: {
   chapters: MangaChapter[];
   selected: Set<number>;
-  downloadedSlugs: Set<string>;
+  /** Already on disk and going to be skipped: nothing to choose. */
+  isLocked: (idx: number) => boolean;
+  stateOf: (idx: number) => ChapterState;
   onToggle: (idx: number) => void;
   onToggleAll: () => void;
   onSelectRange: (from: number, to: number) => void;
+  /** Left out while a download runs: they go one at a time. */
+  onRetry?: (idx: number) => void;
+  skipDownloaded: boolean;
+  onSkipDownloaded: (skip: boolean) => void;
 }) {
   const t = useTranslations("admin.manga.downloader");
-  const allSelected = chapters.length > 0 && chapters.every((_, i) => selected.has(i));
+  const freeCount = chapters.filter((_, i) => !isLocked(i)).length;
+  const allSelected = freeCount > 0 && selected.size === freeCount;
   const [search, setSearch] = useState("");
   const [rangeFrom, setRangeFrom] = useState("");
   const [rangeTo, setRangeTo] = useState("");
@@ -106,63 +118,66 @@ function ChapterSelector({ chapters, selected, downloadedSlugs, onToggle, onTogg
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <div className="flex-1">
-          <SearchInput value={search} onChange={setSearch} placeholder={t("filterChapters")} size="sm" />
+    <>
+      <AvToolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder={t("filterChapters")} size="sm" className="w-52 max-md:w-full" />
+        <div className="flex items-center gap-2 font-body text-14 text-txt-muted" title={t("rangeHint")}>
+          <span>{t("rangeFrom")}</span>
+          <Input
+            size="sm" aria-label={t("rangeFromLabel")}
+            type="number" min={1} max={chapters.length} placeholder="1"
+            value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && applyRange()}
+            className={NO_SPINNER}
+          />
+          <span>{t("rangeTo")}</span>
+          <Input
+            size="sm" aria-label={t("rangeToLabel")}
+            type="number" min={1} max={chapters.length} placeholder={String(chapters.length)}
+            value={rangeTo} onChange={(e) => setRangeTo(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && applyRange()}
+            className={NO_SPINNER}
+          />
+          <Button size="sm" onClick={applyRange}>{t("select")}</Button>
         </div>
-        <button type="button" onClick={onToggleAll} className={cn(CAPTION_11, "inline-flex min-h-6 items-center whitespace-nowrap text-txt-muted transition-colors hover:text-txt focus-ring")}>
-          {allSelected ? t("deselect") : t("selectAllN", { n: chapters.length })}
-        </button>
-      </div>
+        <Button size="sm" variant="ghost" voice="quiet" disabled={freeCount === 0} onClick={onToggleAll}>
+          {allSelected ? t("deselect") : t("selectAllN", { n: freeCount })}
+        </Button>
+        <Checkbox className="ml-auto max-md:ml-0" checked={skipDownloaded} onChange={onSkipDownloaded} label={t("skipDownloaded")} />
+      </AvToolbar>
 
-      <div className="flex items-center gap-2">
-        <span className={cn(CAPTION, "shrink-0 text-txt-dim")}>{t("range")}</span>
-        <Input
-          size="sm" aria-label={t("range")}
-          type="number" min={1} max={chapters.length} placeholder="1"
-          value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && applyRange()}
-          className="w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+      {filtered.length === 0 ? (
+        <Empty size="panel" icon="search" title={t("noResults")} />
+      ) : (
+        <Table
+          dense
+          foldBelow="lg"
+          rowKey={(_, n) => filtered[n].i}
+          columns={[
+            // Below `lg` this column is the row's title, so the box and the name are one target.
+            { key: "pick", label: t("select"), srOnly: true, width: "3.5rem", fold: "title" },
+            { key: "number", label: t("colNumber"), width: "6.5rem", className: "font-semibold", fold: "hide" },
+            { key: "title", label: t("colTitle"), fold: "hide" },
+            { key: "state", label: t("colState"), width: "17rem", fold: "value" },
+          ]}
+          rows={filtered.map(({ ch, i }) => ({
+            pick: isLocked(i) ? (
+              <span className="inline-flex items-baseline gap-[0.6875rem]">
+                <AvStateIcon icon="check" tone="ok" size={20} className="self-center" label={t("stateDownloaded")} />
+                <span className="text-14 font-medium lg:hidden">{ch.title}</span>
+              </span>
+            ) : (
+              <Checkbox checked={selected.has(i)} onChange={() => onToggle(i)} label={<span className="lg:sr-only">{ch.title}</span>} />
+            ),
+            number: ch.number ?? "—",
+            title: ch.title,
+            state: <ChapterStatus state={stateOf(i)} onRetry={onRetry && (() => onRetry(i))} />,
+          }))}
         />
-        <span className="text-txt-dim">—</span>
-        <Input
-          size="sm" aria-label={t("range")}
-          type="number" min={1} max={chapters.length} placeholder={String(chapters.length)}
-          value={rangeTo} onChange={(e) => setRangeTo(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && applyRange()}
-          className="w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <Button size="sm" icon="check" onClick={applyRange}>{t("select")}</Button>
-      </div>
-
-      <div className="max-h-80 overflow-y-auto border border-solid border-line">
-        {filtered.map(({ ch, i }) => {
-          const isSelected = selected.has(i);
-          const chapterKey = ch.number != null ? String(ch.number) : ch.title.replace(/[\\/:*?"<>|]/g, "").trim();
-          const isDownloaded = downloadedSlugs.has(chapterKey);
-          return (
-            <div
-              key={i}
-              onClick={() => onToggle(i)}
-              className={
-                "flex cursor-pointer items-center gap-3 border-b border-solid border-[color-mix(in_srgb,var(--line)_55%,transparent)] px-3 py-2 transition-colors last:border-b-0 " +
-                (isSelected ? "bg-accent-soft" : isDownloaded ? "bg-ok-soft" : "hover:bg-panel-2")
-              }
-            >
-              <Checkbox checked={isSelected} onChange={() => onToggle(i)} />
-              <span className={"flex-1 truncate text-12 " + (isDownloaded ? "text-ok" : "text-txt")}>{ch.title}</span>
-              {isDownloaded && <Icon name="database" size={12} className="shrink-0 text-ok" />}
-            </div>
-          );
-        })}
-        {filtered.length === 0 && <p className="py-4 text-center text-12 text-txt-dim">{t("noResults")}</p>}
-      </div>
-    </div>
+      )}
+    </>
   );
 }
-
-/* ---- download progress ---------------------------------------------------- */
 
 interface ProgressState {
   novelTitle: string;
@@ -172,48 +187,6 @@ interface ProgressState {
   done: boolean;
   totalDownloaded: number;
   totalFailed: number;
-}
-
-function DownloadProgressPanel({ progress }: { progress: ProgressState }) {
-  const t = useTranslations("admin.manga.downloader");
-  const [showChapters, setShowChapters] = useState(true);
-  const pct = progress.total > 0 ? Math.round((progress.completed / progress.total) * 100) : 0;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex justify-between text-13">
-          <span className="font-medium text-txt">
-            {progress.done ? t("downloadComplete") : t("downloadingN", { completed: progress.completed, total: progress.total })}
-          </span>
-          <span className="font-mono text-txt-muted">{pct}%</span>
-        </div>
-        <AvProgressBar value={pct} tone={progress.done ? "ok" : "accent"} />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {progress.totalDownloaded > 0 && <AvPill tone="ok" icon="check">{t("imagesDlN", { n: progress.totalDownloaded })}</AvPill>}
-        {progress.totalFailed > 0 && <AvPill tone="bad" icon="x">{t("failedN", { n: progress.totalFailed })}</AvPill>}
-      </div>
-      <button type="button" onClick={() => setShowChapters((v) => !v)} aria-expanded={showChapters} className={cn(CAPTION_11, "inline-flex min-h-6 items-center gap-1.5 self-start text-txt-muted transition-colors hover:text-txt focus-ring")}>
-        <Icon name={showChapters ? "chevronDown" : "chevronRight"} size={14} />
-        {showChapters ? t("hideChaptersN", { n: progress.chapters.length }) : t("showChaptersN", { n: progress.chapters.length })}
-      </button>
-      {showChapters && (
-        <div className="max-h-72 overflow-y-auto border border-solid border-line">
-          {progress.chapters.map((ch) => (
-            <div key={ch.chapter} className="flex items-center gap-3 border-b border-solid border-[color-mix(in_srgb,var(--line)_55%,transparent)] px-3 py-2 last:border-b-0">
-              <Icon name="check" size={13} className={"shrink-0 " + (ch.failed > 0 ? "text-warn" : "text-ok")} />
-              <span className="flex-1 truncate text-12 text-txt">{ch.chapter}</span>
-              <span className="shrink-0 font-mono text-11 text-txt-dim">
-                {t("chapterMeta", { dl: ch.downloaded, skip: ch.skipped })}
-                {ch.failed > 0 && <span className="text-bad"> · {t("chapterErr", { n: ch.failed })}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 /* ---- main ------------------------------------------------------------------ */
@@ -235,9 +208,9 @@ export default function MangaDownloader() {
   const [chaptersLoading, setChaptersLoading] = useState(false);
   const [chaptersError, setChaptersError] = useState<string | null>(null);
 
-  const [selectedChapters, setSelectedChapters] = useState<Set<number>>(new Set());
+  const [pickedChapters, setSelectedChapters] = useState<Set<number>>(new Set());
+  const [metadataOpen, setMetadataOpen] = useState(false);
 
-  const [directUrl, setDirectUrl] = useState("");
   const [directUrlLoading, setDirectUrlLoading] = useState(false);
   const [directUrlError, setDirectUrlError] = useState<string | null>(null);
 
@@ -246,11 +219,25 @@ export default function MangaDownloader() {
   const [progress, setProgress] = useState<ProgressState | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  const downloadedSlugs = useMemo(() => {
-    if (!library || !selectedNovel) return new Set<string>();
-    const series = library.series.find((s) => s.slug === selectedNovel.title);
-    return new Set(series?.chapters.map((c) => c.slug) ?? []);
+  /** What the last download was asked for. It outlives a change of series, so its
+   *  progress goes back to the right rows when you return. */
+  const [run, setRun] = useState<{ url: string; queue: number[] } | null>(null);
+  const { browserConfig, tunnelToggling, handleTunnelToggle } = useBrowserTunnel();
+
+  const downloaded = useMemo(() => {
+    const series = selectedNovel && library?.series.find((s) => s.slug === diskName(selectedNovel.title));
+    return new Map((series ? series.chapters : []).map((c) => [c.slug, c]));
   }, [library, selectedNovel]);
+
+  // The API only skips a chapter that has its CBZ; one that is EPUB alone can be fetched again.
+  const isLocked = useCallback(
+    (i: number) => skipDownloaded && !!chapters?.[i] && !!downloaded.get(chapterKey(chapters[i]))?.hasCbz,
+    [skipDownloaded, chapters, downloaded],
+  );
+  const selectedChapters = useMemo(
+    () => new Set([...pickedChapters].filter((i) => !isLocked(i))),
+    [pickedChapters, isLocked],
+  );
 
   const loadLibrary = useCallback(async () => {
     const res = await ScrapeService.getLocalMangaLibrary();
@@ -267,7 +254,9 @@ export default function MangaDownloader() {
     setSelectedNovel(null);
     setChapters(null);
     setSelectedChapters(new Set());
-    setProgress(null);
+    setMetadataOpen(false);
+    setDirectUrlError(null);
+    if (!downloading) setProgress(null);
     try {
       const res = await ScrapeService.searchManga(query.trim());
       if (res.success && res.data) setSearchResults(res.data);
@@ -280,14 +269,16 @@ export default function MangaDownloader() {
   };
 
   const handleDirectUrl = async () => {
-    const url = directUrl.trim();
+    const url = query.trim();
     if (!url) return;
     setDirectUrlLoading(true);
     setDirectUrlError(null);
+    setSearchError(null);
     try {
       const res = await ScrapeService.getNovelInfo(url);
       if (res.success && res.data) {
-        setDirectUrl("");
+        setQuery("");
+        setSearchResults(null);
         await handleSelectNovel({ title: res.data.title, url: res.data.url, cover: "" });
       } else {
         setDirectUrlError(res.error ?? t("urlErr"));
@@ -299,34 +290,46 @@ export default function MangaDownloader() {
     }
   };
 
+  // The list stays on screen, so a second series can be opened before the first answers.
+  const openUrl = useRef<string | null>(null);
+
   const handleSelectNovel = async (novel: MangaSearchResult) => {
     setSelectedNovel(novel);
     if (novel.title && !seriesMetadata[novel.title]?.title) {
       setSeriesMetadata(novel.title, { ...seriesMetadata[novel.title], title: novel.title });
     }
-    setSearchResults(null);
+    openUrl.current = novel.url;
     setChapters(null);
     setSelectedChapters(new Set());
-    setProgress(null);
+    setMetadataOpen(false);
+    if (!downloading) {
+      setProgress(null);
+      setDownloadError(null);
+    }
     setChaptersLoading(true);
     setChaptersError(null);
     try {
       const res = await ScrapeService.getMangaChapters(novel.url);
+      if (openUrl.current !== novel.url) return;
       if (res.success && res.data) setChapters(res.data);
       else setChaptersError(res.error ?? t("chaptersErr"));
     } catch {
-      setChaptersError(t("connErr"));
+      if (openUrl.current === novel.url) setChaptersError(t("connErr"));
     } finally {
-      setChaptersLoading(false);
+      if (openUrl.current === novel.url) setChaptersLoading(false);
     }
   };
 
   const clearNovel = () => {
+    openUrl.current = null;
     setSelectedNovel(null);
+    setMetadataOpen(false);
     setChapters(null);
     setSelectedChapters(new Set());
-    setProgress(null);
-    setDownloadError(null);
+    if (!downloading) {
+      setProgress(null);
+      setDownloadError(null);
+    }
   };
 
   const toggleChapter = useCallback((idx: number) => {
@@ -335,8 +338,9 @@ export default function MangaDownloader() {
 
   const toggleAll = useCallback(() => {
     if (!chapters) return;
-    setSelectedChapters((prev) => prev.size === chapters.length ? new Set() : new Set(chapters.map((_, i) => i)));
-  }, [chapters]);
+    const free = chapters.map((_, i) => i).filter((i) => !isLocked(i));
+    setSelectedChapters((prev) => free.every((i) => prev.has(i)) ? new Set() : new Set(free));
+  }, [chapters, isLocked]);
 
   const selectRange = useCallback((from: number, to: number) => {
     setSelectedChapters((prev) => {
@@ -346,13 +350,14 @@ export default function MangaDownloader() {
     });
   }, []);
 
-  const handleDownload = async () => {
-    if (!selectedNovel || !chapters || selectedChapters.size === 0) return;
+  const handleDownload = async (picked: Iterable<number>, skip: boolean) => {
+    const sortedIndices = [...picked].sort((a, b) => a - b);
+    if (!selectedNovel || !chapters || sortedIndices.length === 0) return;
+    setRun({ url: selectedNovel.url, queue: sortedIndices });
     setDownloading(true);
     setDownloadError(null);
     setProgress(null);
 
-    const sortedIndices = [...selectedChapters].sort((a, b) => a - b);
     const ranges: [number, number][] = [];
     let start = sortedIndices[0], end = sortedIndices[0];
     for (let i = 1; i < sortedIndices.length; i++) {
@@ -364,7 +369,7 @@ export default function MangaDownloader() {
     try {
       for (const [from, to] of ranges) {
         await ScrapeService.streamDownloadMangaNovel(
-          { url: selectedNovel.url, from, to, skipDownloaded },
+          { url: selectedNovel.url, from, to, skipDownloaded: skip },
           (event: MangaDownloadSseEvent) => {
             if (event.type === "start") {
               setProgress((prev) => ({
@@ -390,7 +395,9 @@ export default function MangaDownloader() {
           },
         );
       }
-      setSelectedChapters(new Set());
+      if (openUrl.current === selectedNovel.url) {
+        setSelectedChapters((prev) => new Set([...prev].filter((i) => !sortedIndices.includes(i))));
+      }
       await loadLibrary();
     } catch (err) {
       setDownloadError(t("downloadErr", { msg: err instanceof Error ? err.message : String(err) }));
@@ -400,116 +407,195 @@ export default function MangaDownloader() {
   };
 
   const selectedCount = selectedChapters.size;
+  const address = isAddress(query);
+  const searching = searchLoading || directUrlLoading;
+  const runSearch = () => {
+    if (searching || !query.trim()) return;
+    if (address) handleDirectUrl();
+    else handleSearch();
+  };
+
+  const stateOf = (i: number): ChapterState => {
+    const ch = chapters![i];
+    if (run && run.url === selectedNovel?.url && run.queue.includes(i)) {
+      const result = progress?.chapters.find((c) => c.chapter === chapterKey(ch));
+      if (result) {
+        // Neither fetched nor skipped: the source gave no pages at all.
+        if (result.failed > 0 || (result.downloaded === 0 && result.skipped === 0)) return { kind: "failed", images: result.failed };
+        return result.downloaded > 0 ? { kind: "done", images: result.downloaded } : { kind: "downloaded" };
+      }
+      if (downloading) return { kind: progress && run.queue[progress.completed] === i ? "running" : "waiting" };
+    }
+    return { kind: downloaded.has(chapterKey(ch)) ? "downloaded" : "none" };
+  };
+
+  const activeSources = SCRAPER_SOURCES.filter((s) => s.active);
+  const total = Math.max(run?.queue.length ?? 0, progress?.total ?? 0);
+
+  const footer = downloading ? (
+    <>
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <p className="truncate font-body text-14 font-semibold text-txt">
+          {t("downloadingN", { completed: progress?.completed ?? 0, total })}
+          {progress && <span className="ml-3 font-normal text-txt-muted">{progress.novelTitle}</span>}
+        </p>
+        <p className="mt-0.5 font-body text-13 text-txt-muted">{t("downloadingNote")}</p>
+      </div>
+      <AvProgressBar className="w-52 max-md:w-full" value={progress?.completed ?? 0} max={total} />
+    </>
+  ) : selectedCount > 0 ? (
+    <>
+      <span className="font-body text-14 font-semibold text-txt">{t("selectedN", { count: selectedCount })}</span>
+      <span className="font-body text-14 text-txt-muted">{t("estMin", { n: Math.ceil(selectedCount * 1.5) })}</span>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <Button onClick={() => setSelectedChapters(new Set())}>{t("deselect")}</Button>
+        {/* While the metadata panel is open, saving it is the main action. */}
+        <Button variant={metadataOpen ? "default" : "pri"} icon="download" onClick={() => handleDownload(selectedChapters, skipDownloaded)}>
+          {t("downloadSelection")}
+        </Button>
+      </div>
+    </>
+  ) : progress?.done ? (
+    <>
+      <span className="font-body text-14 font-semibold text-txt">{t("downloadComplete")}</span>
+      <span className="font-body text-14 text-txt-muted">{t("imagesDlN", { n: progress.totalDownloaded })}</span>
+      {progress.totalFailed > 0 && <StatusTag tone="bad" icon="alert">{t("failedN", { n: progress.totalFailed })}</StatusTag>}
+    </>
+  ) : undefined;
+
+  const resultsList = searchResults && searchResults.length > 0 && (
+    <div className="bm-scroll min-h-0 flex-1 overflow-y-auto">
+      {searchResults.map((r) => (
+        <PackListItem
+          key={r.url}
+          selected={r.url === selectedNovel?.url}
+          onClick={() => { if (r.url !== selectedNovel?.url || chaptersError) handleSelectNovel(r); }}
+          media={<MgCover src={r.cover} />}
+          name={r.title || r.url}
+          meta={sourceOf(r.url)}
+          trailing={
+            library?.series.some((s) => s.slug === diskName(r.title)) && (
+              <AvStateIcon icon="library" tone="ok" label={t("inLibrary")} />
+            )
+          }
+        />
+      ))}
+    </div>
+  );
 
   return (
-    <>
-      <div className="max-w-4xl pb-40">
-        <AvSectionHead title={t("title")} description={t("sub")} />
-
-        <ScraperSourcesPanel />
-
-        <AvPanel title={t("search")} icon="search">
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <SearchInput value={query} onChange={setQuery} placeholder={t("searchPlaceholder")} />
-            </div>
-            <Button variant="pri" onClick={handleSearch} loading={searchLoading} disabled={searchLoading || !query.trim()}>
-              {t("searchBtn")}
-            </Button>
-          </div>
-          {searchError && <AvAlert tone="bad" className="mt-3">{searchError}</AvAlert>}
-        </AvPanel>
-
-        <AvPanel title={t("orUrl")} icon="link">
-          <div className="flex gap-2">
-            <Input
-              value={directUrl}
-              onChange={(e) => setDirectUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && !directUrlLoading && directUrl.trim() && handleDirectUrl()}
-              placeholder="https://es.novelcool.com/novel/RELIFE.html"
-            />
-            <Button onClick={handleDirectUrl} loading={directUrlLoading} disabled={directUrlLoading || !directUrl.trim()}>
-              {t("load")}
-            </Button>
-          </div>
-          {directUrlError && <AvAlert tone="bad" className="mt-3">{directUrlError}</AvAlert>}
-        </AvPanel>
-
-        {searchResults && (
-          <div className="mb-[1.125rem] flex flex-col gap-2">
-            <p className="text-13 text-txt-muted">
-              {searchResults.length === 0 ? t("noResults") : t("resultsPick", { n: searchResults.length })}
-            </p>
-            {searchResults.map((r) => <MgResult key={r.url} title={r.title || r.url} sub={r.url} cover={r.cover} onClick={() => handleSelectNovel(r)} />)}
-          </div>
-        )}
-
-        {selectedNovel && (
-          <AvPanel
-            title={selectedNovel.title}
-            aside={
-              <IconButton name="x" size="sm" variant="ghost" onClick={clearNovel} aria-label={t("clear")} />
-            }
+    <AvFrame
+      flush
+      title={t("title")}
+      meta={
+        <>
+          {browserConfig && (
+            browserConfig.tunnelEnabled
+              ? browserConfig.tunnelAvailable
+                ? <StatusTag tone="ok" icon="wifi">{t("tunnelOn")}</StatusTag>
+                : <StatusTag tone="warn" icon="wifiOff">{t("tunnelMissing")}</StatusTag>
+              : <span>{t("tunnelOff")}</span>
+          )}
+          <span title={activeSources.map((s) => s.name).join(", ")}>{t("sourcesN", { n: activeSources.length })}</span>
+          {downloading && <span>{t("runningN", { n: 1 })}</span>}
+        </>
+      }
+      actions={
+        browserConfig && (
+          <AvMoreMenu
+            items={[{
+              label: browserConfig.tunnelEnabled ? t("tunnelDisable") : t("tunnelEnable"),
+              icon: browserConfig.tunnelEnabled ? "wifiOff" : "wifi",
+              disabled: tunnelToggling,
+              onSelect: handleTunnelToggle,
+            }]}
+          />
+        )
+      }
+      tabs={
+        // One column: the open series has the screen, and going back brings the search.
+        <div className={selectedNovel ? "flex gap-2 pb-4 max-[1360px]:hidden" : "flex gap-2 pb-4"}>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            onSubmit={runSearch}
+            placeholder={t("searchPlaceholder")}
+            className="min-w-0 max-w-2xl flex-1"
+          />
+          <Button onClick={runSearch} loading={searching} disabled={searching || !query.trim()}>
+            {address ? t("load") : t("searchBtn")}
+          </Button>
+        </div>
+      }
+      footer={footer}
+      side={
+        selectedNovel && (
+          <AvSidePanel
+            key={selectedNovel.url}
+            open={metadataOpen}
+            onClose={() => setMetadataOpen(false)}
+            title={t("metadata")}
+            description={selectedNovel.title}
           >
-            <div className="flex flex-col gap-4">
-              {chaptersLoading && (
-                <div className="flex items-center gap-2 py-4 text-13 text-txt-muted">
-                  <Spinner size={16} className="text-accent" /> {t("loadingChapters")}
-                </div>
-              )}
-              {chaptersError && <AvAlert tone="bad">{chaptersError}</AvAlert>}
+            <MangaMetadataForm seriesSlug={selectedNovel.title} onClose={() => setMetadataOpen(false)} />
+          </AvSidePanel>
+        )
+      }
+    >
+      <MgPanes list={resultsList || undefined} listLabel={t("results")} detailOpen={!!selectedNovel}>
+        {(searchError || directUrlError) && <AvAlert tone="bad" className="mb-4">{searchError ?? directUrlError}</AvAlert>}
 
-              <Disclosure title={t("metadata")} icon="edit">
-                <MangaMetadataForm seriesSlug={selectedNovel.title} />
-              </Disclosure>
-
-              {chapters && (
+        {selectedNovel ? (
+          <>
+            <Button
+              size="sm" variant="ghost" voice="quiet" icon="arrowLeft"
+              className={resultsList ? "-ml-3 mb-1 hidden max-[1360px]:inline-flex" : "-ml-3 mb-1"}
+              onClick={clearNovel}
+            >
+              {resultsList ? t("results") : t("backToSearch")}
+            </Button>
+            <MgSeriesHead
+              title={selectedNovel.title}
+              meta={chapters && (
                 <>
-                  <div className="flex flex-wrap items-center gap-2 text-12 text-txt-muted">
-                    <Icon name="book" size={14} />
-                    <span>{t("chaptersN", { n: chapters.length })}</span>
-                    {downloadedSlugs.size > 0 && <AvPill tone="ok">{t("downloadedN", { n: downloadedSlugs.size })}</AvPill>}
-                    <div className="ml-auto">
-                      <Toggle checked={skipDownloaded} onChange={setSkipDownloaded} label={t("skipDownloaded")} />
-                    </div>
-                  </div>
-                  <ChapterSelector
-                    chapters={chapters}
-                    selected={selectedChapters}
-                    downloadedSlugs={downloadedSlugs}
-                    onToggle={toggleChapter}
-                    onToggleAll={toggleAll}
-                    onSelectRange={selectRange}
-                  />
+                  <span>{t("chaptersN", { n: chapters.length })}</span>
+                  {downloaded.size > 0 && <span>{t("downloadedN", { n: downloaded.size })}</span>}
                 </>
               )}
-
-              {downloading && (
-                <div className="flex items-center gap-2 py-2 text-13 text-info">
-                  <Spinner size={16} /> {t("downloadingNote")}
-                </div>
-              )}
-              {downloadError && <AvAlert tone="bad">{downloadError}</AvAlert>}
-              {progress && (
-                <AvPanel title={progress.done ? t("downloadComplete") : t("progress")} icon={progress.done ? "check" : "download"} className="mb-0">
-                  <DownloadProgressPanel progress={progress} />
-                </AvPanel>
-              )}
-            </div>
-          </AvPanel>
+              actions={<AvAction name="edit" aria-label={t("metadata")} onClick={() => setMetadataOpen(true)} />}
+            />
+            {chaptersLoading && <LoadingState size="panel" />}
+            {chaptersError && <AvAlert tone="bad">{chaptersError}</AvAlert>}
+            {downloadError && <AvAlert tone="bad" className="mb-4">{downloadError}</AvAlert>}
+            {chapters && (
+              <ChapterSelector
+                key={selectedNovel.url}
+                chapters={chapters}
+                selected={selectedChapters}
+                isLocked={isLocked}
+                stateOf={stateOf}
+                onToggle={toggleChapter}
+                onToggleAll={toggleAll}
+                onSelectRange={selectRange}
+                // The CBZ of a half-failed chapter exists, so a retry must not skip it.
+                onRetry={downloading ? undefined : (i) => handleDownload([i], false)}
+                skipDownloaded={skipDownloaded}
+                onSkipDownloaded={setSkipDownloaded}
+              />
+            )}
+          </>
+        ) : searching ? (
+          <LoadingState size="panel" />
+        ) : searchResults?.length === 0 ? (
+          <Empty size="panel" icon="search" title={t("noResults")} />
+        ) : resultsList ? (
+          <Empty size="panel" icon="book" title={t("pickSeries")} />
+        ) : (
+          !searchError && !directUrlError && (
+            <Empty size="panel" icon="search" title={t("startTitle")} description={t("startLead")} />
+          )
         )}
-      </div>
-
-      <AvStickyBar open={selectedCount > 0 && !downloading}>
-        <div className="min-w-0 flex-1">
-          <p className="text-14 font-medium text-txt">{t("selectedN", { count: selectedCount })}</p>
-          <p className="truncate text-12 text-txt-muted">{selectedNovel?.title}</p>
-        </div>
-        <span className="flex shrink-0 items-center gap-1 font-mono text-11 text-txt-dim">
-          <Icon name="clock" size={12} />{t("estMin", { n: Math.ceil(selectedCount * 1.5) })}
-        </span>
-        <Button variant="pri" icon="download" onClick={handleDownload} disabled={downloading}>{t("downloadSelection")}</Button>
-      </AvStickyBar>
-    </>
+      </MgPanes>
+    </AvFrame>
   );
 }
