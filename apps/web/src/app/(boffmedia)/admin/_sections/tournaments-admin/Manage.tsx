@@ -185,6 +185,7 @@ export function Manage({
 
   return (
     <AvFrame
+      view={tab}
       title={tn.name}
       back={back}
       meta={

@@ -77,8 +77,21 @@ export function AvShell({ nav, section, onNavigate, children, loading }: AvShell
   const menuButton = React.useRef<HTMLButtonElement>(null)
   const current = nav.flatMap((group) => group.items).find((item) => item.id === section)
 
+  // A focused number field takes the wheel and changes its value, so scrolling
+  // past a score you have just typed would edit it.
+  const releaseNumberField = (e: React.WheelEvent) => {
+    const field = e.target
+    if (field instanceof HTMLInputElement && field.type === "number" && field === document.activeElement) field.blur()
+  }
+
   return (
-    <div className="grid h-full [grid-template-columns:1fr] md:[grid-template-columns:15.25rem_minmax(0,1fr)] bg-base">
+    // --av-top is where a section starts: under the Navbar and, on a phone, under
+    // the bar that opens the menu. Everything pinned in a section measures from it.
+    <div
+      data-av-shell
+      onWheel={releaseNumberField}
+      className="grid h-full bg-base [--av-top:calc(var(--nav-h)_+_3.25rem)] [grid-template-columns:minmax(0,1fr)] md:[--av-top:var(--nav-h)] md:[grid-template-columns:15.25rem_minmax(0,1fr)]"
+    >
       {/* Desktop rail */}
       {/* The site Navbar is sticky at top 0, so all shell chrome pins below it
           (var(--nav-h)); the rail gets a viewport-bounded height and scrolls
@@ -101,16 +114,16 @@ export function AvShell({ nav, section, onNavigate, children, loading }: AvShell
         </nav>
       </aside>
 
-      {/* A section is exactly the viewport minus the Navbar, like the rail.
-          h-full is not enough: no ancestor has a definite height, so it grew
-          with its content and the panes never scrolled on their own. */}
-      <div className="flex h-[calc(100dvh_-_var(--nav-h))] min-w-0 flex-col overflow-hidden">
+      {/* A section is at least the viewport minus the Navbar and grows with its
+          content, so the page is what scrolls: the wheel works wherever the
+          pointer is, and so do the space bar, Page Down and End. A section made
+          of panes bounds its own height (AvFrame's `flush`). */}
+      <div className="flex min-h-[calc(100dvh_-_var(--nav-h))] min-w-0 flex-col">
         {/* Mobile: one 52px bar naming where you are, which opens the whole menu.
             It floats over the content instead of pushing it, so opening it never
-            loses the scroll position. The column itself never scrolls, so the bar
-            has nothing to stick to. */}
+            loses the scroll position. */}
         <div
-          className="relative z-sticky shrink-0 bg-base-2 md:hidden"
+          className="sticky top-[var(--nav-h)] z-sticky shrink-0 bg-base-2 md:hidden"
           onKeyDown={(e) => {
             if (e.key !== "Escape" || !menuOpen) return
             setMenuOpen(false)
@@ -138,7 +151,7 @@ export function AvShell({ nav, section, onNavigate, children, loading }: AvShell
             id={menuId}
             aria-label={t("brand")}
             hidden={!menuOpen}
-            className="bm-scroll absolute inset-x-0 top-full max-h-[calc(100dvh_-_var(--nav-h)_-_3.25rem)] overflow-y-auto border-b border-solid border-line bg-base-2 pb-3.5 shadow-raise"
+            className="bm-scroll absolute inset-x-0 top-full max-h-[calc(100dvh_-_var(--nav-h)_-_3.25rem)] overflow-y-auto overscroll-contain border-b border-solid border-line bg-base-2 pb-3.5 shadow-raise"
           >
             <NavGroups
               nav={nav}
@@ -152,9 +165,7 @@ export function AvShell({ nav, section, onNavigate, children, loading }: AvShell
           </nav>
         </div>
 
-        {/* min-h-0 is what lets a section scroll inside the column instead of
-            stretching it past the viewport. */}
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex flex-1 flex-col">
           {loading ? (
             <div className="flex items-center justify-center min-h-[60vh]">
               <Spinner size={30} className="text-accent" />

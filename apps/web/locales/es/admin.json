@@ -1901,6 +1901,10 @@
     "phaseConfirmDeleteLead": "No se puede deshacer.",
     "pendingN": "{count} sin resultado",
     "playedN": "{count, plural, one {# partida terminada} other {# partidas terminadas}}",
+    "matchSearch": "Buscar jugador",
+    "matchSearchNone": "Ninguna partida con ese jugador.",
+    "showMoreN": "Mostrar {count} más",
+    "shownOf": "{shown} de {total}",
     "forfeitWin": "Gana {name} por incomparecencia",
     "correctResult": "Corregir el resultado de {a} contra {b}"
   },

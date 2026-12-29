@@ -3,11 +3,15 @@
 import { useState, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { Button, Input, toast } from "@boffmedia/ui"
+import { Button, Input, SearchInput, toast } from "@boffmedia/ui"
 import { AvAction, AvAttention, AvMoreMenu } from "../../_components/ui/av-kit"
 import { TournamentsService, type TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
 import { Group, useMatchAttention, useRoundLabel } from "./parts"
 import { RoundScheduler } from "./PhasesEditor"
+
+/** Rows a list opens with: a big Swiss round has hundreds, and the bracket sits below them. */
+const FIRST_ROWS = 25
+const MORE_ROWS = 50
 
 export function ReportPanel({
   tid,
@@ -27,6 +31,7 @@ export function ReportPanel({
   const matchAttention = useMatchAttention(slug, matches)
   const [scores, setScores] = useState<Record<number, { a: string; b: string }>>({})
   const [amendId, setAmendId] = useState<number | null>(null)
+  const [query, setQuery] = useState("")
 
   const send = async (
     m: TnMatchApi,
@@ -71,7 +76,16 @@ export function ReportPanel({
   const ready = matches.filter((m) => m.status === "ready" && m.top && m.bot)
   const reportable = ready.filter((m) => !isLocked(m))
   const waiting = ready.filter((m) => isLocked(m))
-  const resolved = matches.filter((m) => m.status === "completed" && m.top && m.bot)
+  // The latest round first: it is the one a correction is about.
+  const resolved = matches
+    .filter((m) => m.status === "completed" && m.top && m.bot)
+    .sort((a, b) => b.roundNumber - a.roundNumber)
+
+  const needle = query.trim().toLowerCase()
+  const found = (m: TnMatchApi) =>
+    !needle || [m.top, m.bot].some((c) => c?.name.toLowerCase().includes(needle))
+  const searchable = reportable.length + resolved.length > FIRST_ROWS
+  const noneFound = needle !== "" && !reportable.some(found) && !resolved.some(found)
 
   const groups = new Map<string, { label: string; items: TnMatchApi[] }>()
   for (const m of reportable) {
@@ -109,12 +123,25 @@ export function ReportPanel({
         </Group>
       )}
 
+      {searchable && (
+        <div className="grid gap-3">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={t("matchSearch")}
+            aria-label={t("matchSearch")}
+            className="max-w-[23.75rem]"
+          />
+          {noneFound && <p role="status" className="font-body text-14 text-txt-muted">{t("matchSearchNone")}</p>}
+        </div>
+      )}
+
       {reportable.length === 0 && (
         <Group title={t("pendingTitle")}>
           <p className="pt-3.5 font-body text-14 text-txt-muted">{waiting.length > 0 ? t("reportWaiting") : t("reportNone")}</p>
         </Group>
       )}
-      {orderedGroups.map(([key, g], i) => (
+      {orderedGroups.map(([key, g], i) => g.items.some(found) && (
         <Group
           key={key}
           title={g.label}
@@ -125,7 +152,7 @@ export function ReportPanel({
           ].filter(Boolean).join(" · ")}
           aside={<RoundScheduler tid={tid} items={g.items} onScheduled={onReported} />}
         >
-          {g.items.map((m) => {
+          <Rows key={needle} items={g.items.filter(found)} render={(m) => {
             const s = scores[m.id] ?? { a: "", b: "" }
             const filled = s.a !== "" && s.b !== ""
             return (
@@ -148,13 +175,13 @@ export function ReportPanel({
                 }
               />
             )
-          })}
+          }} />
         </Group>
       ))}
 
-      {resolved.length > 0 && (
+      {resolved.some(found) && (
         <Group title={t("resultsTitle")} hint={t("playedN", { count: resolved.length })}>
-          {resolved.map((m) => {
+          <Rows key={needle} items={resolved.filter(found)} render={(m) => {
             const editing = amendId === m.id
             const s = scores[m.id] ?? { a: "", b: "" }
             const filled = s.a !== "" && s.b !== ""
@@ -180,8 +207,28 @@ export function ReportPanel({
                 }
               />
             )
-          })}
+          }} />
         </Group>
+      )}
+    </>
+  )
+}
+
+/** The first rows of a long list, and a button for the next ones. */
+function Rows({ items, render }: { items: TnMatchApi[]; render: (m: TnMatchApi) => ReactNode }) {
+  const t = useTranslations("tournaments")
+  const [limit, setLimit] = useState(FIRST_ROWS)
+  const rest = items.length - limit
+  return (
+    <>
+      {items.slice(0, limit).map(render)}
+      {rest > 0 && (
+        <div className="flex flex-wrap items-center gap-3 pt-3">
+          <Button size="sm" icon="chevronDown" onClick={() => setLimit(limit + MORE_ROWS)}>
+            {t("showMoreN", { count: Math.min(rest, MORE_ROWS) })}
+          </Button>
+          <span className="font-body text-13 text-txt-muted">{t("shownOf", { shown: limit, total: items.length })}</span>
+        </div>
       )}
     </>
   )

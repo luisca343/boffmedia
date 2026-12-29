@@ -555,6 +555,10 @@ html, .bm-scroll {
   scrollbar-color: var(--sb-cur) transparent;
 }
 html[data-scrolling], .bm-scroll[data-scrolling], .bm-scroll:hover { --sb-cur: var(--sb-hover); }
+/* The admin console scrolls with the page under a pinned header. The padding is
+   that header, so a focused field is never left under it; the gutter keeps the width still between sections that scroll and ones that don't. */
+html:has([data-av-shell]) { scrollbar-gutter: stable; scroll-padding: 15rem 0 5rem; }
+@media (max-width: 767px) { html:has([data-av-shell]) { scroll-padding-top: 11rem; } }
 ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-corner { background: transparent; }
