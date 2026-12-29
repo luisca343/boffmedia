@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { fieldStats, nextAction } from "./lifecycle"
+import { pendingVerifications, fieldStats, nextAction, openIncidents, matchStats } from "./lifecycle"
 import type { TournamentDetailApi, TnMatchApi } from "@/services/api/boffmedia/tournamentsService"
 
 const swiss = (played: number, rounds: number | null = null) => ({
@@ -33,4 +33,21 @@ it("never suggests closing with a live or pending table", () => {
 it("moves a finished group stage to knockout generation", () => {
   const groups = { status: "live", format: "groups", phases: [] } as unknown as TournamentDetailApi
   expect(nextAction(groups, done)).toEqual({ kind: "generate" })
+})
+
+it("keeps the judge queue and counts in sync after a table closes", () => {
+  const calls = [
+    { id: 1, status: "live", judgeRequestedAt: "2026-03-01" },
+    { id: 2, status: "completed", judgeRequestedAt: "2026-01-01" },
+    { id: 3, status: "live", judgeRequestedAt: "2026-04-01", proposalState: "disputed" },
+    { id: 4, status: "ready", judgeRequestedAt: "2026-02-01" },
+  ] as TnMatchApi[]
+  expect(openIncidents(calls).map((m) => m.id)).toEqual([3, 4, 1])
+  expect(matchStats(calls)).toMatchObject({ judgeCalls: 2, disputed: 1 })
+})
+
+it("keeps only open tables with a result awaiting confirmation", () => {
+  const match = { id: 1, status: "ready", proposalState: "pending", top: {}, bot: {} } as TnMatchApi
+  expect(pendingVerifications([match, { ...match, status: "completed" }, { ...match, bot: null },
+    { ...match, proposalState: "disputed" }, { ...match, proposalState: null }])).toEqual([match])
 })

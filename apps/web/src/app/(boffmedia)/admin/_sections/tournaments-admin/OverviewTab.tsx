@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Button, Icon, Toggle } from "@boffmedia/ui"
 import { cn } from "@/lib/utils"
@@ -11,11 +12,13 @@ import {
   isPreStart,
   livePhase,
   matchStats,
+  openIncidents,
+  pendingVerifications,
   registrationIsOpen,
   type AttentionItem,
 } from "./lifecycle"
 import type { ManageTab } from "./Manage"
-import { AttentionText, Group, Row, useAdvanceText, useMatchAttention, useTournamentDate } from "./parts"
+import { AttentionText, Group, Row, useRoundLabel, useAdvanceText, useMatchAttention, useTournamentDate } from "./parts"
 
 export interface OverviewActions {
   toggleRegistration: () => void
@@ -34,7 +37,9 @@ export function OverviewTab({
   tn,
   matches,
   actions,
+  sync,
 }: {
+  sync: { at: Date | null; failed: boolean; retry: () => void }
   tn: TournamentDetailApi
   matches: TnMatchApi[]
   actions: OverviewActions
@@ -46,6 +51,9 @@ export function OverviewTab({
   const matchAttention = useMatchAttention(tn.slug, matches)
   const fs = fieldStats(tn)
   const ms = matchStats(matches)
+  const verifying = pendingVerifications(matches)
+  const label = useRoundLabel(matches)
+  const [shown, show] = useState(8)
   const pre = isPreStart(tn)
   const lp = livePhase(tn)
   const regOpen = registrationIsOpen(tn)
@@ -76,7 +84,7 @@ export function OverviewTab({
       : ta(`hint.${item.id}`)
   const items: AvAttentionItem[] = attentionItems(tn, matches).flatMap((it): AvAttentionItem[] => {
     if ((it.id === "disputed" || it.id === "judgeCalls") && (it.count ?? 0) <= MAX_LISTED) {
-      return matches
+      return openIncidents(matches)
         .filter((m) => (it.id === "disputed" ? m.proposalState === "disputed" : m.judgeRequestedAt && m.proposalState !== "disputed"))
         .map(matchAttention)
     }
@@ -115,11 +123,36 @@ export function OverviewTab({
   return (
     <div className="grid gap-8 pt-2">
       <Stages tn={tn} />
+      {(tn.status === "live" || tn.status === "registration") && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-14">
+          <span role="status" className={sync.failed ? "font-bold" : "text-txt-muted"}>
+            {sync.failed ? t("deskStale") : sync.at ? t("deskSync", { time: sync.at.toLocaleTimeString() }) : t("deskLoading")}
+          </span>
+          <Button size="sm" onClick={sync.retry}>{t("deskRefresh")}</Button>
+        </div>
+      )}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 content-start gap-8">
           <Group title={ta("title")}>
             <AvAttention items={items} empty={ta("clear")} className="[&>li]:border-solid" />
           </Group>
+          {tn.status === "live" && sync.at && (
+            <Group title={t("deskWaiting", { count: verifying.length })}>
+              {verifying.slice(0, shown).map(m => (
+                <Row key={m.id} title={t("roundTable", { round: label(m), table: m.position + 1 })}
+                  sub={[m.top?.name,m.bot?.name].join(" · ")}>
+                  <Button size="sm" href={`/torneos/${tn.slug}/partida/${m.id}`} target="_blank" rel="noreferrer">
+                    {t("deskView")}
+                  </Button>
+                </Row>
+              ))}
+              {verifying.length > shown && (
+                <Button size="sm" onClick={() => show(shown + 20)}>
+                  {t("showMoreN", { count: Math.min(20, verifying.length - shown) })}
+                </Button>
+              )}
+            </Group>
+          )}
           {inRound.total > 0 && (
             <Group title={round ? t("roundLabel.swiss", { n: round[0]?.roundNumber ?? lp?.view.rounds?.length ?? 1 }) : t("matches")}>
               <div className="flex items-center gap-4 pt-3.5">

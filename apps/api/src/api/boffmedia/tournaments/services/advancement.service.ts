@@ -24,6 +24,7 @@ interface Ranked {
   rank: number;
   w: number;
   l: number;
+  pts?: number;
 }
 
 export interface AdvanceResult {
@@ -253,6 +254,7 @@ export class AdvancementService {
     ).map((s) => ({
       participantId: s.participantId,
       rank: s.rank,
+      pts: s.pts,
       w: s.w,
       l: s.l,
     }));

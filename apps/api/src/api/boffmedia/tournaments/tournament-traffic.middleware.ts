@@ -26,6 +26,13 @@ export class TournamentTrafficMiddleware implements NestMiddleware {
   };
   // These endpoints fan in before taking a DB connection. The batch workers
   // have separate concurrency caps, including the individual fallback path.
+  // Entry writes share a tournament lock. Splitting a wave at the HTTP
+  // gate would force two sequential commits and delay unrelated results.
+  private readonly entries = {
+    active: 0,
+    limit: 512,
+    waiting: new Set<() => void>(),
+  };
   private readonly grouped = {
     active: 0,
     limit: 256,
@@ -46,20 +53,23 @@ export class TournamentTrafficMiddleware implements NestMiddleware {
     const inbox =
       _req.method === 'GET' &&
       /^\/notifications(?:\/unread-count)?\/?$/.test(path);
-    const grouped =
+    const entries =
       (_req.method === 'POST' &&
-        /^\/tournaments\/\d+\/(?:register|checkin|matches\/\d+\/(?:confirm|propose))\/?$/.test(
-          path,
-        )) ||
+        /^\/tournaments\/\d+\/(?:register|checkin)\/?$/.test(path)) ||
       (_req.method === 'PUT' &&
         /^\/tournaments\/\d+\/teamsheet\/?$/.test(path));
-    const lane = inbox
-      ? path.includes('/unread-count')
-        ? this.reads
-        : this.inboxes
-      : grouped
-        ? this.grouped
-        : this.other;
+    const grouped =
+      _req.method === 'POST' &&
+      /^\/tournaments\/\d+\/matches\/\d+\/(?:confirm|propose)\/?$/.test(path);
+    const lane = entries
+      ? this.entries
+      : inbox
+        ? path.includes('/unread-count')
+          ? this.reads
+          : this.inboxes
+        : grouped
+          ? this.grouped
+          : this.other;
     const proceed = () => {
       const notifications = this.notifications;
       if (inbox && notifications) {

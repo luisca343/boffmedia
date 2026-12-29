@@ -76,7 +76,15 @@ export type TiebreakProfile = 'points' | 'resistance';
  */
 export function computeStandings(
   participantIds: number[],
-  matches: TournamentMatch[],
+  matches: Pick<
+    TournamentMatch,
+    | 'status'
+    | 'topParticipantId'
+    | 'botParticipantId'
+    | 'winnerParticipantId'
+    | 'topScore'
+    | 'botScore'
+  >[],
   profile: TiebreakProfile = 'points',
 ): (StandRow & { rank: number })[] {
   const map = new Map<number, StandRow>();
@@ -239,16 +247,34 @@ export function standingsForEntrants(
  * Requires `standings` in rank order — every branch is positional.
  */
 export interface AdvanceRule {
-  advanceType: 'all' | 'top_n' | 'record' | 'top_or_record' | null;
+  advanceType:
+    | 'all'
+    | 'top_n'
+    | 'record'
+    | 'top_or_record'
+    | 'min_points'
+    | 'asymmetric'
+    | null;
   advanceCount: number | null;
   advanceMaxLosses: number | null;
 }
 
-export function selectQualifiers<T extends { l: number }>(
+export function selectQualifiers<T extends { l: number; pts?: number }>(
   rule: AdvanceRule,
   standings: T[],
 ): T[] {
   switch (rule.advanceType) {
+    case 'min_points':
+      return standings.filter(
+        (row) => row.pts != null && row.pts >= (rule.advanceCount ?? Infinity),
+      );
+    case 'asymmetric': {
+      const n = Math.min(32, rule.advanceCount ?? 8);
+      const cutoff = standings[n - 1]?.pts;
+      return standings
+        .slice(0, 32)
+        .filter((row, i) => i < n || (cutoff != null && row.pts === cutoff));
+    }
     case 'top_n':
       return standings.slice(0, rule.advanceCount ?? standings.length);
     case 'record': {

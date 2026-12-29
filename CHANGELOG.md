@@ -40,11 +40,21 @@ changelog in the web and the app is published from **Administration → Changelo
 - Going back from the Hytale seed map no longer leaves the map's settings in the
   address of the previous page.
 
-## [0.14.0] - Dev
+## [0.14.0] - 2026-12-29
 
 ### Añadido
 
-- **Mi equipo y recomendaciones en Dev.** Consulta el equipo local y revisa
+- **Torneos VGC.** Consulta el circuito de temporada, el marcador y tu historial
+  competitivo. Importa tu equipo desde Showdown y revisa sus datos antes de
+  inscribirte. Las partidas al mejor de tres permiten informar cada resultado
+  y consultar las incidencias.
+- **Organización.** Configura el reglamento y las fases con plantillas.
+  Las inscripciones se procesan por lotes y se coordinan los informes de
+  resultados simultáneos para evitar duplicados.
+- **SmartRotom.** La inspección de la red viaria muestra el tramo afectado por
+  un aviso. La Pokédex reconoce los nombres Hanakko, Aoba y Fuji.
+
+- **Mi equipo y recomendaciones.** Consulta el equipo local y revisa
   sugerencias de rendimiento para cada pack antes de aplicarlas. La memoria
   automática tiene en cuenta la recomendación del creador y la RAM física.
 - **Biblioteca de perfiles.** Guarda categorías por pack o para todos los
@@ -52,7 +62,7 @@ changelog in the web and the app is published from **Administration → Changelo
   Los ajustes finos se comparten en formato 2. Los perfiles clásicos conservan
   el formato 1.
 
-- **Perfiles de juego en Boffmedia App (dev).** En los packs locales e
+- **Perfiles de juego en Boffmedia App.** En los packs locales e
   importados de Minecraft puedes elegir un perfil rápido, ajustar las opciones
   compatibles y revisar los cambios antes de aplicarlos. También puedes
   deshacer el último cambio.

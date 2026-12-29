@@ -22,6 +22,7 @@ export default function VgcPage() {
       <ToolHeader title={t("torneos.listing.tools")} description={t("torneos.listing.hubDescription")} />
       <div className="mb-8 flex flex-wrap gap-3">
         <Button variant="pri" icon="trophy" href="/torneos?mode=vgc">{t("torneos.listing.compete")}</Button>
+        <Button href="/torneos/circuito">{t("torneos.listing.circuit")}</Button>
         <Button href="/pokemon">{t("games.pokemon.name")}</Button>
       </div>
       {preparation.length > 0 && (

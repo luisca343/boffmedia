@@ -67,12 +67,28 @@ export interface MatchStats {
   judgeCalls: number
 }
 
+export function openIncidents(matches: TnMatchApi[]): TnMatchApi[] {
+  return matches
+    .filter((m) => (m.status === "ready" || m.status === "live") && (m.proposalState === "disputed" || m.judgeRequestedAt))
+    .sort((a, b) =>
+      Number(b.proposalState === "disputed") - Number(a.proposalState === "disputed") ||
+      (a.judgeRequestedAt ?? "~").localeCompare(b.judgeRequestedAt ?? "~") ||
+      a.id - b.id,
+    )
+}
+
+export function pendingVerifications(matches: TnMatchApi[]) {
+  return matches.filter((m) =>
+    (m.status === "ready" || m.status === "live") && m.proposalState === "pending" && m.top && m.bot
+  )
+}
+
 export function matchStats(matches: TnMatchApi[]): MatchStats {
   const s: MatchStats = { total: matches.length, done: 0, ready: 0, disputed: 0, judgeCalls: 0 }
   for (const m of matches) {
     if (m.status === "completed" || m.status === "bye") s.done++
     if ((m.status === "ready" || m.status === "live") && m.top && m.bot) s.ready++
-    if (m.status === "completed" || m.status === "bye") continue
+    if (m.status !== "ready" && m.status !== "live") continue
     if (m.proposalState === "disputed") s.disputed++
     else if (m.judgeRequestedAt) s.judgeCalls++
   }

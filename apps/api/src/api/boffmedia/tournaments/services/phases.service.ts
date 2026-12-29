@@ -133,6 +133,14 @@ export class PhasesService {
     // Format and advancement rule were validated independently, so a
     // combination that cannot work was accepted here and failed much later
     // inside `advance` with a generic message.
+    if (dto.advanceType === 'min_points' || dto.advanceType === 'asymmetric') {
+      if (
+        dto.format !== 'swiss' ||
+        !dto.advanceCount ||
+        (dto.advanceType === 'asymmetric' && dto.advanceCount > 32)
+      )
+        throw new BadRequestException('Invalid Swiss qualification rule');
+    }
     if (dto.advanceType != null) {
       // A leaderboard phase ranks by a submitted metric and plays no matches;
       // there is nothing for a record-based rule to read.

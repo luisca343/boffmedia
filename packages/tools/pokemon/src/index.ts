@@ -67,7 +67,7 @@ export type { NameResolver, LocalizedNameKind } from "./names";
 // reaching into the tracker's internals through `@/features/vgc-tracker`. That
 // directory is gone, so the package exports them rather than leaving a copy.
 export { spriteUrl, handleSpriteError } from "./vgc/tracker-core/types";
-export { parseShowdownPaste } from "./vgc/tracker-core/showdown-parse";
+export { inspectTeamsheet, parseShowdownPaste } from "./vgc/tracker-core/showdown-parse";
 
 // The TCG Pocket UI kit. Exported for the same reason tools-minecraft exports
 // its schematic kit: apps/web's styleguide renders these directly.

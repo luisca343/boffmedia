@@ -7,7 +7,16 @@ import type {
 
 /** The advancement rule out of a phase (null on the final phase). */
 export class PhaseAdvanceRule {
-  @ApiProperty({ enum: ['all', 'top_n', 'record', 'top_or_record'] })
+  @ApiProperty({
+    enum: [
+      'all',
+      'top_n',
+      'record',
+      'top_or_record',
+      'min_points',
+      'asymmetric',
+    ],
+  })
   type: AdvanceType;
 
   @ApiProperty({

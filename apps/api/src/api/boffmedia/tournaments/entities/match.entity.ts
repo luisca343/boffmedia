@@ -11,6 +11,9 @@ export class MatchView {
   @ApiProperty()
   id: number;
 
+  @ApiProperty()
+  version: number;
+
   @ApiProperty({
     enum: ['winners', 'losers', 'grand', 'group', 'league', 'swiss', 'third'],
   })

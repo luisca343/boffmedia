@@ -1,3 +1,4 @@
+import { regulations } from '../teamsheet-validation';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -6,6 +7,7 @@ import {
   IsDate,
   IsEnum,
   IsInt,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
@@ -144,6 +146,21 @@ export class CreateTournamentDto {
   @IsOptional()
   @IsBoolean()
   teamsheetRequired?: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsIn(regulations.map((format) => format.id))
+  vgcRegulation?: string | null;
+
+  @IsOptional() @IsIn([1, 2, 3]) vgcDays?: number | null;
+  @IsOptional() @IsString() @MaxLength(100) vgcCircuit?: string | null;
+  @IsOptional() @IsInt() @Min(2027) vgcSeason?: number | null;
+  @IsOptional() @IsIn(['junior', 'senior', 'masters']) vgcDivision?:
+    | string
+    | null;
+  @IsOptional()
+  @IsIn(['regional', 'special', 'international', 'cup', 'challenge'])
+  vgcTier?: string | null;
 
   @ApiPropertyOptional({
     enum: Object.values(TEAMSHEET_VISIBILITY),

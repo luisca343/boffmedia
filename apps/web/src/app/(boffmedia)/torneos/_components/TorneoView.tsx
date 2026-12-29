@@ -269,7 +269,7 @@ function SwissStandings({
   ) : rows
   const hasDraws = rows.some(s => s.d > 0)
   const resistance = rows.some(s => s.omw != null)
-  const cutLabel =
+  const cutLabel = advance?.type==="min_points"?t("swiss.cutPoints",{count:advance.count??0}):advance?.type==="asymmetric"?t("swiss.cutAsymmetric",{count:advance.count??0}):
     advance?.type === "record"
       ? t("swiss.cutRecord", { maxLosses: advance.maxLosses ?? 0 })
       : advance?.type === "top_n"

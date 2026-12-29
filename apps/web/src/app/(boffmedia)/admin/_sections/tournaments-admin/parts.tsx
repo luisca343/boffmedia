@@ -87,6 +87,8 @@ export function useAdvanceText() {
     switch (rule.type) {
       case "record": return t("record", { losses })
       case "top_n": return t("topN", { count })
+      case "min_points":return t("minPoints",{count})
+      case "asymmetric":return t("asymmetric",{count})
       case "top_or_record": return t("topOrRecord", { count, losses })
       default: return t("all")
     }

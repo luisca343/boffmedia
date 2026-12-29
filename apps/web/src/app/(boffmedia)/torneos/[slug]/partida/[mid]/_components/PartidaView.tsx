@@ -147,6 +147,7 @@ export function PartidaView({
         >
           ← {detail.tournamentName}
         </Link>
+        <Button size="sm" href={`/marcador/${encodeURIComponent(slug)}/${matchId}`}>{t("report.publicView")}</Button>
         <Button size="sm" onClick={async () => {
           try {
             await navigator.clipboard.writeText(window.location.href)

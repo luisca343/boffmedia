@@ -372,6 +372,10 @@ export class BoffMediaUsersManagementService {
     }
   }
 
+  refreshIdentity(id: number) {
+    return this.usersRepository.refreshIdentity(id);
+  }
+
   async getFullUserByUsername(
     username: string,
   ): Promise<FullUserDataSafe | null> {

@@ -126,6 +126,8 @@ export function TorneoDetailView({
                       p.format !== "leaderboard" && t("facts.bestOfValue", { n: p.bestOf }),
                       p.advance?.type === "record" && t("swiss.cutRecord", { maxLosses: p.advance.maxLosses ?? 0 }),
                       p.advance?.type === "top_n" && t("swiss.cutTopN", { count: p.advance.count ?? 0 }),
+                      p.advance?.type==="min_points" && t("swiss.cutPoints",{count:p.advance.count??0}),
+                      p.advance?.type==="asymmetric" && t("swiss.cutAsymmetric",{count:p.advance.count??0}),
                       p.advance?.type === "top_or_record" && t("swiss.cutTopOrRecord", { count: p.advance.count ?? 0, maxLosses: p.advance.maxLosses ?? 0 }),
                     ].filter(Boolean).join(" · ")}
                   </span>
@@ -272,6 +274,8 @@ function EntryChecklist({
       {detail.teamsheetRequired && (
         <div className="flex flex-wrap items-center gap-2 border-t border-solid border-line pt-3">
           <TeamsheetButton
+            regulation={detail.vgcRegulation}
+            slug={detail.slug}
             tournamentId={detail.id}
             sheet={detail.viewerTeamsheet}
             onSaved={onChange}
