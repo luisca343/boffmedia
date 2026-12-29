@@ -439,6 +439,15 @@ export const sanitizeJvmArgs = (
  *  GC flags ships no heap. Minecraft-only (superRefine) — an emulator pack has
  *  no JVM to configure. */
 export const PackRuntime = z.object({
+  /** Optional physical hardware guidance. No executable values or JVM settings. */
+  requirements: z.object({
+    minRamMib: z.number().int().min(1024).max(1048576).optional(),
+    recommendedRamMib: z.number().int().min(1024).max(1048576).optional(),
+    minThreads: z.number().int().min(1).max(1024).optional(),
+    minVramMib: z.number().int().min(128).max(131072).optional(),
+    freeDiskMib: z.number().int().min(1).max(1048576).optional(),
+    preset: z.enum(["minimal", "light", "balanced", "quality", "ultra", "competitive"]).optional(),
+  }).optional(),
   /** Recommended max heap, seeded into the instance as an explicit choice.
    *  Bounded by the same clamp the launcher applies to every heap. */
   memoryMib: z.number().int().min(512).max(65536).optional(),

@@ -402,13 +402,15 @@ async fn prepare(
     // Before resolving: if this instance has never had a runtime file, adopt
     // whatever the pack recommends as its starting point. Once. See
     // `runtime::seed_from_pack` for why this is not a resolution step.
-    seed_runtime_from_pack(&instance, &plan.runtime);
+    let guided = app.config().identifier == "es.boffmedia.app.dev" && plan.slug.starts_with("local-");
+    seed_runtime_from_pack(&instance, &plan.runtime, guided);
 
     // The heap and JVM this pack will actually use. Resolved once, here,
     // so install and launch can never disagree, and computed from the pack's
     // OWN mod count: the plan on a first install, the marker afterwards (which
     // knows which of the installed files are mods).
-    let runtime = resolve_runtime(&settings, &instance, plan.files.iter().filter(|f| f.is_mod).count());
+    let runtime = resolve_runtime(&settings, &instance, plan.files.iter().filter(|f| f.is_mod).count(),
+        if guided { plan.runtime.memory_mib } else { None });
 
     Ok((
         game::Prepared {
@@ -426,21 +428,33 @@ async fn prepare(
 /// Fold the global settings and this instance's override into the values a
 /// launch uses. `planned_mods` is the fallback mod count for a pack that has
 /// never been installed and therefore has no marker to count.
-fn resolve_runtime(
+pub(crate) fn cached_runtime(instance: &InstancePaths) -> serde_json::Value {
+    std::fs::read(&instance.manifest).ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|mut v| v.pointer_mut("/version/runtime").map(serde_json::Value::take))
+        .unwrap_or_default()
+}
+
+pub(crate) fn heap_hint(value: &serde_json::Value) -> Option<u32> {
+    value["memoryMib"].as_u64().filter(|m| (512..=65536).contains(m)).map(|m| m as u32)
+}
+
+pub(crate) fn resolve_runtime(
     settings: &settings::Settings,
     instance: &InstancePaths,
     planned_mods: usize,
+    hint: Option<u32>,
 ) -> ResolvedRuntime {
     let mod_count = read_marker(instance)
         .map(|m| runtime::mod_count_of(&m))
         .filter(|n| *n > 0)
         .unwrap_or(planned_mods);
-    runtime::resolve(
+    runtime::guided(runtime::resolve(
         settings,
         &read_runtime_override(instance),
         mod_count,
         runtime::total_ram_mib_or_assumed(),
-    )
+    ), hint)
 }
 
 /// Adopt the pack's recommended heap and JVM flags, but ONLY for an instance
@@ -455,11 +469,15 @@ fn resolve_runtime(
 /// Deliberately silent on failure. A pack recommendation that cannot be written
 /// costs the player a default, not an install; refusing to install a working
 /// pack over it would be the worse trade.
-fn seed_runtime_from_pack(instance: &InstancePaths, pack: &runtime::PackRuntime) {
+fn seed_runtime_from_pack(instance: &InstancePaths, pack: &runtime::PackRuntime, guided: bool) {
     if pack.is_empty() || instance.runtime.exists() {
         return;
     }
-    let (over, dropped) = runtime::seed_from_pack(pack);
+    let (mut over, dropped) = runtime::seed_from_pack(pack);
+    if guided && pack.memory_mib.is_some() {
+        // Only a new installation. Never rewrite an existing per-player preference.
+        over.memory = MemoryChoice::Auto;
+    }
     for (arg, why) in &dropped {
         // Into the launcher log, not swallowed: an author whose flag vanished
         // needs to find out from somewhere, and this is the only place a
@@ -2444,6 +2462,7 @@ pub struct InstanceRuntime {
 }
 
 fn instance_runtime_view(
+    guided: bool,
     settings: &settings::Settings,
     instance: &InstancePaths,
 ) -> InstanceRuntime {
@@ -2452,7 +2471,7 @@ fn instance_runtime_view(
         // No plan here, so a pack that has never been installed reports 0 mods
         // and gets the vanilla floor — which is honest: there is nothing on disk
         // to size for yet, and the first install recomputes it from the plan.
-        effective: resolve_runtime(settings, instance, 0),
+        effective: resolve_runtime(settings, instance, 0, guided.then(|| heap_hint(&cached_runtime(instance))).flatten()),
         global_memory_mib: settings.memory_mib,
         global_memory_auto: settings.memory_auto,
         global_java_path: settings.java_path().map(str::to_string),
@@ -2469,7 +2488,7 @@ pub async fn instance_runtime(
 ) -> Result<InstanceRuntime, InstallFailure> {
     let settings = settings::load(&app);
     let layout = Layout::new(&app, settings.game_dir())?;
-    Ok(instance_runtime_view(&settings, &layout.instance(&slug)))
+    Ok(instance_runtime_view(app.config().identifier == "es.boffmedia.app.dev" && slug.starts_with("local-"), &settings, &layout.instance(&slug)))
 }
 
 /// Set this pack's Java and memory choice. Both arguments are the full
@@ -2485,6 +2504,7 @@ pub async fn instance_runtime_set(
     memory: MemoryChoice,
     java: JavaChoice,
     jvm: JvmChoice,
+    manager: tauri::State<'_, InstallManager>,
     app: tauri::AppHandle,
 ) -> Result<InstanceRuntime, InstallFailure> {
     let settings = settings::load(&app);
@@ -2495,8 +2515,32 @@ pub async fn instance_runtime_set(
     // pasted echoed back with the refusal shown beside it, which is how they
     // learn it was refused; silently deleting it from the field would read as
     // the panel being broken.
-    write_runtime_override(&instance, &RuntimeOverride { memory, java, jvm })?;
-    Ok(instance_runtime_view(&settings, &instance))
+    let over = RuntimeOverride { memory, java, jvm };
+    if app.config().identifier == "es.boffmedia.app.dev" && slug.starts_with("local-") {
+        let _lease = manager.reserve(&slug).await?;
+        if !crate::player_profiles::allowed(&slug) {
+            return Err(InstallFailure::message("invalid"));
+        }
+        let dev = crate::datadir::data_root(&app).map_err(InstallFailure::message)?;
+        let parent = dev.parent().ok_or_else(|| InstallFailure::message("invalid"))?;
+        let root = crate::player_profiles::checked(
+            &parent.canonicalize().map_err(|e| InstallFailure::message(e.to_string()))?,
+            "Boffmedia Dev",
+        ).map_err(InstallFailure::message)?;
+        let data = crate::player_profiles::profile_root(&root, layout.root()).map_err(InstallFailure::message)?;
+        let rel = instance.runtime.strip_prefix(layout.root()).map_err(|_| InstallFailure::message("invalid"))?;
+        let dest = crate::player_profiles::checked(&data, &rel.to_string_lossy().replace('\\', "/"))
+            .map_err(InstallFailure::message)?;
+        if manager.is_pack_running(&format!("local:{slug}")).await {
+            return Err(InstallFailure::message("Cierra el juego antes de modificar Java o memoria."));
+        }
+        let raw = serde_json::to_vec_pretty(&over).map_err(|e| InstallFailure::message(e.to_string()))?;
+        std::fs::create_dir_all(&instance.root).map_err(|e| InstallFailure::message(e.to_string()))?;
+        crate::player_profiles::replace(&dest, &raw).map_err(InstallFailure::message)?;
+    } else {
+        write_runtime_override(&instance, &over)?;
+    }
+    Ok(instance_runtime_view(app.config().identifier == "es.boffmedia.app.dev" && slug.starts_with("local-"), &settings, &instance))
 }
 
 /// Judge a list of JVM flags without storing them, so the runtime panel and the

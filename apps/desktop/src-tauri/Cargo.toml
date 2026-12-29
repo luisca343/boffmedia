@@ -1,6 +1,6 @@
 [package]
 name = "boffmedia-app"
-version = "0.13.0"
+version = "0.14.0"
 description = "Boffmedia App"
 authors = ["Boffmedia"]
 edition = "2021"
@@ -42,6 +42,7 @@ thiserror = "2"
 # Removing a `.regex()`, `z.uuid()` or `z.iso.datetime()` from the zod schema
 # would make the matching crate unused here, not the other way round.
 regress = "0.10"
+regex = "1"
 # `v4` is not typify's doing: §6 needs a unique name for each partial download
 # in the content-addressed cache (install/files.rs).
 uuid = { version = "1", features = ["serde", "v4"] }
@@ -121,6 +122,7 @@ tauri-plugin-single-instance = "2"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
+windows = { version = "0.61.3", features = ["Win32_Graphics_Dxgi", "Win32_Storage_FileSystem"] }
 windows-sys = { version = "0.59", features = ["Win32_System_SystemInformation"] }
 
 [dev-dependencies]

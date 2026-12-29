@@ -40,6 +40,27 @@ changelog in the web and the app is published from **Administration → Changelo
 - Going back from the Hytale seed map no longer leaves the map's settings in the
   address of the previous page.
 
+## [0.14.0] - Dev
+
+### Añadido
+
+- **Mi equipo y recomendaciones en Dev.** Consulta el equipo local y revisa
+  sugerencias de rendimiento para cada pack antes de aplicarlas. La memoria
+  automática tiene en cuenta la recomendación del creador y la RAM física.
+- **Biblioteca de perfiles.** Guarda categorías por pack o para todos los
+  compatibles, protege tus preferencias y recupera selecciones anteriores.
+  Los ajustes finos se comparten en formato 2. Los perfiles clásicos conservan
+  el formato 1.
+
+- **Perfiles de juego en Boffmedia App (dev).** En los packs locales e
+  importados de Minecraft puedes elegir un perfil rápido, ajustar las opciones
+  compatibles y revisar los cambios antes de aplicarlos. También puedes
+  deshacer el último cambio.
+- **Compartir perfiles.** Puedes pasar tus preferencias en un archivo JSON
+  o incluir una recomendación al exportar el pack de cliente en formato
+  `.mrpack`. Cada jugador conserva sus ajustes de memoria y Java al aplicar
+  un perfil compartido.
+
 ## [0.13.0] - 2026-12-26
 
 Versión de la web, la API y la Boffmedia App.

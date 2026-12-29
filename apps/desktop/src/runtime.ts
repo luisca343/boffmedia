@@ -3329,3 +3329,43 @@ function mockInstanceUserFilesScan(slug: string): any {
   }
   return { satisfied: [], stillMissing: [] };
 }
+
+// Local player profiles (Dev)
+export type PlayerChoices = Record<string, string>
+export interface SharedProfile { version: 1 | 2; choices: PlayerChoices }
+export async function deviceReport(slug?:string,refresh=false) {
+  if (!import.meta.env.VITE_DEV_BRAND || !isDesktop()) throw new Error("invalid")
+  return invoke<import("./components/pack/deviceModel").Device>("device_report",{slug:slug??null,refresh})
+}
+export interface PlayerProfileView {
+  tuning?: Record<string,{group:string; min:number; max:number; step:number; labels:string[]; now:string; presets:PlayerChoices}>
+  revision: string
+  current: PlayerChoices
+  options: Record<string, string[]>
+  undo: PlayerChoices | null
+  recommendation: SharedProfile | null
+}
+export type ProfileAction =
+  | { kind: "read" }
+  | { kind: "apply" | "recommend"; revision: string; choices: PlayerChoices }
+  | { kind: "undo"; revision: string }
+
+export async function playerProfiles(slug: string, action: ProfileAction): Promise<PlayerProfileView> {
+  if (!import.meta.env.VITE_DEV_BRAND || !isDesktop()) throw new Error("invalid")
+  return invoke<PlayerProfileView>("player_profiles", { slug, action })
+}
+
+export async function exportProfile(profile: SharedProfile): Promise<boolean> {
+  const path = await saveDialog("boffmedia-profile.json", [["JSON", ["json"]]])
+  if (!path) return false
+  if (!path.toLowerCase().endsWith(".json")) throw new Error("invalid")
+  const token = await saveStream.begin(path)
+  try {
+    await saveStream.chunk(token, new TextEncoder().encode(JSON.stringify(profile, null, 2)))
+    await saveStream.finish(token)
+    return true
+  } catch (error) {
+    await saveStream.abort(token).catch(() => undefined)
+    throw error
+  }
+}

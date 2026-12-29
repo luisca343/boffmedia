@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import {
   Badge,
@@ -84,17 +84,28 @@ export function RuntimePanel({ slug, password, onChanged }: Props) {
 
   useEffect(refresh, [refresh])
 
+  // Serialize slider edits with the native install lease. Only the newest
+  // acknowledgement may replace the user's draft.
+  const queue=useRef(Promise.resolve())
+  const serial=useRef(0)
   const saveRuntime = async (memory: MemoryChoice, java: JavaChoice, jvm: JvmChoice) => {
     setError(null)
     // Optimistic, so dragging the slider does not lag a round trip behind the
     // finger. The server's answer replaces it, resolved values and all.
     setRuntime((current) => (current ? { ...current, over: { memory, java, jvm } } : current))
-    try {
-      setRuntime(await instanceRuntimeSet(slug, memory, java, jvm))
-    } catch (err) {
-      setError((err as { message?: string })?.message ?? t("saveConfigError"))
-      void instanceRuntime(slug).then(setRuntime)
-    }
+    const id=++serial.current
+    queue.current=queue.current.then(async()=>{
+      if(id!==serial.current)return
+      try {
+        const next=await instanceRuntimeSet(slug, memory, java, jvm)
+        if(id===serial.current)setRuntime(next)
+      } catch (err) {
+        if(id!==serial.current)return
+        setError((err as { message?: string })?.message ?? t("saveConfigError"))
+        void instanceRuntime(slug).then(next=>{if(id===serial.current)setRuntime(next)})
+      }
+    })
+    await queue.current
   }
 
   // Judged by Rust, on every edit, so a refused flag is marked as it is typed
