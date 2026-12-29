@@ -116,15 +116,11 @@ export function VgcPlan({ days, n }: { days: number; n: number }) {
           {p.rounds && " · " + t("roundsN", { count: p.rounds })}
           {p.advanceType &&
             " · " +
-              t(
-                "advanceText." +
-                  (p.advanceType === "min_points"
-                    ? "minPoints"
-                    : p.advanceType === "asymmetric"
-                      ? "asymmetric"
-                      : "topN"),
-                { count: p.advanceCount ?? 0 },
-              )}
+              (p.advanceType === "min_points"
+                ? t("advanceText.minPoints", { count: p.advanceCount ?? 0 })
+                : p.advanceType === "asymmetric"
+                  ? t("advanceText.asymmetric", { count: p.advanceCount ?? 0 })
+                  : t("advanceText.topN", { count: p.advanceCount ?? 0 }))}
         </div>
       ))}
       {plan?.length === 0 && <span>{t("planUnavailable")}</span>}

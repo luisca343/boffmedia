@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import { useTranslations, useLocale } from "next-intl"
 import Link from "next/link"
-import { Button, Field, Select, Modal, LoadingState, Icon } from "@boffmedia/ui"
+import { Button, Field, Select, Modal, LoadingState, Icon, Table } from "@boffmedia/ui"
 import {
   TournamentsService,
   type CircuitOption,
@@ -216,27 +216,23 @@ function Board({ event }: { event: CircuitOption }) {
               options={Object.keys(board.awards).map((value) => ({ value, label: t(value) }))}
             />
           </Field>
-          <table className="w-full text-left tabular-nums">
-            <thead>
-              <tr>
-                <th>{t("place")}</th>
-                <th>{t("minimumPlayers")}</th>
-                <th>CP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {board.awards[tier].map(([end, min, points], i, all) => {
-                const start = i ? all[i - 1][0] + 1 : 1
-                return (
-                  <tr className="border-b border-line" key={end}>
-                    <td className="py-3">{start === end ? end : start + "–" + end}</td>
-                    <td>{min || "—"}</td>
-                    <td>{points}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          <Table
+            className="tabular-nums"
+            columns={[
+              { key: "place", label: t("place") },
+              { key: "minimumPlayers", label: t("minimumPlayers"), numeric: true },
+              { key: "points", label: "CP", numeric: true },
+            ]}
+            rows={board.awards[tier].map(([end, min, points], i, all) => {
+              const start = i ? all[i - 1][0] + 1 : 1
+              return {
+                place: start === end ? end : start + "–" + end,
+                minimumPlayers: min || "—",
+                points,
+              }
+            })}
+            rowKey={(_, i) => board.awards[tier][i][0]}
+          />
         </section>
       )}
     </>
