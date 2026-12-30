@@ -343,3 +343,20 @@
 .gd-drive [role=status]{color:#ffda8b;font-weight:700;margin-top:5px}
 .gd-drive button{border:1px solid currentColor;padding:9px 12px;border-radius:4px;font-weight:700}
 .gd-drive button:disabled{opacity:.6}
+/* outside the game: the way in beside a bay with a car on show */
+.gj-out{flex:1;min-height:0;display:grid;grid-template-columns:minmax(400px,32%) minmax(0,1fr);overflow-y:auto}
+.gj-out-text{display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,3.5cqw,48px);background:var(--paper)}
+.gj-out-text h1{font:400 clamp(38px,3.7cqw,54px)/1 var(--gj-paint);color:var(--oxide);text-wrap:balance}
+.gj-out-text>p{margin-top:14px;font-size:18px;line-height:1.45;color:var(--muted);text-wrap:pretty}
+.gj-out-text ol{margin:28px 0;padding:0;list-style:none}
+.gj-out-text li{display:flex;align-items:center;gap:18px;min-height:60px;padding:8px 0;font-size:17px;font-weight:600;line-height:1.3}
+.gj-out-text li+li{border-top:1px solid var(--line)}
+.gj-out-text li b{flex:none;width:26px;font:400 34px/1 var(--gj-paint);color:var(--oxide)}
+.gj-out-text a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@container gj (max-width:720px){
+.gj-out{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(300px,1fr)}
+}
+@container gj (max-height:560px) and (min-width:721px){
+.gj-out-text{padding:16px 28px}.gj-out-text h1{font-size:32px}.gj-out-text>p{margin-top:8px;font-size:15.5px}
+.gj-out-text ol{margin:12px 0}.gj-out-text li{min-height:44px;padding:4px 0;font-size:15.5px}.gj-out-text li b{font-size:28px}
+}

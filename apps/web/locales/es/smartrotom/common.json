@@ -156,9 +156,20 @@
       }
     },
     "minecraft": {
-      "needsGame": "Esto requiere Minecraft",
-      "onlyInGame": "Esta función solo funciona dentro del juego. Abre SmartRotom en tu cliente de Minecraft.",
-      "openInGame": "Ejecuta Minecraft y abre el menú de mods para acceder a esta app."
+      "steps": "Cómo abrirlo",
+      "join": "Entra al servidor desde Minecraft",
+      "openRotom": "Abre tu SmartRotom",
+      "home": "Volver al inicio",
+      "camara": {
+        "title": "La Cámara se usa dentro de Minecraft",
+        "body": "Hace fotos de lo que ves en el juego, así que necesita que estés dentro.",
+        "open": "Toca Cámara"
+      },
+      "pc": {
+        "title": "El PC se abre dentro de Minecraft",
+        "body": "Es el PC de tu partida y solo el juego puede abrirlo.",
+        "open": "Abre el PC"
+      }
     },
     "ficus": {
       "name": "Profesor Ficus",

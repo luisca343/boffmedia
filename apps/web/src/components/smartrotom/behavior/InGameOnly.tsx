@@ -1,50 +1,31 @@
 'use client'
 
-import { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { ReactNode, useEffect, useState } from 'react'
 import { useIsMinecraft } from './useIsMinecraft'
-import { SmartRotomPanel } from '../ui'
 
 export interface InGameOnlyProps {
   /** The component to render only in-game. */
   children: ReactNode
-  /** Optional fallback message key override (default: 'minecraft.onlyInGame'). */
-  messageKey?: string
-  /** If true, renders null outside Minecraft instead of showing a message. */
-  silent?: boolean
+  /** What a browser gets instead: the app's own screen, or `GameNotice` for an app without one. */
+  outside: ReactNode
 }
 
 /**
  * Gate for surfaces that require Minecraft (MCEF).
  *
- * Outside Minecraft, displays a consistent message explaining the requirement.
- * Inside Minecraft, renders children normally.
+ * Inside Minecraft, renders children normally. Outside it, renders `outside`, which says why the
+ * app needs the game and how to get there.
  *
  * Use for surfaces that genuinely cannot work outside the game (camera, claiming items, etc).
  * For surfaces that can degrade, manage the detection yourself and fallback gracefully.
  */
-export function InGameOnly({ children, messageKey = 'minecraft.onlyInGame', silent }: InGameOnlyProps) {
-  const t = useTranslations('smartrotom')
+export function InGameOnly({ children, outside }: InGameOnlyProps) {
   const inMinecraft = useIsMinecraft()
+  // The game is only known after mount. Until then nothing is drawn, so a player never sees the
+  // browser's screen flash by before the app opens.
+  const [checked, setChecked] = useState(false)
+  useEffect(() => setChecked(true), [])
 
-  if (inMinecraft) {
-    return children
-  }
-
-  if (silent) {
-    return null
-  }
-
-  return (
-    <div className="flex h-full items-center justify-center p-4">
-      <SmartRotomPanel className="flex max-w-sm flex-col items-center gap-4 text-center">
-        <div className="text-5xl">⛓️</div>
-        <h2 className="font-display text-lg font-bold text-sr-txt">{t('minecraft.needsGame')}</h2>
-        <p className="text-sm text-sr-txt-muted">{t(messageKey)}</p>
-        <p className="text-xs text-sr-txt-muted/60">
-          {t('minecraft.openInGame')}
-        </p>
-      </SmartRotomPanel>
-    </div>
-  )
+  if (inMinecraft) return children
+  return checked ? outside : null
 }

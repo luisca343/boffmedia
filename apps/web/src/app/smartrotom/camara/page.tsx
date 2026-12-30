@@ -7,6 +7,7 @@ import { isMinecraft } from "@/services/mcef/mcefHelper"
 import { toast } from "react-toastify"
 import { useAudio } from "@/hooks/useAudio"
 import { useCameraGalleryStore } from "@/stores/cameraGalleryStore"
+import { GameNotice } from "@/components/smartrotom/behavior/GameNotice"
 import { InGameOnly } from "@/components/smartrotom/behavior/InGameOnly"
 import { CameraControls } from "./_components/CameraControls"
 import { CameraBottomControls } from "./_components/CameraBottomControls"
@@ -155,7 +156,7 @@ function CameraAppContent() {
 
 export default function CameraApp() {
   return (
-    <InGameOnly messageKey="minecraft.onlyInGame">
+    <InGameOnly outside={<GameNotice app="camara" />}>
       <CameraAppContent />
     </InGameOnly>
   )

@@ -2,6 +2,11 @@
   "garaje": {
     "title": "Garage",
     "openGps": "Open GPS",
+    "outside": {
+      "title": "Open the garage in Minecraft",
+      "body": "Your vehicles are kept in the game. We cannot show them to you here.",
+      "open": "Tap Garage"
+    },
     "tabs": {
       "label": "Garage sections",
       "mine": "My vehicles",
