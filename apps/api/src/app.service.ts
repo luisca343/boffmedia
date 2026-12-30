@@ -123,7 +123,9 @@ export class AppService {
 
     const startTime = Date.now();
     try {
-      await wingullHttp.get(`${wingullApiUrl}/health`, {
+      // Teras exposes /ping on the local development tunnel.
+      const probe = wingullApiUrl === 'http://127.0.0.1:14370' ? '/ping' : '/health';
+      await wingullHttp.get(`${wingullApiUrl}${probe}`, {
         timeout: 5000,
       });
       return {

@@ -20,6 +20,7 @@ import { banner, box, brand, c, clock, formatApiLog, formatSlowGroup, parseSlowQ
 import { canConnect, gitInfo } from './proc.mjs';
 import { createApiBuilder } from './api-build.mjs';
 import { App } from './app.mjs';
+import { startWingullTunnel } from './wingull-tunnel.mjs';
 import { startMariaDbTunnel } from './db-tunnel.mjs';
 import { checkNode, checkPorts, readEnvFile } from './preflight.mjs';
 
@@ -114,6 +115,15 @@ async function preflight() {
     const dbPort = Number(apiEnv.DB_PORT) || 3306;
     const up = await canConnect(dbPort, apiEnv.DB_HOST, 3000);
     say(`${up ? c.green('✔') : c.yellow('!')} database ${apiEnv.DB_HOST}:${dbPort}${up ? '' : c.yellow('  not reachable — the API will fail its first query')}`);
+  }
+  if (flags.api && apiEnv.DEV_WINGULL_CONTAINER && !problems.length) {
+    try {
+      await startWingullTunnel(apiEnv, databaseTunnel.signal);
+      say(c.green('OK') + ' Wingull development tunnel at 127.0.0.1:14370');
+    } catch (error) {
+      say(c.red('Wingull tunnel: ' + error.message));
+      problems.push('Wingull tunnel');
+    }
   }
   return problems;
 }
