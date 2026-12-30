@@ -310,6 +310,7 @@ async function writeCut(db: Database, changed: Match[]) {
       proposalExpiresAt: null,
       proposedGames: null,
       proposalState: null,
+      judgeRequestedAt: null,
     })
     .where(
       inArray(

@@ -36,6 +36,7 @@
       "public": "Pública",
       "tournaments": "Torneos"
     },
+    "record": {"title": "Historial competitivo", "private": "Torneos terminados. Solo lo ves tú.", "refresh": "Actualizar", "error": "No se ha podido actualizar el historial.", "empty": "Aún no tienes partidas en torneos terminados.", "game": "Juego", "all": "Todos los juegos", "none": "Sin juego asignado", "gameId": "Juego #{id}", "wins": "ganadas", "losses": "perdidas", "draws": "empatadas", "champion": "Campeón", "summary": "{total} partidas en {count} torneos. Títulos ganados · {champions}. Los descansos no cuentan.", "more": "Ver más torneos"},
     "tours": {
       "kicker": "Cuenta · Competición",
       "title": "Mis torneos",

@@ -58,11 +58,30 @@ export function Manage({
   const [panel, setPanel] = useState<{ kind: "entrant" } | { kind: "phase"; phase: TnPhaseApi } | null>(null)
   useEffect(() => setPanel(null), [tab])
 
+  const [lastSync, setLastSync] = useState<Date | null>(null)
+  const [syncFailed, setSyncFailed] = useState(false)
   const lastLoad = useRef(0)
   const loadMatches = useCallback(async () => {
     const request = ++lastLoad.current
-    const r = await TournamentsService.getMatches(slug)
-    if (r.data && request === lastLoad.current) setMatches(r.data)
+    try {
+      const r = await TournamentsService.getMatches(slug)
+      if (request !== lastLoad.current) return
+      if (!r.success || !r.data) {
+        setSyncFailed(true)
+        return
+      }
+      setMatches(r.data)
+      setLastSync(new Date())
+      setSyncFailed(false)
+    } catch {
+      if (request === lastLoad.current) setSyncFailed(true)
+    }
+  }, [slug])
+  useEffect(() => {
+    setMatches([])
+    setLastSync(null)
+    setSyncFailed(false)
+    return () => { lastLoad.current++ }
   }, [slug])
   // Refresh the flat table list on every detail poll, even if the status is unchanged.
   useEffect(() => { if (tn) void loadMatches() }, [loadMatches, tn])
@@ -260,7 +279,8 @@ export function Manage({
       }
     >
       {tab === "overview" && (
-        <OverviewTab tn={tn} matches={matches} actions={overviewActions} />
+        <OverviewTab tn={tn} matches={matches} actions={overviewActions}
+          sync={{ at: lastSync, failed: syncFailed || !!error, retry: refreshAll }} />
       )}
       {tab === "config" && (
         <ConfigTab

@@ -341,6 +341,7 @@ export class MatchesService {
         proposedAt: null,
         proposalExpiresAt: null,
         proposalState: null,
+        judgeRequestedAt: null,
         // Record admin dispute resolution
         ...(isDisputeResolution && {
           resolvedByUserId: actorUserId,

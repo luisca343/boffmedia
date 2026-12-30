@@ -104,6 +104,45 @@ describe('Tournament traffic', () => {
     expect(served).toHaveBeenCalledTimes(511);
   });
 
+  it.each([
+    ['POST', 'register'],
+    ['PUT', 'teamsheet'],
+    ['POST', 'checkin'],
+  ])(
+    'admits 512 %s %s requests without queuing a rival confirmation',
+    (method, action) => {
+      const middleware = new TournamentTrafficMiddleware();
+      const writes = jest.fn(),
+        confirm = jest.fn();
+      const burst = Array.from({ length: 513 }, connection);
+      for (const { req, res } of burst) {
+        middleware.use(
+          Object.assign(req, {
+            method,
+            originalUrl: '/tournaments/1/' + action,
+          }),
+          res,
+          writes,
+        );
+      }
+      expect(writes).toHaveBeenCalledTimes(512);
+      const { req, res } = connection();
+      middleware.use(
+        Object.assign(req, {
+          method: 'POST',
+          originalUrl: '/tournaments/1/matches/2/confirm',
+        }),
+        res,
+        confirm,
+      );
+      expect(confirm).toHaveBeenCalledTimes(1);
+      burst[0].res.emit('finish');
+      expect(writes).toHaveBeenCalledTimes(513);
+      burst.forEach(({ res }) => res.emit('close'));
+      res.emit('finish');
+    },
+  );
+
   it('admits a full polling wave without consuming match or counter slots', async () => {
     const middleware = new TournamentTrafficMiddleware();
     const reads = Array.from({ length: 515 }, connection);

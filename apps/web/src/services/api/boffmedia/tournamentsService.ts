@@ -49,6 +49,7 @@ export interface TnCompetitorApi {
 
 export interface TnMatchApi {
   id: number
+  version: number
   bracket: string
   roundNumber: number
   position: number
@@ -88,6 +89,7 @@ export interface TnMonApi {
 export interface TnMatchSideRecordApi { w: number; d: number; l: number; pts: number }
 
 export interface TnMatchDetailApi extends TnMatchApi {
+  vgcBo3?: boolean
   tournamentId: number
   slug: string
   tournamentName: string
@@ -193,7 +195,7 @@ export interface TournamentSummaryApi {
 
 export type TnPhaseFormat = 'single' | 'double' | 'roundrobin' | 'swiss' | 'leaderboard' | 'groups'
 export type TnPhaseStatus = 'pending' | 'live' | 'completed'
-export type TnAdvanceType = 'all' | 'top_n' | 'record' | 'top_or_record'
+export type TnAdvanceType = 'all' | 'top_n' | 'record' | 'top_or_record' | 'min_points' | 'asymmetric'
 export type TnTiebreakProfile = 'points' | 'resistance'
 
 export interface TnAdvanceRuleApi {
@@ -277,6 +279,12 @@ export interface TournamentDetailApi {
   event: TnEventContextApi | null
   /** Entry requires a teamsheet as well as check-in (VGC). */
   teamsheetRequired: boolean
+  vgcRegulation?: string | null
+  vgcDays?:number|null
+  vgcCircuit?:string|null
+  vgcSeason?:number|null
+  vgcTier?:string|null
+  vgcDivision?:string|null
   /** Who may read other entrants' sheets once the tournament is live. */
   teamsheetVisibility: TnTeamsheetVisibility
   entryDeadline: string | null
@@ -328,6 +336,27 @@ export interface TournamentFilters {
   offset?: number
 }
 
+export interface PersonalRecord {
+  tournamentId: number
+  gameId: number | null
+  name: string
+  slug: string
+  wins: number
+  losses: number
+  draws: number
+  played: number
+  champion: boolean
+}
+
+export type CircuitOption={id:number;eventIds:number[];circuit:string;season:number;division:string;game:string;gameId:number}
+export type CircuitBoard={
+  calendar:{id:number;slug:string;name:string;tier:string;attendance:number;start:string|null}[]
+  rows:{name:string;points:number;rank:number;winRate:number;played:number;results:{slug:string;name:string;tier:string;place:number;points:number;counted:boolean}[]}[]
+  ruleset:number
+  awards:Record<string,number[][]>
+  limits:Record<string,number>
+}
+
 export class TournamentsService {
   static list(filters?: TournamentFilters) {
     const params = new URLSearchParams(
@@ -338,6 +367,22 @@ export class TournamentsService {
     return apiAuthedAutoGET<TournamentSummaryApi[]>(
       params ? `/tournaments?${params}` : '/tournaments',
     )
+  }
+
+  static template(days:number,attendance:number) {
+    return apiAuthedAutoGET<TnPhaseInput[]>(`/tournaments/vgc/template/${days}/${attendance}`)
+  }
+  static circuits(){
+    return apiAuthedAutoGET<CircuitOption[]>('/tournaments/vgc/circuits')
+  }
+  static circuit(id:number){
+    return apiAuthedAutoGET<CircuitBoard>(`/tournaments/vgc/circuits/${id}`)
+  }
+  static regulations() {
+    return apiAuthedAutoGET<{id: string; label: string}[]>('/tournaments/vgc/regulations')
+  }
+  static reviewSheet(format:string, mons:TnMonApi[]) {
+    return apiAuthedAutoPOST<{ok:boolean;problems:string[]}>(`/tournaments/vgc/validate/${encodeURIComponent(format)}`,{mons})
   }
 
   static get(slug: string) {
@@ -352,6 +397,9 @@ export class TournamentsService {
     return apiAuthedAutoGET<TnMatchDetailApi>(`/tournaments/${slug}/matches/${matchId}`)
   }
 
+  static record() {
+    return apiAuthedAutoGET<PersonalRecord[]>('/tournaments/mine/record')
+  }
   static mine() {
     return apiAuthedAutoGET<MyTournamentApi[]>('/tournaments/mine')
   }
@@ -373,7 +421,7 @@ export class TournamentsService {
     return apiAuthedAutoPOST<{ success: boolean }>(`/tournaments/${id}/matches/${matchId}/judge`, {})
   }
   static setTeamsheet(id: number, mons: TnMonApi[]) {
-    return apiAuthedAutoPUT<{ success: boolean }>(`/tournaments/${id}/teamsheet`, { mons })
+    return apiAuthedAutoPUT<{ success: boolean; warnings?: string[] | null }>(`/tournaments/${id}/teamsheet`, { mons })
   }
 
   // Check-in + leaderboard submissions
@@ -468,6 +516,7 @@ export class TournamentsService {
       botScore: number
       winnerParticipantId?: number
       amend?: boolean
+      amendVersion?: number
       forfeit?: boolean
     },
   ) {

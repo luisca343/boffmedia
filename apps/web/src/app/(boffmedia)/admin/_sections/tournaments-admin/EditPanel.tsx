@@ -1,5 +1,8 @@
 "use client"
 
+import { useCircuitAssignment } from "./CircuitFields"
+import { RegulationField } from "./RegulationField"
+
 import { useGetGames } from "@/hooks/events/useGetGames"
 import { useState } from "react"
 import { useTranslations } from "next-intl"
@@ -35,6 +38,7 @@ export function EditPanel({
   // Convert UTC timestamps to naive Madrid wall-clock time for editing.
   // This ensures the form shows times as they should appear in Madrid timezone.
   const { games } = useGetGames()
+  const assignment = useCircuitAssignment(detail)
   const [gameId, setGameId] = useState<number | null>(detail.gameId)
   const [name, setName] = useState(detail.name)
   const [description, setDescription] = useState(detail.description ?? "")
@@ -44,8 +48,12 @@ export function EditPanel({
   const [bestOf, setBestOf] = useState(detail.bestOf)
   const [autoVerify, setAutoVerify] = useState<number | "">(detail.autoVerifyMinutes ?? "")
   const [maxParticipants, setMaxParticipants] = useState<number | "">(detail.maxParticipants ?? "")
+  const editable = ["draft", "registration"].includes(detail.status)
+  const [regulation, setRegulation] = useState(detail.vgcRegulation ?? "")
   const [teamsheetRequired, setTeamsheetRequired] = useState(detail.teamsheetRequired)
-  const [teamsheetVisibility, setTeamsheetVisibility] = useState<TnTeamsheetVisibility>(detail.teamsheetVisibility)
+  const [teamsheetVisibility, setTeamsheetVisibility] = useState<TnTeamsheetVisibility>(
+    detail.teamsheetVisibility,
+  )
   const [entryDeadline, setEntryDeadline] = useState(utcToNaive(detail.entryDeadline) || "")
   const [startDate, setStartDate] = useState(utcToNaive(detail.startDate) || "")
   const [endDate, setEndDate] = useState(utcToNaive(detail.endDate) || "")
@@ -60,6 +68,7 @@ export function EditPanel({
     const r = await TournamentsService.update(detail.id, {
       name: name.trim(),
       gameId,
+      ...assignment.body,
       description: description.trim() || null,
       rules: rules.trim() || null,
       prizes: prizes.trim() || null,
@@ -68,6 +77,9 @@ export function EditPanel({
       autoVerifyMinutes: autoVerify === "" ? null : autoVerify,
       maxParticipants: maxParticipants === "" ? null : maxParticipants,
       teamsheetRequired,
+      ...(editable && (teamsheetRequired ? regulation : "") !== (detail.vgcRegulation ?? "")
+        ? { vgcRegulation: teamsheetRequired ? regulation || null : null }
+        : {}),
       teamsheetVisibility,
       entryDeadline: naiveToUtc(entryDeadline || null),
       startDate: naiveToUtc(startDate || null),
@@ -75,11 +87,20 @@ export function EditPanel({
     })
     setBusy(false)
     if (r.error) toast.error(r.error)
-    else { toast.success(t("tournamentUpdated")); onChange() }
+    else {
+      toast.success(t("tournamentUpdated"))
+      onChange()
+    }
   }
 
   return (
-    <form className="grid gap-9 [&>section]:max-w-[60rem]" onSubmit={(e) => { e.preventDefault(); void save() }}>
+    <form
+      className="grid gap-9 [&>section]:max-w-[60rem]"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void save()
+      }}
+    >
       <Group title={t("groupIdentity")}>
         <div className={FIELDS}>
           <Field label={t("name")}>
@@ -87,9 +108,13 @@ export function EditPanel({
           </Field>
           <Field label={t("factGame")}>
             <Select
+              disabled={!!detail.vgcDays}
               value={gameId == null ? "" : String(gameId)}
-              options={[{ value: "", label: t("noGame") }, ...games.map(g => ({ value: String(g.id), label: g.title }))]}
-              onChange={v => setGameId(v ? Number(v) : null)}
+              options={[
+                { value: "", label: t("noGame") },
+                ...games.map((g) => ({ value: String(g.id), label: g.title })),
+              ]}
+              onChange={(v) => setGameId(v ? Number(v) : null)}
             />
           </Field>
           <ImageUploadField
@@ -109,30 +134,59 @@ export function EditPanel({
       <Group title={t("groupRules")}>
         <div className={FIELDS}>
           <Field label={t("bestOf")}>
-            <Input type="number" min={1} value={bestOf} onChange={(e) => setBestOf(Math.max(1, +e.target.value || 1))} />
+            <Input
+              disabled={!!detail.vgcDays}
+              type="number"
+              min={1}
+              value={bestOf}
+              onChange={(e) => setBestOf(Math.max(1, +e.target.value || 1))}
+            />
           </Field>
           <Field label={t("autoVerify")} hint={t("autoVerifyHint")}>
-            <Input type="number" min={1} value={autoVerify} onChange={(e) => setAutoVerify(e.target.value === "" ? "" : Math.max(1, +e.target.value))} placeholder="10" />
+            <Input
+              type="number"
+              min={1}
+              value={autoVerify}
+              onChange={(e) => setAutoVerify(e.target.value === "" ? "" : Math.max(1, +e.target.value))}
+              placeholder="10"
+            />
           </Field>
           <Field label={t("rules")}>
             <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={4} />
           </Field>
           <Field label={t("prizes")}>
-            <Textarea value={prizes} onChange={(e) => setPrizes(e.target.value)} rows={4} placeholder={t("prizesPlaceholder")} />
+            <Textarea
+              value={prizes}
+              onChange={(e) => setPrizes(e.target.value)}
+              rows={4}
+              placeholder={t("prizesPlaceholder")}
+            />
           </Field>
         </div>
       </Group>
 
       <Group title={t("groupEntry")}>
         <div className={FIELDS}>
+          {detail.vgcDays ? assignment.fields : null}
           <Field label={t("maxParticipants")}>
-            <Input type="number" min={2} placeholder={t("noLimit")} value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value === "" ? "" : Math.max(2, +e.target.value))} />
+            <Input
+              type="number"
+              min={2}
+              placeholder={t("noLimit")}
+              value={maxParticipants}
+              onChange={(e) => setMaxParticipants(e.target.value === "" ? "" : Math.max(2, +e.target.value))}
+            />
           </Field>
           <Field label={t("entryDeadline")} hint={t("entryDeadlineHint")}>
-            <Input type="datetime-local" value={entryDeadline} onChange={(e) => setEntryDeadline(e.target.value)} />
+            <Input
+              type="datetime-local"
+              value={entryDeadline}
+              onChange={(e) => setEntryDeadline(e.target.value)}
+            />
           </Field>
           <Field label={t("teamsheetRequired")}>
             <Select
+              disabled={!!detail.vgcDays}
               value={teamsheetRequired ? "yes" : "no"}
               options={[
                 { value: "no", label: t("teamsheetOptional") },
@@ -141,6 +195,9 @@ export function EditPanel({
               onChange={(v) => setTeamsheetRequired(v === "yes")}
             />
           </Field>
+          {(teamsheetRequired || (!editable && regulation)) && (
+            <RegulationField value={regulation} onChange={setRegulation} locked={!editable} />
+          )}
           <Field label={t("teamsheetVisibility")} hint={t("teamsheetVisibilityHint")}>
             <Select
               value={teamsheetVisibility}
@@ -168,7 +225,13 @@ export function EditPanel({
 
       {/* Stays in view however long the form is; it bleeds over the frame's padding. */}
       <div className="sticky bottom-0 z-section -mx-7 -mb-4 border-t border-solid border-line bg-panel px-7 py-3 max-md:-mx-4 max-md:px-4">
-        <Button type="submit" variant={primary ? "pri" : "default"} icon="check" loading={busy} disabled={busy}>
+        <Button
+          type="submit"
+          variant={primary ? "pri" : "default"}
+          icon="check"
+          loading={busy}
+          disabled={busy}
+        >
           {t("saveChanges")}
         </Button>
       </div>

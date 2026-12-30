@@ -191,6 +191,12 @@ export class StandingsService {
       eventId: t.eventId,
       event: await this.eventContext(t.eventId, viewerUserId),
       teamsheetRequired: t.teamsheetRequired,
+      vgcRegulation: t.vgcRegulation ?? null,
+      vgcDays: t.vgcDays,
+      vgcSeason: t.vgcSeason,
+      vgcCircuit: t.vgcCircuit,
+      vgcDivision: t.vgcDivision,
+      vgcTier: t.vgcTier,
       teamsheetVisibility: t.teamsheetVisibility,
       entryDeadline: t.entryDeadline ? t.entryDeadline.toISOString() : null,
       teamsheetLockedAt: t.teamsheetLockedAt
@@ -696,6 +702,7 @@ export class StandingsService {
       m.phaseId != null ? (ctx.phaseById.get(m.phaseId) ?? null) : null;
     return {
       id: m.id,
+      version: m.version,
       bracket: m.bracket,
       roundNumber: m.roundNumber,
       position: m.position,

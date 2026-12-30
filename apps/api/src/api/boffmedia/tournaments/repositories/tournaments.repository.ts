@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import { RequestRead } from '@api/_utils/request-read';
 import { CutConfirmations } from './cut-confirmations.repository';
 import { ReadBatch, RequestBatch } from '@api/_utils/read-batch';
@@ -169,17 +170,36 @@ export class TournamentsRepository {
     return !!row;
   }
 
+  private visibleTo(viewerId?: number) {
+    const ev = boffMediaEvents,
+      ep = boffMediaEventParticipants,
+      person = boffMediaParticipants;
+    const member =
+      viewerId == null
+        ? sql`false`
+        : sql`exists(select 1 from ${ep}
+        join ${person} on ${person.id}=${ep.participantId}
+        where ${ep.eventId}=${ev.id} and ${person.userId}=${viewerId} and ${ep.status} in ('registered','confirmed'))`;
+    return sql`(${boffMediaTournaments.eventId} is null or exists(select 1 from ${ev}
+        where ${ev.id}=${boffMediaTournaments.eventId} and ${ev.deletedAt} is null and (${ev.visibility}<>'private' or ${member})))`;
+  }
+
   async list(filters: {
     status?: TournamentStatus;
     format?: TournamentFormat;
     gameId?: number;
     eventId?: number;
     q?: string;
+    viewerId?: number;
+    admin?: boolean;
     limit: number;
     offset: number;
   }): Promise<TournamentListRow[]> {
     const champ = alias(boffMediaTournamentParticipants, 'champ');
     const where = [isNull(boffMediaTournaments.deletedAt)];
+    if (!filters.admin) {
+      where.push(this.visibleTo(filters.viewerId));
+    }
     if (filters.status)
       where.push(eq(boffMediaTournaments.status, filters.status));
     if (filters.format)
@@ -275,13 +295,22 @@ export class TournamentsRepository {
    * Must be called inside a transaction — outside one the lock is released
    * immediately and buys nothing.
    */
+  private fastEntry = false;
   async lockTournament(id: number): Promise<Tournament | undefined> {
     const [row] = await this.db
-      .select()
+      .select({
+        tournament: boffMediaTournaments,
+        version: sql<string>`version()`,
+      })
       .from(boffMediaTournaments)
       .where(eq(boffMediaTournaments.id, id))
       .for('update');
-    return row;
+    // Transaction-local capability. Keep the portable path for MySQL.
+    this.fastEntry =
+      !!row &&
+      /^(?:1[1-9]|10\.(?:[6-9]|1\d)\.)/.test(row.version) &&
+      /mariadb/i.test(row.version);
+    return row?.tournament;
   }
 
   /**
@@ -293,6 +322,16 @@ export class TournamentsRepository {
    * the same way, and a Nest-level dependency here would be a new cycle.
    */
   /** The event a tournament hangs off, for the detail's cross-link + gating. */
+  async canViewEvent(eventId: number | null, userId?: number, admin = false) {
+    if (eventId == null || admin) return true;
+    const event = await this.findEventContext(eventId);
+    if (!event) return false;
+    return (
+      event.visibility !== 'private' ||
+      (userId != null && (await this.hasActiveEventMembership(eventId, userId)))
+    );
+  }
+
   async findEventContext(
     eventId: number,
   ): Promise<
@@ -353,14 +392,24 @@ export class TournamentsRepository {
   }
 
   // ── participants ────────────────────────────────────────────────────────────
-  async usersForRegistration(ids: number[]) {
+  async usersForRegistration(ids: number[], tournamentId: number) {
+    const p = boffMediaTournamentParticipants;
     return this.db
       .select({
         id: boffMediaUsers.id,
         username: boffMediaUsers.username,
         profilePicture: boffMediaUsers.profilePicture,
+        registeredId: p.id,
+        occupied:
+          sql<number>`(select count(*) from ${p} as seats where seats.tournament_id=${tournamentId})`.mapWith(
+            Number,
+          ),
       })
       .from(boffMediaUsers)
+      .leftJoin(
+        p,
+        and(eq(p.tournamentId, tournamentId), eq(p.userId, boffMediaUsers.id)),
+      )
       .where(
         and(inArray(boffMediaUsers.id, ids), isNull(boffMediaUsers.deletedAt)),
       );
@@ -387,11 +436,74 @@ export class TournamentsRepository {
     return new Set(members.map((p) => p.userId));
   }
 
+  // Only for distinct default solo entries after lockTournament. The window
+  // count gates the ENTIRE insert. Any conflict or capacity issue writes zero
+  // rows and goes through the normal per-player decisions under the same lock.
+  async trySoloBatch(tournamentId: number, ids: number[], cap: number | null) {
+    if (!this.fastEntry) return [];
+    const p = boffMediaTournamentParticipants;
+    const [result] = await this.db.execute(sql`
+      insert into ${p} (tournament_id,kind,user_id,name,avatar)
+      select ${tournamentId},'solo',eligible.uid,
+        coalesce(nullif(eligible.username,''),'Jugador'),eligible.profile_picture
+      from (
+        select j.seq, j.uid, u.username, u.profile_picture, count(*) over () as eligible_count
+        from json_table(${JSON.stringify(ids)}, '$[*]' columns(seq for ordinality,uid int path '$')) j
+        join ${boffMediaUsers} u on u.id=j.uid and u.deleted_at is null
+        left join ${p} existing on existing.tournament_id=${tournamentId} and existing.user_id=j.uid
+        where existing.id is null
+      ) eligible
+      where eligible.eligible_count=${ids.length}
+      and (${cap} is null or (select count(*) from ${p} where tournament_id=${tournamentId})+${ids.length}<=${cap})
+      order by eligible.seq
+      returning id,tournament_id as tournamentId,kind,user_id as userId,name,tag,avatar,country,
+        seed,status,hue,group_id as groupId,score,meta,verified,teamsheet,checked_in_at as checkedInAt,
+        created_at as createdAt,updated_at as updatedAt`);
+    const rows = result as unknown as TournamentParticipant[];
+    if (rows.length && rows.length !== ids.length)
+      throw new Error('Incomplete registration batch');
+    return rows.map((row) => ({ ...row, verified: !!row.verified }));
+  }
+
   async insertParticipants(
     rows: (typeof boffMediaTournamentParticipants.$inferInsert)[],
   ) {
-    if (rows.length)
-      await this.db.insert(boffMediaTournamentParticipants).values(rows);
+    if (!rows.length) return [];
+    await this.db.insert(boffMediaTournamentParticipants).values(rows);
+    return this.participantsForUsers(
+      rows[0].tournamentId,
+      rows.map((r) => r.userId!),
+    );
+  }
+
+  async checkInSeats(tournamentId: number, ids: number[]) {
+    const p = boffMediaTournamentParticipants;
+    // Same acceptance as parseTeamsheet: only non-empty JSON arrays.
+    return this.db
+      .select({
+        id: p.id,
+        userId: p.userId,
+        status: p.status,
+        hasSheet: sql<number>`case when json_valid(${p.teamsheet}) then
+        json_type(${p.teamsheet})='ARRAY' and json_length(${p.teamsheet})>0 else 0 end`.mapWith(
+          Number,
+        ),
+      })
+      .from(p)
+      .where(and(eq(p.tournamentId, tournamentId), inArray(p.userId, ids)));
+  }
+
+  async sheetSeats(tournamentId: number, ids: number[]) {
+    const p = boffMediaTournamentParticipants;
+    return this.db
+      .select({
+        id: p.id,
+        userId: p.userId,
+        status: p.status,
+        checkedInAt: p.checkedInAt,
+      })
+      .from(p)
+      .where(and(eq(p.tournamentId, tournamentId), inArray(p.userId, ids)));
   }
 
   async participantsForUsers(tournamentId: number, ids: number[]) {
@@ -409,6 +521,47 @@ export class TournamentsRepository {
   ) {
     if (!values.size) return;
     const p = boffMediaTournamentParticipants;
+    if (this.fastEntry && column === 'teamsheet' && values.size >= 32) {
+      // MySQL COMPRESS framing. Parameterize the base64 to avoid connection
+      // character set conversions. Never accept compressed bytes from clients.
+      const bytes = Buffer.from(JSON.stringify([...values]));
+      const header = Buffer.alloc(4);
+      header.writeUInt32LE(bytes.length);
+      const packed = Buffer.concat([
+        header,
+        deflateSync(bytes, { level: 1 }),
+      ]).toString('base64');
+      const [result] = await this.db.execute(sql`
+        update ${p} as target join json_table(
+          convert(uncompress(from_base64(${packed})) using utf8mb4),
+          '$[*]' columns(pid int path '$[0]' error on error, sheet text path '$[1]' error on error)
+        ) as incoming on target.id=incoming.pid
+        set target.teamsheet=incoming.sheet where target.tournament_id=${tournamentId}`);
+      // mysql2 requests FOUND_ROWS, so idempotent submissions also count.
+      if (
+        (result as unknown as { affectedRows: number }).affectedRows !==
+        values.size
+      )
+        throw new Error('Incomplete teamsheet write');
+      return;
+    }
+    const first = values.values().next().value;
+    if (
+      column === 'checkedInAt' &&
+      first instanceof Date &&
+      [...values.values()].every((value) => value === first)
+    ) {
+      await this.db
+        .update(p)
+        .set({ checkedInAt: first })
+        .where(
+          and(
+            eq(p.tournamentId, tournamentId),
+            inArray(p.id, [...values.keys()]),
+          ),
+        );
+      return;
+    }
     const cases = Array.from(
       values,
       ([id, value]) => sql`when ${id} then ${sql.param(value, p[column])}`,
@@ -645,6 +798,193 @@ export class TournamentsRepository {
     return res.insertId;
   }
 
+  // Read only approved display fields. No teams, user ids or pending scores.
+  async broadcastMatch(tournamentId: number, id: number) {
+    const m = boffMediaTournamentMatches;
+    const top = alias(boffMediaTournamentParticipants, 'broadcastTop');
+    const bot = alias(boffMediaTournamentParticipants, 'broadcastBot');
+    const [row] = await this.db
+      .select({
+        id: m.id,
+        phaseId: m.phaseId,
+        round: m.roundNumber,
+        position: m.position,
+        bracket: m.bracket,
+        status: m.status,
+        top: top.name,
+        bot: bot.name,
+        topScore: m.topScore,
+        botScore: m.botScore,
+        winner: sql<
+          'top' | 'bot' | null
+        >`case when ${m.status}='completed' then case when ${m.winnerParticipantId}=${top.id} then 'top' when ${m.winnerParticipantId}=${bot.id} then 'bot' end end`,
+        version: m.version,
+      })
+      .from(m)
+      .innerJoin(
+        top,
+        and(eq(top.tournamentId, tournamentId), eq(top.id, m.topParticipantId)),
+      )
+      .innerJoin(
+        bot,
+        and(eq(bot.tournamentId, tournamentId), eq(bot.id, m.botParticipantId)),
+      )
+      .where(
+        and(
+          eq(m.tournamentId, tournamentId),
+          eq(m.id, id),
+          inArray(m.status, ['live', 'ready', 'completed']),
+        ),
+      );
+    return row;
+  }
+
+  async circuitEvents() {
+    const t = boffMediaTournaments;
+    return this.db
+      .select({
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        gameId: t.gameId,
+        game: boffMediaGames.title,
+        circuit: t.vgcCircuit,
+        season: t.vgcSeason,
+        division: t.vgcDivision,
+        tier: t.vgcTier,
+        champion: t.championParticipantId,
+        start: t.startDate,
+      })
+      .from(t)
+      .innerJoin(boffMediaGames, eq(boffMediaGames.id, t.gameId))
+      .where(
+        and(
+          this.visibleTo(),
+          isNull(t.deletedAt),
+          eq(t.status, 'completed'),
+          sql`${t.vgcCircuit} is not null and ${t.vgcSeason} is not null and ${t.vgcDivision} is not null and ${t.vgcTier} is not null and ${t.championParticipantId} is not null`,
+        ),
+      )
+      .orderBy(desc(t.vgcSeason), desc(t.id));
+  }
+
+  async circuitResults(ids: number[]) {
+    const p = boffMediaTournamentParticipants,
+      e = boffMediaTournamentPhaseEntrants,
+      ph = boffMediaTournamentPhases,
+      m = boffMediaTournamentMatches;
+    const [seats, matches] = await Promise.all([
+      this.db
+        .select({
+          tournamentId: p.tournamentId,
+          id: p.id,
+          userId: p.userId,
+          name: p.name,
+          status: p.status,
+          checkedInAt: p.checkedInAt,
+          stage: ph.phaseOrder,
+          format: ph.format,
+          seed: e.seed,
+        })
+        .from(p)
+        .innerJoin(e, eq(p.id, e.participantId))
+        .innerJoin(
+          ph,
+          and(eq(e.phaseId, ph.id), eq(ph.tournamentId, p.tournamentId)),
+        )
+        .where(inArray(p.tournamentId, ids))
+        .orderBy(ph.phaseOrder, e.seed),
+      this.db
+        .select({
+          tournamentId: m.tournamentId,
+          topParticipantId: m.topParticipantId,
+          botParticipantId: m.botParticipantId,
+          topScore: m.topScore,
+          botScore: m.botScore,
+          winnerParticipantId: m.winnerParticipantId,
+          roundNumber: m.roundNumber,
+          status: m.status,
+          bracket: m.bracket,
+        })
+        .from(m)
+        .where(
+          and(
+            inArray(m.tournamentId, ids),
+            inArray(m.status, ['bye', 'completed']),
+          ),
+        ),
+    ]);
+    return { seats, matches };
+  }
+
+  async personalRecord(userId: number) {
+    const t = boffMediaTournaments,
+      p = boffMediaTournamentParticipants,
+      m = boffMediaTournamentMatches;
+    return this.db
+      .select({
+        tournamentId: t.id,
+        slug: t.slug,
+        name: t.name,
+        eventId: t.eventId,
+        gameId: t.gameId,
+        played: sql<number>`count(*)`.mapWith(Number),
+        wins: sql<number>`sum(case when ${m.winnerParticipantId}=${p.id} then 1 else 0 end)`.mapWith(
+          Number,
+        ),
+        draws:
+          sql<number>`sum(case when ${m.winnerParticipantId} is null then 1 else 0 end)`.mapWith(
+            Number,
+          ),
+        champion:
+          sql<number>`max(case when ${t.championParticipantId}=${p.id} then 1 else 0 end)`.mapWith(
+            Number,
+          ),
+      })
+      .from(p)
+      .innerJoin(t, eq(t.id, p.tournamentId))
+      .innerJoin(
+        m,
+        and(
+          eq(m.tournamentId, t.id),
+          sql`(${m.topParticipantId}=${p.id} or ${m.botParticipantId}=${p.id})`,
+        ),
+      )
+      .where(
+        and(
+          eq(p.userId, userId),
+          this.visibleTo(userId),
+          isNull(t.deletedAt),
+          eq(t.status, 'completed'),
+          eq(m.status, 'completed'),
+          sql`${m.topParticipantId} is not null and ${m.botParticipantId} is not null`,
+        ),
+      )
+      .groupBy(t.id, t.slug, t.name, t.eventId, t.gameId)
+      .orderBy(desc(t.id));
+  }
+
+  async requestJudgeOnce(match: TournamentMatch) {
+    const m = boffMediaTournamentMatches;
+    const [result] = await this.db
+      .update(m)
+      .set({ judgeRequestedAt: new Date() })
+      .where(
+        and(
+          eq(m.id, match.id),
+          eq(m.tournamentId, match.tournamentId),
+          eq(m.version, match.version),
+          eq(m.topParticipantId, match.topParticipantId!),
+          eq(m.botParticipantId, match.botParticipantId!),
+          inArray(m.status, ['live', 'ready']),
+          isNull(m.judgeRequestedAt),
+          sql`${m.proposalState} <=> ${match.proposalState}`,
+          sql`${m.proposedByParticipantId} <=> ${match.proposedByParticipantId}`,
+        ),
+      );
+    return result.affectedRows === 1;
+  }
+
   async listMatches(tournamentId: number): Promise<TournamentMatch[]> {
     return this.db
       .select()
@@ -663,7 +1003,13 @@ export class TournamentsRepository {
     | {
         t: Pick<
           Tournament,
-          'id' | 'status' | 'bestOf' | 'name' | 'slug' | 'autoVerifyMinutes'
+          | 'id'
+          | 'status'
+          | 'bestOf'
+          | 'name'
+          | 'slug'
+          | 'autoVerifyMinutes'
+          | 'vgcRegulation'
         >;
         match: TournamentMatch;
         smallCut: number;
@@ -672,8 +1018,14 @@ export class TournamentsRepository {
           TournamentPhase,
           'status' | 'bestOf' | 'finalsBestOf' | 'format'
         > | null;
-        top: Pick<TournamentParticipant, 'id' | 'userId' | 'name'> | null;
-        bot: Pick<TournamentParticipant, 'id' | 'userId' | 'name'> | null;
+        top: Pick<
+          TournamentParticipant,
+          'id' | 'userId' | 'name' | 'status'
+        > | null;
+        bot: Pick<
+          TournamentParticipant,
+          'id' | 'userId' | 'name' | 'status'
+        > | null;
       }
     | undefined
   >(async (ids) => {
@@ -692,6 +1044,7 @@ export class TournamentsRepository {
           name: t.name,
           slug: t.slug,
           autoVerifyMinutes: t.autoVerifyMinutes,
+          vgcRegulation: t.vgcRegulation,
         },
         match: m,
         // A small single-elimination bracket fits in one lock set. Count
@@ -700,7 +1053,7 @@ export class TournamentsRepository {
           (select coalesce(max(w.round_number),0) from ${m} as w where w.phase_id=${p.id} and w.bracket='winners')
           else 0 end`,
         smallCut: sql<number>`case when ${p.format}='single' then
-          (select count(*) from ${m} as cut_size where cut_size.phase_id=${p.id}) <= 16
+          (select count(*) from ${m} as cut_size where cut_size.phase_id=${p.id}) <= 32
           else 0 end`,
         phase: {
           status: p.status,
@@ -708,8 +1061,18 @@ export class TournamentsRepository {
           finalsBestOf: p.finalsBestOf,
           format: p.format,
         },
-        top: { id: top.id, userId: top.userId, name: top.name },
-        bot: { id: bot.id, userId: bot.userId, name: bot.name },
+        top: {
+          id: top.id,
+          userId: top.userId,
+          name: top.name,
+          status: top.status,
+        },
+        bot: {
+          id: bot.id,
+          userId: bot.userId,
+          name: bot.name,
+          status: bot.status,
+        },
       })
       .from(m)
       .innerJoin(t, and(eq(t.id, m.tournamentId), isNull(t.deletedAt)))
@@ -840,6 +1203,7 @@ export class TournamentsRepository {
         proposedAt: null,
         proposalExpiresAt: null,
         proposalState: null,
+        judgeRequestedAt: null,
       });
       const open = and(
         eq(m.bracket, 'swiss'),
@@ -1131,6 +1495,7 @@ export class TournamentsRepository {
         and(
           eq(boffMediaTournamentMatches.id, matchId),
           eq(boffMediaTournamentMatches.proposalState, 'pending'),
+          isNull(boffMediaTournamentMatches.judgeRequestedAt),
           lt(boffMediaTournamentMatches.proposalExpiresAt, now),
           inArray(boffMediaTournamentMatches.status, ['ready', 'live']),
         ),
@@ -1150,7 +1515,11 @@ export class TournamentsRepository {
   ): Promise<boolean> {
     const [res] = await this.db
       .update(boffMediaTournamentMatches)
-      .set({ proposalState: 'disputed', judgeRequestedAt })
+      .set({
+        proposalState: 'disputed',
+        // Escalation from a call to a dispute must keep the original wait.
+        judgeRequestedAt: sql`coalesce(${boffMediaTournamentMatches.judgeRequestedAt}, ${sql.param(judgeRequestedAt, boffMediaTournamentMatches.judgeRequestedAt)})`,
+      })
       .where(
         and(
           eq(boffMediaTournamentMatches.id, matchId),
@@ -1176,6 +1545,7 @@ export class TournamentsRepository {
         and(
           eq(boffMediaTournamentMatches.tournamentId, tournamentId),
           eq(boffMediaTournamentMatches.proposalState, 'pending'),
+          isNull(boffMediaTournamentMatches.judgeRequestedAt),
           lt(boffMediaTournamentMatches.proposalExpiresAt, now),
           inArray(boffMediaTournamentMatches.status, ['ready', 'live']),
         ),
@@ -1253,6 +1623,7 @@ export class TournamentsRepository {
       .where(
         and(
           eq(boffMediaTournamentParticipants.userId, userId),
+          this.visibleTo(userId),
           isNull(boffMediaTournaments.deletedAt),
         ),
       )

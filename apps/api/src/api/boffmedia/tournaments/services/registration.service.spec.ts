@@ -151,7 +151,12 @@ describe('RegistrationService', () => {
     beforeEach(() => {
       repo.lockTournament.mockResolvedValue(open);
       repo.usersForRegistration = jest.fn(async (ids: number[]) =>
-        ids.map((id) => ({ id, username: 'Player' + id })),
+        ids.map((id) => ({
+          id,
+          username: 'Player' + id,
+          registeredId: participants.get(id)?.id,
+          occupied: participants.size,
+        })),
       );
       const participants = new Map<number, any>();
       repo.participantCounts.mockImplementation(
@@ -165,8 +170,49 @@ describe('RegistrationService', () => {
       repo.insertParticipants = jest.fn(async (rows: any[]) => {
         for (const row of rows)
           participants.set(row.userId, { ...row, id: participants.size + 1 });
+        return rows.map((row) => participants.get(row.userId));
       });
       repo.updateEntryFields = jest.fn();
+    });
+
+    it('maps bulk ids by user even if RETURNING is out of order', async () => {
+      repo.lockTournament.mockResolvedValue({
+        ...open,
+        competitorKind: 'solo',
+        maxParticipants: 16,
+      });
+      repo.trySoloBatch = jest.fn(async (_id: number, ids: number[]) =>
+        [...ids].reverse().map((userId) => ({ id: userId + 200, userId })),
+      );
+      const ids = Array.from({ length: 16 }, (_, i) => i + 1);
+      const results = await Promise.all(
+        ids.map((uid) => service.register(1, uid, {})),
+      );
+      expect(results.map((x) => x.id)).toEqual(ids.map((i) => String(i + 200)));
+      expect(repo.insertParticipants).not.toHaveBeenCalled();
+    });
+
+    it('falls back to ordered decisions when the whole batch cannot fit', async () => {
+      repo.lockTournament.mockResolvedValue({
+        ...open,
+        competitorKind: 'solo',
+        maxParticipants: 2,
+      });
+      repo.trySoloBatch = jest.fn(async () => []);
+      const results = await Promise.allSettled(
+        Array.from({ length: 16 }, (_, i) => service.register(1, i + 1, {})),
+      );
+      expect(repo.trySoloBatch).toHaveBeenCalledTimes(1);
+      expect(results.filter((x) => x.status === 'fulfilled')).toHaveLength(2);
+      expect(results[2]).toMatchObject({ reason: { status: 403 } });
+    });
+
+    it('detects an existing seat in a later registration batch', async () => {
+      await service.register(1, 77, {});
+      await expect(service.register(1, 77, {})).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(repo.insertParticipants).toHaveBeenCalledTimes(1);
     });
 
     it('rechecks registration after waiting for publication', async () => {
@@ -186,14 +232,14 @@ describe('RegistrationService', () => {
       expect(repo.lockTournament).toHaveBeenCalledWith(1);
       // The count must not be read before the lock, or the cap is advisory.
       const lockOrder = repo.lockTournament.mock.invocationCallOrder[0];
-      const countOrder = repo.participantCounts.mock.invocationCallOrder[0];
+      const countOrder = repo.usersForRegistration.mock.invocationCallOrder[0];
       expect(lockOrder).toBeLessThan(countOrder);
       expect(repo.insertParticipants).toHaveBeenCalled();
     });
 
     it('refuses when the tournament is already full', async () => {
       repo.findById.mockResolvedValue(open);
-      repo.participantCounts.mockResolvedValue(new Map([[1, 2]]));
+      repo.usersForRegistration.mockResolvedValue([{ id: 77, occupied: 2 }]);
 
       await expect(service.register(1, 77, {} as any)).rejects.toThrow(
         ForbiddenException,
@@ -227,9 +273,9 @@ describe('RegistrationService', () => {
         teamsheetRequired: true,
         checkInOpen: true,
       });
-      repo.participantsForUsers.mockImplementation(async () => [
-        { id: 1, userId: 77, teamsheet: null },
-        { id: 2, userId: 78, teamsheet: '[{"name":"Pika"}]' },
+      repo.checkInSeats = jest.fn(async () => [
+        { id: 1, userId: 77, hasSheet: 0 },
+        { id: 2, userId: 78, hasSheet: 1 },
       ]);
       const results = await Promise.allSettled(
         [77, 77, 78, 79].map((uid) => service.setCheckIn(1, uid, true)),

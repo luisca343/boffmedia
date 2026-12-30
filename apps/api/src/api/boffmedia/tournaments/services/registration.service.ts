@@ -11,7 +11,7 @@ import { AddParticipantDto } from '../dto/add-participant.dto';
 import { RegisterParticipantDto } from '../dto/register-participant.dto';
 import { UpdateParticipantDto } from '../dto/update-participant.dto';
 import { Competitor } from '../entities/competitor.entity';
-import { parseTeamsheet, toCompetitor } from '../tournaments.mapper';
+import { toCompetitor } from '../tournaments.mapper';
 import {
   boffMediaTournamentParticipants,
   boffMediaTournamentRoster,
@@ -76,9 +76,10 @@ export class RegistrationService {
   private readonly registrations = new EntryBatch<
     { userId: number; dto: RegisterParticipantDto },
     Competitor
-  >(async (id, items) => {
+  >(async (id, items, collect) => {
     const registered = await this.repo.transaction(async (tx) => {
       const t = await tx.lockTournament(id);
+      collect();
       if (!t || t.deletedAt)
         throw new NotFoundException('Tournament not found');
       if (t.status !== 'registration' || !t.registrationOpen)
@@ -90,21 +91,44 @@ export class RegistrationService {
         );
       }
       const ids = items.map((x) => x.userId);
+      if (
+        ids.length >= 16 &&
+        t.competitorKind === 'solo' &&
+        t.eventId == null &&
+        new Set(ids).size === ids.length &&
+        items.every(
+          ({ dto }) =>
+            !dto.name &&
+            dto.tag == null &&
+            dto.country == null &&
+            !dto.roster?.length,
+        )
+      ) {
+        const batch = await tx.trySoloBatch(id, ids, t.maxParticipants);
+        if (batch.length) {
+          const seats = new Map(batch.map((p) => [p.userId, p]));
+          return ids.map((uid) => {
+            const seat = seats.get(uid);
+            if (!seat) throw new Error('Missing registered player');
+            return seat;
+          });
+        }
+      }
       const members =
         t.eventId != null
           ? await tx.registeredEventUsers(t.eventId, ids)
           : null;
-      const users = new Map(
-        (await tx.usersForRegistration(ids)).map((u) => [u.id, u]),
-      );
+      const candidates = await tx.usersForRegistration(ids, id);
+      const users = new Map(candidates.map((u) => [u.id, u]));
       const taken = new Set(
-        (await tx.participantsForUsers(id, ids)).map((p) => p.userId),
+        [...users.values()]
+          .filter((u) => u.registeredId != null)
+          .map((u) => u.id),
       );
       let free =
         t.maxParticipants == null
           ? Infinity
-          : t.maxParticipants -
-            ((await tx.participantCounts([id])).get(id) ?? 0);
+          : t.maxParticipants - (candidates[0]?.occupied ?? 0);
       const accepted: typeof items = [];
       const decisions = items.map((item) => {
         if (!users.has(item.userId))
@@ -126,7 +150,7 @@ export class RegistrationService {
       });
       const byUser = new Map<number, TournamentParticipant>();
       if (accepted.length) {
-        await tx.insertParticipants(
+        const inserted = await tx.insertParticipants(
           accepted.map(({ userId, dto }) => {
             const user = users.get(userId)!;
             return {
@@ -140,10 +164,7 @@ export class RegistrationService {
             };
           }),
         );
-        for (const row of await tx.participantsForUsers(
-          id,
-          accepted.map((x) => x.userId),
-        )) {
+        for (const row of inserted) {
           if (row.userId != null) byUser.set(row.userId, row);
         }
         for (const item of accepted) {
@@ -171,7 +192,7 @@ export class RegistrationService {
               : undefined,
           ),
     );
-  });
+  }, 45);
 
   async withdraw(
     tournamentId: number,
@@ -304,43 +325,49 @@ export class RegistrationService {
   private readonly checkIns = new EntryBatch<
     { userId: number; checkedIn: boolean },
     { success: boolean; checkedInAt: string | null }
-  >((id, items) =>
-    this.repo.transaction(async (tx) => {
-      const t = await tx.lockTournament(id);
-      if (!t || t.deletedAt)
-        throw new NotFoundException('Tournament not found');
-      if (!t.checkInOpen || !['registration', 'draft'].includes(t.status)) {
-        throw new BadRequestException(
-          userError(
-            ApiErrorCode.TOURNAMENT_CHECKIN_CLOSED,
-            'Check-in is closed',
-          ),
-        );
-      }
-      const rows = await tx.participantsForUsers(
-        id,
-        items.map((x) => x.userId),
-      );
-      const byUser = new Map(rows.map((p) => [p.userId, p]));
-      const updates = new Map<number, Date | null>();
-      const results = items.map(({ userId, checkedIn }) => {
-        const me = byUser.get(userId);
-        if (!me) return new NotFoundException('Not registered');
-        if (checkedIn && t.teamsheetRequired && !parseTeamsheet(me)) {
-          return new BadRequestException(
+  >(
+    (id, items, collect) =>
+      this.repo.transaction(async (tx) => {
+        const t = await tx.lockTournament(id);
+        collect();
+        if (!t || t.deletedAt)
+          throw new NotFoundException('Tournament not found');
+        if (!t.checkInOpen || !['registration', 'draft'].includes(t.status)) {
+          throw new BadRequestException(
             userError(
-              ApiErrorCode.TOURNAMENT_TEAMSHEET_REQUIRED,
-              'Submit your teamsheet before checking in',
+              ApiErrorCode.TOURNAMENT_CHECKIN_CLOSED,
+              'Check-in is closed',
             ),
           );
         }
-        const at = checkedIn ? new Date() : null;
-        updates.set(me.id, at);
-        return { success: true, checkedInAt: at?.toISOString() ?? null };
-      });
-      await tx.updateEntryFields(id, 'checkedInAt', updates);
-      return results;
-    }),
+        const rows = await tx.checkInSeats(
+          id,
+          items.map((x) => x.userId),
+        );
+        const byUser = new Map(rows.map((p) => [p.userId, p]));
+        const updates = new Map<number, Date | null>();
+        const timestamp = new Date();
+        const results = items.map(({ userId, checkedIn }) => {
+          const me = byUser.get(userId);
+          if (!me) return new NotFoundException('Not registered');
+          if (checkedIn && me.status && me.status !== 'active')
+            return new BadRequestException('Inactive registration');
+          if (checkedIn && t.teamsheetRequired && !me.hasSheet) {
+            return new BadRequestException(
+              userError(
+                ApiErrorCode.TOURNAMENT_TEAMSHEET_REQUIRED,
+                'Submit your teamsheet before checking in',
+              ),
+            );
+          }
+          const at = checkedIn ? timestamp : null;
+          updates.set(me.id, at);
+          return { success: true, checkedInAt: at?.toISOString() ?? null };
+        });
+        await tx.updateEntryFields(id, 'checkedInAt', updates);
+        return results;
+      }),
+    45,
   );
 
   /**

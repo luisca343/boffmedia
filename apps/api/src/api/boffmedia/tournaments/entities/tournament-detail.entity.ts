@@ -90,6 +90,14 @@ export class TournamentDetail {
   })
   teamsheetRequired: boolean;
 
+  @ApiProperty({ type: String, nullable: true })
+  vgcRegulation: string | null;
+  vgcDays: number | null;
+  vgcSeason: number | null;
+  vgcCircuit: string | null;
+  vgcDivision: string | null;
+  vgcTier: string | null;
+
   @ApiProperty({
     enum: ['private', 'participants', 'public'],
     description:

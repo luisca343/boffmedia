@@ -325,6 +325,7 @@ export class AuthService {
         await this.usersService.getUserWithIntegrations(
           (payload.sub || payload.id).toString(),
           'id',
+          'refresh',
         );
 
       if (!userWithIntegrations) {

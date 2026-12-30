@@ -7,6 +7,7 @@ import { Button, CAPTION, Empty, ErrorState, Icon, LoadingState, cn } from "@bof
 import { TnStatusChip } from "@/components/boffmedia/ui/tournaments"
 import { TourLive } from "@/components/boffmedia/ui/profile"
 import type { MyTournamentApi } from "@/services/api/boffmedia/tournamentsService"
+import { CompetitiveRecord } from "./CompetitiveRecord"
 import { useProfileTournaments } from "./useProfileTournaments"
 
 type Bucket = "live" | "soon" | "done"
@@ -104,6 +105,7 @@ export function ProfileTournamentsTab() {
         <TourLive {...featured.tour} hue={featured.hue} action={featured.action} liveLabel={t("live.badge")} className="mb-4" />
       )}
 
+      <CompetitiveRecord tournaments={list} />
       <div className="grid gap-[1.125rem]">
         {groups.map(([bucket, label]) => {
           const rows = list.filter(

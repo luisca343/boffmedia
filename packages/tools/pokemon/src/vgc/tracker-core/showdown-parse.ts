@@ -68,3 +68,33 @@ export function parseShowdownPaste(paste: string): PresetSlot[] {
 export function isValidPaste(paste: string): boolean {
   return parseShowdownPaste(paste).length > 0;
 }
+
+/** Preserve original line numbers for corrections. The tracker keeps its six-slot API. */
+export function inspectTeamsheet(text: string) {
+  const issues: { line: number; reason: 'extraMon' | 'extraMove' | 'unknownLine' }[] = [];
+  const starts: number[] = [];
+  let header = true, moves = 0;
+  let fields = new Set<string>();
+  text.split('\n').forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) { header = true; return; }
+    if (header) {
+      header = false;
+      starts.push(index + 1);
+      fields = new Set();
+      moves = 0;
+      if (starts.length > 6) issues.push({line:index+1,reason:'extraMon'});
+      else if (/^(-|Ability:|Tera Type:|EVs:|IVs:)/.test(line) || / @$/.test(line)) issues.push({line:index+1,reason:'unknownLine'});
+      return;
+    }
+    if (line.startsWith('- ')) {
+      if (++moves > 4) issues.push({line:index+1,reason:'extraMove'});
+      return;
+    }
+    if (/^(EVs|IVs|Level|Shiny|Happiness|Gender|Dynamax Level|Gigantamax):\s*\S/.test(line) || /^\w+ Nature$/.test(line)) return;
+    const field = line.match(/^(Ability|Tera Type):\s*\S/)?.[1];
+    if (!field || fields.has(field)) issues.push({line:index+1,reason:'unknownLine'});
+    else fields.add(field);
+  });
+  return { slots: parseShowdownPaste(text), starts, issues };
+}

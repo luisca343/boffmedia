@@ -1,3 +1,4 @@
+import { DevSessionReader } from './repositories/dev-session-reader';
 import { Module } from '@nestjs/common';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
@@ -30,6 +31,7 @@ import { LinkedAccountsModule } from '@api/boffmedia/linked-accounts/linked-acco
   ],
   controllers: [BoffMediaUsersController],
   providers: [
+    DevSessionReader,
     // Repository with dependency injection
     {
       provide: BOFFMEDIA_USERS_REPOSITORY_TOKEN,

@@ -1,3 +1,4 @@
+import { vgcTemplate } from '../vgc-template';
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { TournamentsRepository } from '../repositories/tournaments.repository';
 import { MatchesService, SettleOptions } from './matches.service';
@@ -196,6 +197,34 @@ export class BracketService {
         p.status === 'active' &&
         (!dto.onlyCheckedIn || this.entry.hasEntered(t, p)),
     );
+    // Only automatic plans are rebuilt. Registration capacity is not attendance.
+    // The first phase has not started yet and a previous preview was wiped.
+    if (t.vgcDays) {
+      const plan = vgcTemplate(active.length, t.vgcDays);
+      const headline = plan.length > 1 ? 'single' : 'swiss';
+      if (t.format !== headline)
+        await this.repo.update(t.id, { format: headline });
+      const existing = await this.repo.listPhases(t.id);
+      for (const later of existing.slice(1)) {
+        if (later.status === 'live' || later.status === 'completed')
+          throw new BadRequestException('Cannot replace a started phase');
+        await this.repo.deletePhase(later.id);
+      }
+      const first = {
+        ...plan[0],
+        advanceType: plan[0].advanceType ?? null,
+        advanceCount: plan[0].advanceCount ?? null,
+        advanceMaxLosses: null,
+      };
+      await this.repo.updatePhase(phase.id, first);
+      phase = { ...phase, ...first };
+      for (const [index, p] of plan.slice(1).entries())
+        await this.repo.createPhase({
+          ...p,
+          tournamentId: t.id,
+          phaseOrder: index + 2,
+        });
+    }
     if (phase.format === 'leaderboard' && active.length === 0) {
       throw new BadRequestException('Need at least one active participant');
     }

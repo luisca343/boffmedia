@@ -97,6 +97,7 @@ export function TorneosView() {
         )}
         <Button size="sm" variant={vgc ? "pri" : "default"} aria-pressed={vgc} onClick={() => change("mode", vgc ? "" : "vgc")}>{t("listing.vgc")}</Button>
         <Select value={game} aria-label={t("listing.games")} options={[{ value: "", label: t("listing.games") }, ...games.map(title => ({ value: title, label: title }))]} onChange={v => change("game", v)} />
+        <Button size="sm" href="/torneos/circuito">{t("listing.circuit")}</Button>
         {vgc && <Button size="sm" href="/pokemon/vgc">{t("listing.tools")}</Button>}
         {filtered && <Button size="sm" variant="ghost" onClick={() => { window.history.replaceState(null, "", "/torneos"); setLimit(24) }}>{t("listing.clear")}</Button>}
       </div>

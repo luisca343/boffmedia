@@ -65,3 +65,15 @@ export function validGamesString(games: string, bestOf: number): boolean {
   }
   return w >= majority || l >= majority;
 }
+
+// Play! Pokémon VGC handbook 4.4.2–4.4.4. One T records a tied
+// game. Additional games are sudden death, never extra Swiss rounds.
+export function validVgcBo3(games: string, swiss: boolean): boolean {
+  if (!/^[WLT]{2,16}$/.test(games)) return false;
+  if (games.length === 2) return games === 'WW' || games === 'LL';
+  if (/^(WW|LL)/.test(games)) return false;
+  const {wins, losses} = gamesToScores(games.slice(0,3));
+  if (wins !== losses) return games.length === 3;
+  const suddenDeath = games.slice(3);
+  return swiss ? /^[WLT]$/.test(suddenDeath) : /^T*[WL]$/.test(suddenDeath);
+}

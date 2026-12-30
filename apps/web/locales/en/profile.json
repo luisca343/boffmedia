@@ -36,6 +36,7 @@
       "public": "Public",
       "tournaments": "Tournaments"
     },
+    "record": {"title": "Competitive history", "private": "Completed tournaments. Only you can see this.", "refresh": "Refresh", "error": "Could not refresh competitive history.", "empty": "No matches in completed tournaments yet.", "game": "Game", "all": "All games", "none": "No game assigned", "gameId": "Game #{id}", "wins": "won", "losses": "lost", "draws": "drawn", "champion": "Champion", "summary": "{total} matches in {count} tournaments. Titles won · {champions}. Byes excluded.", "more": "More tournaments"},
     "tours": {
       "kicker": "Account · Competition",
       "title": "My tournaments",
