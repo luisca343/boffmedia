@@ -123,7 +123,7 @@
       "notice": {
         "recovered": "La respuesta se perdi贸 por el camino. Esto es lo que hay ahora: compru茅balo antes de repetir la acci贸n.",
         "lost": "No ha llegado la respuesta. Comprobamos el estado antes de dejarte repetir la acci贸n.",
-        "towDenied": "Gr鷄 no solicitada. Revisa el chat del juego. Ac閞cate a 10 bloques o menos, baja a todos, apaga el motor y el contacto y desengancha el remolque.",
+        "towDenied": "El servidor no ha indicado el motivo del rechazo. Consulta el chat del juego.",
         "denied": "El servidor no lo ha aceptado. Comprueba d贸nde est谩s y tus permisos.",
         "stale": "Algo ha cambiado mientras decid铆as. Revisa la ficha y vuelve a intentarlo.",
         "ok": "Hecho."

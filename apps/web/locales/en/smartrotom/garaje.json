@@ -123,7 +123,7 @@
       "notice": {
         "recovered": "The answer got lost on the way. This is how things stand now: check it before repeating the action.",
         "lost": "The answer did not arrive. We are checking what happened before letting you repeat it.",
-        "towDenied": "Tow request declined. Check the game chat. Stand within 10 blocks, have everyone get out, turn off the engine and ignition and detach the trailer.",
+        "towDenied": "The server did not provide a reason. Check the game chat.",
         "denied": "The server did not accept it. Check where you are and your permissions.",
         "stale": "Something changed while you were deciding. Check the sheet and try again.",
         "ok": "Done."
