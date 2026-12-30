@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   roadCapabilities,
+  probeRoadCapabilities,
   roadErrorCode,
+  roadService,
   roadGarageGet,
   roadMarkSet,
   roadRoutePreview,
@@ -40,6 +42,27 @@ describe("Garage and GPS contract client", () => {
     vi.stubGlobal("window", { mcefQuery })
     expect(await roadCapabilities()).toEqual(caps)
     expect(sent(mcefQuery)).toEqual([{ query: "ROAD_CAPABILITIES" }])
+  })
+
+  it("distinguishes a held phone from a missing garage and can query again on open", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const caps = { contract: 1, garage: true, navigation: true, marker: false, service: true }
+    const mcefQuery = vi.fn()
+      .mockImplementationOnce(({ onFailure }) => onFailure(409, "phone_closed"))
+      .mockImplementationOnce(({ onSuccess }) => onSuccess(JSON.stringify(caps)))
+    vi.stubGlobal("window", { mcefQuery })
+    expect(await probeRoadCapabilities()).toBe("phone_closed")
+    expect(await probeRoadCapabilities()).toEqual(caps)
+    expect(sent(mcefQuery)).toEqual([{ query: "ROAD_CAPABILITIES" }, { query: "ROAD_CAPABILITIES" }])
+  })
+
+  it("recognises closed-phone service reads without swallowing missing write receipts", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const mcefQuery = vi.fn(({ onFailure }) => onFailure(409, "phone_closed"))
+    vi.stubGlobal("window", { mcefQuery })
+    expect(await roadService({ action: "read" })).toBe("phone_closed")
+    expect(await roadService({ action: "confirm", ref: "v", ticket: "t" })).toBeNull()
+    expect(mcefQuery).toHaveBeenCalledTimes(2)
   })
 
   it("treats an old jar's 'Unknown query type' as unsupported", async () => {

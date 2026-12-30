@@ -2030,6 +2030,18 @@
           "foot": "El cambio se nota en el juego sin volver a entrar. Cada oficio que se da o se quita queda en Auditoría.",
           "footAdmin": "Los oficios son del juego. Ser administrador de la web no da ninguno, y tener uno no da acceso a la administración.",
           "trades": {
+            "WINGULL2_GRUISTA": {
+              "name": "Gruista",
+              "can": "Puede aceptar avisos de asistencia en carretera y conducir la grúa de servicio.",
+              "empty": "Todavía no hay gruistas asignados.",
+              "losing": "No podrá aceptar nuevos avisos. Si ya está en marcha, podrá detenerse en un lugar seguro."
+            },
+            "WINGULL2_CONDUCTOR_AUTOBUS": {
+              "name": "Conductor de autobús",
+              "can": "Puede conducir el Ponchu en una línea de transporte público.",
+              "empty": "Todavía no hay conductores de autobús asignados.",
+              "losing": "No podrá iniciar otro servicio. Si lleva pasajeros, podrá llegar a una parada segura para el relevo."
+            },
             "WINGULL2_MECANICO": {
               "name": "Mecánico",
               "can": "Puede fabricar coches en el taller.",

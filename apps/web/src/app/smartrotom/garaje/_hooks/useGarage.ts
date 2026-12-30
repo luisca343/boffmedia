@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  roadCapabilities,
+  probeRoadCapabilities,
   roadErrorCode,
   roadGarageGet,
   roadMarkSet,
   type RoadFailureCode,
   type RoadGarage,
 } from "@/services/mcef/mcefApi"
+import { usePhoneOpen } from "./usePhoneOpen"
 import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhileVisible"
 import { needsRefetch } from "../_utils/errors"
 import { applyGarageRead, applyMarkResult } from "../_utils/snapshot"
@@ -50,6 +51,8 @@ export function useGarage() {
     readInFlight.current = false
     if (!mounted.current) return
     if (res.error || !res.data) {
+      // The in-hand browser keeps polling a closed screen. Keep the last good view.
+      if (res.error === "phone_closed" && garageRef.current) return
       setLoadError(roadErrorCode(res))
       return
     }
@@ -60,8 +63,31 @@ export function useGarage() {
   useEffect(() => {
     mounted.current = true
     let alive = true
-    void roadCapabilities().then((c) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const detach = () => {
+      clearTimeout(timer)
+      window.removeEventListener("teras:phone-open", wake)
+      window.removeEventListener("pointermove", wake)
+      window.removeEventListener("pointerdown", wake)
+      window.removeEventListener("keydown", wake)
+    }
+    function wake() {
+      detach()
+      void check()
+    }
+    async function check() {
+      const c = await probeRoadCapabilities()
       if (!alive || !mounted.current) return
+      if (c === "phone_closed") {
+        // The hand renderer keeps the same document visible. Opening it does
+        // not necessarily resize or reload it. Retry only the read-only probe.
+        window.addEventListener("teras:phone-open", wake)
+        window.addEventListener("pointermove", wake)
+        window.addEventListener("pointerdown", wake)
+        window.addEventListener("keydown", wake)
+        timer = setTimeout(wake, POLL_MS)
+        return
+      }
       if (c === "unsupported" || !c.garage) {
         setCapability("unsupported")
         return
@@ -69,8 +95,10 @@ export function useGarage() {
       setMarkerAvailable(c.marker)
       setServiceAvailable(c.service === true)
       setCapability("ready")
-    })
+    }
+    void check()
     return () => {
+      detach()
       alive = false
       mounted.current = false
     }
@@ -79,6 +107,10 @@ export function useGarage() {
   useEffect(() => {
     if (capability === "ready") void read()
   }, [capability, read])
+
+  usePhoneOpen(capability === "ready", () => {
+    if (!busyRef.current) void read()
+  })
 
   usePollWhileVisible(
     () => {

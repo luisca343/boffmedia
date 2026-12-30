@@ -12,12 +12,12 @@ import { GjIcon, GjStatus } from "./ui"
  * The bay: the painted number on the wall, the vehicle on the floor and its facts along the front. The number is the
  * vehicle's place in the list and only decorates. A fact the server did not send is left out, never shown as zero.
  */
-export function VehicleStage({ entry, index, info, onBack }: { entry: FleetEntry; index: number; info?: GarageModel; onBack?: () => void }) {
+export function VehicleStage({ entry, plate, index, info, onBack }: { entry: FleetEntry; plate?: string | null; index: number; info?: GarageModel; onBack?: () => void }) {
   const t = useTranslations("garaje")
   const { make, name } = modelName(entry.model)
   const { fuel, damage } = entry.vehicle ?? {}
   const facts = [
-    entry.code ? { id: "code", label: t("facts.code"), value: entry.code } : null,
+    plate ? { id: "plate", label: "Matrícula", value: plate } : entry.code ? { id: "code", label: t("facts.code"), value: entry.code } : null,
     fuel !== undefined ? { id: "fuel", label: t("facts.fuel"), value: t("facts.fuelValue", { count: fuel }) } : null,
     damage !== undefined ? { id: "damage", label: t("facts.damage"), value: damage > 0 ? String(Math.ceil(damage)) : t("facts.noDamage") } : null,
     info ? { id: "seats", label: t(`family.${info.family}`), value: t("facts.seats", { count: info.seats }) } : null,

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   readPlayerPosition,
-  roadCapabilities,
+  probeRoadCapabilities,
   roadErrorCode,
   roadGarageGet,
   roadNetwork,
@@ -111,15 +111,26 @@ export function useGps() {
   useEffect(() => {
     mounted.current = true
     let alive = true
-    void roadCapabilities().then((c) => {
+    // MCEF can preload this document in the hand renderer before the screen is open.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const detach = () => {
+      clearTimeout(timer)
+      window.removeEventListener("teras:phone-open", check)
+    }
+    async function check() {
+      detach()
+      const c = await probeRoadCapabilities()
       if (!alive || !mounted.current) return
-      if (c === "unsupported" || !c.navigation) {
-        setCapability("unsupported")
+      if (c === "phone_closed") {
+        window.addEventListener("teras:phone-open", check)
+        timer = setTimeout(check, ROUTE_POLL_MS)
         return
       }
-      setCapability("ready")
-    })
+      setCapability(c === "unsupported" || !c.navigation ? "unsupported" : "ready")
+    }
+    void check()
     return () => {
+      detach()
       alive = false
       mounted.current = false
     }
@@ -142,30 +153,39 @@ export function useGps() {
     capability === "ready" && active?.active === true && !suspended,
   )
 
-  // Back on screen: read the route once and let the poll run again.
+  // The same CEF page stays visible in the player's hand. Opening the phone
+  // need not fire focus or visibilitychange. Read the current trip, never start it again.
   useEffect(() => {
-    if (!suspended) return
+    if (capability !== "ready") return
     const resume = () => {
       if (document.visibilityState !== "visible") return
       setSuspended(false)
       void refreshRoute()
       void loadPosition()
+      void loadVehicles()
     }
-    document.addEventListener("visibilitychange", resume)
-    window.addEventListener("focus", resume)
-    window.addEventListener("pageshow", resume)
+    const pause = () => setSuspended(true)
+    window.addEventListener("teras:phone-open", resume)
+    window.addEventListener("teras:phone-close", pause)
+    if (suspended) {
+      document.addEventListener("visibilitychange", resume)
+      window.addEventListener("focus", resume)
+      window.addEventListener("pageshow", resume)
+    }
     return () => {
+      window.removeEventListener("teras:phone-open", resume)
+      window.removeEventListener("teras:phone-close", pause)
       document.removeEventListener("visibilitychange", resume)
       window.removeEventListener("focus", resume)
       window.removeEventListener("pageshow", resume)
     }
-  }, [suspended, refreshRoute, loadPosition])
+  }, [capability, suspended, refreshRoute, loadPosition, loadVehicles])
 
   // The vehicle handed over by Garaje stays listed while it is the one chosen, marked or not.
-  const handed = pending?.ref ?? (selectedKey?.startsWith("vehicle:") ? selectedKey.slice(8) : null)
+  const handed = pending?.kind === "vehicle" ? pending.ref : (selectedKey?.startsWith("vehicle:") ? selectedKey.slice(8) : null)
   const destinations = useMemo((): Destination[] => {
     const rows = vehicles.filter((v) => v.marked || v.ref === handed).map((v) => ({ ref: v.ref, model: v.model, at: { x: v.x, z: v.z } }))
-    return buildDestinations({ network, vehicles: rows, pending: pending ? { ref: pending.ref, model: pending.label } : null, here })
+    return buildDestinations({ network, vehicles: rows, pending: pending?.kind === "vehicle" ? { ref: pending.ref, model: pending.label } : null, here })
   }, [network, vehicles, pending, handed, here])
 
   const choose = useCallback(
@@ -194,7 +214,9 @@ export function useGps() {
   // The Garaje hand-off selects its vehicle once, then the pending value is spent.
   useEffect(() => {
     if (!pending || capability !== "ready") return
-    const entry = destinations.find((e) => e.key === `vehicle:${pending.ref}`)
+    const entry = pending.kind === "vehicle"
+      ? destinations.find((e) => e.key === `vehicle:${pending.ref}`)
+      : destinations.find((e) => e.group !== "vehicle" && e.name === pending.label && e.at?.x === pending.x && e.at?.z === pending.z)
     if (!entry) return
     clearPendingRoadDestination()
     setPending(null)

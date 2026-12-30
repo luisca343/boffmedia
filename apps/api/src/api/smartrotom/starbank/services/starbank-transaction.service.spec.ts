@@ -368,6 +368,37 @@ describe('StarbankTransactionService', () => {
     },
   );
 
+  it.each([
+    [50, TransactionType.AJUSTE, SYSTEM_ID, 1],
+    [-50, TransactionType.AJUSTE, 1, SYSTEM_ID],
+    [50, TransactionType.DERROTA_ENTRENADOR, SYSTEM_ID, 1],
+  ] as const)('settles %d as %s', async (delta, type, from, to) => {
+    accountRepository.findUserMainAccount.mockResolvedValue(mockAccount(1, 0));
+    houseAccounts.resolveAccountId.mockResolvedValue(SYSTEM_ID);
+    const receipt = { decision: 'accepted', balance: 9, transactionId: 8 };
+    transactionRepository.settleShop.mockResolvedValue(receipt);
+    const dto = {
+      operationId: 'id',
+      uuid: 'player',
+      delta,
+      type,
+      concept: 'texto',
+    };
+    expect(await service.settleMovement(dto)).toEqual({
+      operationId: 'id',
+      ...receipt,
+    });
+    expect(transactionRepository.settleShop).toHaveBeenCalledWith(
+      'id',
+      1,
+      { from, to, amount: 50, reason: 'texto', type },
+      ['player', 'texto'],
+    );
+    await expect(service.settleMovement({ ...dto, delta: 0 })).rejects.toThrow(
+      'Invalid movement',
+    );
+  });
+
   describe('processShopTransaction()', () => {
     const mainAccount = { id: 10, balance: 1000 };
     const buyDto: CreateShopTransactionDto = {

@@ -1,3 +1,5 @@
+import { ServiceController, ServiceLedger } from './service-ledger';
+import { VehicleController } from './vehicle.controller';
 import { Module } from '@nestjs/common';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
@@ -40,8 +42,9 @@ import {
     // Movement reports go to the shared moderation registry.
     ModerationModule,
   ],
-  controllers: [StarbankController],
+  controllers: [VehicleController, ServiceController, StarbankController],
   providers: [
+    ServiceLedger,
     // Repository providers with dependency injection tokens
     {
       provide: STARBANK_ACCOUNT_REPOSITORY_TOKEN,

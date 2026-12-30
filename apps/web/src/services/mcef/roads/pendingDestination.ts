@@ -3,7 +3,9 @@
  * storage, no telemetry. A reload drops it, which is the intended behaviour (reselect).
  * A vehicle destination holds the session-scoped `ref` and the model name, never coordinates.
  */
-export type PendingRoadDestination = { kind: "vehicle"; ref: string; label: string }
+export type PendingRoadDestination =
+  | { kind: "vehicle"; ref: string; label: string }
+  | { kind: "place"; label: string; x: number; z: number }
 
 let pending: PendingRoadDestination | null = null
 

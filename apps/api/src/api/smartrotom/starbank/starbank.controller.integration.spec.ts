@@ -28,6 +28,7 @@ const mockFacade = {
   transferFromMain: jest.fn(),
   shop: jest.fn(),
   settleShop: jest.fn(),
+  settleMovement: jest.fn(),
   trainerDefeat: jest.fn(),
   getTransactions: jest.fn(),
   getTransactionsByUUID: jest.fn(),
@@ -428,6 +429,43 @@ describe('StarbankController — integration (ValidationPipe + GlobalExceptionFi
         operationId: body.operationId,
         transactionId: 7,
       });
+    });
+
+    it('takes a signed whole amount and a concept on the movement route', async () => {
+      const body = {
+        uuid: '52e7103a-c3be-4851-a5fa-acee384b090a',
+        operationId: '68011004-996f-46a5-857b-4bb427030677',
+        delta: -30,
+        type: 'AJUSTE',
+        concept: '[JUEGO] Pago en partida',
+      };
+      const path = '/smartrotom/starbank/movement/settle';
+      for (const bad of [
+        { operationId: undefined },
+        { delta: 0 },
+        { delta: 1.5 },
+        { delta: '30' },
+        { type: undefined },
+        { type: 'TRANSFERENCIA' },
+        { concept: '' },
+      ]) {
+        await request(app.getHttpServer())
+          .post(path)
+          .send({ ...body, ...bad })
+          .expect(400);
+      }
+      expect(mockFacade.settleMovement).not.toHaveBeenCalled();
+      mockFacade.settleMovement.mockResolvedValue({
+        operationId: body.operationId,
+        balance: 70,
+        decision: 'accepted',
+        transactionId: 7,
+      });
+      const res = await request(app.getHttpServer())
+        .post(path)
+        .send(body)
+        .expect(200);
+      expect(res.body.data ?? res.body).toMatchObject({ balance: 70 });
     });
 
     it('calls facade.shop when body is valid', async () => {

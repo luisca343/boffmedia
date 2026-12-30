@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsIn,
   IsUUID,
@@ -32,6 +33,7 @@ export class SyncOficiosDto extends BaseDto {
   })
   @IsArray()
   @ArrayMaxSize(OFICIOS.length)
+  @ArrayUnique((item: OficioReportDto) => item?.id)
   @ValidateNested({ each: true })
   @Type(() => OficioReportDto)
   oficios: OficioReportDto[];

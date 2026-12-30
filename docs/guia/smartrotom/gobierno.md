@@ -8,7 +8,9 @@ Gestiona zonas, parcelas, expedientes y otros servicios públicos del juego. Sel
 
 ## Oficios
 
-**Despacho → Población → Oficios** da y quita oficios (`WINGULL2_MECANICO`). La tabla `rotom_gobierno_oficios` decide y el grupo de LuckPerms del mismo nombre, en minúsculas, la sigue.
+**Despacho → Población → Oficios** permite dar y quitar Mecánico (`WINGULL2_MECANICO`), Gruista (`WINGULL2_GRUISTA`) y Conductor de autobús (`WINGULL2_CONDUCTOR_AUTOBUS`). Una persona puede tener varios. La tabla `rotom_gobierno_oficios` decide y el grupo de LuckPerms del mismo nombre, en minúsculas, la sigue.
+
+Antes de habilitar los servicios, comprobar los grupos `wingull2_gruista` y `wingull2_conductor_autobus` y sus miembros. La primera sincronización importa las pertenencias existentes. Actualizar conjuntamente API, web y Teras antes de conceder los nuevos oficios. Si falta un grupo, su cambio queda pendiente. El reparto básico es libre.
 
 - Dar o quitar guarda el cambio y avisa al servidor con `POST /oficios` de Teras. Si no responde, la fila queda en espera y se aplica sola.
 - Teras compara su lista con `POST poblacion/oficios/servidor` al arrancar, al entrar alguien y cada cinco minutos. La primera vez se incorpora a quien ya tenía el grupo, y queda en Auditoría. Después, quien se añada a mano en LuckPerms se retira.
