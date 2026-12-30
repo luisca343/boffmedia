@@ -4,7 +4,7 @@ import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhi
 import { roadService, type ServiceAction, type ServiceFrame, type ServiceRequest } from "@/services/mcef/mcefApi"
 import { serviceRefOf } from "../_utils/fleet"
 
-export type ServiceNotice = { kind: "lost" | "recovered" | "denied" | "stale" | "ok"; text?: string }
+export type ServiceNotice = { kind: "lost" | "recovered" | "denied" | "towDenied" | "stale" | "ok"; text?: string }
 
 /** Their answer is the tow itself, on screen at once: «Hecho» on top of it would only confuse. */
 const SPEAKS_FOR_ITSELF: readonly ServiceAction[] = ["tow", "unstick", "confirm", "accept", "cancel", "board", "stay", "retry"]
@@ -64,6 +64,7 @@ export function useGarageService(enabled: boolean, code: string | undefined) {
       // The lost write may have happened or not: the player looks before pressing again.
       if (recovered) return { kind: "recovered" }
       if (result === "read") return old?.kind === "lost" || !poll ? null : old
+      if (result === "denied" && q.action === "tow" && !message?.trim()) return { kind: "towDenied" }
       return result === "ok" && SPEAKS_FOR_ITSELF.includes(q.action) ? null : { kind: result, text: message }
     })
   }, [])

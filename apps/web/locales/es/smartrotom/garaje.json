@@ -123,6 +123,7 @@
       "notice": {
         "recovered": "La respuesta se perdió por el camino. Esto es lo que hay ahora: compruébalo antes de repetir la acción.",
         "lost": "No ha llegado la respuesta. Comprobamos el estado antes de dejarte repetir la acción.",
+        "towDenied": "Gr�a no solicitada. Revisa el chat del juego. Ac�rcate a 10 bloques o menos, baja a todos, apaga el motor y el contacto y desengancha el remolque.",
         "denied": "El servidor no lo ha aceptado. Comprueba dónde estás y tus permisos.",
         "stale": "Algo ha cambiado mientras decidías. Revisa la ficha y vuelve a intentarlo.",
         "ok": "Hecho."
@@ -163,7 +164,7 @@
       "stayHint": "La grúa se lleva el vehículo sola.",
       "before": "Antes de pedirla",
       "needClose": "Ponte a 10 bloques o menos",
-      "needEmpty": "Deja el vehículo vacío y apagado",
+      "needEmpty": "Sin ocupantes, con el motor y el contacto apagados",
       "needLoose": "Suelta el remolque, si lleva",
       "ask": "Pedir la grúa",
       "unstick": "Solo desatascarlo",
