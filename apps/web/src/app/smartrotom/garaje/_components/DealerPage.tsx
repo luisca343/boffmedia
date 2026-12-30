@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { Vehicle, RoadMap, modelName, type MapPin, type Plan, type PlanPoint } from "@/components/smartrotom/vial"
+import { findModel } from "@/components/smartrotom/vial/models"
 import { setPendingRoadDestination } from "@/services/mcef/roads/pendingDestination"
 import type { Dealer, DealerModel, Order } from "../_hooks/useDealer"
 import { useMapLabels } from "../_hooks/useMapLabels"
@@ -24,6 +25,7 @@ function Photo({ id, finish, label }: { id: string; finish: string; label: strin
 function Stage({ model, finish, order, index, back }: {
   model: DealerModel; finish: string; order?: Order; index: number; back: () => void
 }) {
+  const hasRender = finish === "stock" && !!findModel(model.model)
   const { make, name } = modelName(model.name)
   return (
     <div className="gd-stage">
@@ -34,8 +36,8 @@ function Stage({ model, finish, order, index, back }: {
         </svg>
         <button type="button" className="gj-to-list" onClick={back}><GjIcon name="back" />{order ? "Mis vehículos" : "Catálogo"}</button>
         <div className="gj-name"><p>{make}</p><h2>{name}</h2>{order && <strong>● {order.status}</strong>}</div>
-        <div className="gd-car" data-render={finish === "stock" || model.model === "luxon" || undefined}>
-          {finish === "stock" ? <Vehicle model={model.model} alt={model.name} reflection /> :
+        <div className="gd-car" data-render={hasRender || model.model === "luxon" || undefined}>
+          {hasRender ? <Vehicle model={model.model} alt={model.name} reflection /> :
             model.model === "luxon" && /^_[a-z]+$/.test(finish) ?
               <Image src={"/smartrotom/garaje/luxon" + finish + "-tres.png"} width={1500} height={1000} alt={model.name} /> :
               <Photo id={model.model} finish={finish} label={model.name} />}
