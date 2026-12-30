@@ -21,6 +21,31 @@ describe("refreshOnce", () => {
     expect(later).toBe(ok)
   })
 
+  it("stops refreshing when the API rejects a token with a plain 401", async () => {
+    boffPOST.mockResolvedValueOnce({ success: false, statusCode: 401 })
+    const rejected = await refreshOnce("r1-plain401")
+    expect(rejected.code).toBe("AUTH_REFRESH_INVALID")
+    expect(await refreshOnce("r1-plain401")).toBe(rejected)
+    expect(boffPOST).toHaveBeenCalledTimes(1)
+  })
+
+  it("waits a minute on 429 without blocking other sessions", async () => {
+    vi.useFakeTimers()
+    try {
+      const limited = { success: false, statusCode: 429 }
+      boffPOST.mockResolvedValueOnce(limited).mockResolvedValueOnce(ok).mockResolvedValueOnce(ok)
+      expect(await refreshOnce("limited")).toBe(limited)
+      vi.advanceTimersByTime(59999)
+      expect(await refreshOnce("limited")).toBe(limited)
+      expect(await refreshOnce("other")).toBe(ok)
+      vi.advanceTimersByTime(1)
+      expect(await refreshOnce("limited")).toBe(ok)
+      expect(boffPOST).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("retries after a non-terminal failure", async () => {
     boffPOST.mockResolvedValueOnce({ success: false, code: "INTERNAL_SERVER_ERROR" }).mockResolvedValueOnce(ok)
     await refreshOnce("r1-busy")

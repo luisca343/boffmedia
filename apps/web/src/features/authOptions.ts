@@ -99,28 +99,36 @@ const TERMINAL_REFRESH_CODES: string[] = [
  * new pair from this process, so the browser catches up on its next cookie
  * write instead of tripping the theft check. Concurrent callbacks share one
  * request for the same reason. A network failure or a non-terminal error is not
- * remembered, so the next request retries.
+ * remembered, except for a one-minute cooldown when the API throttles this token.
  */
 const REFRESH_MEMO_MS = 60 * 60 * 1000;
 type RefreshResponse = Awaited<ReturnType<typeof boffPOST<AuthRefreshResponseEntity>>>;
-const refreshMemo = new Map<string, { at: number; pending: Promise<RefreshResponse> }>();
+const refreshMemo = new Map<string, { expires: number; pending: Promise<RefreshResponse> }>();
 
 export function refreshOnce(refreshToken: string): Promise<RefreshResponse> {
   const now = Date.now();
   for (const [key, entry] of refreshMemo) {
-    if (now - entry.at > REFRESH_MEMO_MS) refreshMemo.delete(key);
+    if (now >= entry.expires) refreshMemo.delete(key);
   }
   const cached = refreshMemo.get(refreshToken);
   if (cached) return cached.pending;
 
   const pending = boffPOST<AuthRefreshResponseEntity>('/auth/refresh', {
     refresh_token: refreshToken,
+  }).then(response => {
+    // Older refresh responses may carry only HTTP 401, without an application code.
+    if (!response?.success && response?.statusCode === 401 && !TERMINAL_REFRESH_CODES.includes(response.code ?? '')) {
+      return { ...response, code: ApiErrorCode.AUTH_REFRESH_INVALID };
+    }
+    return response;
   });
-  refreshMemo.set(refreshToken, { at: now, pending });
+  refreshMemo.set(refreshToken, { expires: now + REFRESH_MEMO_MS, pending });
   pending.then(
     (response) => {
       const keep = response?.success || TERMINAL_REFRESH_CODES.includes(response?.code ?? '');
-      if (!keep) refreshMemo.delete(refreshToken);
+      if (response?.statusCode === 429) {
+        refreshMemo.set(refreshToken, { expires: Date.now() + 60_000, pending });
+      } else if (!keep) refreshMemo.delete(refreshToken);
     },
     () => refreshMemo.delete(refreshToken),
   );
