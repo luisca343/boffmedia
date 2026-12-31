@@ -28,6 +28,7 @@ import {
 import { UserAchievement } from './entities/achievement.entity';
 import { Replay } from './entities/replay.entity';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
+import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 
 @ApiTags('SmartRotom | Achievements')
 // The lookup routes are POST-shaped reads and stay public; writing a replay or
@@ -109,7 +110,9 @@ export class AchievementController {
 
   // ==================== BATTLE ACHIEVEMENT ENDPOINTS ====================
 
-  @UseGuards(GameOrUserAuthGuard)
+  // Server token only: the body states who won, and Pasaporte counts the result
+  // as a badge, so a player's own session must not be able to report it.
+  @UseGuards(GameServerAuthGuard)
   @Post('battle-achievement')
   @ApiOperation({
     summary: 'Process battle achievement',
@@ -125,14 +128,16 @@ export class AchievementController {
     description: 'Invalid battle data provided',
   })
   @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid server token',
+  })
+  @ApiResponse({
     status: 404,
     description: 'Achievement not found',
   })
   async processBattleAchievement(
     @Body() dto: BattleAchievementDto,
-    @Req() req: Request,
   ): Promise<BattleAchievementResponse> {
-    assertSelfOrServer(dto.uuid, resolveActor(req));
     try {
       const battleData = {
         uuid: dto.uuid,

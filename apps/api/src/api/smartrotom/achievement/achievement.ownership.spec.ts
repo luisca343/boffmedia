@@ -59,11 +59,6 @@ const SELF_OR_SERVER = [
     body: (uuid: string) => ({ uuid, achievementId: 1 }),
   },
   {
-    path: 'battle-achievement',
-    calls: () => facade.processBattleAchievement,
-    body: (uuid: string) => ({ uuid, logro: 'x', victoria: true }),
-  },
-  {
     path: 'create-user-replay',
     calls: () => facade.createUserReplay,
     body: (uuid: string) => ({ uuid, replayId: 1 }),
@@ -167,6 +162,40 @@ describe('AchievementController — ownership', () => {
       });
     },
   );
+
+  // The body says who won, so a player's own session is not proof of a victory.
+  describe('POST /smartrotom/achievement/battle-achievement', () => {
+    const claimVictory = (bearer?: string) => {
+      const req = request(app.getHttpServer()).post(
+        '/smartrotom/achievement/battle-achievement',
+      );
+      if (bearer) req.set('Authorization', `Bearer ${bearer}`);
+      return req.send({ uuid: PLAYER_A, logro: 'x', victoria: true });
+    };
+
+    it('refuses a player claiming their own victory (401)', async () => {
+      await claimVictory(sessionToken(PLAYER_A)).expect(401);
+      expect(facade.processBattleAchievement).not.toHaveBeenCalled();
+    });
+
+    it('refuses a request with no credential (401)', async () => {
+      await claimVictory().expect(401);
+      expect(facade.processBattleAchievement).not.toHaveBeenCalled();
+    });
+
+    it('refuses the server token when the API has none configured (401)', async () => {
+      mockEnv.TERAS_API_TOKEN = undefined;
+      await claimVictory(SERVER_TOKEN).expect(401);
+      expect(facade.processBattleAchievement).not.toHaveBeenCalled();
+    });
+
+    it('accepts a victory reported by the game server', async () => {
+      await claimVictory(SERVER_TOKEN).expect(201);
+      expect(facade.processBattleAchievement).toHaveBeenCalledWith(
+        expect.objectContaining({ uuid: PLAYER_A, logro: 'x', victoria: true }),
+      );
+    });
+  });
 
   // No owner uuid: Battlesim saves the match with the player's own session.
   it('keeps create-replay open to a signed-in player', async () => {
