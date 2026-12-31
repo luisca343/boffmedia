@@ -347,7 +347,7 @@
       "subtitle": "Who you know, what you were given and what you left behind",
       "tabsLabel": "Archive sections",
       "loading": "Opening the archive…",
-      "recuerdos": {"error": "Your memories could not be loaded.", "retry": "Try again", "empty": "The scenes you’ve lived through appear here. There are none yet.", "poster": "The poster is still here.", "back": "Back to memories"},
+      "recuerdos": {"error": "Your memories could not be loaded.", "retry": "Try again", "empty": "The scenes you’ve lived through appear here. There are none yet.", "lost": "That memory is no longer available.", "back": "Back to memories"},
       "tabs": {
         "recuerdos": "Memories",
         "personajes": "Characters",

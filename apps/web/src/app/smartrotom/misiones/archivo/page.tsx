@@ -45,7 +45,7 @@ function ArchivoBoard() {
         </p>
       </BoardSign>
 
-      {staleRead && (
+      {staleRead && tab !== "recuerdos" && (
         <BoardSlip action={{ label: tStates("retry"), onClick: () => void refetch() }}>
           {tStates("stale", { time: format.dateTime(readAt, { hour: "2-digit", minute: "2-digit" }) })}
         </BoardSlip>
