@@ -10,6 +10,7 @@ import { ResponseInterceptor } from '@api/_utils/interceptors/response.intercept
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
+import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 
 const MOCK_UUID = '67d9b543-5ac9-41e1-a8a5-20d7689e24a4';
 
@@ -68,6 +69,8 @@ describe('AchievementController — integration (ValidationPipe + GlobalExceptio
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(GameOrUserAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(GameServerAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
