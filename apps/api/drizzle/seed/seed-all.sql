@@ -133,6 +133,26 @@ INSERT INTO rotom_starbank_accounts (name, balance, type)
 SELECT 'Bidkea', 0, 'SERVICE' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Bidkea');
 
+-- Vehículos de Teras (SERVICE) — Vehicle purchases, registration, paint and original-account refunds.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Vehículos de Teras', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Vehículos de Teras');
+
+-- Contratos de transporte (SERVICE) — Private freight escrow.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Contratos de transporte', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Contratos de transporte');
+
+-- Fianzas de transporte (SERVICE) — Refundable service holds.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Fianzas de transporte', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Fianzas de transporte');
+
+-- Servicios de transporte (SERVICE) — Earned commercial charges.
+INSERT INTO rotom_starbank_accounts (name, balance, type)
+SELECT 'Servicios de transporte', 0, 'SERVICE' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM rotom_starbank_accounts WHERE type = 'SERVICE' AND name = 'Servicios de transporte');
+
 -- ═══ 02-forum-categories.sql ═════════════════════════════════════
 
 -- Forum categories

@@ -71,19 +71,26 @@ export const BIDKEA_ACCOUNT: HouseAccount = {
 };
 
 export const PRIVATE_ESCROW: HouseAccount = {
-  type: AccountType.SERVICE, name: 'Contratos de transporte', description: 'Private freight escrow.',
+  type: AccountType.SERVICE,
+  name: 'Contratos de transporte',
+  description: 'Private freight escrow.',
 };
 export const SERVICE_ESCROW: HouseAccount = {
-  type: AccountType.SERVICE, name: 'Fianzas de transporte', description: 'Refundable service holds.',
+  type: AccountType.SERVICE,
+  name: 'Fianzas de transporte',
+  description: 'Refundable service holds.',
 };
 export const SERVICE_REVENUE: HouseAccount = {
-  type: AccountType.SERVICE, name: 'Servicios de transporte', description: 'Earned commercial charges.',
+  type: AccountType.SERVICE,
+  name: 'Servicios de transporte',
+  description: 'Earned commercial charges.',
 };
 
 export const VEHICLES_ACCOUNT: HouseAccount = {
   type: AccountType.SERVICE,
   name: 'Vehículos de Teras',
-  description: 'Vehicle purchases, registration, paint and original-account refunds.',
+  description:
+    'Vehicle purchases, registration, paint and original-account refunds.',
 };
 
 export const HOUSE_ACCOUNTS: readonly HouseAccount[] = [

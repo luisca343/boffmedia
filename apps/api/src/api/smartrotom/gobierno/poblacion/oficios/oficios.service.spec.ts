@@ -156,7 +156,9 @@ describe('OficiosService', () => {
     await service.sync(input);
     await service.sync(input);
     expect(audit.log).toHaveBeenCalledTimes(3);
-    expect((await service.list()).map((o) => o.holders.length)).toEqual([1, 1, 1]);
+    expect((await service.list()).map((o) => o.holders.length)).toEqual([
+      1, 1, 1,
+    ]);
   });
 
   it('gives a trade, tells the server and writes who did it', async () => {

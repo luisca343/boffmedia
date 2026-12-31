@@ -1,5 +1,16 @@
 import type { Response } from 'express';
-import { ArgumentsHost, Body, Catch, Controller, ExceptionFilter, HttpCode, Inject, Post, UseFilters, UseGuards } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Body,
+  Catch,
+  Controller,
+  ExceptionFilter,
+  HttpCode,
+  Inject,
+  Post,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 import { STARBANK_TRANSACTION_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
@@ -20,8 +31,10 @@ class RefundConflictFilter implements ExceptionFilter {
 @Controller('smartrotom/starbank/vehicle')
 @UseGuards(GameServerAuthGuard)
 export class VehicleController {
-  constructor(@Inject(STARBANK_TRANSACTION_REPOSITORY_TOKEN)
-    private readonly bank: StarbankTransactionRepository) {}
+  constructor(
+    @Inject(STARBANK_TRANSACTION_REPOSITORY_TOKEN)
+    private readonly bank: StarbankTransactionRepository,
+  ) {}
 
   @Public()
   @Post('ready')
