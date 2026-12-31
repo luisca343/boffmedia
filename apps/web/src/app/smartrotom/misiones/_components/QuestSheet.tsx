@@ -439,7 +439,7 @@ export function QuestSheet({
             </section>
           )}
 
-          {ready &&
+          {(ready || finishHere) &&
             (finishHere ? (
               <p className="ms-eti !text-ms-ink-1">{t("actions.finishHere")}</p>
             ) : (

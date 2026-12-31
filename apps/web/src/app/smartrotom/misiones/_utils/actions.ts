@@ -1,5 +1,5 @@
 import type { QuestData } from "../_types"
-import { isReady, normalizeStatus } from "./status"
+import { objectivesMet, normalizeStatus } from "./status"
 
 /** The three things the website can do to a quest (A17: the game keeps the giver's dialog). */
 export type QuestActionKind = "accept" | "abandon" | "finish"
@@ -18,7 +18,7 @@ export interface AvailableActions {
 
 export function availableActions(quest: Pick<QuestData, "status" | "requirements" | "objectives" | "completion">): AvailableActions {
   const status = normalizeStatus(quest)
-  const ready = isReady(quest)
+  const ready = objectivesMet(quest)
   return {
     accept: status === "AVAILABLE" && quest.requirements?.available !== false,
     abandon: status === "ACTIVE",
