@@ -135,7 +135,7 @@ export function GarageView({ garage, fleet, selected, onSelect, desk, plan, play
     <GarageFrame tab={tab} tabs={TABS.filter((key) => key === "mine" || (key === "catalog" ? dealer.frame || garage.catalog?.length : garage.history))} onTab={(next) => { leave(); setTab(next) }} onOpenGps={onOpenGps} job={job}>
       {notices}
       <DrivePanel dealer={dealer} />
-      {dealer.notice && <button className="gd-banner" type="button" onClick={() => void dealer.request(dealer.offset)}>{dealer.notice} Actualizar</button>}
+      {dealer.notice && <button className="gd-banner" type="button" onClick={() => void dealer.request(dealer.offset)}>{dealer.notice} {t("dealer.refresh")}</button>}
       {tab === "catalog" ? dealer.frame ? <DealerPage key="catalog" dealer={dealer} plan={plan} player={player} /> : <CatalogPage catalog={garage.catalog ?? []} /> : null}
       {reading && <DealerPage key="orders" dealer={dealer} plan={plan} player={player} back={leave} />}
       {tab === "mine" && !reading && !!dealer.frame?.orders.length && (

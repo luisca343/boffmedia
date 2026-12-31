@@ -126,7 +126,9 @@ export function circuitTable(events: EventRow[], data: Results) {
   const calendar = events.map((event) => {
     const seats = data.seats.filter((s) => s.tournamentId === event.id);
     const checkedIn = new Set(
-      seats.filter((s) => s.stage === 1 && s.checkedInAt != null).map((s) => s.id),
+      seats
+        .filter((s) => s.stage === 1 && s.checkedInAt != null)
+        .map((s) => s.id),
     );
     const attendance = checkedIn.size;
     const participants = new Map(

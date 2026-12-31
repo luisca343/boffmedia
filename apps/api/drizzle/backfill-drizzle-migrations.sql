@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (55 entries) in an empty ledger.
+-- Records the current journal (60 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -80,11 +80,16 @@ SELECT * FROM (
   UNION ALL SELECT '3569d2af2c02563a972c17c980489d36ab9058ac13c3fc4584a49c927479c5be', 1797962587340  -- 0052_starbank_shop_receipts
   UNION ALL SELECT 'a010fa99a4450e4989d7e4597da562d551da03b0d639e351b723406d373e7768', 1798290000000  -- 0053_wingull2_role_names
   UNION ALL SELECT '00d50ed6b8fd4ec989a88bf80f3f2d079e2886449df4ecfed51a8b08770a2b94', 1798296935036  -- 0054_gobierno_oficios
+  UNION ALL SELECT '20c21cc17cd56a4ae1b114e9f1c49f99a14b7479731a872da3acb037b4c94020', 1798565000000  -- 0055_vgc_regulation
+  UNION ALL SELECT '28b7d76c9e62f7315de78d1c521f6c35def515e7ec39980b126c19b67cb20114', 1798565001000  -- 0056_vgc_circuit
+  UNION ALL SELECT 'd661ba16c1c4370181c36b2b9327021ceecf6357acef55dd999912d4963ae341', 1798570500000  -- 0057_vgc_seasons
+  UNION ALL SELECT '5be967250ed18efc5ab5b7d916ab4b0f77234b06ce49b797dd74a1d655119cae', 1798585000058  -- 0058_starbank_vehicle_receipts
+  UNION ALL SELECT '8026704ddd5daae805d60ff252d0ddae869e7b4b59587b9eb6f280707781ce8b', 1798585000059  -- 0059_starbank_services
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 55 rows, and a newest `created_at` of
--- 1798296935036 (0054_gobierno_oficios).
+-- What you should see: 60 rows, and a newest `created_at` of
+-- 1798585000059 (0059_starbank_services).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

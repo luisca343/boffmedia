@@ -212,8 +212,8 @@ export const boffMediaTournaments = mysqlTable(
      */
     vgcDays: int('vgc_days'),
     vgcSeason: int('vgc_season'),
-    vgcDivision: varchar('vgc_division', {length:16}),
-    vgcTier: varchar('vgc_tier', {length:24}),
+    vgcDivision: varchar('vgc_division', { length: 16 }),
+    vgcTier: varchar('vgc_tier', { length: 24 }),
     vgcCircuit: varchar('vgc_circuit', { length: 100 }),
     vgcRegulation: varchar('vgc_regulation', { length: 80 }),
     teamsheetRequired: boolean('teamsheet_required').notNull().default(false),

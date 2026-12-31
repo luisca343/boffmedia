@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useTranslations } from "next-intl"
 import { isMinecraft, mcefQuery } from "@/services/mcef/mcefHelper"
 import { usePhoneOpen } from "./usePhoneOpen"
 import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhileVisible"
@@ -25,10 +26,13 @@ type Frame = {
   orders: Order[]; models: DealerModel[]; more: boolean; result: "read" | "ok" | "stale"
 }
 
+type Notice = "staleDrive" | "staleOrder" | "lostDrive" | "lostOrder" | "lost"
+
 export function useDealer(enabled: boolean) {
+  const t = useTranslations("garaje.dealer")
   const [frame, setFrame] = useState<Frame | null>(null)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState("")
+  const [notice, setNotice] = useState<Notice | "">("")
   const [off, setOff] = useState(false)
   const [offset, setOffset] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
@@ -65,11 +69,11 @@ export function useDealer(enabled: boolean) {
       setRefreshing(false)
       setOffset(start)
       setFrame(data)
-      setNotice(data.result === "stale" ? (finishDrive ? "Esa prueba ya no está activa." : "El pedido ha cambiado. Revisa el recibo.") : "")
+      setNotice(data.result === "stale" ? (finishDrive ? "staleDrive" : "staleOrder") : "")
     } catch {
-      if (token === gate.current) setNotice(finishDrive ? "No hemos recibido respuesta. Comprueba el estado de la prueba." : order
-        ? "No hemos recibido respuesta. Actualiza el pedido antes de volver a cancelar."
-        : "Sin conexión con el concesionario. Los datos pueden haber cambiado.")
+      if (token === gate.current) setNotice(finishDrive ? "lostDrive" : order
+        ? "lostOrder"
+        : "lost")
     } finally {
       clearTimeout(timer)
       if (token === gate.current) {
@@ -99,7 +103,7 @@ export function useDealer(enabled: boolean) {
   }, () => setInHand(true))
   const settling = frame?.orders.some((o) => ["CHARGING", "PREPARED", "REFUNDING", "DELIVERING"].includes(o.state))
   usePollWhileVisible(() => void request(offset, undefined, true), frame?.drive?.remaining !== undefined ? 1000 : settling || frame?.drive?.wait.includes("ocupada") ? 2500 : 15000, enabled && !off)
-  return { frame, offset, busy, notice, request, hidePending: inHand || refreshing }
+  return { frame, offset, busy, notice: notice && t(notice), request, hidePending: inHand || refreshing }
 }
 
 export type Dealer = ReturnType<typeof useDealer>

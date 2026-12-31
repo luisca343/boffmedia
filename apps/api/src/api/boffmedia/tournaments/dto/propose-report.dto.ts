@@ -7,7 +7,10 @@ import { IsString, Matches, MaxLength } from 'class-validator';
  * normalizes to the top participant's perspective for storage.
  */
 export class ProposeReportDto {
-  @ApiProperty({ example: 'WLW', description: "W/L games, plus T for ties in regulated VGC BO3." })
+  @ApiProperty({
+    example: 'WLW',
+    description: 'W/L games, plus T for ties in regulated VGC BO3.',
+  })
   @IsString()
   @MaxLength(16)
   @Matches(/^[WLT]+$/)

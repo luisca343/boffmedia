@@ -309,7 +309,9 @@ const FIELDS: &[Field] = &[
 impl Field {
     fn number(&self, v: &str) -> Option<u32> {
         let n = v.parse::<u32>().ok()?;
-        ((self.3..=self.4).contains(&n) && (n - self.3) % self.5 == 0 && n.to_string() == v)
+        ((self.3..=self.4).contains(&n)
+            && (n - self.3).is_multiple_of(self.5)
+            && n.to_string() == v)
             .then_some(n)
     }
     fn encode(&self, value: &Value) -> Option<String> {
@@ -1114,7 +1116,10 @@ mod tests {
         assert_eq!(live.current.len(), 13, "{:?}", live.current);
         // The author may play with any camera. The distribution has its own default.
         assert!(live.options["camara"].contains(&live.current["camara"]));
-        assert_eq!(live.recommendation.as_ref().unwrap().choices["camara"], "natural");
+        assert_eq!(
+            live.recommendation.as_ref().unwrap().choices["camara"],
+            "natural"
+        );
         assert_eq!(live.options.values().map(Vec::len).sum::<usize>(), 57);
         let source = load(&dev.join("instances/mis-packs/pixelmon-wingull-2")).unwrap();
         assert_eq!(live.tuning.len(), 12);
@@ -1154,8 +1159,8 @@ mod tests {
         let mut share = live.current;
         share.remove("java");
         share.remove("memoria");
-        share.retain(|_,v|v!="custom");
-        share.insert("t-fps".into(),"80".into());
+        share.retain(|_, v| v != "custom");
+        share.insert("t-fps".into(), "80".into());
         let from = scratch.0.join("from");
         fs::create_dir(&from).unwrap();
         fs::write(
