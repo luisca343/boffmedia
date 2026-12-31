@@ -1643,6 +1643,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     reason:
       'Technical receipts that stop a shop order from being charged twice: an operation id, a hash and the outcome. The purchase or sale itself is a Starbank transaction, which is exported for you.',
   },
+  {
+    table: 'rotom_starbank_vehicle_receipts',
+    reason:
+      'Technical receipts that stop a vehicle payment or refund from being applied twice: operation ids, a hash and the outcome. The payment or refund itself is a Starbank transaction, which is exported for you.',
+  },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
   {
     table: 'rotom_gobierno_oficios_servidor',
