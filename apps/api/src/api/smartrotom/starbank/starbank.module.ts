@@ -1,3 +1,4 @@
+import { MarketController, MarketLedger } from './market-ledger';
 import { ServiceController, ServiceLedger } from './service-ledger';
 import { VehicleController } from './vehicle.controller';
 import { Module } from '@nestjs/common';
@@ -42,8 +43,14 @@ import {
     // Movement reports go to the shared moderation registry.
     ModerationModule,
   ],
-  controllers: [VehicleController, ServiceController, StarbankController],
+  controllers: [
+    MarketController,
+    VehicleController,
+    ServiceController,
+    StarbankController,
+  ],
   providers: [
+    MarketLedger,
     ServiceLedger,
     // Repository providers with dependency injection tokens
     {

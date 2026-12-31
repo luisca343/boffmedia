@@ -12,6 +12,7 @@ import { garageErrorKey } from "../_utils/errors"
 import { buildFleet } from "../_utils/fleet"
 import { GarageNotice } from "./GarageNotice"
 import { GarageFrame, GarageView } from "./GarageView"
+import { MarketDesk } from "./MarketDesk"
 import { GjButton } from "./ui"
 
 const GPS_PATH = "/smartrotom/gps"
@@ -115,7 +116,7 @@ export function GarageScreen() {
       onToggleMark={(ref, marked) => void setMark(ref, marked)}
       onRoute={routeTo}
       onOpenGps={openGps}
-      notices={notices}
+      notices={<>{notices}{desk.available && <MarketDesk key={selected?.key} vehicle={desk.current?.ref} label={selected?.model} refresh={desk.refresh} />}</>}
     />
   )
 }

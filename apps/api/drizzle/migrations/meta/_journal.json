@@ -421,6 +421,13 @@
       "when": 1798585000059,
       "tag": "0059_starbank_services",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "5",
+      "when": 1798585000060,
+      "tag": "0060_starbank_market",
+      "breakpoints": true
     }
   ]
 }
