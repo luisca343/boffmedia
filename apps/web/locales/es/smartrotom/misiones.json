@@ -1,5 +1,6 @@
 {
   "misiones": {
+    "story": {"title": "Rotom anda suelto", "history": "Lo vivido", "now": "Ahora", "reread": "Releer la pista"},
     "board": {
       "emptyBoard": "No hay encargos en el tablón todavía.",
       "emptyFiltered": "Nada con esos filtros.",

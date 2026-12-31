@@ -66,6 +66,18 @@ export class UserQuestService {
         .map((q) => q.id),
     );
 
+    const stages = systemData.quests
+      .filter(q => visible.has(q.id) && q.id >= 10010 && q.id <= 10017)
+      .sort((a, b) => a.id - b.id);
+    const past = stages.filter(q => userQuestResponse.quests[q.id].status === QuestStatus.COMPLETED);
+    const current = past.find(q => q.id === 10017)
+      ?? stages.find(q => userQuestResponse.quests[q.id].status === QuestStatus.ACTIVE)
+      ?? stages.find(q => userQuestResponse.quests[q.id].status === QuestStatus.AVAILABLE)
+      ?? past[past.length - 1];
+    for (const stage of stages) {
+      if (stage !== current) visible.delete(stage.id);
+    }
+
     // Mirror Teras QuestService.project. Never spread a definition or progress
     // into the response: the shared catalog contains endings and hidden links.
     const quests: QuestData[] = [];
@@ -129,6 +141,17 @@ export class UserQuestService {
         dialogId,
         rewards: [],
       });
+      if (q === current) {
+        const mobile = quests[quests.length - 1];
+        mobile.nextQuest = -1;
+        mobile.storyHistory = past.filter(step => step.id <= q.id).map(step => step.name);
+        if (q.id !== 10017 && row.status === QuestStatus.COMPLETED) {
+          mobile.storyTransition = true;
+          mobile.status = QuestStatus.ACTIVE;
+          mobile.objectives = [];
+          delete mobile.completion;
+        }
+      }
       if (!categories.has(q.category)) categories.set(q.category, []);
       categories.get(q.category)!.push(q.id);
     }

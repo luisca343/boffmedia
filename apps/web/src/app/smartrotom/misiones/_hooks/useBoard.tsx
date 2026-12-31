@@ -4,6 +4,7 @@ import { AppQueryProvider } from "@/components/smartrotom/behavior/QueryProvider
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import type { QuestData } from "../_types"
 import { normalizeStatus } from "../_utils/status"
+import { currentStage } from "../_utils/story"
 import { keepKnown, pin, readTracked, replace, unpin, writeTracked, type TrackedStorage } from "../_utils/tracked"
 import { useQuestSystem } from "./queries"
 
@@ -74,8 +75,8 @@ function BoardState({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLoading || error || quests.length === 0) return
     setPinnedIds((current) => {
-      const kept = keepKnown(current, quests.map((quest) => quest.id))
-      if (kept.length === current.length) return current
+      const kept = keepKnown(Array.from(new Set(current.map(id => currentStage(id, quests)))), quests.map((quest) => quest.id))
+      if (kept.length === current.length && kept.every((id, i) => id === current[i])) return current
       writeTracked(browserStorage(), kept)
       return kept
     })
@@ -87,7 +88,7 @@ function BoardState({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<BoardValue>(() => {
-    const byId = (id: number | null) => (id == null ? undefined : system.quests.find((quest) => quest.id === id))
+    const byId = (id: number | null) => (id == null ? undefined : system.quests.find((quest) => quest.id === currentStage(id, system.quests)))
     // A pinned quest that has since been completed stops being on the route (and stops taking a slot).
     const pinned = pinnedIds
       .map(byId)
@@ -103,7 +104,7 @@ function BoardState({ children }: { children: ReactNode }) {
         setOpenId(quest?.id ?? null)
         if (quest) setSelectedId(quest.id)
       },
-      selectedId,
+      selectedId: selectedId == null ? null : currentStage(selectedId, system.quests),
       select: setSelectedId,
       trackedQuests: pinned.length > 0 ? pinned : fallback ? [fallback] : [],
       hasPinned: pinned.length > 0,

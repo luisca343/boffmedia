@@ -13,6 +13,7 @@ import type { UserQuestData as GameQuestData } from "@/types/misiones"
 import { ApiError } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import { groupStory } from "../_utils/story"
 import { failureOf, type QuestActionKind } from "../_utils/actions"
 import { eventsByQuest, openEvents } from "../_utils/events"
 import type { PlayerPos } from "../_utils/geo"
@@ -52,6 +53,7 @@ function fromApi(data: UserQuestData): GameQuestData {
  * game the same shape comes from /me, which the API resolves from the session.
  */
 export function useQuestSystem() {
+  const storyTitle = useTranslations("misiones.story")
   const t = useTranslations("misiones.errors")
   const { session, status } = useBoffSession()
   const inGame = typeof window !== "undefined" && isMinecraft()
@@ -80,7 +82,9 @@ export function useQuestSystem() {
     },
   })
 
-  const quests = useMemo<QuestData[]>(() => query.data?.quests ?? [], [query.data])
+  const quests = useMemo<QuestData[]>(() => groupStory(query.data?.quests ?? []).map(q =>
+    q.storyHistory ? { ...q, name: storyTitle("title") } : q
+  ), [query.data, storyTitle])
   const dialogs = useMemo<IDialogue[]>(() => query.data?.dialogs ?? [], [query.data])
 
   /** The givers, deduped by dialog — the key `npcForQuest` looks up. */

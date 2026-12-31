@@ -84,6 +84,24 @@ describe('UserQuestService', () => {
       },
     );
 
+    it('groups Nico before sending the player response', async () => {
+      mockQuestCache.getQuestSystemData.mockResolvedValue({
+        quests: [{ id: 10010, name: 'Jaula' }, { id: 10011, name: 'Semillas' }],
+        dialogs: [],
+      });
+      const past = { id: 10010, status: 'COMPLETED' };
+      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+        quests: { 10010: past, 10011: { id: 10011, status: 'ACTIVE' } },
+      });
+      const data = await service.getUserQuests('player');
+      expect(data.quests).toHaveLength(1);
+      expect(data.quests[0]).toMatchObject({ id: 10011, storyHistory: ['Jaula'] });
+      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: { 10010: past } });
+      const wait = await service.getUserQuests('player');
+      expect(wait.quests[0]).toMatchObject({ status: 'ACTIVE', storyTransition: true });
+      expect(JSON.stringify(wait)).not.toContain('Semillas');
+    });
+
     it('throws when uuid is empty', async () => {
       await expect(service.getUserQuests('')).rejects.toThrow(
         'UUID is required',

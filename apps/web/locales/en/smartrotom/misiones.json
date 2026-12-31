@@ -1,5 +1,6 @@
 {
   "misiones": {
+    "story": {"title": "Rotom on the Loose", "history": "What you’ve lived", "now": "Now", "reread": "Reread the clue"},
     "board": {
       "emptyBoard": "No quests on the board yet.",
       "emptyFiltered": "Nothing matches those filters.",

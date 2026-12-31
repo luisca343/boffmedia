@@ -361,7 +361,8 @@ export function QuestSheet({
   const inGame = isMinecraft()
   // On the website an Instant quest that is ready has a Terminar button, so «Se completa sola»
   // (true in game, where CustomNPCs pops the completion) would contradict it.
-  const finishHere = source === "api" && availableActions(quest).finish
+  const remoteActions = source === "api" && !quest.storyHistory && quest.id !== 10000
+  const finishHere = remoteActions && availableActions(quest).finish
 
   // The pin control swaps with its status line: where focus lands afterwards is decided here,
   // so a keyboard player never loses their place when the control they used goes away.
@@ -448,12 +449,24 @@ export function QuestSheet({
         </div>
 
         <div>
+          {!!quest.storyHistory?.length && (
+            <details className="ms-typed text-[15px]">
+              <summary className="cursor-pointer">{t("story.history")}</summary>
+              <ol>{quest.storyHistory.map((title, index) => <li key={index}>{title}</li>)}</ol>
+            </details>
+          )}
+
           {(note || giver) && (
             <blockquote
               className="m-0 border-l-[3px] border-ms-seal-available pl-3.5"
               style={stationery ? { borderLeftColor: stationery.seal } : undefined}
             >
-              {note && <p className="ms-hand-note">{note}</p>}
+              {note && (quest.storyHistory || quest.id === 10000 ? (
+                <details>
+                  <summary className="cursor-pointer">{t("story.reread")}</summary>
+                  <p className="ms-hand-note">{note}</p>
+                </details>
+              ) : <p className="ms-hand-note">{note}</p>)}
               {giver && (
                 <p className="pt-1 text-[15px] text-ms-ink-3">
                   —{" "}
@@ -544,7 +557,7 @@ export function QuestSheet({
               </button>
             ))}
 
-          {source === "api" && <QuestActions key={quest.id} quest={quest} />}
+          {remoteActions && <QuestActions key={quest.id} quest={quest} />}
         </div>
       </div>
 
