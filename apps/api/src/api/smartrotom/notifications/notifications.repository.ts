@@ -1,3 +1,4 @@
+import { inboxAwards } from '../recompensas/ledger';
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, eq, desc, sql } from 'drizzle-orm';
@@ -52,7 +53,17 @@ export class NotificationsRepository implements INotificationsRepository {
         .where(eq(rotomNotifications.userUuid, userUuid)),
     ]);
 
-    return { items, total: Number(countResult[0]?.count ?? 0) };
+    const keys = items.flatMap((item) =>
+      item.type === 'misiones' && item.clave ? [item.clave] : [],
+    );
+    const awards = await inboxAwards(this.db, userUuid, keys);
+    return {
+      items: items.map((item) => {
+        const premios = item.clave && awards.get(item.clave);
+        return premios ? { ...item, premios } : item;
+      }),
+      total: Number(countResult[0]?.count ?? 0),
+    };
   }
 
   async create(data: NewRotomNotification): Promise<RotomNotification> {

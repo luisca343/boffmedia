@@ -24,8 +24,14 @@ function useSheetCtx() {
  * all come free from there). Same open/close contract as the Radix `Sheet`
  * family it stands in for.
  */
-export function SrSheet({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+export function SrSheet({ children, open: controlled, onOpenChange }: {
+  children: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const [local, setLocal] = useState(false)
+  const open = controlled ?? local
+  const setOpen = onOpenChange ?? setLocal
   return <Ctx.Provider value={{ open, setOpen }}>{children}</Ctx.Provider>
 }
 

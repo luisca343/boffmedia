@@ -1,4 +1,4 @@
-import { rotomAuthedGET, rotomPATCH, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
+import { rotomAuthedGET, rotomAuthedPATCH, ApiResponse, rotomAuthedPOST } from "@/services/boffAPI";
 import { NotificationResponseDto, NotificationsInboxDto } from '@boffmedia/shared';
 
 export interface SendNotificationPayload {
@@ -30,14 +30,14 @@ export class NotificationsService {
     id: number,
     uuid: string,
   ): Promise<ApiResponse<void>> {
-    return rotomPATCH<void>(`/notifications/${id}/read`, { uuid });
+    return rotomAuthedPATCH<void>(`/notifications/${id}/read`, { uuid });
   }
 
   /**
    * Mark all notifications as read for a user.
    */
   static markAllNotificationsRead(uuid: string): Promise<ApiResponse<void>> {
-    return rotomPATCH<void>('/notifications/read-all', { uuid });
+    return rotomAuthedPATCH<void>('/notifications/read-all', { uuid });
   }
 
   /**

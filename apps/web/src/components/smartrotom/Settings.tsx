@@ -1,11 +1,10 @@
 "use client"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { rotomAuthedGETOrThrow, rotomAuthedPOSTOrThrow } from "@/services/boffAPI"
+import { MyApps } from "./rewards/MyApps"
 import { isMinecraft } from "@/services/mcef/mcefHelper";
 import { env } from "@/config/env.public";
 import { useBoffSession } from "@/services/useBoffSession";
 import { signIn, signOut } from "next-auth/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SmartRotomButton, SrSegmented } from "@/components/smartrotom/ui";
 import { Copy, Check, ChevronRight, Gamepad2, LogIn, LogOut, Monitor, User } from "@boffmedia/ui";
@@ -22,7 +21,7 @@ const ROW = "grid grid-cols-1 items-center gap-x-8 gap-y-3 border-b border-sr-li
 const ROW_LABEL = "font-display text-lg font-bold leading-none text-sr-txt";
 const ROW_HINT = "mt-1.5 max-w-prose text-sm text-sr-txt-muted";
 
-export function SettingsPage() {
+export function SettingsPage({ focusRequest = 0 }: { focusRequest?: number } = {}) {
   const { session, status } = useBoffSession();
   const [copied, setCopied] = useState(false);
   const theme = useRotomThemeStore((s) => s.theme);
@@ -161,7 +160,7 @@ export function SettingsPage() {
           <LanguageSwitcher variant="segmented" groupLabel={t("settings.language")} />
         </div>
 
-        {uuid && <MyApps key={uuid} uuid={uuid} />}
+        {uuid && <MyApps focusRequest={focusRequest} key={uuid} uuid={uuid} />}
 
         {/* Debug (dev only) */}
         {isDev && session && (
@@ -195,47 +194,4 @@ export function SettingsPage() {
       </div>
     </div>
   );
-}
-
-type OwnedApp = { id: number; name: string; installed: number; essential: boolean }
-
-function MyApps({ uuid }: { uuid: string }) {
-  const t = useTranslations("smartrotom.settings")
-  const apps = useQuery({
-    queryKey: ["reward-apps", uuid],
-    queryFn: () => rotomAuthedGETOrThrow<OwnedApp[]>("/recompensas/apps"),
-    retry: false,
-  })
-  const { refetch } = apps
-  useEffect(() => {
-    const refresh = () => { void refetch() }
-    window.addEventListener("rotom:apps-changed", refresh)
-    return () => window.removeEventListener("rotom:apps-changed", refresh)
-  }, [refetch])
-  const change = useMutation({
-    mutationFn: (app: OwnedApp) => rotomAuthedPOSTOrThrow(
-      app.installed ? "/apps/player/remove" : "/apps/player/add", { id: app.id }),
-    onSuccess: () => {
-      window.dispatchEvent(new Event("rotom:apps-changed"))
-    },
-  })
-  if (!apps.isError && !apps.data?.length) return null
-  return (
-    <section className="border-b border-sr-line py-5">
-      <h3 className={ROW_LABEL}>{t("myApps")}</h3>
-      <p className={ROW_HINT}>{t("myAppsHint")}</p>
-      {apps.isError && <button type="button" className={SR_FOCUS_RING} onClick={() => void apps.refetch()}>{t("retryApps")}</button>}
-      {change.isError && <p role="alert" className={ROW_HINT}>{t("changeError")}</p>}
-      {apps.data?.map(app => (
-        <div key={app.id} className="flex items-center justify-between gap-4 py-2 text-sm text-sr-txt">
-          <span>{app.name}</span>
-          {app.installed && app.essential ? <span className="text-sr-txt-muted">{t("essential")}</span> :
-            <button type="button" className={cn("rounded-lg border border-sr-line px-3 py-2 font-semibold disabled:opacity-50", SR_FOCUS_RING)}
-              disabled={change.isPending} onClick={() => change.mutate(app)}>
-              {app.installed ? t("removeApp") : t("installApp")}
-            </button>}
-        </div>
-      ))}
-    </section>
-  )
 }

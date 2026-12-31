@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Socket } from "socket.io-client";
 import BreadcrumbNav from "@/components/smartrotom/BreadcrumbNav";
 import FicusAI from "@/features/ficusai/components/FicusAI";
@@ -22,33 +22,37 @@ import { ChangelogLink } from "./ChangelogLink";
 import { NavClock } from "@/components/smartrotom/chrome/NavClock";
 import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus";
 
-import { toast } from "./behavior/toast";
+import { useInbox } from "./rewards/useInbox";
+import { RewardBanner, RewardNotice, type Notice } from "./rewards/RewardNotice";
+import { useOwnedApps, type OwnedApp } from "./rewards/useOwnedApps";
 
 export function RotomNav() {
   const { socket, connect } = useSocketStore();
   const { session } = useBoffSession();
   const t = useTranslations("smartrotom.nav");
 
-  const [notifications, setNotifications] = useState<NotificationResponseDto[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-
+  const uuid = getSmartRotomUser(session)?.uuid
+  const [settings, setSettings] = useState(false)
+  const [inbox, setInbox] = useState(false)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const [queue, setQueue] = useState<Notice[]>([])
+  useEffect(() => { setQueue([]) }, [uuid])
+  const showReward = useCallback((notice: Notice) => setQueue(old => [...old, notice]), [])
+  const banner = queue[0]?.userUuid === uuid ? queue[0] : undefined
+  const {apps} = useOwnedApps(uuid ?? "", !!uuid && (!!banner || (inbox)))
+  const dismiss = () => {
+    setQueue(old => old.slice(1))
+    if (document.activeElement?.closest('[data-reward-banner]')) document.getElementById("rotom-bell")?.focus()
+  }
+  const goToApps = (id: number) => {
+    void handleMarkRead(id)
+    setInbox(false)
+    setFocusRequest(n=>n+1)
+    setSettings(true)
+  }
+  const { notifications, setNotifications, isLoading, loadError, loadNotifications } =
+    useInbox(getSmartRotomUser(session)?.uuid, socket, showReward);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-  const loadNotifications = useCallback(async () => {
-    if (!session) return;
-    setIsLoading(true);
-    setLoadError(false);
-    try {
-      const res = await NotificationsService.getNotifications();
-      if (res.data) setNotifications(res.data.items);
-      else setLoadError(true);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [session]);
 
   const pathname = usePathname();
 
@@ -59,39 +63,22 @@ export function RotomNav() {
     }
   }, [socket, connect, session]);
 
-  useEffect(() => {
-    loadNotifications();
-  }, [loadNotifications]);
-
-  useEffect(() => {
-    if (!socket) return;
-    const handler = (notification: NotificationResponseDto) => {
-      if (notification.type === "misiones") toast.success(notification.body || notification.title, 4500);
-      setNotifications((prev) => [notification, ...prev.filter(item => item.id !== notification.id)]);
-    };
-    const refresh = () => window.dispatchEvent(new Event("rotom:apps-changed"));
-    socket.on("apps:unlocked", refresh);
-    socket.on("notification:new", handler);
-    return () => {
-      socket.off("apps:unlocked", refresh);
-      socket.off("notification:new", handler);
-    };
-  }, [socket]);
-
   async function handleMarkRead(id: number) {
     if (!session) return;
     const uuid = getSmartRotomUser(session).uuid;
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: 1 } : n))
     );
-    await NotificationsService.markNotificationRead(id, uuid);
+    const response = await NotificationsService.markNotificationRead(id, uuid);
+    if (!response.success) await loadNotifications();
   }
 
   async function handleMarkAllRead() {
     if (!session) return;
     const uuid = getSmartRotomUser(session).uuid;
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: 1 })));
-    await NotificationsService.markAllNotificationsRead(uuid);
+    const response = await NotificationsService.markAllNotificationsRead(uuid);
+    if (!response.success) await loadNotifications();
   }
 
   return (
@@ -105,7 +92,7 @@ export function RotomNav() {
       <BreadcrumbNav className="flex-1 mx-2" />
       <span className="flex-1 sm:hidden" />
       <ChangelogLink />
-      <SrSheet>
+      <SrSheet open={settings} onOpenChange={open=>{setSettings(open); if(!open)setFocusRequest(0)}}>
         <SrSheetTrigger className={NAV_ICON_BUTTON} aria-label={t("settings")} tooltip={t("settings")}>
           <SettingsIcon />
         </SrSheetTrigger>
@@ -128,7 +115,7 @@ export function RotomNav() {
               {/* Moved out of the bar: rarely needed, but the way out when a screen is stuck. */}
               <span className="ml-auto"><ReloadAction /></span>
             </SrSheetHeader>
-            <SettingsPage />
+            <SettingsPage focusRequest={focusRequest} />
           </div>
         </SrSheetContent>
       </SrSheet>
@@ -152,21 +139,21 @@ export function RotomNav() {
           </div>
         </SrSheetContent>
       </SrSheet>
-      <SrPopover>
-        <SrPopoverTrigger
+      <SrPopover open={inbox} onOpenChange={setInbox}>
+        <SrPopoverTrigger id="rotom-bell"
           className={NAV_ICON_BUTTON}
           aria-label={unreadCount > 0 ? t("notificationsUnread", { count: unreadCount }) : t("notifications")}
           tooltip={t("notifications")}
         >
           <NotificationIcon />
           {unreadCount > 0 && (
-            <SmartRotomBadge variant="accent" aria-hidden="true" className="absolute -right-1 -top-1 z-50 h-5 px-1.5">
+            <SmartRotomBadge key={banner?.id ?? "idle"} variant="accent" aria-hidden="true" className="motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:duration-[420ms] absolute -right-1 -top-1 z-50 h-5 px-1.5">
               {unreadCount > 99 ? "99+" : unreadCount}
             </SmartRotomBadge>
           )}
         </SrPopoverTrigger>
-        <SrPopoverContent>
-          <Notifications
+        <SrPopoverContent className="left-auto right-0 translate-x-0 max-sm:fixed max-sm:top-12 max-sm:right-2">
+          <Notifications owned={apps.data} onApps={goToApps} close={()=>setInbox(false)}
             notifications={notifications}
             unreadCount={unreadCount}
             isLoading={isLoading}
@@ -182,11 +169,14 @@ export function RotomNav() {
       {/* Signed out, no socket is ever opened — "offline" would be a false alarm. */}
       {session && <SocketStatus socket={socket} />}
       <MinecraftFunctions />
+      {banner && <RewardBanner key={banner.id} notice={banner} owned={apps.data} below={settings} close={dismiss}
+        onRead={()=>void handleMarkRead(banner.id)} onApps={()=>{dismiss();goToApps(banner.id)}}/>}
     </nav>
   );
 }
 
 interface NotificationsProps {
+  owned?: OwnedApp[]; onApps:(id:number)=>void; close:()=>void;
   notifications: NotificationResponseDto[];
   unreadCount: number;
   isLoading: boolean;
@@ -196,12 +186,12 @@ interface NotificationsProps {
   onMarkAllRead: () => void;
 }
 
-function Notifications({ notifications, unreadCount, isLoading, loadError, onRetry, onMarkRead, onMarkAllRead }: NotificationsProps) {
+function Notifications({ owned,onApps,close,notifications, unreadCount, isLoading, loadError, onRetry, onMarkRead, onMarkAllRead }: NotificationsProps) {
   const tNotif = useTranslations("nav.notifications");
   return (
     <SmartRotomPanel
       bodyClassName="p-0"
-      className="w-80 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7)]"
+      className="w-[min(320px,calc(100vw-16px))] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7)]"
       title={
         <span className="flex items-center gap-2">
           <Bell className="text-sr-txt-muted" size={15} aria-hidden="true" />
@@ -242,8 +232,9 @@ function Notifications({ notifications, unreadCount, isLoading, loadError, onRet
                 {!notif.isRead && (
                   <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-sr-accent" />
                 )}
+                {notif.type === "misiones" ? <RewardNotice notice={notif} owned={owned} onApps={()=>onApps(notif.id)} onRead={()=>{close();onMarkRead(notif.id)}}/> : <>
                 <p className="text-sm font-medium leading-tight">{notif.title}</p>
-                <p className="text-xs text-sr-txt-muted">{notif.body}</p>
+                <p className="text-xs text-sr-txt-muted">{notif.body}</p></>}
                 {!notif.isRead && (
                   <div className="flex justify-end">
                     <SmartRotomButton

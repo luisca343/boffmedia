@@ -102,15 +102,18 @@ export async function hasPC(tx: Reader, user: string) {
   );
 }
 export async function myApps(tx: Reader, user: string) {
-  const apps = await rows<App & { installed: number }>(
+  const apps = await rows<App & { installed: number; slot: number | null }>(
     tx,
-    sql`SELECT a.id,a.name,a.clave,a.url,CASE WHEN d.app_id IS NULL THEN 0 ELSE 1 END AS installed
+    sql`SELECT a.id,a.name,a.clave,a.url,d.\`order\` AS slot,CASE WHEN d.app_id IS NULL THEN 0 ELSE 1 END AS installed
  FROM rotom_user_app_unlocks u JOIN rotom_apps a ON a.id=u.app_id LEFT JOIN rotom_user_apps d ON d.uuid=u.uuid AND d.app_id=u.app_id
  WHERE u.uuid=${user} AND a.active=1 ORDER BY a.name`,
   );
-  return apps.map(({ id, name, installed, clave, url }) => ({
+  return apps.map(({ id, name, installed, clave, url, slot }) => ({
+    slot,
     id,
     name,
+    url,
+    clave,
     installed,
     essential: isEssential(name, url) || isEssential(clave ?? ''),
   }));
@@ -172,6 +175,38 @@ export async function lookup(tx: Reader, server: string, key: string) {
     saved.map(({ premio, estado }) => ({ premio, estado })),
   );
 }
+// Only enrich the signed-in player's reward notifications on this page.
+// Never send the stored rule, mission key or other undisclosed prizes to the phone.
+type Award = {
+  app: string;
+  estado: Line['estado'];
+  name: string;
+  url: string | null;
+};
+export async function inboxAwards(tx: Reader, user: string, keys: string[]) {
+  const awards = new Map<string, Award[]>();
+  if (!keys.length) return awards;
+  const data = await rows<Award & { notice: string }>(
+    tx,
+    sql`
+    SELECT SHA2(CONCAT(d.servidor, ':', d.clave), 256) AS notice,
+           a.clave AS app, d.estado, a.name, a.url
+    FROM reward_deliveries d JOIN rotom_apps a ON d.premio = CONCAT('app:', a.clave)
+    WHERE d.uuid = ${user} AND SHA2(CONCAT(d.servidor, ':', d.clave), 256) IN
+      (${sql.join(
+        keys.map((key) => sql`${key}`),
+        sql`,`,
+      )})
+    ORDER BY d.posicion`,
+  );
+  for (const { notice, ...item } of data) {
+    const list = awards.get(notice) ?? [];
+    list.push(item);
+    awards.set(notice, list);
+  }
+  return awards;
+}
+
 export async function deliver(db: DB, raw: unknown, server: string) {
   const f = validate(raw, server);
   const { jugador: user, clave: key, regla } = f;
@@ -194,7 +229,7 @@ export async function deliver(db: DB, raw: unknown, server: string) {
     const keys = regla.premios.map((p) => p.app);
     const apps = await rows<App>(
       tx,
-      sql`SELECT id,name,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
+      sql`SELECT id,name,url,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
         keys.map((k) => sql`${k}`),
         sql`,`,
       )}) ORDER BY id FOR UPDATE`,
@@ -247,6 +282,10 @@ export async function deliver(db: DB, raw: unknown, server: string) {
       },
       notification: {
         ...notice,
+        premios: lines.map(({ estado }, i) => {
+          const app = apps.find((a) => a.clave === keys[i])!;
+          return { app: keys[i], estado, name: app.name, url: app.url };
+        }),
         userUuid: user,
         type: 'misiones',
         title,
