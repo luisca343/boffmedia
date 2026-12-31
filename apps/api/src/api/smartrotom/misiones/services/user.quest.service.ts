@@ -1,13 +1,18 @@
 import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import {
   QuestSystemData,
+  QuestStatus,
+  IQuestRequirements,
   QuestData,
   IDialogue,
   IQuestCategory,
   NPC,
 } from '../types';
 import { QUEST_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
-import { IQuestRepository } from '../repositories/interfaces/quest.repository.interface';
+import {
+  IQuestRepository,
+  UserQuestResponse,
+} from '../repositories/interfaces/quest.repository.interface';
 import { QuestCacheService } from './quest.cache.service';
 
 export interface UserQuestData {
@@ -43,37 +48,95 @@ export class UserQuestService {
 
   private mergeSystemAndUserData(
     systemData: QuestSystemData,
-    userQuestResponse: any,
+    userQuestResponse: UserQuestResponse,
   ): UserQuestData {
-    // Create a map of user quest progress
-    const userQuestMap = new Map();
-    Object.values(userQuestResponse.quests || {}).forEach((quest: any) => {
-      userQuestMap.set(quest.id, quest);
-    });
+    const visible = new Set(
+      systemData.quests
+        .filter((q) => {
+          const row = userQuestResponse.quests?.[q.id];
+          return (
+            row?.id === q.id &&
+            [
+              QuestStatus.ACTIVE,
+              QuestStatus.AVAILABLE,
+              QuestStatus.COMPLETED,
+            ].includes(row.status)
+          );
+        })
+        .map((q) => q.id),
+    );
 
-    // Merge system quests with user progress
-    const mergedQuests = systemData.quests.map((systemQuest) => {
-      const userQuest = userQuestMap.get(systemQuest.id);
-
-      if (userQuest) {
-        // Merge user progress with system quest data
-        return {
-          ...systemQuest,
-          status: userQuest.status || systemQuest.status,
-          objectives: userQuest.objectives || systemQuest.objectives,
-          // Preserve any other user-specific data
-          ...userQuest,
-        };
+    // Mirror Teras QuestService.project. Never spread a definition or progress
+    // into the response: the shared catalog contains endings and hidden links.
+    const quests: QuestData[] = [];
+    const dialogs: IDialogue[] = [];
+    const categories = new Map<string, number[]>();
+    const byId = new Map(systemData.dialogs.map((d) => [d.id, d]));
+    for (const q of systemData.quests) {
+      if (!visible.has(q.id)) continue;
+      const row = userQuestResponse.quests[q.id];
+      const requirements: IQuestRequirements = {
+        available: true,
+        requiredQuests: (q.requirements?.requiredQuests ?? []).filter((id) =>
+          visible.has(id),
+        ),
+        requiredDialogs: [],
+        requiredLevel: 0,
+        requiredTime: 0,
+        factionRequirements: [],
+        scoreboardRequirements: [],
+      };
+      const dialog = byId.get(row.dialogId);
+      const dialogId = dialog?.questId === q.id ? dialog.id : -1;
+      if (dialog && dialogId !== -1) {
+        dialogs.push({
+          id: dialog.id,
+          name: dialog.name,
+          text: dialog.text,
+          questId: q.id,
+          requirements,
+          npcLocations: (dialog.npcLocations ?? [])
+            .filter((loc) => loc.dialogId === dialogId)
+            .map(({ name, dialogId, skin, x, y, z, world, uuid }) => ({
+              name,
+              dialogId,
+              skin,
+              x,
+              y,
+              z,
+              world,
+              uuid,
+            })),
+        });
       }
-
-      return systemQuest;
-    });
-
+      quests.push({
+        id: q.id,
+        name: q.name,
+        logText: q.logText,
+        completeText: '',
+        repeatable: q.repeatable,
+        type: q.type,
+        category: q.category,
+        completion: q.completion,
+        nextQuest: visible.has(q.nextQuest) ? q.nextQuest : -1,
+        status: row.status,
+        objectives: (row.objectives ?? []).map(({ name, progress, total }) => ({
+          name,
+          progress,
+          total,
+        })),
+        requirements,
+        dialogId,
+        rewards: [],
+      });
+      if (!categories.has(q.category)) categories.set(q.category, []);
+      categories.get(q.category)!.push(q.id);
+    }
     return {
-      quests: mergedQuests,
-      dialogs: systemData.dialogs,
-      categories: systemData.categories,
-      npcs: systemData.npcs,
+      quests,
+      dialogs,
+      categories: Array.from(categories.values(), (ids) => ({ quests: ids })),
+      npcs: [],
     };
   }
 

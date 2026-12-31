@@ -1,3 +1,4 @@
+import { appsRequiringRight } from '../apps/app-access';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -174,6 +175,27 @@ describe('WingullController — ownership', () => {
   afterAll(async () => {
     await app?.close();
   });
+
+  it.each(['pc', 'pc/move'])(
+    'PT-24 gates %s for players but preserves the server',
+    async (path) => {
+      const rules = appsRequiringRight as Set<string>;
+      expect(rules.size).toBe(0);
+      rules.add('pc');
+      try {
+        const route = SELF_OR_SERVER.find((r) => r.path === path)!;
+        const call = (token: string) =>
+          request(app.getHttpServer())
+            .post('/wingull/' + path)
+            .set('Authorization', 'Bearer ' + token)
+            .send(route.body(PLAYER_A));
+        await call(sessionToken(PLAYER_A)).expect(403);
+        await call(SERVER_TOKEN).expect(201);
+      } finally {
+        rules.delete('pc');
+      }
+    },
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();

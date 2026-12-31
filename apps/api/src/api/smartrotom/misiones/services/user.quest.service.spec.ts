@@ -11,28 +11,6 @@ const mockQuestCache = {
   getQuestSystemData: jest.fn(),
 };
 
-const systemQuests = [
-  { id: 1, name: 'Main Quest', status: 'available', objectives: [] },
-  { id: 2, name: 'Side Quest', status: 'locked', objectives: [] },
-];
-
-const systemData = {
-  quests: systemQuests,
-  dialogs: [{ id: 1, text: 'Welcome' }],
-  categories: [{ id: 1, name: 'Main' }],
-  npcs: [],
-};
-
-const userApiResponse = {
-  quests: {
-    '1': {
-      id: 1,
-      status: 'in_progress',
-      objectives: [{ id: 1, completed: true }],
-    },
-  },
-};
-
 describe('UserQuestService', () => {
   let service: UserQuestService;
 
@@ -56,31 +34,55 @@ describe('UserQuestService', () => {
   // ─── getUserQuests ────────────────────────────────────────────────────────────
 
   describe('getUserQuests()', () => {
-    it('merges system and user quest data', async () => {
-      mockQuestCache.getQuestSystemData.mockResolvedValue(systemData);
-      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue(userApiResponse);
-
-      const result = await service.getUserQuests('player-uuid');
-
-      // Quest 1 should have user progress merged in
-      const quest1 = result.quests.find((q) => q.id === 1);
-      expect(quest1!.status).toBe('in_progress');
-
-      // Quest 2 has no user data — keeps system defaults
-      const quest2 = result.quests.find((q) => q.id === 2);
-      expect(quest2!.status).toBe('locked');
-    });
-
-    it('returns system dialogs, categories and npcs unchanged', async () => {
-      mockQuestCache.getQuestSystemData.mockResolvedValue(systemData);
-      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {} });
-
-      const result = await service.getUserQuests('player-uuid');
-
-      expect(result.dialogs).toEqual(systemData.dialogs);
-      expect(result.categories).toEqual(systemData.categories);
-      expect(result.npcs).toEqual(systemData.npcs);
-    });
+    it.each(['ACTIVE', 'AVAILABLE', 'COMPLETED'])(
+      'PT-25 projects only visible content for %s',
+      async (status) => {
+        const system = {
+          quests: [
+            {
+              id: 1,
+              name: 'Main',
+              category: 'A',
+              nextQuest: 2,
+              completeText: 'SECRET',
+              requirements: { requiredQuests: [2] },
+            },
+            { id: 2, name: 'SECRET' },
+            { id: 3, name: 'SECRET' },
+          ],
+          dialogs: [
+            { id: 4, questId: 1, text: 'Hello' },
+            { id: 5, questId: 2, text: 'SECRET' },
+            { id: 6, questId: 1, text: 'SECRET' },
+          ],
+          categories: [[1, 2, 3]],
+          npcs: [{ name: 'SECRET' }],
+        };
+        mockQuestCache.getQuestSystemData.mockResolvedValue(system);
+        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+          quests: {
+            1: {
+              id: 1,
+              status,
+              dialogId: 4,
+              rewards: [{ item: 'SECRET' }],
+              extra: 'SECRET',
+            },
+            2: { id: 2, status: 'LOCKED' },
+          },
+        });
+        const result = await service.getUserQuests('player');
+        expect(result.quests.map((q) => q.id)).toEqual([1]);
+        expect(result.quests[0]).toMatchObject({
+          status,
+          nextQuest: -1,
+          rewards: [],
+        });
+        expect(result.dialogs.map((d) => d.id)).toEqual([4]);
+        expect(JSON.stringify(result)).not.toContain('SECRET');
+        expect(system.quests[0].nextQuest).toBe(2);
+      },
+    );
 
     it('throws when uuid is empty', async () => {
       await expect(service.getUserQuests('')).rejects.toThrow(
@@ -99,7 +101,7 @@ describe('UserQuestService', () => {
 
   describe('validateUserExists()', () => {
     it('returns true when user API call succeeds', async () => {
-      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue(userApiResponse);
+      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {} });
 
       await expect(service.validateUserExists('player-uuid')).resolves.toBe(
         true,

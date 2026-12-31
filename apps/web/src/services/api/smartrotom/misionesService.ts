@@ -1,4 +1,4 @@
-import { rotomGET, rotomGETOrThrow, rotomAuthedGETOrThrow, rotomAuthedPOST, rotomAuthedPOSTOrThrow, rotomAuthedPATCHOrThrow } from "@/services/boffAPI";
+import { rotomGET, rotomAuthedGET, rotomAuthedGETOrThrow, rotomAuthedPOST, rotomAuthedPOSTOrThrow, rotomAuthedPATCHOrThrow } from "@/services/boffAPI";
 import { CreateMisionesEventDto, MisionesEventEntity, QuestActionResult, SuccessResponse, UpdateMisionesEventDto, UploadNpcImageDto, UserQuestData } from '@boffmedia/shared';
 import { QuestSystemData } from '@/types/misiones';
 
@@ -7,15 +7,15 @@ export class MisionesService {
    * Get all quests
    */
   static getAllQuests(force: number) {
-    return rotomGET<QuestSystemData>(`/misiones?force=${force}`);
+    return rotomAuthedGET<QuestSystemData>(`/misiones?force=${force}`);
   }
 
   /**
-   * Every quest the quest server knows (public, cached by the API). The event admin picks
+   * Every quest the quest server knows (staff only, cached by the API). The event admin picks
    * from this list because it is the same list the API validates event quest ids against.
    */
   static getQuestCatalogue() {
-    return rotomGETOrThrow<QuestSystemData>('/misiones');
+    return rotomAuthedGETOrThrow<QuestSystemData>('/misiones');
   }
 
   /**
@@ -36,11 +36,11 @@ export class MisionesService {
   }
 
   /**
-   * The event missions open right now (public: the board reads it in game and on the website).
+   * The event missions open right now (visible to this player).
    * The API checks the window at request time; the board checks it again against the clock.
    */
   static getOpenEvents() {
-    return rotomGETOrThrow<MisionesEventEntity[]>('/misiones/events/open');
+    return rotomAuthedGETOrThrow<MisionesEventEntity[]>('/misiones/events/open');
   }
 
   /** Every event, newest first. Staff only (WINGULL2_ADMIN); 403 for anyone else. */
@@ -95,7 +95,7 @@ export class MisionesService {
    * Get quest cache status
    */
   static getCacheStatus() {
-    return rotomGET<SuccessResponse>('/misiones/cache/status');
+    return rotomAuthedGET<SuccessResponse>('/misiones/cache/status');
   }
 
   /**
@@ -109,13 +109,13 @@ export class MisionesService {
    * Validate if user exists in quest system
    */
   static validateUser(uuid: string) {
-    return rotomGET<{ exists: boolean }>(`/misiones/validate/user/${uuid}`);
+    return rotomAuthedGET<{ exists: boolean }>(`/misiones/validate/user/${uuid}`);
   }
 
   /**
    * Get comprehensive system health status
    */
   static getHealth() {
-    return rotomGET<SuccessResponse>('/misiones/health');
+    return rotomAuthedGET<SuccessResponse>('/misiones/health');
   }
 }

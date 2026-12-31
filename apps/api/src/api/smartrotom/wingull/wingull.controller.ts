@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Post,
   HttpStatus,
@@ -8,6 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { requiresRight } from '../apps/app-access';
 import { Request } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
@@ -214,7 +216,10 @@ export class WingullController {
   })
   @ApiBody({ type: UuidDto })
   async getPC(@Body() { uuid }: UuidDto, @Req() req: Request) {
-    assertSelfOrServer(uuid, resolveActor(req));
+    const actor = resolveActor(req);
+    assertSelfOrServer(uuid, actor);
+    if (!actor.serverAuthed && requiresRight('pc'))
+      throw new ForbiddenException();
     return await this.wingullFacadeService.getPC(uuid);
   }
 
@@ -234,7 +239,10 @@ export class WingullController {
     @Body() movePokemonDto: MovePokemonDto,
     @Req() req: Request,
   ) {
-    assertSelfOrServer(movePokemonDto.uuid, resolveActor(req));
+    const actor = resolveActor(req);
+    assertSelfOrServer(movePokemonDto.uuid, actor);
+    if (!actor.serverAuthed && requiresRight('pc'))
+      throw new ForbiddenException();
     return await this.wingullFacadeService.movePokemon(movePokemonDto);
   }
 

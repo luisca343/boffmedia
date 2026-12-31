@@ -1,5 +1,6 @@
 import {
   Injectable,
+  ForbiddenException,
   NotFoundException,
   ConflictException,
   BadRequestException,
@@ -17,6 +18,7 @@ import {
   firstFreeSlot,
   isGridSlot,
 } from '../app-grid.constants';
+import { isEssential, requiresRight } from '../app-access';
 
 @Injectable()
 export class UserAppsService {
@@ -46,6 +48,7 @@ export class UserAppsService {
       throw new NotFoundException('App not found');
     }
 
+    if (requiresRight(app.name, app.url)) throw new ForbiddenException();
     if (!app.active) {
       throw new BadRequestException('App is inactive');
     }
@@ -90,6 +93,10 @@ export class UserAppsService {
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
+
+    const app = await this.appsRepository.findById(appId);
+    if (!app) throw new NotFoundException('App not found');
+    if (isEssential(app.name, app.url)) throw new ForbiddenException();
 
     const removed = await this.userAppsRepository.removeUserApp(uuid, appId);
     if (!removed) {

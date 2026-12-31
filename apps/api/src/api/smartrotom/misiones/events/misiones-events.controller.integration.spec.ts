@@ -23,6 +23,8 @@ const { MisionesEventsService } =
   require('./misiones-events.service') as typeof import('./misiones-events.service');
 const { MISIONES_EVENTS_REPOSITORY_TOKEN } =
   require('./repositories/interfaces/misiones-events.repository.interface') as typeof import('./repositories/interfaces/misiones-events.repository.interface');
+const { UserQuestService } =
+  require('../services/user.quest.service') as typeof import('../services/user.quest.service');
 const { QuestCacheService } =
   require('../services/quest.cache.service') as typeof import('../services/quest.cache.service');
 const { JwtStrategy } =
@@ -94,6 +96,10 @@ describe('MisionesEventsController — guards and validation', () => {
       controllers: [MisionesEventsController],
       providers: [
         MisionesEventsService,
+        {
+          provide: UserQuestService,
+          useValue: { getUserQuests: async () => ({ quests: [{ id: 1 }] }) },
+        },
         { provide: MISIONES_EVENTS_REPOSITORY_TOKEN, useValue: repository },
         {
           provide: QuestCacheService,
@@ -174,8 +180,16 @@ describe('MisionesEventsController — guards and validation', () => {
       },
     );
 
-    it('the public read needs no session', async () => {
-      await http().get(`${BASE}/open`).expect(200);
+    it('limits open events to the caller’s visible quests', async () => {
+      repository.findOpen.mockResolvedValue([ROW, { ...ROW, questIds: [2] }]);
+      await http().get(`${BASE}/open`).expect(401);
+      const res = await http()
+        .get(`${BASE}/open`)
+        .set('Authorization', player())
+        .expect(200);
+      expect(res.body.data ?? res.body).toEqual([
+        expect.objectContaining({ questIds: [1] }),
+      ]);
     });
 
     it('create stamps the staff member own uuid and refuses an account with no linked player (403)', async () => {

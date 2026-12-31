@@ -26,7 +26,7 @@ import {
 import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
-import { Public } from '@api/_utils/decorators/public.decorator';
+import { UserQuestService } from '../services/user.quest.service';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
@@ -37,11 +37,6 @@ import {
 } from './dto/misiones-event.dto';
 import { MisionesEventEntity } from './entities/misiones-event.entity';
 
-/**
- * Event missions: a staff-authored window during which a set of quests is marked on the
- * boards. Not `@Public()` at class level so the guards on the staff routes always run;
- * the one public read opts out on its own handler.
- */
 @ApiTags('SmartRotom | Misiones | Eventos')
 @Controller('smartrotom/misiones/events')
 @UsePipes(
@@ -52,18 +47,33 @@ import { MisionesEventEntity } from './entities/misiones-event.entity';
   }),
 )
 export class MisionesEventsController {
-  constructor(private readonly eventsService: MisionesEventsService) {}
+  constructor(
+    private readonly eventsService: MisionesEventsService,
+    private readonly player: UserQuestService,
+  ) {}
 
   // GET, so the in-game webview passes MinecraftMiddleware; the open window is checked
   // when the request arrives. Declared before any `:id` route.
-  @Public()
+  @RequireSession()
   @Get('open')
   @ApiOperation({
     summary: 'Events open right now (opens_at <= now < closes_at)',
   })
   @ApiResponse({ status: HttpStatus.OK, type: [MisionesEventEntity] })
-  async listOpen(): Promise<MisionesEventEntity[]> {
-    return this.eventsService.listOpen();
+  async listOpen(
+    @CurrentMcUuid() uuid: string,
+  ): Promise<MisionesEventEntity[]> {
+    const events = await this.eventsService.listOpen();
+    if (!events.length) return [];
+    const visible = new Set(
+      (await this.player.getUserQuests(uuid)).quests.map((q) => q.id),
+    );
+    return events
+      .map((event) => ({
+        ...event,
+        questIds: event.questIds.filter((id) => visible.has(id)),
+      }))
+      .filter((event) => event.questIds.length > 0);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

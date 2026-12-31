@@ -24,6 +24,10 @@ jest.mock('@/config/env', () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { Logger } = require('nestjs-pino');
+const { AppsController } = require('../apps/apps.controller');
+const { AppsFacadeService } = require('../apps/apps.facade.service');
+const { MisionesController } = require('./misiones.controller');
 const { MisionesPlayerController } =
   require('./misiones-player.controller') as typeof import('./misiones-player.controller');
 const { MisionesFacadeService } =
@@ -49,6 +53,7 @@ const mockLogger = {
 
 const facade = {
   getQuestsForUser: jest.fn(),
+  getAllQuests: jest.fn().mockResolvedValue({ quests: [] }),
 };
 
 const ME = '/smartrotom/misiones/me';
@@ -73,8 +78,14 @@ describe('MisionesPlayerController — ownership', () => {
           signOptions: { expiresIn: '1h' },
         }),
       ],
-      controllers: [MisionesPlayerController],
+      controllers: [
+        MisionesPlayerController,
+        MisionesController,
+        AppsController,
+      ],
       providers: [
+        { provide: Logger, useValue: mockLogger },
+        { provide: AppsFacadeService, useValue: { getApps: async () => [] } },
         { provide: MisionesFacadeService, useValue: facade },
         {
           provide: BoffMediaUsersFacadeService,
@@ -109,6 +120,42 @@ describe('MisionesPlayerController — ownership', () => {
 
   const sessionToken = (mcUuid?: string) =>
     jwt.sign({ sub: 1, username: 'tester', roles: [], mcUuid });
+
+  it.each([
+    'apps',
+    'apps/active',
+    'apps/inactive',
+    'apps/42',
+    'misiones?force=1',
+    'misiones/npcs',
+    'misiones/npcs/42',
+    'misiones/npcs/quest/42',
+    'misiones/cache/status',
+    'misiones/health',
+    'misiones/validate/user/' + PLAYER_B,
+  ])('protects %s', async (path) => {
+    const read = () => request(app.getHttpServer()).get('/smartrotom/' + path);
+    await read().expect(401);
+    await read()
+      .set('Authorization', 'Bearer ' + sessionToken(PLAYER_A))
+      .expect(403);
+  });
+
+  it.each(['apps', 'misiones'])(
+    'keeps the %s admin catalogue usable',
+    async (path) => {
+      const token = jwt.sign({
+        sub: 1,
+        username: 'admin',
+        roles: ['WINGULL2_ADMIN'],
+        mcUuid: PLAYER_A,
+      });
+      await request(app.getHttpServer())
+        .get('/smartrotom/' + path)
+        .set('Authorization', 'Bearer ' + token)
+        .expect(200);
+    },
+  );
 
   describe('GET /smartrotom/misiones/me', () => {
     it("serves the caller's own quests (200) and takes no uuid from the request", async () => {

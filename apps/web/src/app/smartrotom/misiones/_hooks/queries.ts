@@ -162,8 +162,9 @@ export function usePlayerPosition() {
  * ids against this same catalogue.
  */
 export function useQuestCatalogue(enabled = true) {
+  const uuid = useRotomUuid()
   const query = useQuery({
-    queryKey: misionesKeys.catalogue,
+    queryKey: [...misionesKeys.catalogue, uuid],
     enabled,
     staleTime: 5 * 60_000,
     retry: false,
@@ -228,16 +229,17 @@ export function useNow(intervalMs = 60_000) {
 }
 
 /**
- * The event missions open right now, the same read in game and on the website (a public GET, no session).
+ * The event missions open right now, the same read in game and on the website (only quests visible to the linked player).
  * It never blocks a board: a failed read is no events, not an error. The server only sends open events,
  * and the list is filtered again against the clock every minute so a stale cache or a window that closes
  * while the board is open stops marking its papers (B-87).
  */
 export function useOpenEvents(enabled = true) {
   const now = useNow()
+  const uuid = useRotomUuid()
   const query = useQuery({
-    queryKey: misionesKeys.openEvents,
-    enabled,
+    queryKey: [...misionesKeys.openEvents, uuid],
+    enabled: enabled && !!uuid,
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,

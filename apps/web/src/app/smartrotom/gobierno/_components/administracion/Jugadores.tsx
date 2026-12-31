@@ -284,6 +284,7 @@ function AppsTab({ user }: { user: SmartRotomUser }) {
       {why && <Why>{why}</Why>}
       {apps.map((a) => {
         const on = have.has(a.id)
+        const essential = [a.name, a.url].some(value => value && ["misiones", "pasaporte"].includes(value.trim().toLowerCase()))
         return (
           <div key={a.id} className="line" style={{ gridTemplateColumns: "36px minmax(0, 1fr) auto", padding: "9px 0" }}>
             <span className="mono gb-b" aria-hidden="true" style={{ border: "1.5px solid var(--i)", width: 32, height: 32, display: "grid", placeItems: "center" }}>
@@ -300,7 +301,7 @@ function AppsTab({ user }: { user: SmartRotomUser }) {
               className="sw"
               aria-pressed={on}
               aria-label={a.name}
-              disabled={lock.off || add.isPending || remove.isPending}
+              disabled={(on && essential) || lock.off || add.isPending || remove.isPending}
               onClick={() => (on ? remove.mutate({ uuid: user.uuid, id: a.id }) : add.mutate({ uuid: user.uuid, id: a.id }))}
             />
           </div>
