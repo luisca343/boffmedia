@@ -222,6 +222,10 @@
         "unknown": "Assistance under way"
       },
       "hint": {
+        "wait": "Tow operators have {time} left. Stay within 10 blocks.",
+        "backup": "Request automatic help near the vehicle.",
+        "legacyWait": "Operators have 60 s to respond. Stay nearby. If nobody accepts, continue here for automatic help.",
+        "legacyOffer": "Empty the car, switch it off and clear the space around it. Stand 5–8 blocks away. Continue requests backup or accepts transfer to the shown destination. If prompted again, confirm transfer without a truck.",
         "quote": "Nothing has been called yet. Confirm if the destination suits you.",
         "boarding": "Go to the passenger door. If you do not get in within 30 seconds, it carries on alone.",
         "assisted": "The vehicle goes through garage custody and appears at the destination with its cargo.",
@@ -230,6 +234,8 @@
         "default": "You can keep using your phone. The job carries on."
       },
       "do": {
+        "backup": "Request automatic help",
+        "next": "Continue with transfer",
         "confirm": "Confirm the job",
         "board": "Get in the cab",
         "stay": "I would rather stay here",

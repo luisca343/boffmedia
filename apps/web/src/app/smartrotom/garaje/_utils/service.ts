@@ -22,7 +22,7 @@ const NO_STAGES = ["quote", "offer", "review", "paused"]
 
 /** The stage under way, or null when the tow is not moving through its stages. */
 export function towStage(job: ServiceJob): number | null {
-  if (!job.tow || job.assisted || NO_STAGES.includes(job.phase)) return null
+  if (!job.tow || job.assisted || job.stage === "aviso" || NO_STAGES.includes(job.phase)) return null
   if (DROPPING.includes(job.phase)) return 3
   if (job.phase === "return") return 2
   return job.physical ? 1 : 0

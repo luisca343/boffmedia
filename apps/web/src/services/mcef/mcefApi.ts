@@ -700,7 +700,7 @@ export function roadRestrictionErrorCode(error: string | undefined): RoadRestric
     return (code as RoadRestrictionErrorCode | undefined) ?? 'unknown';
 }
 
-export type RoadCapabilities = { contract: 1; service?: boolean; garage: boolean; navigation: boolean; marker: boolean };
+export type RoadCapabilities = { contract: 1; service?: boolean; dispatch?: boolean; garage: boolean; navigation: boolean; marker: boolean };
 
 export type GarageModel = {
     id: string;
@@ -858,7 +858,7 @@ export type ServiceFrame = {
   loans: { name: string; until: number; help: boolean; cargo: boolean }[]
   receipt?: { time: number; ok: boolean; tow: boolean; destination: string; message?: string }
   job?: {
-    number: string; remaining?: number; eta?: number; phase: string; tow: boolean; destination: string; travel: boolean; physical: boolean; assisted: boolean
+    number: string; remaining?: number; eta?: number; phase: string; tow: boolean; destination: string; travel: boolean; physical: boolean; assisted: boolean; stage?: string; waitSeconds?: number
     x?: number; z?: number; blocks?: number; loaded?: boolean; stopped?: boolean; alternative?: string; reason?: string
   }
 }

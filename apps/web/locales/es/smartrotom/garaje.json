@@ -222,6 +222,10 @@
         "unknown": "Asistencia en curso"
       },
       "hint": {
+        "wait": "Turno de los gruistas · quedan {time}. Quédate a menos de 10 bloques.",
+        "backup": "Solicita asistencia automática junto al vehículo.",
+        "legacyWait": "Los gruistas tienen 60 s para responder. Quédate cerca. Si nadie acepta, continúa aquí con la asistencia automática.",
+        "legacyOffer": "Deja el coche vacío y apagado. Despeja su contorno y sitúate a 5–8 bloques. Continuar solicita el respaldo o acepta el traslado al destino indicado. Si vuelve a aparecer, confirma para trasladarlo sin camión.",
         "quote": "Todavía no se ha pedido nada. Confirma si el destino te va bien.",
         "boarding": "Acércate a la puerta del acompañante. Si no subes en 30 segundos, sigue sola.",
         "assisted": "El vehículo pasa por la custodia del garaje y aparece en el destino con su carga.",
@@ -230,6 +234,8 @@
         "default": "Puedes seguir usando el móvil. El aviso continúa."
       },
       "do": {
+        "backup": "Pedir asistencia automática",
+        "next": "Continuar con el traslado",
         "confirm": "Confirmar el aviso",
         "board": "Subir a la cabina",
         "stay": "Prefiero quedarme aquí",

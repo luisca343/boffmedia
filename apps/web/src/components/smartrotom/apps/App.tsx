@@ -95,7 +95,9 @@ function AppIcon({ app, size, withLink = true, tone = "idle", linkRef, linkAriaD
           </span>
         ) : (
           <Image
-            src={staticAsset(ASSET.smartrotom.img, 'apps', `${app.url}.webp`)}
+            src={app.url === "trabajos" || app.url === "alquileres"
+              ? `/smartrotom/img/movilidad/${app.url}.svg`
+              : staticAsset(ASSET.smartrotom.img, 'apps', `${app.url}.webp`)}
             alt={app.name}
             width={150}
             height={150}
