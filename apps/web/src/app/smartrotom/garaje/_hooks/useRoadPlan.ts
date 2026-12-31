@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { usePhoneOpen } from "./usePhoneOpen"
 import { usePollWhileVisible } from "@/components/smartrotom/behavior/usePollWhileVisible"
 import { toPlan, type Plan, type PlanPoint } from "@/components/smartrotom/vial"
 import { readPlayerPosition, roadNetwork } from "@/services/mcef/mcefApi"
@@ -31,6 +32,7 @@ export function useRoadPlan(enabled: boolean): { plan: Plan | null; player: Plan
     }
   }, [enabled, locate])
 
+  usePhoneOpen(enabled, locate)
   usePollWhileVisible(() => void locate(), POSITION_MS, enabled)
   return { plan, player }
 }

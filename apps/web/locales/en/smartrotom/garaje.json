@@ -2,6 +2,11 @@
   "garaje": {
     "title": "Garage",
     "openGps": "Open GPS",
+    "outside": {
+      "title": "Open the garage in Minecraft",
+      "body": "Your vehicles are kept in the game. We cannot show them to you here.",
+      "open": "Tap Garage"
+    },
     "tabs": {
       "label": "Garage sections",
       "mine": "My vehicles",
@@ -118,6 +123,7 @@
       "notice": {
         "recovered": "The answer got lost on the way. This is how things stand now: check it before repeating the action.",
         "lost": "The answer did not arrive. We are checking what happened before letting you repeat it.",
+        "towDenied": "The server did not provide a reason. Check the game chat.",
         "denied": "The server did not accept it. Check where you are and your permissions.",
         "stale": "Something changed while you were deciding. Check the sheet and try again.",
         "ok": "Done."
@@ -158,7 +164,7 @@
       "stayHint": "The truck takes the vehicle on its own.",
       "before": "Before you call",
       "needClose": "Stand within 10 blocks",
-      "needEmpty": "Leave the vehicle empty and switched off",
+      "needEmpty": "No occupants, engine and ignition off",
       "needLoose": "Unhitch the trailer, if it has one",
       "ask": "Call the tow truck",
       "unstick": "Just free it",
@@ -216,6 +222,10 @@
         "unknown": "Assistance under way"
       },
       "hint": {
+        "wait": "Tow operators have {time} left. Stay within 10 blocks.",
+        "backup": "Request automatic help near the vehicle.",
+        "legacyWait": "Operators have 60 s to respond. Stay nearby. If nobody accepts, continue here for automatic help.",
+        "legacyOffer": "Empty the car, switch it off and clear the space around it. Stand 5–8 blocks away. Continue requests backup or accepts transfer to the shown destination. If prompted again, confirm transfer without a truck.",
         "quote": "Nothing has been called yet. Confirm if the destination suits you.",
         "boarding": "Go to the passenger door. If you do not get in within 30 seconds, it carries on alone.",
         "assisted": "The vehicle goes through garage custody and appears at the destination with its cargo.",
@@ -224,6 +234,8 @@
         "default": "You can keep using your phone. The job carries on."
       },
       "do": {
+        "backup": "Request automatic help",
+        "next": "Continue with transfer",
         "confirm": "Confirm the job",
         "board": "Get in the cab",
         "stay": "I would rather stay here",
@@ -296,6 +308,57 @@
       "stale": "Your garage has changed. Try again.",
       "network": "No connection to the game. Retry when it is back.",
       "generic": "Something went wrong. Try again."
+    },
+    "dealer": {
+      "back": "My vehicles",
+      "catalog": "Catalogue",
+      "type": "Type",
+      "seats": "Seats",
+      "trunk": "Boot",
+      "pickupTitle": "Pick it up at a garage",
+      "pickupHint": "Press its P sign and choose Pick up. It never expires.",
+      "noSites": "There are no compatible garages yet.",
+      "receipt": "Receipt {number}",
+      "plate": "Number plate",
+      "operation": "Operation",
+      "opPAINT": "Paint",
+      "opREGISTRATION": "Registration",
+      "opPURCHASE": "Purchase",
+      "finish": "Finish",
+      "amount": "Amount",
+      "date": "Date",
+      "reversal": "Refund",
+      "confirm": "Cancel the purchase of {name} and request a refund of {amount}?",
+      "confirmYes": "Yes, refund the amount",
+      "confirmNo": "Keep the order",
+      "cancelling": "Requesting refund…",
+      "cancel": "Cancel the purchase",
+      "refresh": "Refresh",
+      "orders": "Orders",
+      "previous": "Previous",
+      "next": "Next",
+      "seatCount": "{count, plural, one {# seat} other {# seats}}",
+      "price": "Price",
+      "noPrice": "No price",
+      "balance": "You have",
+      "offline": "No connection",
+      "speed": "Speed",
+      "hideMap": "Hide location",
+      "goDealer": "Go to the dealer",
+      "counter": "Counter",
+      "buyHint": "Buy it at the dealer's counter.",
+      "trialHint": "At the counter you can try it for free for 3 minutes, up to 300 blocks away.",
+      "drive": "Test drive",
+      "driveName": "{name} · Test drive",
+      "driveDistance": "{distance} of 300 blocks away",
+      "driveMeter": "Distance to the counter",
+      "ending": "Ending…",
+      "end": "End",
+      "staleDrive": "That test drive is no longer active.",
+      "staleOrder": "The order has changed. Check the receipt.",
+      "lostDrive": "We got no response. Check the status of the test drive.",
+      "lostOrder": "We got no response. Refresh the order before cancelling again.",
+      "lost": "No connection to the dealer. The data may have changed."
     }
   }
 }

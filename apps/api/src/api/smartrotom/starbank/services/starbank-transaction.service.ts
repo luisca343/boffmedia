@@ -19,6 +19,7 @@ import {
   CreateShopTransactionDto,
   SettleShopDto,
 } from '../dto/create-shop-transaction.dto';
+import { SettleMovementDto } from '../dto/settle-movement.dto';
 import { TransferFromMainDto } from '../dto/transfer-from-main.dto';
 import { TrainerDefeatMoneyDto } from '../dto/trainer-defeat-money.dto';
 import { StarBankTransaction } from '../entities/starbank-transaction.entity';
@@ -347,6 +348,30 @@ export class StarbankTransactionService {
         type: buy ? TransactionType.COMPRA : TransactionType.VENTA,
       },
       [dto.uuid, dto.itemName, dto.npcName, dto.unitPrice, dto.count],
+    );
+    return { operationId: dto.operationId, ...receipt };
+  }
+
+  /** One change the game already applied; same receipts and same guarantees as a shop order. */
+  async settleMovement(dto: SettleMovementDto) {
+    if (!Number.isSafeInteger(dto.delta) || dto.delta === 0) {
+      throw new BadRequestException('Invalid movement');
+    }
+    const main = await this.accountRepository.findUserMainAccount(dto.uuid);
+    if (!main) throw new NotFoundException('Main account not found');
+    const system = await this.systemAccountId();
+    const income = dto.delta > 0;
+    const receipt = await this.transactionRepository.settleShop(
+      dto.operationId,
+      main.id,
+      {
+        from: income ? system : main.id,
+        to: income ? main.id : system,
+        amount: Math.abs(dto.delta),
+        reason: dto.concept,
+        type: dto.type,
+      },
+      [dto.uuid, dto.concept],
     );
     return { operationId: dto.operationId, ...receipt };
   }

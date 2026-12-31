@@ -4,7 +4,12 @@ import type { GobiernoOficio } from '@/_db/schema/SmartRotomGobierno';
 import { OFICIOS, type OficioId } from './oficios.constants';
 import { OficiosService } from './oficios.service';
 
+// Service tests inject their own client and never need a configured game endpoint.
+jest.mock('@api/_utils/http/wingull-http', () => ({}));
+
 const MECANICO = 'WINGULL2_MECANICO' as const;
+const GRUISTA = 'WINGULL2_GRUISTA' as const;
+const CONDUCTOR = 'WINGULL2_CONDUCTOR_AUTOBUS' as const;
 const AIDA = '11111111-1111-4111-8111-111111111111';
 const BETO = '22222222-2222-4222-8222-222222222222';
 const ALCALDE = '99999999-9999-4999-8999-999999999999';
@@ -24,13 +29,13 @@ class FakeRepository {
   forPerson = async (uuid: string) =>
     this.rows.filter((r) => r.uuid === uuid).map((r) => ({ ...r }));
 
-  put(uuid: string, change: Partial<GobiernoOficio>) {
-    const row = this.rows.find((r) => r.uuid === uuid);
+  put(uuid: string, oficio: OficioId, change: Partial<GobiernoOficio>) {
+    const row = this.rows.find((r) => r.uuid === uuid && r.oficio === oficio);
     if (row) Object.assign(row, change);
     else {
       this.rows.push({
         uuid,
-        oficio: MECANICO,
+        oficio,
         active: true,
         grantedBy: null,
         grantedAt: new Date(),
@@ -42,24 +47,28 @@ class FakeRepository {
     }
   }
 
-  grant = async (uuid: string, _o: OficioId, by: string) =>
-    this.put(uuid, { active: true, grantedBy: by, appliedAt: null });
-  revoke = async (uuid: string, _o: OficioId, by: string) =>
-    this.put(uuid, { active: false, revokedBy: by, appliedAt: null });
+  grant = async (uuid: string, oficio: OficioId, by: string) =>
+    this.put(uuid, oficio, { active: true, grantedBy: by, appliedAt: null });
+  revoke = async (uuid: string, oficio: OficioId, by: string) =>
+    this.put(uuid, oficio, { active: false, revokedBy: by, appliedAt: null });
   setApplied = async (
     uuid: string,
-    _o: OficioId,
+    oficio: OficioId,
     active: boolean,
     appliedAt: Date | null,
   ) => {
-    const row = this.rows.find((r) => r.uuid === uuid && r.active === active);
+    const row = this.rows.find(
+      (r) => r.uuid === uuid && r.oficio === oficio && r.active === active,
+    );
     if (row) row.appliedAt = appliedAt;
   };
   importOnce = async (oficio: OficioId, uuids: readonly string[]) => {
     if (this.server.has(oficio)) return [];
     this.server.set(oficio, new Date());
-    const fresh = uuids.filter((u) => !this.rows.some((r) => r.uuid === u));
-    fresh.forEach((u) => this.put(u, { appliedAt: new Date() }));
+    const fresh = uuids.filter(
+      (u) => !this.rows.some((r) => r.uuid === u && r.oficio === oficio),
+    );
+    fresh.forEach((u) => this.put(u, oficio, { appliedAt: new Date() }));
     return fresh;
   };
   touchServer = async () => undefined;
@@ -104,10 +113,52 @@ const report = (...uuids: string[]) =>
 describe('OficiosService', () => {
   it('has the same list as packages/shared, all of them WINGULL2_ and none an administrator', () => {
     expect(OFICIOS).toEqual(SHARED_OFICIOS);
+    expect(OFICIOS).toEqual([MECANICO, GRUISTA, CONDUCTOR]);
     for (const id of OFICIOS) {
       expect(id).toMatch(/^WINGULL2_[A-Z_]+$/);
       expect(id).not.toBe('WINGULL2_ADMIN');
     }
+  });
+
+  it('keeps the other trades when a driver loses one job', async () => {
+    const { service, client } = setup();
+    client.apply.mockResolvedValue([...OFICIOS]);
+    for (const id of OFICIOS) await service.grant(id, AIDA, ALCALDE);
+    expect(client.apply).toHaveBeenLastCalledWith(AIDA, [...OFICIOS]);
+    const list = await service.revoke(GRUISTA, AIDA, ALCALDE);
+    expect(client.apply).toHaveBeenLastCalledWith(AIDA, [MECANICO, CONDUCTOR]);
+    expect(list.map((o) => o.holders.length)).toEqual([1, 0, 1]);
+    expect(list.map((o) => o.pending)).toEqual([0, 0, 0]);
+    await service.revoke(CONDUCTOR, AIDA, ALCALDE);
+    expect(client.apply).toHaveBeenLastCalledWith(AIDA, [MECANICO]);
+  });
+
+  it('tracks a missing bus group independently and reconciles a late report', async () => {
+    const { service, client } = setup();
+    client.apply.mockResolvedValue([GRUISTA]);
+    await service.grant(GRUISTA, AIDA, ALCALDE);
+    const list = await service.grant(CONDUCTOR, AIDA, ALCALDE);
+    expect(list.map((o) => o.pending)).toEqual([0, 0, 1]);
+    await service.sync({ oficios: [{ id: CONDUCTOR, uuids: [AIDA] }] });
+    expect((await service.list()).map((o) => o.pending)).toEqual([0, 0, 0]);
+    client.apply.mockResolvedValue(null);
+    await service.revoke(CONDUCTOR, AIDA, ALCALDE);
+    const stale = await service.sync({
+      oficios: [{ id: CONDUCTOR, uuids: [AIDA] }],
+    });
+    expect(stale.oficios).toEqual([{ id: CONDUCTOR, uuids: [] }]);
+    expect((await service.list())[1].holders[0].uuid).toBe(AIDA);
+  });
+
+  it('imports multiple memberships once per trade and person', async () => {
+    const { service, audit } = setup();
+    const input = { oficios: OFICIOS.map((id) => ({ id, uuids: [AIDA] })) };
+    await service.sync(input);
+    await service.sync(input);
+    expect(audit.log).toHaveBeenCalledTimes(3);
+    expect((await service.list()).map((o) => o.holders.length)).toEqual([
+      1, 1, 1,
+    ]);
   });
 
   it('gives a trade, tells the server and writes who did it', async () => {

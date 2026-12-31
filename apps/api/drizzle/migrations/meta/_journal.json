@@ -407,6 +407,20 @@
       "when": 1798570500000,
       "tag": "0057_vgc_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "5",
+      "when": 1798585000058,
+      "tag": "0058_starbank_vehicle_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "5",
+      "when": 1798585000059,
+      "tag": "0059_starbank_services",
+      "breakpoints": true
     }
   ]
 }

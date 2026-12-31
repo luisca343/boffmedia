@@ -700,7 +700,7 @@ export function roadRestrictionErrorCode(error: string | undefined): RoadRestric
     return (code as RoadRestrictionErrorCode | undefined) ?? 'unknown';
 }
 
-export type RoadCapabilities = { contract: 1; service?: boolean; garage: boolean; navigation: boolean; marker: boolean };
+export type RoadCapabilities = { contract: 1; service?: boolean; dispatch?: boolean; garage: boolean; navigation: boolean; marker: boolean };
 
 export type GarageModel = {
     id: string;
@@ -789,10 +789,17 @@ const ROAD_LOOKUP_TIMEOUT_MS = 3000;
 
 /** Resolves `'unsupported'` on any error, missing bridge or 3 s without an answer (old Teras jars). */
 export async function roadCapabilities(): Promise<RoadCapabilities | 'unsupported'> {
+    const caps = await probeRoadCapabilities();
+    return caps === 'phone_closed' ? 'unsupported' : caps;
+}
+
+/** MCEF can preload the garage in hand, before the player opens the screen. */
+export async function probeRoadCapabilities(): Promise<RoadCapabilities | 'unsupported' | 'phone_closed'> {
     if (!isMinecraft()) return 'unsupported';
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ROAD_LOOKUP_TIMEOUT_MS); });
     const result = await Promise.race([mcefQuery<RoadCapabilities>('ROAD_CAPABILITIES'), timeout]).finally(() => clearTimeout(timer));
+    if (result?.error === 'phone_closed') return 'phone_closed';
     if (!result || result.error || !result.data) return 'unsupported';
     return result.data;
 }
@@ -831,7 +838,7 @@ export async function roadRouteStop(trip: string): Promise<QueryResult<{ stopped
 export type ServiceAction = "read" | "tow" | "unstick" | "confirm" | "accept" | "cancel" | "board" | "stay" | "retry"
   | "store" | "release" | "lend" | "cargo" | "help" | "revoke" | "leave"
 export type ServiceRequest = { action: ServiceAction; ref?: string; ticket?: string; value?: string; name?: string }
-export type ServiceVehicle = { ref: string; code: string; model: string; state: string; owner: boolean; active: boolean }
+export type ServiceVehicle = { plate?: string | null; ref: string; code: string; model: string; state: string; owner: boolean; active: boolean }
 export type ServiceFrame = {
   enabled: true
   ref?: string
@@ -851,19 +858,20 @@ export type ServiceFrame = {
   loans: { name: string; until: number; help: boolean; cargo: boolean }[]
   receipt?: { time: number; ok: boolean; tow: boolean; destination: string; message?: string }
   job?: {
-    number: string; remaining?: number; eta?: number; phase: string; tow: boolean; destination: string; travel: boolean; physical: boolean; assisted: boolean
+    number: string; remaining?: number; eta?: number; phase: string; tow: boolean; destination: string; travel: boolean; physical: boolean; assisted: boolean; stage?: string; waitSeconds?: number
     x?: number; z?: number; blocks?: number; loaded?: boolean; stopped?: boolean; alternative?: string; reason?: string
   }
 }
 
 // Never retry a write on timeout. A fresh read recovers the open incident or receipt.
-export async function roadService(input: ServiceRequest): Promise<ServiceFrame | "unsupported" | null> {
+export async function roadService(input: ServiceRequest): Promise<ServiceFrame | "unsupported" | "phone_closed" | null> {
   if (!isMinecraft()) return "unsupported"
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 6500) })
   const { action, ref, ticket, value, name } = input
   const res = await Promise.race([mcefQuery<ServiceFrame | {enabled:false}>("ROAD_SERVICE", {action,ref,ticket,value,name}), timeout])
     .finally(() => clearTimeout(timer))
+  if (action === "read" && res?.error === "phone_closed") return "phone_closed"
   if (!res?.data || res.error) return null
   return res.data.enabled ? res.data : "unsupported"
 }

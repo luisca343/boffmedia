@@ -40,6 +40,8 @@ export const SCOPED_NAMESPACES = [
   { prefix: "/smartrotom/wigglypop", namespaces: ["smartrotom/wigglypop.json"] },
   { prefix: "/smartrotom/starbank", namespaces: ["smartrotom/starbank.json"] },
   { prefix: "/smartrotom/pasaporte", namespaces: ["smartrotom/pasaporte.json"] },
+  { prefix: "/smartrotom/trabajos", namespaces: ["smartrotom/movilidad.json"] },
+  { prefix: "/smartrotom/alquileres", namespaces: ["smartrotom/movilidad.json"] },
   { prefix: "/smartrotom/garaje", namespaces: ["smartrotom/garaje.json"] },
   { prefix: "/smartrotom/gps", namespaces: ["smartrotom/gps.json"] },
   { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/boletin.json"] },

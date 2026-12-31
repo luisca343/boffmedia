@@ -7,6 +7,9 @@ import type { Plan, PlanPoint } from "@/components/smartrotom/vial"
 import type { GarageDesk } from "../_hooks/useGarageService"
 import type { FleetEntry, GaragePanel, GarageTab } from "../_types/fleet"
 import { CatalogPage } from "./CatalogPage"
+import { useDealer } from "../_hooks/useDealer"
+import { DrivePanel } from "./DrivePanel"
+import { DealerPage } from "./DealerPage"
 import { DeskMap } from "./DeskMap"
 import { GarageNotice } from "./GarageNotice"
 import { HistoryPage } from "./HistoryPage"
@@ -75,6 +78,14 @@ export function GarageFrame({ tab, tabs = TABS, onTab, onOpenGps, job, children 
 export function GarageView({ garage, fleet, selected, onSelect, desk, plan, player, busyMark, onToggleMark, onRoute, onOpenGps, notices, initialPanel = "sheet", initialTab = "mine" }: GarageViewProps) {
   const t = useTranslations("garaje")
   const [tab, setTab] = React.useState<GarageTab>(initialTab)
+  const dealer = useDealer(desk.available)
+  const [orders, showOrders] = React.useState(false)
+  const reading = tab === "mine" && orders && !!dealer.frame
+  const pending = dealer.hidePending ? [] : dealer.frame?.orders.filter((o) => (o.kind ?? "PURCHASE") === "PURCHASE" && o.state === "PAID") ?? []
+  const leave = () => {
+    showOrders(false)
+    if (dealer.offset) void dealer.request(0)
+  }
   const [panel, setPanel] = React.useState<GaragePanel>(initialPanel)
   const [markedOnly, setMarkedOnly] = React.useState(false)
   const [open, setOpen] = React.useState(initialPanel !== "sheet")
@@ -102,6 +113,7 @@ export function GarageView({ garage, fleet, selected, onSelect, desk, plan, play
           const entry = fleet.find((e) => e.code === running.code)
           if (!entry) return
           if (entry.key !== selected?.key) onSelect(entry.key)
+          leave()
           setTab("mine")
           setPanel("tow")
           setOpen(true)
@@ -120,25 +132,33 @@ export function GarageView({ garage, fleet, selected, onSelect, desk, plan, play
   const mapped = selected && current && (panel === "parking" || (panel === "tow" && current.job !== undefined))
 
   return (
-    <GarageFrame tab={tab} tabs={TABS.filter((key) => key === "mine" || (key === "catalog" ? garage.catalog?.length : garage.history))} onTab={setTab} onOpenGps={onOpenGps} job={job}>
+    <GarageFrame tab={tab} tabs={TABS.filter((key) => key === "mine" || (key === "catalog" ? dealer.frame || garage.catalog?.length : garage.history))} onTab={(next) => { leave(); setTab(next) }} onOpenGps={onOpenGps} job={job}>
       {notices}
-      {tab === "catalog" ? <CatalogPage catalog={garage.catalog ?? []} /> : null}
+      <DrivePanel dealer={dealer} />
+      {dealer.notice && <button className="gd-banner" type="button" onClick={() => void dealer.request(dealer.offset)}>{dealer.notice} {t("dealer.refresh")}</button>}
+      {tab === "catalog" ? dealer.frame ? <DealerPage key="catalog" dealer={dealer} plan={plan} player={player} /> : <CatalogPage catalog={garage.catalog ?? []} /> : null}
+      {reading && <DealerPage key="orders" dealer={dealer} plan={plan} player={player} back={leave} />}
+      {tab === "mine" && !reading && !!dealer.frame?.orders.length && (
+        <button type="button" className="gd-banner" onClick={() => showOrders(true)}>
+          {pending.length ? pending[0].name + " · Por recoger" : "Mis pedidos"}<span>Ver recibos ›</span>
+        </button>
+      )}
       {tab === "history" ? <HistoryPage history={garage.history ?? []} /> : null}
-      {tab === "mine" && !selected ? (
+      {tab === "mine" && !reading && !selected ? (
         garage.synced ? (
-          <GarageNotice sign="01" title={t("states.emptyTitle")} body={t("states.emptyBody")} action={garage.catalog?.length ? <GjButton onClick={() => setTab("catalog")}>{t("states.emptyAction")}</GjButton> : undefined} />
+          <GarageNotice sign="01" title={t("states.emptyTitle")} body={t("states.emptyBody")} action={dealer.frame || garage.catalog?.length ? <GjButton onClick={() => setTab("catalog")}>{t("states.emptyAction")}</GjButton> : undefined} />
         ) : (
           <GarageNotice busy title={t("states.syncing")} body={t("states.syncingBody")} />
         )
       ) : null}
-      {tab === "mine" && selected ? (
+      {tab === "mine" && !reading && selected ? (
         <div className="gj-body" data-open={open || undefined} data-panel={panel} data-map={mapped || undefined}>
           <VehicleList fleet={fleet} selectedKey={selected.key} onSelect={choose} markedOnly={markedOnly} onMarkedOnlyChange={setMarkedOnly} truncated={garage.truncated} />
           <main className="gj-main">
             {mapped ? (
               <DeskMap entry={selected} index={index} frame={current} plan={plan} player={player} mode={panel === "parking" ? "parking" : "tow"} />
             ) : (
-              <VehicleStage entry={selected} index={index} info={garage.catalog?.find((m) => m.name === selected.model)} onBack={() => setOpen(false)} />
+              <VehicleStage entry={selected} plate={desk.vehicles.find((v) => v.code === selected.code)?.plate} index={index} info={garage.catalog?.find((m) => m.name === selected.model)} onBack={() => setOpen(false)} />
             )}
           </main>
           <aside className="gj-panel" aria-label={t("sheet.label")}>

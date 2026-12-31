@@ -2,6 +2,11 @@
   "gps": {
     "title": "GPS",
     "backGarage": "Mi garaje",
+    "outside": {
+      "title": "Abre el GPS en Minecraft",
+      "body": "Tu posición y las rutas solo existen dentro del juego.",
+      "open": "Toca GPS y elige destino"
+    },
     "checking": "Preparando el GPS…",
     "unsupported": {
       "title": "Actualiza Teras para usar el GPS",

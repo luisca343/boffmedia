@@ -50,6 +50,7 @@ import {
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { TransferFromMainDto } from './dto/transfer-from-main.dto';
 import { SetBalanceDto } from './dto/set-balance.dto';
+import { SettleMovementDto } from './dto/settle-movement.dto';
 import { HistoryQueryDto } from './dto/history-query.dto';
 import { RecipientSearchQueryDto } from './dto/recipient-search-query.dto';
 import { InviteMemberDto, SetMemberLimitDto } from './dto/shared-account.dto';
@@ -1062,6 +1063,22 @@ export class StarbankController {
   @ApiBearerAuth()
   async settleShop(@Body(ValidationPipe) dto: SettleShopDto) {
     return this.starbankFacadeService.settleShop(dto);
+  }
+
+  @Public()
+  @Post('movement/settle')
+  @UseGuards(GameServerAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Settle or recover one in-game balance change (mod only)',
+    description:
+      'Adds `delta` to the main account, against the system account, ' +
+      'once per `operationId`. A retry moves nothing and returns the first decision ' +
+      'with the current balance.',
+  })
+  @ApiBearerAuth()
+  async settleMovement(@Body(ValidationPipe) dto: SettleMovementDto) {
+    return this.starbankFacadeService.settleMovement(dto);
   }
 
   // @Public() is REQUIRED here and is not a loosening. The class-level

@@ -91,9 +91,14 @@ function TowJob({ job, blocked, onSend }: { job: ServiceJob; blocked: boolean; o
   const t = useTranslations("garaje.tow")
   const distance = useDistance()
   const actions = jobActions(job)
-  const hint = job.reason
-    ? job.reason
-    : job.phase === "quote"
+  const legacy = job.tow && !job.stage && !job.physical && !job.alternative
+  const hint = job.reason || (
+    job.stage === "aviso" && job.waitSeconds ? t("hint.wait", { time: clock(job.waitSeconds) })
+    : job.stage === "aviso" ? t("hint.backup")
+    : legacy && job.phase === "dispatch" ? t("hint.legacyWait")
+    : legacy && job.phase === "offer" ? t("hint.legacyOffer")
+    : null)
+  const detail = hint || (job.phase === "quote"
       ? t("hint.quote")
       : job.phase === "boarding"
         ? t("hint.boarding")
@@ -101,8 +106,10 @@ function TowJob({ job, blocked, onSend }: { job: ServiceJob; blocked: boolean; o
           ? t("hint.assisted")
           : job.phase === "paused" || job.phase === "review"
             ? t(`hint.${job.phase}`)
-            : t("hint.default")
+            : t("hint.default"))
   const label = (action: ServiceAction) => {
+    if (action === "accept" && job.stage === "aviso") return t("do.backup")
+    if (action === "accept" && legacy) return t("do.next")
     if (action === "accept") return job.alternative && job.alternative !== job.destination ? t("do.acceptOther", { site: placeOf(job.alternative) }) : t("do.accept")
     if (action === "confirm" || action === "board" || action === "stay" || action === "retry" || action === "cancel") return t(`do.${action}`)
     return ""
@@ -114,7 +121,7 @@ function TowJob({ job, blocked, onSend }: { job: ServiceJob; blocked: boolean; o
         <div className="gj-truck gj-truck-job">
           <Vehicle model={TRUCK} />
         </div>
-        <p className="gj-lead">{hint}</p>
+        <p className="gj-lead">{detail}</p>
         <Line label={t("number")}>{job.number}</Line>
         <Line label={t("kind")}>{job.tow ? t("kindTow") : t("kindUnstick")}</Line>
         <Line label={t("destination")}>{job.tow && job.destination ? placeOf(job.destination) : t("onSite")}</Line>

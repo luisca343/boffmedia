@@ -2030,6 +2030,18 @@
           "foot": "The change shows in the game without signing in again. Every trade given or removed is kept in the Audit log.",
           "footAdmin": "Trades belong to the game. Being an administrator of the website gives none, and holding one gives no access to the administration.",
           "trades": {
+            "WINGULL2_GRUISTA": {
+              "name": "Tow truck operator",
+              "can": "Can take roadside assistance calls and drive the service tow truck.",
+              "empty": "No tow truck operators have been assigned yet.",
+              "losing": "They will no longer be able to take new calls. If already driving, they can pull over safely."
+            },
+            "WINGULL2_CONDUCTOR_AUTOBUS": {
+              "name": "Bus driver",
+              "can": "Can drive the Ponchu on a public bus route.",
+              "empty": "No bus drivers have been assigned yet.",
+              "losing": "They will no longer be able to start a new service. If carrying passengers, they can reach a safe stop for a handover."
+            },
             "WINGULL2_MECANICO": {
               "name": "Mechanic",
               "can": "Can build cars in the workshop.",

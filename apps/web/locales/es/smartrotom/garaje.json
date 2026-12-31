@@ -2,6 +2,11 @@
   "garaje": {
     "title": "Garaje",
     "openGps": "Abrir GPS",
+    "outside": {
+      "title": "Abre el garaje en Minecraft",
+      "body": "Tus vehículos están guardados en el juego. Desde aquí no podemos enseñártelos.",
+      "open": "Toca Garaje"
+    },
     "tabs": {
       "label": "Secciones del garaje",
       "mine": "Mis vehículos",
@@ -118,6 +123,7 @@
       "notice": {
         "recovered": "La respuesta se perdió por el camino. Esto es lo que hay ahora: compruébalo antes de repetir la acción.",
         "lost": "No ha llegado la respuesta. Comprobamos el estado antes de dejarte repetir la acción.",
+        "towDenied": "El servidor no ha indicado el motivo del rechazo. Consulta el chat del juego.",
         "denied": "El servidor no lo ha aceptado. Comprueba dónde estás y tus permisos.",
         "stale": "Algo ha cambiado mientras decidías. Revisa la ficha y vuelve a intentarlo.",
         "ok": "Hecho."
@@ -158,7 +164,7 @@
       "stayHint": "La grúa se lleva el vehículo sola.",
       "before": "Antes de pedirla",
       "needClose": "Ponte a 10 bloques o menos",
-      "needEmpty": "Deja el vehículo vacío y apagado",
+      "needEmpty": "Sin ocupantes, con el motor y el contacto apagados",
       "needLoose": "Suelta el remolque, si lleva",
       "ask": "Pedir la grúa",
       "unstick": "Solo desatascarlo",
@@ -216,6 +222,10 @@
         "unknown": "Asistencia en curso"
       },
       "hint": {
+        "wait": "Turno de los gruistas · quedan {time}. Quédate a menos de 10 bloques.",
+        "backup": "Solicita asistencia automática junto al vehículo.",
+        "legacyWait": "Los gruistas tienen 60 s para responder. Quédate cerca. Si nadie acepta, continúa aquí con la asistencia automática.",
+        "legacyOffer": "Deja el coche vacío y apagado. Despeja su contorno y sitúate a 5–8 bloques. Continuar solicita el respaldo o acepta el traslado al destino indicado. Si vuelve a aparecer, confirma para trasladarlo sin camión.",
         "quote": "Todavía no se ha pedido nada. Confirma si el destino te va bien.",
         "boarding": "Acércate a la puerta del acompañante. Si no subes en 30 segundos, sigue sola.",
         "assisted": "El vehículo pasa por la custodia del garaje y aparece en el destino con su carga.",
@@ -224,6 +234,8 @@
         "default": "Puedes seguir usando el móvil. El aviso continúa."
       },
       "do": {
+        "backup": "Pedir asistencia automática",
+        "next": "Continuar con el traslado",
         "confirm": "Confirmar el aviso",
         "board": "Subir a la cabina",
         "stay": "Prefiero quedarme aquí",
@@ -296,6 +308,57 @@
       "stale": "Tu garaje ha cambiado. Vuelve a intentarlo.",
       "network": "Sin conexión con el juego. Reintenta cuando vuelva.",
       "generic": "Algo ha fallado. Vuelve a intentarlo."
+    },
+    "dealer": {
+      "back": "Mis vehículos",
+      "catalog": "Catálogo",
+      "type": "Tipo",
+      "seats": "Plazas",
+      "trunk": "Maletero",
+      "pickupTitle": "Recógelo en un garaje",
+      "pickupHint": "Pulsa su señal P y elige Recoger. No caduca.",
+      "noSites": "Aún no hay garajes compatibles.",
+      "receipt": "Recibo {number}",
+      "plate": "Matrícula",
+      "operation": "Operación",
+      "opPAINT": "Pintura",
+      "opREGISTRATION": "Matriculación",
+      "opPURCHASE": "Compra",
+      "finish": "Acabado",
+      "amount": "Importe",
+      "date": "Fecha",
+      "reversal": "Devolución",
+      "confirm": "¿Cancelar la compra de {name} y solicitar la devolución de {amount}?",
+      "confirmYes": "Sí, devolver el importe",
+      "confirmNo": "Conservar el pedido",
+      "cancelling": "Solicitando devolución…",
+      "cancel": "Cancelar la compra",
+      "refresh": "Actualizar",
+      "orders": "Pedidos",
+      "previous": "Anteriores",
+      "next": "Siguientes",
+      "seatCount": "{count, plural, one {# plaza} other {# plazas}}",
+      "price": "Precio",
+      "noPrice": "Sin precio",
+      "balance": "Tienes",
+      "offline": "Sin conexión",
+      "speed": "Velocidad",
+      "hideMap": "Ocultar ubicación",
+      "goDealer": "Ir al concesionario",
+      "counter": "Mostrador",
+      "buyHint": "Compra en el mostrador del concesionario.",
+      "trialHint": "En el mostrador puedes probarlo gratis durante 3 minutos, a un máximo de 300 bloques.",
+      "drive": "Prueba de conducción",
+      "driveName": "{name} · Prueba",
+      "driveDistance": "A {distance} de 300 bloques",
+      "driveMeter": "Distancia al mostrador",
+      "ending": "Terminando…",
+      "end": "Terminar",
+      "staleDrive": "Esa prueba ya no está activa.",
+      "staleOrder": "El pedido ha cambiado. Revisa el recibo.",
+      "lostDrive": "No hemos recibido respuesta. Comprueba el estado de la prueba.",
+      "lostOrder": "No hemos recibido respuesta. Actualiza el pedido antes de volver a cancelar.",
+      "lost": "Sin conexión con el concesionario. Los datos pueden haber cambiado."
     }
   }
 }

@@ -35,7 +35,7 @@ export interface IStarbankTransactionRepository {
     operationId: string,
     accountId: number,
     data: CreateTransactionData,
-    details: [string, string, string, number, number],
+    details: (string | number)[],
   ): Promise<{
     decision: 'accepted' | 'rejected';
     balance: number;

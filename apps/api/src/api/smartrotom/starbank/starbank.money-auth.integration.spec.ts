@@ -154,6 +154,10 @@ describe('starbank money auth — guard contracts', () => {
         .send({ server: MC_WORLD })
         .expect(401);
       await request(app.getHttpServer())
+        .post('/smartrotom/starbank/movement/settle')
+        .send({ server: MC_WORLD })
+        .expect(401);
+      await request(app.getHttpServer())
         .post(SHOP)
         .send({ server: MC_WORLD })
         .expect(401);

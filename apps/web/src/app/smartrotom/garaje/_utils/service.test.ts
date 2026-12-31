@@ -5,6 +5,12 @@ const job = (over: Partial<ServiceJob>): ServiceJob => ({ number: "7BF1", phase:
 const bay = (id: string, over: Partial<ServiceBay> = {}): ServiceBay => ({ id, x: 0, z: 0, blocks: 10, status: "free", nearby: false, parked: false, ...over })
 
 describe("tow stages", () => {
+  it("keeps the professional window separate from an assisted transfer", () => {
+    const waiting = job({ phase: "dispatch", stage: "aviso", waitSeconds: 30 })
+    expect(towStage(waiting)).toBeNull()
+    expect(jobActions(waiting)).toEqual(["cancel"])
+    expect(jobActions(job({ phase: "offer", stage: "offer", reason: "Despeja el contorno" }))).toEqual(["accept", "cancel"])
+  })
   it("walks the four stages", () => {
     const at = (phase: string, physical = true) => towStage(job({ phase, physical }))
     expect([at("drive", false), at("izar"), at("boarding"), at("return"), at("soltar")]).toEqual([0, 1, 1, 2, 3])

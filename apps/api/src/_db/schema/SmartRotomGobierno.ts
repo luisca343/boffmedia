@@ -814,7 +814,7 @@ export type GobiernoServicio = typeof gobiernoServicio.$inferSelect;
 export type NewGobiernoServicio = typeof gobiernoServicio.$inferInsert;
 
 // ─── Oficios ─────────────────────────────────────────────────────────────────
-// Trades (WINGULL2_MECANICO): one row per person and trade. Taking it away keeps the row with `active` false, so the
+// One row per person and trade. Taking a trade away keeps the row with `active` false, so the
 // game server learns about it; the history is the audit ledger. This table decides and the LuckPerms groups follow.
 
 export const gobiernoOficios = mysqlTable(

@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { openPC } from "@/services/mcef/mcefApi";
+import { GameNotice } from "@/components/smartrotom/behavior/GameNotice";
 import { InGameOnly } from "@/components/smartrotom/behavior/InGameOnly";
 
 function PCContent() {
@@ -34,7 +35,7 @@ function PCContent() {
 
 export default function PC() {
   return (
-    <InGameOnly messageKey="minecraft.onlyInGame">
+    <InGameOnly outside={<GameNotice app="pc" />}>
       <PCContent />
     </InGameOnly>
   );

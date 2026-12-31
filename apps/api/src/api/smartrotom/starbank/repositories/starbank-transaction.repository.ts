@@ -1,3 +1,16 @@
+import { VEHICLES_ACCOUNT } from '../house-accounts';
+import {
+  type Charge,
+  type Refund,
+  type Lookup,
+  CanonicalRefundConflict,
+  vehicleTransfer,
+} from '../vehicle-contract';
+import {
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { HttpException, Injectable, Inject } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -23,6 +36,7 @@ import {
   starBankAccounts,
   starBankTransactions,
   starBankShopReceipts,
+  starBankVehicleReceipts as vehicles,
   starBankUserAccounts,
 } from '@/_db/schema/SmartRotomStarBank';
 import { boffMediaUsers } from '@/_db/schema/BoffMedia';
@@ -328,11 +342,248 @@ export class StarbankTransactionRepository implements IStarbankTransactionReposi
     return { success: true, transactionId: inserted[0].insertId };
   }
 
+  private async vehicleAccount(
+    tx: Pick<MySql2Database<Record<string, never>>, 'select'>,
+  ) {
+    const rows = await tx
+      .select()
+      .from(starBankAccounts)
+      .where(
+        and(
+          eq(starBankAccounts.type, VEHICLES_ACCOUNT.type),
+          eq(starBankAccounts.name, VEHICLES_ACCOUNT.name),
+        ),
+      )
+      .limit(2);
+    const account = rows[0];
+    if (
+      rows.length !== 1 ||
+      account.archivedAt ||
+      account.nameScope !== '' ||
+      account.name !== VEHICLES_ACCOUNT.name
+    )
+      throw new ServiceUnavailableException();
+    const owners = await tx
+      .select({ id: starBankUserAccounts.accountId })
+      .from(starBankUserAccounts)
+      .where(eq(starBankUserAccounts.accountId, account.id))
+      .limit(1);
+    if (owners.length) throw new ServiceUnavailableException();
+    return account.id;
+  }
+
+  async vehicleReady(server: string) {
+    await this.vehicleAccount(this.db);
+    await this.db.select({ id: vehicles.operationId }).from(vehicles).limit(1);
+    return { server, ready: true };
+  }
+
+  private async vehicleReceipt(tx: DrizzleTx, lookup: Lookup) {
+    const [row] = await tx
+      .select()
+      .from(vehicles)
+      .where(
+        and(
+          eq(vehicles.operationId, lookup.operationId),
+          eq(vehicles.server, lookup.server),
+        ),
+      );
+    if (!row?.decision || !row.playerAccount) throw new NotFoundException();
+    const [account] = await tx
+      .select({ balance: starBankAccounts.balance })
+      .from(starBankAccounts)
+      .where(eq(starBankAccounts.id, row.playerAccount));
+    if (
+      !account ||
+      !Number.isSafeInteger(account.balance) ||
+      account.balance < 0
+    )
+      throw new ServiceUnavailableException();
+    const request = JSON.parse(row.payload) as Charge | Refund;
+    const result = {
+      ...request,
+      decision: row.decision,
+      transactionId: row.transactionId,
+      decidedAt: row.decidedAt,
+      balance: account.balance,
+    };
+    if (!row.originalOperationId) return result;
+    const [original] = await tx
+      .select()
+      .from(vehicles)
+      .where(
+        and(
+          eq(vehicles.operationId, row.originalOperationId),
+          eq(vehicles.server, row.server),
+        ),
+      );
+    if (original?.decision !== 'accepted' || !original.chargeOrderId)
+      throw new ServiceUnavailableException();
+    const { uuid, orderId, amount } = JSON.parse(original.payload) as Charge;
+    return { ...result, uuid, orderId, amount };
+  }
+
+  lookupVehicle(lookup: Lookup) {
+    return this.db.transaction((tx) => this.vehicleReceipt(tx, lookup));
+  }
+
+  settleVehicle(request: Charge | Refund) {
+    const { operationId, server } = request;
+    const originalId =
+      'originalOperationId' in request ? request.originalOperationId : null;
+    const chargeOrderId = 'orderId' in request ? request.orderId : null;
+    const payload = JSON.stringify(request); // vehicleRequest already fixed the field order
+    const fingerprint = createHash('sha256').update(payload).digest('hex');
+    return this.retryDeadlocks(() =>
+      this.db.transaction(
+        async (tx) => {
+          await tx
+            .insert(vehicles)
+            .values({
+              operationId,
+              server,
+              fingerprint,
+              payload,
+              chargeOrderId,
+              originalOperationId: originalId,
+            })
+            .onDuplicateKeyUpdate({
+              set: { operationId: sql`${vehicles.operationId}` },
+            });
+          const [row] = await tx
+            .select()
+            .from(vehicles)
+            .where(eq(vehicles.operationId, operationId))
+            .for('update');
+          if (!row && originalId) {
+            const [canonical] = await tx
+              .select()
+              .from(vehicles)
+              .where(
+                and(
+                  eq(vehicles.originalOperationId, originalId),
+                  eq(vehicles.server, server),
+                ),
+              )
+              .for('update');
+            if (canonical)
+              throw new CanonicalRefundConflict(canonical.operationId);
+          }
+          if (!row || row.server !== server || row.fingerprint !== fingerprint)
+            throw new ConflictException(
+              'Vehicle operation or order already used',
+            );
+          let charge: Charge;
+          let player: number;
+          let service: number;
+          if (originalId) {
+            const [original] = await tx
+              .select()
+              .from(vehicles)
+              .where(
+                and(
+                  eq(vehicles.operationId, originalId),
+                  eq(vehicles.server, server),
+                ),
+              )
+              .for('update');
+            if (
+              !original?.chargeOrderId ||
+              original.decision !== 'accepted' ||
+              !original.transactionId ||
+              !original.playerAccount ||
+              !original.serviceAccount
+            )
+              throw new ConflictException('No accepted charge');
+            charge = JSON.parse(original.payload) as Charge;
+            player = original.playerAccount;
+            service = original.serviceAccount;
+          } else {
+            charge = request as Charge;
+            if (row.playerAccount && row.serviceAccount) {
+              player = row.playerAccount;
+              service = row.serviceAccount;
+            } else {
+              const mains = await tx
+                .select({ id: starBankAccounts.id })
+                .from(starBankAccounts)
+                .innerJoin(
+                  starBankUserAccounts,
+                  eq(starBankUserAccounts.accountId, starBankAccounts.id),
+                )
+                .where(
+                  and(
+                    eq(starBankUserAccounts.uuid, charge.uuid),
+                    eq(starBankUserAccounts.role, 'TITULAR'),
+                    eq(starBankAccounts.type, AccountType.MAIN),
+                  ),
+                )
+                .limit(2);
+              if (mains.length !== 1) throw new ServiceUnavailableException();
+              player = mains[0].id;
+              service = await this.vehicleAccount(tx);
+            }
+          }
+          const [user, house] = await this.lockAccounts(tx, player, service);
+          if (
+            !user ||
+            !house ||
+            player === service ||
+            !Number.isSafeInteger(user.balance)
+          )
+            throw new ServiceUnavailableException();
+          // Replays read the locked balance, never a pre-lock repeatable-read snapshot.
+          if (!row.decision || row.decision === 'pending') {
+            if (
+              house.archivedAt ||
+              user.archivedAt ||
+              house.type !== AccountType.SERVICE ||
+              service !== (await this.vehicleAccount(tx))
+            )
+              throw new ServiceUnavailableException();
+            const result = await this.createLocked(tx, {
+              from: originalId ? service : player,
+              to: originalId ? player : service,
+              ...vehicleTransfer(charge, !!originalId),
+            });
+            if (!result.success && result.message !== 'Insufficient balance')
+              throw new ServiceUnavailableException();
+            const decision = result.success
+              ? 'accepted'
+              : originalId
+                ? 'pending'
+                : 'rejected';
+            await tx
+              .update(vehicles)
+              .set({
+                playerAccount: player,
+                serviceAccount: service,
+                decision,
+                transactionId: result.transactionId ?? null,
+                decidedAt: decision === 'pending' ? null : Date.now(),
+              })
+              .where(eq(vehicles.operationId, operationId));
+          }
+          const [fresh] = await tx
+            .select({ balance: starBankAccounts.balance })
+            .from(starBankAccounts)
+            .where(eq(starBankAccounts.id, player))
+            .for('update');
+          return {
+            ...(await this.vehicleReceipt(tx, request)),
+            balance: fresh.balance,
+          };
+        },
+        { isolationLevel: 'read committed' },
+      ),
+    );
+  }
+
   async settleShop(
     operationId: string,
     accountId: number,
     data: CreateTransactionData,
-    details: [string, string, string, number, number],
+    details: (string | number)[],
   ) {
     const receipts = starBankShopReceipts;
     const fingerprint = createHash('sha256')
