@@ -98,7 +98,7 @@ describe('UserQuestService', () => {
       expect(data.quests[0]).toMatchObject({ id: 10011, storyHistory: ['Jaula'] });
       mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: { 10010: past } });
       const wait = await service.getUserQuests('player');
-      expect(wait.quests[0]).toMatchObject({ status: 'ACTIVE', storyTransition: true });
+      expect(wait.quests[0]).toMatchObject({ status: 'ACTIVE', storyTransition: true, storyHistory: [] });
       expect(JSON.stringify(wait)).not.toContain('Semillas');
     });
 

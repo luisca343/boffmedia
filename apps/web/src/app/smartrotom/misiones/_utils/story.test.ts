@@ -23,7 +23,7 @@ describe("one story per player",()=>{
   })
   it("keeps the last instruction until the next step loads",()=>{
     expect(groupStory([row(10010,"COMPLETED","Jaula")])[0]).toMatchObject({
-      status:"ACTIVE",storyTransition:true,objectives:[],logText:"Pregunta en el muelle",
+      status:"ACTIVE",storyTransition:true,storyHistory:[],objectives:[],logText:"Pregunta en el muelle",
     })
     expect(availableActions(groupStory([row(10010,"COMPLETED","Jaula")])[0]).abandon).toBe(false)
     expect(groupStory([])).toEqual([])

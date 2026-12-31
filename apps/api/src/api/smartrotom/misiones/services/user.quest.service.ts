@@ -144,7 +144,7 @@ export class UserQuestService {
       if (q === current) {
         const mobile = quests[quests.length - 1];
         mobile.nextQuest = -1;
-        mobile.storyHistory = past.filter(step => step.id <= q.id).map(step => step.name);
+        mobile.storyHistory = past.filter(step => step.id < q.id || (q.id === 10017 && step.id === q.id)).map(step => step.name);
         if (q.id !== 10017 && row.status === QuestStatus.COMPLETED) {
           mobile.storyTransition = true;
           mobile.status = QuestStatus.ACTIVE;

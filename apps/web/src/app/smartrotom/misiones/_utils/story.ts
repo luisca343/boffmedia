@@ -13,7 +13,7 @@ export function groupStory(rows: QuestData[]): QuestData[] {
     ?? stages.find(q => q.status === "AVAILABLE") ?? past[past.length - 1]
   if (!current) return rest
   const between = !ended && current.status === "COMPLETED"
-  const visited = past.filter(q => q.id < current.id || (q.id === current.id && current.status === "COMPLETED"))
+  const visited = past.filter(q => q.id < current.id || (q.id === current.id && !!ended))
   const row: QuestData = {
     ...current,
     name: visited[0]?.name ?? current.name,

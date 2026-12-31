@@ -124,8 +124,8 @@ export function TrackedQuestPaper({
         <div className="flex flex-col gap-[3px] border-t border-ms-ink-1/30 pt-2">
           {ready ? (
             <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{tMain(completionKey, completion.values)}</p>
-          ) : quest.storyTransition && quest.logText ? (
-            <p>{quest.logText}</p>
+          ) : quest.storyTransition ? (
+            quest.logText ? <p>{quest.logText}</p> : null
           ) : next ? (
             <>
               <p className="ms-eti">{(quest.storyHistory || quest.id === 10000) && quest.logText ? tMain("story.now") : t("next")}</p>
