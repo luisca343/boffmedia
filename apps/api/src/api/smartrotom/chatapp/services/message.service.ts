@@ -1,4 +1,5 @@
 import {
+  Optional,
   BadRequestException,
   ForbiddenException,
   Inject,
@@ -7,6 +8,10 @@ import {
   ServiceUnavailableException,
   HttpException,
 } from '@nestjs/common';
+import { env } from '@/config/env';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { hasPC, type DB } from '../../recompensas/ledger';
+import { requiresRight } from '../../apps/app-access';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { promises as fs } from 'fs';
 import * as path from 'path';
@@ -140,6 +145,7 @@ export class MessageService {
     @Inject(CHAT_MEET_REPOSITORY_TOKEN)
     private readonly meetRepository: IMeetRepository,
     private readonly wingullFacadeService: WingullFacadeService,
+    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
   ) {}
 
   /**
@@ -158,6 +164,12 @@ export class MessageService {
         const team = await this.wingullFacadeService.getTeam(actorUuid);
         found = Array.isArray(team) ? team[ref.slot] : null;
       } else {
+        if (
+          env.WINGULL_REWARDS === 'on'
+            ? !this.rewardsDb || !(await hasPC(this.rewardsDb, actorUuid))
+            : requiresRight('pc')
+        )
+          throw new ForbiddenException();
         const pc = await this.wingullFacadeService.getPC(actorUuid);
         found = Array.isArray(pc)
           ? pc.find((e: any) => e?.box === ref.box && e?.index === ref.slot)

@@ -108,6 +108,7 @@ export const envSchema = z
 
     // Minecraft / game server
     MC_WORLD: z.string(),
+    WINGULL_REWARDS: z.enum(['off','on']).optional(),
     STARBANK_VEHICLE_SERVER: z.string().uuid().optional(),
     // Wingull plugin HTTP API base URL.
     WINGULL_API: z.string(),

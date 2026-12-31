@@ -1,5 +1,10 @@
+import { env } from '@/config/env';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { sql } from 'drizzle-orm';
+import { changeApp, type DB } from '../../recompensas/ledger';
 import {
   Injectable,
+  Optional,
   ForbiddenException,
   NotFoundException,
   ConflictException,
@@ -27,6 +32,7 @@ export class UserAppsService {
     private readonly userAppsRepository: IUserAppsRepository,
     @Inject(APPS_REPOSITORY_TOKEN)
     private readonly appsRepository: IAppsRepository,
+    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
   ) {}
 
   // ==================== PLAYER APP MANAGEMENT ====================
@@ -42,6 +48,10 @@ export class UserAppsService {
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewardsDb) throw new ForbiddenException();
+      return changeApp(this.rewardsDb, uuid, appId, true);
+    }
 
     const app = await this.appsRepository.findById(appId);
     if (!app) {
@@ -93,6 +103,10 @@ export class UserAppsService {
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewardsDb) throw new ForbiddenException();
+      return changeApp(this.rewardsDb, uuid, appId, false);
+    }
 
     const app = await this.appsRepository.findById(appId);
     if (!app) throw new NotFoundException('App not found');
@@ -118,11 +132,43 @@ export class UserAppsService {
       throw new BadRequestException('Order data is required');
     }
 
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewardsDb) throw new ForbiddenException();
+      return this.rewardsDb.transaction(async (tx) => {
+        // Serialize drag-and-drop with a simultaneous reward or reinstall.
+        await tx.execute(
+          sql`SELECT uuid FROM rotom_users WHERE uuid=${uuid} FOR UPDATE`,
+        );
+        const [rows] = await tx.execute(
+          sql`SELECT app_id AS appId, \`order\` AS slot FROM rotom_user_apps WHERE uuid=${uuid} FOR UPDATE`,
+        );
+        const apps = (
+          rows as unknown as { appId: number; slot: number | null }[]
+        ).map((r) => ({ appId: r.appId, order: r.slot }));
+        return this.reorder(order, apps, async (id, slot) => {
+          await tx.execute(
+            sql`UPDATE rotom_user_apps SET \`order\`=${slot} WHERE uuid=${uuid} AND app_id=${id}`,
+          );
+        });
+      });
+    }
+    return this.reorder(
+      order,
+      await this.userAppsRepository.findByPlayerUuid(uuid),
+      (id, slot) => this.userAppsRepository.updateOrder(uuid, id, slot),
+    );
+  }
+
+  private async reorder(
+    order: { id: number | string; order: number }[],
+    existingApps: { appId: number; order: number | null }[],
+    update: (id: number, slot: number) => Promise<unknown>,
+  ) {
     // An id the player does not own is ignored, but a bad SLOT is rejected: a cell
     // outside the grid does not sort last, it makes the app vanish from the dock,
     // and two apps sharing a cell silently hides one of them. Both used to be
     // written straight through from the client.
-    const existingApps = await this.userAppsRepository.findByPlayerUuid(uuid);
+
     const existingAppIds = new Set(existingApps.map((app) => app.appId));
     const currentSlot = new Map(
       existingApps.map((app) => [app.appId, app.order]),
@@ -171,9 +217,7 @@ export class UserAppsService {
     await Promise.all(
       writes
         .filter(([appId, slot]) => currentSlot.get(appId) !== slot)
-        .map(([appId, slot]) =>
-          this.userAppsRepository.updateOrder(uuid, appId, slot),
-        ),
+        .map(([appId, slot]) => update(appId, slot)),
     );
 
     return { success: true };

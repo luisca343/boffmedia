@@ -1,0 +1,259 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { sql, type SQL } from 'drizzle-orm';
+import type { MySql2Database } from 'drizzle-orm/mysql2';
+import { firstFreeSlot } from '../apps/app-grid.constants';
+import { isEssential, requiresRight } from '../apps/app-access';
+import { receipt, validate, type Line } from './reward';
+import { createHash } from 'node:crypto';
+
+export type DB = MySql2Database<Record<string, never>>;
+type Reader = Pick<DB, 'execute'>;
+type App = {
+  id: number;
+  name: string;
+  url: string | null;
+  clave: string | null;
+  active: number;
+};
+type Owned = { app_id: number; slot: number | null };
+async function rows<T>(tx: Reader, query: SQL) {
+  const [result] = await tx.execute(query);
+  return result as unknown as T[];
+}
+async function lock(tx: Reader, user: string) {
+  return (
+    (
+      await rows(
+        tx,
+        sql`SELECT uuid FROM rotom_users WHERE uuid=${user} FOR UPDATE`,
+      )
+    ).length > 0
+  );
+}
+async function inventory(tx: Reader, user: string) {
+  const dock = await rows<Owned>(
+    tx,
+    sql`SELECT app_id, \`order\` AS slot FROM rotom_user_apps WHERE uuid=${user} FOR UPDATE`,
+  );
+  const rights = await rows<Owned>(
+    tx,
+    sql`SELECT app_id FROM rotom_user_app_unlocks WHERE uuid=${user} FOR UPDATE`,
+  );
+  return {
+    owned: new Set(rights.map((x) => x.app_id)),
+    installed: new Set(dock.map((x) => x.app_id)),
+    taken: new Set(dock.flatMap((x) => (x.slot === null ? [] : [x.slot]))),
+  };
+}
+async function install(
+  tx: Reader,
+  user: string,
+  id: number,
+  taken: Set<number>,
+) {
+  const slot = firstFreeSlot(taken);
+  if (slot === null) return false;
+  await tx.execute(
+    sql`INSERT INTO rotom_user_apps (uuid, app_id, \`order\`) VALUES (${user},${id},${slot})`,
+  );
+  taken.add(slot);
+  return true;
+}
+export const initial = [
+  'chatapp',
+  'camara',
+  'notas',
+  'mapa',
+  'pasaporte',
+  'misiones',
+];
+// Same transaction as the profile insert. Fail as a unit if the catalogue isn't ready.
+export async function welcome(tx: Reader, user: string) {
+  const apps = await rows<App>(
+    tx,
+    sql`SELECT id,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
+      initial.map((k) => sql`${k}`),
+      sql`,`,
+    )})`,
+  );
+  const taken = new Set<number>();
+  for (const key of initial) {
+    const app = apps.find((a) => a.clave === key);
+    if (!app) throw new ConflictException('Missing starter app: ' + key);
+    await tx.execute(
+      sql`INSERT INTO rotom_user_app_unlocks (uuid,app_id,origen) VALUES (${user},${app.id},'inicial')`,
+    );
+    await install(tx, user, app.id, taken);
+  }
+}
+export async function hasPC(tx: Reader, user: string) {
+  return (
+    (
+      await rows(
+        tx,
+        sql`SELECT a.id FROM rotom_apps a JOIN rotom_user_app_unlocks u ON u.app_id=a.id WHERE u.uuid=${user} AND a.clave='pc' AND a.active=1`,
+      )
+    ).length === 1
+  );
+}
+export async function myApps(tx: Reader, user: string) {
+  const apps = await rows<App & { installed: number }>(
+    tx,
+    sql`SELECT a.id,a.name,a.clave,a.url,CASE WHEN d.app_id IS NULL THEN 0 ELSE 1 END AS installed
+ FROM rotom_user_app_unlocks u JOIN rotom_apps a ON a.id=u.app_id LEFT JOIN rotom_user_apps d ON d.uuid=u.uuid AND d.app_id=u.app_id
+ WHERE u.uuid=${user} AND a.active=1 ORDER BY a.name`,
+  );
+  return apps.map(({ id, name, installed, clave, url }) => ({
+    id,
+    name,
+    installed,
+    essential: isEssential(name, url) || isEssential(clave ?? ''),
+  }));
+}
+export async function changeApp(
+  db: DB,
+  user: string,
+  id: number,
+  add: boolean,
+) {
+  return db.transaction(async (tx) => {
+    if (!(await lock(tx, user))) throw new NotFoundException();
+    const [app] = await rows<App>(
+      tx,
+      sql`SELECT id,name,url,clave,active FROM rotom_apps WHERE id=${id} FOR UPDATE`,
+    );
+    if (!app) throw new NotFoundException();
+    const inv = await inventory(tx, user);
+    if (!add) {
+      if (isEssential(app.name, app.url) || isEssential(app.clave ?? ''))
+        throw new ForbiddenException();
+      if (!inv.installed.has(id)) throw new NotFoundException();
+      await tx.execute(
+        sql`DELETE FROM rotom_user_apps WHERE uuid=${user} AND app_id=${id}`,
+      );
+    } else {
+      if (!app.active) throw new BadRequestException();
+      const restricted =
+        app.clave === 'pc' ||
+        [app.name, app.url].some(
+          (v) => v && ['pc', 'pcold'].includes(v.trim().toLowerCase()),
+        ) ||
+        requiresRight(app.name, app.url) ||
+        requiresRight(app.clave ?? '');
+      if (restricted && !inv.owned.has(id)) throw new ForbiddenException();
+      if (inv.installed.has(id) || !(await install(tx, user, id, inv.taken)))
+        throw new ConflictException();
+      if (!inv.owned.has(id))
+        await tx.execute(
+          sql`INSERT INTO rotom_user_app_unlocks (uuid,app_id,origen) VALUES (${user},${id},'libre')`,
+        );
+    }
+    return { success: true };
+  });
+}
+type Stored = { premio: string; estado: Line['estado']; huella: string };
+async function stored(tx: Reader, server: string, key: string) {
+  return rows<Stored>(
+    tx,
+    sql`SELECT premio,estado,huella FROM reward_deliveries WHERE servidor=${server} AND clave=${key} ORDER BY posicion`,
+  );
+}
+export async function lookup(tx: Reader, server: string, key: string) {
+  const saved = await stored(tx, server, key);
+  if (!saved.length) throw new NotFoundException();
+  return receipt(
+    server,
+    key,
+    saved.map(({ premio, estado }) => ({ premio, estado })),
+  );
+}
+export async function deliver(db: DB, raw: unknown, server: string) {
+  const f = validate(raw, server);
+  const { jugador: user, clave: key, regla } = f;
+  return db.transaction(async (tx) => {
+    if (!(await lock(tx, user)))
+      return { result: receipt(server, key, [], 'sin_perfil') };
+    const saved = await stored(tx, server, key);
+    if (saved.length) {
+      if (saved.some((r) => r.huella !== regla.huella))
+        return { result: receipt(server, key, [], 'revision') };
+      return {
+        result: receipt(
+          server,
+          key,
+          saved.map(({ premio, estado }) => ({ premio, estado })),
+        ),
+      };
+    }
+    const inv = await inventory(tx, user);
+    const keys = regla.premios.map((p) => p.app);
+    const apps = await rows<App>(
+      tx,
+      sql`SELECT id,name,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
+        keys.map((k) => sql`${k}`),
+        sql`,`,
+      )}) ORDER BY id FOR UPDATE`,
+    );
+    if (!keys.every((k) => apps.some((a) => a.clave === k)))
+      return { result: receipt(server, key, [], 'revision') };
+    const lines: Line[] = [];
+    for (const k of keys) {
+      const app = apps.find((a) => a.clave === k)!;
+      const previous = inv.owned.has(app.id) || inv.installed.has(app.id);
+      if (!inv.owned.has(app.id))
+        await tx.execute(
+          sql`INSERT INTO rotom_user_app_unlocks (uuid,app_id,origen,entrega) VALUES (${user},${app.id},${previous ? 'previa' : 'mision'},${key})`,
+        );
+      const estado = previous
+        ? 'ya_tenido'
+        : (await install(tx, user, app.id, inv.taken))
+          ? 'concedido'
+          : 'sin_sitio';
+      const premio = 'app:' + k;
+      await tx.execute(
+        sql`INSERT INTO reward_deliveries (clave,premio,posicion,estado,servidor,uuid,mision,periodo,version,huella,regla) VALUES (${key},${premio},${lines.length},${estado},${server},${user},${f.mision},${f.periodo},${regla.version},${regla.huella},${JSON.stringify(regla)})`,
+      );
+      lines.push({ premio, estado });
+    }
+    const noticeKey = createHash('sha256')
+      .update(server + ':' + key)
+      .digest('hex');
+    const names = apps.map((a) => a.name).join(', ');
+    const body = lines.some((l) => l.estado === 'sin_sitio')
+      ? names + '. Libera espacio y abre Ajustes → Mis apps.'
+      : names + '. Puedes consultarlas en Ajustes → Mis apps.';
+    const title = 'Misión completada';
+    await tx.execute(
+      sql`INSERT INTO rotom_notifications (user_uuid,type,title,body,clave) VALUES (${user},'misiones',${title},${body},${noticeKey})`,
+    );
+    const [notice] = await rows<{ id: number; createdAt: Date }>(
+      tx,
+      sql`SELECT id,created_at AS createdAt FROM rotom_notifications WHERE clave=${noticeKey}`,
+    );
+    return {
+      result: receipt(server, key, lines),
+      aviso: {
+        contrato: 'aviso',
+        version: 1,
+        evento: 'apps:unlocked',
+        clave: 'aviso:' + noticeKey,
+        jugador: user,
+        apps: keys,
+      },
+      notification: {
+        ...notice,
+        userUuid: user,
+        type: 'misiones',
+        title,
+        body,
+        isRead: false,
+        link: null,
+      },
+    };
+  });
+}

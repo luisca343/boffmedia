@@ -28,6 +28,7 @@ export const rotomUsers = mysqlTable('rotom_users', {
 export type RotomUser = typeof rotomUsers.$inferSelect;
 
 export const rotomApps = mysqlTable('rotom_apps', {
+  clave: varchar('clave', { length: 64 }).unique(),
   id: int('id').primaryKey().autoincrement(),
   // Unique: `seed/default.ts` and the admin CRUD both identify an app by name,
   // and both used select-then-insert, which races. The constraint is the real
@@ -237,6 +238,7 @@ export const rotomInventory = mysqlTable(
 export type RotomInventoryItem = typeof rotomInventory.$inferSelect;
 
 export const rotomNotifications = mysqlTable('rotom_notifications', {
+  clave: char('clave', { length: 64 }).unique(),
   id: int('id').primaryKey().autoincrement(),
   userUuid: char('user_uuid', { length: 36 })
     .notNull()
@@ -254,3 +256,44 @@ export const rotomNotifications = mysqlTable('rotom_notifications', {
 
 export type RotomNotification = typeof rotomNotifications.$inferSelect;
 export type NewRotomNotification = typeof rotomNotifications.$inferInsert;
+
+export const rotomUnlocks = mysqlTable(
+  'rotom_user_app_unlocks',
+  {
+    uuid: char('uuid', { length: 36 })
+      .notNull()
+      .references(() => rotomUsers.uuid, {
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    appId: int('app_id')
+      .notNull()
+      .references(() => rotomApps.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    origen: varchar('origen', { length: 24 }).notNull(),
+    entrega: varchar('entrega', { length: 140 }),
+    motivo: varchar('motivo', { length: 255 }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.uuid, t.appId] })],
+);
+export const rewardDeliveries = mysqlTable(
+  'reward_deliveries',
+  {
+    clave: varchar('clave', { length: 140 }).notNull(),
+    premio: varchar('premio', { length: 68 }).notNull(),
+    posicion: int('posicion').notNull(),
+    estado: varchar('estado', { length: 16 }).notNull(),
+    servidor: char('servidor', { length: 36 }).notNull(),
+    uuid: char('uuid', { length: 36 }).notNull(),
+    mision: varchar('mision', { length: 64 }).notNull(),
+    periodo: char('periodo', { length: 11 }),
+    version: int('version').notNull(),
+    huella: char('huella', { length: 64 }).notNull(),
+    regla: text('regla').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.servidor, t.clave, t.premio] })],
+);

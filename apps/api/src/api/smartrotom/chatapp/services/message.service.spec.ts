@@ -1,3 +1,4 @@
+import { env } from '@/config/env';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
 import {
@@ -606,6 +607,21 @@ describe('MessageService', () => {
       expect(message.text).toBe(
         mockMessageRepo.createMessage.mock.calls[0][0].content,
       );
+    });
+
+    it('checks mobile rights before reading a PC slot, independently of the team', async () => {
+      const mode = env.WINGULL_REWARDS;
+      try {
+        Object.assign(env, { WINGULL_REWARDS: 'on' });
+        await expect(
+          send({ source: 'pc', slot: 5, box: 2 }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(mockWingull.getPC).not.toHaveBeenCalled();
+        await send({ source: 'team', slot: 0 });
+        expect(mockWingull.getTeam).toHaveBeenCalledWith('actor-uuid');
+      } finally {
+        Object.assign(env, { WINGULL_REWARDS: mode });
+      }
     });
 
     it('reads the PC by box and index', async () => {

@@ -1,6 +1,13 @@
 {
   "smartrotom": {
     "settings": {
+      "myApps": "My apps",
+      "myAppsHint": "Removing an icon keeps your access. Reinstall it here at any time.",
+      "retryApps": "Retry",
+      "changeError": "Could not update your home screen. Installing an app requires a free slot.",
+      "essential": "Essential",
+      "removeApp": "Remove",
+      "installApp": "Install",
       "themes": "Themes",
       "themeHint": "Apps with their own theme (Chat, Notes) display in",
       "dark": "dark",

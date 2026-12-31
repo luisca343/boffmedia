@@ -1,6 +1,13 @@
 {
   "smartrotom": {
     "settings": {
+      "myApps": "Mis apps",
+      "myAppsHint": "Quitar un icono conserva tu derecho. Puedes volver a instalarlo aquí.",
+      "retryApps": "Reintentar",
+      "changeError": "No se pudo cambiar el escritorio. Para instalar una app hace falta un hueco libre.",
+      "essential": "Esencial",
+      "removeApp": "Quitar",
+      "installApp": "Instalar",
       "themes": "Temas",
       "themeHint": "Las apps con tema propio (Chat, Notas) se muestran en",
       "dark": "oscuro",

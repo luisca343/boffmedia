@@ -238,6 +238,7 @@ export class AppModule implements NestModule {
       .exclude(
         // The mod authenticates with its Bearer token and sends no `server`
         // field, so the tripwire middleware would 403 it before routing.
+        { path: 'smartrotom/recompensas/entregas', method: RequestMethod.POST },
         { path: 'smartrotom/caja/claim', method: RequestMethod.POST },
         { path: 'smartrotom/caja/reserve', method: RequestMethod.POST },
         { path: 'smartrotom/caja/confirm', method: RequestMethod.POST },

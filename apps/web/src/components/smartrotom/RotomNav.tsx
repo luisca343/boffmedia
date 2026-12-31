@@ -22,6 +22,8 @@ import { ChangelogLink } from "./ChangelogLink";
 import { NavClock } from "@/components/smartrotom/chrome/NavClock";
 import { SR_FOCUS_RING } from "@/components/smartrotom/ui/focus";
 
+import { toast } from "./behavior/toast";
+
 export function RotomNav() {
   const { socket, connect } = useSocketStore();
   const { session } = useBoffSession();
@@ -64,10 +66,14 @@ export function RotomNav() {
   useEffect(() => {
     if (!socket) return;
     const handler = (notification: NotificationResponseDto) => {
-      setNotifications((prev) => [notification, ...prev]);
+      if (notification.type === "misiones") toast.success(notification.body || notification.title, 4500);
+      setNotifications((prev) => [notification, ...prev.filter(item => item.id !== notification.id)]);
     };
+    const refresh = () => window.dispatchEvent(new Event("rotom:apps-changed"));
+    socket.on("apps:unlocked", refresh);
     socket.on("notification:new", handler);
     return () => {
+      socket.off("apps:unlocked", refresh);
       socket.off("notification:new", handler);
     };
   }, [socket]);

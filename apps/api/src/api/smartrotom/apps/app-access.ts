@@ -1,4 +1,5 @@
-// N3 will resolve grants before enabling the first entry. Never accept a client claim.
+// Legacy mode stays empty. With WINGULL_REWARDS enabled, the ledger checks
+// the stable key as well as both historical routes to the mobile PC.
 export const appsRequiringRight: ReadonlySet<string> = new Set<string>();
 
 function key(value: string) {

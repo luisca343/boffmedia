@@ -1,5 +1,10 @@
+import { env } from '@/config/env';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { hasPC, type DB } from '../recompensas/ledger';
 import {
   Body,
+  Inject,
+  Optional,
   Controller,
   ForbiddenException,
   Get,
@@ -70,6 +75,7 @@ export class WingullController {
 
     private readonly wingullFacadeService: WingullFacadeService,
     private readonly wingullWorldService: WingullWorldService,
+    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
   ) {}
 
   // Town colors configuration
@@ -218,7 +224,12 @@ export class WingullController {
   async getPC(@Body() { uuid }: UuidDto, @Req() req: Request) {
     const actor = resolveActor(req);
     assertSelfOrServer(uuid, actor);
-    if (!actor.serverAuthed && requiresRight('pc'))
+    if (
+      !actor.serverAuthed &&
+      (env.WINGULL_REWARDS === 'on'
+        ? !this.rewardsDb || !(await hasPC(this.rewardsDb, uuid))
+        : requiresRight('pc'))
+    )
       throw new ForbiddenException();
     return await this.wingullFacadeService.getPC(uuid);
   }
@@ -241,7 +252,12 @@ export class WingullController {
   ) {
     const actor = resolveActor(req);
     assertSelfOrServer(movePokemonDto.uuid, actor);
-    if (!actor.serverAuthed && requiresRight('pc'))
+    if (
+      !actor.serverAuthed &&
+      (env.WINGULL_REWARDS === 'on'
+        ? !this.rewardsDb || !(await hasPC(this.rewardsDb, movePokemonDto.uuid))
+        : requiresRight('pc'))
+    )
       throw new ForbiddenException();
     return await this.wingullFacadeService.movePokemon(movePokemonDto);
   }

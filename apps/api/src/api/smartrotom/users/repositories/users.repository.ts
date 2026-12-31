@@ -1,3 +1,5 @@
+import { env } from '@/config/env';
+import { welcome } from '../../recompensas/ledger';
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { eq, gt, inArray } from 'drizzle-orm';
@@ -26,6 +28,18 @@ export class UsersRepository
   }
 
   async create(createUserDto: CreateSmartrotomUserDto): Promise<RotomUser> {
+    if (env.WINGULL_REWARDS === 'on') {
+      return this.db.transaction(async (tx) => {
+        const { uuid, username, world } = createUserDto;
+        await tx.insert(rotomUsers).values({ uuid, username, world });
+        await welcome(tx, uuid);
+        const [profile] = await tx
+          .select()
+          .from(rotomUsers)
+          .where(eq(rotomUsers.uuid, uuid));
+        return profile;
+      });
+    }
     const result = await this.db.insert(rotomUsers).values({
       uuid: createUserDto.uuid,
       username: createUserDto.username,
