@@ -8,6 +8,7 @@ export interface ExternalQuestResponse {
 }
 
 export interface UserQuestResponse {
+  recuerdos?: unknown;
   quests: { [key: string]: QuestData };
 }
 

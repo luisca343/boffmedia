@@ -347,7 +347,9 @@
       "subtitle": "A quién conoces, qué te han dado y qué dejaste atrás",
       "tabsLabel": "Secciones del Archivo",
       "loading": "Abriendo el archivo…",
+      "recuerdos": {"error": "No se han podido leer tus recuerdos.", "retry": "Volver a intentarlo", "empty": "Aquí se guardan las escenas que ya has vivido. Todavía no hay ninguna.", "poster": "Queda su cartel.", "back": "Volver a los recuerdos"},
       "tabs": {
+        "recuerdos": "Recuerdos",
         "personajes": "Personajes",
         "botin": "Botín",
         "historial": "Historial"

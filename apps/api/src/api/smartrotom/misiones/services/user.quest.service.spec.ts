@@ -102,6 +102,17 @@ describe('UserQuestService', () => {
       expect(JSON.stringify(wait)).not.toContain('Semillas');
     });
 
+    it('only projects poster fields and distinguishes missing from empty', async () => {
+      mockQuestCache.getQuestSystemData.mockResolvedValue({quests: [], dialogs: []});
+      for (const recuerdos of [undefined, [], [{id: 'vista', titulo: 'Escena', choice: 'SECRET'}], [null]]) {
+        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {}, recuerdos });
+        const result = await service.getUserQuests('player');
+        expect(JSON.stringify(result)).not.toContain('SECRET');
+        if (!recuerdos || recuerdos[0] === null) expect(result.recuerdos).toBeUndefined();
+        else expect(result.recuerdos).toHaveLength(recuerdos.length);
+      }
+    });
+
     it('throws when uuid is empty', async () => {
       await expect(service.getUserQuests('')).rejects.toThrow(
         'UUID is required',

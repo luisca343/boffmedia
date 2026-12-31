@@ -15,7 +15,21 @@ import {
 } from '../repositories/interfaces/quest.repository.interface';
 import { QuestCacheService } from './quest.cache.service';
 
+function posters(value: unknown): {id: string; titulo: string}[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ids = new Set<string>();
+  const result: {id: string; titulo: string}[] = [];
+  for (const row of value) {
+    if (typeof row?.id !== 'string' || !/^[a-z0-9_]{1,64}$/.test(row.id) || ids.has(row.id)
+      || typeof row.titulo !== 'string' || !row.titulo.trim() || row.titulo.length > 100) return undefined;
+    ids.add(row.id);
+    result.push({id: row.id, titulo: row.titulo});
+  }
+  return result;
+}
+
 export interface UserQuestData {
+  recuerdos?: {id: string; titulo: string}[];
   quests: QuestData[];
   dialogs: IDialogue[];
   categories: IQuestCategory[];
@@ -158,6 +172,7 @@ export class UserQuestService {
     return {
       quests,
       dialogs,
+      recuerdos: posters(userQuestResponse.recuerdos),
       categories: Array.from(categories.values(), (ids) => ({ quests: ids })),
       npcs: [],
     };

@@ -13,6 +13,7 @@ import type { UserQuestData as GameQuestData } from "@/types/misiones"
 import { ApiError } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import { readPosters } from "../_utils/memories"
 import { groupStory } from "../_utils/story"
 import { failureOf, type QuestActionKind } from "../_utils/actions"
 import { eventsByQuest, openEvents } from "../_utils/events"
@@ -39,6 +40,7 @@ function statusOf(error: unknown) {
  */
 function fromApi(data: UserQuestData): GameQuestData {
   return {
+    recuerdos: "recuerdos" in data ? data.recuerdos : undefined,
     quests: data.quests as unknown as QuestData[],
     // Nothing reads the categories (the API sends an array, the game a record), so they stay empty.
     categories: {},
@@ -68,8 +70,9 @@ export function useQuestSystem() {
         : "api"
 
   const query = useQuery({
-    queryKey: source === "api" ? ["misiones", "me", session?.user?.smartRotomUser?.uuid ?? null] : ["misiones"],
-    staleTime: 60_000,
+    queryKey: source === "api" ? ["misiones", "me", session?.user?.smartRotomUser?.uuid ?? null] : ["misiones", source, session?.user?.smartRotomUser?.uuid ?? null],
+    staleTime: source === "game" ? 0 : 60_000,
+    ...(source === "game" ? { gcTime: 0 } : {}),
     enabled: source === "game" || (source === "api" && !sessionPending),
     // /me is one read per visit: a 503 or 403 is shown, not retried behind the
     // reader's back. The in-game read keeps the provider's default.
@@ -117,6 +120,8 @@ export function useQuestSystem() {
   const staleRead = Boolean(query.data) && query.isRefetchError
 
   return {
+    posters: error || staleRead || sessionPending ? null : readPosters(query.data?.recuerdos),
+    galleryKey: source + (session?.user?.smartRotomUser?.uuid ?? ""),
     quests,
     npcs,
     dialogs,

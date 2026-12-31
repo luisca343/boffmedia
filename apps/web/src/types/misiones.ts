@@ -84,6 +84,7 @@ export interface IDialogue extends Dialogue {
  * givers ride on `dialogs[].npcLocations`.
  */
 export interface UserQuestData {
+  recuerdos?: unknown;
   quests: QuestData[];
   categories: Record<string, number[]>;
   dialogs: IDialogue[];

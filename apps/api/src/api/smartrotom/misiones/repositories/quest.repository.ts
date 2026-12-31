@@ -90,6 +90,7 @@ export class QuestRepository implements IQuestRepository {
 
       const userQuestResponse: UserQuestResponse = {
         quests: response.data.quests || {},
+        recuerdos: response.data.recuerdos,
       };
 
       this.logger.log(`Successfully fetched user quests for ${uuid}`);
