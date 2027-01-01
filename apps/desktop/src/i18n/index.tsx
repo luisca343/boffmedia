@@ -13,6 +13,7 @@ import { messages as toolsMiscMessages } from "@boffmedia/tools-misc/catalog"
 import { messages as toolsBattlesimMessages } from "@boffmedia/tools-battlesim/catalog"
 import { messages as uiMessages } from "@boffmedia/ui/messages"
 
+import { messages as imageViewerMessages } from "./imageViewer"
 import { messages } from "./messages"
 
 // The launcher's translator. `@boffmedia/ui` is host-agnostic and only exposes a
@@ -88,6 +89,7 @@ const CATALOGS = [
     toolsBattlesimMessages,
   ]),
   uiMessages,
+  imageViewerMessages,
   messages,
 ] as const
 

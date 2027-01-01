@@ -5,6 +5,7 @@ import { Button, Empty, Spinner } from "@boffmedia/ui"
 import { useT } from "../../i18n"
 import { type Screenshot, instanceReveal, instanceScreenshots, screenshotImage } from "../../runtime"
 import { formatBytes, formatWhen } from "../../utils/format"
+import { ImageViewer } from "./ImageViewer"
 
 // The Screenshots tab: the images Minecraft writes to `screenshots/` on F2.
 //
@@ -12,7 +13,8 @@ import { formatBytes, formatWhen } from "../../utils/format"
 // long-running server can leave hundreds of multi-megabyte PNGs here, and
 // base64-ing every one on mount would freeze the tab and spend memory on images
 // nobody scrolled to. An IntersectionObserver drives that; the full-size view
-// reuses the same `data:` URL the thumbnail already fetched.
+// opens on the `data:` URL the thumbnail already fetched and loads the rest
+// itself as the player steps through them.
 
 function Thumb({
   slug,
@@ -21,7 +23,7 @@ function Thumb({
 }: {
   slug: string
   shot: Screenshot
-  onOpen: (src: string) => void
+  onOpen: (src: string | null) => void
 }) {
   const [src, setSrc] = useState<string | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
@@ -51,7 +53,7 @@ function Thumb({
     <button
       ref={ref}
       type="button"
-      onClick={() => src && onOpen(src)}
+      onClick={() => onOpen(src)}
       className="group flex flex-col overflow-hidden border border-solid border-line bg-panel text-left"
     >
       <span className="grid aspect-video w-full place-items-center overflow-hidden bg-base-deep">
@@ -74,11 +76,14 @@ function Thumb({
   )
 }
 
+const takenAt = (shot: Screenshot) =>
+  shot.modified ? formatWhen(new Date(shot.modified).toISOString()) : ""
+
 export function ScreenshotsTab({ slug }: { slug: string }) {
   const t = useT("screenshots")
   const [shots, setShots] = useState<Screenshot[]>([])
   const [loading, setLoading] = useState(true)
-  const [lightbox, setLightbox] = useState<string | null>(null)
+  const [viewer, setViewer] = useState<{ index: number; src: string | null } | null>(null)
 
   useEffect(() => {
     let live = true
@@ -92,15 +97,6 @@ export function ScreenshotsTab({ slug }: { slug: string }) {
       live = false
     }
   }, [slug])
-
-  // Escape closes the lightbox, the one keyboard affordance a full-screen image
-  // overlay must not omit.
-  useEffect(() => {
-    if (!lightbox) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLightbox(null)
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [lightbox])
 
   if (loading) {
     return (
@@ -127,27 +123,25 @@ export function ScreenshotsTab({ slug }: { slug: string }) {
       </div>
 
       <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(13.75rem,1fr))]">
-        {shots.map((shot) => (
+        {shots.map((shot, index) => (
           <li key={shot.rel}>
-            <Thumb slug={slug} shot={shot} onOpen={setLightbox} />
+            <Thumb slug={slug} shot={shot} onOpen={(src) => setViewer({ index, src })} />
             <p className="mt-1 truncate font-mono text-10 text-txt-dim">
-              {shot.modified ? formatWhen(new Date(shot.modified).toISOString()) : ""}
+              {takenAt(shot)}
             </p>
           </li>
         ))}
       </ul>
 
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[var(--scrim)] p-8"
-          onClick={() => setLightbox(null)}
-        >
-          <img
-            src={lightbox}
-            alt=""
-            className="max-h-full max-w-full border border-solid border-line object-contain"
-          />
-        </div>
+      {viewer && (
+        <ImageViewer
+          images={shots.map((shot) => ({ id: shot.rel, title: shot.name, detail: takenAt(shot) }))}
+          index={viewer.index}
+          initialSrc={viewer.src}
+          load={(rel) => screenshotImage(slug, rel)}
+          onIndexChange={(index) => setViewer({ index, src: null })}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   )
