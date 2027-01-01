@@ -1,5 +1,33 @@
 {
   "misiones": {
+    "parcels": {
+      "title": "Caja",
+      "count": "Por recoger · {count}",
+      "collected": "Recogido el {date}.",
+      "waiting": "Te espera en la Caja.",
+      "delivering": "Se está entregando.",
+      "date": "Confirmada el {date}",
+      "go": "Ir a la Caja",
+      "owned": "Es tuyo.",
+      "prior": "Ya lo tenías.",
+      "paid": "Ingresado en tu cuenta.",
+      "bank": "Ver en StarBank",
+      "review": "Una parte de la entrega está en revisión. No tienes que repetir la misión.",
+      "browser": "Se recoge dentro de Minecraft. Aquí sigue guardado.",
+      "loading": "Consultando la Caja…",
+      "empty": "Todavía no hay paquetes de misiones.",
+      "error": "No se ha podido consultar la Caja.",
+      "login": "Accede con tu cuenta vinculada para ver la Caja.",
+      "retry": "Volver a consultar",
+      "failed": "No se ha podido confirmar la entrega. Deja un hueco libre y vuelve a consultar la Caja.",
+      "delay": "Paquete entregado. Falta confirmar la recogida.",
+      "done": "Paquete recogido.",
+      "update": "Necesitas una versión compatible de Teras para recoger este paquete.",
+      "mission": "De una misión",
+      "from": "De «{name}»",
+      "collect": "Recoger",
+      "sending": "Entregando…"
+    },
     "story": {"title": "Rotom anda suelto", "history": "Lo vivido", "now": "Ahora", "reread": "Releer la pista"},
     "board": {
       "emptyBoard": "No hay encargos en el tablón todavía.",

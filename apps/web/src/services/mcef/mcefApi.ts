@@ -55,6 +55,7 @@ export type McUserData = {
      * step and a build-time flag could only ever be right for one of them.
      */
     cajaProtocol?: 'source';
+    missionParcelVersion?: number;
     /**
      * `true` when this jar can apply Armourer's Workshop skins from a Caja grant (the mod is
      * loaded). Absent or false = a stale jar: never claim `skin:*` rows through it.

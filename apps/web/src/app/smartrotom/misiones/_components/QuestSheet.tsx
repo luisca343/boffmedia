@@ -12,6 +12,7 @@ import { useWaypoint } from "../_hooks/useWaypoint"
 import type { IDialogue, Missing, QuestData } from "../_types"
 import { availableActions, failureOf, outcomeOf, type ActionFailure, type ActionOutcome, type QuestActionKind } from "../_utils/actions"
 import { nearestLocation, type PlayerPos } from "../_utils/geo"
+import { Extras } from "./Extras"
 import { readDelivery } from "../_utils/delivery"
 import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
@@ -488,11 +489,13 @@ export function QuestSheet({
             <section className="flex flex-col gap-2" role="status">
               <h3 className="ms-eti">{tLetter("delivery.title")}</h3>
               {delivery.estado === "pendiente" ? <p>{tLetter("delivery.pending")}</p> : (
+                <Extras receipt={delivery.ref}>
                 <ul className="flex flex-col gap-1">
                   {delivery.lineas.map(line => (
                     <li key={line.app}>{tLetter(`delivery.${line.estado}`, { app: line.app === "pc" ? "PC" : line.app })}</li>
                   ))}
                 </ul>
+                </Extras>
               )}
             </section>
           )}

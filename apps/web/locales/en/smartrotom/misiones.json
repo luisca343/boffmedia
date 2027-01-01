@@ -1,5 +1,33 @@
 {
   "misiones": {
+    "parcels": {
+      "title": "Box",
+      "count": "To collect · {count}",
+      "collected": "Collected on {date}.",
+      "waiting": "Waiting in the Box.",
+      "delivering": "Delivery in progress.",
+      "date": "Confirmed on {date}",
+      "go": "Go to the Box",
+      "owned": "It’s yours.",
+      "prior": "You already had it.",
+      "paid": "Deposited in your account.",
+      "bank": "View in StarBank",
+      "review": "Part of this delivery is under review. You don’t need to repeat the quest.",
+      "browser": "Collect it in Minecraft. It’s safe here.",
+      "loading": "Checking the Box…",
+      "empty": "No quest parcels yet.",
+      "error": "Couldn’t check the Box.",
+      "login": "Sign in with your linked account to view the Box.",
+      "retry": "Check again",
+      "failed": "Couldn’t confirm delivery. Make room in your inventory and check the Box again.",
+      "delay": "The parcel has been delivered. Confirmation is pending.",
+      "done": "Parcel collected.",
+      "update": "You need a compatible version of Teras to collect this parcel.",
+      "mission": "From a quest",
+      "from": "From “{name}”",
+      "collect": "Collect",
+      "sending": "Delivering…"
+    },
     "story": {"title": "Rotom on the Loose", "history": "What you’ve lived", "now": "Now", "reread": "Reread the clue"},
     "board": {
       "emptyBoard": "No quests on the board yet.",
