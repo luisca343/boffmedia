@@ -42,10 +42,17 @@ export function download(app: App, approved = cards) {
   )
     return;
   const matches = approved.filter(
-    (c) =>
-      c.clave === app.clave && c.url === app.url && c.es.trim() && c.en.trim(),
+    (c) => c.clave === app.clave || c.url === app.url,
   );
-  if (matches.length === 1) return matches[0];
+  const [card] = matches;
+  if (
+    matches.length === 1 &&
+    card.clave === app.clave &&
+    card.url === app.url &&
+    card.es.trim() &&
+    card.en.trim()
+  )
+    return card;
 }
 export function storeEnabled() {
   return cards.length > 0;

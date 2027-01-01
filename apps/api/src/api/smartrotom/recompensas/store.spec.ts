@@ -1,3 +1,4 @@
+import * as store from './store';
 import { download, visible } from './store';
 import { changeApp, myApps, availableApps, type DB } from './ledger';
 import { MySqlDialect } from 'drizzle-orm/mysql-core';
@@ -89,6 +90,47 @@ it('filters private entries and still counts the reserved cells', async () => {
   expect(await availableApps(db, 'me')).toEqual([]);
   expect(db.execute).toHaveBeenCalledTimes(2);
 });
+it('rejects ambiguous public cards sharing either key or route', () => {
+  const card = { clave: base.clave, url: base.url, es: 'Ficha', en: 'Card' };
+  for (const other of [
+    { ...card, clave: 'other' },
+    { ...card, url: 'other' },
+    { ...card, en: '' },
+  ]) {
+    expect(download(base, [card, other])).toBeUndefined();
+  }
+});
+
+it('lists only the approved entry and grants a free right once', async () => {
+  const card = { clave: base.clave, url: base.url, es: 'Ficha', en: 'Card' };
+  const allowed = store.download;
+  try {
+    jest.spyOn(store, 'storeEnabled').mockReturnValue(true);
+    jest.spyOn(store, 'download').mockImplementation((app) => allowed(app, [card]));
+    const other = { ...base, id: 21, clave: 'other' };
+    const db = {
+      execute: jest.fn().mockResolvedValue([[base, other]]),
+    } as unknown as DB;
+    expect(await availableApps(db, 'me')).toEqual([
+      { ...card, id: base.id, name: base.name },
+    ]);
+    const first = scenario(base);
+    await first.go();
+    expect(first.writes).toHaveLength(2);
+    expect(first.writes[0]).toContain('INSERT INTO rotom_user_apps');
+    expect(first.writes[1]).toContain('INSERT INTO rotom_user_app_unlocks');
+    expect(first.writes[1]).toContain("'libre'");
+    const replay = scenario(base, true, true);
+    await expect(replay.go()).rejects.toMatchObject({ status: 409 });
+    expect(replay.writes).toEqual([]);
+    const denied = scenario(other);
+    await expect(denied.go()).rejects.toMatchObject({ status: 403 });
+    expect(denied.writes).toEqual([]);
+  } finally {
+    jest.restoreAllMocks();
+  }
+});
+
 it('requires an exact downloadable card and cannot override reserved or unfinished apps', async () => {
   const entry = { clave: base.clave, url: base.url, es: 'Ensayo', en: 'Test' };
   expect(download(base, [entry])).toEqual(entry);
