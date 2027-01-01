@@ -19,14 +19,16 @@
       "error": "Couldn’t check the Box.",
       "login": "Sign in with your linked account to view the Box.",
       "retry": "Check again",
-      "failed": "Couldn’t confirm delivery. Make room in your inventory and check the Box again.",
-      "delay": "The parcel has been delivered. Confirmation is pending.",
-      "done": "Parcel collected.",
+      "failed": "We couldn't finish the delivery. Check that you have a free slot and try again in a few minutes. You won't receive it twice.",
+      "delay": "We've given you the “Paquete”. We're still recording it.",
+      "done": "{name}, collected.",
       "update": "You need a compatible version of Teras to collect this parcel.",
       "mission": "From a quest",
       "from": "From “{name}”",
       "collect": "Collect",
-      "sending": "Delivering…"
+      "sending": "Delivering…",
+      "record": "We already gave you the “Paquete”, but it isn't recorded yet. You won't receive another.",
+      "finish": "Finish"
     },
     "story": {"title": "Rotom on the Loose", "history": "What you’ve lived", "now": "Now", "reread": "Reread the clue"},
     "board": {

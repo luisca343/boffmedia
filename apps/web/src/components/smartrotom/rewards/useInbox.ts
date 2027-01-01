@@ -1,3 +1,4 @@
+import { allPrevious, type Extra } from "./mixedNotice"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { Socket } from "socket.io-client"
 import type { NotificationResponseDto as Notice } from "@boffmedia/shared"
@@ -65,8 +66,9 @@ export function useInbox(
       seen.current.add(notice.id)
       duringLoad.current = [notice, ...duringLoad.current].slice(0, 20)
       setNotifications((prev) => [notice, ...prev].slice(0, 20))
-      const awards = (notice as Notice & { premios?: { estado: string }[] }).premios
-      if (notice.type === "misiones" && !(awards?.length && awards.every((p) => p.estado === "ya_tenido"))) {
+      const { premios, extras } = notice as Notice & { premios?: { name: string; estado: string }[]; extras?: Extra[] }
+      if (notice.type === "misiones" && extras?.length) window.dispatchEvent(new Event("rotom:receipts-changed"))
+      if (notice.type === "misiones" && !allPrevious(premios ?? [], extras ?? [])) {
         onReward(notice)
       }
     }

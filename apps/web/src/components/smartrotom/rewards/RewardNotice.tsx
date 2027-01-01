@@ -7,6 +7,8 @@ import type { NotificationResponseDto } from "@boffmedia/shared"
 import { X } from "@boffmedia/ui"
 import { InternalLink } from "@/components/ui/navigation/Link"
 import { SR_FOCUS_RING } from "../ui/focus"
+import { useStarBankStore } from "@/app/smartrotom/starbank/_stores/useStarBankStore"
+import { mixedNotice, type Extra } from "./mixedNotice"
 import { Plate } from "./Plate"
 import type { OwnedApp } from "./useOwnedApps"
 
@@ -16,7 +18,7 @@ type Award = {
   url: string | null
   estado: "concedido" | "sin_sitio" | "ya_tenido"
 }
-export type Notice = NotificationResponseDto & { premios?: Award[] }
+export type Notice = NotificationResponseDto & { premios?: Award[]; extras?: Extra[] }
 
 export function describeReward(prizes: Award[], owned?: OwnedApp[]) {
   const fresh = prizes.filter((p) => p.estado !== "ya_tenido")
@@ -37,6 +39,8 @@ type Props = { notice: Notice; owned?: OwnedApp[]; onApps: () => void; onRead: (
 export function RewardNotice({ notice, owned, onApps, onRead, brief = false }: Props & { brief?: boolean }) {
   const t = useTranslations("smartrotom.rewards")
   const locale = useLocale()
+  const hide = useStarBankStore(s => s.hideBalances)
+  const mixed = notice.extras?.length ? mixedNotice(notice.premios ?? [], notice.extras, locale, hide) : null
   const { visible, outside, inside, full, previous } = describeReward(notice.premios ?? [], owned)
   const names = (list: Award[]) => new Intl.ListFormat(locale).format(list.map((p) => p.name))
   const n = visible.length
@@ -69,9 +73,9 @@ export function RewardNotice({ notice, owned, onApps, onRead, brief = false }: P
       </div>
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <p className={brief ? "font-display font-bold text-[19px] leading-tight" : "font-bold text-sm"}>
-          {title}
+          {mixed?.title ?? title}
         </p>
-        <p className={`mt-1 text-sr-txt-muted ${brief ? "text-sm" : "text-[13px]"}`}>{body}</p>
+        <p className={`mt-1 text-sr-txt-muted ${brief ? "text-sm" : "text-[13px]"}`}>{mixed?.body ?? body}</p>
         {!brief && (
           <p className="text-xs mt-1 text-sr-txt-muted">
             {!notice.isRead && t("unread") + " · "}
@@ -80,11 +84,13 @@ export function RewardNotice({ notice, owned, onApps, onRead, brief = false }: P
             </time>
           </p>
         )}
-        {!!outside.length ? (
+        {mixed?.box ? (
+          <InternalLink href="/smartrotom/misiones/caja" className={action} onClick={onRead}>{mixed.action}</InternalLink>
+        ) : (mixed ? mixed.apps : !!outside.length) ? (
           <button className={action} type="button" onClick={onApps}>
             {t(full ? "makeRoom" : "see")}
           </button>
-        ) : !brief && link ? (
+        ) : !mixed && !brief && link ? (
           <InternalLink href={link} className={action} onClick={onRead}>
             {t("open", { apps: first.name })}
           </InternalLink>

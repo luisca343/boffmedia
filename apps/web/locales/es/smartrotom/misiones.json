@@ -19,14 +19,16 @@
       "error": "No se ha podido consultar la Caja.",
       "login": "Accede con tu cuenta vinculada para ver la Caja.",
       "retry": "Volver a consultar",
-      "failed": "No se ha podido confirmar la entrega. Deja un hueco libre y vuelve a consultar la Caja.",
-      "delay": "Paquete entregado. Falta confirmar la recogida.",
-      "done": "Paquete recogido.",
+      "failed": "No hemos podido terminar la entrega. Comprueba que tienes un hueco libre y prueba en unos minutos. No lo recibirás dos veces.",
+      "delay": "Ya te hemos dado el «Paquete». Estamos terminando de apuntarlo.",
+      "done": "{name}, recogido.",
       "update": "Necesitas una versión compatible de Teras para recoger este paquete.",
       "mission": "De una misión",
       "from": "De «{name}»",
       "collect": "Recoger",
-      "sending": "Entregando…"
+      "sending": "Entregando…",
+      "record": "Ya te dimos el «Paquete», pero falta apuntarlo. No recibirás otro.",
+      "finish": "Terminar"
     },
     "story": {"title": "Rotom anda suelto", "history": "Lo vivido", "now": "Ahora", "reread": "Releer la pista"},
     "board": {

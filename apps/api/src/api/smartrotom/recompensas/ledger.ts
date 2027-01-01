@@ -306,17 +306,11 @@ export async function deliver(
     const noticeKey = createHash('sha256')
       .update(server + ':' + key)
       .digest('hex');
-    const names = [
-      ...apps.map((a) => a.name),
-      ...extra.map((p) => p.nombre),
-    ].join(', ');
-    const body = lines.some((l) => l.estado === 'sin_sitio')
-      ? names + '. Libera espacio y abre Ajustes → Mis apps.'
-      : extra.length
-        ? names +
-          (extra.some((p) => p.tipo === 'objeto')
-            ? '. Te espera un paquete en la Caja.'
-            : '.')
+    const names = apps.map((a) => a.name).join(', ');
+    const body = extra.length
+      ? 'Consulta la entrega en Misiones.'
+      : lines.some((l) => l.estado === 'sin_sitio')
+        ? names + '. Libera espacio y abre Ajustes → Mis apps.'
         : names + '. Puedes consultarlas en Ajustes → Mis apps.';
     const title = 'Misión completada';
     await tx.execute(
@@ -350,6 +344,30 @@ export async function deliver(
           },
       notification: {
         ...notice,
+        ...(extra.length
+          ? {
+              extras: extra.map((p) => {
+                if (p.tipo === 'dinero')
+                  return { tipo: p.tipo, cantidad: p.cantidad };
+                if (p.tipo === 'objeto')
+                  return {
+                    tipo: p.tipo,
+                    nombre: p.nombre,
+                    cantidad: p.cantidad,
+                    estado: 'pendiente',
+                  };
+                return {
+                  tipo: p.tipo,
+                  nombre: p.nombre,
+                  previo: lines.some(
+                    (l) =>
+                      l.premio === 'titulo:' + p.clave &&
+                      l.estado === 'ya_tenido',
+                  ),
+                };
+              }),
+            }
+          : {}),
         premios: lines
           .filter((l) => l.premio.startsWith('app:'))
           .map(({ estado }, i) => {

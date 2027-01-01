@@ -154,6 +154,12 @@ describe('new prizes on the receipt transaction', () => {
     const { db, writes, bank, setPrior, tx } = setup();
     const fact = input();
     const first = await deliver(db, fact, server, bank);
+    expect(first.notification?.extras).toEqual([
+      { tipo: 'titulo', nombre: 'Lector', previo: false },
+      { tipo: 'objeto', nombre: 'Papel', cantidad: 1, estado: 'pendiente' },
+      { tipo: 'dinero', cantidad: 5 },
+    ]);
+    expect(JSON.stringify(first.notification)).not.toContain('minecraft:paper');
     expect(first.result.lineas.map((x) => x.premio)).toEqual([
       'app:pc',
       'titulo:lector',

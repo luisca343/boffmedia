@@ -87,11 +87,18 @@ export async function confirmedExtras(
   db: Pick<DB, 'execute'>,
   server: string,
   user: string,
+  refs?: string[],
 ) {
-  if (!user || !server) return [];
+  if (!user || !server || refs?.length === 0) return [];
+  const page = refs
+    ? sql`AND SHA2(CONCAT(servidor, ':', clave), 256) IN (${sql.join(
+        refs.map((ref) => sql`${ref}`),
+        sql`,`,
+      )})`
+    : sql``;
   const [results] = await db.execute(sql`
     SELECT servidor,uuid,clave,premio,estado,regla,UNIX_TIMESTAMP(created_at)*1000 AS fecha
-    FROM reward_deliveries WHERE servidor=${server} AND uuid=${user} AND premio NOT LIKE 'app:%'
+    FROM reward_deliveries WHERE servidor=${server} AND uuid=${user} AND premio NOT LIKE 'app:%' ${page}
     ORDER BY created_at DESC,clave,posicion`);
   const rows = (results as unknown as Row[]).filter(
     (r) => r.uuid === user && r.servidor === server,

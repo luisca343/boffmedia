@@ -45,6 +45,16 @@ function db(rows: unknown[], items: unknown[]) {
     }),
   } as unknown as DB;
 }
+it('limits notification enrichment to server-side page references', async () => {
+  const source = db([row], [parcel]);
+  expect(await confirmedExtras(source, server, user, [])).toEqual([]);
+  expect(source.execute).not.toHaveBeenCalled();
+  await confirmedExtras(source, server, user, ['page']);
+  const query = (source.execute as jest.Mock).mock.calls[0][0];
+  const compiled = new MySqlDialect().sqlToQuery(query);
+  expect(compiled.params).toContain('page');
+  expect(compiled.sql).toContain('SHA2(CONCAT');
+});
 it('projects only owned receipts without rules, keys, or hidden mission names', async () => {
   const data = await confirmedExtras(
     db(
