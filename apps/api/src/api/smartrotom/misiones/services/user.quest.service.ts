@@ -13,6 +13,7 @@ import {
   IQuestRepository,
   UserQuestResponse,
 } from '../repositories/interfaces/quest.repository.interface';
+import { readDelivery } from './delivery';
 import { QuestCacheService } from './quest.cache.service';
 
 function posters(value: unknown): {id: string; titulo: string}[] | undefined {
@@ -165,6 +166,11 @@ export class UserQuestService {
           mobile.objectives = [];
           delete mobile.completion;
         }
+      }
+      const projected = quests[quests.length - 1];
+      if (projected.status === QuestStatus.COMPLETED) {
+        const receipt = readDelivery(row.entrega);
+        if (receipt) projected.entrega = receipt;
       }
       if (!categories.has(q.category)) categories.set(q.category, []);
       categories.get(q.category)!.push(q.id);

@@ -63,6 +63,7 @@ export interface IQuestRequirements {
 }
 
 export interface QuestData {
+  entrega?: unknown;
   storyHistory?: string[];
   storyTransition?: boolean;
   completion?: 'Npc' | 'Instant';

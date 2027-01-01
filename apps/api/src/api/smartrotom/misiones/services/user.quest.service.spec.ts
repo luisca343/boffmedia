@@ -84,6 +84,24 @@ describe('UserQuestService', () => {
       },
     );
 
+    it('only projects verified delivery fields on completed missions', async () => {
+      mockQuestCache.getQuestSystemData.mockResolvedValue({ quests: [{ id: 10017 }], dialogs: [] });
+      const reward = { app: 'pc', estado: 'concedido', internal: 'SECRET' };
+      const cases = [
+        ['ACTIVE', { estado: 'confirmada', lineas: [reward] }, undefined],
+        ['COMPLETED', { estado: 'pendiente', motivo: 'SECRET', lineas: [reward] }, { estado: 'pendiente' }],
+        ['COMPLETED', { estado: 'confirmada', lineas: [reward] }, { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'concedido' }] }],
+        ['COMPLETED', { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'SECRET' }] }, undefined],
+        ['COMPLETED', undefined, undefined],
+      ];
+      for (const [status, entrega, expected] of cases) {
+        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: { 10017: { id: 10017, status, entrega } } });
+        const row = (await service.getUserQuests('player')).quests[0];
+        expect(row.entrega).toEqual(expected);
+        expect(JSON.stringify(row)).not.toContain('SECRET');
+      }
+    });
+
     it('groups Nico before sending the player response', async () => {
       mockQuestCache.getQuestSystemData.mockResolvedValue({
         quests: [{ id: 10010, name: 'Jaula' }, { id: 10011, name: 'Semillas' }],

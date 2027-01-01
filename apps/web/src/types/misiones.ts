@@ -28,6 +28,7 @@ export enum QuestStatus {
 
 // Kept local: status field uses QuestStatus enum (not Quest.status namespace enum)
 export interface QuestData {
+  entrega?: unknown;
   storyHistory?: string[];
   storyTransition?: boolean;
   id: number;

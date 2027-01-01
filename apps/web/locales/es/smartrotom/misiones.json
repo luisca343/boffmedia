@@ -44,6 +44,7 @@
       "missingCount": "{count, plural, one {Te falta # requisito} other {Te faltan # requisitos}}"
     },
     "questLetter": {
+      "delivery": {"title": "Entrega", "pending": "La entrega está pendiente de confirmación.", "concedido": "Has recibido {app}.", "sin_sitio": "Has ganado {app}. Puedes instalarla desde Mis apps cuando tengas espacio.", "ya_tenido": "Ya tenías {app}."},
       "close": "Cerrar",
       "from": "La encargó {name}",
       "level": "Nv. {level}",

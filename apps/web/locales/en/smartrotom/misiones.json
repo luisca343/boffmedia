@@ -44,6 +44,7 @@
       "missingCount": "{count, plural, one {# requirement missing} other {# requirements missing}}"
     },
     "questLetter": {
+      "delivery": {"title": "Delivery", "pending": "Delivery is awaiting confirmation.", "concedido": "You received {app}.", "sin_sitio": "You earned {app}. Install it from My apps when you have space.", "ya_tenido": "You already had {app}."},
       "close": "Close",
       "from": "Given by {name}",
       "level": "Lv. {level}",

@@ -12,6 +12,7 @@ import { useWaypoint } from "../_hooks/useWaypoint"
 import type { IDialogue, Missing, QuestData } from "../_types"
 import { availableActions, failureOf, outcomeOf, type ActionFailure, type ActionOutcome, type QuestActionKind } from "../_utils/actions"
 import { nearestLocation, type PlayerPos } from "../_utils/geo"
+import { readDelivery } from "../_utils/delivery"
 import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
 import { chainFor, characterHref, characterKey, giverLocations, handNote, mapHref, missionHref, npcForQuest } from "../_utils/quests"
@@ -356,6 +357,7 @@ export function QuestSheet({
   const objectives = quest.objectives ?? []
   const rewards = quest.rewards ?? []
   const status = normalizeStatus(quest)
+  const delivery = status === "COMPLETED" ? readDelivery(quest.entrega) : undefined
   const active = status === "ACTIVE"
   const ready = isReady(quest)
   const inGame = isMinecraft()
@@ -480,6 +482,19 @@ export function QuestSheet({
                 </p>
               )}
             </blockquote>
+          )}
+
+          {delivery && (
+            <section className="flex flex-col gap-2" role="status">
+              <h3 className="ms-eti">{tLetter("delivery.title")}</h3>
+              {delivery.estado === "pendiente" ? <p>{tLetter("delivery.pending")}</p> : (
+                <ul className="flex flex-col gap-1">
+                  {delivery.lineas.map(line => (
+                    <li key={line.app}>{tLetter(`delivery.${line.estado}`, { app: line.app === "pc" ? "PC" : line.app })}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
 
           {rewards.length > 0 && (
