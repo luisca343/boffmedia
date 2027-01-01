@@ -62,6 +62,7 @@ export class CajaRepository {
 
   /** Atomically spends everything `uuid` is owed from `source`. Empty array = nothing owed. */
   async spend(uuid: string, source: CajaSource): Promise<ClaimedRow[]> {
+    if (source === 'misiones') return [];
     return await this.spendWhere(
       and(
         this.claimable(),
@@ -71,6 +72,12 @@ export class CajaRepository {
     );
   }
 
+  // Older screens can group several sources (e.g. arcade and daily_reward).
+  // Mission parcels are always separate and require a two-phase handover.
+  private outsideMissions() {
+    return sql`NOT (${rotomInventory.sourceType} <=> 'misiones')`;
+  }
+
   /** Spends specific rows this player owns. `ids` only selects — deliver from the returned rows, never from the client's list. */
   async spendByIds(uuid: string, ids: number[]): Promise<ClaimedRow[]> {
     if (ids.length === 0) return [];
@@ -78,6 +85,7 @@ export class CajaRepository {
       and(
         this.claimable(),
         eq(rotomInventory.uuid, uuid),
+        this.outsideMissions(),
         inArray(rotomInventory.id, ids),
       ),
     );
@@ -113,6 +121,7 @@ export class CajaRepository {
     uuid: string,
     source: CajaSource,
   ): Promise<{ reservationId: string | null; rows: ClaimedRow[] }> {
+    if (source === 'misiones') return { reservationId: null, rows: [] };
     return await this.reserveWhere(
       and(
         this.claimable(),
@@ -126,12 +135,16 @@ export class CajaRepository {
   async reserveByIds(
     uuid: string,
     ids: number[],
+    source: CajaSource,
   ): Promise<{ reservationId: string | null; rows: ClaimedRow[] }> {
     if (ids.length === 0) return { reservationId: null, rows: [] };
     return await this.reserveWhere(
       and(
         this.claimable(),
         eq(rotomInventory.uuid, uuid),
+        source === 'misiones'
+          ? eq(rotomInventory.sourceType, 'misiones')
+          : this.outsideMissions(),
         inArray(rotomInventory.id, ids),
       ),
     );

@@ -207,6 +207,51 @@ describe('CajaService', () => {
     expect(res.pokemon).toEqual([{ spec: 'pikachu', cantidad: 1 }]);
   });
 
+  it('returns a durable key only for a valid mission parcel', async () => {
+    const itemData = 'f'.repeat(64);
+    const row = {
+      id: 7,
+      itemId: 'minecraft:paper',
+      itemType: 'item',
+      itemData,
+      granted: 2,
+    };
+    for (const bad of [
+      { id: 8 },
+      { itemData: null },
+      { itemType: 'pokemon' },
+      { granted: 65 },
+    ]) {
+      reserveByIds.mockResolvedValueOnce({
+        reservationId: 'a',
+        rows: [{ ...row, ...bad }],
+      });
+      await expect(service.reserve('u', 'misiones', [7], 1)).rejects.toThrow();
+    }
+    reserveByIds.mockResolvedValueOnce({ reservationId: 'b', rows: [row] });
+    expect(await service.reserve('u', 'misiones', [7], 1)).toEqual({
+      reservationId: 'b',
+      parcelKey: itemData,
+      objetos: [{ id: row.itemId, cantidad: 2 }],
+      pokemon: [],
+    });
+  });
+
+  it('only reserves a single mission row and refuses one-shot mission claims', async () => {
+    await expect(service.claim('u', 'misiones', [7])).rejects.toThrow();
+    await expect(service.reserve('u', 'misiones')).rejects.toThrow();
+    await expect(service.reserve('u', 'misiones', [7, 8], 1)).rejects.toThrow();
+    await expect(service.reserve('u', 'misiones', [-1], 1)).rejects.toThrow();
+    expect(spendByIds).not.toHaveBeenCalled();
+    expect(spend).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
+    expect(reserveByIds).not.toHaveBeenCalled();
+    reserveByIds.mockResolvedValue({ reservationId: null, rows: [] });
+    await expect(service.reserve('u', 'misiones', [7])).rejects.toThrow();
+    await service.reserve('u', 'misiones', [7], 1);
+    expect(reserveByIds).toHaveBeenCalledWith('u', [7], 'misiones');
+  });
+
   it('uses the id selector when ids are given, else spends the whole source', async () => {
     spendByIds.mockResolvedValue([]);
     await service.claim('u', 'arcade', [7, 8]);
@@ -256,7 +301,7 @@ describe('CajaService', () => {
     it('uses the id selector when ids are given, else reserves the whole source', async () => {
       reserveByIds.mockResolvedValue({ reservationId: null, rows: [] });
       await service.reserve('u', 'arcade', [7, 8]);
-      expect(reserveByIds).toHaveBeenCalledWith('u', [7, 8]);
+      expect(reserveByIds).toHaveBeenCalledWith('u', [7, 8], 'arcade');
       expect(reserve).not.toHaveBeenCalled();
 
       reserve.mockResolvedValue({ reservationId: null, rows: [] });

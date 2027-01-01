@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { BIDKEA_ORDERS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import type { IBidkeaOrdersRepository } from '../bidkea/repositories/interfaces/orders.repository.interface';
 import { CajaRepository, ClaimedRow } from './repositories/caja.repository';
@@ -33,6 +33,7 @@ export class CajaService {
     source: CajaSource,
     ids?: number[],
   ): Promise<ClaimCajaResponse> {
+    if (source === 'misiones') throw new BadRequestException();
     const rows =
       ids && ids.length > 0
         ? await this.cajaRepository.spendByIds(uuid, ids)
@@ -52,12 +53,42 @@ export class CajaService {
     uuid: string,
     source: CajaSource,
     ids?: number[],
+    missionParcelVersion?: number,
   ): Promise<ReserveCajaResponse> {
+    if (
+      source === 'misiones' &&
+      (missionParcelVersion !== 1 ||
+        !ids ||
+        ids.length !== 1 ||
+        !Number.isSafeInteger(ids[0]) ||
+        ids[0] <= 0)
+    )
+      throw new BadRequestException();
     const { reservationId, rows } =
       ids && ids.length > 0
-        ? await this.cajaRepository.reserveByIds(uuid, ids)
+        ? await this.cajaRepository.reserveByIds(uuid, ids, source)
         : await this.cajaRepository.reserve(uuid, source);
 
+    if (source === 'misiones' && rows.length) {
+      const row = rows[0];
+      if (
+        !reservationId ||
+        rows.length !== 1 ||
+        row.id !== ids?.[0] ||
+        row.itemType !== 'item' ||
+        !row.itemData ||
+        !/^[0-9a-f]{64}$/.test(row.itemData) ||
+        !Number.isInteger(row.granted) ||
+        row.granted < 1 ||
+        row.granted > 64
+      )
+        throw new BadRequestException();
+      return {
+        reservationId,
+        parcelKey: row.itemData,
+        ...this.toGrant(rows, new Map()),
+      };
+    }
     return {
       reservationId,
       ...this.toGrant(rows, await this.namesFor(rows)),

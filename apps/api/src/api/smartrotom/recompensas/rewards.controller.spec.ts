@@ -2,6 +2,10 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { SocketsGateway } from '@api/_utils/sockets/sockets.gateway';
+import { StarbankFacadeService } from '../starbank/starbank.facade.service';
+jest.mock('../starbank/starbank.facade.service', () => ({
+  StarbankFacadeService: class {},
+}));
 import { RewardsController } from './rewards.controller';
 import { identify } from './provision';
 import { initial } from './ledger';
@@ -24,6 +28,7 @@ describe('Reward endpoints', () => {
     const module = await Test.createTestingModule({
       controllers: [RewardsController],
       providers: [
+        { provide: StarbankFacadeService, useValue: {} },
         { provide: DRIZZLE, useValue: db },
         { provide: SocketsGateway, useValue: {} },
       ],

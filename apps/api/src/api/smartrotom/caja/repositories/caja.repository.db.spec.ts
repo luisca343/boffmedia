@@ -72,6 +72,20 @@ describeIntegration('CajaRepository delivered_at (MySQL)', () => {
     expect(row.deliveredAt).toBeInstanceOf(Date);
   });
 
+  it('keeps mission rows isolated when ids belong to multiple sources', async () => {
+    const item = await seed({ sourceType: 'misiones' });
+    const other = await seed();
+    expect(await repository.spendByIds(U1, [item])).toEqual([]);
+    expect(await repository.spend(U1, 'misiones')).toEqual([]);
+    const ordinary = await repository.reserveByIds(U1, [item, other], 'arcade');
+    expect(ordinary.rows.map((row) => row.id)).toEqual([other]);
+    const mission = await repository.reserveByIds(U1, [item], 'misiones');
+    expect(mission.rows.map((row) => row.id)).toEqual([item]);
+    expect((await rowOf(item)).deliveredAt).toBeNull();
+    expect(await repository.confirm(U1, mission.reservationId!)).toBe(1);
+    expect(await repository.confirm(U1, mission.reservationId!)).toBe(0);
+  });
+
   it('spendByIds stamps delivered_at', async () => {
     const id = await seed();
 

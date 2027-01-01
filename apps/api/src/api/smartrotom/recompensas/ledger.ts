@@ -9,6 +9,12 @@ import type { MySql2Database } from 'drizzle-orm/mysql2';
 import { firstFreeSlot } from '../apps/app-grid.constants';
 import { isEssential, requiresRight } from '../apps/app-access';
 import { receipt, validate, type Line } from './reward';
+import { planExtras } from './extras';
+import type { StarbankFacadeService } from '../starbank/starbank.facade.service';
+type Bank = Pick<
+  StarbankFacadeService,
+  'resolveMintAccounts' | 'mintRewardInTransaction' | 'pushBalanceToGame'
+>;
 import { createHash } from 'node:crypto';
 
 export type DB = MySql2Database<Record<string, never>>;
@@ -207,10 +213,21 @@ export async function inboxAwards(tx: Reader, user: string, keys: string[]) {
   return awards;
 }
 
-export async function deliver(db: DB, raw: unknown, server: string) {
+export async function deliver(
+  db: DB,
+  raw: unknown,
+  server: string,
+  bank?: Bank,
+) {
   const f = validate(raw, server);
   const { jugador: user, clave: key, regla } = f;
-  return db.transaction(async (tx) => {
+  const extra = planExtras(f);
+  const money = extra?.find((p) => p.tipo === 'dinero');
+  // Check immutable receipts before contacting the bank. Recheck under the user lock below.
+  const paidBefore = money && (await stored(db, server, key)).length > 0;
+  const accounts =
+    money && !paidBefore ? await bank?.resolveMintAccounts(user) : null;
+  const delivered = await db.transaction(async (tx) => {
     if (!(await lock(tx, user)))
       return { result: receipt(server, key, [], 'sin_perfil') };
     const saved = await stored(tx, server, key);
@@ -225,19 +242,51 @@ export async function deliver(db: DB, raw: unknown, server: string) {
         ),
       };
     }
+    if (!extra || (money && (!accounts || !bank)))
+      return { result: receipt(server, key, [], 'revision') };
     const inv = await inventory(tx, user);
-    const keys = regla.premios.map((p) => p.app);
-    const apps = await rows<App>(
-      tx,
-      sql`SELECT id,name,url,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
-        keys.map((k) => sql`${k}`),
-        sql`,`,
-      )}) ORDER BY id FOR UPDATE`,
+    const keys = regla.premios.flatMap((p) =>
+      p.tipo === 'app' ? [p.app] : [],
     );
+    const apps = !keys.length
+      ? []
+      : await rows<App>(
+          tx,
+          sql`SELECT id,name,url,clave FROM rotom_apps WHERE active=1 AND clave IN (${sql.join(
+            keys.map((k) => sql`${k}`),
+            sql`,`,
+          )}) ORDER BY id FOR UPDATE`,
+        );
     if (!keys.every((k) => apps.some((a) => a.clave === k)))
       return { result: receipt(server, key, [], 'revision') };
     const lines: Line[] = [];
-    for (const k of keys) {
+    let index = 0;
+    for (const prize of regla.premios) {
+      if (prize.tipo !== 'app') {
+        const grant = extra[index++];
+        const premio = grant.tipo + ':' + grant.clave;
+        let estado: Line['estado'] = 'concedido';
+        if (grant.tipo === 'titulo') {
+          const existing = await rows<{ premio: string }>(
+            tx,
+            sql`SELECT premio FROM reward_deliveries WHERE servidor=${server} AND uuid=${user} AND premio=${premio} LIMIT 1`,
+          );
+          if (existing.length) estado = 'ya_tenido';
+        } else if (grant.tipo === 'objeto') {
+          const link = createHash('sha256')
+            .update(JSON.stringify([server, key, premio]))
+            .digest('hex');
+          await tx.execute(
+            sql`INSERT INTO rotom_inventory (uuid,item_id,item_data,item_type,amount,source_type,used) VALUES (${user},${grant.item},${link},'item',${grant.cantidad},'misiones',0)`,
+          );
+        }
+        await tx.execute(
+          sql`INSERT INTO reward_deliveries (clave,premio,posicion,estado,servidor,uuid,mision,periodo,version,huella,regla) VALUES (${key},${premio},${lines.length},${estado},${server},${user},${f.mision},${f.periodo},${regla.version},${regla.huella},${JSON.stringify(regla)})`,
+        );
+        lines.push({ premio, estado });
+        continue;
+      }
+      const k = prize.app;
       const app = apps.find((a) => a.clave === k)!;
       const previous = inv.owned.has(app.id) || inv.installed.has(app.id);
       if (!inv.owned.has(app.id))
@@ -258,10 +307,18 @@ export async function deliver(db: DB, raw: unknown, server: string) {
     const noticeKey = createHash('sha256')
       .update(server + ':' + key)
       .digest('hex');
-    const names = apps.map((a) => a.name).join(', ');
+    const names = [
+      ...apps.map((a) => a.name),
+      ...extra.map((p) => p.nombre),
+    ].join(', ');
     const body = lines.some((l) => l.estado === 'sin_sitio')
       ? names + '. Libera espacio y abre Ajustes → Mis apps.'
-      : names + '. Puedes consultarlas en Ajustes → Mis apps.';
+      : extra.length
+        ? names +
+          (extra.some((p) => p.tipo === 'objeto')
+            ? '. Te espera un paquete en la Caja.'
+            : '.')
+        : names + '. Puedes consultarlas en Ajustes → Mis apps.';
     const title = 'Misión completada';
     await tx.execute(
       sql`INSERT INTO rotom_notifications (user_uuid,type,title,body,clave) VALUES (${user},'misiones',${title},${body},${noticeKey})`,
@@ -270,22 +327,36 @@ export async function deliver(db: DB, raw: unknown, server: string) {
       tx,
       sql`SELECT id,created_at AS createdAt FROM rotom_notifications WHERE clave=${noticeKey}`,
     );
+    if (money && accounts && bank) {
+      const paid = await bank.mintRewardInTransaction(tx, {
+        ...accounts,
+        amount: money.cantidad,
+        reason: 'Misión · ' + money.nombre,
+        idempotencyKey: 'npc:' + noticeKey,
+      });
+      if (paid.replayed)
+        throw new ConflictException('Inconsistent reward receipt');
+    }
     return {
       result: receipt(server, key, lines),
-      aviso: {
-        contrato: 'aviso',
-        version: 1,
-        evento: 'apps:unlocked',
-        clave: 'aviso:' + noticeKey,
-        jugador: user,
-        apps: keys,
-      },
+      aviso: !keys.length
+        ? undefined
+        : {
+            contrato: 'aviso',
+            version: 1,
+            evento: 'apps:unlocked',
+            clave: 'aviso:' + noticeKey,
+            jugador: user,
+            apps: keys,
+          },
       notification: {
         ...notice,
-        premios: lines.map(({ estado }, i) => {
-          const app = apps.find((a) => a.clave === keys[i])!;
-          return { app: keys[i], estado, name: app.name, url: app.url };
-        }),
+        premios: lines
+          .filter((l) => l.premio.startsWith('app:'))
+          .map(({ estado }, i) => {
+            const app = apps.find((a) => a.clave === keys[i])!;
+            return { app: keys[i], estado, name: app.name, url: app.url };
+          }),
         userUuid: user,
         type: 'misiones',
         title,
@@ -295,4 +366,6 @@ export async function deliver(db: DB, raw: unknown, server: string) {
       },
     };
   });
+  if (money && delivered.notification) await bank?.pushBalanceToGame(user);
+  return delivered;
 }

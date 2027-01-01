@@ -60,6 +60,7 @@ export class ClaimCajaResponse {
  * `confirm`. Nothing is spent yet; `reservationId` is null iff both lists are empty.
  */
 export class ReserveCajaResponse extends ClaimCajaResponse {
+  parcelKey?: string;
   @ApiProperty({
     description:
       'Opaque id to pass to POST /caja/confirm after delivery. Null when nothing was owed.',

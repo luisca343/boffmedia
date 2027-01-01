@@ -16,6 +16,7 @@ export const CAJA_SOURCES = [
   'daily_reward',
   'pullbewear',
   'bidkea',
+  'misiones',
 ] as const;
 export type CajaSource = (typeof CAJA_SOURCES)[number];
 
@@ -56,6 +57,10 @@ export class ClaimCajaDto {
   @IsInt({ each: true })
   @Type(() => Number)
   ids?: number[];
+
+  @IsOptional()
+  @IsIn([1])
+  missionParcelVersion?: number;
 }
 
 /** Finalizes a delivered reservation. Not a `BaseDto`, like `ClaimCajaDto`. */

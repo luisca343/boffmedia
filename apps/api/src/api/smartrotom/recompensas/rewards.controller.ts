@@ -19,6 +19,7 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 import { SocketsGateway } from '@api/_utils/sockets/sockets.gateway';
+import { StarbankFacadeService } from '../starbank/starbank.facade.service';
 import { deliver, lookup, myApps, hasPC, type DB } from './ledger';
 
 @Controller('smartrotom/recompensas')
@@ -26,6 +27,7 @@ export class RewardsController {
   constructor(
     @Inject(DRIZZLE) private readonly db: DB,
     private readonly sockets: SocketsGateway,
+    private readonly bank: StarbankFacadeService,
   ) {}
   async onApplicationBootstrap() {
     if (env.WINGULL_REWARDS === 'on') await provision(this.db);
@@ -64,11 +66,17 @@ export class RewardsController {
       this.db,
       raw,
       env.MC_WORLD,
+      this.bank,
     );
     if (notification) {
       try {
-        if (aviso) this.sockets.emitToUuid(notification.userUuid, aviso.evento, aviso);
-        this.sockets.emitToUuid(notification.userUuid, 'notification:new', notification);
+        if (aviso)
+          this.sockets.emitToUuid(notification.userUuid, aviso.evento, aviso);
+        this.sockets.emitToUuid(
+          notification.userUuid,
+          'notification:new',
+          notification,
+        );
       } catch {
         Logger.warn('Reward persisted. Live notification unavailable.');
       }

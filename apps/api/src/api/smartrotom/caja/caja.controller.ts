@@ -68,7 +68,12 @@ export class CajaController {
   })
   @ApiResponse({ status: HttpStatus.OK, type: ReserveCajaResponse })
   async reserve(@Body() body: ClaimCajaDto): Promise<ReserveCajaResponse> {
-    return await this.cajaService.reserve(body.uuid, body.source, body.ids);
+    return await this.cajaService.reserve(
+      body.uuid,
+      body.source,
+      body.ids,
+      body.missionParcelVersion,
+    );
   }
 
   /**

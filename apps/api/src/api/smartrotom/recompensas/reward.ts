@@ -24,7 +24,15 @@ const fact = z.strictObject({
     version: z.int().positive(),
     huella: z.string().regex(/^[0-9a-f]{64}$/),
     premios: z
-      .array(z.strictObject({ app: key, tipo: z.literal('app') }))
+      .array(
+        z.discriminatedUnion('tipo', [
+          z.strictObject({ app: key, tipo: z.literal('app') }),
+          z.strictObject({
+            clave: key.max(60),
+            tipo: z.enum(['titulo', 'objeto', 'dinero']),
+          }),
+        ]),
+      )
       .min(1)
       .max(8),
   }),
@@ -70,7 +78,11 @@ export function validate(raw: unknown, server: string) {
     .update(
       JSON.stringify({
         mision,
-        premios: premios.map(({ app, tipo }) => ({ app, tipo })),
+        premios: premios.map((p) =>
+          p.tipo === 'app'
+            ? { app: p.app, tipo: p.tipo }
+            : { clave: p.clave, tipo: p.tipo },
+        ),
         version,
       }),
     )
@@ -79,7 +91,9 @@ export function validate(raw: unknown, server: string) {
     expected !== f.clave ||
     !f.etapa.startsWith(mision + '.') ||
     hash !== huella ||
-    new Set(premios.map((p) => p.app)).size !== premios.length ||
+    new Set(
+      premios.map((p) => p.tipo + ':' + (p.tipo === 'app' ? p.app : p.clave)),
+    ).size !== premios.length ||
     (f.periodo !== null &&
       f.periodo !== period(f.terminada_en, f.periodo.startsWith('W')))
   )
