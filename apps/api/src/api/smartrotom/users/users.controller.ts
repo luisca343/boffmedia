@@ -14,7 +14,11 @@ import { JwtAuthGuard } from '@api/auth/jwt-auth.guard';
 import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
-import { CurrentMcUuid } from '@api/_utils/decorators/current-user.decorator';
+import {
+  CurrentMcUuid,
+  CurrentUser,
+  type AuthPrincipal,
+} from '@api/_utils/decorators/current-user.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import {
   ApiTags,
@@ -28,6 +32,7 @@ import { CreateSmartrotomUserDto } from './dto/create-user.dto';
 import { UpdateSmartrotomUserDto } from './dto/update-user.dto';
 import { UserInitializationDataDto } from './dto/user-initialization-data.dto';
 import { BatchUsersRequestDto } from './dto/batch-users-request.dto';
+import { liveWorlds } from '../wingull/live-worlds';
 import { RotomUser } from './entities/user.entity';
 import { InitializationResult } from './entities/initialization-result.entity';
 import { UserWithAccounts } from './entities/user-with-accounts.entity';
@@ -67,8 +72,15 @@ export class UsersController {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
     description: 'Failed to retrieve users.',
   })
-  async findAll(): Promise<RotomUser[]> {
-    return this.usersFacadeService.getAllUsers() as unknown as RotomUser[];
+  async findAll(@CurrentUser() actor: AuthPrincipal): Promise<RotomUser[]> {
+    const users =
+      (await this.usersFacadeService.getAllUsers()) as unknown as RotomUser[];
+    if (!actor.roles?.includes(USER_ROLES.WINGULL2_ADMIN)) return users;
+    const worlds = await liveWorlds(users);
+    return users.map((u) => {
+      const world = worlds.get(u.uuid);
+      return world === undefined ? u : { ...u, world: world ?? undefined };
+    });
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -109,6 +109,7 @@ describe('ChatappController — integration (ValidationPipe + GlobalExceptionFil
         .send({ player: MOCK_UUID, users: [MOCK_UUID_2] });
 
       expect(res.status).toBe(201);
+      expect(res.body.data.chatId).toBe(1);
       expect(mockFacade.createChat).toHaveBeenCalledWith({
         player: MOCK_UUID,
         users: [MOCK_UUID_2],

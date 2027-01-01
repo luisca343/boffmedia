@@ -11,14 +11,10 @@ import {
   GOBIERNO_RANKS,
   USER_ROLES,
 } from '@api/_utils/auth/roles.constants';
+import { liveWorlds } from '../../wingull/live-worlds';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { AuditoriaService } from '../_shared/auditoria.service';
-import {
-  isOnline,
-  officerOf,
-  ONLINE_WINDOW_MS,
-  rankOf,
-} from '../_shared/ranks';
+import { isOnline, officerOf, rankOf } from '../_shared/ranks';
 import { PoblacionRepository } from './poblacion.repository';
 import {
   ListCensoQueryDto,
@@ -120,7 +116,7 @@ export class PoblacionService {
         : undefined;
     const filters = {
       search: query.search,
-      onlineSince: query.online ? new Date(now - ONLINE_WINDOW_MS) : undefined,
+
       uuidIn: holders,
     };
 
@@ -130,6 +126,7 @@ export class PoblacionService {
       this.landByOwner(),
     ]);
 
+    let worlds: Awaited<ReturnType<typeof liveWorlds>>;
     const enrich = (u: {
       uuid: string;
       username: string;
@@ -151,7 +148,10 @@ export class PoblacionService {
         parcelas: owned?.count ?? 0,
         towns: Array.from(owned?.towns ?? []),
         buscado,
-        online: isOnline(u.lastSeenAt, now),
+        online:
+          worlds.get(u.uuid) === undefined
+            ? isOnline(u.lastSeenAt, now)
+            : !!worlds.get(u.uuid),
       };
     };
 
@@ -159,12 +159,14 @@ export class PoblacionService {
     // the predicate can even be evaluated. When the caller filters on it we therefore take
     // every user, derive, filter, and only then cut the page — and `total` is the size of
     // the FILTERED set, which is what the screen's counters read.
-    if (query.standing || query.filter === 'sanciones') {
+    if (query.online || query.standing || query.filter === 'sanciones') {
       const all = await this.poblacionRepository.listAllUsers(filters);
+      worlds = await liveWorlds(all);
       const matching = all
         .map(enrich)
         .filter(
           (c) =>
+            (!query.online || c.online) &&
             (!query.standing || c.standing === query.standing) &&
             (query.filter !== 'sanciones' || c.standing !== 'bueno'),
         );
@@ -182,6 +184,7 @@ export class PoblacionService {
       limit,
       filters,
     );
+    worlds = await liveWorlds(users);
     return { items: users.map(enrich), total, page, pageSize: limit };
   }
 
@@ -202,6 +205,7 @@ export class PoblacionService {
       this.poblacionRepository.countPendingMultas(uuid),
       this.landByOwner(),
     ]);
+    const world = (await liveWorlds([user])).get(uuid);
     const owned = land.get(uuid);
 
     return {
@@ -216,7 +220,7 @@ export class PoblacionService {
       parcelas: owned?.count ?? 0,
       towns: Array.from(owned?.towns ?? []),
       buscado,
-      online: isOnline(user.lastSeenAt),
+      online: world === undefined ? isOnline(user.lastSeenAt) : !!world,
     };
   }
 

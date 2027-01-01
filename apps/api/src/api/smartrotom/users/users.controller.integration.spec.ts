@@ -13,6 +13,10 @@ import { RolesGuard } from '@api/_utils/guards/roles.guard';
 import { ROLES_METADATA_KEY } from '@api/_utils/decorators/roles.decorator';
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 
+jest.mock('../wingull/live-worlds', () => ({
+  liveWorlds: async () => new Map([[VALID_UUID, 'minecraft:overworld']]),
+}));
+
 const mockLogger = {
   log: jest.fn(),
   error: jest.fn(),
@@ -113,6 +117,7 @@ describe('UsersController (SmartRotom) — integration (ValidationPipe + GlobalE
       const res = await request(app.getHttpServer()).get('/smartrotom/users');
 
       expect(res.status).toBe(200);
+      expect(res.body[0].world).toBe('minecraft:overworld');
       expect(mockFacade.getAllUsers).toHaveBeenCalledTimes(1);
     });
   });
