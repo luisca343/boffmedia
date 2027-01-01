@@ -188,6 +188,58 @@ describe('new prizes on the receipt transaction', () => {
     expect(bank.mintRewardInTransaction).toHaveBeenCalledTimes(1);
     expect(bank.pushBalanceToGame).toHaveBeenCalledTimes(1);
   });
+  it('PT-36 replays the committed rows when the first reply is lost', async () => {
+    approve();
+    const { db, bank, tx, writes, setPrior } = setup();
+    const fact = input();
+    const dialect = new MySqlDialect();
+    const inserted: unknown[] = [];
+    const execute = tx.execute;
+    jest.spyOn(tx, 'execute').mockImplementation(async (query: SQL) => {
+      const { sql, params } = dialect.sqlToQuery(query);
+      if (sql.startsWith('INSERT INTO reward_deliveries')) {
+        const [clave, premio, posicion, estado, servidor, uuid, mision, , , huella] =
+          params;
+        expect({ clave, servidor, uuid, mision }).toEqual({
+          clave: fact.clave,
+          servidor: server,
+          uuid: user,
+          mision: fact.mision,
+        });
+        expect(posicion).toBe(inserted.length);
+        inserted.push({ premio, estado, huella });
+      }
+      return execute(query);
+    });
+    bank.pushBalanceToGame.mockImplementationOnce(async () => {
+      // The bank and the four receipt rows already committed on this path.
+      expect(bank.mintRewardInTransaction).toHaveBeenCalledTimes(1);
+      expect(inserted).toHaveLength(4);
+      setPrior(inserted);
+      throw new Error('lost after commit');
+    });
+    await expect(deliver(db, fact, server, bank)).rejects.toThrow(
+      'lost after commit',
+    );
+    const n = writes.length;
+    const attempts = await Promise.all(
+      Array.from({ length: 5 }, () => deliver(db, fact, server, bank)),
+    );
+    for (const retry of attempts) {
+      expect(retry.result.lineas.map((line) => line.premio)).toEqual([
+        'app:pc',
+        'titulo:lector',
+        'objeto:papel',
+        'dinero:propina',
+      ]);
+      expect(retry.notification).toBeUndefined();
+    }
+    expect(writes).toHaveLength(n);
+    expect(bank.resolveMintAccounts).toHaveBeenCalledTimes(1);
+    expect(bank.mintRewardInTransaction).toHaveBeenCalledTimes(1);
+    expect(bank.pushBalanceToGame).toHaveBeenCalledTimes(1);
+  });
+
   it('holds without accounts and rolls back if the bank rejects the payment', async () => {
     approve();
     const { db, writes, bank } = setup();
