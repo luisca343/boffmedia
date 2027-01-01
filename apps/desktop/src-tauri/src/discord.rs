@@ -24,7 +24,7 @@ use crate::settings::Settings;
 
 /// Application id from discord.com/developers. Public, not a secret. Blank
 /// means the app has no Discord application yet and the feature stays off.
-const APP_ID: &str = "";
+const APP_ID: &str = "1588609145513189568";
 
 /// Set to "0" for a game launched with the switch off, so Teras stays quiet too.
 pub const GAME_ENV: &str = "BOFFMEDIA_DISCORD";
@@ -250,6 +250,17 @@ impl Link for Pipe {
 mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    #[ignore = "shows a status on the Discord open on this computer"]
+    fn a_real_discord_accepts_both_statuses() {
+        let mut pipe = Pipe::new(APP_ID);
+        let library = Status { text: "En la biblioteca".into(), since_s: None };
+        let playing = Status { text: "Jugando a Wingull 2".into(), since_s: Some(1_700_000_000) };
+        assert!(pipe.show(&library));
+        assert!(pipe.show(&playing));
+        pipe.hide();
+    }
 
     fn on() -> Event {
         Event::Settings { enabled: true, english: false }
