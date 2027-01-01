@@ -274,6 +274,9 @@ export type Settings = {
    *  services/telemetry.ts. Telemetry is PII-scrubbed: install_id is random,
    *  all fields enumerated, no usernames/emails/UUIDs/paths. */
   telemetry: boolean
+  /** Whether the player's Discord profile shows what they are playing. ON by
+   *  default. Travels only to the Discord open on this machine. */
+  discordPresence: boolean
   /** Per-emulator-kind exe path overrides. Persisted in settings but not edited
    *  through the UI (uses separate emulator settings dialogs). */
   emulatorPaths: Record<string, string>

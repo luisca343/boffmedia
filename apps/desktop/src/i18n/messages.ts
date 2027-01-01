@@ -212,6 +212,11 @@ const es = {
       notSent: "No se envía: tu correo, tu cuenta de Minecraft ni su UUID, tus contraseñas, el nombre de tu usuario de Windows ni las rutas de tus carpetas, y nada de lo que escribas en la app.",
       hint: "Está desactivado salvo que lo actives tú. Puedes desactivarlo cuando quieras y deja de enviarse al instante.",
     },
+    discord: {
+      title: "Discord",
+      toggle: "Mostrar en Discord a qué juegas",
+      hint: "Tus amigos ven el juego y el tiempo que llevas. En Wingull también ven dónde estás y contra quién combates. Dentro del juego, el cambio se nota la próxima vez que lo abras.",
+    },
     telemetry: {
       title: "Telemetría",
       toggle: "Enviar datos de telemetría anónimos",
@@ -1983,6 +1988,11 @@ const en = {
       sent: "What is sent: the error message, which part of the app it happened in, the app version, and your operating system (Windows, macOS or Linux).",
       notSent: "What is not sent: your email, your Minecraft account or its UUID, your passwords, your Windows user name or any folder paths, and nothing you type into the app.",
       hint: "Off unless you turn it on. You can turn it off at any time and sending stops immediately.",
+    },
+    discord: {
+      title: "Discord",
+      toggle: "Show what you are playing on Discord",
+      hint: "Your friends see the game and how long you have been playing. In Wingull they also see where you are and who you are battling. Inside the game, the change applies the next time you open it.",
     },
     telemetry: {
       title: "Telemetry",

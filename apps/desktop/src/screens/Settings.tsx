@@ -1383,6 +1383,15 @@ export function Settings() {
             <p className="mt-2 text-xs text-txt-dim">{t("crashReports.hint")}</p>
           </Panel>
 
+          <Panel title={t("discord.title")}>
+            <Toggle
+              checked={settings.discordPresence !== false}
+              onChange={(discordPresence) => patchSettings({ discordPresence })}
+              label={t("discord.toggle")}
+            />
+            <p className="mt-2 text-xs text-txt-dim">{t("discord.hint")}</p>
+          </Panel>
+
           <Panel title={t("telemetry.title")}>
             <Toggle
               checked={settings.telemetry === true}

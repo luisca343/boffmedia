@@ -210,6 +210,7 @@ export const MOCK_SETTINGS: Settings = {
   crashReports: false,
   // Off, like the real default: telemetry is opt-in.
   telemetry: false,
+  discordPresence: true,
   // Emulator paths and ROM directories: empty in the browser mock (no settings UI for these yet)
   emulatorPaths: {},
   romDirs: [],

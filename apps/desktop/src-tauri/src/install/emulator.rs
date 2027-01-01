@@ -450,7 +450,7 @@ pub(super) async fn launch(
     }
 
     reporter.check_cancelled()?;
-    let mut running = spawn(app, &prepared)?;
+    let mut running = spawn(app, &prepared, &manifest.pack.name)?;
     running.lease = Some(_guard);
     running.session = Some(session);
     let pid = running.pid;
@@ -459,7 +459,11 @@ pub(super) async fn launch(
     Ok(pid)
 }
 
-fn spawn(app: &tauri::AppHandle, prepared: &EmulatorPrepared) -> Result<RunningGame, InstallFailure> {
+fn spawn(
+    app: &tauri::AppHandle,
+    prepared: &EmulatorPrepared,
+    name: &str,
+) -> Result<RunningGame, InstallFailure> {
     let kind = crate::emulators::EmulatorKind::parse(&prepared.plan.kind).ok_or_else(|| {
         InstallFailure::message(format!("Emulador desconocido: {}", prepared.plan.kind))
     })?;
@@ -582,6 +586,7 @@ fn spawn(app: &tauri::AppHandle, prepared: &EmulatorPrepared) -> Result<RunningG
         &args,
         &prepared.instance.minecraft,
         prepared.plan.pack_id.clone(),
+        crate::discord::Game { name: name.to_owned(), own_status: false },
     )
 }
 

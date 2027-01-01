@@ -384,6 +384,15 @@ fn read_jar(path: &Path, rel: &str, enabled: bool) -> ModJar {
     jar
 }
 
+/// A text the mod declares about itself under `[modproperties.<id>]`, which the
+/// loader carries along without reading it.
+pub fn mod_property(jar: &Path, mod_id: &str, key: &str) -> Option<String> {
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(jar).ok()?).ok()?;
+    let body = read_entry(&mut zip, "META-INF/neoforge.mods.toml")?;
+    let doc = strip_comments(&body).parse::<toml::Table>().ok()?;
+    doc.get("modproperties")?.get(mod_id)?.get(key)?.as_str().map(str::to_owned)
+}
+
 /// Read every jar in `mods_dir` and resolve the declarations against each other.
 pub fn scan(mods_dir: &Path) -> ModGraph {
     let mut jars: Vec<ModJar> = Vec::new();

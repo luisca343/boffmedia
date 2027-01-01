@@ -242,6 +242,7 @@ pub mod parity {
             jvm_args: vec![],
             crash_reports: false,
             telemetry: false,
+            discord_presence: true,
         });
 
         check_type("RetainedVersion", &RetainedVersion {

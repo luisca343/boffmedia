@@ -26,6 +26,7 @@ mod curseforge;
 pub mod crash_reports;
 pub mod datadir;
 pub mod dialogs;
+pub mod discord;
 pub mod emulators;
 pub mod icons;
 pub mod install;
@@ -165,7 +166,9 @@ pub fn run() {
             // The opt-in gate (crash_reports.rs). Until this line runs the flag
             // is false, so anything that fails before settings load is dropped
             // rather than sent - the right way round for a consent switch.
-            crash_reports::set_enabled(settings::load(&handle).crash_reports);
+            let settings = settings::load(&handle);
+            crash_reports::set_enabled(settings.crash_reports);
+            discord::apply(&settings);
             Ok(())
         })
         .manage(updates::UpdateState::default())

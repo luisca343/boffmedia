@@ -20,6 +20,7 @@ use tauri::Emitter;
 use super::crash::{diagnose as diagnose_crash, Diagnosis, LogTail};
 use super::progress::{log, EVENT_GAME_STATE};
 use super::InstallFailure;
+use crate::discord;
 
 /// A game ready to be launched.
 #[derive(Debug, Clone)]
@@ -130,6 +131,7 @@ pub fn spawn(
     quick_play: Option<&str>,
     details: serde_json::Value,
     pack_id: String,
+    shown: discord::Game,
 ) -> Result<RunningGame, InstallFailure> {
     let mut command: Command = game.command();
     // Only appended when the pack declares a server AND the pack's Minecraft
@@ -137,6 +139,9 @@ pub fn spawn(
     // is byte-for-byte an ordinary launch.
     if let Some(target) = quick_play {
         command.arg("--quickPlayMultiplayer").arg(target);
+    }
+    if !crate::settings::load(app).discord_presence {
+        command.env(discord::GAME_ENV, "0");
     }
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     // The game reads nothing from stdin; leaving it inherited keeps a handle to
@@ -151,7 +156,7 @@ pub fn spawn(
     })?;
 
     // Minecraft: crash diagnosis is on (crash.rs signature matching).
-    Ok(wire_child(app, child, pack_id, Some(details)))
+    Ok(wire_child(app, child, pack_id, Some(details), shown))
 }
 
 /// Launch an external game executable, e.g. an emulator. Shares all of the
@@ -165,6 +170,7 @@ pub fn spawn_external(
     args: &[String],
     cwd: &std::path::Path,
     pack_id: String,
+    shown: discord::Game,
 ) -> Result<RunningGame, InstallFailure> {
     let mut command = Command::new(exe);
     command.args(args).current_dir(cwd);
@@ -178,7 +184,7 @@ pub fn spawn_external(
         ))
     })?;
 
-    Ok(wire_child(app, child, pack_id, None))
+    Ok(wire_child(app, child, pack_id, None, shown))
 }
 
 /// The shared post-spawn wiring: pipe both streams into one log tail, emit
@@ -189,6 +195,7 @@ fn wire_child(
     mut child: Child,
     pack_id: String,
     details: Option<serde_json::Value>,
+    shown: discord::Game,
 ) -> RunningGame {
     let pid = child.id();
     let since = now_ms();
@@ -200,6 +207,7 @@ fn wire_child(
     let run = Run { pack_id, run_id: uuid::Uuid::new_v4().to_string(), details };
     let event = RunEvent { run: run.clone(), state: GameStatePayload::Running { pid, since } };
     let _ = app.emit(EVENT_GAME_STATE, &event);
+    discord::game_started(&run.run_id, shown, since);
     let (done, drained) = mpsc::channel();
     if let Some(stdout) = child.stdout.take() {
         pump(app.clone(), stdout, "info", tail.clone(), done.clone(), run.clone());
@@ -272,6 +280,7 @@ fn watch_exit(
             };
 
             if let Some(code) = exit_code {
+                discord::game_ended(&run.run_id);
                 // All senders are dropped at EOF. A descendant can inherit the pipe.
                 let _ = drained.recv_timeout(std::time::Duration::from_secs(2));
                 let requested = stopped.load(Ordering::Acquire);

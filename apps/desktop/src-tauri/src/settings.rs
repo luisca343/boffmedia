@@ -104,6 +104,11 @@ pub struct Settings {
     /// copy of the same flag.
     #[serde(default)]
     pub telemetry: bool,
+    /// Whether the player's Discord profile shows what they are playing. ON by
+    /// default, for an older settings.json too: it goes to the Discord open on
+    /// this machine, never to us. Read by `discord::apply`.
+    #[serde(default = "default_true")]
+    pub discord_presence: bool,
 }
 
 /// 1.0. Deliberately not "whatever the OS DPI suggests": Tauri already applies
@@ -160,6 +165,7 @@ impl Default for Settings {
             crash_reports: false,
             // Off. The only defensible default for telemetry.
             telemetry: false,
+            discord_presence: true,
         }
     }
 }
@@ -310,6 +316,7 @@ pub fn settings_set(app: tauri::AppHandle, settings: Settings) -> Result<Setting
     // Applied on the save rather than only at the next start: a consent toggle
     // that takes effect on relaunch is a consent toggle that lies.
     crate::crash_reports::set_enabled(settings.crash_reports);
+    crate::discord::apply(&settings);
     Ok(settings)
 }
 
@@ -387,6 +394,7 @@ mod tests {
         assert!(!s.memory_auto);
         // And consent is never inherited from a file that predates the option.
         assert!(!s.crash_reports);
+        assert!(s.discord_presence);
     }
 
     #[test]
@@ -414,6 +422,7 @@ mod tests {
             "packLayout",
             "backupBeforeUpdate",
             "crashReports",
+            "discordPresence",
         ] {
             assert!(raw.contains(key), "missing {key} in {raw}");
         }
