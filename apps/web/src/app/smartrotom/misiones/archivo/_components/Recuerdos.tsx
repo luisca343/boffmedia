@@ -29,6 +29,10 @@ export function Recuerdos({ posters, retry }: { posters: Poster[] | null; retry:
   const card = useRef<HTMLElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   const notice = useRef<HTMLDivElement>(null)
+  const failure = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const lastFocused = useRef<string | null>(null)
+  const wasRead = useRef(!!posters)
   const poster = posters?.find(row => row.id === selected)
 
   useEffect(() => {
@@ -47,6 +51,17 @@ export function Recuerdos({ posters, retry }: { posters: Poster[] | null; retry:
   }, [posters, selected, poster])
   useEffect(() => { if (lost) notice.current?.focus() }, [lost])
 
+  // A failed reread swaps the posters for the retry, and a good one swaps them back. Either way the
+  // focused button is gone: hand the focus over, unless the reader is somewhere else on the page.
+  const isRead = !!posters
+  useEffect(() => {
+    if (wasRead.current === isRead) return
+    wasRead.current = isRead
+    if (document.activeElement !== document.body) return
+    if (!isRead) failure.current?.querySelector("button")?.focus()
+    else (buttons.current.get(lastFocused.current ?? "") ?? list.current)?.focus()
+  }, [isRead])
+
   const back = () => {
     select(null)
     if (selected) requestAnimationFrame(() => {
@@ -57,7 +72,11 @@ export function Recuerdos({ posters, retry }: { posters: Poster[] | null; retry:
       scroll.current = []
     })
   }
-  if (!posters) return <BoardMemo role="alert" className="mt-2 self-start" action={{ label: t("retry"), onClick: retry }}>{t("error")}</BoardMemo>
+  if (!posters) return (
+    <div ref={failure} className="mt-2 self-start">
+      <BoardMemo role="alert" action={{ label: t("retry"), onClick: retry }}>{t("error")}</BoardMemo>
+    </div>
+  )
   return (
     <>
       {/* As wide as the window height lets it be, so the whole poster fits in short windows. */}
@@ -73,11 +92,12 @@ export function Recuerdos({ posters, retry }: { posters: Poster[] | null; retry:
         <div ref={notice} tabIndex={-1} className="mb-4 self-start"><BoardSlip>{t("lost")}</BoardSlip></div>
       )}
       {!posters.length && <BoardMemo role="status" className="mt-2 self-start">{t("empty")}</BoardMemo>}
-      <div hidden={!!poster}>
+      <div ref={list} tabIndex={-1} hidden={!!poster}>
         <div className="mx-auto grid max-w-[1216px] grid-cols-[repeat(auto-fit,minmax(min(100%,270px),1fr))] gap-x-[26px] gap-y-7 pt-1.5">
           {posters.map(row => (
             <button key={row.id} type="button" ref={node => { if (node) buttons.current.set(row.id, node); else buttons.current.delete(row.id) }}
               className="relative w-full bg-[#fff5d8] p-3 shadow-md only:mx-auto only:max-w-[432px] focus-visible:outline-2 [@media(max-height:560px)]:only:max-w-[336px]"
+              onFocus={() => { lastFocused.current = row.id }}
               onClick={event => {
                 scroll.current = []
                 for (let el = event.currentTarget.parentElement; el; el = el.parentElement) {

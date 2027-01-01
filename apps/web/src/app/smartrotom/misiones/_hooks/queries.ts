@@ -76,7 +76,7 @@ export function useQuestSystem() {
     enabled: source === "game" || (source === "api" && !sessionPending),
     // /me is one read per visit: a 503 or 403 is shown, not retried behind the
     // reader's back. The in-game read keeps the provider's default.
-    retry: source === "api" ? false : undefined,
+    ...(source === "api" ? { retry: false } : {}),
     queryFn: async () => {
       if (source === "api") return fromApi(await MisionesService.getMyQuests())
       const result = await getMisiones()

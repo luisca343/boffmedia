@@ -68,7 +68,7 @@ function ArchivoBoard() {
       </nav>
 
       {isLoading ? <BoardLoading>{t("loading")}</BoardLoading> : error ? (
-        <BoardError message={error} title={t("title")} />
+        <BoardError message={error} />
       ) : tab === "recuerdos" ? (
         <Recuerdos key={galleryKey} posters={posters} retry={() => void refetch()} />
       ) : <>
