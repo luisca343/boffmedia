@@ -69,6 +69,11 @@ export class UserQuestService {
       systemData.quests
         .filter((q) => {
           const row = userQuestResponse.quests?.[q.id];
+          // The houses and the tower stay off the phone until their final conversation.
+          if ((q.id >= 10160 && q.id <= 10162) || (q.id >= 10300 && q.id <= 10303)) {
+            return row?.id === q.id && (q.id === 10162 || q.id === 10303)
+              && row.status === QuestStatus.COMPLETED;
+          }
           return (
             row?.id === q.id &&
             [

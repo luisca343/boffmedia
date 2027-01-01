@@ -102,6 +102,21 @@ describe('UserQuestService', () => {
       }
     });
 
+    it('keeps the houses and tower off the mobile until the last step is completed', async () => {
+      for (const [first, last] of [[10160, 10162], [10300, 10303]]) {
+        const quests = [{ id: first, name: 'SECRET' }, { id: last, name: 'Final' }];
+        mockQuestCache.getQuestSystemData.mockResolvedValue({ quests, dialogs: [] });
+        for (const status of ['AVAILABLE', 'ACTIVE', 'COMPLETED']) {
+          mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {
+            [first]: { id: first, status: 'COMPLETED' }, [last]: { id: last, status },
+          } });
+          const result = await service.getUserQuests('player');
+          expect(result.quests.map(q => q.id)).toEqual(status === 'COMPLETED' ? [last] : []);
+          expect(JSON.stringify(result)).not.toContain('SECRET');
+        }
+      }
+    });
+
     it('groups Nico before sending the player response', async () => {
       mockQuestCache.getQuestSystemData.mockResolvedValue({
         quests: [{ id: 10010, name: 'Jaula' }, { id: 10011, name: 'Semillas' }],
