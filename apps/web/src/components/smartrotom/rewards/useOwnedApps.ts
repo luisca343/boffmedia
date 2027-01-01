@@ -10,6 +10,7 @@ export type OwnedApp = {
   slot: number | null
   installed: number
   essential: boolean
+  occupiedSlots?: number[]
 }
 
 export function useOwnedApps(uuid: string, enabled = true) {
@@ -42,9 +43,11 @@ export function useOwnedApps(uuid: string, enabled = true) {
         current?.map((row) => (row.id === app.id ? { ...row, installed: app.installed ? 0 : 1 } : row)),
       )
       window.dispatchEvent(new Event("rotom:apps-changed"))
+      await refetch({ cancelRefetch: false })
     },
-    onError: () => {
+    onError: async () => {
       window.dispatchEvent(new Event("rotom:apps-changed"))
+      await refetch({ cancelRefetch: false })
     },
     onSettled: () => {
       busy.current = false

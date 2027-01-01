@@ -1,6 +1,10 @@
 {
   "smartrotom": {
     "rewards": {
+      "downloads": "Para descargar",
+      "noDownloads": "No hay apps para descargar.",
+      "missingApp": "¿Te falta una app que has ganado? Mira la entrega en la misión que la dio.",
+      "missionsLink": "Abrir Misiones",
       "heading": "Mis apps",
       "hint": "Quita del escritorio las que no uses. Siguen siendo tuyas y aquí puedes volver a ponerlas.",
       "slots": "{n} de 48 huecos",

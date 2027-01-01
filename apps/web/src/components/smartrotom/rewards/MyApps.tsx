@@ -1,12 +1,15 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
+import { occupied, splitStore, storeInstalled, type Card } from "./store"
+import { InternalLink } from "@/components/ui/navigation/Link"
 import { Check } from "@boffmedia/ui"
 import { SR_FOCUS_RING } from "../ui/focus"
 import { Plate } from "./Plate"
 import { useOwnedApps, type OwnedApp } from "./useOwnedApps"
 
-export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: number }) {
+export function MyApps({ uuid, focusRequest, cards }: { uuid: string; focusRequest: number; cards?: Card[] }) {
+  const [started, setStarted] = useState(new Set<number>())
   const { apps, change, toggle } = useOwnedApps(uuid)
   const t = useTranslations("smartrotom.rewards")
   const locale = useLocale()
@@ -15,10 +18,10 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
   const [wasFull, setWasFull] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const keyboard = useRef(false)
-  const rows = [...(apps.data ?? [])].sort(
-    (a, b) => Number(a.essential) - Number(b.essential) || a.name.localeCompare(b.name, locale),
-  )
-  const slots = new Set(rows.filter((a) => a.installed && a.slot != null).map((a) => a.slot))
+  const all = apps.data ?? []
+  const { owned, downloads } = splitStore(all, cards ?? [], started)
+  const rows = owned.sort((a, b) => Number(a.essential) - Number(b.essential) || a.name.localeCompare(b.name, locale))
+  const slots = occupied(all)
   const full = slots.size >= 48
   const raised = (app: OwnedApp) => groups[app.id] ?? !app.installed
   const top = rows.filter(raised)
@@ -48,6 +51,15 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
     }
   }, [change.isSuccess, full, first])
   if (apps.isSuccess && !rows.length) return null
+  if (!cards && storeInstalled(all))
+    return (
+      <InternalLink
+        href="/smartrotom/rotomstore#owned"
+        className={SR_FOCUS_RING + " flex min-h-10 items-center py-4 font-bold"}
+      >
+        {t("heading")} · Rotom Store
+      </InternalLink>
+    )
   function row(a: OwnedApp) {
     const current = change.variables?.id === a.id
     const error = current && change.isError
@@ -86,9 +98,7 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
             role={error ? "alert" : undefined}
           >
             {fixed && <span aria-hidden>🔒 </span>}
-            {current && change.isSuccess && !!a.installed && (
-              <Check size={14} className="inline" aria-hidden />
-            )}
+            {current && change.isSuccess && !!a.installed && <Check size={14} className="inline" aria-hidden />}
             {state}
           </p>
         </div>
@@ -127,7 +137,7 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
       <div className="grid gap-3 sm:grid-cols-[1fr_256px] sm:gap-8 items-center pb-4">
         <div>
           <h3 ref={heading} tabIndex={-1} className="scroll-mt-6 font-display text-lg font-bold leading-none">
-            {t("heading")}
+            {cards ? "Rotom Store" : t("heading")}
           </h3>
           <p className="mt-1.5 text-sm text-sr-txt-muted">{t("hint")}</p>
         </div>
@@ -161,11 +171,7 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
         )}
       </div>
       {apps.isPending && (
-        <div
-          role="status"
-          aria-label={t("loading")}
-          className="grid grid-cols-2 gap-3 motion-safe:animate-pulse"
-        >
+        <div role="status" aria-label={t("loading")} className="grid grid-cols-2 gap-3 motion-safe:animate-pulse">
           {Array.from({ length: 6 }, (_, i) => (
             <i key={i} className="h-11 bg-sr-panel-2" />
           ))}
@@ -178,6 +184,68 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
             {t("retry")}
           </button>
         </p>
+      )}
+      {cards && (
+        <>
+          <h2 className="font-display text-xl font-bold">{t("downloads")}</h2>
+          {!downloads.length && <p className="py-3 text-sr-txt-muted">{t("noDownloads")}</p>}
+          <ul className="grid gap-x-6 min-[1000px]:grid-cols-2">
+            {downloads
+              .sort((a, b) => a.app.name.localeCompare(b.app.name, locale))
+              .map(({ card, app }) => {
+                const active = change.variables?.id === app.id
+                const busy = active && change.isPending
+                const label = busy ? t("adding") : active && change.isError ? t("retry") : t("add")
+                const button =
+                  SR_FOCUS_RING +
+                  " inline-flex items-center min-h-10 sm:min-h-8 border border-sr-line px-3 font-semibold aria-disabled:opacity-50"
+                return (
+                  <li key={app.id} className="flex flex-wrap items-center gap-3 border-b border-sr-line py-3">
+                    <Plate name={app.name} url={app.url} size={52} />
+                    <div className="min-w-[7rem] flex-1 break-words">
+                      <strong>{app.name}</strong>
+                      <p className="text-sm text-sr-txt-muted">
+                        {app.installed
+                          ? t("on")
+                          : busy
+                            ? t("adding")
+                            : active && change.isError
+                              ? t("addError")
+                              : full
+                                ? t("needs")
+                                : locale.startsWith("es")
+                                  ? card.es
+                                  : card.en}
+                      </p>
+                    </div>
+                    {app.installed && app.url && /^[a-z0-9_-]+$/.test(app.url) ? (
+                      <InternalLink className={button} href={"/smartrotom/" + app.url}>
+                        {t("open", { apps: app.name })}
+                      </InternalLink>
+                    ) : (
+                      <button
+                        type="button"
+                        className={button}
+                        aria-busy={!!busy}
+                        aria-disabled={change.isPending || full}
+                        aria-label={label + " " + app.name}
+                        onClick={() => {
+                          if (full || change.isPending) return
+                          setStarted((prev) => new Set(prev).add(app.id))
+                          toggle(app)
+                        }}
+                      >
+                        {label}
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+          </ul>
+          <h2 id="owned" tabIndex={-1} className="mt-6 font-display text-xl font-bold">
+            {t("heading")}
+          </h2>
+        </>
       )}
       {!!top.length && (
         <div
@@ -201,6 +269,14 @@ export function MyApps({ uuid, focusRequest }: { uuid: string; focusRequest: num
         </div>
       )}
       <ul className="grid gap-x-8 min-[1000px]:grid-cols-2">{rows.filter((a) => !raised(a)).map(row)}</ul>
+      {cards && (
+        <p className="mt-4 text-sm">
+          {t("missingApp")}{" "}
+          <InternalLink href="/smartrotom/misiones" className={SR_FOCUS_RING + " underline"}>
+            {t("missionsLink")}
+          </InternalLink>
+        </p>
+      )}
       <p className="sr-only" role="status">
         {change.isSuccess &&
           change.variables &&

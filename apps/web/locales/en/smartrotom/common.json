@@ -1,6 +1,10 @@
 {
   "smartrotom": {
     "rewards": {
+      "downloads": "Available to download",
+      "noDownloads": "No apps to download.",
+      "missingApp": "Missing an app you earned? Check the delivery in the mission that gave it.",
+      "missionsLink": "Open Missions",
       "heading": "My apps",
       "hint": "Take apps you don’t use off your home screen. They’re still yours, and you can put them back here.",
       "slots": "{n} of 48 slots",

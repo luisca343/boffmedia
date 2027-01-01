@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -7,7 +6,9 @@ import {
 import { sql, type SQL } from 'drizzle-orm';
 import type { MySql2Database } from 'drizzle-orm/mysql2';
 import { firstFreeSlot } from '../apps/app-grid.constants';
-import { isEssential, requiresRight } from '../apps/app-access';
+import { download, visible, storeEnabled } from './store';
+import { isGridSlot } from '../apps/app-grid.constants';
+import { isEssential } from '../apps/app-access';
 import { receipt, validate, type Line } from './reward';
 import { parcelKey } from './confirmed';
 import { planExtras } from './extras';
@@ -115,15 +116,57 @@ export async function myApps(tx: Reader, user: string) {
  FROM rotom_user_app_unlocks u JOIN rotom_apps a ON a.id=u.app_id LEFT JOIN rotom_user_apps d ON d.uuid=u.uuid AND d.app_id=u.app_id
  WHERE u.uuid=${user} AND a.active=1 ORDER BY a.name`,
   );
-  return apps.map(({ id, name, installed, clave, url, slot }) => ({
-    slot,
-    id,
-    name,
-    url,
-    clave,
-    installed,
-    essential: isEssential(name, url) || isEssential(clave ?? ''),
-  }));
+  const slots = await rows<{ slot: number | null }>(
+    tx,
+    sql`SELECT \`order\` AS slot FROM rotom_user_apps WHERE uuid=${user}`,
+  );
+  const reserved = [
+    ...new Set(
+      slots.flatMap(({ slot }) =>
+        slot !== null && isGridSlot(slot) ? [slot] : [],
+      ),
+    ),
+  ];
+  return apps
+    .filter(visible)
+    .map(({ id, name, installed, clave, url, slot }, i) => ({
+      ...(i === 0 ? { occupiedSlots: reserved } : {}),
+      slot,
+      id,
+      name,
+      url,
+      clave,
+      installed,
+      essential:
+        isEssential(name, url) ||
+        isEssential(clave ?? '') ||
+        clave === 'rotomstore',
+    }));
+}
+export async function availableApps(tx: Reader, user: string) {
+  if (!user || !storeEnabled()) return [];
+  const rowsForPlayer = await rows<App>(
+    tx,
+    sql`
+    SELECT a.id,a.name,a.clave,a.url FROM rotom_apps a
+    LEFT JOIN rotom_user_app_unlocks u ON u.uuid=${user} AND u.app_id=a.id
+    WHERE a.active=1 AND u.app_id IS NULL ORDER BY a.name`,
+  );
+  return rowsForPlayer.flatMap((app) => {
+    const card = download(app);
+    return card
+      ? [
+          {
+            id: app.id,
+            name: app.name,
+            url: app.url,
+            clave: app.clave,
+            es: card.es,
+            en: card.en,
+          },
+        ]
+      : [];
+  });
 }
 export async function changeApp(
   db: DB,
@@ -137,25 +180,27 @@ export async function changeApp(
       tx,
       sql`SELECT id,name,url,clave,active FROM rotom_apps WHERE id=${id} FOR UPDATE`,
     );
-    if (!app) throw new NotFoundException();
     const inv = await inventory(tx, user);
+    // Closed catalogue. A direct request cannot mint a permanent right.
+    if (
+      !app ||
+      !app.active ||
+      !visible(app) ||
+      (!inv.owned.has(id) && (!add || !download(app)))
+    )
+      throw new ForbiddenException();
     if (!add) {
-      if (isEssential(app.name, app.url) || isEssential(app.clave ?? ''))
+      if (
+        isEssential(app.name, app.url) ||
+        isEssential(app.clave ?? '') ||
+        app.clave === 'rotomstore'
+      )
         throw new ForbiddenException();
-      if (!inv.installed.has(id)) throw new NotFoundException();
+      if (!inv.installed.has(id)) throw new ForbiddenException();
       await tx.execute(
         sql`DELETE FROM rotom_user_apps WHERE uuid=${user} AND app_id=${id}`,
       );
     } else {
-      if (!app.active) throw new BadRequestException();
-      const restricted =
-        app.clave === 'pc' ||
-        [app.name, app.url].some(
-          (v) => v && ['pc', 'pcold'].includes(v.trim().toLowerCase()),
-        ) ||
-        requiresRight(app.name, app.url) ||
-        requiresRight(app.clave ?? '');
-      if (restricted && !inv.owned.has(id)) throw new ForbiddenException();
       if (inv.installed.has(id) || !(await install(tx, user, id, inv.taken)))
         throw new ConflictException();
       if (!inv.owned.has(id))
@@ -258,7 +303,7 @@ export async function deliver(
             sql`,`,
           )}) ORDER BY id FOR UPDATE`,
         );
-    if (!keys.every((k) => apps.some((a) => a.clave === k)))
+    if (!keys.every((k) => apps.some((a) => a.clave === k && visible(a))))
       return { result: receipt(server, key, [], 'revision') };
     const lines: Line[] = [];
     let index = 0;

@@ -1,6 +1,7 @@
 import { env } from '@/config/env';
 import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
 import { sql } from 'drizzle-orm';
+import { visible } from '../../recompensas/store';
 import { changeApp, type DB } from '../../recompensas/ledger';
 import {
   Injectable,
@@ -39,7 +40,8 @@ export class UserAppsService {
 
   async getAppsForPlayer(uuid: string): Promise<RotomApp[]> {
     this.validateUuid(uuid);
-    return this.userAppsRepository.getAppsForPlayer(uuid);
+    const apps = await this.userAppsRepository.getAppsForPlayer(uuid);
+    return env.WINGULL_REWARDS === 'on' ? apps.filter(visible) : apps;
   }
 
   async addAppToPlayer(
