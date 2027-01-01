@@ -92,6 +92,9 @@ describe('UserQuestService', () => {
         ['COMPLETED', { estado: 'pendiente', motivo: 'SECRET', lineas: [reward] }, { estado: 'pendiente' }],
         ['COMPLETED', { estado: 'confirmada', lineas: [reward] }, { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'concedido' }] }],
         ['COMPLETED', { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'SECRET' }] }, undefined],
+        ['COMPLETED', { estado: 'confirmada', ref:'a'.repeat(64), lineas:[] }, {estado:'confirmada',ref:'a'.repeat(64),lineas:[]}],
+        ['COMPLETED', { estado: 'confirmada', ref:'privado', lineas:[] }, undefined],
+        ['ACTIVE', { estado: 'confirmada', ref:'a'.repeat(64), lineas:[] }, undefined],
         ['COMPLETED', undefined, undefined],
       ];
       for (const [status, entrega, expected] of cases) {

@@ -20,6 +20,7 @@ import { RequireSession } from '@api/_utils/decorators/require-session.decorator
 import { GameServerAuthGuard } from '@api/_utils/guards/game-server-auth.guard';
 import { SocketsGateway } from '@api/_utils/sockets/sockets.gateway';
 import { StarbankFacadeService } from '../starbank/starbank.facade.service';
+import { confirmedExtras } from './confirmed';
 import { deliver, lookup, myApps, hasPC, type DB } from './ledger';
 
 @Controller('smartrotom/recompensas')
@@ -33,6 +34,13 @@ export class RewardsController {
     if (env.WINGULL_REWARDS === 'on') await provision(this.db);
   }
 
+  @RequireSession()
+  @Get('recibos')
+  async receipts(@CurrentMcUuid() user: string) {
+    return env.WINGULL_REWARDS === 'on'
+      ? confirmedExtras(this.db, env.MC_WORLD, user)
+      : [];
+  }
   @RequireSession()
   @Get('apps')
   async mine(@CurrentMcUuid() user: string) {

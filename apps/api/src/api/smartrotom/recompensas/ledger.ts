@@ -9,6 +9,7 @@ import type { MySql2Database } from 'drizzle-orm/mysql2';
 import { firstFreeSlot } from '../apps/app-grid.constants';
 import { isEssential, requiresRight } from '../apps/app-access';
 import { receipt, validate, type Line } from './reward';
+import { parcelKey } from './confirmed';
 import { planExtras } from './extras';
 import type { StarbankFacadeService } from '../starbank/starbank.facade.service';
 type Bank = Pick<
@@ -273,15 +274,13 @@ export async function deliver(
           );
           if (existing.length) estado = 'ya_tenido';
         } else if (grant.tipo === 'objeto') {
-          const link = createHash('sha256')
-            .update(JSON.stringify([server, key, premio]))
-            .digest('hex');
+          const link = parcelKey(server, key, premio);
           await tx.execute(
             sql`INSERT INTO rotom_inventory (uuid,item_id,item_data,item_type,amount,source_type,used) VALUES (${user},${grant.item},${link},'item',${grant.cantidad},'misiones',0)`,
           );
         }
         await tx.execute(
-          sql`INSERT INTO reward_deliveries (clave,premio,posicion,estado,servidor,uuid,mision,periodo,version,huella,regla) VALUES (${key},${premio},${lines.length},${estado},${server},${user},${f.mision},${f.periodo},${regla.version},${regla.huella},${JSON.stringify(regla)})`,
+          sql`INSERT INTO reward_deliveries (clave,premio,posicion,estado,servidor,uuid,mision,periodo,version,huella,regla) VALUES (${key},${premio},${lines.length},${estado},${server},${user},${f.mision},${f.periodo},${regla.version},${regla.huella},${JSON.stringify({ ...regla, otorgado: grant })})`,
         );
         lines.push({ premio, estado });
         continue;
