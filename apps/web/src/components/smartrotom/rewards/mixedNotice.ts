@@ -16,116 +16,57 @@ export function allPrevious(apps: App[], extras: Extra[]) {
     extras.every((e) => e.tipo === "revision" || (e.tipo === "titulo" && e.previo))
   )
 }
-export const T = {
-  es: {
-    titulo: (n: string) => `el título «${n}»`,
-    nuevoTitulo: (n: string) => `Nuevo título: «${n}»`,
-    conseguido: (n: string) => `Has conseguido ${n}`,
-    recibido: (n: string) => `Has recibido ${n}`,
-    varios: (n: number) => `Has recibido ${n} premios`,
-    unObjeto: "Tienes un objeto por recoger",
-    lote: "Tienes objetos por recoger",
-    objetos: (n: number) => `Tienes ${n} objetos por recoger`,
-    mision: "Misión completada",
-    tenias: (n: string) => `Ya tenías ${n}.`,
-    mas: (n: number) => `${n} más`,
-    contigo: (n: string) => `Ya es tuyo: ${n}.`,
-    contigos: (n: string) => `Ya son tuyos: ${n}.`,
-    app: "Ya está en tu escritorio.",
-    apps: "Ya están en tu escritorio.",
-    saldo: "Ya está en tu cuenta.",
-    lucir: "Ya es tuyo.",
-    caja: (n: number) => (n === 1 ? "Un objeto te espera en la Caja." : `${n} objetos te esperan en la Caja.`),
-    espera: (n: string) => `${n}. Te espera en la Caja.`,
-    esperan: (n: string) => `${n}. Te esperan en la Caja.`,
-    sitio: (n: string) => `Falta sitio en el escritorio para ${n}.`,
-    dentro: (n: string) => `${n} ya está en tu escritorio.`,
-    dentros: (n: string) => `${n} ya están en tu escritorio.`,
-    lleno: "No queda sitio en el escritorio. Te espera en Ajustes.",
-    llenos: "No queda sitio en el escritorio. Te esperan en Ajustes.",
-    irCaja: "Ir a la Caja",
-    hacerSitio: "Hacer sitio",
-  },
-  en: {
-    titulo: (n: string) => `the title “${n}”`,
-    nuevoTitulo: (n: string) => `New title: “${n}”`,
-    conseguido: (n: string) => `You got ${n}`,
-    recibido: (n: string) => `You received ${n}`,
-    varios: (n: number) => `You received ${n} rewards`,
-    unObjeto: "You have an item to collect",
-    lote: "You have items to collect",
-    objetos: (n: number) => `You have ${n} items to collect`,
-    mision: "Mission complete",
-    tenias: (n: string) => `You already had ${n}.`,
-    mas: (n: number) => `${n} more`,
-    contigo: (n: string) => `Now yours: ${n}.`,
-    contigos: (n: string) => `Now yours: ${n}.`,
-    app: "It is on your home screen.",
-    apps: "They are on your home screen.",
-    saldo: "It is in your account.",
-    lucir: "It is now yours.",
-    caja: (n: number) => (n === 1 ? "One item is waiting in the Box." : `${n} items are waiting in the Box.`),
-    espera: (n: string) => `${n}. Waiting for you in the Box.`,
-    esperan: (n: string) => `${n}. Waiting for you in the Box.`,
-    sitio: (n: string) => `There’s no room on your home screen for ${n}.`,
-    dentro: (n: string) => `${n} is on your home screen.`,
-    dentros: (n: string) => `${n} are on your home screen.`,
-    lleno: "Your home screen is full. It is waiting in Settings.",
-    llenos: "Your home screen is full. They are waiting in Settings.",
-    irCaja: "Go to the Box",
-    hacerSitio: "Make room",
-  },
-}
-const nombre = (l: Line, t: typeof T.es) =>
+/** Translator of `smartrotom.rewards.parcel`. */
+export type ParcelText = (key: string, values?: Record<string, string | number>) => string
+const nombre = (l: Line, t: ParcelText) =>
   l.tipo === "titulo"
-    ? t.titulo(l.nombre)
+    ? t("titleNamed", { n: l.nombre })
     : l.tipo === "saldo"
       ? l.nombre
       : l.tipo === "objeto"
         ? l.nombre + ((l.cantidad ?? 1) > 1 ? `${nb}×${nb}${l.cantidad}` : "")
         : l.nombre
-function lista(ls: Line[], t: typeof T.es, idioma: string) {
+function lista(ls: Line[], t: ParcelText, idioma: string) {
   const n = ls.map((l) => nombre(l, t))
-  return new Intl.ListFormat(idioma).format(n.length > 3 ? [...n.slice(0, 2), t.mas(n.length - 2)] : n)
+  return new Intl.ListFormat(idioma).format(n.length > 3 ? [...n.slice(0, 2), t("more", { n: n.length - 2 })] : n)
 }
 
 /** Aviso breve y campana. Solo con entrega confirmada; null si no hay nada que avisar. */
-function aviso(entrega: { estado: string; lineas: Line[] }, idioma: "es" | "en") {
+function aviso(entrega: { estado: string; lineas: Line[] }, idioma: string, t: ParcelText) {
   if (entrega?.estado !== "confirmada") return null
-  const t = T[idioma],
-    todas = entrega.lineas.filter((l) => l.estado !== "revision")
+  const todas = entrega.lineas.filter((l) => l.estado !== "revision")
   if (!todas.length) return null
   const nuevas = todas.filter((l) => !ya(l))
-  if (!nuevas.length) return { breve: false, titulo: t.mision, cuerpo: t.tenias(lista(todas, t, idioma)), boton: null }
+  if (!nuevas.length) return { breve: false, titulo: t("mission"), cuerpo: t("had", { n: lista(todas, t, idioma) }), boton: null }
   const obj = nuevas.filter((l) => l.tipo === "objeto"),
     fuera = nuevas.filter((l) => l.estado === "sin_sitio"),
     puestas = nuevas.filter((l) => !accion(l))
-  const boton = obj.length ? t.irCaja : fuera.length ? t.hacerSitio : null
-  const sitio = fuera.length ? t.sitio(lista(fuera, t, idioma)) : ""
+  const boton = obj.length ? t("goBox") : fuera.length ? t("makeRoom") : null
+  const sitio = fuera.length ? t("noRoom", { n: lista(fuera, t, idioma) }) : ""
   let titulo, cuerpo
   if (obj.length === nuevas.length) {
-    titulo = obj.length > 1 ? t.objetos(obj.length) : (obj[0].cantidad ?? 1) > 1 ? t.lote : t.unObjeto
-    cuerpo = (obj.length === 1 && obj[0].cantidad === 1 ? t.espera : t.esperan)(lista(obj, t, idioma))
+    titulo = obj.length > 1 ? t("items", { n: obj.length }) : (obj[0].cantidad ?? 1) > 1 ? t("stack") : t("oneItem")
+    cuerpo = t(obj.length === 1 && obj[0].cantidad === 1 ? "waits" : "waitMany", { n: lista(obj, t, idioma) })
   } else if (nuevas.every((l) => l.tipo === "app")) {
-    titulo = t.conseguido(lista(nuevas, t, idioma))
+    titulo = t("got", { n: lista(nuevas, t, idioma) })
     cuerpo = !fuera.length
       ? nuevas.length === 1
-        ? t.app
-        : t.apps
+        ? t("appOn")
+        : t("appsOn")
       : puestas.length
-        ? (puestas.length === 1 ? t.dentro : t.dentros)(lista(puestas, t, idioma)) + " " + sitio
+        ? t(puestas.length === 1 ? "inside" : "insideMany", { n: lista(puestas, t, idioma) }) + " " + sitio
         : nuevas.length === 1
-          ? t.lleno
-          : t.llenos
+          ? t("fullOne")
+          : t("fullMany")
   } else if (nuevas.length === 1) {
     const l = nuevas[0]
-    titulo = l.tipo === "titulo" ? t.nuevoTitulo(l.nombre) : t.recibido(nombre(l, t))
-    cuerpo = l.tipo === "titulo" ? t.lucir : t.saldo
+    titulo = l.tipo === "titulo" ? t("newTitle", { n: l.nombre }) : t("received", { n: nombre(l, t) })
+    cuerpo = l.tipo === "titulo" ? t("wear") : t("balance")
   } else {
-    titulo = t.varios(nuevas.length)
+    titulo = t("several", { n: nuevas.length })
     cuerpo = [
-      puestas.length && (puestas.length === 1 ? t.contigo : t.contigos)(lista(puestas, t, idioma)),
-      obj.length && t.caja(obj.length),
+      puestas.length && t(puestas.length === 1 ? "yours" : "yoursMany", { n: lista(puestas, t, idioma) }),
+      obj.length && t("inBox", { n: obj.length }),
       sitio,
     ]
       .filter(Boolean)
@@ -134,8 +75,7 @@ function aviso(entrega: { estado: string; lineas: Line[] }, idioma: "es" | "en")
   return { breve: true, titulo, cuerpo, boton }
 }
 
-export function mixedNotice(apps: App[], extras: Extra[], locale: string, hide: boolean) {
-  const language = locale.startsWith("en") ? "en" : "es"
+export function mixedNotice(apps: App[], extras: Extra[], locale: string, hide: boolean, t: ParcelText) {
   const lineas: Line[] = apps.map((a) => ({ tipo: "app", nombre: a.name, estado: a.estado }))
   const past: string[] = []
   for (const e of extras) {
@@ -150,24 +90,16 @@ export function mixedNotice(apps: App[], extras: Extra[], locale: string, hide: 
         lineas.push({ tipo: "objeto", nombre: e.nombre, estado: "por_recoger", cantidad: e.cantidad })
       else
         past.push(
-          e.nombre +
-            (e.estado === "recogido"
-              ? language === "es"
-                ? " · Recogido."
-                : " · Collected."
-              : language === "es"
-                ? " · Se está entregando."
-                : " · Delivering."),
+          t(e.estado === "recogido" ? "collected" : "delivering", { n: e.nombre }),
         )
     }
   }
-  const msg = aviso({ estado: "confirmada", lineas }, language)
-  const t = T[language]
+  const msg = aviso({ estado: "confirmada", lineas }, locale, t)
   return {
-    title: msg?.titulo ?? t.mision,
+    title: msg?.titulo ?? t("mission"),
     body: [msg?.cuerpo, ...past].filter(Boolean).join(" "),
-    box: msg?.boton === t.irCaja,
-    apps: msg?.boton === t.hacerSitio,
+    box: msg?.boton === t("goBox"),
+    apps: msg?.boton === t("makeRoom"),
     action: msg?.boton,
   }
 }

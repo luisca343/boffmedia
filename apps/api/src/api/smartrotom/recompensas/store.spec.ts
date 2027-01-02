@@ -106,7 +106,9 @@ it('lists only the approved entry and grants a free right once', async () => {
   const allowed = store.download;
   try {
     jest.spyOn(store, 'storeEnabled').mockReturnValue(true);
-    jest.spyOn(store, 'download').mockImplementation((app) => allowed(app, [card]));
+    jest
+      .spyOn(store, 'download')
+      .mockImplementation((app) => allowed(app, [card]));
     const other = { ...base, id: 21, clave: 'other' };
     const db = {
       execute: jest.fn().mockResolvedValue([[base, other]]),

@@ -60,6 +60,7 @@ export class RewardsController {
   }
   @Public()
   @UseGuards(GameServerAuthGuard)
+  // ownership-ok: server-to-server. Only the game server's token passes GameServerAuthGuard.
   @Get('pc/:server/:uuid')
   async pc(@Param('server') server: string, @Param('uuid') uuid: string) {
     if (server !== env.MC_WORLD) throw new ForbiddenException();

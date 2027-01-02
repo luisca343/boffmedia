@@ -9,8 +9,7 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { env } from '@/config/env';
-import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
-import { hasPC, type DB } from '../../recompensas/ledger';
+import { RewardsRepository } from '../../recompensas/repositories/rewards.repository';
 import { requiresRight } from '../../apps/app-access';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { promises as fs } from 'fs';
@@ -145,7 +144,7 @@ export class MessageService {
     @Inject(CHAT_MEET_REPOSITORY_TOKEN)
     private readonly meetRepository: IMeetRepository,
     private readonly wingullFacadeService: WingullFacadeService,
-    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
+    @Optional() private readonly rewards?: RewardsRepository,
   ) {}
 
   /**
@@ -166,7 +165,7 @@ export class MessageService {
       } else {
         if (
           env.WINGULL_REWARDS === 'on'
-            ? !this.rewardsDb || !(await hasPC(this.rewardsDb, actorUuid))
+            ? !(await this.rewards?.hasPC(actorUuid))
             : requiresRight('pc')
         )
           throw new ForbiddenException();

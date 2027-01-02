@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { BIDKEA_ORDERS_REPOSITORY_TOKEN } from '@api/_utils/repositories/interfaces/repository.token';
 import type { IBidkeaOrdersRepository } from '../bidkea/repositories/interfaces/orders.repository.interface';
 import { CajaRepository, ClaimedRow } from './repositories/caja.repository';
@@ -9,6 +9,11 @@ import {
   ReserveCajaResponse,
 } from './entities/objeto-mc.entity';
 import { CajaSource } from './dto/claim-caja.dto';
+import {
+  assertMissionRequest,
+  missionParcelKey,
+  refuseMissionClaim,
+} from './mission-parcel';
 
 const SKIN_PREFIX = 'skin:';
 
@@ -33,7 +38,7 @@ export class CajaService {
     source: CajaSource,
     ids?: number[],
   ): Promise<ClaimCajaResponse> {
-    if (source === 'misiones') throw new BadRequestException();
+    refuseMissionClaim(source);
     const rows =
       ids && ids.length > 0
         ? await this.cajaRepository.spendByIds(uuid, ids)
@@ -55,37 +60,16 @@ export class CajaService {
     ids?: number[],
     missionParcelVersion?: number,
   ): Promise<ReserveCajaResponse> {
-    if (
-      source === 'misiones' &&
-      (missionParcelVersion !== 1 ||
-        !ids ||
-        ids.length !== 1 ||
-        !Number.isSafeInteger(ids[0]) ||
-        ids[0] <= 0)
-    )
-      throw new BadRequestException();
+    if (source === 'misiones') assertMissionRequest(ids, missionParcelVersion);
     const { reservationId, rows } =
       ids && ids.length > 0
         ? await this.cajaRepository.reserveByIds(uuid, ids, source)
         : await this.cajaRepository.reserve(uuid, source);
 
     if (source === 'misiones' && rows.length) {
-      const row = rows[0];
-      if (
-        !reservationId ||
-        rows.length !== 1 ||
-        row.id !== ids?.[0] ||
-        row.itemType !== 'item' ||
-        !row.itemData ||
-        !/^[0-9a-f]{64}$/.test(row.itemData) ||
-        !Number.isInteger(row.granted) ||
-        row.granted < 1 ||
-        row.granted > 64
-      )
-        throw new BadRequestException();
       return {
         reservationId,
-        parcelKey: row.itemData,
+        parcelKey: missionParcelKey(reservationId, rows, ids?.[0]),
         ...this.toGrant(rows, new Map()),
       };
     }

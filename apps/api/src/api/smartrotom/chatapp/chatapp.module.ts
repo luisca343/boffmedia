@@ -22,6 +22,7 @@ import {
 
 // Import domain services
 import { ChatService } from './services/chat.service';
+import { RewardsRepository } from '../recompensas/repositories/rewards.repository';
 import { MessageService } from './services/message.service';
 import { GroupService } from './services/group.service';
 import { CallService } from './services/call.service';
@@ -76,6 +77,7 @@ import { ModerationModule } from '@api/boffmedia/moderation/moderation.module';
       provide: CHAT_MEET_REPOSITORY_TOKEN,
       useClass: ChatMeetRepository,
     },
+    RewardsRepository,
     // Domain services
     ChatService,
     MessageService,

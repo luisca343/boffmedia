@@ -198,8 +198,18 @@ describe('new prizes on the receipt transaction', () => {
     jest.spyOn(tx, 'execute').mockImplementation(async (query: SQL) => {
       const { sql, params } = dialect.sqlToQuery(query);
       if (sql.startsWith('INSERT INTO reward_deliveries')) {
-        const [clave, premio, posicion, estado, servidor, uuid, mision, , , huella] =
-          params;
+        const [
+          clave,
+          premio,
+          posicion,
+          estado,
+          servidor,
+          uuid,
+          mision,
+          ,
+          ,
+          huella,
+        ] = params;
         expect({ clave, servidor, uuid, mision }).toEqual({
           clave: fact.clave,
           servidor: server,

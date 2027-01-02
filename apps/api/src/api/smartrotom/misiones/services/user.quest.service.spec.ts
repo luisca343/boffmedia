@@ -85,20 +85,52 @@ describe('UserQuestService', () => {
     );
 
     it('only projects verified delivery fields on completed missions', async () => {
-      mockQuestCache.getQuestSystemData.mockResolvedValue({ quests: [{ id: 10017 }], dialogs: [] });
+      mockQuestCache.getQuestSystemData.mockResolvedValue({
+        quests: [{ id: 10017 }],
+        dialogs: [],
+      });
       const reward = { app: 'pc', estado: 'concedido', internal: 'SECRET' };
       const cases = [
         ['ACTIVE', { estado: 'confirmada', lineas: [reward] }, undefined],
-        ['COMPLETED', { estado: 'pendiente', motivo: 'SECRET', lineas: [reward] }, { estado: 'pendiente' }],
-        ['COMPLETED', { estado: 'confirmada', lineas: [reward] }, { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'concedido' }] }],
-        ['COMPLETED', { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'SECRET' }] }, undefined],
-        ['COMPLETED', { estado: 'confirmada', ref:'a'.repeat(64), lineas:[] }, {estado:'confirmada',ref:'a'.repeat(64),lineas:[]}],
-        ['COMPLETED', { estado: 'confirmada', ref:'privado', lineas:[] }, undefined],
-        ['ACTIVE', { estado: 'confirmada', ref:'a'.repeat(64), lineas:[] }, undefined],
+        [
+          'COMPLETED',
+          { estado: 'pendiente', motivo: 'SECRET', lineas: [reward] },
+          { estado: 'pendiente' },
+        ],
+        [
+          'COMPLETED',
+          { estado: 'confirmada', lineas: [reward] },
+          {
+            estado: 'confirmada',
+            lineas: [{ app: 'pc', estado: 'concedido' }],
+          },
+        ],
+        [
+          'COMPLETED',
+          { estado: 'confirmada', lineas: [{ app: 'pc', estado: 'SECRET' }] },
+          undefined,
+        ],
+        [
+          'COMPLETED',
+          { estado: 'confirmada', ref: 'a'.repeat(64), lineas: [] },
+          { estado: 'confirmada', ref: 'a'.repeat(64), lineas: [] },
+        ],
+        [
+          'COMPLETED',
+          { estado: 'confirmada', ref: 'privado', lineas: [] },
+          undefined,
+        ],
+        [
+          'ACTIVE',
+          { estado: 'confirmada', ref: 'a'.repeat(64), lineas: [] },
+          undefined,
+        ],
         ['COMPLETED', undefined, undefined],
       ];
       for (const [status, entrega, expected] of cases) {
-        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: { 10017: { id: 10017, status, entrega } } });
+        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+          quests: { 10017: { id: 10017, status, entrega } },
+        });
         const row = (await service.getUserQuests('player')).quests[0];
         expect(row.entrega).toEqual(expected);
         expect(JSON.stringify(row)).not.toContain('SECRET');
@@ -106,15 +138,29 @@ describe('UserQuestService', () => {
     });
 
     it('keeps the houses and tower off the mobile until the last step is completed', async () => {
-      for (const [first, last] of [[10160, 10162], [10300, 10303]]) {
-        const quests = [{ id: first, name: 'SECRET' }, { id: last, name: 'Final' }];
-        mockQuestCache.getQuestSystemData.mockResolvedValue({ quests, dialogs: [] });
+      for (const [first, last] of [
+        [10160, 10162],
+        [10300, 10303],
+      ]) {
+        const quests = [
+          { id: first, name: 'SECRET' },
+          { id: last, name: 'Final' },
+        ];
+        mockQuestCache.getQuestSystemData.mockResolvedValue({
+          quests,
+          dialogs: [],
+        });
         for (const status of ['AVAILABLE', 'ACTIVE', 'COMPLETED']) {
-          mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {
-            [first]: { id: first, status: 'COMPLETED' }, [last]: { id: last, status },
-          } });
+          mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+            quests: {
+              [first]: { id: first, status: 'COMPLETED' },
+              [last]: { id: last, status },
+            },
+          });
           const result = await service.getUserQuests('player');
-          expect(result.quests.map(q => q.id)).toEqual(status === 'COMPLETED' ? [last] : []);
+          expect(result.quests.map((q) => q.id)).toEqual(
+            status === 'COMPLETED' ? [last] : [],
+          );
           expect(JSON.stringify(result)).not.toContain('SECRET');
         }
       }
@@ -122,7 +168,10 @@ describe('UserQuestService', () => {
 
     it('groups Nico before sending the player response', async () => {
       mockQuestCache.getQuestSystemData.mockResolvedValue({
-        quests: [{ id: 10010, name: 'Jaula' }, { id: 10011, name: 'Semillas' }],
+        quests: [
+          { id: 10010, name: 'Jaula' },
+          { id: 10011, name: 'Semillas' },
+        ],
         dialogs: [],
       });
       const past = { id: 10010, status: 'COMPLETED' };
@@ -131,20 +180,41 @@ describe('UserQuestService', () => {
       });
       const data = await service.getUserQuests('player');
       expect(data.quests).toHaveLength(1);
-      expect(data.quests[0]).toMatchObject({ id: 10011, storyHistory: ['Jaula'] });
-      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: { 10010: past } });
+      expect(data.quests[0]).toMatchObject({
+        id: 10011,
+        storyHistory: ['Jaula'],
+      });
+      mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+        quests: { 10010: past },
+      });
       const wait = await service.getUserQuests('player');
-      expect(wait.quests[0]).toMatchObject({ status: 'ACTIVE', storyTransition: true, storyHistory: [] });
+      expect(wait.quests[0]).toMatchObject({
+        status: 'ACTIVE',
+        storyTransition: true,
+        storyHistory: [],
+      });
       expect(JSON.stringify(wait)).not.toContain('Semillas');
     });
 
     it('only projects poster fields and distinguishes missing from empty', async () => {
-      mockQuestCache.getQuestSystemData.mockResolvedValue({quests: [], dialogs: []});
-      for (const recuerdos of [undefined, [], [{id: 'vista', titulo: 'Escena', choice: 'SECRET'}], [null]]) {
-        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({ quests: {}, recuerdos });
+      mockQuestCache.getQuestSystemData.mockResolvedValue({
+        quests: [],
+        dialogs: [],
+      });
+      for (const recuerdos of [
+        undefined,
+        [],
+        [{ id: 'vista', titulo: 'Escena', choice: 'SECRET' }],
+        [null],
+      ]) {
+        mockRepo.fetchUserQuestsFromAPI.mockResolvedValue({
+          quests: {},
+          recuerdos,
+        });
         const result = await service.getUserQuests('player');
         expect(JSON.stringify(result)).not.toContain('SECRET');
-        if (!recuerdos || recuerdos[0] === null) expect(result.recuerdos).toBeUndefined();
+        if (!recuerdos || recuerdos[0] === null)
+          expect(result.recuerdos).toBeUndefined();
         else expect(result.recuerdos).toHaveLength(recuerdos.length);
       }
     });

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useLocale, useTranslations } from "next-intl"
 import { occupied, splitStore, storeInstalled, type Card } from "./store"
-import { InternalLink } from "@/components/ui/navigation/Link"
+import Link from "next/link"
 import { Check } from "@boffmedia/ui"
 import { SR_FOCUS_RING } from "../ui/focus"
 import { Plate } from "./Plate"
@@ -53,12 +53,12 @@ export function MyApps({ uuid, focusRequest, cards }: { uuid: string; focusReque
   if (apps.isSuccess && !rows.length) return null
   if (!cards && storeInstalled(all))
     return (
-      <InternalLink
+      <Link
         href="/smartrotom/rotomstore#owned"
         className={SR_FOCUS_RING + " flex min-h-10 items-center py-4 font-bold"}
       >
         {t("heading")} · Rotom Store
-      </InternalLink>
+      </Link>
     )
   function row(a: OwnedApp) {
     const current = change.variables?.id === a.id
@@ -219,9 +219,9 @@ export function MyApps({ uuid, focusRequest, cards }: { uuid: string; focusReque
                       </p>
                     </div>
                     {app.installed && app.url && /^[a-z0-9_-]+$/.test(app.url) ? (
-                      <InternalLink className={button} href={"/smartrotom/" + app.url}>
+                      <Link className={button} href={"/smartrotom/" + app.url}>
                         {t("open", { apps: app.name })}
-                      </InternalLink>
+                      </Link>
                     ) : (
                       <button
                         type="button"
@@ -272,9 +272,9 @@ export function MyApps({ uuid, focusRequest, cards }: { uuid: string; focusReque
       {cards && (
         <p className="mt-4 text-sm">
           {t("missingApp")}{" "}
-          <InternalLink href="/smartrotom/misiones" className={SR_FOCUS_RING + " underline"}>
+          <Link href="/smartrotom/misiones" className={SR_FOCUS_RING + " underline"}>
             {t("missionsLink")}
-          </InternalLink>
+          </Link>
         </p>
       )}
       <p className="sr-only" role="status">

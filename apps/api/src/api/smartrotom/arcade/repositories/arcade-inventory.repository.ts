@@ -100,7 +100,9 @@ export class ArcadeInventoryRepository
     return this.db
       .select()
       .from(rotomInventory)
-      .where(and(this.outsideMissions(), eq(rotomInventory.uuid, uuid))) as unknown as ArcadeInventoryItem[];
+      .where(
+        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid)),
+      ) as unknown as ArcadeInventoryItem[];
   }
 
   async findUserItem(
@@ -111,7 +113,11 @@ export class ArcadeInventoryRepository
       .select()
       .from(rotomInventory)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemId, itemId),
+        ),
       )
       .limit(1);
     return (result[0] || null) as unknown as ArcadeInventoryItem | null;
@@ -213,7 +219,11 @@ export class ArcadeInventoryRepository
       .update(rotomInventory)
       .set({ amount } as RotomInventoryItem)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemId, itemId),
+        ),
       );
     return this.findUserItem(uuid, itemId) as Promise<ArcadeInventoryItem>;
   }
@@ -222,7 +232,11 @@ export class ArcadeInventoryRepository
     const result = await this.db
       .delete(rotomInventory)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemId, itemId),
+        ),
       );
     return result[0].affectedRows > 0;
   }
@@ -366,7 +380,11 @@ export class ArcadeInventoryRepository
       .select()
       .from(rotomInventory)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemId, itemId)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemId, itemId),
+        ),
       );
 
     const totalRemaining = updatedItems.reduce(
@@ -401,7 +419,11 @@ export class ArcadeInventoryRepository
       .select()
       .from(rotomInventory)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.itemType, type)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.itemType, type),
+        ),
       ) as unknown as ArcadeInventoryItem[];
   }
 
@@ -413,7 +435,11 @@ export class ArcadeInventoryRepository
       .select()
       .from(rotomInventory)
       .where(
-        and(this.outsideMissions(), eq(rotomInventory.uuid, uuid), eq(rotomInventory.rarity, rarity)),
+        and(
+          this.outsideMissions(),
+          eq(rotomInventory.uuid, uuid),
+          eq(rotomInventory.rarity, rarity),
+        ),
       ) as unknown as ArcadeInventoryItem[];
   }
 }

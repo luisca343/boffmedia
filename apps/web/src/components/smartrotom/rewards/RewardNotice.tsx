@@ -5,10 +5,10 @@ import { createPortal } from "react-dom"
 import { useLocale, useTranslations } from "next-intl"
 import type { NotificationResponseDto } from "@boffmedia/shared"
 import { X } from "@boffmedia/ui"
-import { InternalLink } from "@/components/ui/navigation/Link"
+import Link from "next/link"
 import { SR_FOCUS_RING } from "../ui/focus"
 import { useStarBankStore } from "@/app/smartrotom/starbank/_stores/useStarBankStore"
-import { mixedNotice, type Extra } from "./mixedNotice"
+import { mixedNotice, type Extra, type ParcelText } from "./mixedNotice"
 import { Plate } from "./Plate"
 import type { OwnedApp } from "./useOwnedApps"
 
@@ -38,9 +38,10 @@ type Props = { notice: Notice; owned?: OwnedApp[]; onApps: () => void; onRead: (
 
 export function RewardNotice({ notice, owned, onApps, onRead, brief = false }: Props & { brief?: boolean }) {
   const t = useTranslations("smartrotom.rewards")
+  const parcel = useTranslations("smartrotom.rewards.parcel") as ParcelText
   const locale = useLocale()
   const hide = useStarBankStore(s => s.hideBalances)
-  const mixed = notice.extras?.length ? mixedNotice(notice.premios ?? [], notice.extras, locale, hide) : null
+  const mixed = notice.extras?.length ? mixedNotice(notice.premios ?? [], notice.extras, locale, hide, parcel) : null
   const { visible, outside, inside, full, previous } = describeReward(notice.premios ?? [], owned)
   const names = (list: Award[]) => new Intl.ListFormat(locale).format(list.map((p) => p.name))
   const n = visible.length
@@ -85,15 +86,15 @@ export function RewardNotice({ notice, owned, onApps, onRead, brief = false }: P
           </p>
         )}
         {mixed?.box ? (
-          <InternalLink href="/smartrotom/misiones/caja" className={action} onClick={onRead}>{mixed.action}</InternalLink>
+          <Link href="/smartrotom/misiones/caja" className={action} onClick={onRead}>{mixed.action}</Link>
         ) : (mixed ? mixed.apps : !!outside.length) ? (
           <button className={action} type="button" onClick={onApps}>
             {t(full ? "makeRoom" : "see")}
           </button>
         ) : !mixed && !brief && link ? (
-          <InternalLink href={link} className={action} onClick={onRead}>
+          <Link href={`/smartrotom/${link}`} className={action} onClick={onRead}>
             {t("open", { apps: first.name })}
-          </InternalLink>
+          </Link>
         ) : null}
       </div>
     </div>

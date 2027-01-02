@@ -1,8 +1,6 @@
 import { env } from '@/config/env';
-import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
-import { sql } from 'drizzle-orm';
 import { visible } from '../../recompensas/store';
-import { changeApp, type DB } from '../../recompensas/ledger';
+import { RewardsRepository } from '../../recompensas/repositories/rewards.repository';
 import {
   Injectable,
   Optional,
@@ -33,7 +31,7 @@ export class UserAppsService {
     private readonly userAppsRepository: IUserAppsRepository,
     @Inject(APPS_REPOSITORY_TOKEN)
     private readonly appsRepository: IAppsRepository,
-    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
+    @Optional() private readonly rewards?: RewardsRepository,
   ) {}
 
   // ==================== PLAYER APP MANAGEMENT ====================
@@ -51,8 +49,8 @@ export class UserAppsService {
     this.validateUuid(uuid);
     this.validateAppId(appId);
     if (env.WINGULL_REWARDS === 'on') {
-      if (!this.rewardsDb) throw new ForbiddenException();
-      return changeApp(this.rewardsDb, uuid, appId, true);
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.changeApp(uuid, appId, true);
     }
 
     const app = await this.appsRepository.findById(appId);
@@ -106,8 +104,8 @@ export class UserAppsService {
     this.validateUuid(uuid);
     this.validateAppId(appId);
     if (env.WINGULL_REWARDS === 'on') {
-      if (!this.rewardsDb) throw new ForbiddenException();
-      return changeApp(this.rewardsDb, uuid, appId, false);
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.changeApp(uuid, appId, false);
     }
 
     const app = await this.appsRepository.findById(appId);
@@ -135,24 +133,10 @@ export class UserAppsService {
     }
 
     if (env.WINGULL_REWARDS === 'on') {
-      if (!this.rewardsDb) throw new ForbiddenException();
-      return this.rewardsDb.transaction(async (tx) => {
-        // Serialize drag-and-drop with a simultaneous reward or reinstall.
-        await tx.execute(
-          sql`SELECT uuid FROM rotom_users WHERE uuid=${uuid} FOR UPDATE`,
-        );
-        const [rows] = await tx.execute(
-          sql`SELECT app_id AS appId, \`order\` AS slot FROM rotom_user_apps WHERE uuid=${uuid} FOR UPDATE`,
-        );
-        const apps = (
-          rows as unknown as { appId: number; slot: number | null }[]
-        ).map((r) => ({ appId: r.appId, order: r.slot }));
-        return this.reorder(order, apps, async (id, slot) => {
-          await tx.execute(
-            sql`UPDATE rotom_user_apps SET \`order\`=${slot} WHERE uuid=${uuid} AND app_id=${id}`,
-          );
-        });
-      });
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.withLockedDock(uuid, (apps, move) =>
+        this.reorder(order, apps, move),
+      );
     }
     return this.reorder(
       order,

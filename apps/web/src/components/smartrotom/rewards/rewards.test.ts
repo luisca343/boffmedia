@@ -17,7 +17,7 @@ vi.mock("./useOwnedApps", () => ({
 vi.mock("@/components/smartrotom/theme/useRotomTheme", () => ({ useRotomMode: () => "dark" }))
 vi.mock("./Plate", () => ({ Plate: () => null }))
 vi.mock("@boffmedia/ui", () => ({ Check: () => null, X: () => null }))
-vi.mock("@/components/ui/navigation/Link", () => ({ InternalLink: "a" }))
+vi.mock("next/link", () => ({ default: "a" }))
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

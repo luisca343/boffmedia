@@ -16,21 +16,28 @@ import {
 import { readDelivery } from './delivery';
 import { QuestCacheService } from './quest.cache.service';
 
-function posters(value: unknown): {id: string; titulo: string}[] | undefined {
+function posters(value: unknown): { id: string; titulo: string }[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const ids = new Set<string>();
-  const result: {id: string; titulo: string}[] = [];
+  const result: { id: string; titulo: string }[] = [];
   for (const row of value) {
-    if (typeof row?.id !== 'string' || !/^[a-z0-9_]{1,64}$/.test(row.id) || ids.has(row.id)
-      || typeof row.titulo !== 'string' || !row.titulo.trim() || row.titulo.length > 100) return undefined;
+    if (
+      typeof row?.id !== 'string' ||
+      !/^[a-z0-9_]{1,64}$/.test(row.id) ||
+      ids.has(row.id) ||
+      typeof row.titulo !== 'string' ||
+      !row.titulo.trim() ||
+      row.titulo.length > 100
+    )
+      return undefined;
     ids.add(row.id);
-    result.push({id: row.id, titulo: row.titulo});
+    result.push({ id: row.id, titulo: row.titulo });
   }
   return result;
 }
 
 export interface UserQuestData {
-  recuerdos?: {id: string; titulo: string}[];
+  recuerdos?: { id: string; titulo: string }[];
   quests: QuestData[];
   dialogs: IDialogue[];
   categories: IQuestCategory[];
@@ -70,9 +77,15 @@ export class UserQuestService {
         .filter((q) => {
           const row = userQuestResponse.quests?.[q.id];
           // The houses and the tower stay off the phone until their final conversation.
-          if ((q.id >= 10160 && q.id <= 10162) || (q.id >= 10300 && q.id <= 10303)) {
-            return row?.id === q.id && (q.id === 10162 || q.id === 10303)
-              && row.status === QuestStatus.COMPLETED;
+          if (
+            (q.id >= 10160 && q.id <= 10162) ||
+            (q.id >= 10300 && q.id <= 10303)
+          ) {
+            return (
+              row?.id === q.id &&
+              (q.id === 10162 || q.id === 10303) &&
+              row.status === QuestStatus.COMPLETED
+            );
           }
           return (
             row?.id === q.id &&
@@ -87,13 +100,20 @@ export class UserQuestService {
     );
 
     const stages = systemData.quests
-      .filter(q => visible.has(q.id) && q.id >= 10010 && q.id <= 10017)
+      .filter((q) => visible.has(q.id) && q.id >= 10010 && q.id <= 10017)
       .sort((a, b) => a.id - b.id);
-    const past = stages.filter(q => userQuestResponse.quests[q.id].status === QuestStatus.COMPLETED);
-    const current = past.find(q => q.id === 10017)
-      ?? stages.find(q => userQuestResponse.quests[q.id].status === QuestStatus.ACTIVE)
-      ?? stages.find(q => userQuestResponse.quests[q.id].status === QuestStatus.AVAILABLE)
-      ?? past[past.length - 1];
+    const past = stages.filter(
+      (q) => userQuestResponse.quests[q.id].status === QuestStatus.COMPLETED,
+    );
+    const current =
+      past.find((q) => q.id === 10017) ??
+      stages.find(
+        (q) => userQuestResponse.quests[q.id].status === QuestStatus.ACTIVE,
+      ) ??
+      stages.find(
+        (q) => userQuestResponse.quests[q.id].status === QuestStatus.AVAILABLE,
+      ) ??
+      past[past.length - 1];
     for (const stage of stages) {
       if (stage !== current) visible.delete(stage.id);
     }
@@ -164,7 +184,11 @@ export class UserQuestService {
       if (q === current) {
         const mobile = quests[quests.length - 1];
         mobile.nextQuest = -1;
-        mobile.storyHistory = past.filter(step => step.id < q.id || (q.id === 10017 && step.id === q.id)).map(step => step.name);
+        mobile.storyHistory = past
+          .filter(
+            (step) => step.id < q.id || (q.id === 10017 && step.id === q.id),
+          )
+          .map((step) => step.name);
         if (q.id !== 10017 && row.status === QuestStatus.COMPLETED) {
           mobile.storyTransition = true;
           mobile.status = QuestStatus.ACTIVE;

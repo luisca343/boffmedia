@@ -2,7 +2,7 @@
 -- Source:     apps/api/drizzle/migrations (read through drizzle-orm's own readMigrationFiles)
 -- Regenerate: node scripts/generate-migration-backfill.mjs
 --
--- Records the current journal (60 entries) in an empty ledger.
+-- Records the current journal (62 entries) in an empty ledger.
 --
 -- RUN THIS ONLY ON A DATABASE WHERE EVERY MIGRATION IN THE JOURNAL IS ALREADY
 -- APPLIED. On a fresh database, run the migrations instead -- backfilling there
@@ -85,11 +85,13 @@ SELECT * FROM (
   UNION ALL SELECT 'd661ba16c1c4370181c36b2b9327021ceecf6357acef55dd999912d4963ae341', 1798570500000  -- 0057_vgc_seasons
   UNION ALL SELECT '5be967250ed18efc5ab5b7d916ab4b0f77234b06ce49b797dd74a1d655119cae', 1798585000058  -- 0058_starbank_vehicle_receipts
   UNION ALL SELECT '8026704ddd5daae805d60ff252d0ddae869e7b4b59587b9eb6f280707781ce8b', 1798585000059  -- 0059_starbank_services
+  UNION ALL SELECT 'daa22057904aa2fad6894c8f8f583816069293a80ed8b07d925c876664e091a8', 1798585000060  -- 0060_starbank_market
+  UNION ALL SELECT '07a3830d03eb91ef135d51f94e13749fc09738a6694185bce79312597f0d9690', 1798736967814  -- 0061_npc_rewards
 ) AS applied
 WHERE @ledger_rows = 0;
 
--- What you should see: 60 rows, and a newest `created_at` of
--- 1798585000059 (0059_starbank_services).
+-- What you should see: 62 rows, and a newest `created_at` of
+-- 1798736967814 (0061_npc_rewards).
 -- If `ledger_rows_before` is not 0, nothing was written and the ledger already
 -- had content -- work out why before forcing anything.
 SELECT

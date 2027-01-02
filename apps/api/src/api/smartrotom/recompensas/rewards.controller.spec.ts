@@ -10,7 +10,7 @@ import { RewardsController } from './rewards.controller';
 import { identify } from './provision';
 import { initial } from './ledger';
 import { env } from '@/config/env';
-const request = require('supertest') as typeof import('supertest');
+import request from 'supertest';
 jest.mock('@/config/env', () => ({
   env: {
     MC_WORLD: 'sample-world',
