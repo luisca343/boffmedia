@@ -40,6 +40,44 @@ changelog in the web and the app is published from **Administration → Changelo
 - Going back from the Hytale seed map no longer leaves the map's settings in the
   address of the previous page.
 
+## [0.15.0] - 2027-01-02
+
+Versión de la web, la API y la Boffmedia App.
+
+### Añadido
+
+- **SmartRotom · Movilidad:** el garaje, el GPS y los alquileres están en una
+  sola app. «Ir a» calcula el camino, «Mis vehículos» reúne tus coches, las
+  llaves, la grúa y los recibos, y «Conseguir uno» lleva el concesionario, el
+  mercado y los alquileres. Un trabajo o una ruta en marcha quedan siempre a la
+  vista en la barra «En curso».
+- **SmartRotom · Gobierno, Empleo:** los encargos, las líneas de transporte
+  público, los contratos y tus oficios están en la web del Gobierno.
+- **SmartRotom · Misiones:** las historias muestran su etapa y su recibo al
+  terminar. Recuerdos guarda los carteles y las lecturas que vas encontrando.
+- **SmartRotom · Mis apps:** quita del escritorio las que no uses y vuelve a
+  ponerlas cuando quieras. Las esenciales se quedan siempre.
+- **Boffmedia App · Discord:** tu estado puede enseñar la biblioteca o el juego
+  que tienes en marcha. Se apaga en Ajustes.
+- **Boffmedia App · Capturas:** pasa de una imagen a otra sin cerrar el visor,
+  también en la galería de cada pack.
+
+### Cambiado
+
+- Las direcciones antiguas de Garaje, GPS, Alquileres y Trabajos llevan a su
+  sitio nuevo.
+- **SmartRotom fuera de Minecraft:** las pantallas que necesitan el juego
+  explican qué falta y qué puedes hacer desde el navegador.
+- **Starbank:** cada compra, servicio y venta de vehículos tiene un único
+  recibo. Repetir una operación a medias no cobra dos veces.
+
+### Corregido
+
+- El rechazo de la grúa explica el motivo y recuerda apagar el contacto.
+- SmartRotom deja de renovar una y otra vez una sesión rechazada.
+- Las medallas de combate solo se aceptan si las envía el servidor del juego.
+- El censo y ChatApp reconocen quién está conectado según el propio servidor.
+
 ## [0.14.0] - 2026-12-29
 
 ### Añadido

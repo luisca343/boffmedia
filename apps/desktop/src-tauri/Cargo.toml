@@ -1,6 +1,6 @@
 [package]
 name = "boffmedia-app"
-version = "0.14.0"
+version = "0.15.0"
 description = "Boffmedia App"
 authors = ["Boffmedia"]
 edition = "2021"
