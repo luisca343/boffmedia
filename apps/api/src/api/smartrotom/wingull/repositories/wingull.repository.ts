@@ -73,7 +73,8 @@ export class WingullRepository {
         ownedSince: row.ownedSince ?? undefined,
       }));
     } catch (error: any) {
-      if (error?.code === 'ER_NO_SUCH_TABLE' && await noOwnableRegions()) return [];
+      if (error?.code === 'ER_NO_SUCH_TABLE' && (await noOwnableRegions()))
+        return [];
       this.logger.error('Error fetching all plots:', error);
       // A typed HTTP error (404/403/409…) has to reach the client as itself;
       // wrapping it in a bare Error turned all of them into 500s.

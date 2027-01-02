@@ -14,12 +14,7 @@ import {
 import { liveWorlds } from '../../wingull/live-worlds';
 import { WingullFacadeService } from '../../wingull/wingull.facade.service';
 import { AuditoriaService } from '../_shared/auditoria.service';
-import {
-  isOnline,
-  officerOf,
-
-  rankOf,
-} from '../_shared/ranks';
+import { isOnline, officerOf, rankOf } from '../_shared/ranks';
 import { PoblacionRepository } from './poblacion.repository';
 import {
   ListCensoQueryDto,
@@ -153,7 +148,10 @@ export class PoblacionService {
         parcelas: owned?.count ?? 0,
         towns: Array.from(owned?.towns ?? []),
         buscado,
-        online: worlds.get(u.uuid) === undefined ? isOnline(u.lastSeenAt, now) : !!worlds.get(u.uuid),
+        online:
+          worlds.get(u.uuid) === undefined
+            ? isOnline(u.lastSeenAt, now)
+            : !!worlds.get(u.uuid),
       };
     };
 

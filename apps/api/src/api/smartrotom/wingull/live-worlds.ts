@@ -10,12 +10,15 @@ async function readWorld(uuid: string): Promise<World> {
   active++;
   try {
     const { data } = await wingullHttp.post(
-      env.WINGULL_API + '/position', { uuid }, { timeout: 900 },
+      env.WINGULL_API + '/position',
+      { uuid },
+      { timeout: 900 },
     );
     const p = data?.data;
     if (p?.online === false) return null;
     return p?.online === true && typeof p.dimension === 'string' && p.dimension
-      ? p.dimension : undefined;
+      ? p.dimension
+      : undefined;
   } catch {
     return undefined;
   } finally {
@@ -47,10 +50,16 @@ export async function liveWorlds(users: { uuid: string }[]) {
 // A file-backed Teras server may have no SQL catalog. Only report zero
 // plots if the live region inventory positively confirms there are none.
 export async function noOwnableRegions() {
-  const { data } = await wingullHttp.get(env.WINGULL_API + '/regions', { timeout: 1800 });
+  const { data } = await wingullHttp.get(env.WINGULL_API + '/regions', {
+    timeout: 1800,
+  });
   const regions = Array.isArray(data) ? data : data?.data;
-  return Array.isArray(regions) && regions.every(r =>
-    typeof r?.type === 'string' && !['parcela', 'tienda'].includes(r.type.toLowerCase()),
+  return (
+    Array.isArray(regions) &&
+    regions.every(
+      (r) =>
+        typeof r?.type === 'string' &&
+        !['parcela', 'tienda'].includes(r.type.toLowerCase()),
+    )
   );
 }
-

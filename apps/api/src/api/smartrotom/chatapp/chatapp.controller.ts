@@ -105,7 +105,8 @@ export class ChatappController {
       users: createChatDto.users,
       name: createChatDto.name ?? '',
     };
-    const chatId = await this.chatappFacadeService.createChat(createChatRequest);
+    const chatId =
+      await this.chatappFacadeService.createChat(createChatRequest);
     return { success: true, message: 'Chat created successfully', chatId };
   }
 

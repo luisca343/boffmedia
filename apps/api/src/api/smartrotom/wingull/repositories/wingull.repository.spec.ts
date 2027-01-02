@@ -31,8 +31,11 @@ describe('WingullRepository', () => {
 
   describe('getAllPlots', () => {
     it('accepts a missing Teras catalog only when the game confirms no plots exist', async () => {
-      sql.query.mockRejectedValue({code: 'ER_NO_SUCH_TABLE'});
-      jest.mocked(noOwnableRegions).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      sql.query.mockRejectedValue({ code: 'ER_NO_SUCH_TABLE' });
+      jest
+        .mocked(noOwnableRegions)
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false);
       await expect(repository.getAllPlots()).resolves.toEqual([]);
       await expect(repository.getAllPlots()).rejects.toThrow();
     });

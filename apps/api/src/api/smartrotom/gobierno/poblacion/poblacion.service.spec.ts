@@ -2,7 +2,9 @@ import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { PoblacionService } from './poblacion.service';
 
 import { liveWorlds } from '../../wingull/live-worlds';
-jest.mock('../../wingull/live-worlds', () => ({liveWorlds: jest.fn(async () => new Map())}));
+jest.mock('../../wingull/live-worlds', () => ({
+  liveWorlds: jest.fn(async () => new Map()),
+}));
 
 const CITIZEN = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const OFFICER = 'cccccccc-3333-4333-8333-cccccccccccc';
@@ -138,8 +140,15 @@ describe('PoblacionService census online and filters', () => {
       { uuid: OFFICER, username: 'Brock', lastSeenAt: FRESH },
       { uuid: CITIZEN, username: 'Ash', lastSeenAt: null },
     ]);
-    jest.mocked(liveWorlds).mockResolvedValueOnce(new Map([[OFFICER, null], [CITIZEN, 'minecraft:overworld']]));
-    const out = await service.listCenso({ online: true, pageSize: 1 } as any, { roles: [] });
+    jest.mocked(liveWorlds).mockResolvedValueOnce(
+      new Map([
+        [OFFICER, null],
+        [CITIZEN, 'minecraft:overworld'],
+      ]),
+    );
+    const out = await service.listCenso({ online: true, pageSize: 1 } as any, {
+      roles: [],
+    });
     expect(out.total).toBe(1);
     expect(out.items[0].uuid).toBe(CITIZEN);
   });
