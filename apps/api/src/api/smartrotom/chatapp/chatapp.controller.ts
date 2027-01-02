@@ -97,7 +97,7 @@ export class ChatappController {
   async createChat(
     @Body() createChatDto: CreateChatDto,
     @CurrentMcUuid() uuid: string,
-  ): Promise<number> {
+  ): Promise<CreateChatResponse> {
     const createChatRequest: CreateChatRequest = {
       // The creator is the caller, never `dto.player` — that is whoever the
       // client says it is.
@@ -105,7 +105,8 @@ export class ChatappController {
       users: createChatDto.users,
       name: createChatDto.name ?? '',
     };
-    return await this.chatappFacadeService.createChat(createChatRequest);
+    const chatId = await this.chatappFacadeService.createChat(createChatRequest);
+    return { success: true, message: 'Chat created successfully', chatId };
   }
 
   // ownership-ok: the actor is @CurrentMcUuid(); :chatId is the group being renamed and group.service.ts requires the actor to be its admin (403).

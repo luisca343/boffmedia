@@ -1,6 +1,9 @@
 import { USER_ROLES } from '@api/_utils/auth/roles.constants';
 import { PoblacionService } from './poblacion.service';
 
+import { liveWorlds } from '../../wingull/live-worlds';
+jest.mock('../../wingull/live-worlds', () => ({liveWorlds: jest.fn(async () => new Map())}));
+
 const CITIZEN = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
 const OFFICER = 'cccccccc-3333-4333-8333-cccccccccccc';
 const IMPOSTOR = 'dddddddd-4444-4444-8444-dddddddddddd';
@@ -129,13 +132,16 @@ describe('PoblacionService census online and filters', () => {
     expect(out.items.map((i) => i.online)).toEqual([true, false, false]);
   });
 
-  it('online=true asks the repository for a 5-minute cutoff', async () => {
+  it('filters by live game state before pagination, even without a socket', async () => {
     const { service, repo } = build();
-    await service.listCenso({ online: true } as any, { roles: [] });
-    const filters = repo.listUsers.mock.calls[0][2];
-    const age = Date.now() - filters.onlineSince.getTime();
-    expect(age).toBeGreaterThanOrEqual(5 * 60_000);
-    expect(age).toBeLessThan(5 * 60_000 + 5_000);
+    repo.listAllUsers.mockResolvedValue([
+      { uuid: OFFICER, username: 'Brock', lastSeenAt: FRESH },
+      { uuid: CITIZEN, username: 'Ash', lastSeenAt: null },
+    ]);
+    jest.mocked(liveWorlds).mockResolvedValueOnce(new Map([[OFFICER, null], [CITIZEN, 'minecraft:overworld']]));
+    const out = await service.listCenso({ online: true, pageSize: 1 } as any, { roles: [] });
+    expect(out.total).toBe(1);
+    expect(out.items[0].uuid).toBe(CITIZEN);
   });
 
   it('filter=cargo restricts to the officer holders, for anyone', async () => {

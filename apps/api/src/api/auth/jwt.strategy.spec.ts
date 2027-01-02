@@ -105,6 +105,8 @@ describe('JwtStrategy', () => {
       expect(resolve('smartrotom/gobierno/administracion')).toEqual([
         'WINGULL2_ADMIN',
       ]);
+      expect(resolve('/smartrotom/apps')).toEqual(['WINGULL2_ADMIN']);
+      expect(resolve('/smartrotom-other')).toEqual([]);
       expect(resolve('smartrotom-other')).toEqual([]);
       expect(resolve('boffmedia/admin')).toEqual([]);
     });

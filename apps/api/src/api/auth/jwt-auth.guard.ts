@@ -66,7 +66,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
 
     // Use trusted controller metadata, never a client URL or header.
     const path = this.reflector.get<string>(PATH_METADATA, context.getClass());
-    return typeof path === 'string' && /^smartrotom(?:\/|$)/.test(path)
+    return typeof path === 'string' && /^\/?smartrotom(?:\/|$)/.test(path)
       ? { ...principal, roles }
       : principal;
   }

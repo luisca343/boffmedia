@@ -4,6 +4,9 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { WingullRepository } from './wingull.repository';
 import { WingullSQL2Service } from '@/_utils/WingullSQL2Service';
 
+import { noOwnableRegions } from '../live-worlds';
+jest.mock('../live-worlds', () => ({ noOwnableRegions: jest.fn() }));
+
 describe('WingullRepository', () => {
   let repository: WingullRepository;
   let sql: jest.Mocked<Pick<WingullSQL2Service, 'query'>>;
@@ -27,6 +30,12 @@ describe('WingullRepository', () => {
   });
 
   describe('getAllPlots', () => {
+    it('accepts a missing Teras catalog only when the game confirms no plots exist', async () => {
+      sql.query.mockRejectedValue({code: 'ER_NO_SUCH_TABLE'});
+      jest.mocked(noOwnableRegions).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+      await expect(repository.getAllPlots()).resolves.toEqual([]);
+      await expect(repository.getAllPlots()).rejects.toThrow();
+    });
     it('reads Teras tables, never WorldGuard ones', async () => {
       sql.query.mockResolvedValue([[], []] as any);
       await repository.getAllPlots();
