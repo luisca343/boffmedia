@@ -104,6 +104,8 @@ export function useGarageService(enabled: boolean, code: string | undefined) {
     vehicles: frame?.vehicles ?? [],
     /** The desk's answer for the chosen vehicle, or null while it has not spoken about it. */
     current,
+    /** The tow under way, whichever vehicle is chosen, and the vehicle it is for. */
+    job: frame?.job ?? null,
     notice,
     blocked: writing || notice?.kind === "lost",
     send,

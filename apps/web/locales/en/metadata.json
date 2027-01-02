@@ -279,13 +279,9 @@
         "title": "Arcade · SmartRotom",
         "description": "Minigames, daily streak and crates from the SmartRotom server."
       },
-      "garaje": {
-        "title": "Garage · SmartRotom",
-        "description": "Your Teras garage: vehicles, marks and directions."
-      },
-      "gps": {
-        "title": "GPS · SmartRotom",
-        "description": "Road navigation across Teras from SmartRotom."
+      "movilidad": {
+        "title": "Mobility · SmartRotom",
+        "description": "Directions, your vehicles and where to get one in Teras."
       }
     },
     "app": {

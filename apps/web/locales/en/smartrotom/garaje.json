@@ -1,18 +1,5 @@
 {
   "garaje": {
-    "title": "Garage",
-    "openGps": "Open GPS",
-    "outside": {
-      "title": "Open the garage in Minecraft",
-      "body": "Your vehicles are kept in the game. We cannot show them to you here.",
-      "open": "Tap Garage"
-    },
-    "tabs": {
-      "label": "Garage sections",
-      "mine": "My vehicles",
-      "catalog": "Catalogue",
-      "history": "History"
-    },
     "units": {
       "m": "{value} m",
       "km": "{value} km"
@@ -41,12 +28,10 @@
       "borrowed": "Borrowed"
     },
     "facts": {
-      "code": "Chassis",
       "fuel": "Fuel",
       "fuelValue": "{count, number} mB",
       "damage": "Damage",
-      "noDamage": "None",
-      "seats": "{count, plural, one {# seat} other {# seats}}"
+      "noDamage": "None"
     },
     "family": {
       "suv": "SUV",
@@ -73,12 +58,8 @@
       "label": "Vehicle sheet",
       "back": "Back to the sheet",
       "list": "My vehicles",
-      "near": "Near {place}",
-      "somewhere": "On the map",
-      "distance": "{distance} away · X {x} · Z {z}",
       "distanceOnly": "{distance} from you",
       "moved": "It may have moved since then.",
-      "route": "Directions",
       "mark": "Mark",
       "unmark": "Marked",
       "markLabel": "Mark {model}",
@@ -109,12 +90,9 @@
       "keysHint": "Who can drive it",
       "myKey": "Your key",
       "myKeyHint": "How long you have it and what it covers",
-      "off": "This server does not have the service on",
-      "needsStreet": "The vehicle has to be out in the world"
+      "off": "This server does not have the service on"
     },
-    "job": {
-      "banner": "Job under way · {model}"
-    },
+    "job": {},
     "desk": {
       "loading": "Asking the server…",
       "refresh": "Check now",
@@ -288,17 +266,14 @@
       "noMarker": "Without JourneyMap there is no marker on the in-game map. Everything else works."
     },
     "states": {
-      "checking": "Getting your garage ready",
+      "checking": "Getting your vehicles ready",
       "checkingBody": "Asking the game where each vehicle is.",
       "syncing": "Looking for your vehicles",
-      "syncingBody": "The server is still sending your garage.",
-      "emptyTitle": "This bay is waiting for your first vehicle",
-      "emptyBody": "When you place one in the world it will be yours and appear here.",
-      "emptyAction": "See the catalogue",
-      "unsupportedTitle": "Update Teras to use Garage",
-      "unsupportedBody": "Your version of the mod does not include the SmartRotom garage. You can use the classic one meanwhile.",
+      "syncingBody": "The server is still sending your vehicles.",
+      "unsupportedTitle": "Update Teras to see your vehicles",
+      "unsupportedBody": "Your version of the mod does not bring them to SmartRotom. Meanwhile you can use the classic garage.",
       "classic": "Open the classic garage",
-      "errorTitle": "We could not load your garage"
+      "errorTitle": "We could not load your vehicles"
     },
     "errors": {
       "retry": "Retry",
@@ -334,7 +309,6 @@
       "cancelling": "Requesting refund…",
       "cancel": "Cancel the purchase",
       "refresh": "Refresh",
-      "orders": "Orders",
       "previous": "Previous",
       "next": "Next",
       "seatCount": "{count, plural, one {# seat} other {# seats}}",
@@ -343,11 +317,6 @@
       "balance": "You have",
       "offline": "No connection",
       "speed": "Speed",
-      "hideMap": "Hide location",
-      "goDealer": "Go to the dealer",
-      "counter": "Counter",
-      "buyHint": "Buy it at the dealer's counter.",
-      "trialHint": "At the counter you can try it for free for 3 minutes, up to 300 blocks away.",
       "drive": "Test drive",
       "driveName": "{name} · Test drive",
       "driveDistance": "{distance} of 300 blocks away",

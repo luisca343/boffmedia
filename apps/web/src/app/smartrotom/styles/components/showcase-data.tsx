@@ -444,18 +444,6 @@ export const CHAPTERS: Chapter[] = [
     app: "gj",
     sections: primSections("gj"),
   },
-  {
-    name: "Plaza",
-    dom: "Garaje",
-    app: "gj",
-    sections: [
-      { id: "gj-plaza-completa", label: "Pantalla completa" },
-      { id: "gj-plaza-juego", label: "Juego y móvil" },
-      { id: "gj-plaza-servicios", label: "Aparcar y grúa" },
-      { id: "gj-plaza-catalogo", label: "Catálogo" },
-    ],
-  },
-
   // ── GPS · gp-* ─────────────────────────────────────────────────────────────
   {
     name: "Bases",
@@ -482,6 +470,19 @@ export const CHAPTERS: Chapter[] = [
       { id: "gp-ruta", label: "Ruta calculada" },
       { id: "gp-marcha", label: "En marcha" },
       { id: "gp-sinruta", label: "Sin camino" },
+    ],
+  },
+
+  // ── Movilidad · gp-* ───────────────────────────────────────────────────────
+  {
+    name: "Aplicación",
+    dom: "Movilidad",
+    app: "gp",
+    sections: [
+      { id: "mb-ir", label: "Ir a" },
+      { id: "mb-vehiculos", label: "Mis vehículos" },
+      { id: "mb-conseguir", label: "Conseguir uno" },
+      { id: "mb-recibos", label: "Recibos e historial" },
     ],
   },
 
@@ -552,6 +553,7 @@ export const DOMAIN_ORDER = [
   "Pasaporte",
   "Garaje",
   "GPS",
+  "Movilidad",
   "Gobierno",
 ]
 
@@ -702,6 +704,7 @@ export const DOMAIN_META: Record<string, { ns: string; note: string }> = {
   Wigglypop: { ns: "wp-*", note: "Mercado burbuja · rosa globo y verde azulado dinero, claro" },
   Garaje: { ns: "gj-*", note: "Plaza de aparcamiento · hormigón y tinta, minio de señal" },
   GPS: { ns: "gp-*", note: "Panel de carretera · azul de señal con filete blanco, día y noche" },
+  Movilidad: { ns: "mb-*", note: "La aplicación completa · piezas del garaje y del GPS" },
   Gobierno: { ns: "gb-*", note: "Boletín oficial · papel cálido, tinta y sello institucional" },
   Pasaporte: { ns: "ps-*", note: "Documento de estado · lienzo fijo: azul noche y papel crema en una raíz" },
 }

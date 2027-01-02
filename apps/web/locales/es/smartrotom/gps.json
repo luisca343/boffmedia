@@ -1,17 +1,17 @@
 {
   "gps": {
     "title": "GPS",
-    "backGarage": "Mi garaje",
+    "backGarage": "Mis vehículos",
     "outside": {
-      "title": "Abre el GPS en Minecraft",
-      "body": "Tu posición y las rutas solo existen dentro del juego.",
-      "open": "Toca GPS y elige destino"
+      "title": "Abre Movilidad en Minecraft",
+      "body": "Tu posición, tus vehículos y las rutas solo existen dentro del juego.",
+      "open": "Toca Movilidad y elige destino"
     },
-    "checking": "Preparando el GPS…",
+    "checking": "Preparando el mapa…",
     "unsupported": {
-      "title": "Actualiza Teras para usar el GPS",
+      "title": "Actualiza Teras para ver las rutas",
       "body": "Tu versión del mod no trae la navegación de SmartRotom.",
-      "action": "Volver al garaje"
+      "action": "Mis vehículos"
     },
     "destinations": {
       "title": "Destinos",
@@ -24,7 +24,14 @@
       "near": "Cerca de {place}",
       "loading": "Cargando la red de carreteras…",
       "noMatches": "Ningún destino se llama así.",
-      "noMatchesHint": "Prueba con el nombre de un pueblo, de una villa o de un mirador."
+      "noMatchesHint": "Prueba con el nombre de un pueblo, de una villa o de un mirador.",
+      "kinds": "Tipo de destino",
+      "kind": {
+        "all": "Todos",
+        "town": "Pueblos",
+        "hamlet": "Villas",
+        "spot": "Parajes"
+      }
     },
     "search": {
       "label": "Buscar destino",

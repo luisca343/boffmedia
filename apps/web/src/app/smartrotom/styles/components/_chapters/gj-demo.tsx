@@ -79,7 +79,7 @@ export const GJ_JOB: NonNullable<ServiceFrame["job"]> = { number: "7BF123DE", ph
 
 /** A desk that answers nothing: the catalogue shows states, it does not run the service. */
 export function gjDesk(frame: ServiceFrame | null = GJ_FRAME, notice: ServiceNotice | null = null): GarageDesk {
-  return { available: true, vehicles: frame?.vehicles ?? [], current: frame, notice, blocked: notice?.kind === "lost", send: () => {}, refresh: () => {} }
+  return { available: true, vehicles: frame?.vehicles ?? [], current: frame, job: frame?.job ?? null, notice, blocked: notice?.kind === "lost", send: () => {}, refresh: () => {} }
 }
 
 /** The app's root around loose pieces. The size container would collapse them, so it is switched off here. */

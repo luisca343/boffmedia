@@ -1,18 +1,5 @@
 {
   "garaje": {
-    "title": "Garaje",
-    "openGps": "Abrir GPS",
-    "outside": {
-      "title": "Abre el garaje en Minecraft",
-      "body": "Tus vehículos están guardados en el juego. Desde aquí no podemos enseñártelos.",
-      "open": "Toca Garaje"
-    },
-    "tabs": {
-      "label": "Secciones del garaje",
-      "mine": "Mis vehículos",
-      "catalog": "Catálogo",
-      "history": "Historial"
-    },
     "units": {
       "m": "{value} m",
       "km": "{value} km"
@@ -41,12 +28,10 @@
       "borrowed": "Prestado"
     },
     "facts": {
-      "code": "Bastidor",
       "fuel": "Combustible",
       "fuelValue": "{count, number} mB",
       "damage": "Daño",
-      "noDamage": "Ninguno",
-      "seats": "{count, plural, one {# plaza} other {# plazas}}"
+      "noDamage": "Ninguno"
     },
     "family": {
       "suv": "Todocamino",
@@ -73,12 +58,8 @@
       "label": "Ficha del vehículo",
       "back": "Volver a la ficha",
       "list": "Mis vehículos",
-      "near": "Cerca de {place}",
-      "somewhere": "En el mapa",
-      "distance": "A {distance} · X {x} · Z {z}",
       "distanceOnly": "A {distance} de ti",
       "moved": "Pudo moverse desde entonces.",
-      "route": "Cómo llegar",
       "mark": "Marcar",
       "unmark": "Marcado",
       "markLabel": "Marcar {model}",
@@ -109,12 +90,9 @@
       "keysHint": "Quién puede conducirlo",
       "myKey": "Tu llave",
       "myKeyHint": "Hasta cuándo la tienes y qué incluye",
-      "off": "Este servidor no tiene el servicio activo",
-      "needsStreet": "El vehículo tiene que estar en la calle"
+      "off": "Este servidor no tiene el servicio activo"
     },
-    "job": {
-      "banner": "Aviso en curso · {model}"
-    },
+    "job": {},
     "desk": {
       "loading": "Consultando al servidor…",
       "refresh": "Comprobar ahora",
@@ -288,17 +266,14 @@
       "noMarker": "Sin JourneyMap no hay marcador en el mapa del juego. Lo demás funciona igual."
     },
     "states": {
-      "checking": "Preparando tu garaje",
+      "checking": "Preparando tus vehículos",
       "checkingBody": "Preguntamos al juego dónde está cada vehículo.",
       "syncing": "Buscando tus vehículos",
-      "syncingBody": "El servidor todavía está enviando tu garaje.",
-      "emptyTitle": "Esta plaza espera tu primer vehículo",
-      "emptyBody": "Cuando coloques uno en el mundo quedará a tu nombre y aparecerá aquí.",
-      "emptyAction": "Ver el catálogo",
-      "unsupportedTitle": "Actualiza Teras para usar el Garaje",
-      "unsupportedBody": "Tu versión del mod no trae el garaje de SmartRotom. Mientras tanto puedes usar el clásico.",
+      "syncingBody": "El servidor todavía está enviando tus vehículos.",
+      "unsupportedTitle": "Actualiza Teras para ver tus vehículos",
+      "unsupportedBody": "Tu versión del mod no los trae a SmartRotom. Mientras tanto puedes usar el garaje clásico.",
       "classic": "Abrir el garaje clásico",
-      "errorTitle": "No hemos podido cargar tu garaje"
+      "errorTitle": "No hemos podido cargar tus vehículos"
     },
     "errors": {
       "retry": "Reintentar",
@@ -334,7 +309,6 @@
       "cancelling": "Solicitando devolución…",
       "cancel": "Cancelar la compra",
       "refresh": "Actualizar",
-      "orders": "Pedidos",
       "previous": "Anteriores",
       "next": "Siguientes",
       "seatCount": "{count, plural, one {# plaza} other {# plazas}}",
@@ -343,11 +317,6 @@
       "balance": "Tienes",
       "offline": "Sin conexión",
       "speed": "Velocidad",
-      "hideMap": "Ocultar ubicación",
-      "goDealer": "Ir al concesionario",
-      "counter": "Mostrador",
-      "buyHint": "Compra en el mostrador del concesionario.",
-      "trialHint": "En el mostrador puedes probarlo gratis durante 3 minutos, a un máximo de 300 bloques.",
       "drive": "Prueba de conducción",
       "driveName": "{name} · Prueba",
       "driveDistance": "A {distance} de 300 bloques",

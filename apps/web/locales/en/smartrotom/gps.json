@@ -1,17 +1,17 @@
 {
   "gps": {
     "title": "GPS",
-    "backGarage": "My garage",
+    "backGarage": "My vehicles",
     "outside": {
-      "title": "Open the GPS in Minecraft",
-      "body": "Your position and the routes only exist inside the game.",
-      "open": "Tap GPS and choose a destination"
+      "title": "Open Mobility in Minecraft",
+      "body": "Your position, your vehicles and the routes only exist inside the game.",
+      "open": "Tap Mobility and pick a destination"
     },
-    "checking": "Getting the GPS ready…",
+    "checking": "Getting the map ready…",
     "unsupported": {
-      "title": "Update Teras to use the GPS",
+      "title": "Update Teras to see the routes",
       "body": "Your version of the mod does not have SmartRotom navigation.",
-      "action": "Back to the garage"
+      "action": "My vehicles"
     },
     "destinations": {
       "title": "Destinations",
@@ -24,7 +24,14 @@
       "near": "Near {place}",
       "loading": "Loading the road network…",
       "noMatches": "No destination has that name.",
-      "noMatchesHint": "Try the name of a town, a village or a viewpoint."
+      "noMatchesHint": "Try the name of a town, a village or a viewpoint.",
+      "kinds": "Kind of destination",
+      "kind": {
+        "all": "All",
+        "town": "Towns",
+        "hamlet": "Villas",
+        "spot": "Sights"
+      }
     },
     "search": {
       "label": "Search destination",

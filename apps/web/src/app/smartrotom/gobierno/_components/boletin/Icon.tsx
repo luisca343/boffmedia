@@ -16,6 +16,7 @@ function glyph(...shapes: ReactElement[]): IconGlyph {
 const MAP = {
   portada: glyph(<path key="0" d="M4 5h16v14H4zM4 9h16M8 13h8M8 16h5" />),
   tramites: glyph(<path key="0" d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6" />),
+  empleo: glyph(<path key="0" d="M4 8h16v11H4zM9 8V5h6v3M4 13h16M12 12v3" />),
   tablon: glyph(<path key="0" d="M4 4h16v13H4zM9 21l3-4 3 4M8 8h8M8 12h5" />),
   sebusca: glyph(<circle key="0" cx="12" cy="12" r="8" />, <circle key="1" cx="12" cy="12" r="3" />, <path key="2" d="M12 2v4M12 18v4M2 12h4M18 12h4" />),
   subastas: glyph(<path key="0" d="m13 5 6 6M10 8l6 6M11.500 6.500l-5 5 6 6 5-5M8 16l-5 5M14 21h7" />),
