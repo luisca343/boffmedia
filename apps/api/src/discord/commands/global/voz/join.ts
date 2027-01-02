@@ -1,27 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { Context, SlashCommand, SlashCommandContext } from 'necord';
 import { joinVoiceChannel } from '@discordjs/voice';
-import { GuildMember, VoiceChannel } from 'discord.js';
-import { DISCORD_GUILDS } from '../../../_main/discord.config';
+import { GuildMember, MessageFlags } from 'discord.js';
+import { DISCORD_VOICE_GUILDS } from '../../../_main/discord.config';
 
 @Injectable()
 export class JoinCommand {
   @SlashCommand({
     name: 'join',
-    description: 'Join a voice channel',
-    guilds: DISCORD_GUILDS,
+    description: 'Mete al bot en tu canal de voz para que lea el chat',
+    guilds: DISCORD_VOICE_GUILDS,
   })
   public async onJoin(@Context() [interaction]: SlashCommandContext) {
-    let channel = interaction.options.getChannel('channel') as VoiceChannel;
+    const channel = (interaction.member as GuildMember).voice.channel;
     if (!channel) {
-      const member = interaction.member as GuildMember;
-      if (member.voice.channel) {
-        channel = member.voice.channel as VoiceChannel;
-      } else {
-        return interaction.reply(
-          'You need to be in a voice channel or specify one to join!',
-        );
-      }
+      return interaction.reply({
+        content: 'Entra primero en un canal de voz.',
+        flags: MessageFlags.Ephemeral,
+      });
+    }
+
+    // joinVoiceChannel does not fail without these: it just never connects.
+    const mine = channel.permissionsFor(interaction.client.user);
+    const missing = [
+      !mine?.has('ViewChannel') && 'Ver canal',
+      !mine?.has('Connect') && 'Conectar',
+      !mine?.has('Speak') && 'Hablar',
+    ].filter(Boolean);
+    if (missing.length > 0) {
+      return interaction.reply({
+        content: `No puedo leer en ${channel.name}. Me falta permiso para: ${missing.join(', ')}.`,
+        flags: MessageFlags.Ephemeral,
+      });
     }
 
     joinVoiceChannel({
@@ -30,6 +40,6 @@ export class JoinCommand {
       adapterCreator: channel.guild.voiceAdapterCreator,
     });
 
-    await interaction.reply(`Joined ${channel.name}`);
+    await interaction.reply(`Ya estoy en ${channel.name}`);
   }
 }

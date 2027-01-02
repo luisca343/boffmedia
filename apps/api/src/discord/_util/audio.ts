@@ -8,7 +8,7 @@ import {
   NoSubscriberBehavior,
 } from '@discordjs/voice';
 import { env } from '@/config/env';
-import { Message } from 'discord.js';
+import { Message, User } from 'discord.js';
 import { Readable } from 'stream';
 import axios from 'axios';
 import { CommandsService } from '../_commands/commands.service';
@@ -139,13 +139,18 @@ export async function getVoiceName(value: number): Promise<string | null> {
   return voice ? voice.name : null;
 }
 
+/** Saves the voice and returns its name, or null when the value is not one of
+ *  the autocomplete's (a number typed by hand). */
 export async function setVoice(
   service: CommandsService,
-  userId: string,
-  voice: number,
-) {
-  await service.setTTSVoice(userId, voice);
-  voiceCache.set(userId, (await getVoiceName(voice)) ?? '');
+  user: User,
+  value: number,
+): Promise<string | null> {
+  const voice = await getVoiceName(value);
+  if (!voice) return null;
+  await service.setTTSVoice(user, voice);
+  voiceCache.set(user.id, voice);
+  return voice;
 }
 
 export async function getVoice(
