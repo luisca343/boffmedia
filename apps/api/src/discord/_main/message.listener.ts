@@ -36,9 +36,8 @@ export class MessageListener {
     }
 
     try {
-      this.logger.log(
-        `Playing audio for message: ${message.content} in channel: ${voiceChannel.name}`,
-      );
+      // The channel only. What people write is not ours to keep in the log.
+      this.logger.log(`Reading a message in ${voiceChannel.name}`);
       await playAudio(message, this.commandsService);
     } catch (error: unknown) {
       this.logger.error(

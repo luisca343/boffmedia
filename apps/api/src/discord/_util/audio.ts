@@ -8,7 +8,7 @@ import {
   NoSubscriberBehavior,
 } from '@discordjs/voice';
 import { env } from '@/config/env';
-import { Message } from 'discord.js';
+import { Message, User } from 'discord.js';
 import { Readable } from 'stream';
 import axios from 'axios';
 import { CommandsService } from '../_commands/commands.service';
@@ -25,6 +25,17 @@ interface QueueEntry {
 
 const audioQueue: QueueEntry[] = [];
 
+/** What the bot says out loud: the message without its links. `[text](url)`
+ *  keeps its text. Empty when there was nothing else to read. */
+export function spokenText(content: string): string {
+  return content
+    .replace(/\[([^\]]+)\]\(<?https?:\/\/[^)\s]+\)/gi, '$1')
+    .replace(/<?(?:https?:\/\/|www\.)\S+/gi, ' ')
+    .replace(/(?<!\S)(?:[\w-]+\.)+[a-z]{2,}\/\S*/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export async function playAudio(message: Message, service: CommandsService) {
   const voiceChannel = message.member!.voice.channel;
 
@@ -33,11 +44,11 @@ export async function playAudio(message: Message, service: CommandsService) {
     return channel.send('You need to be in a voice channel to play music!');
   }
 
+  const text = spokenText(message.content);
+  if (!text) return;
+
   const voice = (await getVoice(service, message.author.id)) || 'Enrique';
-  const buffer = await downloadAudio(
-    voice,
-    message.content.replace('#', 'almohadilla'),
-  );
+  const buffer = await downloadAudio(voice, text.replace('#', 'almohadilla'));
 
   if (!buffer) {
     const channel = message.channel as any;
@@ -105,9 +116,10 @@ export async function downloadAudio(
 
     return Buffer.from(response.data);
   } catch (error: any) {
-    const err = error as any;
+    // Never the axios error itself: its config carries the full URL, which has
+    // the message and our key in it.
     logger.error(
-      { err, status: err.response?.status },
+      { status: error.response?.status, code: error.code },
       'Error downloading audio',
     );
     return null;
@@ -139,13 +151,18 @@ export async function getVoiceName(value: number): Promise<string | null> {
   return voice ? voice.name : null;
 }
 
+/** Saves the voice and returns its name, or null when the value is not one of
+ *  the autocomplete's (a number typed by hand). */
 export async function setVoice(
   service: CommandsService,
-  userId: string,
-  voice: number,
-) {
-  await service.setTTSVoice(userId, voice);
-  voiceCache.set(userId, (await getVoiceName(voice)) ?? '');
+  user: User,
+  value: number,
+): Promise<string | null> {
+  const voice = await getVoiceName(value);
+  if (!voice) return null;
+  await service.setTTSVoice(user, voice);
+  voiceCache.set(user.id, voice);
+  return voice;
 }
 
 export async function getVoice(

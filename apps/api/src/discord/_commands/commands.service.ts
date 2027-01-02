@@ -8,7 +8,6 @@ import { MySQL2Service } from '@/_utils/MySQL2Service';
 import { Injectable } from '@nestjs/common';
 import { User } from 'discord.js';
 import { and, eq, sql, desc } from 'drizzle-orm';
-import { getVoiceName } from '../_util/audio';
 import { Logger } from 'nestjs-pino';
 import { env } from '@/config/env';
 
@@ -225,12 +224,21 @@ export class CommandsService {
     return data[0].voice;
   }
 
-  async setTTSVoice(userId: string, voice: number) {
-    const voiceName = await getVoiceName(voice);
+  /** Upsert: most people pick a voice before they ever add a quote, which is
+   *  the only other thing that creates their row. */
+  async setTTSVoice(
+    user: Pick<User, 'id' | 'username' | 'globalName' | 'avatar'>,
+    voice: string,
+  ) {
     await this.db
       .getDrizzle()
-      .update(discordUsers)
-      .set({ ttsVoice: voiceName } as DiscordUser)
-      .where(eq(discordUsers.userId, userId));
+      .insert(discordUsers)
+      .values({
+        userId: user.id,
+        username: user.globalName ?? user.username,
+        avatar: user.avatar,
+        ttsVoice: voice,
+      })
+      .onDuplicateKeyUpdate({ set: { ttsVoice: voice } });
   }
 }

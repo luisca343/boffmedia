@@ -24,6 +24,11 @@ export type DiscordEnv = Pick<
  */
 export const DISCORD_GUILDS: string[] = [env.DISCORD_GUILD_ID];
 
+/** Where the voice commands live: the guild above plus the voice-only one. */
+export const DISCORD_VOICE_GUILDS: string[] = [
+  ...new Set([env.DISCORD_GUILD_ID, env.DISCORD_VOICE_GUILD_ID]),
+];
+
 /**
  * The kill switch. Running the API with no Discord bot is a SUPPORTED
  * configuration, not a degraded one: a box that never got a token, a

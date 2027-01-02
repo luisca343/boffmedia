@@ -185,6 +185,10 @@ export const envSchema = z
     // production guild. Defaulted rather than required so nothing breaks for a
     // deployment that has not set it.
     DISCORD_GUILD_ID: z.string().default('516237304101339156'),
+    // A second guild that gets ONLY the voice commands (/join, /setvoz). Not
+    // global commands: the bot can be invited by anyone, and every message it
+    // reads aloud spends our StreamElements key.
+    DISCORD_VOICE_GUILD_ID: z.string().default('964961849810493540'),
     // Explicit kill switch, independent of the token, for the case where the
     // bot IS the thing misbehaving and you want it off without hunting down the
     // secret. Same enum/transform idiom as WIGGLYPOP_ATOMIC_CUSTODY above.

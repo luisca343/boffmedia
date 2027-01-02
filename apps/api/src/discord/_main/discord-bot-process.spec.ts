@@ -82,7 +82,7 @@ describe('the Discord bot process (A1)', () => {
       'discord/_commands/commands.service.ts',
     ];
     for (const rel of files) {
-      expect(read(rel)).not.toContain('516237304101339156');
+      expect(read(rel)).not.toMatch(/516237304101339156|964961849810493540/);
     }
     // And the one place it does live reads it from the environment.
     expect(read('discord/_main/discord.config.ts')).toContain(
