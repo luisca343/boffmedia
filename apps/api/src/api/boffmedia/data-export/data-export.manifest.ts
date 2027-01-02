@@ -53,11 +53,13 @@ import {
 } from '@/_db/schema/Randomizer';
 import { sharexImages, sharexTokens } from '@/_db/schema/Sharex';
 import {
+  rewardDeliveries,
   rotomArcadeStreaks,
   rotomInventory,
   rotomNotifications,
   rotomUserAchievements,
   rotomUserApps,
+  rotomUnlocks,
   rotomUserReplays,
   rotomUsers,
 } from '@/_db/schema/SmartRotom';
@@ -712,6 +714,21 @@ export const EXPORTED_TABLES: readonly ExportedTable[] = [
     drizzle: rotomUserApps,
     ownedBy: [{ column: rotomUserApps.uuid, key: 'mcUuid' }],
     meaning: 'Apps installed on your Rotom phone, in your chosen order.',
+  },
+  {
+    table: 'rotom_user_app_unlocks',
+    section: 'minecraft',
+    drizzle: rotomUnlocks,
+    ownedBy: [{ column: rotomUnlocks.uuid, key: 'mcUuid' }],
+    meaning: 'Rotom phone apps you have unlocked, and how you got each one.',
+  },
+  {
+    table: 'reward_deliveries',
+    section: 'minecraft',
+    drizzle: rewardDeliveries,
+    ownedBy: [{ column: rewardDeliveries.uuid, key: 'mcUuid' }],
+    meaning:
+      'Rewards you earned from quests: the quest, the prize and whether it was delivered.',
   },
   {
     table: 'rotom_user_achievements',
@@ -1647,6 +1664,11 @@ export const EXCLUDED_TABLES: readonly ExcludedTable[] = [
     table: 'rotom_starbank_vehicle_receipts',
     reason:
       'Technical receipts that stop a vehicle payment or refund from being applied twice: operation ids, a hash and the outcome. The payment or refund itself is a Starbank transaction, which is exported for you.',
+  },
+  {
+    table: 'rotom_starbank_market_receipts',
+    reason:
+      'Technical receipts that stop a second-hand vehicle sale from being charged twice: operation ids, the terms and the outcome. The payment itself is a Starbank transaction, which is exported for you.',
   },
   { table: 'rotom_gobierno_tasas', reason: 'Tax-rate configuration.' },
   {
