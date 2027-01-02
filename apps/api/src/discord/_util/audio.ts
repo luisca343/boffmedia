@@ -25,6 +25,17 @@ interface QueueEntry {
 
 const audioQueue: QueueEntry[] = [];
 
+/** What the bot says out loud: the message without its links. `[text](url)`
+ *  keeps its text. Empty when there was nothing else to read. */
+export function spokenText(content: string): string {
+  return content
+    .replace(/\[([^\]]+)\]\(<?https?:\/\/[^)\s]+\)/gi, '$1')
+    .replace(/<?(?:https?:\/\/|www\.)\S+/gi, ' ')
+    .replace(/(?<!\S)(?:[\w-]+\.)+[a-z]{2,}\/\S*/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export async function playAudio(message: Message, service: CommandsService) {
   const voiceChannel = message.member!.voice.channel;
 
@@ -33,11 +44,11 @@ export async function playAudio(message: Message, service: CommandsService) {
     return channel.send('You need to be in a voice channel to play music!');
   }
 
+  const text = spokenText(message.content);
+  if (!text) return;
+
   const voice = (await getVoice(service, message.author.id)) || 'Enrique';
-  const buffer = await downloadAudio(
-    voice,
-    message.content.replace('#', 'almohadilla'),
-  );
+  const buffer = await downloadAudio(voice, text.replace('#', 'almohadilla'));
 
   if (!buffer) {
     const channel = message.channel as any;
@@ -105,9 +116,10 @@ export async function downloadAudio(
 
     return Buffer.from(response.data);
   } catch (error: any) {
-    const err = error as any;
+    // Never the axios error itself: its config carries the full URL, which has
+    // the message and our key in it.
     logger.error(
-      { err, status: err.response?.status },
+      { status: error.response?.status, code: error.code },
       'Error downloading audio',
     );
     return null;

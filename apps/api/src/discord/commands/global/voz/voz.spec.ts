@@ -1,11 +1,19 @@
 import axios from 'axios';
 import { joinVoiceChannel } from '@discordjs/voice';
 import { CommandsService } from '@/discord/_commands/commands.service';
-import { getVoice } from '@/discord/_util/audio';
+import { downloadAudio, getVoice, spokenText } from '@/discord/_util/audio';
 import { JoinCommand } from './join';
 import { SetVozCommand } from './setVoz';
 
 jest.mock('axios');
+const mockLogged = jest.fn();
+jest.mock('pino', () => {
+  const pino = Object.assign(
+    () => ({ error: (...args: unknown[]) => mockLogged(...args) }),
+    jest.requireActual('pino'),
+  );
+  return Object.assign(pino, { default: pino });
+});
 jest.mock('@discordjs/voice', () => ({ joinVoiceChannel: jest.fn() }));
 
 /** getVoices() numbers the autocomplete from 1. */
@@ -27,6 +35,32 @@ function setup() {
   });
   return { service, values, onDuplicateKeyUpdate };
 }
+
+describe('what the bot reads', () => {
+  it.each([
+    ['mira https://youtu.be/abc?t=3 que risa', 'mira que risa'],
+    ['<https://boffmedia.es> listo', 'listo'],
+    ['es [el pack](https://boffmedia.es/app) nuevo', 'es el pack nuevo'],
+    ['www.boffmedia.es y discord.gg/abc', 'y'],
+    ['https://tenor.com/view/gato', ''],
+    ['son las 20.30 y/o 1.5/2, no?', 'son las 20.30 y/o 1.5/2, no?'],
+  ])('%s', (content, spoken) => {
+    expect(spokenText(content)).toBe(spoken);
+  });
+
+  it('keeps the message and the key out of the log when a download fails', async () => {
+    (axios.get as jest.Mock).mockRejectedValueOnce(
+      Object.assign(new Error('no'), {
+        code: 'ERR_BAD_REQUEST',
+        config: { url: 'https://x/?text=secreto&key=clave' },
+        response: { status: 400 },
+      }),
+    );
+    expect(await downloadAudio('Enrique', 'secreto')).toBeNull();
+    expect(mockLogged).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockLogged.mock.calls)).not.toMatch(/secreto|clave/);
+  });
+});
 
 describe('/setvoz', () => {
   it('saves the voice of someone the bot had never stored', async () => {
