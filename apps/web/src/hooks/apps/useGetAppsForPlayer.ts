@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { useSession } from "next-auth/react"
 import { useRotomRequestGated } from "../useRotomRequest"
 import { AppsService } from "@/services/api/smartrotom/appsService"
@@ -20,6 +21,12 @@ export function useGetAppsForPlayer(uuid: string) {
     AppsService.getForPlayer,
     uuid,
   )
+
+  useEffect(() => {
+    const refresh = () => { if (hasToken) void refetch() }
+    window.addEventListener("rotom:apps-changed", refresh)
+    return () => window.removeEventListener("rotom:apps-changed", refresh)
+  }, [hasToken, refetch])
 
   return {
     apps: data || [],

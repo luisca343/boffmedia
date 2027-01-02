@@ -2,10 +2,12 @@
 
 import * as React from "react"
 import { useTranslations } from "next-intl"
-import { placeNear, type Plan } from "@/components/smartrotom/vial"
+import { placeKind, placeNear, type PlaceKind, type Plan } from "@/components/smartrotom/vial"
 import { useDistance } from "../_hooks/useDistance"
 import { GROUPS, searchDestinations, type Destination } from "../_utils/destinations"
 import { GpIcon } from "./ui"
+
+const KINDS: readonly PlaceKind[] = ["town", "hamlet", "spot"]
 
 /**
  * Where to: the search and the places by kind, nearest first. The holder's vehicles say what they are near, the
@@ -37,7 +39,9 @@ export function DestinationsSheet({
   const distance = useDistance()
   const id = React.useId()
   const field = React.useRef<HTMLInputElement>(null)
-  const shown = searchDestinations(destinations, query)
+  const [kind, setKind] = React.useState<PlaceKind | null>(null)
+  const found = searchDestinations(destinations, query)
+  const shown = kind ? found.filter((d) => d.group !== "vehicle" && placeKind(d.name) === kind) : found
   const detail = (d: Destination) => {
     if (d.group !== "vehicle") return d.codes.join(" · ")
     const place = d.at ? placeNear(plan, d.at) : null
@@ -63,6 +67,13 @@ export function DestinationsSheet({
             <GpIcon name="close" />
           </button>
         ) : null}
+      </div>
+      <div role="group" aria-label={t("destinations.kinds")} className="gp-kinds">
+        {[null, ...KINDS].map((k) => (
+          <button key={k ?? "all"} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}>
+            {t(`destinations.kind.${k ?? "all"}`)}
+          </button>
+        ))}
       </div>
       <div className="gp-list">
         {notice ? <p className="gp-notice">{notice}</p> : null}

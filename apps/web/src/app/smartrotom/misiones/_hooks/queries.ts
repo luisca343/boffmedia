@@ -13,6 +13,8 @@ import type { UserQuestData as GameQuestData } from "@/types/misiones"
 import { ApiError } from "@/services/http/core"
 import { useBoffSession } from "@/services/useBoffSession"
 import type { IDialogue, NPC, QuestData } from "../_types"
+import { readPosters } from "../_utils/memories"
+import { groupStory } from "../_utils/story"
 import { failureOf, type QuestActionKind } from "../_utils/actions"
 import { eventsByQuest, openEvents } from "../_utils/events"
 import type { PlayerPos } from "../_utils/geo"
@@ -38,6 +40,7 @@ function statusOf(error: unknown) {
  */
 function fromApi(data: UserQuestData): GameQuestData {
   return {
+    recuerdos: "recuerdos" in data ? data.recuerdos : undefined,
     quests: data.quests as unknown as QuestData[],
     // Nothing reads the categories (the API sends an array, the game a record), so they stay empty.
     categories: {},
@@ -52,6 +55,7 @@ function fromApi(data: UserQuestData): GameQuestData {
  * game the same shape comes from /me, which the API resolves from the session.
  */
 export function useQuestSystem() {
+  const storyTitle = useTranslations("misiones.story")
   const t = useTranslations("misiones.errors")
   const { session, status } = useBoffSession()
   const inGame = typeof window !== "undefined" && isMinecraft()
@@ -66,12 +70,13 @@ export function useQuestSystem() {
         : "api"
 
   const query = useQuery({
-    queryKey: source === "api" ? ["misiones", "me", session?.user?.smartRotomUser?.uuid ?? null] : ["misiones"],
-    staleTime: 60_000,
+    queryKey: source === "api" ? ["misiones", "me", session?.user?.smartRotomUser?.uuid ?? null] : ["misiones", source, session?.user?.smartRotomUser?.uuid ?? null],
+    staleTime: source === "game" ? 0 : 60_000,
+    ...(source === "game" ? { gcTime: 0 } : {}),
     enabled: source === "game" || (source === "api" && !sessionPending),
     // /me is one read per visit: a 503 or 403 is shown, not retried behind the
     // reader's back. The in-game read keeps the provider's default.
-    retry: source === "api" ? false : undefined,
+    ...(source === "api" ? { retry: false } : {}),
     queryFn: async () => {
       if (source === "api") return fromApi(await MisionesService.getMyQuests())
       const result = await getMisiones()
@@ -80,7 +85,9 @@ export function useQuestSystem() {
     },
   })
 
-  const quests = useMemo<QuestData[]>(() => query.data?.quests ?? [], [query.data])
+  const quests = useMemo<QuestData[]>(() => groupStory(query.data?.quests ?? []).map(q =>
+    q.storyHistory ? { ...q, name: storyTitle("title") } : q
+  ), [query.data, storyTitle])
   const dialogs = useMemo<IDialogue[]>(() => query.data?.dialogs ?? [], [query.data])
 
   /** The givers, deduped by dialog — the key `npcForQuest` looks up. */
@@ -113,6 +120,8 @@ export function useQuestSystem() {
   const staleRead = Boolean(query.data) && query.isRefetchError
 
   return {
+    posters: error || staleRead || sessionPending ? null : readPosters(query.data?.recuerdos),
+    galleryKey: source + (session?.user?.smartRotomUser?.uuid ?? ""),
     quests,
     npcs,
     dialogs,
@@ -162,8 +171,9 @@ export function usePlayerPosition() {
  * ids against this same catalogue.
  */
 export function useQuestCatalogue(enabled = true) {
+  const uuid = useRotomUuid()
   const query = useQuery({
-    queryKey: misionesKeys.catalogue,
+    queryKey: [...misionesKeys.catalogue, uuid],
     enabled,
     staleTime: 5 * 60_000,
     retry: false,
@@ -228,16 +238,17 @@ export function useNow(intervalMs = 60_000) {
 }
 
 /**
- * The event missions open right now, the same read in game and on the website (a public GET, no session).
+ * The event missions open right now, the same read in game and on the website (only quests visible to the linked player).
  * It never blocks a board: a failed read is no events, not an error. The server only sends open events,
  * and the list is filtered again against the clock every minute so a stale cache or a window that closes
  * while the board is open stops marking its papers (B-87).
  */
 export function useOpenEvents(enabled = true) {
   const now = useNow()
+  const uuid = useRotomUuid()
   const query = useQuery({
-    queryKey: misionesKeys.openEvents,
-    enabled,
+    queryKey: [...misionesKeys.openEvents, uuid],
+    enabled: enabled && !!uuid,
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,

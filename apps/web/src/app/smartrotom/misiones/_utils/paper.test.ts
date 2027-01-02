@@ -20,7 +20,7 @@ describe("paperType", () => {
   })
   it("a quest with every objective met, still to hand in, is the pink note", () => {
     expect(paperType(byId(4))).toBe("ready")
-    expect(paperType(byId(5))).toBe("ready")
+    expect(paperType(byId(5))).not.toBe("ready")
   })
   it("repeatables are strips, even when completed", () => {
     expect(paperType(byId(15))).toBe("strip")
@@ -44,7 +44,7 @@ describe("paperType", () => {
   it("the order is fixed: lock beats everything, then end states, then ready, repeatable, size", () => {
     const locked = make({ status: "LOCKED" as QuestData["status"], repeatable: true, objectives: objectives(6, 6) })
     expect(paperType(locked)).toBe("envelope")
-    expect(paperType(make({ repeatable: true, objectives: objectives(2, 2) }))).toBe("ready")
+    expect(paperType(make({ repeatable: true, completion: "Npc", objectives: objectives(2, 2) }))).toBe("ready")
     expect(paperType(make({ repeatable: true, objectives: objectives(6) }))).toBe("strip")
     expect(paperType(make({ completion: "Instant", objectives: objectives(3), nextQuest: 4 }))).toBe("lab")
   })

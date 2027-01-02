@@ -19,7 +19,9 @@ describe("sealOf", () => {
   })
   it("ready needs at least one objective and all of them met", () => {
     expect(sealOf(byId(4))).toBe("ready")
-    expect(sealOf(byId(5))).toBe("ready")
+    expect(sealOf(byId(5))).toBe("active")
+    expect(sealOf({ ...byId(4), completion: undefined })).toBe("active")
+    expect(sealOf({ ...byId(4), objectives: [{ name: "Missing", progress: 0, total: 0 }] })).toBe("active")
     expect(sealOf(byId(1))).toBe("active")
     expect(sealOf(byId(3))).toBe("active")
   })

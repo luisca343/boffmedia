@@ -11,6 +11,11 @@ import {
   localPackGalleryList,
   localPackGalleryRemove,
 } from "../../runtime"
+import { ImageViewer } from "./ImageViewer"
+
+/** A registry URL for a managed pack, an on-disk filename for a local one. */
+const loadImage = (managed: boolean, slug: string, source: string) =>
+  managed ? iconSrc(source) : localPackGalleryImage(slug, source)
 
 // The pack's promotional gallery — images a player browses BEFORE installing,
 // distinct from the per-instance ScreenshotsTab (which reads screenshots the
@@ -28,7 +33,7 @@ function GalleryThumb({
   slug: string
   /** A registry URL for a managed pack, or an on-disk filename for a local one. */
   source: string
-  onOpen: (src: string) => void
+  onOpen: (src: string | null) => void
   onRemove?: () => void
 }) {
   const t = useT("packDetail")
@@ -47,8 +52,7 @@ function GalleryThumb({
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return
         io.disconnect()
-        const load = managed ? iconSrc(source) : localPackGalleryImage(slug, source)
-        void load.then((url) => {
+        void loadImage(managed, slug, source).then((url) => {
           if (!alive) return
           if (url) setSrc(url)
           else setFailed(true)
@@ -67,7 +71,7 @@ function GalleryThumb({
     <button
       ref={ref}
       type="button"
-      onClick={() => !failed && src && onOpen(src)}
+      onClick={() => !failed && onOpen(src)}
       className="group relative flex flex-col overflow-hidden border border-solid border-line bg-panel"
     >
       <span className="grid aspect-video w-full place-items-center overflow-hidden bg-base-deep">
@@ -119,7 +123,7 @@ export function GalleryTab({
   const [items, setItems] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [lightbox, setLightbox] = useState<string | null>(null)
+  const [viewer, setViewer] = useState<{ index: number; src: string | null } | null>(null)
 
   useEffect(() => {
     let live = true
@@ -138,13 +142,6 @@ export function GalleryTab({
       live = false
     }
   }, [slug, isLocal, managedGallery, contentNonce])
-
-  useEffect(() => {
-    if (!lightbox) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setLightbox(null)
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [lightbox])
 
   const addImage = async () => {
     setBusy(true)
@@ -198,30 +195,28 @@ export function GalleryTab({
       </div>
 
       <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li key={item}>
             <GalleryThumb
               managed={!isLocal}
               slug={slug}
               source={item}
-              onOpen={setLightbox}
+              onOpen={(src) => setViewer({ index, src })}
               onRemove={isLocal ? () => void removeImage(item) : undefined}
             />
           </li>
         ))}
       </ul>
 
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[var(--scrim)] p-8"
-          onClick={() => setLightbox(null)}
-        >
-          <img
-            src={lightbox}
-            alt=""
-            className="max-h-full max-w-full border border-solid border-line object-contain"
-          />
-        </div>
+      {viewer && (
+        <ImageViewer
+          images={items.map((item) => ({ id: item, title: isLocal ? item : t("galleryTab") }))}
+          index={viewer.index}
+          initialSrc={viewer.src}
+          load={(source) => loadImage(!isLocal, slug, source)}
+          onIndexChange={(index) => setViewer({ index, src: null })}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   )

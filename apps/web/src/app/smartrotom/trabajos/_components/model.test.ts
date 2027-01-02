@@ -32,3 +32,10 @@ it("binds extensions to the original expiry and excludes storage",()=>{
   expect(cmds("rent",{contract,now:600})).toContain("rent:extend:c:900")
   expect(cmds("rent",{contract:{...contract,arrival:1},now:601})).toEqual(["rent:return:c","rent:overflow:c","rent:land"])
 })
+
+it("offers only Vespiquen for the land pilot and keeps the normal fleet by default",()=>{
+  expect(options("rent",{},true).map(a=>a.cmd)).toEqual(["rent:quote:vespiquen"])
+  expect(cmds("rent",{})).toContain("rent:quote:wailord")
+  const vespiquen = {...offer,price:{...price,model:"vespiquen",fee:80,deposit:100}}
+  expect(options("rent",{offer:vespiquen,now:100,balance:180},true)).toContainEqual({cmd:"rent:sign:q",label:"sign",amount:180})
+})

@@ -28,6 +28,9 @@ export enum QuestStatus {
 
 // Kept local: status field uses QuestStatus enum (not Quest.status namespace enum)
 export interface QuestData {
+  entrega?: unknown;
+  storyHistory?: string[];
+  storyTransition?: boolean;
   id: number;
   name: string;
   logText: string;
@@ -82,6 +85,7 @@ export interface IDialogue extends Dialogue {
  * givers ride on `dialogs[].npcLocations`.
  */
 export interface UserQuestData {
+  recuerdos?: unknown;
   quests: QuestData[];
   categories: Record<string, number[]>;
   dialogs: IDialogue[];

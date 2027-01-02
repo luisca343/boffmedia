@@ -1,4 +1,5 @@
 "use client"
+import { MyApps } from "./rewards/MyApps"
 import { isMinecraft } from "@/services/mcef/mcefHelper";
 import { env } from "@/config/env.public";
 import { useBoffSession } from "@/services/useBoffSession";
@@ -20,7 +21,7 @@ const ROW = "grid grid-cols-1 items-center gap-x-8 gap-y-3 border-b border-sr-li
 const ROW_LABEL = "font-display text-lg font-bold leading-none text-sr-txt";
 const ROW_HINT = "mt-1.5 max-w-prose text-sm text-sr-txt-muted";
 
-export function SettingsPage() {
+export function SettingsPage({ focusRequest = 0 }: { focusRequest?: number } = {}) {
   const { session, status } = useBoffSession();
   const [copied, setCopied] = useState(false);
   const theme = useRotomThemeStore((s) => s.theme);
@@ -158,6 +159,8 @@ export function SettingsPage() {
           </div>
           <LanguageSwitcher variant="segmented" groupLabel={t("settings.language")} />
         </div>
+
+        {uuid && <MyApps focusRequest={focusRequest} key={uuid} uuid={uuid} />}
 
         {/* Debug (dev only) */}
         {isDev && session && (

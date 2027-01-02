@@ -37,6 +37,7 @@
       "administracionKicker": "Administración",
       "portada": "Portada",
       "tramites": "Mis trámites",
+      "empleo": "Empleo",
       "tablon": "Tablón",
       "sebusca": "Se busca",
       "subastas": "Subastas",
@@ -797,6 +798,219 @@
         "noneBody": "Busca a un entrenador para ver su ficha cívica.",
         "notFoundTitle": "No se encuentra a esa persona",
         "notFoundBody": "El enlace puede estar mal escrito o la persona ya no figura en el Registro."
+      },
+      "empleo": {
+        "title": "Empleo",
+        "sub": "Aquí aceptas el trabajo. Las rutas, las entregas y el cobro van en Movilidad.",
+        "tabs": {
+          "ofertas": "Ofertas",
+          "transporte": "Transporte público",
+          "contratos": "Contratos",
+          "oficios": "Mis oficios"
+        },
+        "units": {
+          "m": "{value} m",
+          "km": "{value} km"
+        },
+        "map": {
+          "label": "Recorrido",
+          "player": "Tu posición",
+          "zoomIn": "Acercar",
+          "zoomOut": "Alejar",
+          "centre": "Volver a encuadrar"
+        },
+        "filter": {
+          "label": "Tipo de oferta",
+          "todas": "Todas",
+          "mensajeria": "Mensajería",
+          "carga": "Carga"
+        },
+        "modules": {
+          "transporygoncargo": "Carga general",
+          "elgyemcaja": "Caja cerrada",
+          "elgyemplataforma": "Plataforma",
+          "elgyemfrigo": "Frigorífico",
+          "wailordviveres": "Víveres por mar"
+        },
+        "job": {
+          "parcel": "Paquete para {to}",
+          "freight": "Carga para {to}",
+          "contract": "Contrato para {to}"
+        },
+        "facts": {
+          "pay": "Cobras",
+          "distance": "Recorrido",
+          "time": "Tiempo",
+          "lots": "Lotes",
+          "trade": "Oficio",
+          "until": "Oferta hasta",
+          "reception": "Recepción"
+        },
+        "noTrade": "Ninguno",
+        "minutes": "{count} min",
+        "route": "De {from} a {to}",
+        "routeBy": "De {from} a {to} por {roads}",
+        "fromTo": "De {from} a {to}, {distance}",
+        "withVehicle": "Con {name}",
+        "accept": "Aceptar el encargo",
+        "another": "Pedir otra oferta",
+        "ask": "Pedir una oferta",
+        "askWhy": "Verás el destino, el recorrido y lo que cobras antes de aceptar.",
+        "leaveFree": "Puedes dejarlo sin coste hasta que cargues el paquete.",
+        "noTradeNeeded": "No hace falta ningún oficio.",
+        "about": {
+          "paquete": "Un paquete de un pueblo a otro.",
+          "transporygoncargo": "Mercancía variada en varios lotes, por carretera.",
+          "elgyemcaja": "Lotes que viajan a cubierto, por carretera.",
+          "elgyemplataforma": "Lotes grandes, a la vista y por carretera.",
+          "elgyemfrigo": "Lotes que no pueden perder el frío.",
+          "wailordviveres": "Víveres de puerto en puerto, en barco."
+        },
+        "bikeNote": "Vespiquen 125 de empresa. Te la dejan con el paquete y la aparcas en {to} al terminar. Sin coste para ti.",
+        "cargoNote": "Lo llevas en {name}. Para cargar y entregar, déjalo parado en el almacén con el motor apagado.",
+        "seeJob": "Ver el encargo en Movilidad",
+        "follow": "Seguir en Movilidad",
+        "leave": "Dejar el encargo",
+        "busyTitle": "Ya llevas un encargo.",
+        "busyBody": "Termina «{name}» antes de aceptar otro.",
+        "busyContract": "Termínalo antes de aceptar este contrato.",
+        "takenTitle": "Encargo aceptado.",
+        "takenBody": "Recógelo en el almacén de {from}.",
+        "before": "Recógelo antes de las {time}",
+        "underWay": "En curso. Cobras {amount} al terminar",
+        "noneTitle": "No hay encargos ahora",
+        "noneBody": "Salen encargos nuevos a lo largo del día, sin necesidad de ningún oficio.",
+        "lost": "El servidor no ha respondido. Comprueba cómo ha quedado antes de repetir nada.",
+        "check": "Comprobar",
+        "offlineTitle": "Ábrelo dentro del juego",
+        "offlineBody": "El trabajo lo reparte el servidor de Teras. Abre el SmartRotom en Minecraft para ver las ofertas.",
+        "backOffers": "Volver a las ofertas",
+        "backContracts": "Volver a los contratos",
+        "previous": "Anteriores",
+        "next": "Siguientes",
+        "takeMe": "Llévame",
+        "bus": {
+          "line": "Línea {code}",
+          "lead": "Subir es gratis. Horario: {schedule}.",
+          "end": "Cabecera",
+          "stop": "Parada",
+          "buses": "Autobuses",
+          "noBuses": "No hay ningún autobús en la línea.",
+          "noneTitle": "No hay ninguna línea en marcha",
+          "noneBody": "Cuando el servidor abra una línea de autobús, aquí verás sus paradas.",
+          "asking": "Preguntando por el autobús…",
+          "towards": "Hacia {to}. Próxima parada, {next}.",
+          "aboard": "{door, select, open {Puerta abierta} other {Puerta cerrada}}, {count, plural, =0 {sin viajeros} one {# viajero} other {# viajeros}}{standing, plural, =0 {} other {, # de pie}}",
+          "asked": "Parada solicitada",
+          "stopped": "Parado, a la espera de relevo",
+          "unpaidNote": "Esta hora ya no quedan salidas pagadas. Puedes conducir igual, sin cobrar.",
+          "needTrade": "Para coger un turno hace falta el oficio de conductor de autobús.",
+          "state": {
+            "depot": "En la cabecera",
+            "relief": "Espera relevo",
+            "moving": "Hacia {to}",
+            "out": "Fuera de servicio"
+          },
+          "moves": {
+            "take": "Coger el turno",
+            "unpaid": "Conducir sin cobrar",
+            "go": "Salir de la parada",
+            "open": "Abrir la puerta",
+            "relief": "Pedir el relevo",
+            "bell": "Solicitar parada",
+            "spawn": "Sacar el autobús"
+          }
+        },
+        "contract": {
+          "number": "Contrato {id}",
+          "noneTitle": "No hay contratos abiertos",
+          "noneBody": "Un contrato es un envío entre dos jugadores. Publica el tuyo y quien quiera lo lleva.",
+          "receives": "Lo recibe",
+          "carries": "Lo lleva",
+          "you": "Tú",
+          "locker": "Taquilla o en persona",
+          "inPerson": "Solo en persona",
+          "cols": {
+            "lot": "Lote",
+            "content": "Contenido",
+            "state": "Estado",
+            "amount": "Importe"
+          },
+          "lot": {
+            "origin": "En el origen",
+            "bank": "Pagándose",
+            "aboard": "De camino",
+            "wait": "Espera al destinatario",
+            "review": "En disputa",
+            "return": "Por recoger en {site}",
+            "receive": "En la taquilla",
+            "gone": "Retirado",
+            "paid": "Pagado",
+            "refunded": "Devuelto"
+          },
+          "moves": {
+            "confirm": "Confirmar",
+            "dispute": "Disputar",
+            "pay": "Dar por entregado",
+            "refund": "Devolver el dinero",
+            "claim": "Recoger"
+          },
+          "reason": {
+            "dispute": "¿Qué ha pasado con el lote {lot}?",
+            "pay": "Motivo para pagar el lote {lot}",
+            "refund": "Motivo para devolver el lote {lot}"
+          },
+          "settled": "Pagado {paid}. Devuelto {refunded}. Retenido {held}.",
+          "accept": "Aceptar el contrato",
+          "acceptWhy": "Cobras hasta {amount}, lote a lote, al entregar.",
+          "cancel": "Retirar el contrato",
+          "cancelWhy": "Mientras nadie lo lleve, recuperas la mercancía y el dinero.",
+          "carrying": "Lo llevas tú. Cargar y entregar van en Movilidad.",
+          "stop": "Cancelar"
+        },
+        "new": {
+          "title": "Nuevo contrato",
+          "who": "Destinatario",
+          "from": "Origen",
+          "fromHint": "Tienes que estar en este almacén.",
+          "to": "Destino",
+          "sameSite": "Elige otro destino.",
+          "module": "Módulo",
+          "lots": "Lotes, de 1 a 9",
+          "amount": "Por lote, en ₽",
+          "minutes": "Minutos abierto",
+          "lotsHint": "{count, plural, one {Se envía lo que tengas en la primera casilla de tu barra rápida.} other {Se envía lo que tengas en las # primeras casillas de tu barra rápida, un lote en cada una.}}",
+          "locker": "Se puede dejar en su taquilla",
+          "lockerNote": "Así se entrega aunque no esté conectado.",
+          "before": "Antes de publicarlo",
+          "way": "Recorrido",
+          "lot": "Lote {lot}",
+          "each": "{count} a {amount}",
+          "held": "Se te retiene",
+          "heldNote": "Pagamos cada lote al transportista cuando llegue. Lo que vuelva sin entregar se te devuelve.",
+          "review": "Revisar el contrato",
+          "publish": "Publicar el contrato",
+          "drop": "Descartar",
+          "noForm": "El servidor no ofrece almacenes para contratos ahora."
+        },
+        "trades": {
+          "yes": "Lo tienes",
+          "no": "No lo tienes",
+          "shifts": "Ver los turnos",
+          "note": "Los oficios los conceden el Alcalde y la administración. Mensajería, carga y contratos no necesitan ninguno.",
+          "gruista": {
+            "name": "Gruista",
+            "body": "Cuando alguien pide asistencia, los gruistas tienen 60 segundos para aceptarla. También puedes conducir la grúa de servicio."
+          },
+          "conductor": {
+            "name": "Conductor de autobús",
+            "body": "Puedes coger turnos en una línea de transporte público y conducir el Ponchu."
+          },
+          "mecanico": {
+            "name": "Mecánico",
+            "body": "Puedes fabricar coches en el taller."
+          }
+        }
       }
     },
     "despacho": {

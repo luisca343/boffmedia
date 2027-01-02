@@ -179,7 +179,7 @@ describe('CajaController (integration)', () => {
         { spec: 'Incineroar lvl:50', cantidad: 1 },
       ]);
       expect(res.body.data).toBeUndefined();
-      expect(reserve).toHaveBeenCalledWith(UUID, 'arcade', [12, 13]);
+      expect(reserve).toHaveBeenCalledWith(UUID, 'arcade', [12, 13], undefined);
     });
 
     it('rejects a reserve with no source', async () => {

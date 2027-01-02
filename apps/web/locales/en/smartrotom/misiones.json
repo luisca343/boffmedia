@@ -1,5 +1,36 @@
 {
   "misiones": {
+    "parcels": {
+      "title": "Box",
+      "count": "To collect · {count}",
+      "collected": "Collected on {date}.",
+      "waiting": "Waiting in the Box.",
+      "delivering": "Delivery in progress.",
+      "date": "Confirmed on {date}",
+      "go": "Go to the Box",
+      "owned": "It’s yours.",
+      "prior": "You already had it.",
+      "paid": "Deposited in your account.",
+      "bank": "View in StarBank",
+      "review": "Part of this delivery is under review. You don’t need to repeat the quest.",
+      "browser": "Collect it in Minecraft. It’s safe here.",
+      "loading": "Checking the Box…",
+      "empty": "No quest parcels yet.",
+      "error": "Couldn’t check the Box.",
+      "login": "Sign in with your linked account to view the Box.",
+      "retry": "Check again",
+      "failed": "We couldn't finish the delivery. Check that you have a free slot and try again in a few minutes. You won't receive it twice.",
+      "delay": "We've given you the “Paquete”. We're still recording it.",
+      "done": "{name}, collected.",
+      "update": "You need a compatible version of Teras to collect this parcel.",
+      "mission": "From a quest",
+      "from": "From “{name}”",
+      "collect": "Collect",
+      "sending": "Delivering…",
+      "record": "We already gave you the “Paquete”, but it isn't recorded yet. You won't receive another.",
+      "finish": "Finish"
+    },
+    "story": {"title": "Rotom on the Loose", "history": "What you’ve lived", "now": "Now", "reread": "Reread the clue"},
     "board": {
       "emptyBoard": "No quests on the board yet.",
       "emptyFiltered": "Nothing matches those filters.",
@@ -43,6 +74,7 @@
       "missingCount": "{count, plural, one {# requirement missing} other {# requirements missing}}"
     },
     "questLetter": {
+      "delivery": {"title": "Delivery", "pending": "Delivery is awaiting confirmation.", "concedido": "You received {app}.", "sin_sitio": "You earned {app}. Install it from My apps when you have space.", "ya_tenido": "You already had {app}."},
       "close": "Close",
       "from": "Given by {name}",
       "level": "Lv. {level}",
@@ -346,7 +378,9 @@
       "subtitle": "Who you know, what you were given and what you left behind",
       "tabsLabel": "Archive sections",
       "loading": "Opening the archive…",
+      "recuerdos": {"error": "Your memories could not be loaded.", "retry": "Try again", "empty": "The scenes you’ve lived through appear here. There are none yet.", "lost": "That memory is no longer available.", "back": "Back to memories"},
       "tabs": {
+        "recuerdos": "Memories",
         "personajes": "Characters",
         "botin": "Loot",
         "historial": "History"

@@ -1,3 +1,6 @@
+import { env } from '@/config/env';
+import { confirmedExtras } from '../recompensas/confirmed';
+import { inboxAwards } from '../recompensas/ledger';
 import { Injectable, Inject } from '@nestjs/common';
 import { MySql2Database } from 'drizzle-orm/mysql2';
 import { and, eq, desc, sql } from 'drizzle-orm';
@@ -52,7 +55,42 @@ export class NotificationsRepository implements INotificationsRepository {
         .where(eq(rotomNotifications.userUuid, userUuid)),
     ]);
 
-    return { items, total: Number(countResult[0]?.count ?? 0) };
+    const keys = items.flatMap((item) =>
+      item.type === 'misiones' && item.clave ? [item.clave] : [],
+    );
+    const awards = await inboxAwards(this.db, userUuid, keys);
+    const extraRows =
+      env.WINGULL_REWARDS === 'on'
+        ? await confirmedExtras(this.db, env.MC_WORLD, userUuid, keys)
+        : [];
+    const extrasByKey = new Map(
+      extraRows.map((r) => [
+        r.ref,
+        r.lineas.map((line) => {
+          if (line.tipo === 'objeto')
+            return {
+              tipo: line.tipo,
+              nombre: line.nombre,
+              cantidad: line.cantidad,
+              estado: line.estado,
+            };
+          return line;
+        }),
+      ]),
+    );
+    return {
+      items: items.map((item) => {
+        const premios = item.clave && awards.get(item.clave);
+        const extras =
+          item.clave && item.type === 'misiones' && extrasByKey.get(item.clave);
+        return {
+          ...item,
+          ...(premios ? { premios } : {}),
+          ...(extras ? { extras } : {}),
+        };
+      }),
+      total: Number(countResult[0]?.count ?? 0),
+    };
   }
 
   async create(data: NewRotomNotification): Promise<RotomNotification> {

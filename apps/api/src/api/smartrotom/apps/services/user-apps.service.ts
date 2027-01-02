@@ -1,5 +1,10 @@
+import { env } from '@/config/env';
+import { visible } from '../../recompensas/store';
+import { RewardsRepository } from '../../recompensas/repositories/rewards.repository';
 import {
   Injectable,
+  Optional,
+  ForbiddenException,
   NotFoundException,
   ConflictException,
   BadRequestException,
@@ -17,6 +22,7 @@ import {
   firstFreeSlot,
   isGridSlot,
 } from '../app-grid.constants';
+import { isEssential, requiresRight } from '../app-access';
 
 @Injectable()
 export class UserAppsService {
@@ -25,13 +31,15 @@ export class UserAppsService {
     private readonly userAppsRepository: IUserAppsRepository,
     @Inject(APPS_REPOSITORY_TOKEN)
     private readonly appsRepository: IAppsRepository,
+    @Optional() private readonly rewards?: RewardsRepository,
   ) {}
 
   // ==================== PLAYER APP MANAGEMENT ====================
 
   async getAppsForPlayer(uuid: string): Promise<RotomApp[]> {
     this.validateUuid(uuid);
-    return this.userAppsRepository.getAppsForPlayer(uuid);
+    const apps = await this.userAppsRepository.getAppsForPlayer(uuid);
+    return env.WINGULL_REWARDS === 'on' ? apps.filter(visible) : apps;
   }
 
   async addAppToPlayer(
@@ -40,12 +48,17 @@ export class UserAppsService {
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.changeApp(uuid, appId, true);
+    }
 
     const app = await this.appsRepository.findById(appId);
     if (!app) {
       throw new NotFoundException('App not found');
     }
 
+    if (requiresRight(app.name, app.url)) throw new ForbiddenException();
     if (!app.active) {
       throw new BadRequestException('App is inactive');
     }
@@ -90,6 +103,14 @@ export class UserAppsService {
   ): Promise<{ success: boolean }> {
     this.validateUuid(uuid);
     this.validateAppId(appId);
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.changeApp(uuid, appId, false);
+    }
+
+    const app = await this.appsRepository.findById(appId);
+    if (!app) throw new NotFoundException('App not found');
+    if (isEssential(app.name, app.url)) throw new ForbiddenException();
 
     const removed = await this.userAppsRepository.removeUserApp(uuid, appId);
     if (!removed) {
@@ -111,11 +132,29 @@ export class UserAppsService {
       throw new BadRequestException('Order data is required');
     }
 
+    if (env.WINGULL_REWARDS === 'on') {
+      if (!this.rewards) throw new ForbiddenException();
+      return this.rewards.withLockedDock(uuid, (apps, move) =>
+        this.reorder(order, apps, move),
+      );
+    }
+    return this.reorder(
+      order,
+      await this.userAppsRepository.findByPlayerUuid(uuid),
+      (id, slot) => this.userAppsRepository.updateOrder(uuid, id, slot),
+    );
+  }
+
+  private async reorder(
+    order: { id: number | string; order: number }[],
+    existingApps: { appId: number; order: number | null }[],
+    update: (id: number, slot: number) => Promise<unknown>,
+  ) {
     // An id the player does not own is ignored, but a bad SLOT is rejected: a cell
     // outside the grid does not sort last, it makes the app vanish from the dock,
     // and two apps sharing a cell silently hides one of them. Both used to be
     // written straight through from the client.
-    const existingApps = await this.userAppsRepository.findByPlayerUuid(uuid);
+
     const existingAppIds = new Set(existingApps.map((app) => app.appId));
     const currentSlot = new Map(
       existingApps.map((app) => [app.appId, app.order]),
@@ -164,9 +203,7 @@ export class UserAppsService {
     await Promise.all(
       writes
         .filter(([appId, slot]) => currentSlot.get(appId) !== slot)
-        .map(([appId, slot]) =>
-          this.userAppsRepository.updateOrder(uuid, appId, slot),
-        ),
+        .map(([appId, slot]) => update(appId, slot)),
     );
 
     return { success: true };

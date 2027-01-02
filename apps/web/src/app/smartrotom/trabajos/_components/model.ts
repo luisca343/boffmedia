@@ -15,7 +15,7 @@ export type Frame = {
   balance?: number; stations?: {id: string; model: string; coords: number[]}[]; now?: number
 }
 export type Action = { cmd: string; label: string; literal?: boolean; amount?: number }
-export function options(section: Section, f: Frame): Action[] {
+export function options(section: Section, f: Frame, landPilot = false): Action[] {
   const out: Action[] = []
   const add = (cmd: string, label: string, amount?: number) => out.push({ cmd, label, amount })
   if (section === "private" || section === "bus") {
@@ -54,7 +54,7 @@ export function options(section: Section, f: Frame): Action[] {
     const {contract:c,offer:o} = f
     if (!c || ["DONE","FAILED"].includes(c.state)) {
       add("rent:quote:vespiquen","vespiquen")
-      add("rent:quote:wailord","wailord")
+      if (!landPilot) add("rent:quote:wailord","wailord")
       if (o && f.balance != null && f.now != null && f.now < o.expires) add("rent:sign:"+o.id,"sign",o.price.fee+o.price.deposit)
     } else if (["ACTIVE","RETURN","RESCUE"].includes(c.state)) {
       add("rent:return:"+c.id,"giveBack")
@@ -63,7 +63,7 @@ export function options(section: Section, f: Frame): Action[] {
         add("rent:extend:"+c.id+":"+c.until,"extend",c.price.extension)
     } else if (c.state === "CLAIM") add("rent:claim:"+c.id,"claim")
     else if (c.state === "COLLECTING") add("rent:finish:"+c.id,"finish")
-    add("rent:land","land")
+    if (!landPilot || c?.price.model === "wailord") add("rent:land","land")
   }
   return out
 }

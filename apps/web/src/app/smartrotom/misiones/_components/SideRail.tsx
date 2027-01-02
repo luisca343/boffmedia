@@ -1,5 +1,6 @@
 "use client"
 
+import { ParcelSign } from "./Extras"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -58,6 +59,7 @@ export function SideRail() {
             {t(`tabs.${section.key}.label`)}
           </Link>
         ))}
+        <ParcelSign />
       </nav>
 
       {staff && (
@@ -94,6 +96,7 @@ export function MobileRail() {
           {t(`tabs.${section.key}.short`)}
         </Link>
       ))}
+      <ParcelSign />
       {staff && (
         <Link
           href={STAFF.href}

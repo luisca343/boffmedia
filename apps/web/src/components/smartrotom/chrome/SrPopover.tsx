@@ -30,8 +30,14 @@ function usePopoverCtx() {
  * dismissal, absolutely positioned panel under the trigger. Replaces the Radix
  * popover the chrome borrowed from Boffmedia — same open/close contract, no portal.
  */
-export function SrPopover({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+export function SrPopover({ children, open: controlled, onOpenChange }: {
+  children: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}) {
+  const [local, setLocal] = useState(false)
+  const open = controlled ?? local
+  const setOpen = onOpenChange ?? setLocal
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -48,7 +54,7 @@ export function SrPopover({ children }: { children: ReactNode }) {
       document.removeEventListener("mousedown", onPointerDown)
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open])
+  }, [open, setOpen])
 
   return (
     <Ctx.Provider value={{ open, setOpen }}>

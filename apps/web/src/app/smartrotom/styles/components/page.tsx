@@ -44,7 +44,7 @@ import { PsPrimitivasChapter } from "./_chapters/PsPrimitivasChapter"
 import { PsDocumentoChapter } from "./_chapters/PsDocumentoChapter"
 import { GjBasesChapter } from "./_chapters/GjBasesChapter"
 import { GjPrimitivasChapter } from "./_chapters/GjPrimitivasChapter"
-import { GjPlazaChapter } from "./_chapters/GjPlazaChapter"
+import { MbMovilidadChapter } from "./_chapters/MbMovilidadChapter"
 import { GpBasesChapter } from "./_chapters/GpBasesChapter"
 import { GpPrimitivasChapter } from "./_chapters/GpPrimitivasChapter"
 import { GpItinerarioChapter } from "./_chapters/GpItinerarioChapter"
@@ -91,7 +91,7 @@ const CHAPTER_VIEWS: Record<string, React.ComponentType> = {
   "Pasaporte/Documento": PsDocumentoChapter,
   "Garaje/Bases": GjBasesChapter,
   "Garaje/Primitivas": GjPrimitivasChapter,
-  "Garaje/Plaza": GjPlazaChapter,
+  "Movilidad/Aplicación": MbMovilidadChapter,
   "GPS/Bases": GpBasesChapter,
   "GPS/Primitivas": GpPrimitivasChapter,
   "GPS/Itinerario": GpItinerarioChapter,

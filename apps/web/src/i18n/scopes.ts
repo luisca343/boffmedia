@@ -41,9 +41,14 @@ export const SCOPED_NAMESPACES = [
   { prefix: "/smartrotom/starbank", namespaces: ["smartrotom/starbank.json"] },
   { prefix: "/smartrotom/pasaporte", namespaces: ["smartrotom/pasaporte.json"] },
   { prefix: "/smartrotom/trabajos", namespaces: ["smartrotom/movilidad.json"] },
-  { prefix: "/smartrotom/alquileres", namespaces: ["smartrotom/movilidad.json"] },
+  // No page of their own any more: their panels and hooks are mounted by Movilidad, which loads both.
   { prefix: "/smartrotom/garaje", namespaces: ["smartrotom/garaje.json"] },
   { prefix: "/smartrotom/gps", namespaces: ["smartrotom/gps.json"] },
+  {
+    // Movilidad is built from the panels of the garage and the map of the GPS.
+    prefix: "/smartrotom/movilidad",
+    namespaces: ["smartrotom/movil.json", "smartrotom/garaje.json", "smartrotom/gps.json"],
+  },
   { prefix: "/smartrotom/gobierno", namespaces: ["smartrotom/boletin.json"] },
   { prefix: "/smartrotom/furrettoday", namespaces: ["smartrotom/furrettoday.json"] },
   // The styles showcase renders the Rooker, Wigglypop, Starbank, Pasaporte and
@@ -60,6 +65,7 @@ export const SCOPED_NAMESPACES = [
       "smartrotom/furrettoday.json",
       "smartrotom/garaje.json",
       "smartrotom/gps.json",
+      "smartrotom/movil.json",
       // The Gobierno kit (Dialog, Tag, Tabs…) and the road components call useTranslations("boletin.*").
       "smartrotom/boletin.json",
     ],

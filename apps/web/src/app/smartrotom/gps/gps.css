@@ -125,7 +125,7 @@
 .gp-sign-text>.gp-sign-road{margin-top:8px;font-size:18px}
 .gp-sign[data-words] .gp-sign-text>b{font-size:29px}.gp-sign[data-words] .gp-sign-text>span{font-size:17.5px}.gp-sign[data-words] .gp-sign-turn{width:64px;height:64px}
 .gp-then{margin-left:16px;max-width:calc(100% - 32px);gap:9px;padding-inline:14px;font-size:15px;min-height:52px}
-.gp-bar{left:10px;right:10px;bottom:10px;max-width:none;gap:6px 22px;padding-left:20px}.gp-bar b{font-size:24px}.gp-bar .gp-btn{margin-left:auto;padding-inline:16px}
+.gp-bar{left:10px;right:10px;bottom:10px;max-width:none;gap:6px 22px;padding-left:20px}.gp-bar b{font-size:24px}.gp-bar .gp-btn{margin-left:auto;padding-inline:16px}.gp-bar div+div{flex:1 1 90px}.gp-bar small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* outside the game: the relief alone, 2000 x 1184 px of it at the least, centred on the bay */
 .gp-out-land{position:absolute;left:50%;top:50%;width:max(152.5cqw,257.6cqh);max-width:none;height:auto;transform:translate(-55.7%,-44%)}

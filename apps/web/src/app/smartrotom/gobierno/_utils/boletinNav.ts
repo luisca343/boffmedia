@@ -20,6 +20,7 @@ export type BoletinNavItem = {
 export const SEDE_ITEMS: readonly BoletinNavItem[] = [
   { id: "portada", slug: "", labelKey: "portada", icon: "portada" },
   { id: "tramites", slug: "tramites", labelKey: "tramites", icon: "tramites", badge: "tramites" },
+  { id: "empleo", slug: "empleo", labelKey: "empleo", icon: "empleo" },
   { id: "tablon", slug: "tablon", labelKey: "tablon", icon: "tablon" },
   { id: "sebusca", slug: "se-busca", labelKey: "sebusca", icon: "sebusca" },
   { id: "subastas", slug: "subastas", labelKey: "subastas", icon: "subastas" },

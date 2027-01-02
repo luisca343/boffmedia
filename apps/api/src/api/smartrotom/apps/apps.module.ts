@@ -1,3 +1,7 @@
+import { SocketsModule } from '@api/_utils/sockets/sockets.module';
+import { StarbankModule } from '../starbank/starbank.module';
+import { RewardsRepository } from '../recompensas/repositories/rewards.repository';
+import { RewardsController } from '../recompensas/rewards.controller';
 import { Module } from '@nestjs/common';
 import { AppsController } from './apps.controller';
 import { AppsFacadeService } from './apps.facade.service';
@@ -14,12 +18,13 @@ import {
 } from '@api/_utils/repositories/interfaces/repository.token';
 
 @Module({
-  imports: [LoggerModule, DrizzleModule],
-  controllers: [AppsController],
+  imports: [LoggerModule, DrizzleModule, SocketsModule, StarbankModule],
+  controllers: [AppsController, RewardsController],
   providers: [
     AppsFacadeService,
     AppsService,
     UserAppsService,
+    RewardsRepository,
     ResponseService,
     {
       provide: APPS_REPOSITORY_TOKEN,

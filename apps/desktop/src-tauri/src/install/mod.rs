@@ -1344,7 +1344,12 @@ pub async fn launch_pack(
         "heap": prepared.runtime.heap_mib, "java": game.jvm_file.to_string_lossy(),
         "broken": broken
     });
-    let mut running = process::spawn(&app, &game, prepared.plan.quick_play.as_deref(), details, pack_id.clone())?;
+    let shown = crate::discord::Game {
+        name: parsed.pack.name.to_string(),
+        own_status: crate::discord::publishes_own_status(&prepared.instance.mods, &graph),
+    };
+    let mut running =
+        process::spawn(&app, &game, prepared.plan.quick_play.as_deref(), details, pack_id.clone(), shown)?;
     running.session = Some(session);
     running.lease = Some(lease);
     let pid = running.pid;

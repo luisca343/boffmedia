@@ -1,3 +1,4 @@
+import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 import { Roles } from '@api/_utils/decorators/roles.decorator';
 import {
   Controller,
@@ -33,7 +34,7 @@ import { adminTargetUuid } from '@api/_utils/auth/actor';
 // gated per method below; the four `player/*` routes are the caller's own dock
 // and need only a session. A @Public() controller here would let anyone delete
 // an app for everyone, or reorder another player's dock.
-@Controller('/smartrotom/apps')
+@Controller('smartrotom/apps')
 export class AppsController {
   constructor(
     private readonly logger: Logger,
@@ -42,6 +43,9 @@ export class AppsController {
 
   // ==================== APP MANAGEMENT ====================
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get()
   @ApiOperation({ summary: 'Get all apps' })
   @ApiResponse({
@@ -53,6 +57,9 @@ export class AppsController {
     return this.appsFacadeService.getApps();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('active')
   @ApiOperation({ summary: 'Get all active apps' })
   @ApiResponse({
@@ -64,6 +71,9 @@ export class AppsController {
     return this.appsFacadeService.getActiveApps();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('inactive')
   @ApiOperation({ summary: 'Get all inactive apps' })
   @ApiResponse({
@@ -75,6 +85,9 @@ export class AppsController {
     return this.appsFacadeService.getInactiveApps();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get(':id')
   @ApiOperation({ summary: 'Get an app by ID' })
   @ApiResponse({

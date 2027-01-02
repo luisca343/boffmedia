@@ -49,8 +49,6 @@ import { Public } from '@api/_utils/decorators/public.decorator';
 import { RequireSession } from '@api/_utils/decorators/require-session.decorator';
 
 @ApiTags('SmartRotom | Misiones')
-// Mission and NPC reads are public (the missions page needs no account); authoring, cache control and image upload are admin-only.
-@Public()
 @Controller('smartrotom/misiones')
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class MisionesController {
@@ -58,6 +56,9 @@ export class MisionesController {
 
   // ==================== QUEST ENDPOINTS ====================
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get()
   @ApiOperation({ summary: 'Get all quests from the system' })
   @ApiResponse({
@@ -92,6 +93,9 @@ export class MisionesController {
     return await this.misionesFacadeService.refreshQuestCache();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('cache/status')
   @ApiOperation({ summary: 'Get quest cache status and health' })
   @ApiResponse({
@@ -122,6 +126,9 @@ export class MisionesController {
     return await this.misionesFacadeService.updateNPCs(updateNPCsDto);
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('npcs')
   @ApiOperation({ summary: 'Get all NPCs from the system' })
   @ApiResponse({
@@ -133,6 +140,9 @@ export class MisionesController {
     return await this.misionesFacadeService.getAllNPCs();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('npcs/:id')
   @ApiOperation({ summary: 'Get specific NPC by ID' })
   @ApiResponse({
@@ -154,6 +164,9 @@ export class MisionesController {
     return npc;
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('npcs/quest/:questId')
   @ApiOperation({ summary: 'Get all NPCs associated with a quest' })
   @ApiResponse({
@@ -187,6 +200,7 @@ export class MisionesController {
     return await this.misionesFacadeService.uploadNPCImage(uploadImageDto);
   }
 
+  @Public()
   @Get('images/render/:npcName')
   @ApiOperation({ summary: 'Check if custom NPC render exists' })
   @ApiResponse({
@@ -201,6 +215,7 @@ export class MisionesController {
     return await this.misionesFacadeService.checkNPCRenderExists(npcName);
   }
 
+  @Public()
   @Get('images/:npcName')
   @ApiOperation({ summary: 'Check if custom NPC image exists' })
   @ApiResponse({
@@ -218,6 +233,9 @@ export class MisionesController {
   // ==================== VALIDATION ENDPOINTS ====================
 
   // ownership-ok: public by design - returns a bare existence boolean, no fields.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('validate/user/:uuid')
   @ApiOperation({ summary: 'Validate if user exists in quest system' })
   @ApiResponse({
@@ -238,6 +256,9 @@ export class MisionesController {
 
   // ==================== HEALTH CHECK ENDPOINT ====================
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(USER_ROLES.WINGULL2_ADMIN)
+  @RequireSession()
   @Get('health')
   @ApiOperation({ summary: 'Get comprehensive system health status' })
   @ApiResponse({

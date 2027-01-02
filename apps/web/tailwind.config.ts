@@ -6780,7 +6780,7 @@ const config: Config = {
           animation: theme("animation.ms-sello-cae"),
         },
         // ── Hanging filter tags ────────────────────────────────────────────
-        ".ms-colgs": { display: "flex", flexWrap: "wrap", gap: "4px 8px", paddingTop: "13px" },
+        ".ms-colgs": { display: "flex", flexWrap: "wrap", gap: "16px 8px", paddingTop: "13px" },
         ".ms-colg": {
           position: "relative",
           height: "34px",
@@ -7398,7 +7398,7 @@ const config: Config = {
         "@media (max-height: 560px)": {
           ".ms-navb": { height: "32px" },
           ".ms-rotulo": { fontSize: "22px", padding: "3px 22px 4px" },
-          ".ms-colgs": { paddingTop: "10px", gap: "2px 6px" },
+          ".ms-colgs": { paddingTop: "10px", gap: "16px 6px" },
           ".ms-colg": { height: "30px" },
           // Short windows (the in-game 854x432): the plaque rides above the papers as one compact row and
           // sticks to the top of the cork, so the distance a «En la brújula» strip points at stays on screen

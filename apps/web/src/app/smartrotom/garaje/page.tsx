@@ -1,12 +1,6 @@
-import { InGameOnly } from "@/components/smartrotom/behavior/InGameOnly"
-import { GarageOutside } from "./_components/GarageOutside"
-import { GarageScreen } from "./_components/GarageScreen"
+import { redirect } from "next/navigation"
 
-/** The garage needs the game (its data is private to the session); outside it, the in-game notice. */
+/** The garage lives in Movilidad. The address stays for the tiles and links that still name it. */
 export default function GarajePage() {
-  return (
-    <InGameOnly outside={<GarageOutside />}>
-      <GarageScreen />
-    </InGameOnly>
-  )
+  redirect("/smartrotom/movilidad?seccion=vehiculos")
 }

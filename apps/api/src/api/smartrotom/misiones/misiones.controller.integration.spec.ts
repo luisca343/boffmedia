@@ -373,6 +373,14 @@ describe('MisionesPlayerController — integration (real services, teras faked)'
     world: 'minecraft:overworld',
     uuid: 'b1a2c3d4',
   };
+  it('refuses a missing or blank WINGULL_API', () => {
+    for (const value of [undefined, '   ']) {
+      const config = new ConfigService();
+      jest.spyOn(config, 'get').mockReturnValue(value);
+      expect(() => new QuestRepository(config)).toThrow('WINGULL_API');
+    }
+  });
+
   const SYSTEM_QUEST = {
     id: 1,
     name: 'Berry Collector',
@@ -488,7 +496,9 @@ describe('MisionesPlayerController — integration (real services, teras faked)'
           },
         };
       }
-      return { data: { quests: { '1': { id: 1, status: 'ACTIVE' } } } };
+      return {
+        data: { quests: { '1': { id: 1, status: 'ACTIVE', dialogId: 10 } } },
+      };
     });
 
     const res = await request(app.getHttpServer()).get(

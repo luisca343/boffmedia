@@ -9,6 +9,11 @@ import {
   ReserveCajaResponse,
 } from './entities/objeto-mc.entity';
 import { CajaSource } from './dto/claim-caja.dto';
+import {
+  assertMissionRequest,
+  missionParcelKey,
+  refuseMissionClaim,
+} from './mission-parcel';
 
 const SKIN_PREFIX = 'skin:';
 
@@ -33,6 +38,7 @@ export class CajaService {
     source: CajaSource,
     ids?: number[],
   ): Promise<ClaimCajaResponse> {
+    refuseMissionClaim(source);
     const rows =
       ids && ids.length > 0
         ? await this.cajaRepository.spendByIds(uuid, ids)
@@ -52,12 +58,21 @@ export class CajaService {
     uuid: string,
     source: CajaSource,
     ids?: number[],
+    missionParcelVersion?: number,
   ): Promise<ReserveCajaResponse> {
+    if (source === 'misiones') assertMissionRequest(ids, missionParcelVersion);
     const { reservationId, rows } =
       ids && ids.length > 0
-        ? await this.cajaRepository.reserveByIds(uuid, ids)
+        ? await this.cajaRepository.reserveByIds(uuid, ids, source)
         : await this.cajaRepository.reserve(uuid, source);
 
+    if (source === 'misiones' && rows.length) {
+      return {
+        reservationId,
+        parcelKey: missionParcelKey(reservationId, rows, ids?.[0]),
+        ...this.toGrant(rows, new Map()),
+      };
+    }
     return {
       reservationId,
       ...this.toGrant(rows, await this.namesFor(rows)),

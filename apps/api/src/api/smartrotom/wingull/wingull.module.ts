@@ -1,3 +1,4 @@
+import { DrizzleModule } from '@api/_utils/drizzle/drizzle.module';
 import { Module } from '@nestjs/common';
 import { LoggerModule } from '@api/_utils/logger/logger.module';
 import { ResponseModule } from '@api/_utils/response/response.module';
@@ -27,7 +28,7 @@ import { WingullRepository } from './repositories/wingull.repository';
 import { WingullSQL2Module } from '@/_utils/WingullSQL2.module';
 
 @Module({
-  imports: [LoggerModule, ResponseModule, WingullSQL2Module],
+  imports: [DrizzleModule, LoggerModule, ResponseModule, WingullSQL2Module],
   controllers: [WingullController],
   providers: [
     WingullEconomyService,

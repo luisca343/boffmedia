@@ -8,6 +8,16 @@ export enum QuestStatus {
 }
 
 export interface IDialogue {
+  npcLocations?: {
+    name: string;
+    dialogId: number;
+    skin: string;
+    x: number;
+    y: number;
+    z: number;
+    world: string;
+    uuid: string;
+  }[];
   id: number;
   name: string;
   text: string;
@@ -53,6 +63,10 @@ export interface IQuestRequirements {
 }
 
 export interface QuestData {
+  entrega?: unknown;
+  storyHistory?: string[];
+  storyTransition?: boolean;
+  completion?: 'Npc' | 'Instant';
   id: number;
   name: string;
   logText: string;

@@ -124,10 +124,12 @@ export function TrackedQuestPaper({
         <div className="flex flex-col gap-[3px] border-t border-ms-ink-1/30 pt-2">
           {ready ? (
             <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{tMain(completionKey, completion.values)}</p>
+          ) : quest.storyTransition ? (
+            quest.logText ? <p>{quest.logText}</p> : null
           ) : next ? (
             <>
-              <p className="ms-eti">{t("next")}</p>
-              <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{next.name}</p>
+              <p className="ms-eti">{(quest.storyHistory || quest.id === 10000) && quest.logText ? tMain("story.now") : t("next")}</p>
+              <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">{(quest.storyHistory || quest.id === 10000) && quest.logText ? quest.logText : next.name}</p>
               <div className="flex items-center gap-2 pt-0.5">
                 {next.total <= MAX_PIPS && (
                   <span aria-hidden className="flex gap-[3px]">
@@ -147,7 +149,7 @@ export function TrackedQuestPaper({
           ) : (
             // No objectives listed (talk or hand-in quests): say where to go, never leave the step blank.
             <>
-              <p className="ms-eti">{t("next")}</p>
+              <p className="ms-eti">{(quest.storyHistory || quest.id === 10000) && quest.logText ? tMain("story.now") : t("next")}</p>
               <p className="text-[18px] font-semibold leading-[1.18] text-ms-ink-1">
                 {giver?.name ? t("talkTo", { giver: giver.name }) : t("noSteps")}
               </p>

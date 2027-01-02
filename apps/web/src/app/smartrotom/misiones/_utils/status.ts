@@ -35,14 +35,18 @@ export const STATUS_ORDER: Record<SealStatus, number> = {
 }
 
 /** True for an ACTIVE quest with at least one objective, every one of them met. */
-export function isReady(quest: Pick<QuestData, "status" | "requirements" | "objectives">): boolean {
+export function objectivesMet(quest: Pick<QuestData, "status" | "requirements" | "objectives">): boolean {
   if (normalizeStatus(quest) !== "ACTIVE") return false
   const objectives = quest.objectives ?? []
-  return objectives.length > 0 && objectives.every((o) => o.progress >= o.total)
+  return objectives.length > 0 && objectives.every((o) => Number.isSafeInteger(o.total) && o.total > 0 && Number.isSafeInteger(o.progress) && o.progress >= o.total)
 }
 
-/** The seal a quest wears: its status, plus `ready` for an ACTIVE quest with every objective met (A3). */
-export function sealOf(quest: Pick<QuestData, "status" | "requirements" | "objectives">): SealState {
+/** Only a hand-in at a character needs a trip. Instant stages may still need a completion request. */
+export function isReady(quest: Pick<QuestData, "status" | "requirements" | "objectives" | "completion">): boolean {
+  return quest.completion === "Npc" && objectivesMet(quest)
+}
+
+export function sealOf(quest: Pick<QuestData, "status" | "requirements" | "objectives" | "completion">): SealState {
   if (isReady(quest)) return "ready"
   switch (normalizeStatus(quest)) {
     case "ACTIVE":

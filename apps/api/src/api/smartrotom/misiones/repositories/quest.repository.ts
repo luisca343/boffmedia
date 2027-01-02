@@ -18,9 +18,9 @@ export class QuestRepository implements IQuestRepository {
   private readonly baseUrl: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.baseUrl =
-      this.configService.get<string>('WINGULL_API') ||
-      'http://148.251.3.244:34370';
+    const url = this.configService.get<string>('WINGULL_API')?.trim();
+    if (!url) throw new Error('WINGULL_API is required');
+    this.baseUrl = url;
   }
 
   // ==================== EXTERNAL API OPERATIONS ====================
@@ -90,6 +90,7 @@ export class QuestRepository implements IQuestRepository {
 
       const userQuestResponse: UserQuestResponse = {
         quests: response.data.quests || {},
+        recuerdos: response.data.recuerdos,
       };
 
       this.logger.log(`Successfully fetched user quests for ${uuid}`);

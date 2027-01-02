@@ -1,3 +1,4 @@
+import { appsRequiringRight } from '../app-access';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
@@ -32,7 +33,9 @@ describe('UserAppsService', () => {
       updateOrder: jest.fn(),
     };
 
-    appsRepository = { findById: jest.fn() };
+    appsRepository = {
+      findById: jest.fn().mockResolvedValue({ name: 'Notes' }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -43,6 +46,34 @@ describe('UserAppsService', () => {
     }).compile();
 
     service = module.get<UserAppsService>(UserAppsService);
+  });
+
+  it('PT-24 blocks PC before writing a dock slot', async () => {
+    const rules = appsRequiringRight as Set<string>;
+    expect(rules.size).toBe(0);
+    rules.add('pc');
+    try {
+      appsRepository.findById.mockResolvedValue({ name: 'PC', active: true });
+      userAppsRepository.findByPlayerUuid.mockResolvedValue([]);
+      await expect(service.addAppToPlayer('player', 7)).rejects.toMatchObject({
+        status: 403,
+      });
+      expect(userAppsRepository.addUserApp).not.toHaveBeenCalled();
+    } finally {
+      rules.delete('pc');
+    }
+  });
+
+  it.each(['Misiones', 'Pasaporte'])('PT-24 protects %s', async (name) => {
+    appsRepository.findById.mockResolvedValue({
+      name,
+      active: true,
+    });
+    userAppsRepository.removeUserApp.mockResolvedValue(true);
+    await expect(
+      service.removeAppFromPlayer('player', 8),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(userAppsRepository.removeUserApp).not.toHaveBeenCalled();
   });
 
   it('should be defined', () => {

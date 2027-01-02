@@ -1,6 +1,12 @@
+import { env } from '@/config/env';
+import { DRIZZLE } from '@api/_utils/drizzle/drizzle.module';
+import { hasPC, type DB } from '../recompensas/ledger';
 import {
   Body,
+  Inject,
+  Optional,
   Controller,
+  ForbiddenException,
   Get,
   Post,
   HttpStatus,
@@ -8,6 +14,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { requiresRight } from '../apps/app-access';
 import { Request } from 'express';
 import { Public } from '@api/_utils/decorators/public.decorator';
 import { GameOrUserAuthGuard } from '@api/_utils/guards/game-or-user-auth.guard';
@@ -68,6 +75,7 @@ export class WingullController {
 
     private readonly wingullFacadeService: WingullFacadeService,
     private readonly wingullWorldService: WingullWorldService,
+    @Optional() @Inject(DRIZZLE) private readonly rewardsDb?: DB,
   ) {}
 
   // Town colors configuration
@@ -214,7 +222,15 @@ export class WingullController {
   })
   @ApiBody({ type: UuidDto })
   async getPC(@Body() { uuid }: UuidDto, @Req() req: Request) {
-    assertSelfOrServer(uuid, resolveActor(req));
+    const actor = resolveActor(req);
+    assertSelfOrServer(uuid, actor);
+    if (
+      !actor.serverAuthed &&
+      (env.WINGULL_REWARDS === 'on'
+        ? !this.rewardsDb || !(await hasPC(this.rewardsDb, uuid))
+        : requiresRight('pc'))
+    )
+      throw new ForbiddenException();
     return await this.wingullFacadeService.getPC(uuid);
   }
 
@@ -234,7 +250,15 @@ export class WingullController {
     @Body() movePokemonDto: MovePokemonDto,
     @Req() req: Request,
   ) {
-    assertSelfOrServer(movePokemonDto.uuid, resolveActor(req));
+    const actor = resolveActor(req);
+    assertSelfOrServer(movePokemonDto.uuid, actor);
+    if (
+      !actor.serverAuthed &&
+      (env.WINGULL_REWARDS === 'on'
+        ? !this.rewardsDb || !(await hasPC(this.rewardsDb, movePokemonDto.uuid))
+        : requiresRight('pc'))
+    )
+      throw new ForbiddenException();
     return await this.wingullFacadeService.movePokemon(movePokemonDto);
   }
 

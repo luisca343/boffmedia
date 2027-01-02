@@ -9,7 +9,9 @@ import { mcefQuery, type QueryResult } from "@/services/mcef/mcefHelper"
 import { options, read, type Frame, type Section } from "./model"
 import "./movilidad.css"
 
-const sections: Section[] = ["parcel","freight","private","bus"]
+// Opt in only for the land-only Teras pilot on the development server.
+const landPilot = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_WINGULL_LAND_PILOT === "1"
+const sections: Section[] = landPilot ? ["parcel"] : ["parcel","freight","private","bus"]
 const fields = ["recipient","origin","target","module","amounts","minutes"]
 
 export function Movilidad({ app }: { app: "trabajos" | "alquileres" }) {
@@ -62,7 +64,7 @@ export function Movilidad({ app }: { app: "trabajos" | "alquileres" }) {
 
   const {job,offer,contract,now} = frame
   const price = offer?.price ?? contract?.price
-  const actions = options(section,frame)
+  const actions = options(section,frame,landPilot)
   const needsReason = (cmd:string) => /^private:(dispute|pay|refund):/.test(cmd)
   const state = job?.step ?? contract?.state ?? frame.state
   const detail = (section === "private" || section === "bus") && frame.id && !last.includes(":preview:")

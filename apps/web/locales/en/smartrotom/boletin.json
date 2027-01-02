@@ -37,6 +37,7 @@
       "administracionKicker": "Administration",
       "portada": "Front page",
       "tramites": "My filings",
+      "empleo": "Jobs",
       "tablon": "Notice board",
       "sebusca": "Wanted",
       "subastas": "Auctions",
@@ -797,6 +798,219 @@
         "noneBody": "Search for a trainer to see their civic card.",
         "notFoundTitle": "That person was not found",
         "notFoundBody": "The link may be mistyped or the person is no longer in the Registry."
+      },
+      "empleo": {
+        "title": "Jobs",
+        "sub": "This is where you take the work. Routes, deliveries and pay are in Mobility.",
+        "tabs": {
+          "ofertas": "Offers",
+          "transporte": "Public transport",
+          "contratos": "Contracts",
+          "oficios": "My trades"
+        },
+        "units": {
+          "m": "{value} m",
+          "km": "{value} km"
+        },
+        "map": {
+          "label": "Route",
+          "player": "Your position",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "centre": "Fit the route again"
+        },
+        "filter": {
+          "label": "Kind of offer",
+          "todas": "All",
+          "mensajeria": "Courier",
+          "carga": "Cargo"
+        },
+        "modules": {
+          "transporygoncargo": "General cargo",
+          "elgyemcaja": "Box body",
+          "elgyemplataforma": "Flatbed",
+          "elgyemfrigo": "Refrigerated",
+          "wailordviveres": "Supplies by sea"
+        },
+        "job": {
+          "parcel": "Parcel for {to}",
+          "freight": "Cargo for {to}",
+          "contract": "Contract for {to}"
+        },
+        "facts": {
+          "pay": "You earn",
+          "distance": "Distance",
+          "time": "Time",
+          "lots": "Lots",
+          "trade": "Trade",
+          "until": "Open until",
+          "reception": "Reception"
+        },
+        "noTrade": "None",
+        "minutes": "{count} min",
+        "route": "From {from} to {to}",
+        "routeBy": "From {from} to {to} on {roads}",
+        "fromTo": "From {from} to {to}, {distance}",
+        "withVehicle": "With {name}",
+        "accept": "Take the job",
+        "another": "Ask for another offer",
+        "ask": "Ask for an offer",
+        "askWhy": "You see the destination, the distance and the pay before you accept.",
+        "leaveFree": "You can drop it at no cost until you load the parcel.",
+        "noTradeNeeded": "No trade needed.",
+        "about": {
+          "paquete": "A parcel from one town to another.",
+          "transporygoncargo": "Mixed goods in several lots, by road.",
+          "elgyemcaja": "Lots that travel under cover, by road.",
+          "elgyemplataforma": "Large lots, in the open and by road.",
+          "elgyemfrigo": "Lots that must stay cold.",
+          "wailordviveres": "Supplies from port to port, by boat."
+        },
+        "bikeNote": "Company Vespiquen 125. You get it with the parcel and park it in {to} when you finish. It costs you nothing.",
+        "cargoNote": "You carry it in {name}. To load and deliver, leave it stopped at the depot with the engine off.",
+        "seeJob": "See the job in Mobility",
+        "follow": "Continue in Mobility",
+        "leave": "Drop the job",
+        "busyTitle": "You already have a job.",
+        "busyBody": "Finish “{name}” before you take another.",
+        "busyContract": "Finish it before you take this contract.",
+        "takenTitle": "Job taken.",
+        "takenBody": "Pick it up at the {from} depot.",
+        "before": "Pick it up before {time}",
+        "underWay": "Under way. You earn {amount} when you finish",
+        "noneTitle": "No jobs right now",
+        "noneBody": "New jobs come up through the day, and none needs a trade.",
+        "lost": "The server did not answer. Check how things stand before you repeat anything.",
+        "check": "Check",
+        "offlineTitle": "Open it inside the game",
+        "offlineBody": "The Teras server hands out the work. Open the SmartRotom in Minecraft to see the offers.",
+        "backOffers": "Back to the offers",
+        "backContracts": "Back to the contracts",
+        "previous": "Previous",
+        "next": "Next",
+        "takeMe": "Take me there",
+        "bus": {
+          "line": "Line {code}",
+          "lead": "Riding is free. Timetable: {schedule}.",
+          "end": "Terminus",
+          "stop": "Stop",
+          "buses": "Buses",
+          "noBuses": "There is no bus on the line.",
+          "noneTitle": "No line is running",
+          "noneBody": "When the server opens a bus line, you will see its stops here.",
+          "asking": "Asking about the bus…",
+          "towards": "Towards {to}. Next stop, {next}.",
+          "aboard": "{door, select, open {Door open} other {Door closed}}, {count, plural, =0 {no passengers} one {# passenger} other {# passengers}}{standing, plural, =0 {} other {, # standing}}",
+          "asked": "Stop requested",
+          "stopped": "Stopped, waiting for relief",
+          "unpaidNote": "There are no paid departures left this hour. You can still drive, without pay.",
+          "needTrade": "You need the bus driver trade to take a shift.",
+          "state": {
+            "depot": "At the terminus",
+            "relief": "Waiting for relief",
+            "moving": "Towards {to}",
+            "out": "Out of service"
+          },
+          "moves": {
+            "take": "Take the shift",
+            "unpaid": "Drive without pay",
+            "go": "Leave the stop",
+            "open": "Open the door",
+            "relief": "Ask for relief",
+            "bell": "Request a stop",
+            "spawn": "Bring out the bus"
+          }
+        },
+        "contract": {
+          "number": "Contract {id}",
+          "noneTitle": "No open contracts",
+          "noneBody": "A contract is a shipment between two players. Publish yours and anyone can carry it.",
+          "receives": "Received by",
+          "carries": "Carried by",
+          "you": "You",
+          "locker": "Locker or in person",
+          "inPerson": "In person only",
+          "cols": {
+            "lot": "Lot",
+            "content": "Contents",
+            "state": "State",
+            "amount": "Amount"
+          },
+          "lot": {
+            "origin": "At the origin",
+            "bank": "Being paid",
+            "aboard": "On its way",
+            "wait": "Waiting for the recipient",
+            "review": "Disputed",
+            "return": "To collect in {site}",
+            "receive": "In the locker",
+            "gone": "Collected",
+            "paid": "Paid",
+            "refunded": "Returned"
+          },
+          "moves": {
+            "confirm": "Confirm",
+            "dispute": "Dispute",
+            "pay": "Mark as delivered",
+            "refund": "Return the money",
+            "claim": "Collect"
+          },
+          "reason": {
+            "dispute": "What happened to lot {lot}?",
+            "pay": "Reason to pay lot {lot}",
+            "refund": "Reason to return lot {lot}"
+          },
+          "settled": "Paid {paid}. Returned {refunded}. Held {held}.",
+          "accept": "Take the contract",
+          "acceptWhy": "You earn up to {amount}, lot by lot, on delivery.",
+          "cancel": "Withdraw the contract",
+          "cancelWhy": "While nobody carries it, you get the goods and the money back.",
+          "carrying": "You are carrying it. Loading and delivering are in Mobility.",
+          "stop": "Cancel"
+        },
+        "new": {
+          "title": "New contract",
+          "who": "Recipient",
+          "from": "Origin",
+          "fromHint": "You have to be at this depot.",
+          "to": "Destination",
+          "sameSite": "Choose another destination.",
+          "module": "Module",
+          "lots": "Lots, 1 to 9",
+          "amount": "Per lot, in ₽",
+          "minutes": "Minutes open",
+          "lotsHint": "{count, plural, one {It ships what you have in the first slot of your hotbar.} other {It ships what you have in the first # slots of your hotbar, one lot in each.}}",
+          "locker": "It can be left in their locker",
+          "lockerNote": "That way it is delivered even when they are offline.",
+          "before": "Before you publish it",
+          "way": "Route",
+          "lot": "Lot {lot}",
+          "each": "{count} at {amount}",
+          "held": "Held from you",
+          "heldNote": "We pay the carrier for each lot when it arrives. Whatever comes back undelivered is returned to you.",
+          "review": "Review the contract",
+          "publish": "Publish the contract",
+          "drop": "Discard",
+          "noForm": "The server offers no depots for contracts right now."
+        },
+        "trades": {
+          "yes": "You have it",
+          "no": "You do not have it",
+          "shifts": "See the shifts",
+          "note": "Trades are granted by the Mayor and the administration. Courier work, cargo and contracts need none.",
+          "gruista": {
+            "name": "Tow driver",
+            "body": "When someone asks for assistance, tow drivers have 60 seconds to accept. You can also drive the service tow truck."
+          },
+          "conductor": {
+            "name": "Bus driver",
+            "body": "You can take shifts on a public transport line and drive the Ponchu."
+          },
+          "mecanico": {
+            "name": "Mechanic",
+            "body": "You can build cars in the workshop."
+          }
+        }
       }
     },
     "despacho": {

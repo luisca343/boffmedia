@@ -376,3 +376,21 @@ export const starBankVehicleReceipts = mysqlTable(
     transfer: uniqueIndex('sb_vehicle_transfer').on(t.transactionId),
   }),
 );
+
+export const starBankMarketReceipts = mysqlTable(
+  'rotom_starbank_market_receipts',
+  {
+    operationId: char('operation_id', { length: 36 }).primaryKey(),
+    server: char('server', { length: 36 }).notNull(),
+    offerId: char('offer_id', { length: 36 }).notNull(),
+    purchaseSource: char('purchase_source', { length: 36 }),
+    retiredVin: char('retired_vin', { length: 36 }),
+    terms: varchar('terms', { length: 1024 }).notNull(),
+    receipt: varchar('receipt', { length: 1024 }),
+  },
+  (t) => ({
+    source: uniqueIndex('market_source').on(t.server, t.purchaseSource),
+    retirement: uniqueIndex('market_retirement').on(t.server, t.retiredVin),
+    offer: uniqueIndex('market_offer').on(t.server, t.offerId),
+  }),
+);

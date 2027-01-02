@@ -1,12 +1,6 @@
-import { InGameOnly } from "@/components/smartrotom/behavior/InGameOnly"
-import { GpsOutside } from "./_components/GpsOutside"
-import { GpsScreen } from "./_components/GpsScreen"
+import { redirect } from "next/navigation"
 
-/** Navigation needs the game: the position, the network and the trip all come from it. */
+/** The GPS is the front page of Movilidad. The address stays for the tiles and links that still name it. */
 export default function GpsPage() {
-  return (
-    <InGameOnly outside={<GpsOutside />}>
-      <GpsScreen />
-    </InGameOnly>
-  )
+  redirect("/smartrotom/movilidad")
 }

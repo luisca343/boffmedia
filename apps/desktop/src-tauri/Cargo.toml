@@ -1,6 +1,6 @@
 [package]
 name = "boffmedia-app"
-version = "0.14.0"
+version = "0.15.0"
 description = "Boffmedia App"
 authors = ["Boffmedia"]
 edition = "2021"
@@ -113,6 +113,9 @@ sentry = { version = "0.49", default-features = false, features = [
 # credential entry. This one focuses the window that is already open instead.
 # The argv is received and forwarded to the renderer for deep-link handling.
 tauri-plugin-single-instance = "2"
+
+# discord.rs: the status shown on the player's Discord profile, over its local pipe.
+discord-rich-presence = "1.2"
 
 # §9's memory heuristic needs one number: total physical RAM. Both crates were
 # ALREADY in Cargo.lock as transitive dependencies of tauri, so neither adds a

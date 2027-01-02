@@ -12,6 +12,8 @@ import { useWaypoint } from "../_hooks/useWaypoint"
 import type { IDialogue, Missing, QuestData } from "../_types"
 import { availableActions, failureOf, outcomeOf, type ActionFailure, type ActionOutcome, type QuestActionKind } from "../_utils/actions"
 import { nearestLocation, type PlayerPos } from "../_utils/geo"
+import { Extras } from "./Extras"
+import { readDelivery } from "../_utils/delivery"
 import { itemLabel, objectiveSprite, spriteName } from "../_utils/items"
 import { missingFor } from "../_utils/missing"
 import { chainFor, characterHref, characterKey, giverLocations, handNote, mapHref, missionHref, npcForQuest } from "../_utils/quests"
@@ -356,12 +358,14 @@ export function QuestSheet({
   const objectives = quest.objectives ?? []
   const rewards = quest.rewards ?? []
   const status = normalizeStatus(quest)
+  const delivery = status === "COMPLETED" ? readDelivery(quest.entrega) : undefined
   const active = status === "ACTIVE"
   const ready = isReady(quest)
   const inGame = isMinecraft()
   // On the website an Instant quest that is ready has a Terminar button, so «Se completa sola»
   // (true in game, where CustomNPCs pops the completion) would contradict it.
-  const finishHere = source === "api" && availableActions(quest).finish
+  const remoteActions = source === "api" && !quest.storyHistory && quest.id !== 10000
+  const finishHere = remoteActions && availableActions(quest).finish
 
   // The pin control swaps with its status line: where focus lands afterwards is decided here,
   // so a keyboard player never loses their place when the control they used goes away.
@@ -439,7 +443,7 @@ export function QuestSheet({
             </section>
           )}
 
-          {ready &&
+          {(ready || finishHere) &&
             (finishHere ? (
               <p className="ms-eti !text-ms-ink-1">{t("actions.finishHere")}</p>
             ) : (
@@ -448,12 +452,24 @@ export function QuestSheet({
         </div>
 
         <div>
+          {!!quest.storyHistory?.length && (
+            <details className="ms-typed text-[15px]">
+              <summary className="cursor-pointer">{t("story.history")}</summary>
+              <ol>{quest.storyHistory.map((title, index) => <li key={index}>{title}</li>)}</ol>
+            </details>
+          )}
+
           {(note || giver) && (
             <blockquote
               className="m-0 border-l-[3px] border-ms-seal-available pl-3.5"
               style={stationery ? { borderLeftColor: stationery.seal } : undefined}
             >
-              {note && <p className="ms-hand-note">{note}</p>}
+              {note && (quest.storyHistory || quest.id === 10000 ? (
+                <details>
+                  <summary className="cursor-pointer">{t("story.reread")}</summary>
+                  <p className="ms-hand-note">{note}</p>
+                </details>
+              ) : <p className="ms-hand-note">{note}</p>)}
               {giver && (
                 <p className="pt-1 text-[15px] text-ms-ink-3">
                   —{" "}
@@ -467,6 +483,21 @@ export function QuestSheet({
                 </p>
               )}
             </blockquote>
+          )}
+
+          {delivery && (
+            <section className="flex flex-col gap-2" role="status">
+              <h3 className="ms-eti">{tLetter("delivery.title")}</h3>
+              {delivery.estado === "pendiente" ? <p>{tLetter("delivery.pending")}</p> : (
+                <Extras receipt={delivery.ref}>
+                <ul className="flex flex-col gap-1">
+                  {delivery.lineas.map(line => (
+                    <li key={line.app}>{tLetter(`delivery.${line.estado}`, { app: line.app === "pc" ? "PC" : line.app })}</li>
+                  ))}
+                </ul>
+                </Extras>
+              )}
+            </section>
           )}
 
           {rewards.length > 0 && (
@@ -544,7 +575,7 @@ export function QuestSheet({
               </button>
             ))}
 
-          {source === "api" && <QuestActions key={quest.id} quest={quest} />}
+          {remoteActions && <QuestActions key={quest.id} quest={quest} />}
         </div>
       </div>
 
